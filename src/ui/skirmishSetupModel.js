@@ -1,6 +1,8 @@
 /**
- * Pure state, validation, colour-conflict handling, and launch-parameter logic
- * for the Skirmish Setup screen (UI08, DS21, Q14, Q22, Q24, Q25, Q26).
+ * Pure state, validation, colour-conflict handling, doctrine cards,
+ * clickable start positions, aspect-accurate preview geometry, and
+ * launch-parameter logic for the Skirmish Setup screen (UI08, UI32, DS19,
+ * DS21, Q14, Q22, Q24, Q25, Q26, Q59, Q71).
  *
  * No DOM, CSS, or PixiJS imports so everything is unit-tested directly in Node.
  */
@@ -8,6 +10,7 @@
 import { DEFAULT_SPEED_ID, getSpeedPreset, SPEED_PRESETS } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
 import { FACTION_IDS } from "../data/gameData.js";
+import { playerIdForSlot } from "../game/players.js";
 import {
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
@@ -39,8 +42,26 @@ export const WIN_CONDITIONS = Object.freeze([
     Object.freeze({ id: "destroy-hq", label: "HQ elimination" })
 ]);
 
-export const START_CREDIT_OPTIONS = Object.freeze([2500, 5000, 10000, 20000]);
-export const DEFAULT_STARTING_CREDITS = 5000;
+export const STARTING_MATERIALS_OPTIONS = Object.freeze([
+    Object.freeze({ id: "few", label: "Few", multiplier: 0.6 }),
+    Object.freeze({ id: "normal", label: "Normal", multiplier: 1 }),
+    Object.freeze({ id: "plenty", label: "Plenty", multiplier: 2 })
+]);
+export const DEFAULT_STARTING_MATERIALS = "normal";
+
+/** Baseline Q71 Tier-1 starting stockpile matching `public/assets/data/rules.json`. */
+export const DEFAULT_BASE_STARTING_RESOURCES = Object.freeze({
+    food: 35,
+    concrete: 65,
+    steel: 75,
+    diesel: 0,
+    copper: 0,
+    crystal: 0,
+    plastics: 0,
+    helium: 0,
+    "dirty-energy": 16,
+    "clean-energy": 0
+});
 
 export const TIME_OF_DAY_OPTIONS = Object.freeze([
     Object.freeze({ id: "cycle", label: "Day and night" }),
@@ -69,6 +90,80 @@ const FALLBACK_FACTION_NAMES = Object.freeze({
     factionC: "Geneva Energetics Commission"
 });
 
+/** Short faction doctrine cards matching `docs/gameplay/units-1950.md`. */
+export const FACTION_CARDS = Object.freeze({
+    factionA: Object.freeze({
+        id: "factionA",
+        name: "UN Containment Command",
+        idea: "Heavy armour, walls and artillery built to quarantine Cherenkovite and protect every crew.",
+        strengths: Object.freeze([
+            "Thick riveted tanks, concrete walls and field recovery.",
+            "Heavy artillery guided by spotter aircraft and engineers."
+        ]),
+        lacks: "No hidden units, fast raiders or crystal weapons."
+    }),
+    factionB: Object.freeze({
+        id: "factionB",
+        name: "Non-Aligned Liberation Front",
+        idea: "Fast surplus raiders, smoke, mines and decoys: strike convoys, take cargo, vanish.",
+        strengths: Object.freeze([
+            "Fast, cheap raiders and ambush guns with glare-slat cover.",
+            "Saboteurs, mines, smoke trucks and canvas decoy tanks."
+        ]),
+        lacks: "No heavy tank, heavy bomber, concrete walls or radar."
+    }),
+    factionC: Object.freeze({
+        id: "factionC",
+        name: "Geneva Energetics Commission",
+        idea: "Early computers, optics and crystal energetics: few, quick, exact machines that strike first.",
+        strengths: Object.freeze([
+            "Precision rangefinder guns, clean fuel and small batteries.",
+            "Wire-guided missiles, helicopters and chemical engineering."
+        ]),
+        lacks: "No slow heavy tanks, conscript waves, vehicle thieves or coil weapons."
+    }),
+    [RANDOM_FACTION_ID]: Object.freeze({
+        id: RANDOM_FACTION_ID,
+        name: "Random faction",
+        idea: "Picks UNCC, NALF or GEC deterministically from the map seed when the match starts.",
+        strengths: Object.freeze([
+            "Keeps every seeded rematch fair and reproducible.",
+            "Adapts the UI skin to your last chosen side."
+        ]),
+        lacks: "Doctrine stays hidden until loading begins."
+    })
+});
+
+/** Return the short doctrine card for a faction id (or Random). */
+export function getFactionCard(factionId) {
+    return FACTION_CARDS[factionId] || FACTION_CARDS[RANDOM_FACTION_ID];
+}
+
+/** Resolve the starting materials preset object, defaulting to Normal. */
+export function getStartingMaterialsPreset(materialsId) {
+    return STARTING_MATERIALS_OPTIONS.find((opt) => opt.id === materialsId)
+        || STARTING_MATERIALS_OPTIONS.find((opt) => opt.id === DEFAULT_STARTING_MATERIALS);
+}
+
+/**
+ * Scale the base Tier-1 starting stockpile for `Few`, `Normal` or `Plenty`.
+ * Zero entries stay `0` so Q59 Tier 2-4 resources remain locked at match start.
+ */
+export function getStartingResourcesForMaterials(materialsId, baseResources = DEFAULT_BASE_STARTING_RESOURCES) {
+    const preset = getStartingMaterialsPreset(materialsId);
+    const source = baseResources && typeof baseResources === "object"
+        ? baseResources
+        : DEFAULT_BASE_STARTING_RESOURCES;
+    const out = {};
+    for (const [key, rawValue] of Object.entries(source)) {
+        const value = Number(rawValue);
+        out[key] = Number.isFinite(value) && value > 0
+            ? Math.round(value * preset.multiplier)
+            : 0;
+    }
+    return out;
+}
+
 /**
  * Extract playable factions (`factionA`..`factionC`) from gameData.factions
  * whether passed as a Map, plain object, or omitted.
@@ -95,14 +190,14 @@ export function getFactionOptions(factions) {
 
 /**
  * Create a fresh 8-slot skirmish setup with defaults following Q14, Q22, Q24,
- * Q25, Q26, and M16.
+ * Q25, Q26, Q59, Q71, DS19, and M16.
  */
 export function createDefaultSkirmishSetup({
     mapId = RANDOM_MAP_ID,
     seed,
     biome,
     speedId,
-    startingCredits,
+    startingMaterials,
     winCondition,
     timeOfDay,
     superweapons = true,
@@ -113,9 +208,9 @@ export function createDefaultSkirmishSetup({
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(biome) ? biome : SKIRMISH_BIOMES[0]);
     const validSpeedId = SPEED_PRESETS.some((p) => p.id === speedId) ? speedId : DEFAULT_SPEED_ID;
-    const validCredits = START_CREDIT_OPTIONS.includes(Number(startingCredits))
-        ? Number(startingCredits)
-        : DEFAULT_STARTING_CREDITS;
+    const validMaterials = STARTING_MATERIALS_OPTIONS.some((m) => m.id === startingMaterials)
+        ? startingMaterials
+        : DEFAULT_STARTING_MATERIALS;
     const validWin = WIN_CONDITIONS.some((w) => w.id === winCondition)
         ? winCondition
         : WIN_CONDITIONS[0].id;
@@ -132,7 +227,8 @@ export function createDefaultSkirmishSetup({
             type,
             faction: FACTION_IDS[i % FACTION_IDS.length],
             colorIndex: i % TEAM_COLOR_COUNT,
-            team: String(i + 1)
+            team: String(i + 1),
+            startIndex: null
         };
     });
 
@@ -142,7 +238,7 @@ export function createDefaultSkirmishSetup({
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
         speedId: validSpeedId,
-        startingCredits: validCredits,
+        startingMaterials: validMaterials,
         winCondition: validWin,
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
@@ -188,10 +284,150 @@ export function cyclePlayerColor(setup, slotIndex, delta = 1) {
     return setPlayerColor(setup, slotIndex, slot.colorIndex + delta);
 }
 
+/**
+ * Assign a numbered start position (`0..N-1`) to a slot, or `null` for Random.
+ * Clicking the slot's current start toggles it back to Random; if another slot
+ * holds the requested start, their start picks swap cleanly.
+ */
+export function assignStartPosition(setup, slotIndex, startIndex) {
+    const slot = setup?.slots?.[slotIndex];
+    if (!slot) return setup;
+    if (startIndex === null || startIndex === undefined) {
+        slot.startIndex = null;
+        return setup;
+    }
+    const target = Math.trunc(Number(startIndex));
+    if (!Number.isFinite(target) || target < 0) return setup;
+    if (slot.startIndex === target) {
+        slot.startIndex = null;
+        return setup;
+    }
+    const other = setup.slots.find((s, i) => i !== slotIndex && s.startIndex === target);
+    const previous = slot.startIndex ?? null;
+    slot.startIndex = target;
+    if (other) {
+        other.startIndex = previous;
+    }
+    return setup;
+}
+
+/** Clear any start index picks that fall outside `totalStarts`. */
+export function clampStartPositions(setup, totalStarts) {
+    if (!setup || !Array.isArray(setup.slots)) return setup;
+    for (const slot of setup.slots) {
+        if (slot.startIndex !== null && slot.startIndex !== undefined) {
+            if (!Number.isInteger(slot.startIndex) || slot.startIndex < 0 || slot.startIndex >= totalStarts) {
+                slot.startIndex = null;
+            }
+        }
+    }
+    return setup;
+}
+
+/**
+ * Deterministically assign every active slot a unique start index in
+ * `0..totalStarts-1`. Preserves valid manual picks first, then shuffles the
+ * remaining free starts using the match seed for Random (`null`) slots.
+ */
+export function resolvePlayerStartIndices(activeSlots, totalStarts, seed = 1) {
+    const count = Math.max(0, Math.trunc(Number(totalStarts) || 0));
+    const slots = Array.isArray(activeSlots) ? activeSlots : [];
+    const assigned = new Array(slots.length).fill(null);
+    const used = new Set();
+
+    slots.forEach((slot, i) => {
+        const pick = slot?.startIndex;
+        if (Number.isInteger(pick) && pick >= 0 && pick < count && !used.has(pick)) {
+            assigned[i] = pick;
+            used.add(pick);
+        }
+    });
+
+    const free = [];
+    for (let s = 0; s < count; s++) {
+        if (!used.has(s)) free.push(s);
+    }
+
+    const rng = createSeededRng(normalizeSeed(seed));
+    for (let i = free.length - 1; i > 0; i--) {
+        const j = rng.nextInt(0, i);
+        const tmp = free[i];
+        free[i] = free[j];
+        free[j] = tmp;
+    }
+
+    let freeCursor = 0;
+    for (let i = 0; i < slots.length; i++) {
+        if (assigned[i] === null) {
+            assigned[i] = freeCursor < free.length ? free[freeCursor++] : i;
+        }
+    }
+    return assigned;
+}
+
 /** Map an active player count (2..8) to a valid competitive generator count. */
 export function mapPlayerCountForGenerator(activeCount) {
     const count = Math.max(2, Math.min(MAX_SKIRMISH_PLAYERS, activeCount));
     return PLAYER_COUNTS.find((n) => count <= n) ?? PLAYER_COUNTS[PLAYER_COUNTS.length - 1];
+}
+
+/**
+ * Compute an aspect-accurate preview canvas size fitted inside
+ * `maxWidth x maxHeight` (minimum 64px per side).
+ */
+export function computePreviewSize(mapWidth, mapHeight, maxWidth = 260, maxHeight = 148) {
+    const w = Number(mapWidth) > 0 ? Number(mapWidth) : 1;
+    const h = Number(mapHeight) > 0 ? Number(mapHeight) : 1;
+    const scale = Math.min(maxWidth / w, maxHeight / h);
+    return {
+        width: Math.max(64, Math.round(w * scale)),
+        height: Math.max(64, Math.round(h * scale))
+    };
+}
+
+/** Return the logical map dimensions for preview aspect ratio calculation. */
+export function getPreviewMapDimensions(setup, mapSizes = []) {
+    const mapEntry = getMapPoolEntry(setup?.mapId);
+    if (mapEntry.kind === "handmade" && mapEntry.width > 0 && mapEntry.height > 0) {
+        return { width: mapEntry.width, height: mapEntry.height };
+    }
+    const activeCount = Math.max(2, getActiveSlots(setup).length);
+    if (Array.isArray(mapSizes) && mapSizes.length > 0) {
+        const size = getMapSizeForPlayers(activeCount, mapSizes);
+        if (size?.width > 0 && size?.height > 0) {
+            return { width: size.width, height: size.height };
+        }
+    }
+    return { width: 256, height: 256 };
+}
+
+/**
+ * Return clickable start marker positions in preview canvas pixels.
+ * Handmade maps use their authored `startingPositions`; random maps place
+ * markers evenly around the ring matching the generator layout.
+ */
+export function getPreviewStartPoints(setup, previewWidth, previewHeight) {
+    const mapEntry = getMapPoolEntry(setup?.mapId);
+    if (mapEntry.kind === "handmade" && Array.isArray(mapEntry.startingPositions)) {
+        return mapEntry.startingPositions.map((p, startIndex) => ({
+            startIndex,
+            x: p.x * previewWidth,
+            y: p.y * previewHeight
+        }));
+    }
+    const activeCount = Math.max(2, getActiveSlots(setup).length);
+    const cx = previewWidth / 2;
+    const cy = previewHeight / 2;
+    const rx = previewWidth * 0.34;
+    const ry = previewHeight * 0.34;
+    return Array.from({ length: activeCount }, (_, startIndex) => {
+        const angle = (startIndex / activeCount) * Math.PI * 2 - Math.PI * 0.75;
+        return {
+            startIndex,
+            x: cx + Math.cos(angle) * rx,
+            y: cy + Math.sin(angle) * ry
+        };
+    });
 }
 
 /**
@@ -253,31 +489,44 @@ export function validateSkirmishSetup(setup) {
 
 /**
  * Build deterministic match-launch params for LoadingScene / GameScene.
- * Resolves `"random"` factions from `setup.seed` using `createSeededRng`.
+ * Resolves `"random"` factions and unset start positions from `setup.seed`
+ * using `createSeededRng`.
  */
-export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
+export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources } = {}) {
     const seed = normalizeSeed(setup.seed);
     const rng = createSeededRng(seed);
     const speedPreset = getSpeedPreset(setup.speedId);
     const active = getActiveSlots(setup);
+    const materialsPreset = getStartingMaterialsPreset(setup.startingMaterials);
+    const startingResources = getStartingResourcesForMaterials(
+        materialsPreset.id,
+        baseStartingResources
+    );
 
-    const players = active.map((slot) => {
+    const mapEntry = getMapPoolEntry(setup.mapId);
+    const isHandmade = mapEntry.kind === "handmade";
+    const totalStarts = isHandmade && Array.isArray(mapEntry.startingPositions)
+        ? mapEntry.startingPositions.length
+        : Math.max(2, active.length);
+    const resolvedStarts = resolvePlayerStartIndices(active, totalStarts, seed);
+
+    const players = active.map((slot, i) => {
         const resolvedFaction = slot.faction === RANDOM_FACTION_ID
             ? rng.pick(FACTION_IDS)
             : (FACTION_IDS.includes(slot.faction) ? slot.faction : FACTION_IDS[0]);
         return {
+            id: slot.id || playerIdForSlot(slot.index),
             slot: slot.index,
             type: slot.type,
             isHuman: slot.type === "human",
             aiDifficulty: slot.type === "human" ? null : slot.type,
             faction: resolvedFaction,
             colorIndex: slot.colorIndex,
-            team: slot.team
+            team: slot.team,
+            startIndex: resolvedStarts[i]
         };
     });
 
-    const mapEntry = getMapPoolEntry(setup.mapId);
-    const isHandmade = mapEntry.kind === "handmade";
     const mapPlayerCount = mapPlayerCountForGenerator(players.length);
     const mapSize = isHandmade
         ? { width: mapEntry.width, height: mapEntry.height }
@@ -288,6 +537,7 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0]);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
+    const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
 
     return {
@@ -301,11 +551,13 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         mapPlayerCount,
         mapSize,
         players,
+        playerId,
         playerFaction,
         faction: playerFaction,
         speedId: speedPreset.id,
         speed: speedPreset.multiplier,
-        startingCredits: Number(setup.startingCredits) || DEFAULT_STARTING_CREDITS,
+        startingMaterials: materialsPreset.id,
+        startingResources,
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,

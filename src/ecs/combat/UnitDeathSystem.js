@@ -37,6 +37,7 @@ export class WreckComponent extends Component {
     constructor({
         unitType = "scout",
         faction = null,
+        playerId = null,
         wreckClass = WRECK_CLASSES.LIGHT,
         variant = 0,
         rotation = 0,
@@ -47,6 +48,7 @@ export class WreckComponent extends Component {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = playerId ?? faction;
         this.wreckClass = wreckClass;
         this.variant = variant;
         this.rotation = rotation;
@@ -151,7 +153,10 @@ export class UnitDeathSystem extends System {
                 continue;
             }
 
-            const info = classifyUnitDeath(unit.unitType, lookupDef(this.unitDefs, unit.unitType), health);
+            const unitDef = lookupDef(this.unitDefs, unit.unitType);
+            const info = classifyUnitDeath(unit.unitType, unitDef, health);
+            const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
+            const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
             if (info.leavesWreck && this.world) {
                 wreckEntity = this.world.createEntity();
@@ -159,12 +164,13 @@ export class UnitDeathSystem extends System {
                 wreckEntity.addComponent(new WreckComponent({
                     unitType: unit.unitType,
                     faction: unit.faction,
+                    playerId: unit.playerId ?? unit.faction,
                     wreckClass: info.wreckClass,
                     variant: Math.abs(entity.id) % 3,
                     rotation: transform.rotation,
                     createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
-                    salvageValue: Math.max(1, Math.round((health.maxHealth || 100) / 100))
+                    salvageValue
                 }));
                 this.world.refreshEntity(wreckEntity);
             }
@@ -178,6 +184,7 @@ export class UnitDeathSystem extends System {
                     rotation: transform.rotation,
                     unitType: unit.unitType,
                     faction: unit.faction,
+                    playerId: unit.playerId ?? unit.faction,
                     ...info
                 });
             }

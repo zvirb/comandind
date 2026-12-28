@@ -1,6 +1,6 @@
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { AnimalComponent } from "../ResourceComponents.js";
-import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
+import { distanceToEdge, halfSize, sideOf, teamKeyOf } from "./targeting.js";
 
 const CELL = 256; // pixels; a little over five tiles
 
@@ -17,7 +17,8 @@ const keyOf = (cx, cy) => cy * 65536 + cx;
  */
 export class TargetGrid {
     constructor(entities) {
-        this.sides = new Map(); // faction or null -> squares of the map -> targets
+        this.sides = new Map(); // side id or null -> squares of the map -> targets
+        this.teamOfSide = new Map(); // side id -> team key ("team:<n>" | "side:<id>")
         this.size = 0;
         this.largestHalf = 0; // a building's edge can be in range when its centre is not
         for (const entity of entities) {
@@ -31,6 +32,9 @@ export class TargetGrid {
             const target = { entity, x, y, order: this.size++, ...halfSize(entity) };
             this.largestHalf = Math.max(this.largestHalf, target.halfW, target.halfH);
             if (!this.sides.has(side)) this.sides.set(side, new Map());
+            if (side !== null && !this.teamOfSide.has(side)) {
+                this.teamOfSide.set(side, teamKeyOf(entity));
+            }
             const cells = this.sides.get(side);
             const key = keyOf(cellOf(x), cellOf(y));
             const cell = cells.get(key);
@@ -62,8 +66,10 @@ export class TargetGrid {
             }
         };
 
+        const myTeam = side === null ? null : (this.teamOfSide.get(side) ?? `side:${side}`);
         for (const [other, cells] of this.sides) {
             if (side === null || other === null || other === side) continue;
+            if ((this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
             this.lookAround(cells, x, y, range, look);
         }
         return best ? best.entity : null;
@@ -109,8 +115,10 @@ export class TargetGrid {
      */
     forEachEnemy(side, x, y, range, visit) {
         if (side === null) return;
+        const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
         for (const [other, cells] of this.sides) {
             if (other === null || other === side) continue;
+            if ((this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
             this.lookAround(cells, x, y, range, (cell) => {
                 for (let i = 0; i < cell.length; i++) {
                     const target = cell[i];

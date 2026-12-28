@@ -1,34 +1,48 @@
 /**
- * What the player sees and clicks to build a base in a match: the build list,
- * the placement ghost, the tool for lines between bases, the orders of a line
+ * What the player sees and clicks to build a base in a match: the card of the
+ * building that was clicked, with what it can make, the strip of icons that
+ * opens those cards from anywhere (cardKinds.js), the placement ghost, the tool for lines between bases, the orders of a line
  * that was clicked, the yellow power range and the split power bar.
  *
  * It only reads the simulation. Everything the player decides goes out as a
- * command, so it is saved, replayed and checked like any other order.
+ * command, so it is saved, replayed and checked like any other order. An order
+ * names the building on the card. Which card is open belongs to this window only.
  */
 
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
-import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
+import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
+import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
-import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
+import { sideOf } from "../ecs/combat/targeting.js";
+import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
-import { FARM_TIERS } from "../game/resources.js";
+import { DIESEL_BURN, FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
-import { dirtyPowerTrickleTooltip, isDirtyPowerGenerator } from "../ecs/economy/PowerGrid.js";
+import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
-import { button, el, icon } from "./kit/controls.js";
+import { button, el, tabs } from "./kit/controls.js";
+import { createPanelFrame } from "./kit/panelFrame.js";
+import { hudLayout } from "../theme/layout.js";
+import { KeyMap, chordOf } from "../core/keyMap.js";
+import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
+import { CardStrip } from "./CardStrip.js";
+import { cameo } from "./kit/cameo.js";
+import { CameoSheet } from "./cameoAtlas.js";
+import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
 
@@ -42,16 +56,20 @@ const PIECES = {
 };
 /** How near a click must be to a pipe or a track, in tiles. */
 const PICK_TILES = 0.8;
+/** From the middle of an oil rig to where a click still takes it as the start of a pipe. */
+const RIG_REACH_TILES = 1.4;
 /** Frames between two looks at the base; the pointer is followed on every move. */
 const REFRESH_FRAMES = 10;
+/** Shift and click orders this many. */
+const SHIFT_ORDERS = 5;
+const DOUBLE_CLICK_MS = 400;
+/** So long after the key of a card, digits pick a tile on it instead of a group of units. */
+const TILE_KEYS_MS = 3000;
+const TILE_KEYS = 9;
+/** Between the map, the strip and the card, in pixels. */
+const DOCK_GAP = 6;
 
 const color = (name) => PIXI_COLORS[name].color;
-
-/** The keys of the two switches; typed text and shortcuts of the browser don't count. */
-export function baseKey({ key, ctrlKey, metaKey, altKey }) {
-    if (ctrlKey || metaKey || altKey) return null;
-    return { b: "menu", o: "range" }[key?.toLowerCase()] ?? null;
-}
 
 /** The side of the map that one point lies on, seen from another. */
 export function compass(from, to) {
@@ -69,8 +87,16 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onStance, isRadarShown, keyMap });
+        this.tileKeyTimer = null; // runs while digits pick a tile
+        this.pinned = false; // the card stays open without a selection, with the building used last
+        this.unitsShown = []; // selected units whose card is open
+        this.page = "buildings"; // of the headquarters
+        this.lastUsed = {}; // capability -> id of the building whose card was open last
+        this.lastCard = null;
+        this.chosenId = null; // which of several selected buildings of one kind takes the orders
+        this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -79,6 +105,12 @@ export class BaseControls {
         this.pointer = null;
         this.frames = 0;
         this.listKey = "";
+        this.drawnCameos = [];
+        this.cameos = new CameoSheet({
+            manifest: textures?.manifest ?? null,
+            onLoad: () => this.repaintCameos()
+        });
+        this.cameos.preload();
 
         this.rangeArea = new PIXI.Graphics();
         this.rangeArea.filters = [new PIXI.AlphaFilter({ alpha: RANGE_ALPHA })];
@@ -100,60 +132,300 @@ export class BaseControls {
             tileMap,
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
+            refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
             onConfirm: ({ buildingType, footprint }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
                     x: (footprint.tx + footprint.width / 2) * tileMap.tileSize,
                     y: (footprint.ty + footprint.height / 2) * tileMap.tileSize,
                     tileX: footprint.tx,
-                    tileY: footprint.ty
+                    tileY: footprint.ty,
+                    ...(this.placingFrom !== null && { buildingId: this.placingFrom })
                 });
                 this.endTool();
             },
-            onRefused: ({ reason }) => onNotice(BUILD_MESSAGES[reason] || "You can't build here.")
+            onRefused: ({ reason, message }) => onNotice(message || BUILD_MESSAGES[reason] || "You can't build here.")
         });
         this.createPanel();
         this.refresh();
     }
 
     send(type, payload) {
-        this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1, playerId: this.faction });
+        this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1, playerId: this.playerId });
     }
 
     // ---- the panel -------------------------------------------------------
 
     createPanel() {
-        this.meters = Object.fromEntries(["local", "global"].map((id) => {
-            const fill = el("span", { class: "power-bar__fill" });
-            const text = el("strong", {});
-            const label = id === "local" ? "Local" : "Global";
-            const node = el("div", { class: "power-bar__half", role: "group", "aria-label": `${label} power, used and made` },
-                el("span", { class: "power-bar__label" }, label), text, el("span", { class: "power-bar__track" }, fill));
-            return [id, { node, fill, text }];
-        }));
-        this.powerBar = el("div", { class: "power-bar", id: "power-bar" }, icon("power"), this.meters.local.node, this.meters.global.node);
-        this.rangeButton = button({ label: "Power range (O)", wide: true, pressed: false, onClick: () => this.toggleRange() });
+        this.rangeButton = button({ label: this.keyMap.hint("Power range", "powerRange"), wide: true, pressed: false, onClick: () => this.toggleRange() });
         this.rangeButton.id = "power-range-btn";
+        this.lineThumbEntries = [];
         this.lineButtons = Object.fromEntries(Object.entries(this.base.rules.lines).map(([kind, { name }]) => {
+            const cameoId = this.cameos.resolve(this.faction, kind, null);
+            const thumb = el("canvas", { class: "base-line__thumb", width: 28, height: 21, "aria-hidden": "true" });
+            const tctx = thumb.getContext?.("2d");
+            if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
+            if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
             const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
             node.id = `${kind}-btn`;
+            node.classList.add("base-line__btn");
+            node.prepend(thumb);
             return [kind, node];
         }));
         this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
         this.lineBox = el("div", { class: "base-panel__line", hidden: true });
         this.buildingBox = el("div", { class: "base-panel__building", id: "building-box", hidden: true });
-        this.title = el("h2", {}, "Build (B)");
+        this.title = el("h2", {}, "");
+        this.pinButton = el("button", {
+            type: "button", class: "base-card__tool", id: "card-pin", "aria-pressed": "false",
+            title: this.keyMap.hint("Keep this card open", "pinCard"), "aria-label": "Keep this card open", onclick: () => this.togglePin()
+        }, "Pin");
+        this.closeButton = el("button", {
+            type: "button", class: "base-card__tool", id: "card-close", title: "Close", "aria-label": "Close this card", onclick: () => this.closeCard()
+        }, "×");
+        this.health = el("div", { class: "base-card__health", role: "img" }, el("i", {}));
+        this.numbers = el("div", { class: "base-card__numbers", id: "card-numbers", role: "group", "aria-label": "Which one takes your orders" });
+        this.status = el("p", { class: "base-card__status", id: "card-status", role: "status" });
+        this.pages = el("div", { id: "card-pages" });
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
-        this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, this.title, this.powerBar, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
+        this.body = el("div", { class: "base-card__body" }, this.list, this.rangeButton, this.lineList, this.lineBox);
+        this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Selected building", "data-faction": this.faction, hidden: true },
+            el("div", { class: "ui-panel" },
+                el("div", { class: "base-card__head" }, this.title, this.pinButton, this.closeButton),
+                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox));
+        const roster = rosterForFaction(this.base.buildingDefs, this.faction, "buildings");
+        const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
+        this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
+            .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
+        this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
+        if (this.panelManager) {
+            this.frame = createPanelFrame({
+                id: "build",
+                elementId: "card-dock",
+                className: "card-dock",
+                title: "Build",
+                faction: this.faction,
+                closable: true,
+                resizable: true,
+                content: [this.strip.node, this.panel],
+                onDragStart: () => this.panelManager.beginDrag("build"),
+                onDragMove: (dx, dy) => this.panelManager.moveDrag("build", dx, dy),
+                onDragEnd: () => this.panelManager.endDrag("build"),
+                onKeyMove: (dx, dy) => this.panelManager.nudgePanel("build", dx, dy),
+                onResizeStart: () => this.panelManager.beginResize("build"),
+                onResizeMove: (dw, dh) => this.panelManager.moveResize("build", dw, dh),
+                onResizeEnd: () => this.panelManager.endResize("build"),
+                onResetSize: () => this.panelManager.resetPanelSize("build"),
+                onKeyResize: (dw, dh) => this.panelManager.resizeByKey("build", dw, dh),
+                onPinToggle: (next) => this.panelManager.setPinned("build", next),
+                onClose: () => this.panelManager.closePanel("build")
+            });
+            this.dock = this.frame.root;
+            document.body.appendChild(this.dock);
+            this.panelManager.register({
+                id: "build",
+                title: "Build",
+                element: this.dock,
+                frame: this.frame,
+                closable: true,
+                resizable: true
+            });
+        } else {
+            this.frame = null;
+            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.strip.node, this.panel);
+            document.body.appendChild(this.dock);
+        }
         // Game keys are read from the canvas, so using the panel must not keep the focus
-        this.panel.addEventListener("mousedown", (event) => event.preventDefault());
-        this.panel.addEventListener("click", () => this.onFocus());
-        document.body.appendChild(this.panel);
+        this.dock.addEventListener("mousedown", (event) => event.preventDefault());
+        this.dock.addEventListener("click", () => this.onFocus());
     }
 
-    togglePanel() {
-        this.panel.classList.toggle("is-folded");
+    /** Under the map, or at the top while there is no radar to draw one. */
+    placeDock() {
+        if (this.panelManager) return;
+        const { minimap, topBar } = hudLayout(window.innerWidth, window.innerHeight, 1);
+        const top = `${(this.isRadarShown() ? minimap.y + minimap.height : topBar.height) + DOCK_GAP}px`;
+        if (this.dock.style.getPropertyValue("--dock-top") !== top) this.dock.style.setProperty("--dock-top", top);
+    }
+
+    /** After a defeat nothing can be ordered any more. */
+    lock() {
+        this.locked = true;
+        this.dock.hidden = true;
+    }
+
+    // ---- which card is open ----------------------------------------------
+
+    togglePin() {
+        this.pinned = !this.pinned;
+        if (this.pinned && !this.card().entity) this.lastCard = this.nearest(this.base.yardsOf(this.playerId))?.id ?? null;
+        this.refresh();
+    }
+
+    closeCard() {
+        this.pinned = false;
+        if (this.tool === "line") this.endTool();
+        this.pickLine(null);
+        this.selectionSystem.clearSelection();
+        this.refresh();
+    }
+
+    /** The player's selected buildings. Units come first, so with one of them there are none. */
+    selectedBuildings() {
+        const own = [];
+        for (const entity of this.selectionSystem.selectedEntities) {
+            if (!entity?.active) continue;
+            if (entity.hasComponent(UnitComponent)) return [];
+            if (this.isOwnBuilding(entity)) own.push(entity);
+        }
+        return own;
+    }
+
+    isOwnBuilding(entity) {
+        const building = entity?.active && !entity.hasComponent(LinePostComponent) ? entity.getComponent(BuildingComponent) : null;
+        return Boolean(building && (building.playerId ?? building.faction) === this.playerId && !building.selling
+            && !entity.getComponent(HealthComponent)?.isDead);
+    }
+
+    /**
+     * The card that is open: `entity` is the building that takes the orders, `group` all buildings that are selected.
+     * Different kinds of buildings have no `entity`, the player picks one of the kinds first.
+     */
+    card() {
+        const group = this.selectedBuildings();
+        if (new Set(group.map((entity) => entity.getComponent(BuildingComponent).buildingType)).size > 1) return { entity: null, group };
+        const chosen = group.find(({ id }) => id === this.chosenId) ?? group[0];
+        if (chosen) return { entity: chosen, group };
+        const last = this.pinned && this.lastCard !== null ? this.world.getEntityById(this.lastCard) : null;
+        return { entity: this.isOwnBuilding(last) ? last : null, group: [] };
+    }
+
+    /** What the building makes, from the table of cards, or null when it makes nothing or still goes up. */
+    kindOf(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || building.constructing) return null;
+        const able = this.kinds.filter(({ capability }) => (capability === "headquarters"
+            ? this.base.isYard(building) : hasBuildingCapability(building.buildingType, capability, this.base.buildingDefs)));
+        return able.find(({ page }) => page === this.page) ?? able[0] ?? null;
+    }
+
+    makersOf({ capability }) {
+        return capability === "headquarters" ? this.base.yardsOf(this.playerId) : this.base.producersOf(this.playerId, capability);
+    }
+
+    /** What a building works on, first what it makes now. */
+    lineOfMaker({ capability }, id) {
+        return capability === "headquarters" ? this.base.lineOf(this.playerId, id) : this.base.unitLineOf(this.playerId, capability, id);
+    }
+
+    /** Finished buildings that this headquarters can put down: its own, and what a lost one left. */
+    readyAt(yardId) {
+        const standing = new Set(this.base.yardsOf(this.playerId).map(({ id }) => id));
+        const { readyEntries } = this.base.yardOf(this.playerId);
+        return readyEntries.filter(({ payer }) => payer === yardId || !standing.has(payer));
+    }
+
+    /**
+     * A strip icon or its key: the card of that kind of building, first the one used last, then the next one.
+     * A building that waits for its place comes first: then the map waits for a click.
+     */
+    openKind(id) {
+        if (this.panelManager?.getPanelState("build")?.closed) {
+            this.panelManager.openPanel("build");
+        }
+        const kind = this.kinds.find((one) => one.id === id);
+        const makers = this.makersOf(kind);
+        this.useTileKeys(false);
+        if (makers.length === 0) {
+            this.onNotice(this.missingText(kind));
+            return;
+        }
+        const wasPlacing = this.tool === "place";
+        this.endTool();
+        if (id === "base" && !wasPlacing) {
+            const [entry] = this.base.yardOf(this.playerId).readyEntries;
+            if (entry) {
+                this.page = pageOf(this.base.buildingDefs.get(entry.itemId), this.base.buildingDefs);
+                this.select(makers.find((maker) => maker.id === entry.payer) ?? this.usedLast(kind, makers));
+                this.beginPlacing(entry.itemId, entry.payer);
+                return;
+            }
+        }
+        const { entity } = this.card();
+        const shown = makers.indexOf(entity);
+        const samePage = !kind.page || this.page === kind.page;
+        if (kind.page) this.page = kind.page;
+        this.select(shown < 0 ? this.usedLast(kind, makers) : samePage ? makers[(shown + 1) % makers.length] : entity);
+    }
+
+    /** Let the digits pick a tile for a moment, and show them on the tiles. */
+    useTileKeys(on) {
+        clearTimeout(this.tileKeyTimer);
+        this.tileKeyTimer = on ? setTimeout(() => this.useTileKeys(false), TILE_KEYS_MS) : null;
+        this.list.classList.toggle("shows-keys", on);
+    }
+
+    /** Write the player's keys on the buttons, after they were changed in the settings. */
+    showKeys() {
+        this.rangeButton.textContent = this.keyMap.hint("Power range", "powerRange");
+        this.pinButton.title = this.keyMap.hint("Keep this card open", "pinCard");
+        this.boxKey = "";
+        this.refresh();
+    }
+
+    usedLast({ capability }, makers) {
+        return makers.find(({ id }) => id === this.lastUsed[capability]) ?? this.nearest(makers);
+    }
+
+    missingText({ page, makerName }) {
+        return page ? "Unpack your builder into a headquarters first." : `You have no ${makerName.toLowerCase()} yet.`;
+    }
+
+    select(...entities) {
+        this.selectionSystem.clearSelection();
+        for (const entity of entities) this.selectionSystem.selectEntity(entity);
+        this.pickLine(null);
+        this.refresh();
+    }
+
+    /** The building nearest the middle of the screen, the oldest on a tie. */
+    nearest(entities) {
+        const centre = this.centre();
+        let best = entities[0] ?? null;
+        let bestDistance = Infinity;
+        for (const entity of entities) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            const distance = Math.hypot(x - centre.x, y - centre.y);
+            if (distance < bestDistance) [best, bestDistance] = [entity, distance];
+        }
+        return best;
+    }
+
+    updateStrip() {
+        const { entity } = this.card();
+        const open = this.kindOf(entity)?.id;
+        const { readyEntries } = this.base.yardOf(this.playerId);
+        this.strip.show(this.kinds.map((kind) => {
+            const { id, label, action, page } = kind;
+            const makers = this.makersOf(kind);
+            const states = makers.map((maker) => {
+                const line = this.lineOfMaker(kind, maker.id);
+                const mine = !page || (line[0] && pageOf(this.base.itemOf(line[0].itemId), this.base.buildingDefs) === page);
+                const still = mine && (line[0] ? Boolean(line[0].pausedMessage) : !page && !this.base.producerPowerStatus(maker).online);
+                return { works: Boolean(mine && line[0] && !still), still, text: still ? this.producerStatus(maker, line) : "" };
+            });
+            const working = states.filter(({ works }) => works).length;
+            const trouble = states.filter(({ still }) => still);
+            const ready = id === "base" && readyEntries.length > 0;
+            const words = [
+                ready ? `${this.base.itemOf(readyEntries[0].itemId)?.name} is ready: click to place it` : null,
+                working > 0 ? `${working} working` : null, trouble[0]?.text ?? null
+            ].filter(Boolean).join(". ");
+            return {
+                id, key: this.keyMap.label(action), missing: makers.length === 0, open: open === id, ready, working, trouble: trouble.length > 0,
+                title: `${this.keyMap.hint(label, action)}${makers.length === 0 ? `: ${this.missingText(kind)}` : words ? `: ${words}` : ""}`
+            };
+        }));
     }
 
     toggleRange() {
@@ -174,21 +446,21 @@ export class BaseControls {
     /** A line can be laid once its first building stands. */
     updateLineButtons() {
         for (const [kind, node] of Object.entries(this.lineButtons)) {
-            const missing = this.base.missingForLine(this.faction, kind).map((id) => this.base.buildingDefs.get(id).name.toLowerCase());
+            const missing = this.base.missingForLine(this.playerId, kind).map((id) => this.base.buildingDefs.get(id).name.toLowerCase());
             node.disabled = missing.length > 0;
             node.title = missing.length > 0 ? `Needs ${missing.join(" and ")}` : "";
         }
     }
 
     cancelOrder(itemId, owner = null, category = "building") {
-        const { queue, ready } = this.base.yardOf(this.faction);
+        const { queue, readyEntries } = this.base.yardOf(this.playerId);
         const activeLine = category === "building"
-            ? (owner ? this.base.lineOf(this.faction, owner.id) : queue.items)
+            ? (owner ? this.base.lineOf(this.playerId, owner.id) : queue.items)
             : [];
         const queuedHere = activeLine.some((entry) => entry.itemId === itemId);
-        const readyCount = ready.filter((id) => id === itemId).length;
+        const readyCount = (owner ? this.readyAt(owner.id) : readyEntries).filter((entry) => entry.itemId === itemId).length;
         this.send(COMMAND_TYPES.CANCEL_BUILD, { itemId, ...(owner && { buildingId: owner.id }) });
-        if (category === "building" && this.tool === "place" && this.ghost.buildingType === itemId && !queuedHere && readyCount <= 1) {
+        if (category === "building" && this.tool === "place" && this.ghost.buildingType === itemId && (!owner || this.placingFrom === null || this.placingFrom === owner.id) && !queuedHere && readyCount <= 1) {
             this.endTool();
         }
     }
@@ -208,125 +480,200 @@ export class BaseControls {
     }
 
     updateList() {
-        const { queue, ready } = this.base.yardOf(this.faction);
-        if (this.tool === "place" && !ready.includes(this.ghost.buildingType)) {
+        const { queue, readyEntries } = this.base.yardOf(this.playerId);
+        if (this.tool === "place" && !readyEntries.some(({ itemId, payer }) => itemId === this.ghost.buildingType && payer === this.placingFrom)) {
             this.endTool();
             return;
         }
-        const yards = this.base.yardsOf(this.faction);
-        const yard = this.localYard(yards);
-        const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
-        const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
-        const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
-        const units = this.base.unitOptionsOf(this.faction).filter(({ id, missing }) => (
-            missing.length <= 1
-            || this.base.producersOf(this.faction, producerCapabilityForUnit(this.base.unitDefs.get(id))).length > 0
-        ));
-        const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
-        const unitLines = Object.fromEntries(
-            [...new Set(units.map(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id))))].map((cap) => {
-                const prod = this.localProducer(cap);
-                const uq = this.base.unitQueueOf(this.faction, cap);
-                const uLine = prod ? this.base.unitLineOf(this.faction, cap, prod.id) : uq.items;
-                return [cap, { prod, line: uLine, paused: uLine[0]?.pausedMessage ?? null }];
-            })
-        );
+        const { entity, group } = this.card();
+        const kind = this.kindOf(entity);
+        const isYard = Boolean(kind?.page);
+        if (kind) this.lastUsed[kind.capability] = entity.id;
+        if (entity) this.lastCard = entity.id;
+        const makers = kind ? this.makersOf(kind) : [];
+        const line = kind ? this.lineOfMaker(kind, entity.id) : [];
         const [current] = line;
-        const unitKey = Object.entries(unitLines).map(([cap, { prod, line: ul, paused }]) => [
-            cap, prod?.id ?? null, ul.map(({ id, itemId }) => [id, itemId]), paused
+        const mine = isYard ? this.readyAt(entity.id) : [];
+        const { unitDefs, buildingDefs } = this.base;
+        const options = !kind ? [] : isYard
+            ? this.base.optionsOf(this.playerId).filter(({ id, missing }) => missing.length <= 1 && pageOf(buildingDefs.get(id), buildingDefs) === this.page)
+            : this.base.unitOptionsOf(this.playerId).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
+        const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
+        const makerLines = makers.map((maker) => this.lineOfMaker(kind, maker.id));
+        const key = JSON.stringify([
+            entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
+            makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
+            basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom
         ]);
-        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, place, ready, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
+        const opened = `${entity?.id}/${kind?.id}`;
+        if (opened !== this.openedCard) this.body.scrollTop = 0;
+        this.openedCard = opened;
         this.building = null;
-        this.unitProgress = new Map();
-        this.unitSteppers ??= new Map();
-        this.title.textContent = place;
+        this.producerNotes = [];
+        this.drawnCameos = [];
         const name = (id) => this.base.itemOf(id)?.name || id;
         const missingLabel = (missing) => missing
-            .map((m) => name(resolveForFaction(m, "buildings", this.faction, this.base.buildingDefs) || m).toLowerCase())
+            .map((m) => name(resolveForFaction(m, "buildings", this.faction, buildingDefs) || m).toLowerCase())
             .join(" and ");
+        const pool = getFactionResources(this.base.match, this.playerId);
+        const localGoods = entity && this.base.payingBase(this.playerId, { payer: entity.id })?.goods;
+        const tileStock = localGoods
+            ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
+            : pool;
+        let tiles = 0;
         const item = (category) => ({ id, unlocked, missing }) => {
-            const isUnit = category === "unit";
-            const cap = isUnit ? producerCapabilityForUnit(this.base.unitDefs.get(id)) : null;
-            const prod = isUnit ? unitLines[cap]?.prod : null;
-            const activeLine = isUnit ? (unitLines[cap]?.line ?? []) : line;
-            const [activeItem] = activeLine;
-            const readyCount = isUnit ? 0 : ready.filter((readyId) => readyId === id).length;
-            const isReady = readyCount > 0;
-            const waiting = activeLine.filter(({ itemId }) => itemId === id).length;
+            tiles += 1;
+            const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
+            const waitsForPlace = mine.find(({ itemId }) => itemId === id);
+            const isReady = Boolean(waitsForPlace);
+            const waiting = line.filter(({ itemId }) => itemId === id).length;
             const canCancel = waiting > 0 || isReady;
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
-            const note = isReady ? "Ready: place it"
-                : !unlocked ? `Needs ${missingLabel(missing)}`
-                    : activeItem?.itemId === id ? (activeItem.pausedMessage || "")
-                        : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
-            const attr = isUnit ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
-            const cancelOwner = isUnit ? prod : yard;
-            const node = el("button", {
-                type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}`,
-                disabled: elsewhere || (!unlocked && !isReady),
-                [attr]: id,
-                "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: canCancel ? "Right-click or press × to cancel" : this.itemTooltip(id),
-                onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
-                oncontextmenu: (event) => {
+            const isActive = current?.itemId === id;
+            const progress = isActive && current.buildTimeMs > 0
+                ? Math.min(1, Math.max(0, (current.progressMs || 0) / current.buildTimeMs))
+                : null;
+            const lowPower = Boolean(isActive && current.pausedMessage && /power/i.test(current.pausedMessage));
+            const attr = category === "unit" ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
+            const cameoId = this.cameos.resolve(this.faction, id, def);
+            const node = cameo({
+                name: name(id),
+                cost: def?.costs || this.base.itemOf(id)?.costs || {},
+                stock: tileStock,
+                unlocked: unlocked || isReady,
+                needs: missingLabel(missing),
+                ready: isReady,
+                progress: isReady ? null : progress,
+                queue: waiting,
+                hotkey: tiles <= TILE_KEYS ? String(tiles) : "",
+                lowPower,
+                onCancel: canCancel ? () => this.cancelOrder(id, entity, category) : null,
+                drawArt: (ctx, w, h) => this.cameos.draw(ctx, w, h, cameoId, this.teamColor),
+                onClick: (event) => (elsewhere ? undefined : isReady ? this.beginPlacing(id, waitsForPlace.payer) : this.order(entity, id, category, event?.shiftKey))
+            });
+            node.setAttribute(attr, id);
+            if (elsewhere) {
+                node.disabled = true;
+                node.classList.add("is-locked");
+            }
+            if (!unlocked && !isReady) {
+                node.disabled = true;
+            }
+            node.setAttribute("aria-pressed", isReady && this.ghost.buildingType === id ? "true" : "false");
+            node.title = canCancel ? `${name(id)} — right-click or press × to cancel` : elsewhere ? `${name(id)} — At another headquarters` : `${name(id)}${this.itemTooltip(id) ? `: ${this.itemTooltip(id)}` : ""}`;
+            node.addEventListener("contextmenu", (event) => {
+                event.preventDefault();
+                if (canCancel) this.cancelOrder(id, entity, category);
+            });
+            const band = node.querySelector(".ui-cameo__band");
+            if (band) {
+                if (isReady) band.textContent = "Ready: place it";
+                else if (elsewhere) band.textContent = "Other HQ";
+                else if (isActive && current.pausedMessage) band.textContent = current.pausedMessage;
+            }
+            const cancelSlot = node.querySelector(".ui-cameo__cancel");
+            if (cancelSlot) {
+                cancelSlot.dataset.cancel = id;
+                cancelSlot.addEventListener("contextmenu", (event) => {
                     event.preventDefault();
-                    if (canCancel) this.cancelOrder(id, cancelOwner, category);
+                    event.stopPropagation();
+                    this.cancelOrder(id, entity, category);
+                });
+            }
+            if (cameoId) {
+                for (const canvas of node.querySelectorAll("canvas")) {
+                    this.drawnCameos.push({ canvas, cameoId, w: 144, h: 108 });
                 }
-            }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
-            if (isUnit) {
-                if (activeItem?.itemId === id) {
-                    const prev = this.unitSteppers.get(cap);
-                    const stepper = prev?.entry === activeItem ? prev.stepper : new SteppedValue();
-                    this.unitSteppers.set(cap, { entry: activeItem, stepper });
-                    this.unitProgress.set(cap, {
-                        entry: activeItem,
-                        stepper,
-                        node,
-                        note: activeItem.pausedMessage ? null : node.querySelector(".base-item__note")
-                    });
-                }
-            } else if (current?.itemId === id) {
+            }
+            if (isActive) {
                 if (this.progressEntry !== current) this.buildProgress = new SteppedValue();
                 this.progressEntry = current;
-                this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
+                this.building = { node, note: isReady || current.pausedMessage ? null : band };
             }
-            const cancelBtn = canCancel ? el("button", {
+            // A finished one that waits for its place must not stop the headquarters from making the next
+            const anotherBtn = isReady && unlocked ? el("button", {
                 type: "button",
-                class: "base-item__cancel",
-                "data-cancel": id,
-                title: `Cancel ${name(id)}`,
-                "aria-label": `Cancel ${name(id)}`,
-                onclick: (event) => {
-                    event.stopPropagation();
-                    this.cancelOrder(id, cancelOwner, category);
-                },
-                oncontextmenu: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    this.cancelOrder(id, cancelOwner, category);
-                }
-            }, "×") : null;
-            return el("div", { class: "base-item-row" }, node, cancelBtn);
+                class: "base-item__cancel base-item__another base-tile__another",
+                "data-another": id,
+                title: `Build another ${name(id)}`,
+                "aria-label": `Build another ${name(id)}`,
+                onclick: (event) => this.order(entity, id, category, event.shiftKey)
+            }, "+") : null;
+            const caption = el("span", { class: "base-tile__name" }, name(id));
+            return el("div", { class: "base-item-row base-tile" }, node, anotherBtn, caption);
         };
-        const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
-        const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
-        const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
+        const gridOf = (entries, category) => (entries.length > 0
+            ? [el("div", { class: "base-panel__grid" }, ...entries.map(item(category)))]
+            : []);
+        this.pages.hidden = !isYard;
+        if (isYard) this.showPages(mine);
+        this.numbers.replaceChildren(...this.numberButtons(entity, group, makers, makerLines));
+        this.numbers.hidden = this.numbers.children.length === 0;
+        this.updateStatus(entity, kind, line);
         this.list.replaceChildren(
-            ...options.map(item("building")),
-            ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
-            ...infantry.map(item("unit")),
-            ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
-            ...vehicles.map(item("unit")),
-            ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
-            ...aircraft.map(item("unit")),
+            ...this.kindButtons(entity ? [] : group),
+            ...gridOf(options, kind?.makes),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
-            ...upgrades.map(item("upgrade"))
+            ...gridOf(upgrades, "upgrade")
         );
         this.showProgress();
+    }
+
+    showPages(ready) {
+        const { buildingDefs } = this.base;
+        const readyOn = (page) => ready.some(({ itemId }) => pageOf(buildingDefs.get(itemId), buildingDefs) === page);
+        this.pages.replaceChildren(tabs({
+            label: "What to build",
+            selected: this.page,
+            items: this.kinds.filter(({ page }) => page).map(({ page, label }) => ({ id: page, label, ready: readyOn(page) })),
+            onSelect: (page) => {
+                this.page = page;
+                this.refresh();
+            }
+        }));
+    }
+
+    /** What the building does now, in words. A building that makes nothing says only what is wrong. */
+    updateStatus(entity, kind, line) {
+        const building = entity?.getComponent(BuildingComponent);
+        const text = !entity ? "" : building.constructing ? "Being built" : kind ? this.producerStatus(entity, line) : building.powered === false ? "No power" : "";
+        this.status.textContent = text;
+        this.status.hidden = !text;
+        this.status.classList.toggle("is-refused", Boolean(line[0]?.pausedMessage) || text === "No power");
+        if (line[0] && !line[0].pausedMessage) this.producerNotes.push({ note: this.status, entity, line });
+    }
+
+    /** Buildings of different kinds are selected: a picture of each kind, and a click keeps only those. */
+    kindButtons(group) {
+        const types = new Map();
+        for (const entity of group) {
+            const { buildingType } = entity.getComponent(BuildingComponent);
+            types.set(buildingType, [...(types.get(buildingType) ?? []), entity]);
+        }
+        if (types.size === 0) return [];
+        return [el("div", { class: "base-panel__grid" }, ...[...types].map(([type, entities]) => {
+            const def = this.base.buildingDefs.get(type);
+            const cameoId = this.cameos.resolve(this.faction, type, def);
+            const node = cameo({
+                name: def.name, cost: {}, queue: entities.length,
+                drawArt: (ctx, w, h) => this.cameos.draw(ctx, w, h, cameoId, this.teamColor),
+                onClick: () => this.select(...entities)
+            });
+            node.dataset.pick = type;
+            node.title = node.ariaLabel = `Only ${def.name}: ${entities.length}`;
+            if (cameoId) for (const canvas of node.querySelectorAll("canvas")) this.drawnCameos.push({ canvas, cameoId, w: 144, h: 108 });
+            return el("div", { class: "base-tile" }, node, el("span", { class: "base-tile__name" }, def.name));
+        }))];
+    }
+
+    repaintCameos() {
+        for (const { canvas, cameoId, w, h } of [...(this.lineThumbEntries || []), ...(this.drawnCameos || [])]) {
+            const ctx = canvas.getContext?.("2d");
+            if (ctx) this.cameos.draw(ctx, w, h, cameoId, this.teamColor);
+        }
     }
 
     /** Fills the button of what is being built, a little further in every picture. */
@@ -338,53 +685,83 @@ export class BaseControls {
             if (target.note && target.note.textContent !== text) target.note.textContent = text;
         };
         if (this.building) updateBar(this.building, this.progressEntry, this.buildProgress);
-        if (this.unitProgress) {
-            for (const item of this.unitProgress.values()) updateBar(item, item.entry, item.stepper);
+        for (const { note, entity, line, short } of this.producerNotes ?? []) {
+            const text = short ? this.shortStatus(entity, line) : this.producerStatus(entity, line);
+            if (note.textContent !== text) note.textContent = text;
         }
     }
 
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
     queueKey() {
-        const { queue, ready, unitQueues = {} } = this.base.yardOf(this.faction);
+        const { queue, ready, unitQueues = {} } = this.base.yardOf(this.playerId);
         const unitIds = Object.entries(unitQueues)
             .map(([cap, uq]) => `${cap}:${uq.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}`)
             .join(";");
         return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
     }
 
-    /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
-    localYard(yards = this.base.yardsOf(this.faction)) {
-        const depots = this.localBase()?.depots ?? [];
-        return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
+    /**
+     * A small numbered button for each of several buildings of a kind: its base, its progress, and which one takes the orders.
+     * A click changes to that one while the map stays, a double click goes there.
+     */
+    numberButtons(chosen, group, makers, makerLines) {
+        const several = makers.length > 0 ? makers : group;
+        if (!chosen || several.length <= 1) return [];
+        const bases = basesOf(this.base.match, this.playerId);
+        return several.map((entity, index) => {
+            const line = makerLines[index] ?? [];
+            const { x, y } = entity.getComponent(TransformComponent);
+            const base = bases.indexOf(baseAt(this.base.match, this.playerId, x, y)) + 1;
+            const { buildingType } = entity.getComponent(BuildingComponent);
+            const status = makers.length > 0 ? this.producerStatus(entity, line) : "";
+            const note = el("span", { class: "base-producer__note" }, makers.length > 0 ? this.shortStatus(entity, line) : "");
+            if (line[0] && !line[0].pausedMessage) this.producerNotes.push({ note, entity, line, short: true });
+            const words = `${this.base.itemOf(buildingType)?.name || buildingType} ${index + 1}${base > 0 ? `, base ${base}` : ""}${status ? `. ${status}` : ""}`;
+            return el("button", {
+                type: "button",
+                class: `base-producer${group.length > 1 && group.includes(entity) ? " is-marked" : ""}${note.textContent === "!" ? " is-trouble" : ""}`,
+                "data-producer": entity.id,
+                "aria-pressed": String(entity === chosen),
+                "aria-label": words,
+                title: `${words}. Double click to go there`,
+                onclick: (event) => this.pickNumber(entity, group, event.timeStamp)
+            }, el("b", {}, String(index + 1)), bases.length > 1 && base > 0 ? el("span", { class: "base-producer__base" }, `Base ${base}`) : null, note);
+        });
     }
 
-    /** The unit producer of `capability` nearest the middle of the screen (oldest on tie). */
-    localProducer(capability) {
-        const producers = this.base.producersOf(this.faction, capability);
-        if (producers.length <= 1) return producers[0] ?? null;
-        const centre = this.centre();
-        let best = producers[0];
-        let bestDist = Infinity;
-        for (const entity of producers) {
-            const at = entity.getComponent(TransformComponent);
-            const d = at ? Math.hypot(at.x - centre.x, at.y - centre.y) : Infinity;
-            if (d < bestDist) {
-                best = entity;
-                bestDist = d;
-            }
-        }
-        return best;
-    }
-
-    order(itemId, category) {
-        if (category === "unit") {
-            const def = this.base.unitDefs.get(itemId);
-            const producer = def ? this.localProducer(producerCapabilityForUnit(def)) : null;
-            this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(producer && { buildingId: producer.id }) });
+    pickNumber(entity, group, time) {
+        // The buttons are made anew with each change, so the browser doesn't see a double click on one of them
+        const again = this.lastNumber?.id === entity.id && time - this.lastNumber.time < DOUBLE_CLICK_MS;
+        this.lastNumber = { id: entity.id, time };
+        if (again) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            this.camera.centerOn(x, y);
             return;
         }
-        const yard = this.localYard();
-        this.send(COMMAND_TYPES.BUILD, { itemId, category, ...(yard && { buildingId: yard.id }) });
+        this.chosenId = entity.id;
+        if (group.includes(entity)) this.refresh();
+        else this.select(entity);
+    }
+
+    /** What fits on a small button: how far it is, or that something is wrong. */
+    shortStatus(entity, [entry]) {
+        if (entry) return entry.pausedMessage ? "!" : `${Math.floor(Math.min(1, entry.progressMs / entry.buildTimeMs) * 100)}%`;
+        return this.base.isYard(entity.getComponent(BuildingComponent)) || this.base.producerPowerStatus(entity).online ? "" : "!";
+    }
+
+    producerStatus(entity, [entry, ...waiting]) {
+        const isYard = this.base.isYard(entity.getComponent(BuildingComponent));
+        if (!entry) return isYard || this.base.producerPowerStatus(entity).online ? "Free" : "No power";
+        const name = this.base.itemOf(entry.itemId)?.name || entry.itemId;
+        const state = entry.pausedMessage || `${Math.floor(Math.min(1, entry.progressMs / entry.buildTimeMs) * 100)}%`;
+        return `${name}: ${state}${waiting.length > 0 ? `, ${waiting.length} waiting` : ""}`;
+    }
+
+    /** One press makes one thing, in this building and no other. With Shift it is five, and they wait in its line. */
+    order(entity, itemId, category, five = false) {
+        for (let i = 0; i < (five && category !== "upgrade" ? SHIFT_ORDERS : 1); i++) {
+            this.send(COMMAND_TYPES.BUILD, { itemId, category, buildingId: entity.id });
+        }
     }
 
     centre() {
@@ -395,12 +772,12 @@ export class BaseControls {
     /** The player's base in the middle of the screen, or null over empty land. */
     localBase() {
         const { x, y } = this.centre();
-        return baseAt(this.base.match, this.faction, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
+        return baseAt(this.base.match, this.playerId, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
     }
 
     /** The base that the trade buttons use: the one in view, else the oldest. */
     tradingBase() {
-        return this.localBase() ?? basesOf(this.base.match, this.faction)[0] ?? null;
+        return this.localBase() ?? basesOf(this.base.match, this.playerId)[0] ?? null;
     }
 
     costText(costs) {
@@ -410,30 +787,27 @@ export class BaseControls {
     }
 
     /** Local is the network in the middle of the screen, global is every power plant the player owns. */
-    updatePowerBar() {
-        const power = this.power.powerOf(this.faction);
+    powerReadings() {
+        const power = this.power.powerOf(this.playerId);
+        if (!power) return { local: powerReading(null), global: powerReading(null) };
         const centre = this.centre();
-        const readings = {
+        return {
             local: powerReading(networkAt(power, centre.x, centre.y, this.tileMap.tileSize)?.grid),
             global: powerReading(power.sources.length > 0 || power.dark.length > 0 ? power.total : null)
         };
-        for (const [id, { text, fill, state }] of Object.entries(readings)) {
-            const meter = this.meters[id];
-            if (meter.text.textContent !== text) meter.text.textContent = text;
-            meter.node.dataset.state = state;
-            meter.fill.style.width = `${Math.round(fill * 100)}%`;
-        }
     }
 
     // ---- tools -----------------------------------------------------------
 
-    beginPlacing(buildingType) {
+    /** `yardId` is the headquarters that built it, and in whose base it goes. */
+    beginPlacing(buildingType, yardId = null) {
         this.endTool();
+        this.placingFrom = yardId;
         const { width, height, range } = this.base.buildingDefs.get(buildingType);
         this.tool = "place";
         this.selectionSystem.toolActive = true;
         this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
-        this.near = this.base.footprintsNear(this.faction, buildingType);
+        this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
     }
@@ -443,7 +817,7 @@ export class BaseControls {
         this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
-        this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.faction, order));
+        this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.playerId, order));
         this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
@@ -453,28 +827,26 @@ export class BaseControls {
         if (!this.tool) return;
         this.tool = null;
         this.lineTool = null;
+        this.placingFrom = null;
         this.ghost.cancel();
         this.selectionSystem.toolActive = false;
         for (const node of Object.values(this.lineButtons)) node.setAttribute("aria-pressed", "false");
-        this.lineBox.hidden = true;
-        this.list.hidden = false;
         this.refresh();
     }
 
     updateLineBox() {
         const { kind, fromId, toId, manual, plan, via } = this.lineTool;
-        const end = this.base.rules.lines[kind].ends
-            .map((id) => {
-                const resolved = resolveForFaction(id, "buildings", this.faction, this.base.buildingDefs) || id;
-                return (this.base.buildingDefs.get(resolved)?.name || id).toLowerCase();
-            })
-            .join(" or ");
-        const hint = fromId === null ? `Click the first ${end}.`
+        const { ends, rigs = [] } = this.base.rules.lines[kind];
+        const nameOf = (id, category, defs) => {
+            const resolved = resolveForFaction(id, category, this.faction, defs) || id;
+            return (defs.get(resolved)?.name || id).toLowerCase();
+        };
+        const end = ends.map((id) => nameOf(id, "buildings", this.base.buildingDefs)).join(" or ");
+        const start = rigs.map((id) => ` or an unpacked ${nameOf(id, "units", this.base.unitDefs)}`).join("");
+        const hint = fromId === null ? `Click the first ${end}${start}.`
             : toId === null ? (manual ? `Click the map for each of the ${PIECES[kind]}, then the second ${end}. ${via.length} set.` : `Click the second ${end}.`)
                 : !plan.ok ? BUILD_MESSAGES[plan.reason]
                     : `${plan.posts.length} ${PIECES[kind]}: ${this.costText(plan.costs)}. Drag the line to move it.`;
-        this.lineBox.hidden = false;
-        this.list.hidden = true;
         this.lineBox.replaceChildren(
             el("p", { class: plan && !plan.ok ? "is-refused" : undefined, role: "status" }, hint),
             button({ label: manual ? "Suggest the path" : `Place ${PIECES[kind]} by hand`, wide: true, onClick: () => { this.lineTool.setManual(!manual); this.updateLineBox(); this.drawLines(); } }),
@@ -491,14 +863,6 @@ export class BaseControls {
     }
 
     // ---- repairing and selling the selected building -------------------------
-
-    /** The player's one selected building, unless it is part of a line. */
-    selectedBuilding() {
-        const [entity, ...others] = this.selectionSystem.selectedEntities;
-        if (!entity?.active || others.length > 0 || entity.hasComponent(LinePostComponent)) return null;
-        const building = entity.getComponent(BuildingComponent);
-        return building?.faction === this.faction && !building.selling ? entity : null;
-    }
 
     /** What the box says of a farm that stands: its herd and its next tier. */
     farmStatus(entity) {
@@ -519,48 +883,123 @@ export class BaseControls {
         };
     }
 
-    /** The player's one selected unit, when no building is selected. */
-    selectedUnit() {
-        const [entity, ...others] = this.selectionSystem.selectedEntities;
-        if (!entity?.active || others.length > 0) return null;
-        const unit = entity.getComponent(UnitComponent);
-        return unit?.faction === this.faction ? entity : null;
+    /** What the box says of a power plant that runs: what it stores, and what else it can burn. */
+    powerPlantStatus(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        const def = building && this.base.buildingDefs.get(building.buildingType);
+        if (!def || building.constructing) return null;
+        const { dirtyPowerTrickle, cleanPowerTrickle } = this.base.rules;
+        if (isDirtyPowerGenerator(def, building) && dirtyPowerTrickle) {
+            const burning = Boolean(def.dirtyCoal && building.burnsDirtyCoal);
+            const seconds = Math.round(dirtyPowerTrickle.secondsPerDirtyEnergy / (burning ? def.dirtyCoal.energyTimes : 1));
+            const smoke = def.dirtyCoal ? (def.pollutionRate + def.dirtyCoal.pollutionRate) / def.pollutionRate : 1;
+            const { x, y } = entity.getComponent(TransformComponent);
+            const near = baseAt(this.base.match, this.playerId, x, y);
+            return {
+                text: burning
+                    ? `Burns dirty coal: 1 dirty energy every ${seconds} s, with ${smoke} times the smoke.`
+                    : `Stores 1 dirty energy every ${seconds} s.`,
+                coal: def.dirtyCoal ? { burning } : null,
+                diesel: { baseId: near?.id ?? null, stock: Math.floor(near ? near.goods.diesel || 0 : getFactionResources(this.base.match, this.playerId).diesel || 0) }
+            };
+        }
+        if (isCleanPowerGenerator(def, building) && cleanPowerTrickle) {
+            const made = runningPowerOf(this.world.entities, this.playerId, this.base.buildingDefs);
+            const speed = cleanEnergySpeed(made, cleanPowerTrickle);
+            if (speed <= 0) return null;
+            const full = cleanPowerTrickle.secondsPerCleanEnergy;
+            return {
+                text: `Stores 1 clean energy every ${Math.round(full / speed)} s.`
+                    + (made.dirty > 0 ? ` Your dirty power plants slow it down: without them it is every ${full} s.` : "")
+            };
+        }
+        return null;
+    }
+
+    powerPlantNodes(entity, { text, coal, diesel }) {
+        const nodes = [el("p", { id: "power-plant-status" }, text)];
+        if (coal) {
+            const burn = button({
+                label: coal.burning ? "Stop burning dirty coal" : "Burn dirty coal", pressed: coal.burning, wide: true,
+                onClick: () => this.send(COMMAND_TYPES.BURN_COAL, { entityId: entity.id, enabled: !coal.burning })
+            });
+            burn.id = "burn-coal-btn";
+            nodes.push(burn);
+        }
+        if (diesel) {
+            const { dieselCost, dirtyYield } = DIESEL_BURN;
+            const burn = button({
+                label: `Burn ${dieselCost} diesel for ${dirtyYield} dirty energy`, wide: true,
+                disabledReason: diesel.stock < dieselCost ? `This base has ${diesel.stock} diesel` : undefined,
+                onClick: () => this.send(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty", ...(diesel.baseId && { baseId: diesel.baseId }) })
+            });
+            burn.id = "burn-diesel-btn";
+            nodes.push(burn, el("p", {}, `Diesel in this base: ${diesel.stock}.`));
+        }
+        return nodes;
+    }
+
+    /** Goods are traded where they are delivered: at the headquarters and the refinery. */
+    canTradeAt(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        const def = building && this.base.buildingDefs.get(building.buildingType);
+        return Boolean(this.onTrade && def && !building.constructing && hasBuildingCapability(building.buildingType, "dropoff", this.base.buildingDefs));
+    }
+
+    selectedUnits() {
+        return [...this.selectionSystem.selectedEntities].filter((entity) => {
+            const unit = entity?.active ? entity.getComponent(UnitComponent) : null;
+            return unit && (unit.playerId ?? unit.faction) === this.playerId;
+        });
+    }
+
+    /** The card of units: who is in panic, and how those with guns act by themselves. */
+    unitNodes(panicText, stance) {
+        const nodes = panicText ? [el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText)] : [];
+        if (!stance) return nodes;
+        const buttons = Object.entries(STANCE_WORDS).map(([id, { label, action, text }]) => {
+            const node = button({ label, pressed: stance.shared === id, onClick: () => this.onStance(id) });
+            node.dataset.stance = id;
+            node.title = `${this.keyMap.hint(label, action)}. ${text}`;
+            return node;
+        });
+        return [...nodes, el("div", { class: "base-panel__row", id: "unit-stances", role: "group", "aria-label": "How they act by themselves" }, ...buttons)];
     }
 
     updateBuildingBox() {
-        const entity = this.selectedBuilding();
-        if (!entity) {
-            const unitEntity = this.selectedUnit();
-            const panicText = unitEntity ? formatUnitPanicStatus(unitEntity, this.world.simTimeMs) : null;
-            const unitKey = JSON.stringify(["unit", unitEntity?.id ?? null, panicText]);
+        const { entity } = this.card();
+        const units = this.selectedUnits();
+        const panicText = units.length === 1 ? formatUnitPanicStatus(units[0], this.world.simTimeMs) : null;
+        const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
+            .map((unit) => unit.getComponent(CommandComponent)?.stance));
+        const stance = stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
+        this.unitsShown = panicText || stance ? units : [];
+        if (this.unitsShown.length > 0 || !entity) {
+            const unitKey = JSON.stringify(["unit", units.length > 0, panicText, stance]);
             if (unitKey === this.boxKey) return;
             this.boxKey = unitKey;
-            this.buildingBox.hidden = !panicText;
-            if (panicText) {
-                const unitType = unitEntity.getComponent(UnitComponent)?.unitType || "Unit";
-                const label = this.base.itemOf(unitType)?.name || unitType;
-                this.buildingBox.replaceChildren(
-                    el("strong", {}, label),
-                    el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText)
-                );
-            }
+            this.buildingBox.hidden = this.unitsShown.length === 0;
+            this.buildingBox.replaceChildren(...this.unitNodes(panicText, stance));
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
-        const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
+        const { costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));
         const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
         const farm = this.farmStatus(entity);
-        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm]);
+        const plant = this.powerPlantStatus(entity);
+        const canTrade = this.canTradeAt(entity);
+        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
-        const nodes = [el("strong", {}, this.base.itemOf(buildingType).name)];
+        const nodes = [];
+        const tools = [];
         if (farm) {
             nodes.push(el("p", { id: "farm-status" }, farm.text));
             if (farm.next) {
@@ -572,18 +1011,26 @@ export class BaseControls {
                 nodes.push(el("p", {}, `${farm.next.offer} It takes ${this.costText(farm.next.cost)}.`), upgrade);
             }
         }
+        if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (canTrade) {
+            const trade = button({ label: "Trade goods", onClick: () => this.onTrade() });
+            trade.id = "building-trade-btn";
+            tools.push(trade);
+        }
         if (canRepair) {
             const note = waiting ? `Repair waits for materials: ${price} to go.` : price ? `A full repair takes ${price}.` : "The rest of the repair is free.";
             const repair = button({
-                label: repairing ? "Stop repairing" : "Repair", pressed: Boolean(repairing), wide: true,
+                label: repairing ? "Stop repairing" : "Repair", pressed: Boolean(repairing),
                 onClick: () => this.send(COMMAND_TYPES.REPAIR, { entityId: entity.id, enabled: !repairing })
             });
             repair.id = "repair-btn";
-            nodes.push(el("p", { class: waiting ? "is-refused" : undefined, role: "status" }, note), repair);
+            repair.title = this.keyMap.hint("Repair", "repair");
+            nodes.push(el("p", { class: waiting ? "is-refused" : undefined, role: "status" }, note));
+            tools.push(repair);
         }
         if (canSell) {
             const sell = button({
-                label: asked ? "Click again to sell" : "Sell", kind: asked ? "danger" : "secondary", wide: true,
+                label: asked ? "Click again to sell" : "Sell", kind: asked ? "danger" : "secondary",
                 onClick: () => {
                     if (asked) this.send(COMMAND_TYPES.SELL, { entityId: entity.id });
                     this.sellAsked = asked ? null : entity.id;
@@ -591,8 +1038,12 @@ export class BaseControls {
                 }
             });
             sell.id = "sell-btn";
-            nodes.push(el("p", {}, refund ? `Selling gives back ${refund}.` : "Selling gives nothing back."), sell);
+            const gives = refund ? `Selling gives back ${refund}.` : "Selling gives nothing back.";
+            sell.title = `${this.keyMap.hint("Sell", "sell")}. ${gives}`;
+            if (asked) nodes.push(el("p", {}, gives));
+            tools.push(sell);
         }
+        if (tools.length > 0) nodes.push(el("div", { class: "base-card__tools" }, ...tools));
         this.buildingBox.replaceChildren(...nodes);
     }
 
@@ -600,7 +1051,7 @@ export class BaseControls {
 
     /** The player's line for goods with this key, as the transport system last saw it. */
     pickedLine() {
-        return this.picked && this.transport.lines.get(this.faction)?.find((line) => lineKey(line) === this.picked);
+        return this.picked && this.transport.lines.get(this.playerId)?.find((line) => lineKey(line) === this.picked);
     }
 
     /** Open the orders of a line, or close them with null. */
@@ -608,13 +1059,14 @@ export class BaseControls {
         this.picked = line ? lineKey(line) : null;
         this.orderKey = "";
         this.updateOrders();
+        this.showCard();
         this.drawLines();
     }
 
     lineNear(x, y) {
         const reach = PICK_TILES * this.tileMap.tileSize;
         let best = null;
-        for (const line of this.transport.lines.get(this.faction) ?? []) {
+        for (const line of this.transport.lines.get(this.playerId) ?? []) {
             const distance = line.points.length > 0 ? distanceToPath({ x, y }, line.points) : Infinity;
             if (distance <= reach && (!best || distance < best.distance)) best = { line, distance };
         }
@@ -624,13 +1076,11 @@ export class BaseControls {
     updateOrders() {
         if (this.tool === "line") return;
         const line = this.pickedLine();
-        this.lineBox.hidden = !line;
-        this.list.hidden = Boolean(line);
         if (!line) {
             this.picked = null;
             return;
         }
-        const { mode, stopped } = lineOrder(this.base.match, this.faction, line);
+        const { mode, stopped } = lineOrder(this.base.match, this.playerId, line);
         const key = JSON.stringify([this.picked, mode, stopped, line.stands]);
         if (key === this.orderKey) return;
         this.orderKey = key;
@@ -639,12 +1089,14 @@ export class BaseControls {
         const set = (change) => {
             this.send(COMMAND_TYPES.SET_LINE, { kind: line.kind, fromId: line.from, toId: line.to, mode, stopped, ...change });
         };
-        const modes = { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
+        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
+        const modes = fromRig ? { auto: "Pump", off: "Stop" }
+            : { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
         const goods = rule.carries.length > 1 ? rule.carries : [];
         this.lineBox.replaceChildren(
             el("strong", {}, rule.name),
             el("p", { class: line.stands ? undefined : "is-refused", role: "status" },
-                line.stands ? "Which way do goods go?" : "This line is torn. Lay it again to mend it."),
+                line.stands ? (fromRig ? "Oil runs from the rig to the base. No tanker needed." : "Which way do goods go?") : "This line is torn. Lay it again to mend it."),
             el("div", { class: "base-panel__row", id: "line-modes" }, ...Object.entries(modes).map(([id, label]) => {
                 const node = button({ label, pressed: id === mode, onClick: () => set({ mode: id }) });
                 node.dataset.mode = id;
@@ -664,18 +1116,26 @@ export class BaseControls {
         );
     }
 
-    /** The player's buildings that can end the line being laid. */
+    /** The player's buildings that can end the line being laid, and the rigs it can start at. */
     lineEnds() {
-        const { ends } = this.base.rules.lines[this.lineTool.kind];
-        return this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
+        const rule = this.base.rules.lines[this.lineTool.kind];
+        const { ends } = rule;
+        const rigs = this.world.getEntitiesWith(MobileMineComponent, TransformComponent)
+            .filter((entity) => sideOf(entity) === this.playerId && isPumpingRig(entity, rule))
+            .map((entity) => {
+                const { x, y } = entity.getComponent(TransformComponent);
+                return { entity, x, y, halfWidth: RIG_REACH_TILES * this.tileMap.tileSize, halfHeight: RIG_REACH_TILES * this.tileMap.tileSize };
+            });
+        const buildings = this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return building.faction === this.faction && !building.constructing
-                && canEndLine(building, ends, this.base.buildingDefs, this.faction);
+            return (building.playerId ?? building.faction) === this.playerId && !building.constructing
+                && canEndLine(building, ends, this.base.buildingDefs, building.faction);
         }).map((entity) => {
             const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
             const { x, y } = entity.getComponent(TransformComponent);
             return { entity, x, y, halfWidth: footprintWidth / 2, halfHeight: footprintHeight / 2 };
         });
+        return [...buildings, ...rigs];
     }
 
     lineEndAt(x, y) {
@@ -705,7 +1165,12 @@ export class BaseControls {
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
-            if (event.button === 0) this.pickLine(this.lineNear(x, y));
+            // A line ends at a building, and a click there means the building
+            if (event.button === 0) {
+                const onThing = [...this.selectionSystem.selectedEntities].some((entity) => !entity.hasComponent(LinePostComponent));
+                this.pickLine(onThing ? null : this.lineNear(x, y));
+                this.refresh();
+            }
             return;
         }
         if (event.button === 2) {
@@ -732,6 +1197,7 @@ export class BaseControls {
     }
 
     onKeyDown(event) {
+        if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
             this.endTool();
             return true;
@@ -740,14 +1206,32 @@ export class BaseControls {
             this.pickLine(null);
             return true;
         }
-        if (event.key === "Enter" && this.lineTool) {
-            this.confirmLine();
-            return true;
-        }
-        const key = baseKey(event);
-        if (key === "menu") this.togglePanel();
-        if (key === "range") this.toggleRange();
-        return key !== null;
+        const digits = this.tileKeyTimer !== null;
+        const hit = this.keyMap.match(event, [...(digits ? ["tiles"] : []), ...(this.lineTool ? ["placing"] : []), "match"]);
+        if (digits && chordOf(event) && !event.repeat) this.useTileKeys(false);
+        if (!hit) return false;
+        const kind = this.kinds.find(({ action }) => action === hit.id);
+        const act = {
+            pickTile: () => this.list.querySelectorAll(".ui-cameo")[hit.index]?.click(),
+            confirmLine: () => this.confirmLine(),
+            pinCard: () => this.togglePin(),
+            powerRange: () => this.toggleRange(),
+            sell: () => this.pressTool("#sell-btn", "Click the building to sell first."),
+            repair: () => this.pressTool("#repair-btn", "Click a damaged building to repair first.")
+        }[hit.id] ?? (kind && (() => {
+            this.openKind(kind.id);
+            if (this.tool !== "place" && this.card().entity) this.useTileKeys(true);
+        }));
+        if (!act) return false;
+        if (!event.repeat) act();
+        return true;
+    }
+
+    /** Press a button of the open card. */
+    pressTool(id, missing) {
+        const node = this.buildingBox.hidden ? null : this.buildingBox.querySelector(id);
+        if (node) node.click();
+        else this.onNotice(missing);
     }
 
     // ---- drawing -----------------------------------------------------------
@@ -757,7 +1241,7 @@ export class BaseControls {
         this.rangeEdge.clear();
         if (!this.rangeShown) return;
         const { tileSize } = this.tileMap;
-        const power = this.power.powerOf(this.faction);
+        const power = this.power.powerOf(this.playerId);
         const circles = { [YELLOW]: [], [EMPTY]: [] };
         for (const source of power.sources) {
             const fed = power.networkOf.get(source.id).grid.totalProduced > 0;
@@ -780,10 +1264,10 @@ export class BaseControls {
         const ground = this.tracks.clear();
         const { tileSize } = this.tileMap;
         const at = (entity) => entity.getComponent(TransformComponent);
-        for (const faction of FACTION_IDS) {
+        for (const faction of (this.base?.sidesOfMatch?.() ?? FACTION_IDS)) {
             for (const line of linesOf(this.world, faction)) {
                 const buried = [...line.posts.values()].some((post) => post.getComponent(BuildingComponent).buried);
-                if (buried && faction !== this.faction) continue;
+                if (buried && faction !== this.playerId) continue;
                 const chain = [
                     this.world.getEntityById(line.from),
                     ...line.tiles.map((_, index) => line.posts.get(index)),
@@ -803,14 +1287,24 @@ export class BaseControls {
         }
         const picked = this.pickedLine();
         if (picked) {
-            const { mode } = lineOrder(this.base.match, this.faction, picked);
+            const { mode } = lineOrder(this.base.match, this.playerId, picked);
             const flow = Math.sign(this.transport.flows.get(this.picked) ?? 0);
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
-        const { dark, airLinks } = this.power.powerOf(this.faction);
+        const { dark, airLinks } = this.power.powerOf(this.playerId);
         for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
+        this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
+    }
+
+    /** The buildings the player has put down whose ground units still have to leave. */
+    drawWaitingSites(g, tileSize) {
+        for (const { tx, ty, width, height } of this.base.match.construction?.[this.playerId]?.sites ?? []) {
+            g.rect(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize)
+                .fill({ color: color("signal-place-ok"), alpha: 0.14 })
+                .stroke({ width: 2.5, color: color("signal-place-ok"), alpha: 0.9 });
+        }
     }
 
     drawLineTool(g, tileSize) {
@@ -860,13 +1354,49 @@ export class BaseControls {
         }
     }
 
+    /** Which parts of the card show: the line being laid or clicked, else the building, else nothing at all. */
+    showCard() {
+        const { entity, group } = this.card();
+        const line = this.tool === "line" ? this.base.rules.lines[this.lineTool.kind].name : this.pickedLine()?.rule.name;
+        const units = this.unitsShown;
+        const unit = units.length > 0;
+        const isYard = Boolean(this.kindOf(entity)?.page);
+        const onBuildings = isYard && this.page === "buildings";
+        const nameOf = (id) => this.base.itemOf(id)?.name || id;
+        const unitTypes = [...new Set(units.map((one) => one.getComponent(UnitComponent).unitType))];
+        const unitTitle = unitTypes.length > 1 ? `${units.length} units` : `${nameOf(unitTypes[0])}${units.length > 1 ? ` × ${units.length}` : ""}`;
+        const title = line ?? (unit ? unitTitle
+            : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
+        if (this.title.textContent !== title) this.title.textContent = title;
+        this.panel.hidden = !title;
+        const building = !line && !unit && entity;
+        this.lineBox.hidden = !line;
+        this.panel.classList.toggle("is-line", Boolean(line || unit));
+        this.panel.classList.toggle("is-unit", Boolean(unit && !line));
+        this.list.hidden = Boolean(line || unit);
+        this.lineList.hidden = !building || !onBuildings;
+        this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
+        this.pinButton.setAttribute("aria-pressed", String(this.pinned));
+        const health = building && entity.getComponent(HealthComponent);
+        this.health.hidden = !health;
+        if (health) {
+            const percent = Math.ceil(health.getHealthPercentage() * 100);
+            this.health.style.setProperty("--health", `${percent}%`);
+            this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
+            this.health.title = `Health ${percent}%`;
+            this.health.setAttribute("aria-label", `Health ${percent}%`);
+        }
+    }
+
     refresh() {
+        this.placeDock();
         this.updateLineButtons();
         this.updateBuildingBox();
         this.updateOrders();
         this.hideLineParts();
         this.updateList();
-        this.updatePowerBar();
+        this.updateStrip();
+        this.showCard();
         this.drawRange();
         this.drawLines();
         this.showDarkBuildings();
@@ -875,7 +1405,10 @@ export class BaseControls {
     update() {
         const queueKey = this.queueKey();
         if (++this.frames % REFRESH_FRAMES === 0) this.refresh();
-        else if (queueKey !== this.shownQueue) this.updateList();
+        else if (queueKey !== this.shownQueue) {
+            this.updateList();
+            this.updateStrip();
+        }
         this.shownQueue = queueKey;
     }
 
@@ -885,13 +1418,17 @@ export class BaseControls {
 
     shiftPosition(shift) {
         this.lineTool?.shiftPosition(shift);
-        if (this.tool === "place") this.near = this.base.footprintsNear(this.faction, this.ghost.buildingType);
+        if (this.tool === "place") this.near = this.base.footprintsNear(this.playerId, this.ghost.buildingType, this.placingFrom);
         this.refresh();
     }
 
     destroy() {
+        this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
+        this.cameos?.destroy();
+        if (this.panelManager) this.panelManager.unregister("build");
+        this.frame?.destroy();
         for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
-        this.panel.remove();
+        this.dock.remove();
     }
 }

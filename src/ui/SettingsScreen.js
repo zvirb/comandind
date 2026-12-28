@@ -9,17 +9,16 @@ import { openDialog } from "./kit/dialog.js";
  */
 
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
+import { KEY_GROUPS, KEY_SETS, actionOf, canChangeKey, chordLabel, chordOf, workingActions } from "../core/keyMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
+import { confirmDialog } from "./kit/dialog.js";
 import {
     COLOR_VISION_MODES,
-    DEFAULT_HOTKEYS,
     HEALTH_BAR_MODES,
-    HOTKEY_LABELS,
-    QUALITY_LEVELS,
     SETTINGS_TABS,
-    formatKeyLabel,
+    chooseKeySet,
     loadSettings,
     rebindHotkey,
     resetSettingsSection,
@@ -48,7 +47,7 @@ const SETTINGS_CSS = `
 .settings-overlay {
     position: fixed;
     inset: 0;
-    z-index: 600;
+    z-index: 940;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -90,6 +89,14 @@ const SETTINGS_CSS = `
 .settings-hotkey-row.is-conflict {
     background: rgba(245, 158, 11, 0.14);
 }
+.settings-hotkey-group {
+    margin: var(--space-2) 0 0;
+    font: 600 0.8125rem/1.2 var(--font-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hud-ink-secondary);
+}
+.settings-hotkey-row .ui-button { flex: 0 0 auto; min-width: 5rem; }
 .settings-conflict-bar {
     display: flex;
     align-items: center;
@@ -135,6 +142,7 @@ export class SettingsScreen {
         initialTab = "controls",
         onChange = () => {},
         onClose = () => {},
+        onVolumeSample = null,
         doc = document
     } = {}) {
         this.doc = doc;
@@ -143,9 +151,19 @@ export class SettingsScreen {
         this.activeTab = SETTINGS_TABS.some((t) => t.id === initialTab) ? initialTab : "controls";
         this.onChange = onChange;
         this.onClose = onClose;
+        this.onVolumeSample = onVolumeSample;
+        this.resetDialog = null;
+        this.fullscreenToggle = null;
+        this._onFullscreenChange = () => {
+            if (this.fullscreenToggle) {
+                const isFull = Boolean(this.doc.fullscreenElement);
+                this.fullscreenToggle.setAttribute("aria-checked", String(isFull));
+            }
+        };
 
         this.listeningAction = null;
         this.pendingConflict = null; // { action, otherAction, keyCode }
+        this.keyNote = ""; // why the last key could not be used
 
         this.root = null;
         this.bodyEl = null;
@@ -160,7 +178,8 @@ export class SettingsScreen {
                     this.renderTab();
                     return;
                 }
-                const code = event.code || event.key;
+                const code = chordOf(event);
+                if (!code) return; // Shift or Ctrl alone: the key itself still comes
                 const result = rebindHotkey(this.settings, this.listeningAction, code);
                 if (result.ok) {
                     this.pendingConflict = null;
@@ -173,6 +192,10 @@ export class SettingsScreen {
                         keyCode: code
                     };
                     this.listeningAction = null;
+                } else {
+                    this.keyNote = result.reason === "browser"
+                        ? `The browser keeps ${chordLabel(code)} for itself. Press another key.`
+                        : `${chordLabel(code)} always means "${actionOf(result.owner).label}". Press another key.`;
                 }
                 this.renderTab();
                 return;
@@ -204,12 +227,31 @@ export class SettingsScreen {
         const resetBtn = button({
             label: "Reset this page",
             onClick: () => {
-                this.settings = resetSettingsSection(this.settings, this.activeTab);
-                this.listeningAction = null;
-                this.pendingConflict = null;
-                this.applyVisualSettings();
-                this.persistAndNotify();
-                this.renderTab();
+                const tab = SETTINGS_TABS.find((t) => t.id === this.activeTab);
+                const label = tab ? tab.label : this.activeTab;
+                if (this.resetDialog) return;
+                this.resetDialog = confirmDialog({
+                    id: "settings-reset-dialog",
+                    title: `Reset ${label}?`,
+                    message: `Restore the default ${label.toLowerCase()} settings?`,
+                    confirmLabel: "Reset",
+                    cancelLabel: "Cancel",
+                    confirmId: "settings-reset-confirm",
+                    cancelId: "settings-reset-cancel",
+                    onConfirm: () => {
+                        this.resetDialog = null;
+                        this.settings = resetSettingsSection(this.settings, this.activeTab);
+                        this.listeningAction = null;
+                        this.pendingConflict = null;
+                        this.applyVisualSettings();
+                        this.persistAndNotify();
+                        this.renderTab();
+                    },
+                    onCancel: () => {
+                        this.resetDialog = null;
+                    },
+                    doc: this.doc
+                });
             }
         });
         this.doneBtn = button({
@@ -242,7 +284,8 @@ export class SettingsScreen {
     applyVisualSettings() {
         applyTheme({
             scale: this.settings.display.uiScale,
-            reducedMotion: this.settings.accessibility.reducedMotion
+            reducedMotion: this.settings.accessibility.reducedMotion,
+            colorVision: this.settings.accessibility.colorVision
         }, this.doc.documentElement);
     }
 
@@ -290,51 +333,7 @@ export class SettingsScreen {
             );
             this.bodyEl.appendChild(fields);
         } else if (this.activeTab === "hotkeys") {
-            if (this.pendingConflict) {
-                const { action, otherAction, keyCode } = this.pendingConflict;
-                this.bodyEl.appendChild(el(
-                    "div",
-                    { class: "settings-conflict-bar", role: "alert" },
-                    el("span", {}, `${formatKeyLabel(keyCode)} is already bound to "${HOTKEY_LABELS[otherAction]}".`),
-                    button({
-                        label: "Swap",
-                        kind: "primary",
-                        onClick: () => {
-                            swapHotkeys(this.settings, action, otherAction);
-                            this.pendingConflict = null;
-                            this.persistAndNotify();
-                            this.renderTab();
-                        }
-                    }),
-                    button({
-                        label: "Cancel",
-                        onClick: () => {
-                            this.pendingConflict = null;
-                            this.renderTab();
-                        }
-                    })
-                ));
-            }
-            for (const action of Object.keys(DEFAULT_HOTKEYS)) {
-                const isConflict = this.pendingConflict
-                    && (this.pendingConflict.action === action || this.pendingConflict.otherAction === action);
-                const isListening = this.listeningAction === action;
-                const row = el(
-                    "div",
-                    { class: `settings-hotkey-row${isConflict ? " is-conflict" : ""}`, "data-action": action },
-                    el("span", {}, HOTKEY_LABELS[action]),
-                    button({
-                        label: isListening ? "Press key..." : formatKeyLabel(this.settings.hotkeys[action]),
-                        pressed: isListening,
-                        onClick: () => {
-                            this.listeningAction = action;
-                            this.pendingConflict = null;
-                            this.renderTab();
-                        }
-                    })
-                );
-                this.bodyEl.appendChild(row);
-            }
+            this.renderHotkeys();
         } else if (this.activeTab === "sound") {
             this.bodyEl.appendChild(toggle({
                 label: "Mute all audio",
@@ -354,10 +353,34 @@ export class SettingsScreen {
                     onChange: (pct) => {
                         this.settings.sound.volumes[bus] = Number((pct / 100).toFixed(2));
                         this.persistAndNotify();
+                    },
+                    onRelease: () => {
+                        this.onVolumeSample?.(bus);
                     }
                 }));
             }
         } else if (this.activeTab === "display") {
+            const rootEl = this.doc.documentElement;
+            const canFullscreen = Boolean(rootEl?.requestFullscreen || this.doc.exitFullscreen);
+            const isFullscreen = Boolean(this.doc.fullscreenElement);
+            this.fullscreenToggle = toggle({
+                label: "Full screen",
+                on: isFullscreen,
+                disabledReason: canFullscreen ? undefined : "Not supported in this browser",
+                onChange: (on) => {
+                    try {
+                        if (on && rootEl?.requestFullscreen) {
+                            const res = rootEl.requestFullscreen();
+                            res?.catch?.(() => {});
+                        } else if (!on && this.doc.fullscreenElement && this.doc.exitFullscreen) {
+                            const res = this.doc.exitFullscreen();
+                            res?.catch?.(() => {});
+                        }
+                    } catch {
+                        // Browser may refuse fullscreen outside a user gesture
+                    }
+                }
+            });
             this.bodyEl.appendChild(el(
                 "div",
                 { class: "settings-fields" },
@@ -372,16 +395,8 @@ export class SettingsScreen {
                         this.persistAndNotify();
                     }
                 }),
-                el("span", {}, "Graphics quality"),
-                dropdown({
-                    label: "Graphics quality",
-                    options: QUALITY_LEVELS.map((q) => ({ id: q, label: q[0].toUpperCase() + q.slice(1) })),
-                    selected: this.settings.display.quality,
-                    onSelect: (id) => {
-                        this.settings.display.quality = id;
-                        this.persistAndNotify();
-                    }
-                }),
+                el("span", {}, "Window"),
+                this.fullscreenToggle,
                 el("span", {}, "Frame rate counter"),
                 toggle({
                     label: "Show FPS",
@@ -393,6 +408,7 @@ export class SettingsScreen {
                 })
             ));
         } else if (this.activeTab === "accessibility") {
+            const forceShapes = this.settings.accessibility.colorVision !== "off";
             this.bodyEl.appendChild(el(
                 "div",
                 { class: "settings-fields" },
@@ -403,7 +419,9 @@ export class SettingsScreen {
                     selected: this.settings.accessibility.colorVision,
                     onSelect: (id) => {
                         this.settings.accessibility.colorVision = id;
+                        this.applyVisualSettings();
                         this.persistAndNotify();
+                        this.renderTab();
                     }
                 }),
                 el("span", {}, "Health bars"),
@@ -429,7 +447,8 @@ export class SettingsScreen {
                 el("span", {}, "Player shapes"),
                 toggle({
                     label: "Shapes on every player colour",
-                    on: this.settings.accessibility.shapeCues,
+                    on: forceShapes ? true : this.settings.accessibility.shapeCues,
+                    disabledReason: forceShapes ? "Kept on while a colour-vision mode is active" : undefined,
                     onChange: (on) => {
                         this.settings.accessibility.shapeCues = on;
                         this.persistAndNotify();
@@ -465,6 +484,76 @@ export class SettingsScreen {
         }
     }
 
+    renderHotkeys() {
+        this.bodyEl.appendChild(el(
+            "div",
+            { class: "settings-fields" },
+            el("span", {}, "Ready-made set"),
+            dropdown({
+                label: "Ready-made set of keys",
+                options: Object.entries(KEY_SETS).map(([id, { label }]) => ({ id, label })),
+                selected: this.settings.keySet,
+                onSelect: (id) => {
+                    chooseKeySet(this.settings, id);
+                    this.listeningAction = null;
+                    this.pendingConflict = null;
+                    this.persistAndNotify();
+                    this.renderTab();
+                }
+            })
+        ));
+        if (this.pendingConflict) {
+            const { action, otherAction, keyCode } = this.pendingConflict;
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-conflict-bar", role: "alert" },
+                el("span", {}, `${chordLabel(keyCode)} is already bound to "${actionOf(otherAction).label}".`),
+                button({
+                    label: "Swap",
+                    kind: "primary",
+                    onClick: () => {
+                        swapHotkeys(this.settings, action, otherAction);
+                        this.pendingConflict = null;
+                        this.persistAndNotify();
+                        this.renderTab();
+                    }
+                }),
+                button({
+                    label: "Cancel",
+                    onClick: () => {
+                        this.pendingConflict = null;
+                        this.renderTab();
+                    }
+                })
+            ));
+        }
+        if (this.keyNote) {
+            this.bodyEl.appendChild(el("div", { class: "settings-conflict-bar", role: "alert" }, el("span", {}, this.keyNote)));
+            this.keyNote = "";
+        }
+        for (const [group, heading] of Object.entries(KEY_GROUPS)) {
+            this.bodyEl.appendChild(el("h3", { class: "settings-hotkey-group" }, heading));
+            for (const { id, label } of workingActions().filter((action) => action.group === group && canChangeKey(action.id))) {
+                const isConflict = this.pendingConflict?.action === id || this.pendingConflict?.otherAction === id;
+                const isListening = this.listeningAction === id;
+                this.bodyEl.appendChild(el(
+                    "div",
+                    { class: `settings-hotkey-row${isConflict ? " is-conflict" : ""}`, "data-action": id },
+                    el("span", {}, label),
+                    button({
+                        label: isListening ? "Press key..." : chordLabel(this.settings.hotkeys[id]) || "None",
+                        pressed: isListening,
+                        onClick: () => {
+                            this.listeningAction = id;
+                            this.pendingConflict = null;
+                            this.renderTab();
+                        }
+                    })
+                ));
+            }
+        }
+    }
+
     show() {
         if (!this.root) return;
         this.root.hidden = false;
@@ -473,6 +562,7 @@ export class SettingsScreen {
             onKey: this.handleKeyDown,
             onClose: () => this.onClose(this.settings)
         });
+        this.doc.addEventListener?.("fullscreenchange", this._onFullscreenChange);
     }
 
     hide() {
@@ -480,14 +570,19 @@ export class SettingsScreen {
         this.root.hidden = true;
         this.releaseDialog?.();
         this.releaseDialog = null;
+        this.doc.removeEventListener?.("fullscreenchange", this._onFullscreenChange);
     }
 
     destroy() {
+        this.resetDialog?.close?.("destroy");
+        this.resetDialog = null;
         this.releaseDialog?.();
         this.releaseDialog = null;
+        this.doc.removeEventListener?.("fullscreenchange", this._onFullscreenChange);
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;
         this.bodyEl = null;
         this.doneBtn = null;
+        this.fullscreenToggle = null;
     }
 }

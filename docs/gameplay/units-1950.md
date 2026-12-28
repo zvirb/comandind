@@ -26,12 +26,14 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
-| Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
-| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard |
-| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
+| Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit, Air Defence Missile Site | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
+| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery, Dragon's Teeth | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun, Fuel Drum Trap, Buried Tank | Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post, Rising Turret |
+| Soldiers | Containment Rifleman, Crystal Burner, Pillbox, Garrison Blockhouse, Rocket Barrage Battery | Militia Fighter, Mortar Gunner, Wedge Raider Car, Mortar Nest, Log and Earth Bunker, Crate Rockets | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
 | Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber |
+| Enemy artillery | Counter-Battery Post | Saboteur, Wedge Raider Car | Upright Missile Battery |
+| Ships, from the shore | Battleship Turret | Torpedo Boathouse | Harbour Mine Station, Upright Missile Battery |
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
-| Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Rangefinder Recon Car |
+| Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Telephone Observation Post, Rangefinder Recon Car |
 | Taking buildings | Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier, Light Mountain Helicopter |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
@@ -173,6 +175,9 @@ The offshore rig and its tanker are amphibious barges on wheels or tracks, like 
 | Cruiser (tier 4) | **Gun Cruiser.** A big armoured cruiser with three turrets of three guns, two funnels and a tall bridge. | **Rocket Freighter.** A long cargo ship with its holds open and rows of rocket racks inside. | **Chemical-Rocket Cruiser.** A long high-speed cruiser carrying twin rapid-loading 120 mm hypergolic gun turrets and a stern rack of volatile chemical rockets. |
 | Aircraft carrier (tier 4) | **Fleet Carrier.** A long grey carrier with a slanted landing deck, a steam catapult, a square island bridge with radar and flak tubs along the edge. It carries jets, attack planes and a helicopter. | **Merchant Carrier.** An old grain ship with a plank flight deck laid over its holds, a tiny bridge at the side, nets and patched rust. It carries four armed trainers. | **Turboprop Carrier.** A short, trim slate-ivory carrier with a clean steel deck, a glazed control room and a radar mast. It carries four turboprop strike planes. |
 | Goods train | **Supply Train.** A heavy black steam locomotive with a snow plough and one steel boxcar with a white number. | **Patched Goods Train.** A small, old tank engine in faded paint with a timber wagon, sacks and crates under a tarpaulin. | **Diesel-Hydraulic Railcar.** A streamlined slate-ivory Swiss diesel-hydraulic locomotive pulling a pressurized tank and ordnance wagon. |
+| Oil tanker (tier 2) | **Fuel Semi-Trailer.** A blunt-nosed army tractor lorry pulling a long riveted oval tank on two axles, with a ladder and a red stripe. | **Boiler Lorry.** An old lorry with the boiler of a scrapped steam engine lying on its bed as a tank, straps, taps and a hand pump. | **Alpine Tank Lorry.** A cab-over Swiss lorry with a smooth slate-ivory tank, brass gauges and a small tank trailer. |
+| Goods truck | **Army Six-Wheeler.** A boxy six-wheeled army lorry with a short bonnet; its bodies are olive steel and canvas. | **Market Lorry.** A round-nosed civilian lorry painted by hand; its bodies are planks, rope and tarpaulin. | **Exchange-Body Lorry.** A cab-over lorry with a neat frame and locks at the corners; its bodies are smooth slate-ivory boxes. |
+| Container ship (tier 3) | **Converted Tanker.** A long grey wartime tanker with a steel deck built over its pipes for boxes and the bridge in the middle and at the back. | **Deck-Cargo Freighter.** A stretched rusty freighter with its masts cut down, planks laid over the holds and boxes held by chains. | **Box Liner.** A trim slate-ivory cargo liner with rails and guides for boxes on deck and one slim funnel. |
 
 ## Sources
 

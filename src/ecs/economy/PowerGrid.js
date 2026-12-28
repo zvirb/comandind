@@ -15,7 +15,7 @@
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
 
-import { BuildingComponent } from "../Component.js";
+import { BuildingComponent, HealthComponent } from "../Component.js";
 import { getSmogTier } from "../../game/resources.js";
 
 export const POWER_STATES = Object.freeze({
@@ -60,6 +60,38 @@ export function isDirtyPowerGenerator(def, building = null) {
     return energyType === "dirty" && power > 0;
 }
 
+/** True iff a building makes clean power, and so clean energy while it runs. */
+export function isCleanPowerGenerator(def, building = null) {
+    const power = Math.max(0, Number(def?.power ?? building?.powerOutput) || 0);
+    return (def?.energyType ?? building?.energyType) === "clean" && power > 0;
+}
+
+/** True iff the building stands, works and is not on its way down. */
+export function isPlantRunning(entity) {
+    const building = entity?.getComponent(BuildingComponent);
+    return Boolean(building && entity.active && !entity.destroyed && !building.constructing && !building.selling
+        && building.active !== false && !entity.getComponent(HealthComponent)?.isDead);
+}
+
+/** Dirty and clean power that the running plants of a side make. */
+export function runningPowerOf(entities, side, buildingDefs) {
+    const made = { dirty: 0, clean: 0 };
+    for (const entity of entities) {
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || (building.playerId ?? building.faction) !== side || !isPlantRunning(entity)) continue;
+        const def = lookupBuildingDef(buildingDefs, building.buildingType);
+        const power = Number(def?.power ?? building.powerOutput) || 0;
+        if (isDirtyPowerGenerator(def, building)) made.dirty += power;
+        else if (isCleanPowerGenerator(def, building)) made.clean += power;
+    }
+    return made;
+}
+
+/** How fast clean plants store clean energy: 1 without any dirty power, less by its share, never under `slowestShare`. */
+export function cleanEnergySpeed({ dirty = 0, clean = 0 }, { slowestShare = 0 } = {}) {
+    return clean > 0 ? Math.max(slowestShare, clean / (clean + dirty)) : 0;
+}
+
 /** Player-facing tooltip sentence describing a dirty power plant's steady dirty-energy trickle (EC39). */
 export function dirtyPowerTrickleTooltip(def, rules = null) {
     if (!isDirtyPowerGenerator(def)) return "";
@@ -99,7 +131,7 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
-        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+        if (!b || (b.playerId ?? b.faction) !== faction || b.constructing || b.active === false) continue;
 
         const def = lookupBuildingDef(buildingDefs, b.buildingType);
         const produced = Math.max(0, Number(def?.power ?? b.powerOutput) || 0);
@@ -206,7 +238,7 @@ export function getDisabledBuildings(worldOrEntities, faction, buildingDefs = nu
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
-        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+        if (!b || (b.playerId ?? b.faction) !== faction || b.constructing || b.active === false) continue;
 
         const status = isBuildingOnline(entity, grid, buildingDefs);
         if (!status.online) {

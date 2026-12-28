@@ -296,7 +296,7 @@ describe("supply trucks", () => {
 describe("air drops", () => {
     test("a plane drops a crate that refuels, and flies off", () => {
         building("hq", 20, 40);
-        stock().steel = 7;
+        stock().steel = 16;
         const tank = unit("main-tank", 50, 10);
         drain(tank, 0);
         order("air_drop", { x: 52 * T, y: 10 * T });
@@ -321,7 +321,7 @@ describe("air drops", () => {
         expect(refusal()).toBeUndefined();
         expect(refusal()).toBe("not_ready");
         expect(game.supply.airDropStatus("factionA").waitMs).toBe(180000);
-        expect(stock().steel).toBe(45);
+        expect(stock().steel).toBe(36);
     });
 
     test("an airfield halves the wait", () => {

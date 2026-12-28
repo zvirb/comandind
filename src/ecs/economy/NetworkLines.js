@@ -1,6 +1,7 @@
 /**
  * Lines that join two places of a network. The `lines` table in rules.json has
- * the kinds: power lines, pipelines, undersea lines and railways.
+ * the kinds: power lines, pipelines, undersea lines and railways. A line joins
+ * two buildings; an oil pipe can also start at an unpacked oil rig (`rigs`).
  *
  * A line is a row of small posts. Every post is a building of its own, so it
  * can be shot, and the line carries only while both ends and all posts stand.
@@ -13,6 +14,8 @@ import { BuildingComponent, Component, TransformComponent } from "../Component.j
 import { canEndLine } from "../../data/capabilities.js";
 import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placementRules.js";
 import { TERRAIN } from "../../map/TileMap.js";
+import { sideOf } from "../combat/targeting.js";
+import { MobileMineComponent } from "./MobileMineSystem.js";
 
 /** From a point to the nearest place between two others. */
 export const distanceToSegment = (p, a, b) => {
@@ -33,7 +36,8 @@ export const LINE_REASONS = Object.freeze({
     TOO_LONG: "too-long",
     SPAN: "span-too-wide",
     BLOCKED: "line-blocked",
-    STANDS: "line-stands"
+    STANDS: "line-stands",
+    TWO_RIGS: "two-rigs"
 });
 
 /** How far a post may stand from the straight line when its own tile is taken, in tiles. */
@@ -60,6 +64,12 @@ export class LinePostComponent extends Component {
 
 const isAlive = (entity) => Boolean(entity?.active && !entity.destroyed);
 
+/** Whether this is an oil rig that pumps, so that it stays where it is and a pipe can start at it. */
+export const isPumpingRig = (entity, rule) => {
+    const rig = isAlive(entity) && entity.getComponent(MobileMineComponent);
+    return Boolean(rig && rig.unpacked && rule.rigs?.includes(rig.unitType));
+};
+
 /**
  * Every line of a faction with its posts by index, broken or not.
  * @returns {{kind: string, from: number, to: number, tiles: [number, number][], posts: Map<number, object>, stands: boolean}[]}
@@ -69,7 +79,8 @@ export function linesOf(world, faction) {
     for (const entity of world.entities) {
         if (!isAlive(entity)) continue;
         const post = entity.getComponent(LinePostComponent);
-        if (!post || entity.getComponent(BuildingComponent)?.faction !== faction) continue;
+        const owner = entity.getComponent(BuildingComponent);
+        if (!post || (owner?.playerId ?? owner?.faction) !== faction) continue;
         const key = `${post.kind}:${post.from}:${post.to}`;
         if (!lines.has(key)) {
             lines.set(key, { kind: post.kind, from: post.from, to: post.to, tiles: post.tiles, posts: new Map() });
@@ -79,7 +90,8 @@ export function linesOf(world, faction) {
     for (const line of lines.values()) {
         const ends = [line.from, line.to].map((id) => world.getEntityById(id));
         line.stands = line.posts.size === line.tiles.length
-            && ends.every((end) => isAlive(end) && end.getComponent(BuildingComponent)?.faction === faction);
+            && ends.every((end) => isAlive(end) && sideOf(end) === faction
+                && (end.getComponent(MobileMineComponent)?.unpacked ?? true));
     }
     return [...lines.values()].sort((a, b) => a.from - b.from || a.to - b.to || (a.kind < b.kind ? -1 : 1));
 }
@@ -224,7 +236,7 @@ export function crosses(p, q, hits) {
  * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
  * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
  */
-function groundOf(tileMap, rule, ends, reusablePostIds = null) {
+function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
     const seen = new Map();
     const isReusable = (building) => reusablePostIds !== null && reusablePostIds.has(building);
     const check = rule.ground === "water"
@@ -247,7 +259,7 @@ function groundOf(tileMap, rule, ends, reusablePostIds = null) {
         },
         free(tx, ty) {
             const key = ty * 65536 + tx;
-            if (!seen.has(key)) seen.set(key, check(tx, ty));
+            if (!seen.has(key)) seen.set(key, check(tx, ty) && !isHeld(tx, ty));
             return seen.get(key);
         }
     };
@@ -270,7 +282,7 @@ function thin(points, start, end, every, walled) {
 }
 
 /**
- * Plan the posts of a line between two buildings.
+ * Plan the posts of a line between two buildings, or from an oil rig to one.
  *
  * Without `via` the line runs straight, or takes the shortest way round where a
  * straight one can't stand. Every tile in `via` pins one post, so the player can
@@ -281,10 +293,11 @@ function thin(points, start, end, every, walled) {
  * @param {object} rule - an entry of `rules.lines`
  * @param {number} [options.length] - factor on the longest line, from upgrades
  * @param {[number, number][]} [options.via] - tiles, in order from `a` to `b`
+ * @param {(tx: number, ty: number) => boolean} [options.isHeld] - does a unit that won't leave stand there?
  * @returns {{ok: boolean, reason: string, from?: number, to?: number, tiles?: [number, number][], posts?: object[],
  *   costs?: object, points: {x: number, y: number}[]}} `points` is the whole path in tiles, also of a refused line, so that it can be drawn
  */
-export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1, buildingDefs = null }) {
+export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1, buildingDefs = null, isHeld = () => false }) {
     const { tileSize } = tileMap;
     const middle = (end) => {
         const { x, y } = end.getComponent(TransformComponent);
@@ -292,9 +305,11 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     };
     const fail = (reason, points = []) => ({ ok: false, reason, points });
     if (!a || !b || a.id === b.id) return fail(LINE_REASONS.SAME_END);
+    if ([a, b].every((end) => isPumpingRig(end, rule))) return fail(LINE_REASONS.TWO_RIGS);
     for (const end of [a, b]) {
+        if (isPumpingRig(end, rule) && sideOf(end) === faction) continue;
         const building = isAlive(end) && end.getComponent(BuildingComponent);
-        if (!building || building.faction !== faction || building.constructing || !canEndLine(building, rule.ends, buildingDefs, faction)) {
+        if (!building || (building.playerId ?? building.faction) !== faction || building.constructing || !canEndLine(building, rule.ends, buildingDefs, building.faction)) {
             return fail(LINE_REASONS.WRONG_END);
         }
     }
@@ -306,7 +321,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
 
     const rerouting = Boolean(old && via.length > 0);
     const reusablePostIds = rerouting ? new Set(Array.from(old.posts.values(), (entity) => entity.id)) : null;
-    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds);
+    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld);
     const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {

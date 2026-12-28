@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "seed": 9001,
+  "world": {
+    "tick": 120,
+    "simTimeMs": 8000,
+    "creationTime": 0,
+    "nextEntityId": 3,
+    "entities": [
+      {
+        "id": 1,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 200,
+            "y": 200,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "a-1950-patrol-car",
+            "faction": "factionA",
+            "cost": 500
+          }
+        }
+      },
+      {
+        "id": 2,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 400,
+            "y": 300,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "b-1950-wedge-raider-car",
+            "faction": "factionB",
+            "cost": 500
+          }
+        }
+      }
+    ]
+  },
+  "match": {
+    "pollution": 0,
+    "emissions": {
+      "factionA": 0,
+      "factionB": 0,
+      "factionC": 0
+    }
+  },
+  "commandQueue": [
+    {
+      "type": "stop",
+      "payload": {
+        "entityIds": [
+          1
+        ]
+      },
+      "tick": 125,
+      "seq": 1,
+      "playerId": "factionA"
+    }
+  ],
+  "tileMap": null,
+  "stripMines": [],
+  "dieselSeeps": [],
+  "marineOilSeeps": [],
+  "meta": {
+    "mode": "multiplayer",
+    "era": "classic",
+    "gameVersion": "0.0.9",
+    "rulesHash": "rules-sha-classic-001",
+    "stateHash": "abc123def456"
+  }
+}

@@ -5,6 +5,7 @@
  */
 
 import { Howler } from "howler";
+import { chordOf } from "../core/keyMap.js";
 import { loadSettings, saveSettings } from "../ui/settingsStore.js";
 import { AUDIO_BUSES, MIN_WEAPON_RETRIGGER_MS } from "./audioSettings.js";
 import { AudioEngine } from "./AudioEngine.js";
@@ -111,10 +112,10 @@ export class GameAudio {
         });
     }
 
-    onKeyDown({ code, repeat, ctrlKey, metaKey, altKey, target }) {
-        if (repeat || ctrlKey || metaKey || altKey || isTyping(target) || this.muteKeyTaken()) return;
+    onKeyDown(event) {
+        if (event.repeat || isTyping(event.target) || this.muteKeyTaken()) return;
         const settings = loadSettings(this.storage);
-        if (code !== settings.hotkeys.mute) return;
+        if (chordOf(event) !== settings.hotkeys.mute) return;
         settings.sound.muted = !this.engine.isMuted();
         saveSettings(settings, this.storage);
         this.applySettings(settings);
@@ -154,6 +155,24 @@ export class GameAudio {
 
     click() {
         this.play(CLICKS[this.faction ?? document.documentElement.dataset.faction] ?? "ui-click-a", { volume: 0.65 });
+    }
+
+    /** Short audible sample when a player releases a volume slider (UI29). */
+    playSample(bus = "ui") {
+        this.engine.unlock();
+        const sampleByBus = {
+            master: "ui-click-a",
+            music: "ui-upgrade",
+            effects: "building-placed",
+            voice: "ui-ready",
+            ui: CLICKS[this.faction] ?? "ui-click-a"
+        };
+        const id = sampleByBus[bus] || "ui-click-a";
+        try {
+            return this.play(id);
+        } catch {
+            return false;
+        }
     }
 
     /** A sound the player must not miss: music and battle step back for it. */

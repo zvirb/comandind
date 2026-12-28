@@ -13,6 +13,18 @@ import {
     saveAudioSettings
 } from "../audio/audioSettings.js";
 import { clampScrollMultiplier } from "../core/cameraMath.js";
+import {
+    DEFAULT_KEY_SET,
+    KEY_SETS,
+    canChangeKey,
+    changedKeys,
+    changesFromOldKeys,
+    fixedOwner,
+    isBrowserChord,
+    isKeySet,
+    keyConflict,
+    resolveKeys
+} from "../core/keyMap.js";
 import { UI_SCALES } from "../theme/layout.js";
 
 export const SETTINGS_STORAGE_KEY = "cit.settings.v1";
@@ -30,35 +42,8 @@ export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
 export const COLOR_VISION_MODES = Object.freeze(["off", "deuteranopia", "protanopia", "tritanopia", "grey"]);
 export const HEALTH_BAR_MODES = Object.freeze(["smart", "always", "damaged"]);
 
-export const DEFAULT_HOTKEYS = Object.freeze({
-    pause: "KeyP",
-    attackMove: "KeyA",
-    stop: "KeyS",
-    hold: "KeyH",
-    guard: "KeyG",
-    centerHq: "KeyQ",
-    mute: "KeyM",
-    tabBase: "F1",
-    tabDefence: "F2",
-    tabInfantry: "F3",
-    tabVehicle: "F4",
-    tabAir: "F5"
-});
-
-export const HOTKEY_LABELS = Object.freeze({
-    pause: "Pause match",
-    attackMove: "Attack-move",
-    stop: "Stop units",
-    hold: "Hold position",
-    guard: "Guard area",
-    centerHq: "Center on HQ",
-    mute: "Mute all audio",
-    tabBase: "Build tab: Base",
-    tabDefence: "Build tab: Defence",
-    tabInfantry: "Build tab: Infantry",
-    tabVehicle: "Build tab: Vehicle",
-    tabAir: "Build tab: Air"
-});
+/** Every key that a player can change, by action (core/keyMap.js). */
+export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
 
 export function defaultSection(section) {
     switch (section) {
@@ -90,12 +75,9 @@ export function createSettings(raw = {}) {
         invertZoom: Boolean(c.invertZoom)
     };
 
-    const hk = src.hotkeys || {};
-    const hotkeys = {};
-    for (const action of Object.keys(DEFAULT_HOTKEYS)) {
-        const val = hk[action];
-        hotkeys[action] = typeof val === "string" && val.length > 0 ? val : DEFAULT_HOTKEYS[action];
-    }
+    // Settings from before the key map have no set, and write down every key under its old name
+    const keySet = isKeySet(src.keySet) ? src.keySet : DEFAULT_KEY_SET;
+    const hotkeys = resolveKeys(keySet, src.keySet === undefined ? changesFromOldKeys(src.hotkeys) : src.hotkeys);
 
     const s = src.sound || {};
     const rawVolumes = s.volumes || {};
@@ -130,39 +112,41 @@ export function createSettings(raw = {}) {
         endpoint: typeof adv.endpoint === "string" && adv.endpoint.trim() ? adv.endpoint.trim() : "http://localhost:11434"
     };
 
-    return { controls, hotkeys, sound, display, accessibility, advisor };
+    return { controls, keySet, hotkeys, sound, display, accessibility, advisor };
 }
 
 /** Reset a single settings tab (`Reset this page`, DS21). */
 export function resetSettingsSection(settings, section) {
     const next = createSettings(settings);
     next[section] = defaultSection(section);
+    if (section === "hotkeys") next.keySet = DEFAULT_KEY_SET;
     return next;
 }
 
-/** Check if `keyCode` is already bound to another hotkey action. */
-export function findHotkeyConflict(hotkeys, action, keyCode) {
-    for (const [otherAction, boundKey] of Object.entries(hotkeys || {})) {
-        if (otherAction !== action && boundKey === keyCode) {
-            return otherAction;
-        }
-    }
-    return null;
+/** Take over a ready-made set of keys. It replaces the player's own changes. */
+export function chooseKeySet(settings, keySet) {
+    if (!isKeySet(keySet)) throw new Error(`Unknown key set: ${String(keySet)}`);
+    settings.keySet = keySet;
+    settings.hotkeys = resolveKeys(keySet);
+    return settings;
 }
 
 /**
- * Attempt to rebind `action` to `keyCode`.
- * Returns `{ ok: true, conflict: null }` on success, or
- * `{ ok: false, conflict: otherAction, keyCode }` without mutating when duplicated.
+ * Attempt to give `action` the chord `keyCode`. Returns `{ ok: true }`, or without a change
+ * `{ ok: false }` with `conflict`, the action that has the key and may swap, or with
+ * `reason`: "browser" when the game never gets that key, "fixed" when `owner` always keeps it.
  */
 export function rebindHotkey(settings, action, keyCode) {
-    if (!(action in DEFAULT_HOTKEYS)) {
+    if (!canChangeKey(action)) {
         throw new Error(`Unknown hotkey action: ${String(action)}`);
     }
     if (typeof keyCode !== "string" || keyCode.length === 0) {
         return { ok: false, conflict: null, keyCode: null };
     }
-    const conflict = findHotkeyConflict(settings.hotkeys, action, keyCode);
+    if (isBrowserChord(keyCode)) return { ok: false, conflict: null, reason: "browser", keyCode };
+    const owner = fixedOwner(action, keyCode);
+    if (owner) return { ok: false, conflict: null, reason: "fixed", owner, keyCode };
+    const conflict = keyConflict(settings.hotkeys, action, keyCode);
     if (conflict) {
         return { ok: false, conflict, keyCode };
     }
@@ -172,21 +156,13 @@ export function rebindHotkey(settings, action, keyCode) {
 
 /** Swap the bound keys of two hotkey actions (DS21 conflict resolution). */
 export function swapHotkeys(settings, actionA, actionB) {
-    if (!(actionA in DEFAULT_HOTKEYS) || !(actionB in DEFAULT_HOTKEYS)) {
+    if (!canChangeKey(actionA) || !canChangeKey(actionB)) {
         throw new Error(`Unknown hotkey action(s): ${String(actionA)}, ${String(actionB)}`);
     }
     const tmp = settings.hotkeys[actionA];
     settings.hotkeys[actionA] = settings.hotkeys[actionB];
     settings.hotkeys[actionB] = tmp;
     return settings;
-}
-
-/** Format a KeyboardEvent `code` into a concise player-facing key cap label. */
-export function formatKeyLabel(code) {
-    if (!code) return "";
-    if (code.startsWith("Key")) return code.slice(3);
-    if (code.startsWith("Digit")) return code.slice(5);
-    return code;
 }
 
 /** Load persisted settings from Storage safely, recovering defaults on errors. */
@@ -203,15 +179,76 @@ export function loadSettings(storage = (typeof localStorage !== "undefined" ? lo
     }
 }
 
-/** Persist settings to Storage and mirror sound settings into AU01's key. */
+/** Persist settings to Storage, mirror sound settings into AU01's key, and notify live listeners. */
 export function saveSettings(settings, storage = (typeof localStorage !== "undefined" ? localStorage : null)) {
     const clean = createSettings(settings);
-    if (!storage || typeof storage.setItem !== "function") return false;
-    try {
-        storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(clean));
-        saveAudioSettings(clean.sound, storage);
-        return true;
-    } catch {
-        return false;
+    let saved = false;
+    if (storage && typeof storage.setItem === "function") {
+        try {
+            storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...clean, hotkeys: changedKeys(clean.keySet, clean.hotkeys) }));
+            saveAudioSettings(clean.sound, storage);
+            saved = true;
+        } catch {
+            saved = false;
+        }
     }
+    notifySettings(clean);
+    return saved;
 }
+
+const settingsListeners = new Set();
+
+/** Subscribe to live settings changes across menus, match, and editor. Returns unsubscribe fn. */
+export function subscribeSettings(listener) {
+    if (typeof listener !== "function") return () => {};
+    settingsListeners.add(listener);
+    return () => settingsListeners.delete(listener);
+}
+
+/** Broadcast sanitized settings to every live subscriber. */
+export function notifySettings(settings) {
+    const clean = createSettings(settings);
+    for (const listener of [...settingsListeners]) {
+        try {
+            listener(clean);
+        } catch {
+            // Keep notifying remaining listeners
+        }
+    }
+    return clean;
+}
+
+/** Shape cues stay forced on whenever a colour-vision mode is active (DS22 / UI29). */
+export function effectiveShapeCues(settings) {
+    const a = settings?.accessibility;
+    if (!a) return true;
+    return Boolean(a.shapeCues) || (Boolean(a.colorVision) && a.colorVision !== "off");
+}
+
+/** Every live stored setting leaf path and the runtime consumer that reads it (UI29 gate). */
+export const SETTING_READERS = Object.freeze({
+    "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
+    "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
+    "controls.invertZoom": "GameScene.applySettings -> GameScene.invertZoom wheelzoom handler",
+    keySet: "SettingsScreen / keyMap preset selector",
+    "hotkeys.*": "GameScene.applySettings -> keyMap.use",
+    "sound.muted": "GameAudio.applySettings -> AudioEngine.setMuted",
+    "sound.volumes.master": "GameAudio.applySettings -> AudioEngine.setVolume('master')",
+    "sound.volumes.music": "GameAudio.applySettings -> AudioEngine.setVolume('music')",
+    "sound.volumes.effects": "GameAudio.applySettings -> AudioEngine.setVolume('effects')",
+    "sound.volumes.voice": "GameAudio.applySettings -> AudioEngine.setVolume('voice')",
+    "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
+    "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
+    "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
+    "accessibility.colorVision": "applyTheme + theme/colors palettes + ResourceBar + players + SelectionSystem",
+    "accessibility.healthBars": "GameScene.applySettings -> SelectionSystem.setHealthBarMode",
+    "accessibility.reducedMotion": "applyTheme + Camera.setReducedMotion + Minimap.setReducedMotion",
+    "accessibility.shapeCues": "effectiveShapeCues -> SelectionSystem.setShapeCues + Minimap.setShapeCues + setup/results tables"
+});
+
+/** Stored settings explicitly deferred to another queue row (hidden or pending). */
+export const DEFERRED_SETTINGS = Object.freeze({
+    "display.quality": "P04",
+    "advisor.enabled": "LL01",
+    "advisor.endpoint": "LL01"
+});

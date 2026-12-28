@@ -11,20 +11,21 @@
 export const TIERS = Object.freeze([1, 2, 3, 4]);
 
 import { coveredIdOf, roleOf } from "../../data/capabilities.js";
+import { sideOf } from "../combat/targeting.js";
 
-/** Ids (and covered role ids, when provided) of the finished buildings a faction owns. */
+/** Ids (and covered role ids, when provided) of the finished buildings a side owns. */
 export function ownedBuildings(entities, faction, buildingDefs = null) {
     const owned = new Set();
     for (const entity of entities) {
         if (!entity.active) continue;
         const building = entity.getComponent("BuildingComponent");
-        if (!building || building.faction !== faction || building.constructing) continue;
+        if (!building || sideOf(entity) !== faction || building.constructing) continue;
         const id = building.buildingType;
         owned.add(id);
         const def = buildingDefs instanceof Map ? buildingDefs.get(id) : buildingDefs?.[id];
-        const role = roleOf(def ?? id, buildingDefs, faction, "buildings");
+        const role = roleOf(def ?? id, buildingDefs, building.faction, "buildings");
         if (role) owned.add(role);
-        const covers = coveredIdOf(def, faction, "buildings");
+        const covers = coveredIdOf(def, building.faction, "buildings");
         if (covers) owned.add(covers);
     }
     return owned;

@@ -23,7 +23,8 @@ describe("MainMenu (UI06)", () => {
             "Multiplayer",
             "Map editor",
             "Settings",
-            "Credits and licences"
+            "Credits and licences",
+            "Report a problem"
         ]);
         expect(labels).not.toContain("Campaign");
         expect(document.activeElement.textContent).toBe("Skirmish");

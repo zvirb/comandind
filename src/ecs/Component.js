@@ -218,6 +218,7 @@ export class SpriteComponent extends Component {
         this.visible = true;
         this.alpha = 1.0;
         this.tint = 0xffffff;
+        this.baseTint = 0xffffff; // in full daylight, before NightLookSystem darkens it
     }
     
     destroy() {
@@ -307,10 +308,13 @@ export class HealthComponent extends Component {
  * Unit Component - per-unit game data
  */
 export class UnitComponent extends Component {
-    constructor(unitType, faction, cost = 0) {
+    constructor(unitType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
@@ -326,10 +330,13 @@ export class UnitComponent extends Component {
  * Building Component - per-building game data
  */
 export class BuildingComponent extends Component {
-    constructor(buildingType, faction, cost = 0) {
+    constructor(buildingType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.buildingType = buildingType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.powerOutput = 0;
         this.powerRequired = 0;
@@ -340,10 +347,14 @@ export class BuildingComponent extends Component {
         this.active = true;
         this.sellable = true;
         this.powered = true;
+        this.flat = false; // true for landing pads / repair bays that shots clear
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
+        this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
         this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
-        this.dirtyTrickleSimMs = null; // last simTimeMs sampled by PowerSystem for trickle (EC39)
+        this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
+        this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
+        this.burnsDirtyCoal = false; // the player's switch on a coal power plant: more energy, more smoke
     }
 }
 
@@ -377,6 +388,9 @@ export class MovementComponent extends Component {
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
+        this.pathPlanned = false;
+        this.planRank = 0;
+        this.avoid = []; // places [{ x, y, r, until }] that its routes go round until that time, where they can
     }
     
     /**
@@ -390,12 +404,14 @@ export class MovementComponent extends Component {
         this.isMoving = true;
         this.braking = false;
         this.arrivalHeading = null;
+        this.pathPlanned = false;
     }
     
     shiftPosition(shift) {
         if (this.targetX !== null) this.targetX += shift.x;
         if (this.targetY !== null) this.targetY += shift.y;
         this.path = shift.path(this.path);
+        this.avoid = shift.path(this.avoid);
     }
 
     /**
@@ -408,6 +424,7 @@ export class MovementComponent extends Component {
         this.pathIndex = 0;
         this.isMoving = false;
         this.braking = false;
+        this.pathPlanned = false;
     }
 
     /**
@@ -419,6 +436,7 @@ export class MovementComponent extends Component {
         this.path = [];
         this.pathIndex = 0;
         this.isMoving = false;
+        this.pathPlanned = false;
         this.arrivalHeading = null;
         const velMag = velocity ? Math.hypot(velocity.vx || 0, velocity.vy || 0) : 0;
         if (this.turnRate > 0 && this.brakeTime > 0 && (Math.abs(this.pace) > 1 || velMag > 1)) {
@@ -471,6 +489,11 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.repositioning = false;
+        this.nextRepositionTime = 0;
+        this.lastAttackerId = null;
+        this.lastAttackedAtMs = 0;
+        this.provokedBy = [];
     }
 
     get turretRotation() {
@@ -515,6 +538,11 @@ export class AIComponent extends Component {
         this.isOnOrders = false; // sent somewhere: look for a fight again on arrival, and guard that place
         this.spawnX = 0;
         this.spawnY = 0;
+        // The enemy it goes after, and where it saw it last (see combat/stances.js)
+        this.trailId = null;
+        this.trailX = 0;
+        this.trailY = 0;
+        this.trailUntil = 0; // later than this it doesn't set out for that place any more
     }
     
     /** Guard this place from now on, instead of going back to the old one. */
@@ -526,6 +554,8 @@ export class AIComponent extends Component {
     shiftPosition(shift) {
         this.spawnX += shift.x;
         this.spawnY += shift.y;
+        this.trailX += shift.x;
+        this.trailY += shift.y;
     }
 
     /**
@@ -634,7 +664,8 @@ export class CommandComponent extends Component {
         this.commandQueue = []; // Queue of commands
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
-        this.stance = "guard"; // aggressive, guard, hold
+        this.stance = "guard"; // aggressive, guard, hold, return_fire
+        this.stanceAfterHold = null; // hold ends with the next order, and this one comes back
         this.formation = null; // Formation when moving in group
     }
     

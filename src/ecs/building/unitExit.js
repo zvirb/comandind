@@ -28,6 +28,54 @@ function hasWayOut(layer, x, y) {
     return false;
 }
 
+/** How far away, in tiles, a unit looks for free ground. */
+const FREE_GROUND_TILES = 24;
+
+/**
+ * The free ground nearest to a point for a unit that has to get off where it stands: as wide as the unit
+ * needs, nobody on it, and a way on from there. In a walled yard without a way on, any free ground.
+ *
+ * @param {object} options
+ * @param {NavMap} options.nav - PathfindingSystem's map of the ground
+ * @param {MovementComponent} options.movement - of the unit
+ * @param {Array<{x:number,y:number,r:number}>} options.taken - places that others hold
+ * @returns {{x:number,y:number}|null} the unit's middle in pixels
+ */
+export function findFreeGround({ nav, movement, x, y, taken = [] }) {
+    const { tileSize } = nav.map;
+    const size = Math.ceil(movement.navWidth);
+    const layer = nav.layer(movement.movementClass, size);
+    const radius = bodyRadius(movement, tileSize);
+    const cx = Math.round(x / tileSize - size / 2);
+    const cy = Math.round(y / tileSize - size / 2);
+    let best = null;
+    let nearest = Infinity;
+    let pocket = null;
+    let pocketNearest = Infinity;
+    for (let r = 0; r <= FREE_GROUND_TILES; r++) {
+        const least = Math.max(0, r - 0.5) * tileSize;
+        if (least * least >= nearest) break;
+        for (let ay = cy - r; ay <= cy + r; ay++) {
+            const wholeRow = ay === cy - r || ay === cy + r;
+            for (let ax = cx - r; ax <= cx + r; ax += wholeRow || r === 0 ? 1 : 2 * r) {
+                if (ax < 0 || ay < 0 || ax >= layer.mapWidth || ay >= layer.mapHeight || !layer.fits(ax, ay)) continue;
+                const spot = { x: (ax + size / 2) * tileSize, y: (ay + size / 2) * tileSize };
+                const distance = (spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y);
+                if (distance >= nearest) continue;
+                if (taken.some((o) => (o.x - spot.x) * (o.x - spot.x) + (o.y - spot.y) * (o.y - spot.y) < (o.r + radius) * (o.r + radius))) continue;
+                if (hasWayOut(layer, ax, ay)) {
+                    best = spot;
+                    nearest = distance;
+                } else if (distance < pocketNearest) {
+                    pocket = spot;
+                    pocketNearest = distance;
+                }
+            }
+        }
+    }
+    return best ?? pocket;
+}
+
 /**
  * First free parking spot inside an airfield's footprint, closest to its centre.
  * Returns null when every pad tile of the airfield holds a live aircraft.
@@ -61,6 +109,25 @@ export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize
 }
 
 /**
+ * The places right beside a building for something `size` tiles wide, as its
+ * top left tile and the way out from there: the front (south) first, and along
+ * each side from its middle outwards.
+ */
+export function placesAround({ tx, ty, width, height }, size) {
+    const along = (start, length) => {
+        const spots = Array.from({ length: length + size - 1 }, (_, i) => start - size + 1 + i);
+        const middle = start + (length - size) / 2;
+        return spots.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
+    };
+    return [
+        ...along(tx, width).map((ax) => ({ ax, ay: ty + height, dx: 0, dy: 1 })),
+        ...along(ty, height).map((ay) => ({ ax: tx + width, ay, dx: 1, dy: 0 })),
+        ...along(ty, height).map((ay) => ({ ax: tx - size, ay, dx: -1, dy: 0 })),
+        ...along(tx, width).map((ax) => ({ ax, ay: ty - size, dx: 0, dy: -1 }))
+    ];
+}
+
+/**
  * @param {object} options
  * @param {NavMap} options.nav - PathfindingSystem's map of the ground
  * @param {{tx:number,ty:number,width:number,height:number}} options.building - its tiles
@@ -71,7 +138,6 @@ export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize
 export function findUnitExit({ nav, building, movement, entities = [] }) {
     const { tileSize } = nav.map;
     const { movementClass } = movement;
-    const { tx, ty, width, height } = building;
     if (movementClass === "air") return findAirfieldSpot({ building, tileSize, entities });
     const size = Math.ceil(movement.navWidth);
     const layer = nav.layer(movementClass, size);
@@ -83,19 +149,7 @@ export function findUnitExit({ nav, building, movement, entities = [] }) {
         const at = entity.getComponent(TransformComponent);
         if (theirs && at && theirs.movementClass !== "air") others.push({ x: at.x, y: at.y, r: bodyRadius(theirs, tileSize) });
     }
-    // Along each side from its middle outwards: the front (south) first
-    const along = (start, length) => {
-        const spots = Array.from({ length: length + size - 1 }, (_, i) => start - size + 1 + i);
-        const middle = start + (length - size) / 2;
-        return spots.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
-    };
-    const sides = [
-        along(tx, width).map((x) => [x, ty + height]),
-        along(ty, height).map((y) => [tx + width, y]),
-        along(ty, height).map((y) => [tx - size, y]),
-        along(tx, width).map((x) => [x, ty - size])
-    ];
-    for (const [ax, ay] of sides.flat()) {
+    for (const { ax, ay } of placesAround(building, size)) {
         if (!layer.fits(ax, ay)) continue;
         const x = (ax + size / 2) * tileSize;
         const y = (ay + size / 2) * tileSize;

@@ -4,8 +4,8 @@
  * - Supports all three factions' mobile construction vehicles:
  *   `builder` (UNCC), `mcv` (NALF), and `salvage-crawler` (GEC).
  * - Validates every tile in the 5x5 footprint against bounds, buildable terrain,
- *   blocking flags, uniform elevation, building occupancy, and ground-unit
- *   occupancy (ignoring the deploying MCV itself and any overhead air units).
+ *   blocking flags, uniform elevation and building occupancy. Units on it are
+ *   sent off first (see building/siteClearing.js).
  * - Preserves fractional health ratio across deploy <-> pack-up (minimum 1 HP).
  * - Refuses yard pack-up while production is in progress.
  * - Integrates cleanly with deterministic `COMMAND_TYPES.DEPLOY` commands.
@@ -25,7 +25,7 @@ import {
     VelocityComponent
 } from "../Component.js";
 import { System } from "../System.js";
-import { bodyRadius } from "../../pathfinding/Crowd.js";
+import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "../building/siteClearing.js";
 
 export const MCV_UNIT_IDS = Object.freeze(["builder", "mcv", "salvage-crawler"]);
 export const YARD_BUILDING_ID = "hq";
@@ -47,27 +47,9 @@ export const DEPLOY_REASONS = Object.freeze({
     ELEVATION_MISMATCH: "elevation-mismatch",
     OCCUPIED_BUILDING: "occupied-building",
     OCCUPIED_UNIT: "occupied-unit",
+    OCCUPIED_SITE: "occupied-site",
     PRODUCTION_IN_PROGRESS: "production-in-progress"
 });
-
-/** Seconds the vehicle waits for units of its own side to clear the ground before it gives up. */
-export const SITE_CLEAR_TIME = 8;
-
-/** Ground units other than `entity` that stand on the tiles of `check` (see canDeployMcv). */
-export function unitsOnSite(world, entity, check, tileSize) {
-    const [x0, y0] = [check.tx * tileSize, check.ty * tileSize];
-    const [x1, y1] = [x0 + check.width * tileSize, y0 + check.height * tileSize];
-    return Array.from(world.entities).filter((other) => {
-        if (other === entity || !other.active || other.destroyed) return false;
-        const movement = other.getComponent(MovementComponent);
-        const at = other.getComponent(TransformComponent);
-        if (!movement || !at || movement.movementClass === "air") return false;
-        const dx = at.x - Math.max(x0, Math.min(x1, at.x));
-        const dy = at.y - Math.max(y0, Math.min(y1, at.y));
-        const radius = bodyRadius(movement, tileSize);
-        return dx * dx + dy * dy < radius * radius;
-    }).sort((a, b) => a.id - b.id);
-}
 
 /** True if `entity` is a deployable MCV / Builder / Salvage Crawler. */
 export function isMcvEntity(entity, unitDefs = null) {
@@ -105,7 +87,7 @@ function healthRatioOf(entity) {
 }
 
 /**
- * Validate the 5x5 Construction Yard footprint centered on the MCV's tile.
+ * Validate the ground of the 5x5 Construction Yard footprint centered on the MCV's tile.
  * Returns `{ valid, reason, tx, ty, centerTx, centerTy, width, height, cells }`.
  * `cells` is a `height x width` boolean grid compatible with DS12 `drawPlacementGrid`.
  */
@@ -188,13 +170,7 @@ export function canDeployMcv({
                     if (expectedElevation === null) expectedElevation = elev;
                     else if (elev !== expectedElevation) cellReason = DEPLOY_REASONS.ELEVATION_MISMATCH;
                     else if (tileMap.getBuildingAt(gx, gy) !== 0) cellReason = DEPLOY_REASONS.OCCUPIED_BUILDING;
-                    else {
-                        // Air units fly overhead; ignore the deploying MCV itself on ground layer
-                        const occupants = tileMap.getUnitsAt(gx, gy, "ground");
-                        if (occupants.some((id) => id !== entity.id)) {
-                            cellReason = DEPLOY_REASONS.OCCUPIED_UNIT;
-                        }
-                    }
+                    else if (tileMap.isReserved(gx, gy, String(entity.id))) cellReason = DEPLOY_REASONS.OCCUPIED_SITE;
                 }
             }
 
@@ -248,6 +224,10 @@ export function deployMcvToYard({
 
     const unitComp = entity.getComponent(UnitComponent);
     const faction = unitComp.faction;
+    const ownerSide = unitComp.playerId ?? faction;
+    const ownerTeam = unitComp.team ?? null;
+    const ownerColorIndex = unitComp.colorIndex ?? null;
+    const wasPlayerControlled = Boolean(unitComp.playerControlled);
     const packedUnitType = unitComp.unitType;
     const yardType = unitComp.deploysTo || YARD_BUILDING_ID;
     const oldEntityId = entity.id;
@@ -255,19 +235,18 @@ export function deployMcvToYard({
     const worldX = (check.tx + check.width / 2) * tileSize;
     const worldY = (check.ty + check.height / 2) * tileSize;
 
-    tileMap.clearUnitOccupancy(oldEntityId);
     world.removeEntity(entity);
     world.cleanupEntities();
 
     let yard = entityFactory?.createBuilding
-        ? entityFactory.createBuilding(yardType, worldX, worldY, faction)
+        ? entityFactory.createBuilding(yardType, worldX, worldY, ownerSide)
         : null;
 
     if (!yard) {
         yard = world.createEntity();
         yard.addComponent(new TransformComponent(worldX, worldY));
         yard.addComponent(new HealthComponent(yardMaxHealth));
-        const comp = new BuildingComponent(yardType, faction);
+        const comp = new BuildingComponent(yardType, faction, 0, ownerSide, ownerTeam, ownerColorIndex);
         comp.isHeadquarters = true;
         yard.addComponent(comp);
         yard.addComponent(new SelectableComponent(5));
@@ -276,6 +255,11 @@ export function deployMcvToYard({
     }
 
     const yardBuilding = yard.getComponent(BuildingComponent);
+    yardBuilding.faction = faction;
+    yardBuilding.playerId = ownerSide;
+    yardBuilding.team = ownerTeam;
+    yardBuilding.colorIndex = ownerColorIndex;
+    yardBuilding.wasPlayerControlled = wasPlayerControlled;
     yardBuilding.tileX = check.tx;
     yardBuilding.tileY = check.ty;
     yardBuilding.tileWidth = check.width;
@@ -297,6 +281,7 @@ export function deployMcvToYard({
     const event = {
         type: "mcv:deployed",
         faction,
+        playerId: ownerSide,
         oldEntityId,
         entityId: yard.id,
         tx: check.tx,
@@ -363,6 +348,10 @@ export function packUpYardToMcv({
         : Math.floor((transform?.y || 0) / tileSize);
 
     const faction = building.faction;
+    const ownerSide = building.playerId ?? faction;
+    const ownerTeam = building.team ?? null;
+    const ownerColorIndex = building.colorIndex ?? null;
+    const wasPlayerControlled = Boolean(building.wasPlayerControlled);
     const unitType = building.packedUnitType || "builder";
     const oldEntityId = entity.id;
     const ratio = healthRatioOf(entity);
@@ -374,7 +363,9 @@ export function packUpYardToMcv({
     world.cleanupEntities();
 
     let mcv = entityFactory?.createUnit
-        ? entityFactory.createUnit(unitType, worldX, worldY, faction)
+        ? (wasPlayerControlled && entityFactory.createPlayerUnit
+            ? entityFactory.createPlayerUnit(unitType, worldX, worldY, ownerSide)
+            : entityFactory.createUnit(unitType, worldX, worldY, ownerSide))
         : null;
 
     if (!mcv) {
@@ -382,7 +373,7 @@ export function packUpYardToMcv({
         mcv.addComponent(new TransformComponent(worldX, worldY));
         mcv.addComponent(new VelocityComponent(0, 0, 20));
         mcv.addComponent(new HealthComponent(mcvMaxHealth));
-        mcv.addComponent(new UnitComponent(unitType, faction));
+        mcv.addComponent(new UnitComponent(unitType, faction, 0, ownerSide, ownerTeam, ownerColorIndex));
         const move = new MovementComponent();
         move.speed = 20;
         move.movementClass = "tracked";
@@ -392,17 +383,25 @@ export function packUpYardToMcv({
         world.refreshEntity(mcv);
     }
 
+    const mcvUnit = mcv.getComponent(UnitComponent);
+    if (mcvUnit) {
+        mcvUnit.faction = faction;
+        mcvUnit.playerId = ownerSide;
+        mcvUnit.team = ownerTeam;
+        mcvUnit.colorIndex = ownerColorIndex;
+        if (wasPlayerControlled) mcvUnit.playerControlled = true;
+    }
+
     const mcvHealth = mcv.getComponent(HealthComponent);
     if (mcvHealth) {
         mcvHealth.currentHealth = Math.max(1, Math.round(ratio * mcvHealth.maxHealth));
         mcvHealth.isDead = false;
     }
 
-    tileMap.setUnitOccupancy(mcv.id, centerTx, centerTy, "tracked");
-
     const event = {
         type: "yard:packed",
         faction,
+        playerId: ownerSide,
         oldEntityId,
         entityId: mcv.id,
         unitType,
@@ -433,64 +432,54 @@ export class McvDeploySystem extends System {
         this.priority = 0.4; // Before anything moves
         this.tileMap = cfg.tileMap || null;
         this.entityFactory = cfg.entityFactory || null;
+        this.pathfinding = cfg.pathfinding || null;
+        this.match = cfg.match || null;
         this.onEvent = cfg.onEvent || null;
+        this.sites = new Map(); // id of a waiting vehicle, as text -> the ground it waits for
     }
 
     update() {
         this.processCommands();
     }
 
+    shiftPosition({ dx, dy }) {
+        for (const site of this.sites.values()) {
+            site.tx += dx;
+            site.ty += dy;
+        }
+    }
+
     /**
-     * Units of its own side drive off the site first, and the order stays until
+     * Its own and allied units drive off the site first, and the order stays until
      * they have. False: nothing to wait for, or no use waiting.
      */
     isClearing(entity, orders, target) {
-        const { tileMap, world } = this;
+        const { tileMap, world, match } = this;
         const { tileSize } = tileMap;
         const check = canDeployMcv({ entity, tileMap, tileSize });
         if (!check.valid) return false; // the ground itself is no good
-        const inTheWay = unitsOnSite(world, entity, check, tileSize);
+        const inTheWay = unitsOnSite(this.pathfinding?.entities ?? world.entities, entity, check, tileSize);
         if (inTheWay.length === 0) return false;
 
         const since = target.waitingSince ?? world.simTimeMs;
-        const { faction } = entity.getComponent(UnitComponent);
-        const helpless = inTheWay.some((other) => !other.getComponent(VelocityComponent) || other.deployed
-            || other.getComponent(UnitComponent)?.faction !== faction);
-        if (helpless || world.simTimeMs - since > SITE_CLEAR_TIME * 1000) {
+        const unitComp = entity.getComponent(UnitComponent);
+        const side = unitComp.playerId ?? unitComp.faction;
+        const [refusing] = unitsRefusingSite(inTheWay, side, { world, match });
+        // Whoever turns up while it waits may only be passing
+        const late = world.simTimeMs - since > SITE_CLEAR_TIME * 1000;
+        if (late || (refusing && target.waitingSince === undefined)) {
             orders.clearCommands();
-            this.onEvent?.({ type: "mcv:deploy_failed", entityId: entity.id, reason: DEPLOY_REASONS.OCCUPIED_UNIT, check });
+            const message = inTheWayMessage(refusing ?? inTheWay[0], side, { world, match, unitDefs: this.entityFactory?.gameData?.units });
+            this.onEvent?.({ type: "mcv:deploy_failed", entityId: entity.id, reason: DEPLOY_REASONS.OCCUPIED_UNIT, message, check });
             return true;
         }
         orders.commandTarget = { ...target, waitingSince: since };
         entity.getComponent(MovementComponent)?.stop();
-        for (const other of inTheWay) {
-            const movement = other.getComponent(MovementComponent);
-            if (!movement.isMoving) this.sendOff(other, movement, check, tileSize);
-        }
+        const { tx, ty, width, height } = check;
+        this.sites.set(String(entity.id), { tx, ty, width, height });
+        reserveSites(tileMap, this.pathfinding, "deploy", this.sites);
+        sendOffSite(inTheWay, side, { world, match, pathfinding: this.pathfinding });
         return true;
-    }
-
-    /** To the nearest side of the site where the unit fits. */
-    sendOff(unit, movement, check, tileSize) {
-        const { x, y } = unit.getComponent(TransformComponent);
-        const room = bodyRadius(movement, tileSize) + tileSize / 2;
-        const [x0, y0] = [check.tx * tileSize, check.ty * tileSize];
-        const [x1, y1] = [x0 + check.width * tileSize, y0 + check.height * tileSize];
-        const half = (movement.navWidth * tileSize) / 2 - 1;
-        const fits = (spot) => {
-            const from = this.tileMap.worldToTile(spot.x - half, spot.y - half);
-            const to = this.tileMap.worldToTile(spot.x + half, spot.y + half);
-            for (let ty = from.ty; ty <= to.ty; ty++) {
-                for (let tx = from.tx; tx <= to.tx; tx++) {
-                    if (!this.tileMap.isPassable(tx, ty, movement.movementClass)) return false;
-                }
-            }
-            return true;
-        };
-        const away = ({ x: sx, y: sy }) => (sx - x) * (sx - x) + (sy - y) * (sy - y);
-        const [spot] = [{ x: x0 - room, y }, { x: x1 + room, y }, { x, y: y0 - room }, { x, y: y1 + room }]
-            .filter(fits).sort((a, b) => away(a) - away(b));
-        if (spot) movement.setTarget(spot.x, spot.y);
     }
 
     processCommands() {
@@ -498,13 +487,17 @@ export class McvDeploySystem extends System {
         const results = [];
         // Snapshot entities before mutation so removeEntity/cleanupEntities stays safe
         const entities = Array.from(this.world.entities).filter((e) => e && !e.destroyed);
+        const waiting = new Set();
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp || cmdComp.currentCommand !== "deploy") continue;
             // Mobile mines take their own deploy orders (MobileMineSystem)
             if (!isMcvEntity(entity) && !isConstructionYardEntity(entity)) continue;
             const target = cmdComp.commandTarget || {};
-            if (isMcvEntity(entity) && target.deployed !== false && this.isClearing(entity, cmdComp, target)) continue;
+            if (isMcvEntity(entity) && target.deployed !== false && this.isClearing(entity, cmdComp, target)) {
+                if (cmdComp.currentCommand === "deploy") waiting.add(String(entity.id));
+                continue;
+            }
             cmdComp.clearCommands();
 
             if (isMcvEntity(entity) && target.deployed !== false) {
@@ -525,6 +518,9 @@ export class McvDeploySystem extends System {
                 }));
             }
         }
+        // The rest have unpacked, given up or got another order
+        for (const id of [...this.sites.keys()]) if (!waiting.has(id)) this.sites.delete(id);
+        reserveSites(this.tileMap, this.pathfinding, "deploy", this.sites);
         return results;
     }
 }

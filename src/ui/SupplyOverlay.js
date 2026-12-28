@@ -7,6 +7,7 @@
 import * as PIXI from "pixi.js";
 import { SelectableComponent, TransformComponent } from "../ecs/Component.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
+import { liftOf, shadowOffset } from "../ecs/air/flightHeight.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { getSelectionShapeSpec } from "../ecs/selectionMath.js";
@@ -53,16 +54,18 @@ function drawPlane(g, x, y, altitude, right) {
         [58, 0], [46, -7], [14, -8], [-6, -62], [-20, -62], [-12, -8], [-44, -6], [-56, -24], [-64, -24], [-58, 0],
         [-64, 24], [-56, 24], [-44, 6], [-12, 8], [-20, 62], [-6, 62], [14, 8], [46, 7]
     ].flatMap(([px, py]) => [cx + s * px, cy + py * 0.7]);
-    g.poly(outline(x, y)).fill({ color: 0x000000, alpha: 0.25 });
+    const shadow = shadowOffset(altitude);
+    g.poly(outline(x + shadow.x, y + shadow.y)).fill({ color: 0x000000, alpha: 0.25 });
     g.poly(outline(x, y - altitude)).fill(0x5f6b5c).stroke({ width: 2, color: 0x1d231c });
 }
 
 export class SupplyOverlay {
-    constructor(application, { supply, selection, playerFaction }) {
+    constructor(application, { supply, selection, playerFaction, playerId = playerFaction }) {
         this.supply = supply;
         this.selection = selection;
         this.playerFaction = playerFaction;
-        this.electric = supply.resourceFor(playerFaction) !== "diesel";
+        this.playerId = playerId ?? playerFaction;
+        this.electric = supply.resourceFor(this.playerId) !== "diesel";
         this.graphics = new PIXI.Graphics();
         this.graphics.label = "supply";
         application.addToLayer(this.graphics, "effects");
@@ -73,7 +76,7 @@ export class SupplyOverlay {
         g.clear();
         const { world } = this.supply;
         const view = this.selection.getViewportWorldBounds();
-        const electric = this.electric || (this.supply.hasCleanFuelFallback?.(this.playerFaction) ?? false);
+        const electric = this.electric || (this.supply.hasCleanFuelFallback?.(this.playerId) ?? false);
         const bright = world.simTimeMs % (2 * BLINK_MS) < BLINK_MS;
         const planes = [];
         for (const entity of this.supply.entities) {
@@ -87,7 +90,7 @@ export class SupplyOverlay {
             }
             const source = entity.getComponent(SupplySourceComponent);
             if (source?.expiresAt > 0) drawCrate(g, x, y, source.stock / source.capacity);
-            if ((sideOf(entity) ?? source?.faction) !== this.playerFaction) continue;
+            if ((sideOf(entity) ?? source?.faction) !== this.playerId) continue;
 
             const selected = entity.getComponent(SelectableComponent)?.isSelected;
             if (source && !source.fromStockpile && (selected || source.expiresAt !== null)) {
@@ -96,12 +99,13 @@ export class SupplyOverlay {
             const fuel = entity.getComponent(FuelComponent);
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
             const { hp } = getSelectionShapeSpec(entity);
+            const barY = y - liftOf(entity) + hp.offsetY;
             if (selected) {
-                drawBar(g, x, y + hp.offsetY + hp.height + 1, hp.width, 2, fuel.level(), fuelToken(fuel.level()));
-                if (source) drawBar(g, x, y + hp.offsetY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
+                drawBar(g, x, barY + hp.height + 1, hp.width, 2, fuel.level(), fuelToken(fuel.level()));
+                if (source) drawBar(g, x, barY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
             }
             if (fuel.stranded || fuel.level() < LOW_FUEL) {
-                drawFuelWarning(g, x, y + hp.offsetY - 16, {
+                drawFuelWarning(g, x, barY - 16, {
                     electric, empty: fuel.stranded, alpha: fuel.stranded && !bright ? 0.6 : 1
                 });
             }

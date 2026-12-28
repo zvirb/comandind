@@ -118,7 +118,7 @@ function readExistingManifest(manifestPath) {
 
 function formatManifest(tracks) {
     const lines = tracks.map((track) => (
-        `    { id: ${JSON.stringify(track.id)}, title: ${JSON.stringify(track.title)}, mood: ${JSON.stringify(track.mood)}, src: ${JSON.stringify(track.src)}, level: ${track.level} }`
+        `    { id: ${JSON.stringify(track.id)}, title: ${JSON.stringify(track.title)}, mood: ${JSON.stringify(track.mood)}, src: BASE_URL + ${JSON.stringify(track.src)}, level: ${track.level} }`
     ));
     return [
         "/**",
@@ -126,6 +126,7 @@ function formatManifest(tracks) {
         " * Re-run that script after downloading more tracks to add them and clean up",
         " * duplicates from Downloads.",
         " */",
+        "import { BASE_URL } from \"../../utils/buildInfo.js\";",
         "",
         "export const RECORDED_TRACKS = Object.freeze([",
         lines.join(",\n"),
@@ -223,7 +224,7 @@ function main() {
             id,
             title: prev?.title ?? titleFromId(id),
             mood: prev?.mood ?? DEFAULT_MOODS[id] ?? "calm",
-            src: `/assets/music/${fileName}`,
+            src: `assets/music/${fileName}`,
             level: Number.isFinite(prev?.level) ? prev.level : DEFAULT_LEVEL
         };
     });

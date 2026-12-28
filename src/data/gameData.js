@@ -8,6 +8,7 @@
  */
 import { ROSTER_1950 } from "./roster1950.js";
 import { coveredIdOf } from "./capabilities.js";
+import { BASE_URL } from "../utils/buildInfo.js";
 export * from "./capabilities.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
@@ -32,7 +33,7 @@ export const MINEABLE_RESOURCE_IDS = Object.freeze([
 ]);
 export const ENERGY_IDS = Object.freeze(["dirty-energy", "clean-energy"]);
 export const RESOURCE_IDS = Object.freeze([...COMMODITY_IDS, ...ENERGY_IDS]);
-export const DATA_BASE_PATH = "/assets/data";
+export const DATA_BASE_PATH = `${BASE_URL}assets/data`;
 export const DATA_FILES = Object.freeze(["units", "buildings", "weapons", "warheads", "armour", "factions", "rules", "emotions", "town-rules"]);
 
 const FALLBACK_COLOR = 0x9ca3af;
@@ -96,7 +97,8 @@ const STAND_INS_1950 = new Map(Object.entries(ROSTER_1950).flatMap(([prefix, kin
  * The sprites that can stand for a unit or building in a 1950s match, best first:
  * explicit `def.spriteId`, the 1950s drawing that covers it, a 1950s drawing with
  * its own id, the 2050 drawing with its own id, and the 2050 drawing for its
- * covered/like role until its own 1950s drawing exists.
+ * covered/like role until its own 1950s drawing exists, and last the drawings of
+ * the unit it borrows from (`def.standIn`).
  */
 export function matchSpriteIds(factionId, entityId, def = null) {
     const shared = spriteIdFor(factionId, entityId);
@@ -110,8 +112,15 @@ export function matchSpriteIds(factionId, entityId, def = null) {
         STAND_INS_1950.get(shared),
         spriteIdFor(factionId, entityId, BASE_GAME_ART),
         shared,
-        fallbackSprite
+        fallbackSprite,
+        ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
+}
+
+/** The tint (0xRRGGBB) of a drawing borrowed from another unit; white when `spriteId` is the unit's own. */
+export function standInTint(factionId, def, spriteId) {
+    const borrowed = def?.standIn && matchSpriteIds(factionId, def.standIn.unit).includes(spriteId);
+    return borrowed ? parseInt(def.standIn.tint.slice(1), 16) : 0xffffff;
 }
 
 /**
@@ -184,6 +193,12 @@ export function placeholderKey(kind, id, factionId) {
 export function movementClassOf(unitInfo) {
     if (unitInfo.movementClass) return unitInfo.movementClass;
     return unitInfo.class === "infantry" || unitInfo.class === "air" ? unitInfo.class : "tracked";
+}
+
+/** Length and width in tiles where this faction's version of a unit is an airship, else null. */
+export function airshipSizeOf(unitInfo, faction) {
+    const { factions = [], ...size } = unitInfo?.airship ?? {};
+    return factions.includes(faction) ? size : null;
 }
 
 /** Tiles of free ground a unit needs from side to side: a 2.5 tile wide vehicle takes a 3 tile gap, not a 2 tile one. */

@@ -20,23 +20,125 @@ import {
     executeCommand
 } from "./CommandSystem.js";
 import { MAX_SPEED, MIN_SPEED } from "../game/matchState.js";
+import {
+    DEFAULT_ERA,
+    DEFAULT_GAME_VERSION,
+    FORMAT_ERROR_CODES,
+    FormatDurabilityError,
+    buildEnvelope,
+    cloneSafeJson,
+    detectEraCrossContamination,
+    normalizeCampaignMeta,
+    normalizeEra,
+    runMigrations,
+    safeJsonParse,
+    verifyEnvelopeChecksum
+} from "./formatEnvelope.js";
 
-export const REPLAY_FORMAT_VERSION = 1;
+export const REPLAY_FORMAT_VERSION = 2;
 export const REPLAY_SPEEDS = Object.freeze([0, 0.5, 1, 2, 4, 8]);
+
+const REPLAY_MIGRATIONS = Object.freeze({
+    1: (legacy) => {
+        const era = normalizeEra(legacy.meta?.era ?? DEFAULT_ERA, { kind: "replay" });
+        return {
+            ...legacy,
+            version: 2,
+            envelope: buildEnvelope({
+                kind: "replay",
+                formatVersion: 2,
+                gameVersion: legacy.meta?.gameVersion ?? DEFAULT_GAME_VERSION,
+                era,
+                campaign: normalizeCampaignMeta(legacy.meta?.campaign ?? null),
+                rulesHash: legacy.meta?.rulesHash ?? null,
+                customRulesPatch: legacy.meta?.customRulesPatch ?? null,
+                stateHash: typeof legacy.finalHash === "string" ? legacy.finalHash : null,
+                payload: undefined
+            })
+        };
+    }
+});
+
+function extractReplayPayload(data) {
+    return {
+        seed: data.seed,
+        tickHz: data.tickHz,
+        biome: data.biome,
+        playerCount: data.playerCount,
+        totalTicks: data.totalTicks,
+        finalHash: data.finalHash ?? null,
+        commands: data.commands ?? [],
+        checkpoints: data.checkpoints ?? [],
+        meta: data.meta ?? null
+    };
+}
+
+function collectReplayUnitIds(data) {
+    const ids = [];
+    if (!Array.isArray(data?.commands)) return ids;
+    for (const cmd of data.commands) {
+        const payload = cmd?.payload;
+        if (!payload || typeof payload !== "object") continue;
+        if (typeof payload.unitType === "string") ids.push(payload.unitType);
+        if (typeof payload.buildingType === "string") ids.push(payload.buildingType);
+    }
+    return ids;
+}
+
+/**
+ * Step a parsed replay object sequentially from v1..current to REPLAY_FORMAT_VERSION.
+ */
+export function migrateReplay(rawReplay) {
+    const parsed = typeof rawReplay === "string" ? safeJsonParse(rawReplay, { kind: "replay" }) : rawReplay;
+    const migrated = runMigrations(parsed, {
+        kind: "replay",
+        targetVersion: REPLAY_FORMAT_VERSION,
+        migrations: REPLAY_MIGRATIONS
+    });
+    const era = normalizeEra(migrated.envelope?.era ?? DEFAULT_ERA, { kind: "replay" });
+    const badIds = detectEraCrossContamination(era, collectReplayUnitIds(migrated));
+    if (badIds.length > 0) {
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.ERA_MISMATCH,
+            `Invalid replay data: ${era} replay contains cross-era definitions: ${badIds.join(", ")}`,
+            {
+                kind: "replay",
+                version: migrated.version,
+                details: { era, badIds },
+                userMessage: `This ${era} replay contains incompatible units or buildings from another era.`
+            }
+        );
+    }
+    return migrated;
+}
 
 /**
  * Parse and validate a serialized replay JSON string or object.
  */
-export function parseReplay(replayData) {
-    const raw = typeof replayData === "string" ? JSON.parse(replayData) : replayData;
-    if (!raw || typeof raw !== "object" || raw.version !== REPLAY_FORMAT_VERSION) {
-        throw new Error(`Unsupported replay format version: ${String(raw?.version)}`);
-    }
+export function parseReplay(replayData, { verifyChecksum = true } = {}) {
+    const raw = migrateReplay(replayData);
+    verifyEnvelopeChecksum(raw.envelope, extractReplayPayload(raw), { kind: "replay", verifyChecksum });
     if (!Number.isFinite(raw.seed)) {
-        throw new Error("Invalid replay data: missing numeric seed");
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.INVALID_PAYLOAD,
+            "Invalid replay data: missing numeric seed",
+            {
+                kind: "replay",
+                version: raw.version,
+                userMessage: "This replay file is missing its match seed and cannot be played."
+            }
+        );
     }
     if (!Array.isArray(raw.commands)) {
-        throw new Error("Invalid replay data: missing commands array");
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.INVALID_PAYLOAD,
+            "Invalid replay data: missing commands array",
+            {
+                kind: "replay",
+                version: raw.version,
+                userMessage: "This replay file is missing its command log and cannot be played."
+            }
+        );
     }
     const commands = deserializeCommandBatch(JSON.stringify(raw.commands));
     const checkpoints = Array.isArray(raw.checkpoints)
@@ -48,6 +150,11 @@ export function parseReplay(replayData) {
 
     return {
         version: REPLAY_FORMAT_VERSION,
+        envelope: raw.envelope ? cloneSafeJson(raw.envelope) : null,
+        era: raw.envelope?.era ?? DEFAULT_ERA,
+        campaign: raw.envelope?.campaign ? cloneSafeJson(raw.envelope.campaign) : null,
+        rulesHash: raw.envelope?.rulesHash ?? null,
+        customRulesPatch: raw.envelope?.customRulesPatch ? cloneSafeJson(raw.envelope.customRulesPatch) : null,
         seed: Math.trunc(raw.seed),
         tickHz: Number.isFinite(raw.tickHz) && raw.tickHz > 0 ? raw.tickHz : DEFAULT_SIM_TICK_HZ,
         biome: typeof raw.biome === "string" ? raw.biome : "temperate",
@@ -56,7 +163,7 @@ export function parseReplay(replayData) {
         finalHash: typeof raw.finalHash === "string" ? raw.finalHash : null,
         commands,
         checkpoints,
-        meta: raw.meta && typeof raw.meta === "object" ? { ...raw.meta } : null
+        meta: raw.meta && typeof raw.meta === "object" ? cloneSafeJson(raw.meta) : null
     };
 }
 
@@ -69,7 +176,12 @@ export class ReplayRecorder {
         tickHz = DEFAULT_SIM_TICK_HZ,
         biome = "temperate",
         playerCount = 2,
-        meta = null
+        meta = null,
+        gameVersion = DEFAULT_GAME_VERSION,
+        era = DEFAULT_ERA,
+        campaign = null,
+        rulesHash = null,
+        customRulesPatch = null
     } = {}) {
         if (!Number.isFinite(seed)) {
             throw new Error("ReplayRecorder requires a numeric seed");
@@ -78,7 +190,14 @@ export class ReplayRecorder {
         this.tickHz = tickHz;
         this.biome = biome;
         this.playerCount = playerCount;
-        this.meta = meta ? { ...meta } : null;
+        this.meta = meta ? cloneSafeJson(meta) : null;
+        this.gameVersion = gameVersion;
+        this.era = normalizeEra(era, { kind: "replay" });
+        this.campaign = normalizeCampaignMeta(campaign);
+        this.rulesHash = typeof rulesHash === "string" && rulesHash.length > 0 ? rulesHash : null;
+        this.customRulesPatch = customRulesPatch && typeof customRulesPatch === "object"
+            ? cloneSafeJson(customRulesPatch)
+            : null;
         this.commands = [];
         this.checkpoints = [];
         this.totalTicks = 0;
@@ -117,7 +236,7 @@ export class ReplayRecorder {
     }
 
     toObject() {
-        return {
+        const base = {
             version: REPLAY_FORMAT_VERSION,
             seed: this.seed,
             tickHz: this.tickHz,
@@ -127,7 +246,21 @@ export class ReplayRecorder {
             finalHash: this.finalHash,
             commands: [...this.commands].sort(compareCommands),
             checkpoints: [...this.checkpoints].sort((a, b) => a.tick - b.tick),
-            meta: this.meta ? { ...this.meta } : null
+            meta: this.meta ? cloneSafeJson(this.meta) : null
+        };
+        return {
+            ...base,
+            envelope: buildEnvelope({
+                kind: "replay",
+                formatVersion: REPLAY_FORMAT_VERSION,
+                gameVersion: this.gameVersion,
+                era: this.era,
+                campaign: this.campaign,
+                rulesHash: this.rulesHash,
+                customRulesPatch: this.customRulesPatch,
+                stateHash: this.finalHash,
+                payload: extractReplayPayload(base)
+            })
         };
     }
 
@@ -135,14 +268,19 @@ export class ReplayRecorder {
         return JSON.stringify(this.toObject());
     }
 
-    static fromJSON(json) {
-        const data = parseReplay(json);
+    static fromJSON(json, options) {
+        const data = parseReplay(json, options);
         const recorder = new ReplayRecorder({
             seed: data.seed,
             tickHz: data.tickHz,
             biome: data.biome,
             playerCount: data.playerCount,
-            meta: data.meta
+            meta: data.meta,
+            gameVersion: data.envelope?.gameVersion ?? DEFAULT_GAME_VERSION,
+            era: data.era,
+            campaign: data.campaign,
+            rulesHash: data.rulesHash,
+            customRulesPatch: data.customRulesPatch
         });
         recorder.commands = data.commands;
         recorder.checkpoints = data.checkpoints;
@@ -156,8 +294,8 @@ export class ReplayRecorder {
  * Plays back a recorded replay deterministically with speed & pause controls.
  */
 export class ReplayPlayer {
-    constructor(replayData, { speed = 1 } = {}) {
-        this.replay = parseReplay(replayData);
+    constructor(replayData, { speed = 1, verifyChecksum = true } = {}) {
+        this.replay = parseReplay(replayData, { verifyChecksum });
         this.queue = new CommandQueue();
         for (const cmd of this.replay.commands) {
             this.queue.schedule(cmd);

@@ -13,9 +13,10 @@ import {
     TransformComponent,
     UnitComponent
 } from "./Component.js";
+import { liftOf } from "./air/flightHeight.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { RING_ALPHA, RING_HALO_ALPHA } from "../theme/art.js";
-import { SIGNAL_COLORS, STATUS_COLORS } from "../theme/colors.js";
+import { SIGNAL_COLORS, getStatusColors } from "../theme/colors.js";
 
 export const DRAG_THRESHOLD_PX = 5;
 export const DEFAULT_DOUBLE_CLICK_MS = 350;
@@ -25,16 +26,16 @@ const INFANTRY_TYPES = new Set(["rifle", "rocket", "engineer", "infantry"]);
 const LIGHT_VEHICLE_TYPES = new Set(["scout", "apc", "aa", "light-tank", "light-vehicle"]);
 const HEAVY_VEHICLE_TYPES = new Set([
     "heavy-tank", "builder", "mcv", "salvage-crawler", "mobile-mine",
-    "mine-truck", "metal-truck", "oil-rig", "offshore-oil-rig", "tanker-barge", "walker"
+    "mine-truck", "metal-truck", "oil-rig", "oil-tanker", "offshore-oil-rig", "tanker-barge", "walker"
 ]);
 const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
 
 export function getEntityFaction(entity) {
     if (!entity) return null;
     const unit = entity.getComponent(UnitComponent);
-    if (unit && unit.faction) return unit.faction;
+    if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
     const building = entity.getComponent(BuildingComponent);
-    if (building && building.faction) return building.faction;
+    if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
     return null;
 }
 
@@ -172,9 +173,18 @@ export function getSelectionShapeSpec(entity) {
 
 /** DS11 health bar colour token for a health fraction in [0, 1]. */
 export function getHealthBarColor(healthPercent) {
-    if (healthPercent > 0.6) return STATUS_COLORS["status-hp-high"];
-    if (healthPercent > 0.25) return STATUS_COLORS["status-hp-mid"];
-    return STATUS_COLORS["status-hp-low"];
+    const status = getStatusColors();
+    if (healthPercent > 0.6) return status["status-hp-high"];
+    if (healthPercent > 0.25) return status["status-hp-mid"];
+    return status["status-hp-low"];
+}
+
+/** Whether a health bar should be visible under the accessibility mode (UI29 / DS22). */
+export function shouldShowHealthBar(mode, { selected = false, hovered = false, pct = 1 } = {}) {
+    const damaged = pct < 1 - 1e-4;
+    if (mode === "always") return true;
+    if (mode === "damaged") return damaged;
+    return Boolean(selected || hovered || damaged);
 }
 
 /** Return true iff world point `(x, y)` hits `entity`. */
@@ -196,7 +206,7 @@ export function entityContainsPoint(entity, x, y) {
     }
 
     const dx = x - transform.x;
-    const dy = y - transform.y;
+    const dy = y - (transform.y - liftOf(entity)); // an aircraft is clicked where it is seen
     if (selectable.length > 0) {
         // The vehicle as it stands, turned with its heading
         const cos = Math.cos(transform.rotation);
@@ -233,7 +243,7 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
         const selectable = entity.getComponent(SelectableComponent);
         const priority = selectable.selectionPriority ?? 0;
         const dx = transform.x - x;
-        const dy = transform.y - y;
+        const dy = transform.y - liftOf(entity) - y;
         const distSq = dx * dx + dy * dy;
 
         if (
@@ -302,7 +312,8 @@ export function hitTestBox(entities, minX, minY, maxX, maxY, {
         const selectable = entity.getComponent(SelectableComponent);
         if (!transform || !selectable) continue;
 
-        if (transform.x >= loX && transform.x <= hiX && transform.y >= loY && transform.y <= hiY) {
+        const seenY = transform.y - liftOf(entity);
+        if (transform.x >= loX && transform.x <= hiX && seenY >= loY && seenY <= hiY) {
             if (isBuildingEntity(entity)) buildings.push(entity);
             else units.push(entity);
         }

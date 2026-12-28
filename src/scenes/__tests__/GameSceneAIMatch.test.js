@@ -72,7 +72,8 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
         }
         return { counts, strandedIds };
     };
-    const attacks = () => orders.mock.calls.filter(([type, , by]) => type === "attack" && by.playerId === faction);
+    const aiPlayerId = scene.skirmishAI.controllers[0].playerId;
+    const attacks = () => orders.mock.calls.filter(([type, , by]) => type === "attack" && by.playerId === aiPlayerId);
 
     let milestoneCounts = null;
     const strandedSeconds = new Map();

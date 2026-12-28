@@ -17,7 +17,7 @@
  */
 
 import * as PIXI from "pixi.js";
-import { FACTION_IDS, normalizeDefinitions } from "../data/gameData.js";
+import { DATA_BASE_PATH, FACTION_IDS, normalizeDefinitions } from "../data/gameData.js";
 import { ownedBuildings } from "../ecs/building/techTree.js";
 
 export class BuildingPlacementUI {
@@ -123,7 +123,7 @@ export class BuildingPlacementUI {
     async loadBuildingData() {
         try {
             // Load building definitions from assets
-            const response = await fetch("/assets/data/buildings.json");
+            const response = await fetch(`${DATA_BASE_PATH}/buildings.json`);
             const buildingData = await response.json();
             
             // Process building data

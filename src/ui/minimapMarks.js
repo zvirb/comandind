@@ -6,7 +6,8 @@
 
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { FACTION_IDS } from "../data/gameData.js";
-import { FONT_FAMILIES, NEUTRAL_COLOR, SIGNAL_COLORS, TEAM_COLORS } from "../theme/index.js";
+import { teamColorEntryOfSide } from "../game/players.js";
+import { FONT_FAMILIES, NEUTRAL_COLOR, getSignalColors, getTeamColors } from "../theme/index.js";
 import { getUnitMinimapColor } from "./minimapMath.js";
 
 const OUTLINE = "#0B0D10";
@@ -37,8 +38,11 @@ export function marksFor(entities, shows = () => true, locate = null) {
         const at = entity.getComponent(TransformComponent);
         if (!kind || !at || !shows(entity)) continue;
         const pos = kind === "unit" && locate ? locate(entity, at) : at;
-        const { faction } = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-        layers[kind].push({ kind, x: pos.x, y: pos.y, faction });
+        const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+        const { faction } = owner;
+        const side = owner.playerId ?? faction;
+        const colorIndex = Number.isInteger(owner.colorIndex) ? owner.colorIndex : null;
+        layers[kind].push({ kind, x: pos.x, y: pos.y, faction, side, colorIndex });
     }
     return [...layers.small, ...layers.building, ...layers.unit, ...layers.hq];
 }
@@ -54,6 +58,38 @@ function pip(ctx, shape, x, y, r) {
         ctx.moveTo(x, y - r - 0.4);
         ctx.lineTo(x + r + 0.4, y + r);
         ctx.lineTo(x - r - 0.4, y + r);
+    } else if (shape === "square") {
+        ctx.rect(x - r, y - r, r * 2, r * 2);
+    } else if (shape === "hexagon") {
+        for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const px = x + Math.cos(a) * (r + 0.4);
+            const py = y + Math.sin(a) * (r + 0.4);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+    } else if (shape === "chevron") {
+        ctx.moveTo(x, y - r - 0.4);
+        ctx.lineTo(x + r + 0.5, y + r * 0.4);
+        ctx.lineTo(x, y - r * 0.1);
+        ctx.lineTo(x - r - 0.5, y + r * 0.4);
+    } else if (shape === "cross") {
+        const w = r * 0.45;
+        const l = r + 0.4;
+        ctx.moveTo(x - w, y - l);
+        ctx.lineTo(x + w, y - l);
+        ctx.lineTo(x + w, y - w);
+        ctx.lineTo(x + l, y - w);
+        ctx.lineTo(x + l, y + w);
+        ctx.lineTo(x + w, y + w);
+        ctx.lineTo(x + w, y + l);
+        ctx.lineTo(x - w, y + l);
+        ctx.lineTo(x - w, y + w);
+        ctx.lineTo(x - l, y + w);
+        ctx.lineTo(x - l, y - w);
+        ctx.lineTo(x - w, y - w);
+    } else if (shape === "ring") {
+        ctx.arc(x, y, r, 0, Math.PI * 2);
     } else {
         ctx.arc(x, y, r, 0, Math.PI * 2);
     }
@@ -67,8 +103,12 @@ function house(ctx, x, y) {
     ctx.closePath();
 }
 
-export function drawMark(ctx, { kind, faction }, x, y) {
-    ctx.fillStyle = getUnitMinimapColor(faction);
+export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null }, x, y, matchOrWorld = null, { shapeCues = true } = {}) {
+    const palette = getTeamColors();
+    const colorEntry = Number.isInteger(colorIndex) || matchOrWorld
+        ? teamColorEntryOfSide(matchOrWorld, side, colorIndex)
+        : null;
+    ctx.fillStyle = colorEntry ? colorEntry.minimap : getUnitMinimapColor(faction);
     ctx.strokeStyle = OUTLINE;
     ctx.lineJoin = "round";
     if (kind === "small") {
@@ -84,7 +124,10 @@ export function drawMark(ctx, { kind, faction }, x, y) {
         ctx.stroke();
         ctx.strokeStyle = "#FFFFFF";
     } else {
-        pip(ctx, (TEAM_COLORS[FACTION_IDS.indexOf(faction)] ?? NEUTRAL_COLOR).shape, x, y, 2.4);
+        const shape = shapeCues
+            ? (colorEntry?.shape ?? (palette[FACTION_IDS.indexOf(faction)] ?? NEUTRAL_COLOR).shape)
+            : "circle";
+        pip(ctx, shape, x, y, 2.4);
     }
     ctx.lineWidth = 1.5;
     ctx.stroke();
@@ -94,7 +137,7 @@ export function drawMark(ctx, { kind, faction }, x, y) {
 /** A ring that closes in on the place, again and again; it stands still with reduced motion. */
 export function drawPing(ctx, x, y, age, reducedMotion = false) {
     const t = reducedMotion ? 0.6 : (age * RINGS_PER_SECOND) % 1;
-    for (const [color, width] of [[OUTLINE, 4], [SIGNAL_COLORS["signal-attack"], 2]]) {
+    for (const [color, width] of [[OUTLINE, 4], [getSignalColors()["signal-attack"], 2]]) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -103,11 +146,22 @@ export function drawPing(ctx, x, y, age, reducedMotion = false) {
     }
 }
 
+/** An oil seep a selected rig can go to: a dark drop in a bright ring. */
+export function drawSeep(ctx, x, y) {
+    for (const [color, width] of [[OUTLINE, 5], [getSignalColors()["signal-move"], 2.5]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+}
+
 /** The words along the bottom of the map while a ping shows. */
 export function drawSpottedLabel(ctx, size) {
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
     ctx.fillRect(0, size - 20, size, 20);
-    ctx.fillStyle = SIGNAL_COLORS["signal-attack"];
+    ctx.fillStyle = getSignalColors()["signal-attack"];
     ctx.font = `600 12px ${FONT_FAMILIES.ui}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

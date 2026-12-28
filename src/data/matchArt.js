@@ -48,7 +48,9 @@ const ANIMAL_CLIMATES = Object.freeze({
 
 /** The climate a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
 export function climateOf(spriteId) {
-    return ANIMAL_CLIMATES[spriteId] ?? BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
+    if (ANIMAL_CLIMATES[spriteId]) return ANIMAL_CLIMATES[spriteId];
+    if (spriteId.endsWith("-alpine")) return "winter";
+    return BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
 }
 
 /** Whether a map of this climate can show a shared drawing. Without a climate the answer is always yes. */

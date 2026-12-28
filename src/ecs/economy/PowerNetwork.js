@@ -24,7 +24,7 @@ function collectBuildings(worldOrEntities, faction, buildingDefs) {
         if (!entity?.active || entity.destroyed) continue;
         const building = entity.getComponent(BuildingComponent);
         const at = entity.getComponent(TransformComponent);
-        if (!building || !at || building.faction !== faction || building.constructing || building.active === false) continue;
+        if (!building || !at || (building.playerId ?? building.faction) !== faction || building.constructing || building.active === false) continue;
         const def = lookupBuildingDef(buildingDefs, building.buildingType) ?? {};
         out.push({
             id: entity.id,

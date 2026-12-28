@@ -29,6 +29,10 @@ describe("SZ01 vehicle size factors, pixel density and texture budget", () => {
         }
     });
 
+    test("Geneva's airship bomber is four times as large as the other bombers", () => {
+        expect(getUnitRenderSpec("bomber", "c-bomber").gameSize[0]).toBe(getUnitRenderSpec("bomber", "a-bomber").gameSize[0] * 4);
+    });
+
     test("scales frame size and displayScale cleanly with pixel density", () => {
         const builder = getUnitRenderSpec("builder");
         expect(builder.gameSize).toEqual([300, 300]);

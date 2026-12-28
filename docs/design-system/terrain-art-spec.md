@@ -53,7 +53,7 @@ The biome changes looks only. It never changes speed or cover, so a map plays th
 
 ## 4. Cliffs and water
 
-- **Cliffs** are one tile high: a light top edge, a dark striped face and a shadow at the foot. They always block. A gap or ramp in the line shows the way through.
+- **Cliffs** are one tile high: a light top edge, a dark striped face and a shadow at the foot. They always block. A gap or ramp in the line shows the way through. Pit walls are cliffs too (`M51`). Planned: cliffs from large matching pieces, 1 to 2 tiles tall ([cliffs and slopes](../gameplay/cliffs-and-slopes.md), `M52`, `GV68`).
 - **Water** is darker than any ground, with short light waves that move slowly. It always blocks ground units.
 - Blocking ground must be clear in greyscale, from its edge and its darkness.
 

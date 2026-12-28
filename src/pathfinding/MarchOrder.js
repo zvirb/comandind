@@ -128,7 +128,7 @@ export function shapeMarchRoute(spinePoints, slot, group, tileMap, canDriveFn) {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const segLen = Math.hypot(dx, dy);
-        if (i > 0) out.push(a);
+        out.push(a); // also the first: it is a corner to go round, not where the unit stands
 
         if (segLen > 1) {
             const ux = dx / segLen;
@@ -189,7 +189,6 @@ export function shapeMarchRoute(spinePoints, slot, group, tileMap, canDriveFn) {
         prevAccepted = b;
     }
 
-    if (out.length === 0) return spinePoints;
     const finalPoint = spinePoints[spinePoints.length - 1];
     out.push(finalPoint);
     return out;
@@ -230,10 +229,10 @@ function hasNearbyEnemy(entity, transform, combat, unit, cells, tileSize) {
             const bucket = cells.get(`${cx + dx},${cy + dy}`);
             if (!bucket) continue;
             for (const other of bucket) {
-                if (other.entity === entity || other.faction === unit.faction) continue;
+                if (other.entity === entity || !areEnemies(entity, other.entity)) continue;
                 const ddx = other.x - transform.x;
                 const ddy = other.y - transform.y;
-                if (ddx * ddx + ddy * ddy <= detectSq && areEnemies(entity, other.entity)) {
+                if (ddx * ddx + ddy * ddy <= detectSq) {
                     return true;
                 }
             }

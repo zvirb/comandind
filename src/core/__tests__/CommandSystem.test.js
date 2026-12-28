@@ -68,7 +68,7 @@ describe("CommandSystem JSON round-trip (E03 gate)", () => {
         [COMMAND_TYPES.STANCE, { entityIds: [1], stance: "hold" }],
         [COMMAND_TYPES.BUILD, { itemId: "main-tank", category: "unit", count: 2, buildingId: 10, cost: 800 }],
         [COMMAND_TYPES.CANCEL_BUILD, { itemId: "main-tank", count: 1, buildingId: 10 }],
-        [COMMAND_TYPES.PLACE_BUILDING, { buildingType: "barracks", x: 192, y: 288, tileX: 4, tileY: 6, cost: 600 }],
+        [COMMAND_TYPES.PLACE_BUILDING, { buildingType: "barracks", x: 192, y: 288, tileX: 4, tileY: 6, buildingId: 12, cost: 600 }],
         [COMMAND_TYPES.SELL, { entityId: 10 }],
         [COMMAND_TYPES.REPAIR, { entityId: 10, enabled: true }],
         [COMMAND_TYPES.SET_RALLY, { entityIds: [10], x: 300, y: 320 }],
@@ -231,6 +231,15 @@ describe("executeCommand per command type (E03 gate)", () => {
         const stanceCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "hold" }, { tick: 3, playerId: "factionA", seq: 0 });
         expect(executeCommand(stanceCmd, ctx()).ok).toBe(true);
         expect(unitA.getComponent(CommandComponent).stance).toBe("hold");
+
+        const returnFireCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "return_fire" }, { tick: 4, playerId: "factionA", seq: 0 });
+        expect(executeCommand(returnFireCmd, ctx()).ok).toBe(true);
+        expect(unitA.getComponent(CommandComponent).stance).toBe("return_fire");
+
+        const spacedCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "return fire" }, { tick: 5, playerId: "factionA", seq: 0 });
+        expect(executeCommand(spacedCmd, ctx()).ok).toBe(true);
+        expect(spacedCmd.payload.stance).toBe("return_fire");
+        expect(unitA.getComponent(CommandComponent).stance).toBe("return_fire");
     });
 
     test("BUILD deducts credits and emits event; rejects when insufficient credits", () => {

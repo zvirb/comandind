@@ -1,0 +1,98 @@
+# Teams, orders for groups, and the parade
+
+Markus, 28 Dec 2026, on ten ways in which units help each other: "Queue all ten, but this should only work if the units are grouped as a team or are working in a formation (given a patrol, escort, convoy or scout command).  So we need team grouping commands as well.  Can we also add automated parade that happens when units are idle for a while but also part of a team.  The longer they are on parade the more likely they are to act as a team normally/automatically."
+
+```mermaid
+flowchart TD
+  A[Selected units] --> B{Team, or patrol, escort,<br>convoy or scout together?}
+  B -->|no| C[Each unit for itself, as today]
+  B -->|yes| D[Something happens:<br>gun, tank, aircraft, mine, wounded]
+  D --> E{Roll, by how well<br>they are drilled}
+  E -->|works| F[They act as a team]
+  E -->|misses| C
+  G[Team stands idle for a minute] --> H[Parade]
+  H -->|teamwork grows| E
+```
+
+## 1. Teams (`U49`, `UI57`)
+
+A numbered group (`Ctrl` + `1` to `9`) is a quick way to select, and may hold anything. A team is more: its units belong together until the player says otherwise.
+
+| Command | How |
+|---|---|
+| Make a team | Select at least two armed units, then `Ctrl` + `G` or the button. It takes the lowest free number, so `1` to `9` selects it |
+| Pick the whole team | Double-click a member, or its number. One click still picks one unit |
+| Join | `Shift` + the number, or the button `Join`, then a click on a member |
+| Leave | `Leave team` on the card, for the selected units |
+| Split up | `Ctrl` + `Shift` + `G`, or the button |
+| Name | Click on the name on the card. The game suggests one, such as "2nd Rifles" |
+| Choose the shape | Box, line, wedge, column or echelon (`U04`) |
+| Fill up | A switch: new units of the kinds that were lost go to the team by themselves |
+
+A unit is in one team at a time. A tenth team and later ones have no number, and are found on the map and in the list.
+
+## 2. Orders that work without a team (`U50`)
+
+At least two units that got the same order together act as a team for as long as it lasts.
+
+| Order | What it does | Row |
+|---|---|---|
+| Patrol | Round and round between places | `U24` |
+| Escort | Guard something that moves, some of them in front | `U24`, `U47` |
+| Convoy | Trucks and guards drive in a column to a place, at the pace of the slowest | `U50` |
+| Scout | Spread out in pairs, look at unknown ground, report, avoid a fight | `U50` |
+
+A plain move or attack by units that aren't a team changes nothing: each acts for itself, as today.
+
+## 3. Teamwork (`U51`)
+
+Each unit has teamwork from 0 to 1000. The team counts with the average, so one new recruit lowers it a little and ten lower it a lot.
+
+| Teamwork | Shown as | Acts as a team | Time to react |
+|---|---|---|---|
+| 0 | Fresh | 4 times in 10 | 2.5 seconds |
+| 300 | Drilled | 6 in 10 | 1.8 seconds |
+| 600 | Practised | 8 in 10 | 1.1 seconds |
+| 1000 | As one | 19 in 20 | 0.5 seconds |
+
+Where it comes from: ten minutes of parade take a team from Fresh to As one, the first half faster than the second. A fight or a long order done together adds a little. It never fades with time. A unit that leaves keeps half.
+
+These are first guesses in `rules.json`, to be tuned in `QA21`.
+
+## 4. The ten behaviours
+
+| Row | Behaviour | When | What they do |
+|---|---|---|---|
+| `U53` | Shield each other | Enemies that are strong against some of them | Those who stand it best go in front: tanks against machine guns, soldiers against anti-tank teams |
+| `U54` | Thick side to the enemy | A gun that can hurt a tank | Front armour towards it, and back away instead of turning round |
+| `U55` | Take turns at the front | A tank in front is badly damaged | It drops back, a healthy one takes its place |
+| `U56` | Umbrella | Enemy aircraft come | Anti-aircraft guns spread out so that all are covered |
+| `U57` | Leapfrog | Moving where enemies may be | Half moves, half stands ready to fire, then they swap |
+| `U58` | Check first | Town, wood or bridge on the way | Soldiers look before the tanks drive in |
+| `U59` | Mines | One of them hits a mine | All stop, back out in their own tracks, engineers clear a lane |
+| `U60` | Share targets | More guns than targets need | Each shoots what it is best against, without wasting shots |
+| `U61` | Move after firing | Artillery has fired | It shifts before the answer comes |
+| `U62` | Cover a retreat | Ordered back while in a fight | Slow and wounded first, the rest hold and lay smoke |
+
+Rules for all ten:
+
+1. **The player's order always wins.** They choose how to carry it out, never where to go or whom to attack. `Hold position` keeps everybody where they stand, and only turning and sharing targets go on.
+2. **Never slower than it is worth.** A move takes at most a quarter longer than without teamwork. The team's card has `Careful` (standard) and `Fast`, and `Fast` leaves out leapfrog and checking first.
+3. **One at a time.** When two apply, the first in this order wins: mines, retreat, umbrella, shield, turns at the front, check first, leapfrog. Thick side, sharing targets and moving after firing go along with any of them.
+4. **Only what they know.** They react to what their own side sees or was just hit by, never to what is hidden.
+5. **A switch for each** in the settings and on the team's card, all on at the start.
+6. The roll comes from the match's own random numbers, once for each situation and not once a step, so replays and online matches stay the same.
+
+## 5. The parade (`U52`)
+
+- **When.** All of a team have stood idle for a minute, no enemy has been seen near and nobody has been shot at for a minute. Units on `Hold position`, on guard or in a building aren't idle. Teams of two only practise together, without a parade.
+- **Where.** On open ground within about 10 tiles, never on roads, rails, runways, fields, building plots or in front of a factory or refinery. With no room, they line up where they stand. The parade makes way for everybody.
+- **What.** They fall in by kind and size in rows, the highest rank in front. Then in turns: attention, inspection, turns, a lap in step, presenting arms, standing at ease. Tanks line up track to track, turn their turrets together and dip the guns. Aircraft crews stand in front of their machines. Ships' crews line the rail. After about five minutes there is a break with the pastimes of `U35`, then it starts again.
+- **When it ends.** At any order, shot, alarm or enemy, within a quarter of a second. It never delays an order.
+- **What it costs.** No fuel worth counting: vehicles drive only to fall in. At night tired units sleep instead (`U20`). In rain and snow it goes on, in smog or gas it doesn't.
+- **What the player sees.** A thin bar on the card fills up, and a small stripe shows the level. `Parade` on the card starts one at once, and a switch turns the automatic one off.
+- A row of soldiers in the open is a fine target. A surprise shell or bomb on a parade hurts as much as it would anyone who stands close together.
+
+## 6. Computer players (`AI51`)
+
+They make teams, give the same orders, hold parades and use all ten under the same rules. Their level decides how well: Easy makes few teams and switches some behaviours off, Hard and Brutal drill their reserves before an attack. Nobody gets teamwork for free. By style (`AI45`), the Architect parades most and the Messy one hardly ever.

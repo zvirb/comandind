@@ -17,7 +17,8 @@ import { TEAM_COLORS } from "../theme/colors.js";
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
     { prefix: "b", id: "factionB", label: "Non-Aligned Liberation Front" },
-    { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" }
+    { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" },
+    { prefix: "n", id: "neutral", label: "Neutral" }
 ];
 
 const WORKING_ROLES = new Set([
@@ -208,11 +209,17 @@ export async function openRosterViewer() {
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
         const isAnimals = state.view === "animals" && hasAnimals;
+        const isNeutralFaction = state.faction === "neutral";
         const animItems = isAnimals
             ? animalAnims
-            : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
+            : isNeutralFaction
+                ? [["idle", "Idle"], ["move", "Move"], ["flee", "Flee"], ["death", "Death"]]
+                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
         if (isAnimals && !animalAnims.some(([k]) => k === state.anim)) {
             state.anim = "graze";
+        }
+        if (isNeutralFaction && !animItems.some(([k]) => k === state.anim)) {
+            state.anim = "idle";
         }
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
         bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
@@ -292,8 +299,9 @@ export async function openRosterViewer() {
         }
 
         if (state.view === "shared") {
+            const filter = new URLSearchParams(window.location.search).get("filter") || "";
             const sSprites = Object.entries(manifest.sprites)
-                .filter(([, s]) => s.group === "shared")
+                .filter(([id, s]) => s.group === "shared" && (!filter || id.startsWith(filter)))
                 .sort(([a], [b]) => a.localeCompare(b));
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
@@ -349,12 +357,13 @@ export async function openRosterViewer() {
         }
 
         if (state.view === "buildings") {
+            const filter = new URLSearchParams(window.location.search).get("filter") || "";
             const bSprites = Object.entries(manifest.sprites)
-                .filter(([, s]) => s.group === "buildings")
+                .filter(([id, s]) => s.group === "buildings" && (!filter || id.startsWith(filter)))
                 .sort(([a], [b]) => a.localeCompare(b));
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
-            const states = [
+            const militaryStates = [
                 ["build", 0, "Build 0"],
                 ["build", 3, "Build 3"],
                 ["build", 7, "Build 7"],
@@ -365,9 +374,21 @@ export async function openRosterViewer() {
                 ["critical", 0, "Critical"],
                 ["destroyed", 0, "Rubble"]
             ];
+            const civilianStates = [
+                ["lit", 0, "Lit (0)"],
+                ["lit", 2, "Lit (2)"],
+                ["dark", 0, "Dark"],
+                ["damaged", 0, "Damaged"],
+                ["ruined", 0, "Ruined"]
+            ];
             for (const [id, sprite] of bSprites) {
+                const isCiv = Boolean(sprite.animations.lit);
+                const states = isCiv ? civilianStates : militaryStates;
                 const row = document.createElement("div");
                 row.className = "rv-facing-row";
+                if (isCiv) {
+                    row.style.gridTemplateColumns = "220px repeat(5, minmax(0, 1fr))";
+                }
                 const lbl = document.createElement("div");
                 lbl.className = "rv-facing-label";
                 lbl.textContent = `${id} (${sprite.size[0]}×${sprite.size[1]})`;
@@ -377,7 +398,7 @@ export async function openRosterViewer() {
                     const wrap = document.createElement("div");
                     wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#b7b8aa;";
                     const c = document.createElement("canvas");
-                    const scale = Math.min(1, 140 / Math.max(sprite.size[0], sprite.size[1]));
+                    const scale = Math.min(1, (isCiv ? 180 : 140) / Math.max(sprite.size[0], sprite.size[1]));
                     c.width = Math.round(sprite.size[0] * scale);
                     c.height = Math.round(sprite.size[1] * scale);
                     const ctx = c.getContext("2d");
@@ -483,8 +504,16 @@ export async function openRosterViewer() {
         }
 
         const meta = FACTION_META.find((f) => f.id === state.faction) || FACTION_META[0];
-        const sprites = ROLE_ORDER
-            .flatMap((role) => idsOf(meta.prefix, role).map((id) => [role, id, manifest.sprites[id]]));
+        const sprites = meta.prefix === "n"
+            ? [
+                ...Object.entries(manifest.sprites)
+                    .filter(([id, s]) => s.group === "units" && id.startsWith("n-"))
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([id, s]) => [id.slice(2), id, s]),
+                ...(manifest.sprites["a-rifle"] ? [["rifle-scale-ref", "a-rifle", manifest.sprites["a-rifle"]]] : [])
+            ]
+            : ROLE_ORDER
+                .flatMap((role) => idsOf(meta.prefix, role).map((id) => [role, id, manifest.sprites[id]]));
 
         if (state.view === "facings") {
             const list = document.createElement("div");

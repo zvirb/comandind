@@ -85,8 +85,7 @@ export {
     MobileMineSystem,
     METAL_TRUCK_UNIT_ID,
     METAL_TRUCK_SOLID_RESOURCES,
-    METAL_TRUCK_OIL_RESOURCES,
-    METAL_TRUCK_RESOURCES,
+    OIL_TANKER_RESOURCES,
     DEFAULT_METAL_TRUCK_CAPACITY,
     DEFAULT_METAL_TRUCK_LOAD_RATE,
     DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
@@ -170,6 +169,20 @@ export {
     UnitDeathSystem
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
+export {
+    STANCES,
+    DEFAULT_STANCE,
+    STANCE_LIST,
+    normalizeStance,
+    isValidStance,
+    stanceOf,
+    recordIncomingFire,
+    isProvokedBy,
+    canAutoTargetInStance,
+    canChaseInStance,
+    stanceAlertRadiusPx,
+    stanceChaseLimitPx
+} from "./combat/stances.js";
 export {
     EmotionComponent,
     EmotionSystem,

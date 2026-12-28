@@ -10,13 +10,14 @@
  * - 10 seeds across 2, 4, 6 and 8 players: every seam reachable by widest vehicle
  *   that uses it, value per start equal within 5%, no steel/copper/concrete
  *   outside a strip mine
- * - `placeStripMineSites` gives 2 players 6 sites on both 48x36 and 256x256
+ * - `placeStripMineSites` gives 2 players 6 sites on 48x36 and 8 on 256x256, where copper lies near each start too
  * - Seams survive SaveLoad, mapFormat, and growMap (`shiftStripMineSite`)
  */
 
 import {
     METAL_TRUCK_WIDTH,
     MOBILE_MINE_WIDTH,
+    NEAR_COPPER_TILES,
     RAMP_WIDTH_TILES,
     STRIP_MINE_RESOURCES,
     STRIP_MINE_SIZE,
@@ -142,35 +143,69 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         }
     });
 
-    test("EC13 queryFreeSeamTile and depletion turn exhausted seam into bare rock", () => {
-        const site = createStripMineSite({ id: "steel-test", x: 10, y: 10, resourceType: "steel", amount: 120 });
-        const seam = site.seamTiles[0];
+    test("every start has copper it can drive to about 40 tiles away, equally far for all, on the map sizes of a skirmish", async () => {
+        for (const [playerCount, size, seed] of [[2, 256, 5], [2, 256, 77], [4, 384, 5], [6, 512, 5], [8, 512, 5]]) {
+            const map = await createCompetitiveGenerator(playerCount, { seed, width: size, height: size }).generateMap({ seed });
+            const tileMap = TileMap.fromTileGrid(mapDataToTileGrid(map, 48));
+            const navLayer = new NavMap(tileMap).layer("tracked", MOBILE_MINE_WIDTH);
+            const copper = map.stripMines.filter((site) => site.resourceType === "copper");
+            const ways = map.startingPositions.map((pos) => {
+                const start = navLayer.componentOf(tileMap.index(pos.x, pos.y));
+                return Math.min(...copper
+                    .filter((site) => site.seamTiles.every((seam) => navLayer.componentOf(tileMap.index(seam.x, seam.y)) === start))
+                    .map((site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y)));
+            });
+            expect(Math.max(...ways)).toBeLessThanOrEqual(NEAR_COPPER_TILES + 4);
+            expect(Math.max(...ways) - Math.min(...ways)).toBeLessThanOrEqual(3);
+        }
+    });
 
-        expect(queryFreeSeamTile([site], 0, 0)).toMatchObject({ free: false, reason: "not-a-seam" });
-        expect(queryFreeSeamTile([site], seam.x, seam.y)).toMatchObject({
+    test("EC13/EC23 queryFreeSeamTile, endless harvest, finite scripted depletion, and yield fairness", () => {
+        const endless = createStripMineSite({ id: "steel-endless", x: 10, y: 10, resourceType: "steel", amount: 120 });
+        const seam = endless.seamTiles[0];
+
+        expect(queryFreeSeamTile([endless], 0, 0)).toMatchObject({ free: false, reason: "not-a-seam" });
+        expect(queryFreeSeamTile([endless], seam.x, seam.y)).toMatchObject({
             free: true,
             resourceType: "steel",
-            amount: seam.amount
+            amount: seam.amount,
+            finite: false
         });
-        expect(queryFreeSeamTile([site], seam.x, seam.y, () => true)).toMatchObject({
+        expect(queryFreeSeamTile([endless], seam.x, seam.y, () => true)).toMatchObject({
             free: false,
             resourceType: "steel",
             reason: "occupied"
         });
+        // Endless harvest takes nothing away and heals legacy depletion flags
+        const endlessRes = harvestSeamTile(endless, seam.x, seam.y, 999);
+        expect(endlessRes.depleted).toBe(false);
+        expect(seam.amount).toBe(seam.maxAmount);
+        expect(seam.surface).toBe("steel");
+        expect(endless.amount).toBe(120);
 
-        const res = harvestSeamTile(site, seam.x, seam.y, 999);
-        expect(res.depleted).toBe(true);
-        expect(seam.amount).toBe(0);
-        expect(seam.surface).toBe("rock");
-        expect(queryFreeSeamTile([site], seam.x, seam.y)).toMatchObject({
+        seam.amount = 0;
+        seam.depleted = true;
+        seam.surface = "rock";
+        expect(queryFreeSeamTile([endless], seam.x, seam.y).free).toBe(true);
+        expect(harvestSeamTile(endless, seam.x, seam.y, 10).depleted).toBe(false);
+        expect(seam.surface).toBe("steel");
+
+        // Scripted finite site still depletes to bare rock
+        const finite = createStripMineSite({ id: "steel-finite", x: 40, y: 10, resourceType: "steel", amount: 120, finite: true });
+        const fSeam = finite.seamTiles[0];
+        const fRes = harvestSeamTile(finite, fSeam.x, fSeam.y, 999);
+        expect(fRes.depleted).toBe(true);
+        expect(fSeam.amount).toBe(0);
+        expect(fSeam.surface).toBe("rock");
+        expect(queryFreeSeamTile([finite], fSeam.x, fSeam.y)).toMatchObject({
             free: false,
             resourceType: "steel",
             reason: "depleted"
         });
-        expect(site.amount).toBe(120 - seam.maxAmount);
+        expect(finite.amount).toBe(120 - fSeam.maxAmount);
     });
 
-    test("placeStripMineSites gives 2 players 6 sites on both 48x36 and 256x256 maps, and grows above 256", () => {
+    test("placeStripMineSites gives 2 players 6 sites on 48x36, 8 on 256x256, and more above", () => {
         const makeTerrain = (w, h) => Array.from({ length: h }, () => Array(w).fill("sand-1"));
 
         const small = placeStripMineSites(
@@ -185,18 +220,18 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
             [{ playerId: 0, x: 48, y: 128 }, { playerId: 1, x: 208, y: 128 }],
             { width: 256, height: 256 }
         );
-        expect(medium).toHaveLength(6);
+        expect(medium).toHaveLength(8);
 
         const large = placeStripMineSites(
             makeTerrain(384, 384),
             [{ playerId: 0, x: 64, y: 192 }, { playerId: 1, x: 320, y: 192 }],
             { width: 384, height: 384 }
         );
-        expect(large.length).toBeGreaterThan(6);
+        expect(large.length).toBeGreaterThan(8);
     });
 
     test("seams survive SaveLoad, mapFormat (without minePad), and growMap shift", () => {
-        const site = createStripMineSite({ id: "copper-save", x: 6, y: 5, resourceType: "copper", rampDirection: "east" });
+        const site = createStripMineSite({ id: "copper-save", x: 6, y: 5, resourceType: "copper", rampDirection: "east", finite: true });
         harvestSeamTile(site, site.seamTiles[0].x, site.seamTiles[0].y, 999);
 
         const tileMap = new TileMap({ width: 32, height: 32 });
@@ -204,7 +239,6 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         const saved = serializeMatch({ world, tileMap, stripMines: [site] });
         const loadedMatch = deserializeMatch(saved, { world: new World() });
         expect(loadedMatch.stripMines).toEqual([site]);
-        expect(loadedMatch.stripMines[0].seamTiles[0].surface).toBe("rock");
         expect("minePad" in loadedMatch.stripMines[0]).toBe(false);
 
         const mapJson = saveMapFile({ tileMap, stripMines: [site] });

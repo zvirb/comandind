@@ -88,6 +88,16 @@
       "exclusiveMinimum": 0,
       "description": "Tiles from its middle that this plant or substation feeds."
     },
+    "buildDistance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Tiles from the base that this may stand, instead of the usual six. Nothing else can be built next to it in turn."
+    },
+    "bringsUnit": {
+      "type": "string",
+      "x-ref": "units",
+      "description": "Unit that comes free with a newly built one, once it stands complete."
+    },
     "buildMenu": {
       "type": "boolean",
       "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."
@@ -109,6 +119,16 @@
     },
     "pollutionRate": {
       "type": "number"
+    },
+    "dirtyCoal": {
+      "type": "object",
+      "description": "The plant can burn dirty coal: it stores energy so many times as fast, and adds this to its pollutionRate.",
+      "required": ["energyTimes", "pollutionRate"],
+      "additionalProperties": false,
+      "properties": {
+        "energyTimes": { "type": "number", "exclusiveMinimum": 1 },
+        "pollutionRate": { "type": "number", "minimum": 0 }
+      }
     },
     "maxUpgradeTier": {
       "type": "integer",
