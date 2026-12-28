@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1612 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1614 rows.
 
 | File | What it is |
 |---|---|
@@ -9,6 +9,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | `test_queue_tool.py` | Tests for the queue tools: `python3 -m unittest discover -s docs/work-queue`. CI runs them. |
 | `seed.py` | Checks ids and dependencies, orders rows by dependency, writes `jobs.md` and `tasks.json`. Run `python3 seed.py`. |
 | `house-rules.md` | Rules block pasted above every job prompt. |
+| [certification.md](certification.md) | Release evidence for campaign continuity, player ownership and paired balance tests (QA03, QA11, QA14, QA17, QA18). |
 | `review-rules.md` | How PRs are reviewed: conflict fixing, tests, and the check against [`docs/VISION.md`](../VISION.md). |
 | `jobs.md` | Generated: every row as readable markdown, grouped. |
 | `tasks.json` | Generated: data the tracker reads. |
