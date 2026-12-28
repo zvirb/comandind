@@ -111,7 +111,6 @@ function makeSim(width = 48, height = 48) {
         e.addComponent(new CommandComponent());
         if (opts.deployed) e.deployed = true;
         world.refreshEntity(e);
-        if (opts.occupyTile) tileMap.setUnitOccupancy(e.id, tx, ty, m.movementClass);
         return e;
     };
 
@@ -190,7 +189,7 @@ describe("AI34: AI builder unpack recovery & clear starts", () => {
         expect(sim.hqOf("factionA")).toBeUndefined();
 
         // Spawn an enemy blocker on Place #1 while the builder is en route (refusal #2).
-        const blocker = sim.spawnUnit("main-tank", firstSpot.cx + 1, firstSpot.cy, "factionB", { occupyTile: true, canMove: false });
+        const blocker = sim.spawnUnit("main-tank", firstSpot.cx + 1, firstSpot.cy, "factionB", { canMove: false });
         expect(blocker).toBeDefined();
 
         sim.step(30);
@@ -207,7 +206,7 @@ describe("AI34: AI builder unpack recovery & clear starts", () => {
         // Case A: Enemy/immovable unit blocking start 5x5 -> moves away immediately.
         const simA = makeSim(48, 48);
         simA.spawnUnit("builder", 10, 24, "factionA", { isBuilder: true, speed: 120 });
-        simA.spawnUnit("main-tank", 12, 24, "factionB", { occupyTile: true });
+        simA.spawnUnit("main-tank", 12, 24, "factionB");
         simA.step(20);
         const hqA = simA.hqOf("factionA");
         expect(hqA).toBeDefined();
@@ -216,7 +215,7 @@ describe("AI34: AI builder unpack recovery & clear starts", () => {
         // Case B: Trapped friendly unit (cannot clear site) -> deploy fails once after SITE_CLEAR_TIME, builder moves on.
         const simB = makeSim(48, 48);
         simB.spawnUnit("builder", 10, 24, "factionA", { isBuilder: true, speed: 120 });
-        const stuck = simB.spawnUnit("mobile-mine", 12, 24, "factionA", { deployed: true, occupyTile: true });
+        const stuck = simB.spawnUnit("mobile-mine", 12, 24, "factionA", { deployed: true });
         stuck.deployed = true;
         simB.step(25);
         expect(simB.hqOf("factionA")).toBeDefined();
