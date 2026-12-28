@@ -877,6 +877,7 @@ export class GameScene {
                 },
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -898,6 +899,7 @@ export class GameScene {
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
+        if (meta?.harvesterAI) this.economy?.harvesterSystem?.restoreFromJSON?.(meta.harvesterAI);
         this.economy?.restore();
         this.dayNight?.refreshNow();
         if (isSideOut(this.match, this.playerId)) {

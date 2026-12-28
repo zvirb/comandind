@@ -892,6 +892,27 @@ export class HarvesterAISystem extends System {
         this.refinerySpatialGrid.resetStats();
     }
 
+    toJSON() {
+        return {
+            lastUpdate: this.lastUpdate,
+            queueIds: this.harvesterUpdateQueue.map((e) => e.id)
+        };
+    }
+
+    restoreFromJSON(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return;
+        if (Number.isFinite(snapshot.lastUpdate)) {
+            this.lastUpdate = snapshot.lastUpdate;
+        }
+        if (Array.isArray(snapshot.queueIds) && this.world) {
+            this.harvesterUpdateQueue = snapshot.queueIds
+                .map((id) => this.world.getEntityById(id))
+                .filter((e) => e && e.active && !e.destroyed);
+        } else {
+            this.harvesterUpdateQueue = [];
+        }
+    }
+
     destroy() {
         super.destroy();
         this.resourceSpatialGrid.clear();

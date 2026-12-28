@@ -41,11 +41,13 @@ const near = (spot, { x, y }, reach) => (spot.x - x) * (spot.x - x) + (spot.y - 
 
 /** Add a place to a list of { x, y, r, until, times }, or keep away from it for longer when it is there already. */
 function remember(list, { x, y, r }, now) {
-    const known = list.find((spot) => near(spot, { x, y }, SAME_PLACE * DEFAULT_TILE_SIZE));
-    const times = known ? known.times + 1 : 1;
+    const valid = Array.isArray(list) ? list.filter((spot) => spot && Number.isFinite(spot.until)) : [];
+    const known = valid.find((spot) => near(spot, { x, y }, SAME_PLACE * DEFAULT_TILE_SIZE));
+    const prevTimes = Number.isFinite(known?.times) && known.times > 0 ? known.times : 0;
+    const times = prevTimes + 1;
     const until = now + Math.min(LONGEST_AVOID_MS, AVOID_MS * 2 ** (times - 1));
     // Forget the ones that are long over
-    return [...list.filter((spot) => spot !== known && now - spot.until < LONGEST_AVOID_MS), { x, y, r, until, times }];
+    return [...valid.filter((spot) => spot !== known && now - spot.until < LONGEST_AVOID_MS), { x, y, r, until, times }];
 }
 
 /** The fields a component needs for this. */

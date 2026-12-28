@@ -418,6 +418,30 @@ describe("U45 Do #2: keep-clear zones, 3s idle clearance, post-build exit, and O
         expect(zoneNow?.kind ?? null).not.toBe(kind);
     });
 
+    test("harvester actively harvesting inside a waiting-line is not evicted and finishes harvesting", () => {
+        const sim = createSim(40, 40);
+        const refinery = sim.building("refinery", 16, 16, "factionA", 4, 4);
+        const dock = dockRectTilesOfBuilding(refinery, T);
+        const cx = dock.dockPoint.x + dock.dir.dx * 2.5 * T;
+        const cy = dock.dockPoint.y + dock.dir.dy * 2.5 * T;
+        sim.crystal(cx / T, cy / T, 5000, 0);
+
+        const harvComp = new HarvesterComponent();
+        harvComp.harvestTime = 4200;
+        const harv = sim.vehicle("harvester", cx / T, cy / T, { extra: [harvComp] });
+
+        sim.tick(0.5);
+        expect(harvComp.state).toBe("harvesting");
+
+        const startX = harv.getComponent(TransformComponent).x;
+        const startY = harv.getComponent(TransformComponent).y;
+        sim.tick(4.0);
+
+        const trNow = harv.getComponent(TransformComponent);
+        expect(Math.hypot(trNow.x - startX, trNow.y - startY)).toBeLessThan(T * 0.25);
+        expect(harvComp.currentLoad).toBeGreaterThan(0);
+    });
+
     test("just-built vehicle leaves factory door immediately without waiting 3s", () => {
         const sim = createSim(40, 40);
         sim.building("factory", 16, 16, "factionA", 4, 4);
@@ -838,7 +862,7 @@ describe("U45 Gate: 15-minute 10-hauler busy refinery, determinism, and SaveLoad
             match: sim.match,
             tileMap: sim.tileMap,
             seed: 42,
-            meta: { pathfinding: sim.pathfinding.toJSON() }
+            meta: { pathfinding: sim.pathfinding.toJSON(), harvesterAI: sim.harvesterAI.toJSON() }
         });
 
         sim.tick(450, trackBlock);
@@ -861,6 +885,7 @@ describe("U45 Gate: 15-minute 10-hauler busy refinery, determinism, and SaveLoad
         Object.assign(simB.match.resources.factionA, data.match.resources.factionA);
         simB.tileMap.terrain.set(data.tileMap.terrain);
         simB.pathfinding.restoreFromJSON(data.meta.pathfinding);
+        simB.harvesterAI.restoreFromJSON(data.meta.harvesterAI);
         // Rebuild dock queues deterministically (unloading first by id, then queued by slot/id) matching MatchEconomy.restoreDockQueues().
         const now = simB.world.simTimeMs;
         const unloading = [];

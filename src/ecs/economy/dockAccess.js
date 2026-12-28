@@ -32,7 +32,7 @@ const WAIT_LINE_AVOID_MS = 6000;
 const DOCK_BLOCK_RADIUS_TILES = 1.6;
 /** Side-by-side parking grid offsets (tiles) on both flanks of a dock. */
 const PARK_ASIDE_OFFSETS = Object.freeze([4.5, 7.0, 9.5, 12.0]);
-const PARK_OUT_OFFSETS = Object.freeze([-3.0, -0.5, 2.0, 4.5, 7.0]);
+const PARK_OUT_OFFSETS = Object.freeze([0.0, 2.5, -2.5, 5.0, -5.0]);
 const PARK_GAP_PX = 6;
 const WAIT_REACH = 14;
 
@@ -182,7 +182,7 @@ export function beginDockExit(vehicle, component, building, queue, nav, tileSize
     const existing = Array.isArray(movement.avoid) ? movement.avoid.filter((a) => a && a.until > now) : [];
     for (let slot = 0; slot < avoidSlots; slot++) {
         const pt = dock.getQueueSlotPoint(slot);
-        existing.push({ x: pt.x, y: pt.y, r: WAIT_LINE_AVOID_RADIUS_TILES * tileSize, until });
+        existing.push({ x: pt.x, y: pt.y, r: WAIT_LINE_AVOID_RADIUS_TILES * tileSize, until, times: 1 });
     }
     movement.avoid = existing;
 

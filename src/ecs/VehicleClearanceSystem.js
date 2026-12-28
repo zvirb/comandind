@@ -62,6 +62,37 @@ function isHauler(entity) {
     );
 }
 
+function isActivelyWorkingInPlace(entity, command) {
+    const cur = command?.currentCommand;
+    if (cur === "supply" || cur === "refuel") return true;
+    const harvester = entity.getComponent(HarvesterComponent);
+    if (harvester && (
+        harvester.state === "harvesting"
+        || harvester.state === "unloading"
+        || harvester.state === "queued_for_dock"
+    )) {
+        return true;
+    }
+    const truck = entity.getComponent(MetalTruckComponent);
+    if (truck && (
+        truck.state === "loading"
+        || truck.state === "unloading"
+        || truck.state === "queued_for_dock"
+    )) {
+        return true;
+    }
+    const food = entity.getComponent(FoodHarvesterComponent);
+    if (food && (
+        food.state === "reaping_wheat"
+        || food.state === "collecting_animal"
+        || food.state === "unloading"
+        || food.state === "queued_for_dock"
+    )) {
+        return true;
+    }
+    return false;
+}
+
 function isUnmovableUnit(entity) {
     const unit = entity.getComponent(UnitComponent);
     return Boolean(
@@ -137,7 +168,7 @@ function addAvoidDisc(movement, x, y, r, now) {
         const dy = spot.y - y;
         return dx * dx + dy * dy <= sameSq;
     })) {
-        existing.push({ x, y, r, until: now + AVOID_MS });
+        existing.push({ x, y, r, until: now + AVOID_MS, times: 1 });
     }
     movement.avoid = existing;
 }
@@ -221,7 +252,7 @@ export class VehicleClearanceSystem extends System {
                 if (targetDead) {
                     const resume = unit.resumeMoveAfterClear;
                     unit.resumeMoveAfterClear = null;
-                    if (!movement.isMoving) {
+                    if (!movement.isMoving && (!command?.currentCommand || command.currentCommand === "move")) {
                         movement.setTarget(resume.x, resume.y);
                     }
                 }
@@ -252,12 +283,13 @@ export class VehicleClearanceSystem extends System {
             const bodyRad = bodyRadius(movement, tileSize);
             const zone = zoneAtWorldPoint(activeZones, this.tileMap, tr.x, tr.y, bodyRad);
             const belongs = zone ? unitBelongsInZone(entity, zone, { repairSystem: this.repairSystem }) : false;
+            const workingInPlace = standing && isActivelyWorkingInPlace(entity, command);
 
             if (hasJustBuilt && this.stepJustBuilt(entity, unit, tr, movement, command, zone, activeZones, nav, now)) {
                 continue;
             }
 
-            if (standing && zone && !belongs) {
+            if (standing && zone && !belongs && !workingInPlace) {
                 const explicitHold = isExplicitStandingOrder(entity, command, tr, tileSize)
                     || Boolean(unit.assignedPost && nearPoint(tr.x, tr.y, unit.assignedPost.x, unit.assignedPost.y, RETURN_SPOT_SLACK_TILES * tileSize));
 
@@ -458,24 +490,27 @@ export class VehicleClearanceSystem extends System {
 
         if (enemyAhead && (!hauler || command?.currentCommand === "move")) {
             if (isArmedUnit(entity)) {
-                if (tx !== null && ty !== null) unit.resumeMoveAfterClear = { x: tx, y: ty };
-                combat.target = blocker;
+                if (!command?.currentCommand || command.currentCommand === "move") {
+                    if (tx !== null && ty !== null) unit.resumeMoveAfterClear = { x: tx, y: ty };
+                    combat.target = blocker;
+                    unit.jamCheck = null;
+                    return;
+                }
+            } else {
+                const bt = blocker.getComponent(TransformComponent);
+                const rx = tr.x - bt.x;
+                const ry = tr.y - bt.y;
+                const len = Math.hypot(rx, ry) || 1;
+                const retreatDist = RETREAT_TILES * tileSize;
+                const maxX = this.tileMap ? (this.tileMap.width - 1) * tileSize : Infinity;
+                const maxY = this.tileMap ? (this.tileMap.height - 1) * tileSize : Infinity;
+                const goalX = Math.max(tileSize, Math.min(maxX, tr.x + (rx / len) * retreatDist));
+                const goalY = Math.max(tileSize, Math.min(maxY, tr.y + (ry / len) * retreatDist));
+                addAvoidDisc(movement, bt.x, bt.y, ((movement.navWidth || 1) / 2 + 2) * tileSize, now);
+                movement.setTarget(goalX, goalY);
                 unit.jamCheck = null;
                 return;
             }
-            const bt = blocker.getComponent(TransformComponent);
-            const rx = tr.x - bt.x;
-            const ry = tr.y - bt.y;
-            const len = Math.hypot(rx, ry) || 1;
-            const retreatDist = RETREAT_TILES * tileSize;
-            const maxX = this.tileMap ? (this.tileMap.width - 1) * tileSize : Infinity;
-            const maxY = this.tileMap ? (this.tileMap.height - 1) * tileSize : Infinity;
-            const goalX = Math.max(tileSize, Math.min(maxX, tr.x + (rx / len) * retreatDist));
-            const goalY = Math.max(tileSize, Math.min(maxY, tr.y + (ry / len) * retreatDist));
-            addAvoidDisc(movement, bt.x, bt.y, ((movement.navWidth || 1) / 2 + 2) * tileSize, now);
-            movement.setTarget(goalX, goalY);
-            unit.jamCheck = null;
-            return;
         }
 
         const prev = unit.jamCheck;
