@@ -4269,7 +4269,7 @@ J("AI41", "Computer players keep building: guns, radar, repair, more mines and a
   gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
 J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
   read=["src/ai/tactics/EnemyFinder.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/SkirmishMatchAI.js"],
-  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.",
+  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder. The four points below are built (PR #667). What is left is the first line of the gate in the real game: a building fell within 20 minutes on 1 of 6 seeds and within 30 on 4, because tanks now need 13 minutes of research and a side can rarely pay for one afterwards (AI41).",
   do=["Remember vehicles as well as buildings: where they were last seen, for a few minutes, fading. An army that sees nothing at the goal searches around it in a widening ring before it goes home.",
       "Attack with enough: today a wave leaves with 6 units and arrives one by one. Gather out of range of the enemy's guns, go in together, bring replacements up behind, and go for a building once inside, not only for what shoots.",
       "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
@@ -9636,6 +9636,36 @@ RUN_CHOICES = [
         "chose": 'No. Cancelling stops further resource drain immediately, and instalments already spent stay paid',
         "instead_of": ['Full refund on voluntary cancel'],
         "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many units go on a computer player's first attack?",
+        "chose": "3 on easy, 8 on normal, 10 on hard and 12 on brutal. Each attack is a little larger, up to 5, 14, 24 and 30",
+        "instead_of": ["6 on normal, as before", "16 or 24 at once, which came later and broke through no more often"],
+        "why": "Six arrived one by one and fell one by one. More than eight gives the other side time to build as well.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many scouts does a computer player buy?",
+        "chose": "As many as it likes until tanks are researched. After that it saves for a tank once it has three, and buys another scout only when it can't save",
+        "instead_of": ["Three at most from the start, as the row says"],
+        "why": "The row was written when tanks came at once. Now they need 13 minutes of research, and scouts are the best vehicle until then: with three at most a building fell after 40 minutes, without that limit after 18 (typical of 12 maps).",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When has a side seen a building?",
+        "chose": "As soon as one of its tiles is in view, as for a person looking at the screen",
+        "instead_of": ["Only when the tile in its middle is in view"],
+        "why": "Armies stood beside the last factory and never found it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When does a tank leave an attack to refuel?",
+        "chose": "At a quarter of a tank it drives home, and at 15 percent it turns to the supply truck, which stays with the front of the army",
+        "instead_of": ["At half a tank, as on guard"],
+        "why": "Tanks turned round at the enemy's gate with fuel for minutes of fighting.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "What does Geneva buy before it has seen an enemy?",
+        "chose": "Light tanks in place of the anti-air vehicles in its first mix",
+        "instead_of": ["Keep a share of anti-air vehicles from the start"],
+        "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
     },
 ]
 

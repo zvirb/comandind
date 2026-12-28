@@ -4,6 +4,10 @@
  * the map, then at ground it has never seen. When that unit does not come back,
  * the army goes to the start it was sent to: somebody there shot it.
  *
+ * Units are remembered where they were last seen, for a few minutes and less and
+ * less surely (AI42). Where something was and is no more, the army looks around in
+ * rings that grow wider before it goes home.
+ *
  * Pure deterministic module: no DOM, PIXI, clock or Math.random.
  */
 
@@ -13,8 +17,17 @@ const SWEEP_TILES = 24;
 const RESEND_MS = 30000;
 /** How long the place of a fallen building is still worth going to: long enough for the slowest to arrive. */
 const LEAD_MS = 90000;
+/** How long a unit out of sight is remembered. Its worth as a target fades to nothing until then. */
+export const UNIT_MEMORY_MS = 240000;
+/** The search around a lost trail: rings this many tiles apart, this many of them. */
+const RING_TILES = 9;
+const RINGS = 4;
+/** A place of the search that can't be reached in this long is left out. */
+const SEARCH_STEP_MS = 25000;
 /** A start that no scout got to in this long is somewhere for the army as well: enough for a drive across the largest map. */
 const NO_NEWS_MS = 480000;
+/** With one start left there is only one place where they can be. */
+const NO_NEWS_ONE_START_MS = 300000;
 
 export class EnemyFinder {
     /** @param {{x: number, y: number}[]} starts - starting places of the map in tiles, which every player knows */
@@ -23,7 +36,9 @@ export class EnemyFinder {
         this.starts = starts.map(({ x, y }) => ({ x, y }));
         this.tileSize = tileSize;
         this.buildings = new Map(); // id -> the last snapshot
-        this.leads = []; // where buildings stood: more of the base may be near
+        this.units = new Map(); // id -> the last snapshot, with `seenAtMs`
+        this.leads = []; // where something stood: more of them may be near
+        this.search = null; // { x, y, step, sinceMs }: the rings around the last lead that are being looked at
         this.scoutId = null;
         this.sentTo = null;
         this.sentAtMs = -Infinity;
@@ -36,9 +51,9 @@ export class EnemyFinder {
         const move = (tile) => { tile.x += shift.dx; tile.y += shift.dy; };
         this.starts.forEach(move);
         if (this.suspect) move(this.suspect);
-        for (const building of [...this.buildings.values(), ...this.leads]) {
-            building.x += shift.dx * this.tileSize;
-            building.y += shift.dy * this.tileSize;
+        for (const thing of [...this.buildings.values(), ...this.units.values(), ...this.leads, ...(this.search ? [this.search] : [])]) {
+            thing.x += shift.dx * this.tileSize;
+            thing.y += shift.dy * this.tileSize;
         }
         this.sentTo = null;
     }
@@ -50,35 +65,91 @@ export class EnemyFinder {
     remember(seenTargets, isVisible, simTimeMs = 0) {
         const inSight = new Set();
         for (const target of seenTargets) {
-            if (!target.isBuilding) continue;
-            inSight.add(target.id);
-            const { id, itemId, x, y, health, maxHealth } = target;
-            this.buildings.set(id, { id, itemId, type: this.typeOf(itemId), x, y, health, maxHealth, isBuilding: true });
+            const { id, itemId, x, y, health, maxHealth, strength = 1, range = 0, canAttack = false, isFlying = false } = target;
+            if (isFlying) continue; // long gone by the time anyone gets there
+            inSight.add(id);
+            const seen = { id, itemId, x, y, health, maxHealth, strength, range, canAttack };
+            if (target.isBuilding) this.buildings.set(id, { ...seen, type: this.typeOf(itemId), isBuilding: true });
+            else this.units.set(id, { ...seen, seenAtMs: simTimeMs });
         }
-        for (const [id, { x, y }] of this.buildings) {
-            // Looking at the place, and it is gone
-            if (inSight.has(id) || !isVisible(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize))) continue;
-            this.buildings.delete(id);
-            this.leads.push({ id: `near-${id}`, type: "unit", x, y, health: 1, maxHealth: 1, untilMs: simTimeMs + LEAD_MS });
+        const isGone = ({ id, x, y }) => !inSight.has(id) && isVisible(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize));
+        for (const known of [this.buildings, this.units]) {
+            for (const [id, thing] of known) {
+                if (!isGone(thing)) continue; // else it looks at the place, and nothing is there
+                known.delete(id);
+                const { x, y } = thing;
+                this.leads.push({ id: `near-${id}`, type: "unit", x, y, health: 1, maxHealth: 1, untilMs: simTimeMs + LEAD_MS });
+            }
         }
+        for (const [id, { seenAtMs }] of this.units) if (simTimeMs - seenAtMs >= UNIT_MEMORY_MS) this.units.delete(id);
         this.leads = this.leads.filter(({ untilMs }) => simTimeMs < untilMs);
     }
 
+    /** Armed enemies this side knows of, in sight or remembered: units as well as guns. */
+    fighters() {
+        return [...this.units.values(), ...this.buildings.values()].filter(({ canAttack }) => canAttack);
+    }
+
+    /** Where the enemy is likely to come from, in pixels, or null: a building of theirs, or a start still to be looked at. */
+    enemyPlace() {
+        const [building] = this.buildings.values();
+        if (building) return { x: building.x, y: building.y };
+        const start = this.suspect ?? this.sentTo;
+        return start && { x: (start.x + 0.5) * this.tileSize, y: (start.y + 0.5) * this.tileSize };
+    }
+
     /**
-     * Everything worth an attack: what is in sight, buildings remembered, and without any building the start
-     * that no scout came back from. Only without all of those the places where buildings stood.
+     * The next place to look at around the last lead, or null once every ring was looked at.
+     * @param {(tx: number, ty: number) => boolean} isVisible
+     * @param {(tx: number, ty: number) => boolean} canStand - whether the army can get there
      */
-    targets(seenTargets, isExplored = () => true) {
+    searchPlace(isVisible, canStand, simTimeMs) {
+        const lead = this.leads[this.leads.length - 1];
+        if (!this.search && lead) this.search = { x: lead.x, y: lead.y, step: 0, sinceMs: simTimeMs };
+        const { search, tileSize } = this;
+        if (!search) return null;
+        if (simTimeMs - search.sinceMs >= SEARCH_STEP_MS) {
+            search.step++;
+            search.sinceMs = simTimeMs;
+        }
+        for (let first = 0, ring = 0; ring <= RINGS; ring++) {
+            const places = Math.max(1, ring * 6);
+            for (; search.step < first + places; search.step++, search.sinceMs = simTimeMs) {
+                const angle = ((search.step - first) / places) * 2 * Math.PI;
+                const tx = Math.floor(search.x / tileSize + Math.cos(angle) * ring * RING_TILES);
+                const ty = Math.floor(search.y / tileSize + Math.sin(angle) * ring * RING_TILES);
+                if (isVisible(tx, ty) || !canStand(tx, ty)) continue;
+                return { id: `search-${tx},${ty}`, type: "unit", x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize, health: 1, maxHealth: 1 };
+            }
+            first += places;
+        }
+        this.search = null;
+        this.leads = [];
+        return null;
+    }
+
+    /**
+     * Everything worth an attack: what is in sight, what is remembered, and without any building the start
+     * that no scout came back from. Only without all of those the places where something stood.
+     */
+    targets(seenTargets, isExplored = () => true, simTimeMs = 0) {
         const seen = new Set(seenTargets.map(({ id }) => id));
         const inSight = seenTargets.map((target) => (target.isBuilding ? { ...target, type: this.typeOf(target.itemId) } : target));
-        const known = [...inSight, ...[...this.buildings.values()].filter(({ id }) => !seen.has(id)).sort((a, b) => a.id - b.id)];
+        const remembered = (things) => [...things.values()].filter(({ id }) => !seen.has(id)).sort((a, b) => a.id - b.id);
+        const known = [
+            ...inSight,
+            ...remembered(this.buildings),
+            ...remembered(this.units).map((unit) => ({ ...unit, type: unit.itemId, certainty: 1 - (simTimeMs - unit.seenAtMs) / UNIT_MEMORY_MS }))
+        ];
         const { suspect, tileSize } = this;
         if (suspect && !isExplored(suspect.x, suspect.y) && !known.some(({ isBuilding }) => isBuilding)) {
             const x = (suspect.x + 0.5) * tileSize;
             const y = (suspect.y + 0.5) * tileSize;
             known.push({ id: `start-${suspect.x},${suspect.y}`, type: "hq", x, y, health: 1, maxHealth: 1 });
         }
-        return known.length > 0 ? known : [...this.leads];
+        if (known.length === 0) return [...this.leads];
+        this.search = null;
+        return known;
     }
 
     /** The nearest place to look at next, in tiles: other starts first, then unseen squares. */
@@ -104,7 +175,8 @@ export class EnemyFinder {
         }
         const goal = this.sentTo;
         const isStart = goal && !isExplored(goal.x, goal.y) && this.starts.some(({ x, y }) => x === goal.x && y === goal.y);
-        if (isStart && ((this.scoutId !== null && isLost(this.scoutId)) || simTimeMs - this.firstSentAtMs >= NO_NEWS_MS)) {
+        const patienceMs = this.starts.filter(({ x, y }) => !isExplored(x, y)).length === 1 ? NO_NEWS_ONE_START_MS : NO_NEWS_MS;
+        if (isStart && ((this.scoutId !== null && isLost(this.scoutId)) || simTimeMs - this.firstSentAtMs >= patienceMs)) {
             this.suspect = { ...goal };
         }
         const scout = units.find(({ id }) => id === this.scoutId)

@@ -46,6 +46,9 @@ const DEFAULT_ENGAGE_SLACK = 1.35;
 const DEFAULT_OVERKILL_FACTOR = 1.15;
 const DEFAULT_REISSUE_MOVE_THRESHOLD_PX = 24;
 
+/** The square root of a rifleman's damage per second times health. */
+const RIFLEMAN = 25;
+
 const KITE_ANGLE_OFFSETS = Object.freeze([0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65]);
 
 const DIFFICULTY_MICRO_PRESETS = Object.freeze({
@@ -155,6 +158,13 @@ function resolveCandidateStep(origin, dirX, dirY, stepLen, movementClass, tileMa
     return null;
 }
 
+/** What a unit or gun is worth in a fight on the ground, from its shots and its health. A rifleman in full health is about 1. */
+export function fightingStrength(combat, health) {
+    if (combat?.weapon?.targets && !combat.weapon.targets.includes("ground")) return 0.1;
+    const damagePerSecond = Math.max(0, combat?.weapon?.damage ?? combat?.damage ?? 0) * Math.max(0.01, Number(combat?.attackSpeed) || 1);
+    return Math.max(0.1, Math.sqrt(damagePerSecond * Math.max(0, health?.currentHealth ?? 100)) / RIFLEMAN);
+}
+
 function toEnemySnapshot(entity, { isBuilding = false, simTimeMs = 0 } = {}) {
     const transform = entity.getComponent(TransformComponent);
     const health = entity.getComponent(HealthComponent);
@@ -182,6 +192,8 @@ function toEnemySnapshot(entity, { isBuilding = false, simTimeMs = 0 } = {}) {
         damage: combat ? (combat.weapon?.damage ?? combat.damage ?? 0) : 0,
         canAttack: Boolean(combat && (building?.powered !== false) && !building?.constructing),
         panicking: Boolean(em && em.panickingUntilMs > simTimeMs),
+        strength: combat ? fightingStrength(combat, health) : 0.1,
+        isFlying: movement?.movementClass === "air",
         combat,
         entity
     };
@@ -257,6 +269,7 @@ export function extractMicroSnapshot(world, faction, {
                 currentTargetId: activeTargetId,
                 currentCommand: cmdComp?.currentCommand ?? null,
                 canAttack: true,
+                strength: fightingStrength(combat, health),
                 panicking: Boolean(em && em.panickingUntilMs > simTimeMs),
                 fear: em ? em.fear : 0,
                 combat,
@@ -647,7 +660,8 @@ export class UnitMicroController {
     }
 
     /**
-     * Evaluate micro commands for one simulation decision pass.
+     * Evaluate micro commands for one simulation decision pass. Units in `ownTargetIds` keep the
+     * target they were given: they still pull back and kite, but no fire is moved to others.
      * Returns `{ commands, retreatingIds, kitingIds, focusTargets }`.
      */
     update({
@@ -657,7 +671,8 @@ export class UnitMicroController {
         enemyTargets = null,
         retreatPoint = null,
         tileMap = null,
-        mapBounds = null
+        mapBounds = null,
+        ownTargetIds = null
     } = {}) {
         const commands = [];
         const targets = Array.isArray(enemyTargets) ? enemyTargets : enemyUnits;
@@ -747,7 +762,7 @@ export class UnitMicroController {
                 }
             }
 
-            attackers.push(unit);
+            if (!ownTargetIds?.has(unit.id)) attackers.push(unit);
         }
 
         this.kitingIds = nextKiting;

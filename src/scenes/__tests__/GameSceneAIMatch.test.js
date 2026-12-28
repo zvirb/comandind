@@ -1,6 +1,6 @@
 /**
  * A computer player in a real match without drawing (AI18): it builds, trains and
- * attacks by itself. One map is played here; more with
+ * attacks by itself, and beats a player who does nothing (AI42). One map is played here; more with
  * `AI_SEEDS=1,2,3,4,5 npx jest GameSceneAIMatch`.
  */
 
@@ -16,6 +16,7 @@ const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.rea
 const STEP = 1 / 15;
 const MILESTONE_SECONDS = 600;
 const LIMIT_SECONDS = 900;
+const BEATEN_SECONDS = 720;
 const MAX_STRANDED_SECONDS = 120;
 const FACTIONS = ["factionA", "factionB", "factionC"];
 const SEEDS = (process.env.AI_SEEDS || "5").split(",").map(Number);
@@ -52,7 +53,7 @@ async function startMatch(seed, faction, human) {
     });
 }
 
-test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes, and keeps vehicles fuelled for 15 minutes", async (seed) => {
+test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes, beats an idle player within 12, and keeps vehicles fuelled for 15 minutes", async (seed) => {
     const faction = FACTIONS[(seed + 2) % 3];
     await startMatch(seed, faction, FACTIONS[(seed + 3) % 3]);
     const orders = jest.spyOn(scene.commandSystem, "enqueue");
@@ -75,12 +76,18 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
     const aiPlayerId = scene.skirmishAI.controllers[0].playerId;
     const attacks = () => orders.mock.calls.filter(([type, , by]) => type === "attack" && by.playerId === aiPlayerId);
 
+    // The match goes on after the idle player has lost, for the fuel
+    let isBeaten = false;
+    let beatenAt = Infinity;
+    scene.endMatch = (outcome) => { isBeaten = outcome === "lost"; };
+
     let milestoneCounts = null;
     const strandedSeconds = new Map();
     let maxStrandedSeconds = 0;
 
     for (let seconds = 1; seconds <= LIMIT_SECONDS; seconds++) {
         for (let i = 0; i < 15; i++) scene.update(STEP);
+        if (isBeaten) beatenAt = Math.min(beatenAt, seconds);
         const { counts, strandedIds } = count();
         if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts.factory && counts.fighting >= 8 && attacks().length > 0) {
             milestoneCounts = counts;
@@ -102,5 +109,6 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
     expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 }); // none of them twice
+    expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
 }, 240000);
