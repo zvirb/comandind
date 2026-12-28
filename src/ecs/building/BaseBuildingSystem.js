@@ -25,7 +25,7 @@ import {
     resolveForFaction,
     rosterForFaction
 } from "../../data/gameData.js";
-import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
+import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
@@ -33,7 +33,7 @@ import { getMissingResources, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
 import { cancelStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
-import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints } from "./placementRules.js";
+import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints, isNearFriendlyBuilding } from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, ownedBuildings } from "./techTree.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
@@ -53,6 +53,7 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
+    [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
     [LINE_REASONS.SAME_END]: "Pick two different buildings for the line.",
     [LINE_REASONS.WRONG_END]: "This line can't end at that building.",
     [LINE_REASONS.TOO_LONG]: "Too far apart for one line.",
@@ -294,12 +295,18 @@ export class BaseBuildingSystem extends System {
         return (match, entry, pay) => atBase(match, faction, this.payingBase(faction, entry), pay);
     }
 
-    /** Where this building type may be put: near any own building; a substation also within a line of another source. */
+    /**
+     * Where this building type may be put: near any own building; a substation also within a line of another source.
+     * A farm (`buildDistance`) goes much further out, and nothing else can be built next to it in turn.
+     */
     footprintsNear(sideOrFaction, buildingType) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
         const own = extractFriendlyBuildingFootprints(this.entities, side, this.tileMap.tileSize, this.buildingDefs);
-        const bases = own.filter((building) => this.buildingDefs.get(building.buildingType)?.buildMenu !== false);
+        const bases = own.filter((building) => this.buildingDefs.get(building.buildingType)?.buildMenu !== false
+            && !this.buildingDefs.get(building.buildingType)?.buildDistance);
+        const { buildDistance } = this.buildingDefs.get(buildingType) || {};
+        if (buildDistance) return bases.map((building) => ({ ...building, buildRadiusTiles: buildDistance }));
         const reach = Object.values(this.rules.lines || {})
             .find((line) => !line.carries && canEndLine(buildingType, line.ends, this.buildingDefs, faction))?.maxTiles
             * upgradeEffects(this.match, side, this.rules).length;
@@ -312,11 +319,42 @@ export class BaseBuildingSystem extends System {
 
     evaluate(faction, buildingType, tx, ty) {
         const { width, height } = this.buildingDefs.get(buildingType);
-        const check = evaluateBuildingPlacement({
-            tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings: this.footprintsNear(faction, buildingType)
-        });
-        if (check.valid && this.isOnLine(check.footprint)) return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_BUILDING };
+        const friendlyBuildings = this.footprintsNear(faction, buildingType);
+        return this.refine(buildingType, friendlyBuildings, evaluateBuildingPlacement({
+            tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings
+        }));
+    }
+
+    /** What the ground itself doesn't tell: tracks and pipes in the way, or a far farm that no harvester can reach. */
+    refine(buildingType, friendlyBuildings, check) {
+        if (!check.valid) return check;
+        const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
+        if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
+        if (this.buildingDefs.get(buildingType).buildDistance && !this.canDriveTo(check.footprint, friendlyBuildings)) {
+            return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
+        }
         return check;
+    }
+
+    /** Whether a harvester gets from a depot to this spot. Right beside the base nobody asks. */
+    canDriveTo(spot, friendlyBuildings) {
+        const beside = friendlyBuildings.map(({ buildRadiusTiles, ...building }) => building);
+        const depots = friendlyBuildings.filter(({ buildingType }) => DEPOT_TYPES.includes(buildingType));
+        if (!this.pathfinding?.nav || depots.length === 0 || isNearFriendlyBuilding({ ...spot, friendlyBuildings: beside })) return true;
+        const roads = this.pathfinding.nav.layer("wheeled", 1);
+        const areasRound = ({ tx, ty, width, height }) => {
+            const areas = new Set();
+            for (let y = ty - 1; y <= ty + height; y++) {
+                for (let x = tx - 1; x <= tx + width; x++) {
+                    const inside = x >= tx && x < tx + width && y >= ty && y < ty + height;
+                    if (!inside && this.tileMap.inBounds(x, y)) areas.add(roads.componentOf(this.tileMap.index(x, y)));
+                }
+            }
+            areas.delete(-1);
+            return areas;
+        };
+        const here = areasRound(spot);
+        return depots.some((depot) => [...areasRound(depot)].some((area) => here.has(area)));
     }
 
     /** Tracks and pipes don't block vehicles, but nothing can be built on them. */

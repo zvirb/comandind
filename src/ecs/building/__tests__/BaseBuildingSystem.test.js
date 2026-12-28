@@ -39,10 +39,11 @@ function setUp(match = createMatchState({ startingResources: { concrete: 99, ste
     const entityFactory = new EntityFactory(world, gameData);
     const refused = [];
     const power = new PowerSystem(world, { buildingDefs, tileSize: T });
+    const pathfinding = new PathfindingSystem(world, tileMap);
     const base = new BaseBuildingSystem(world, {
-        match, tileMap, entityFactory, buildingDefs, rules, power, onRefused: (_, message) => refused.push(message)
+        match, tileMap, entityFactory, buildingDefs, rules, power, pathfinding, onRefused: (_, message) => refused.push(message)
     });
-    for (const system of [new PathfindingSystem(world, tileMap), power, base, new BuildingDamageSystem(world)]) world.addSystem(system);
+    for (const system of [pathfinding, power, base, new BuildingDamageSystem(world)]) world.addSystem(system);
     const commands = new CommandSystem();
     const run = (seconds) => {
         for (let i = 0; i < Math.round(seconds * 15); i++) {
@@ -300,4 +301,31 @@ test("B15: cancelling active and ready buildings replays deterministically", () 
     expect(playback.base.yardOf("factionA").queue.items).toEqual([]);
     expect(getFactionResources(playback.match, "factionA")).toEqual(getFactionResources(live.match, "factionA"));
     expect(getFactionResources(playback.match, "factionA")).toMatchObject({ concrete: 50, steel: 50 });
+});
+
+test("a farm stands up to 40 tiles from the base, works without power, and nothing else follows it out", () => {
+    const game = setUp();
+    game.put("hq", 2, 10);
+    game.run(0.2);
+    const reason = (type, tx, ty = 10) => game.base.evaluate("factionA", type, tx, ty).reason;
+    expect(reason("farm", 47)).toBe("ok"); // the headquarters ends at tile 7
+    expect(reason("farm", 48)).toBe("too-far-from-base");
+    expect(reason("power", 14)).toBe("too-far-from-base");
+
+    const farm = game.put("farm", 40, 10);
+    game.run(0.5);
+    expect(powered(farm)).toBe(true);
+    expect(reason("power", 44)).toBe("too-far-from-base");
+    expect(reason("farm", 50)).toBe("too-far-from-base"); // farms don't lead to more farms
+});
+
+test("a far farm needs a way for harvesters to the base", () => {
+    const game = setUp();
+    game.put("hq", 2, 10);
+    for (let y = 0; y < 40; y++) game.tileMap.setTerrain(20, y, TERRAIN.WATER);
+    game.run(0.2);
+    expect(game.base.evaluate("factionA", "farm", 16, 10).valid).toBe(true);
+    const across = game.base.evaluate("factionA", "farm", 30, 10);
+    expect(across).toMatchObject({ valid: false, reason: "no-way-from-base" });
+    expect(across.cells.flat()).not.toContain(true);
 });
