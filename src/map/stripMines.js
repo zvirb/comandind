@@ -823,12 +823,15 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         return false;
     };
 
+    const startPad = minDim < 56 ? 2 : (minDim < 96 ? 4 : 6);
     const overlapsStart = (rect) => {
         for (const pos of startingPositions) {
-            if (
-                pos.x >= rect.x - 1 && pos.x < rect.x + rect.width + 1 &&
-                pos.y >= rect.y - 1 && pos.y < rect.y + rect.height + 1
-            ) {
+            if (rectsOverlap(rect, {
+                x: pos.x - startPad,
+                y: pos.y - startPad,
+                width: startPad * 2 + 1,
+                height: startPad * 2 + 1
+            }, 1)) {
                 return true;
             }
         }
@@ -866,6 +869,10 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
                     found = true;
                 }
             }
+        }
+
+        if (!found && overlapsStart({ x: bestX, y: bestY, width: siteW, height: siteH })) {
+            return null;
         }
 
         const dir = pickRampDirection(
