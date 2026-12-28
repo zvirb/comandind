@@ -12,12 +12,16 @@
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import {
     BuildingComponent,
+    CommandComponent,
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent
+    UnitComponent,
+    VelocityComponent
 } from "../ecs/Component.js";
-import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
+import { DEPLOY_REASONS, canDeployMcv, isMcvEntity, unitsOnSite } from "../ecs/deploy/McvDeploySystem.js";
+import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { NavMap } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
     isMobileMineEntity,
@@ -69,39 +73,215 @@ function isAlive(entity) {
     return !hp || !hp.isDead;
 }
 
-function findNearestValidMcvSpot(entity, tileMap) {
-    const t = entity.getComponent(TransformComponent);
+const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
+const PAD_3X3_OFFSETS = Object.freeze([
+    [-5, -2], [3, -2], [-2, -5], [-2, 3],
+    [-5, 1], [3, 1], [1, -5], [1, 3]
+]);
+const PAD_4X4_OFFSETS = Object.freeze([
+    [-6, -2], [3, -2], [-2, -6], [-2, 3]
+]);
+
+function isTileBuildableForBase(tileMap, tx, ty, expectedElevation) {
+    if (!tileMap.inBounds(tx, ty)) return false;
+    if (!BUILDABLE_TERRAINS.has(tileMap.getTerrain(tx, ty))) return false;
+    if (tileMap.hasFlag(tx, ty, BLOCKING_FLAGS)) return false;
+    if (tileMap.getBuildingAt(tx, ty) !== 0) return false;
+    return tileMap.getElevation(tx, ty) === expectedElevation;
+}
+
+function hasBlockingUnitOnSite(check, entity, { world = null, match = null, tileMap, ownerSide = null, blockedUnitIds = null }) {
+    const tileSize = tileMap.tileSize;
+    const seen = new Map();
+    if (world) {
+        for (const other of unitsOnSite(world, entity, check, tileSize)) {
+            seen.set(other.id, other);
+        }
+    }
+    for (let dy = 0; dy < check.height; dy++) {
+        for (let dx = 0; dx < check.width; dx++) {
+            const gx = check.tx + dx;
+            const gy = check.ty + dy;
+            if (!tileMap.inBounds(gx, gy)) continue;
+            for (const id of tileMap.getUnitsAt(gx, gy, "ground")) {
+                if (id === entity.id || seen.has(id)) continue;
+                seen.set(id, world ? world.getEntityById(id) : null);
+            }
+        }
+    }
+    if (seen.size === 0) return { blocked: false, hasMovableFriendly: false };
+
+    let hasMovableFriendly = false;
+    for (const [id, other] of seen.entries()) {
+        if (!other || !other.active || other.destroyed) return { blocked: true, hasMovableFriendly };
+        if (blockedUnitIds?.has(id)) return { blocked: true, hasMovableFriendly };
+        const move = other.getComponent(MovementComponent);
+        const unit = other.getComponent(UnitComponent);
+        if (!other.getComponent(VelocityComponent) || other.deployed || !move || move.speed <= 0 || unit?.canMove === false) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        const otherSide = sideOf(other);
+        if (ownerSide && otherSide !== ownerSide) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        if (ownerSide && otherSide && match && areSidesEnemies(ownerSide, otherSide, match)) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        hasMovableFriendly = true;
+    }
+    return { blocked: false, hasMovableFriendly };
+}
+
+function measureBaseRoom(tileMap, cx, cy, expectedElevation) {
+    let ringBuildable = 0;
+    let exitTiles = 0;
+    for (let dy = -7; dy <= 7; dy++) {
+        for (let dx = -7; dx <= 7; dx++) {
+            if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue;
+            const gx = cx + dx;
+            const gy = cy + dy;
+            if (isTileBuildableForBase(tileMap, gx, gy, expectedElevation)) {
+                ringBuildable++;
+            }
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && tileMap.isPassable(gx, gy, "tracked")) {
+                exitTiles++;
+            }
+        }
+    }
+    const padFits = (ox, oy, size) => {
+        for (let dy = 0; dy < size; dy++) {
+            for (let dx = 0; dx < size; dx++) {
+                if (!isTileBuildableForBase(tileMap, cx + ox + dx, cy + oy + dy, expectedElevation)) return false;
+            }
+        }
+        return true;
+    };
+    let pads3x3 = 0;
+    for (const [ox, oy] of PAD_3X3_OFFSETS) {
+        if (padFits(ox, oy, 3)) pads3x3++;
+    }
+    let pads4x4 = 0;
+    for (const [ox, oy] of PAD_4X4_OFFSETS) {
+        if (padFits(ox, oy, 4)) pads4x4++;
+    }
+    const hasBuildingRoom = pads3x3 >= 2 && pads4x4 >= 1 && ringBuildable >= 28 && exitTiles >= 3;
+    return { ringBuildable, exitTiles, pads3x3, pads4x4, hasBuildingRoom };
+}
+
+/**
+ * Find the nearest reachable level 5x5 tile where an MCV/builder can unpack,
+ * preferring sites with room for surrounding base buildings (AI34).
+ */
+export function findMcvUnpackSpot(entity, tileMap, {
+    world = null,
+    match = null,
+    playerId = null,
+    nav = null,
+    excludedSites = null,
+    blockedUnitIds = null,
+    maxRadius = 64
+} = {}) {
+    const t = entity?.getComponent(TransformComponent);
     if (!t || !tileMap) return null;
-    const { tileSize } = tileMap;
+    const { tileSize, width, height } = tileMap;
     const startTx = Math.floor(t.x / tileSize);
     const startTy = Math.floor(t.y / tileSize);
+    const move = entity.getComponent(MovementComponent);
+    const movementClass = move?.movementClass || "tracked";
+    const navWidth = move?.navWidth || 3;
+    const ownerSide = playerId ?? sideOf(entity);
+
+    const navMap = nav || new NavMap(tileMap);
+    const layer = navMap.layer(movementClass, navWidth);
+    const ax = Math.round(t.x / tileSize - layer.width / 2);
+    const ay = Math.round(t.y / tileSize - layer.width / 2);
+    const startAnchor = layer.nearestFit(ax, ay, -1, 1);
+    if (startAnchor < 0) return null;
+    const startComp = layer.componentOf(startAnchor);
+    if (startComp < 0) return null;
+
     const fakeTransform = { x: t.x, y: t.y };
     const fakeEntity = {
         id: entity.id,
         destroyed: false,
-        getComponent: (Comp) => {
-            if (Comp === TransformComponent) return fakeTransform;
-            return entity.getComponent(Comp);
-        }
+        getComponent: (Comp) => (Comp === TransformComponent ? fakeTransform : entity.getComponent(Comp))
     };
 
-    for (let r = 1; r <= 12; r++) {
+    const limit = Math.min(maxRadius, Math.max(width, height));
+    let bestTierA = null;
+    let bestTierB = null;
+
+    const better = (cand, cur) => {
+        if (!cur) return true;
+        if (cand.d2 !== cur.d2) return cand.d2 < cur.d2;
+        if (cand.hasMovableFriendly !== cur.hasMovableFriendly) return !cand.hasMovableFriendly;
+        if (cand.pads4x4 !== cur.pads4x4) return cand.pads4x4 > cur.pads4x4;
+        if (cand.ringBuildable !== cur.ringBuildable) return cand.ringBuildable > cur.ringBuildable;
+        if (cand.cy !== cur.cy) return cand.cy < cur.cy;
+        return cand.cx < cur.cx;
+    };
+
+    for (let r = 0; r <= limit; r++) {
+        if (bestTierA && r * r > bestTierA.d2) break;
         for (let dy = -r; dy <= r; dy++) {
             for (let dx = -r; dx <= r; dx++) {
                 if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
                 const cx = startTx + dx;
                 const cy = startTy + dy;
                 if (!tileMap.inBounds(cx, cy)) continue;
+                if (excludedSites?.has(`${cx},${cy}`)) continue;
+
+                const gx = Math.round(cx + 0.5 - layer.width / 2);
+                const gy = Math.round(cy + 0.5 - layer.width / 2);
+                if (!layer.fits(gx, gy) || layer.componentOf(gy * width + gx) !== startComp) continue;
+
                 fakeTransform.x = (cx + 0.5) * tileSize;
                 fakeTransform.y = (cy + 0.5) * tileSize;
                 const check = canDeployMcv({ entity: fakeEntity, tileMap, tileSize });
-                if (check.valid || check.reason === "occupied-unit") {
-                    return { x: fakeTransform.x, y: fakeTransform.y };
+                if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) continue;
+
+                const unitStatus = hasBlockingUnitOnSite(check, entity, {
+                    world,
+                    match,
+                    tileMap,
+                    ownerSide,
+                    blockedUnitIds
+                });
+                if (unitStatus.blocked) continue;
+
+                const room = measureBaseRoom(tileMap, cx, cy, tileMap.getElevation(cx, cy));
+                if (room.exitTiles < 1) continue;
+
+                const cand = {
+                    cx,
+                    cy,
+                    x: fakeTransform.x,
+                    y: fakeTransform.y,
+                    d2: dx * dx + dy * dy,
+                    hasMovableFriendly: unitStatus.hasMovableFriendly,
+                    pads4x4: room.pads4x4,
+                    ringBuildable: room.ringBuildable,
+                    hasBuildingRoom: room.hasBuildingRoom
+                };
+                if (room.hasBuildingRoom) {
+                    if (better(cand, bestTierA)) bestTierA = cand;
+                } else if (!bestTierA && better(cand, bestTierB)) {
+                    bestTierB = cand;
                 }
             }
         }
     }
-    return null;
+
+    const chosen = bestTierA || bestTierB;
+    return chosen ? {
+        cx: chosen.cx,
+        cy: chosen.cy,
+        x: chosen.x,
+        y: chosen.y,
+        hasBuildingRoom: chosen.hasBuildingRoom,
+        ringBuildable: chosen.ringBuildable
+    } : null;
 }
 
 /** Where new units wait: open ground in front of the headquarters, on the side of the middle of the map. */
@@ -222,6 +402,7 @@ export class SkirmishMatchAI {
                     typeOf: (id) => roleOf(id, baseSystem?.buildingDefs, null, "buildings") ?? id
                 }),
                 seamOf: new Map(), // mobile mine -> the seam it drives to
+                mcvSites: new Map(), // builder id -> unpack refusal/target tracking (AI34)
                 micro: createMicroControllerForDifficulty(difficulty.id, microOverrides),
                 elapsedMs: difficulty.decisionIntervalMs,
                 lastCheatTick: 0,
@@ -246,7 +427,159 @@ export class SkirmishMatchAI {
         for (const ctrl of this.controllers) {
             ctrl.finder.shiftPosition(shift);
             ctrl.seamOf.clear();
+            ctrl.mcvSites.clear();
         }
+        this._cachedNav = null;
+        this._cachedNavMap = null;
+    }
+
+    _getNav() {
+        if (this.baseSystem?.pathfinding?.nav) return this.baseSystem.pathfinding.nav;
+        if (!this._cachedNav || this._cachedNavMap !== this.tileMap) {
+            this._cachedNavMap = this.tileMap;
+            this._cachedNav = this.tileMap ? new NavMap(this.tileMap) : null;
+        }
+        return this._cachedNav;
+    }
+
+    _stepMcv(ctrl, entity, simTimeMs, tick) {
+        const { tileSize } = this.tileMap;
+        let state = ctrl.mcvSites.get(entity.id);
+        if (!state) {
+            state = {
+                excludedSites: new Set(),
+                blockedUnitIds: new Set(),
+                targetSite: null,
+                pendingDeploy: null,
+                moveAttempts: 0,
+                noSpotUntilMs: -Infinity,
+                refusals: 0
+            };
+            ctrl.mcvSites.set(entity.id, state);
+        }
+
+        const cmdComp = entity.getComponent(CommandComponent);
+        const move = entity.getComponent(MovementComponent);
+        // Never interrupt an active deploy/clearing order (McvDeploySystem runs SITE_CLEAR_TIME = 8s).
+        if (cmdComp?.currentCommand === "deploy") return;
+
+        // Detect a deploy order that McvDeploySystem processed and refused.
+        if (state.pendingDeploy && tick > state.pendingDeploy.atTick + 1) {
+            const failed = state.pendingDeploy;
+            state.refusals += 1;
+            state.excludedSites.add(`${failed.cx},${failed.cy}`);
+            const failedTransform = { x: (failed.cx + 0.5) * tileSize, y: (failed.cy + 0.5) * tileSize };
+            const failedEntity = {
+                id: entity.id,
+                destroyed: false,
+                getComponent: (Comp) => (Comp === TransformComponent ? failedTransform : entity.getComponent(Comp))
+            };
+            const failedCheck = canDeployMcv({ entity: failedEntity, tileMap: this.tileMap, tileSize });
+            for (const other of unitsOnSite(this.world, entity, failedCheck, tileSize)) {
+                state.blockedUnitIds.add(other.id);
+            }
+            state.pendingDeploy = null;
+            state.targetSite = null;
+            state.moveAttempts = 0;
+        }
+
+        const t = entity.getComponent(TransformComponent);
+        const curTx = Math.floor(t.x / tileSize);
+        const curTy = Math.floor(t.y / tileSize);
+        const ownerSide = ctrl.playerId;
+
+        const isSiteUsable = (cx, cy) => {
+            if (state.excludedSites.has(`${cx},${cy}`)) return false;
+            const fakeTransform = { x: (cx + 0.5) * tileSize, y: (cy + 0.5) * tileSize };
+            const fakeEntity = {
+                id: entity.id,
+                destroyed: false,
+                getComponent: (Comp) => (Comp === TransformComponent ? fakeTransform : entity.getComponent(Comp))
+            };
+            const check = canDeployMcv({ entity: fakeEntity, tileMap: this.tileMap, tileSize });
+            if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) return false;
+            const unitStatus = hasBlockingUnitOnSite(check, entity, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                ownerSide,
+                blockedUnitIds: state.blockedUnitIds
+            });
+            return !unitStatus.blocked;
+        };
+
+        // Deploy right away when starting on a valid open site or upon arriving at the chosen target.
+        const atTarget = state.targetSite
+            && curTx === state.targetSite.cx
+            && curTy === state.targetSite.cy
+            && dist(t.x, t.y, state.targetSite.x, state.targetSite.y) <= tileSize * 0.48;
+        if (!state.targetSite && state.refusals === 0) {
+            if (isSiteUsable(curTx, curTy)) {
+                ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                state.pendingDeploy = { cx: curTx, cy: curTy, atTick: tick };
+                this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
+                return;
+            }
+            state.excludedSites.add(`${curTx},${curTy}`);
+            state.refusals = 1;
+        } else if (atTarget) {
+            const { cx, cy } = state.targetSite;
+            if (isSiteUsable(cx, cy)) {
+                ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                state.pendingDeploy = { cx, cy, atTick: tick };
+                this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
+                return;
+            }
+            state.refusals += 1;
+            state.excludedSites.add(`${cx},${cy}`);
+            state.targetSite = null;
+            state.moveAttempts = 0;
+        }
+
+        // If already assigned a target site, verify it's still usable and keep driving there.
+        if (state.targetSite) {
+            const { cx, cy, x, y } = state.targetSite;
+            if (!isSiteUsable(cx, cy)) {
+                state.refusals += 1;
+                state.excludedSites.add(`${cx},${cy}`);
+                state.targetSite = null;
+                state.moveAttempts = 0;
+            } else if (move?.isMoving) {
+                return;
+            } else {
+                const prev = ctrl.lastDeployOrderMs.get(entity.id) ?? -Infinity;
+                if (simTimeMs - prev < 1500) return;
+                if (state.moveAttempts >= 2) {
+                    state.excludedSites.add(`${cx},${cy}`);
+                    state.targetSite = null;
+                    state.moveAttempts = 0;
+                } else {
+                    state.moveAttempts += 1;
+                    ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                    this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x, y }, tick);
+                    return;
+                }
+            }
+        }
+
+        // Pick the nearest reachable, level 5x5 site with room for base buildings.
+        if (simTimeMs < state.noSpotUntilMs) return;
+        const spot = findMcvUnpackSpot(entity, this.tileMap, {
+            world: this.world,
+            match: this.match,
+            playerId: ctrl.playerId,
+            nav: this._getNav(),
+            excludedSites: state.excludedSites,
+            blockedUnitIds: state.blockedUnitIds
+        });
+        if (!spot) {
+            state.noSpotUntilMs = simTimeMs + 10000;
+            return;
+        }
+        state.targetSite = spot;
+        state.moveAttempts = 1;
+        ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x: spot.x, y: spot.y }, tick);
     }
 
     /** The seam this mine drives to; it keeps its choice until someone else takes it. */
@@ -335,21 +668,9 @@ export class SkirmishMatchAI {
             const u = entity.getComponent(UnitComponent);
             if (!u || sideOf(entity) !== ctrl.playerId) continue;
 
-            // Unpack starting MCV into an HQ.
+            // Unpack starting MCV into an HQ, driving to a reachable free site if refused (AI34).
             if (yards.length === 0 && isMcvEntity(entity)) {
-                const prev = ctrl.lastDeployOrderMs.get(entity.id) ?? -Infinity;
-                if (simTimeMs - prev < 2000) continue;
-                const check = canDeployMcv({ entity, tileMap: this.tileMap, tileSize });
-                if (check.valid || check.reason === "occupied-unit") {
-                    ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
-                    this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
-                } else {
-                    const spot = findNearestValidMcvSpot(entity, this.tileMap);
-                    if (spot) {
-                        ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
-                        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x: spot.x, y: spot.y }, tick);
-                    }
-                }
+                this._stepMcv(ctrl, entity, simTimeMs, tick);
                 continue;
             }
 
