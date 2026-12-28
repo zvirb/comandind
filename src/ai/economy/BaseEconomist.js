@@ -33,12 +33,15 @@ const DIESEL_TO_BURN = 2;
 /** The share of its energy level below which a base is stuck. */
 const NO_ENERGY = 0.5;
 
-/** Honest non-cheating macro caps per Q25 difficulty level. */
-const ECONOMY_BY_DIFFICULTY = Object.freeze({
-    easy: Object.freeze({ maxMines: 1, maxTrucks: 1, wantedHarvesters: 0, maxFactories: 1, maxArmy: 4, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
-    normal: Object.freeze({ maxMines: 2, maxTrucks: 3, wantedHarvesters: 1, maxFactories: 1, maxArmy: 14, unitsInLine: 1, allowTechTrade: true, proactiveTechTrade: false }),
-    hard: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 1, maxFactories: 2, maxArmy: 34, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
-    brutal: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 2, maxFactories: 2, maxArmy: 44, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
+/**
+ * What a computer player looks after at once, per Q25 difficulty level. No level has a largest army (Q18: no unit cap).
+ * The easier two only add to theirs more slowly: `armyStart` units, and `armyPerMinute` more each minute.
+ */
+export const ECONOMY_BY_DIFFICULTY = Object.freeze({
+    easy: Object.freeze({ maxMines: 1, maxTrucks: 1, wantedHarvesters: 0, maxFactories: 1, armyStart: 4, armyPerMinute: 0.5, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
+    normal: Object.freeze({ maxMines: 2, maxTrucks: 3, wantedHarvesters: 1, maxFactories: 1, armyStart: 14, armyPerMinute: 1.5, unitsInLine: 1, allowTechTrade: true, proactiveTechTrade: false }),
+    hard: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 1, maxFactories: 2, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
+    brutal: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 2, maxFactories: 2, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
 });
 const TECH_TRADE_LEVEL = Object.freeze({ diesel: 4, copper: 3 });
 const SURPLUS_GOODS = Object.freeze(["food", "steel", "concrete", "copper", "crystal"]);
@@ -245,7 +248,7 @@ export class BaseEconomist {
             ?? this.foodHarvesterOrder(census, stock, keep)
             ?? this.supplyOrder(census, stock, keep)
             ?? this.harvesterOrder(census, stock, keep)
-            ?? this.armyOrder(census, stock, keep, seen);
+            ?? this.armyOrder(census, stock, keep, seen, simTimeMs);
     }
 
     /** `{ order }` to give, `{ wait }` while it saves up for a step, or neither once the opening is through. */
@@ -323,14 +326,15 @@ export class BaseEconomist {
         return have < this.profile.wantedHarvesters ? this.unitOrder(harvesterId, stock, keep) : null;
     }
 
-    armyOrder({ owned, queued, completed }, stock, keep, seen) {
+    armyOrder({ owned, queued, completed }, stock, keep, seen, simTimeMs = 0) {
         const { baseSystem, faction } = this;
+        const { armyStart = Infinity, armyPerMinute = 0 } = this.profile;
         const { unitDefs, buildingDefs, rules } = baseSystem;
         let army = 0;
         for (const counts of [owned, queued]) {
             for (const [id, count] of Object.entries(counts)) if (unitDefs.get(id)?.weapon) army += count;
         }
-        if (army >= this.profile.maxArmy) return null;
+        if (army >= armyStart + (armyPerMinute * simTimeMs) / 60000) return null;
         const choice = chooseNextCounterUnit({
             faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
             unitDefs, buildingDefs, techTiers: rules?.techTiers,

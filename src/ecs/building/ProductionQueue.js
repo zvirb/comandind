@@ -3,7 +3,7 @@
  *
  * A building makes one thing at a time (Markus, 27 Dec 2026). A queue holds the
  * orders of all of a faction's buildings of one type, and each building has its
- * own line in it of up to 5 (`MAX_QUEUE_PER_FACTORY`). A second building works
+ * own line in it, as long as the player likes. A second building works
  * beside the first, on its own line; it doesn't make the first one faster.
  * Costs are deducted incrementally via `StockpileSpending`; missing resources
  * pause the item cleanly and name the shortage, without holding up the other
@@ -17,8 +17,6 @@ import {
     cancelStagedBuild,
     createStagedBuild
 } from "../economy/StockpileSpending.js";
-
-export const MAX_QUEUE_PER_FACTORY = 5;
 
 const PAY_FROM_TOTAL = (match, entry, pay) => pay(match);
 
@@ -43,12 +41,10 @@ export function activeProducers(entities, faction, producerType) {
 export class ProductionQueue {
     constructor({
         faction,
-        producerType,
-        maxLength = MAX_QUEUE_PER_FACTORY
+        producerType
     } = {}) {
         this.faction = faction;
         this.producerType = producerType;
-        this.maxLength = Math.max(1, Math.trunc(Number(maxLength) || MAX_QUEUE_PER_FACTORY));
         this.items = [];
         this.nextEntrySeq = 1;
     }
@@ -57,7 +53,7 @@ export class ProductionQueue {
         return this.items.length;
     }
 
-    /** Put a unit or building recipe in the line of the building `payer` (up to `maxLength`, default 5). */
+    /** Put a unit or building recipe in the line of the building `payer`. */
     enqueue({
         itemId,
         category = "unit",
@@ -71,9 +67,6 @@ export class ProductionQueue {
     }) {
         if (!itemId) {
             return { ok: false, reason: "invalid-item", entry: null };
-        }
-        if (this.items.filter((entry) => entry.payer === payer).length >= this.maxLength) {
-            return { ok: false, reason: "queue-full", entry: null };
         }
 
         const duration = Math.max(1, Math.trunc(Number(buildTimeMs) || 5000));
@@ -148,10 +141,10 @@ export class ProductionQueue {
         return lines;
     }
 
-    /** The building with the shortest line that still has room, the oldest on a tie, or null. */
+    /** The building with the shortest line, the oldest on a tie, or null. */
     freeProducer(producers) {
         let best = null;
-        let shortest = this.maxLength;
+        let shortest = Infinity;
         for (const [id, line] of this.linesOf(producers)) {
             if (line.length < shortest) [best, shortest] = [id, line.length];
         }

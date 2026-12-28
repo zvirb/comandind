@@ -204,7 +204,7 @@ describe("B16: unit production in a match", () => {
         expect(Math.hypot(positions[0].x - positions[1].x, positions[0].y - positions[1].y)).toBeGreaterThan(T * 0.45);
     });
 
-    test("two factories run independent queues of 5 at normal speed, pay from their own bases, and follow camera centre", () => {
+    test("two factories run independent queues of any length at normal speed, pay from their own bases, and follow camera centre", () => {
         game = createGame({ faction: "factionA", withControls: true });
         game.put("hq", 2, 10);
         game.put("power", 8, 10);
@@ -224,18 +224,17 @@ describe("B16: unit production in a match", () => {
         game.match.resources.factionA.food += 10;
         game.match.resources.factionA.steel += 20;
 
-        // Queue 5 on fac1; 6th explicitly on fac1 is refused
-        for (let i = 0; i < 5; i++) {
+        // Ten in the line of fac1: there is no longest line
+        for (let i = 0; i < 10; i++) {
             game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
         }
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
-        expect(game.refused.map((r) => r.msg)).toContain("That factory already has five units waiting.");
+        expect(game.refused).toHaveLength(0);
 
         // Pan camera near fac2 and order one scout through BaseControls
         game.setView(73, 17);
         document.querySelector("[data-unit=scout]").click();
         game.run(0.2);
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(5);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(10);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(1);
 
         // After one scout build time, both factories finish exactly 1 scout each (parallel, normal speed)
@@ -243,7 +242,7 @@ describe("B16: unit production in a match", () => {
         game.run(scoutSec + 0.5);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(2);
         expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(17); // base 2 paid its own 3 steel
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(4);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(9);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(0);
 
         // Pan back near fac1 and cancel via visible × button
@@ -251,7 +250,7 @@ describe("B16: unit production in a match", () => {
         expect(document.querySelector("[data-cancel=scout]")).not.toBeNull();
         document.querySelector("[data-cancel=scout]").click();
         game.run(0.2);
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(3);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(8);
     });
 
     test("unpowered factory pauses mid-build without losing progress or spending, and resumes when power returns", () => {

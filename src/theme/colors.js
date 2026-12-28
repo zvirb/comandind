@@ -72,9 +72,7 @@ export const STATUS_COLORS = Object.freeze({
     "status-power-ok": "#22C55E",
     "status-power-warn": "#F59E0B",
     "status-power-low": "#EF4444",
-    "status-credits": "#F2C94C",
-    "status-upkeep-warn": "#F59E0B",
-    "status-upkeep-heavy": "#EF4444"
+    "status-credits": "#F2C94C"
 });
 
 export const SIGNAL_COLORS = Object.freeze({

@@ -8,7 +8,6 @@ export {
     lockedCostErrors
 } from "./techTree.js";
 export {
-    MAX_QUEUE_PER_FACTORY,
     activeProducers,
     ProductionQueue
 } from "./ProductionQueue.js";
