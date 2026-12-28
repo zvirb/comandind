@@ -102,4 +102,12 @@ describe("selectionPanelModel (UI03)", () => {
         expect(document.getElementById("unpack-btn")).toBeNull();
         bar.destroy();
     });
+
+    test("describeSelectedUnit reports numeric rank across all five veterancy ranks", () => {
+        const unitDefs = new Map([["main-tank", { name: "Main Tank" }]]);
+        for (const rank of [0, 1, 2, 3, 4, 5]) {
+            const tank = makeUnit(20 + rank, "main-tank", { hp: 100, maxHp: 100, rank });
+            expect(describeSelectedUnit(tank, { unitDefs, simTimeMs: 0 }).rank).toBe(rank);
+        }
+    });
 });
