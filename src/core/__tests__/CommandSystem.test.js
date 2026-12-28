@@ -231,6 +231,15 @@ describe("executeCommand per command type (E03 gate)", () => {
         const stanceCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "hold" }, { tick: 3, playerId: "factionA", seq: 0 });
         expect(executeCommand(stanceCmd, ctx()).ok).toBe(true);
         expect(unitA.getComponent(CommandComponent).stance).toBe("hold");
+
+        const returnFireCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "return_fire" }, { tick: 4, playerId: "factionA", seq: 0 });
+        expect(executeCommand(returnFireCmd, ctx()).ok).toBe(true);
+        expect(unitA.getComponent(CommandComponent).stance).toBe("return_fire");
+
+        const spacedCmd = createCommand(COMMAND_TYPES.STANCE, { entityIds: [unitA.id], stance: "return fire" }, { tick: 5, playerId: "factionA", seq: 0 });
+        expect(executeCommand(spacedCmd, ctx()).ok).toBe(true);
+        expect(spacedCmd.payload.stance).toBe("return_fire");
+        expect(unitA.getComponent(CommandComponent).stance).toBe("return_fire");
     });
 
     test("BUILD deducts credits and emits event; rejects when insufficient credits", () => {
