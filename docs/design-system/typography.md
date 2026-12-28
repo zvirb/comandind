@@ -7,7 +7,7 @@
 | Question / Row | Decision | What it means for typography |
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Industrial stencil/enamel-plate energy for display lettering; crisp instrument-panel legibility for controls and counters. |
-| Q36 Platforms | Desktop browsers only | Tuned for 1280×720, 1920×1080 and ultrawide desktop displays; no tiny mobile layouts needed. |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); phones in [DS30](phone-controls.md) | Tuned for 1280×720, 1920×1080 and ultrawide desktop displays. |
 | Q44 Languages | English only | Latin subset only keeps self-hosted webfont weight minimal (target ≤ 120 KB total). |
 | Q51 HUD theme | Faction-coloured: each faction skins the HUD | Type tokens stay identical across factions; DS03 colour tokens supply faction ink, accent and plate contrast. |
 | DS01 Pillar 2 | 1950s optimism, overbuilt | Stencilled numbers, enamel plates, dial labels and toggle captions, kept clean and flat enough to read instantly at gameplay zoom. |
