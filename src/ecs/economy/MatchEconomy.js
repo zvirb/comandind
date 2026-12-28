@@ -69,7 +69,11 @@ export class MatchEconomy {
             onEvent,
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
-        this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match, pathfinding });
+        this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, {
+            matchState: match,
+            pathfinding,
+            crystalFieldUnits: miningRules?.crystalFieldUnits
+        });
         this.herds = new HerdSystem(world, { match, tileMap, entityFactory, selfDeliver: false });
         this.foodHarvesterSystem = new FoodHarvesterSystem(world, {
             matchState: match,

@@ -835,10 +835,12 @@ export class SkirmishMatchAI {
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
         const free = activeUnits.filter(({ id }) => !busyDefenderIds.has(id));
+        const hasSeenTile = (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty);
         const scout = ctrl.finder.scout({
             units: free,
             simTimeMs,
-            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty),
+            isExplored: hasSeenTile,
+            isLost: (id) => !isAlive(this.world.getEntityById(id)),
             size: this.tileMap
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
@@ -847,7 +849,7 @@ export class SkirmishMatchAI {
         const { waves } = ctrl;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
         if (available.length === 0 && waves.waveIds.size === 0) return;
-        const targets = ctrl.finder.targets(snap.enemyTargets);
+        const targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile);
         const { state, action, target, unitIds, command } = waves.update({
             simTimeMs,
             availableUnits: available,

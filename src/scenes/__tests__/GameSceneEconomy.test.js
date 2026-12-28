@@ -125,6 +125,7 @@ test("a harvester gathers crystals and unloads them", () => {
     harvester.maxCapacity = 100; // a short trip
     run(180);
     expect(getFactionResources(scene.match, "factionA").crystal).toBeGreaterThan(0);
+    expect(getFactionResources(scene.match, "factionA").crystal).toBeLessThan(60); // three minutes of short trips: as much as prices, which are 1 to 8, can use
 });
 
 test("refused orders say why", () => {
@@ -248,7 +249,7 @@ test("trucks and harvesters that share one headquarters keep each other moving",
     run(90);
     const after = getFactionResources(scene.match, "factionA");
     expect(after.steel - before).toBeGreaterThan(150);
-    expect(after.crystal - crystal).toBeGreaterThan(400);
+    expect(after.crystal - crystal).toBeGreaterThan(400 / gameData.rules.mining.crystalFieldUnits);
 });
 
 /** What `run`s bring in, in steel a minute, after the trucks had `warmUp` seconds. */
