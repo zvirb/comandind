@@ -2509,7 +2509,7 @@ J("CM12", "Campaign character roster, on-map named presences and Codex People do
       "Place each mission's 3–5 local and command characters on-map at their landmark building, tent, ridge, quay or vehicle with pinned `TW13`/`GV31` appearance presets, hover nameplate, click inspection card (`name/title`, `role`, `current concern`, contextual bark), protected/escort status and `CM11` portrait-badge binding.",
       "Persist unlocked character dossiers inside **Chronicle & Codex -> People of the War** with per-campaign knowledge filtering (`CM08`)."],
   gate="Schema and UI tests verify all 34 records, unnamed Storyboard I canon flags, zero red-cross tags, on-map placement/inspection cards, escort triggers and Codex unlock persistence; screenshots in Marsa Zarqa and the truce tent.")
-for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "AI07", "M17", "EC28", "EC29", "EC30", "AB20"]),
+for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "CM13", "AI07", "M17", "EC28", "EC29", "EC30", "AB20"]),
                                     ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", "Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch", ["CM05", "AB21"]),
                                     ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", "The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers", ["CM06", "NW14", "AB13", "AB19", "AB22", "EC24"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
@@ -6479,6 +6479,24 @@ RUN_CHOICES = [
         "instead_of": ["Keep mirrored maps", "Mirror only two ways"],
         "why": "A mirrored map is easy to make fair, but nobody believes it is a place.",
     },
+    {
+        "date": "2026-12-28", "job": "GM19", "question": "What happens when two players choose the same faction?",
+        "chose": "It is allowed, and each is a side of its own",
+        "instead_of": ["Forbid it at setup, which limits a match to three players", "Leave it as it is"],
+        "why": "The setup screen offers 8 players and there are three factions. It is placed near the front of the queue because it breaks skirmish matches today.",
+    },
+    {
+        "date": "2026-12-28", "job": "CM13", "question": "How does difficulty work in campaigns?",
+        "chose": "The four levels of skirmish, chosen at the start and changeable between missions; story, goals and unit strength stay the same",
+        "instead_of": ["One fixed difficulty", "Weaker or stronger units by level"],
+        "why": "One meaning of each level in the whole game, and nobody gets stuck in a campaign.",
+    },
+    {
+        "date": "2026-12-28", "job": "MP13", "question": "Can computer players join online matches?",
+        "chose": "Yes, in any open slot, each with its own level",
+        "instead_of": ["Only people online"],
+        "why": "Friends can play together against the computer. The level applies to computer players only; people get no handicap.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -6498,7 +6516,40 @@ PRIORITY = [
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
 # A row drops out by itself once it is done.
-FIRST = ["GM02", "EC23", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+
+# Markus, 28 Dec 2026: "do we have difficulty settings for all game modes?" Only skirmish had them. Seen in real matches of that day.
+J("GM19", "Several players can choose the same faction", "Game modes", "src/game, src/ecs, src/ai, src/ui, src/scenes", "L", ["UI08", "AI18"],
+  read=["src/ai/SkirmishMatchAI.js", "src/ui/skirmishSetupModel.js", "src/scenes/GameScene.js", "src/game/matchState.js"],
+  goal="Every player in a match is a side of its own, whichever faction they chose. The setup screen offers 8 players, but there are three factions and the match tells sides apart by faction. Seen on 28 Dec 2026: an opponent with your faction never becomes an opponent, whatever its level, and its builder, mine and truck are created as yours. Two opponents with one faction become one side, run at the level of the first (Easy and Brutal together played as one Easy).",
+  do=["Give every player an id of its own. Owner, stock, power, sight, tech, orders, winning and losing go by that id; the faction only decides what a player can build and how it looks.",
+      "Teams decide who is an enemy, also between two players with the same faction. Units show the player's colour.",
+      "Each computer player gets its own `SkirmishMatchAI` controller at its own level.",
+      "Older saves load: a side that was saved by faction becomes the player with that faction."],
+  gate="Real `GameScene` matches without drawing: you against your own faction at Brutal, and Easy and Brutal with one faction. Each has its own units, stock and level, each builds, and beating one doesn't beat the other. 8 players with random factions; older saves; same seed, same result. Screenshot of two players with one faction in two colours.")
+J("M42", "A working opponent in matches from the map editor", "Map", "src/editor, src/scenes/menuScenes.js", "S", ["M10", "AI18"],
+  read=["src/scenes/menuScenes.js", "src/editor/MapEditorScreen.js", "src/ui/skirmishSetupModel.js"], decisions=["Q25"],
+  goal="A map can be tried against somebody. Today Play in the editor starts a match without a list of players: the enemy gets a builder, a mine and a truck, and nobody gives them orders (seen on 28 Dec 2026: no order in 4 minutes).",
+  do=["Play asks for your faction and for the level of the opponents: Easy, Normal, Hard, Brutal, or none for a quiet look at the map. It remembers the last choice; Normal at first.",
+      "It hands over the same list of players as the skirmish setup does, one for each start. Until GM19 is done, no two players get the same faction, so at most two opponents play.",
+      "Leaving the match goes on working as before."],
+  gate="Tests: the chosen level reaches the match, the opponent builds within 4 minutes, `none` starts without one. Screenshot of the choice.")
+J("CM13", "Difficulty for campaigns", "Campaign", "src/campaign, src/ui, public/assets/data", "M", ["CM04", "AI07"],
+  read=["src/ai/difficulty/AIDifficulty.js", "docs/expansion-2050/campaign-scripts-1950-first-war.md"], decisions=["Q25", "Q60"],
+  goal="A player chooses how hard a campaign is. Used by the First War campaigns and later by those of 2050.",
+  do=["Easy, Normal, Hard or Brutal when a campaign starts, Normal at first. It can be changed between missions and when a lost mission starts again. The save keeps it, and the mission list shows the level each mission was won at.",
+      "Computer players in a mission play at that level by the rules of AI07, with Brutal's extra goods.",
+      "A mission file can give a number per level for what is scripted: size and time of attacks, time limits, starting goods. What it leaves out comes from one shared table in `rules.json`.",
+      "The story, the goals and the health and damage of units are the same at every level."],
+  gate="Tests: the level reaches computer players and scripted attacks, a change between missions, saves, a mission file without numbers. The CM03 test mission at all four levels, with a table of enemy units over time. Screenshot of the choice.")
+J("MP13", "Computer players with levels in online matches", "Multiplayer", "game-server, src/net, src/ai, src/ui", "M", ["MP03", "MP04", "AI07", "GM19"],
+  read=["src/ui/skirmishSetupModel.js", "src/ai/SkirmishMatchAI.js", "src/ai/difficulty/AIDifficulty.js"], decisions=["Q25", "Q32"],
+  goal="Friends can play together against the computer, or fill empty places with it.",
+  do=["The host can put a computer player in any open slot, with faction, colour, team and level as in skirmish. Everyone in the lobby sees it, and someone who joins can take its place before the start.",
+      "Computer players run the same on every computer from the match seed and the match step, so no extra orders go over the network and lockstep holds.",
+      "They stay in saved matches (MP11) and go on when a person drops out."],
+  gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
+
+FIRST = ["GM02", "EC23", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
