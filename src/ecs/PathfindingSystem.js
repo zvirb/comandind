@@ -1,10 +1,11 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
+import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
 import { hasHandling, steer, turnHull } from "../pathfinding/Handling.js";
+import { computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -184,6 +185,13 @@ export class PathfindingSystem extends System {
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
             const theirs = other.path[other.path.length - 1];
+            if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
+                const dSlotX = theirs.x - end.x;
+                const dSlotY = theirs.y - end.y;
+                const alongForward = dSlotX * plan.group.forward.x + dSlotY * plan.group.forward.y;
+                const alongRight = Math.abs(dSlotX * plan.group.right.x + dSlotY * plan.group.right.y);
+                if (alongRight > tileSize * 0.35 || alongForward <= tileSize * 0.35) continue;
+            }
             if (far(theirs) <= bestFar || !this.canDrive(movement, at, theirs)) continue;
             const owner = this.world.getEntityById(id);
             const wheels = owner?.getComponent(MovementComponent);
@@ -192,18 +200,22 @@ export class PathfindingSystem extends System {
             const before = wheels.pathIndex < other.path.length - 1
                 ? other.path[other.path.length - 2] : owner.getComponent(TransformComponent);
             if (!this.canDrive(movement, before, end)) continue;
-            best = { other, wheels, theirs };
+            best = { other, owner, wheels, theirs };
             bestFar = far(theirs);
         }
         if (!best) return;
-        const { other, wheels, theirs } = best;
+        const { other, owner, wheels, theirs } = best;
         other.path[other.path.length - 1] = end;
         plan.path.splice(movement.pathIndex, plan.path.length, theirs);
         [plan.targetX, other.targetX] = [other.targetX, plan.targetX];
         [plan.targetY, other.targetY] = [other.targetY, plan.targetY];
-        for (const [mover, { targetX, targetY }] of [[movement, plan], [wheels, other]]) {
+        for (const [unitEntity, mover, { targetX, targetY }] of [[entity, movement, plan], [owner, wheels, other]]) {
             mover.targetX = targetX;
             mover.targetY = targetY;
+            const cmd = unitEntity.getComponent(CommandComponent);
+            if (cmd?.currentCommand === "move" && cmd.commandTarget) {
+                cmd.commandTarget = { ...cmd.commandTarget, x: targetX, y: targetY };
+            }
         }
     }
 
@@ -221,7 +233,12 @@ export class PathfindingSystem extends System {
         }
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
-            if (!movement || !movement.isMoving || movement.path.length === 0) continue;
+            if (!movement) continue;
+            if (!movement.isMoving || movement.path.length === 0) {
+                const velocity = entity.getComponent(VelocityComponent);
+                if (velocity) velocity.vx = velocity.vy = 0;
+                continue;
+            }
             this.claimPlace(entity, movement);
             this.followPath(entity, deltaTime);
         }
@@ -238,6 +255,22 @@ export class PathfindingSystem extends System {
         if (this.debugMode) this.drawDebug();
     }
 
+    applyGroupFacing(entity, movement, transform) {
+        const plan = this.plans.get(entity.id);
+        if (!plan?.group?.forward) return;
+        const velocity = entity.getComponent(VelocityComponent);
+        if (velocity && hasHandling(movement)) {
+            movement.aimX = plan.group.forward.x;
+            movement.aimY = plan.group.forward.y;
+        } else if (Number.isFinite(plan.group.headingAngle)) {
+            const unit = entity.getComponent(UnitComponent);
+            if (unit) {
+                unit.facing = plan.group.headingAngle;
+                transform.rotation = plan.group.headingAngle;
+            }
+        }
+    }
+
     /** Find units with a new target and send their orders to the planner, one request per goal. */
     collectOrders() {
         const requests = new Map();
@@ -246,6 +279,10 @@ export class PathfindingSystem extends System {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
             if (!movement.isMoving || movement.targetX === null || movement.targetY === null) {
+                const old = this.plans.get(entity.id);
+                if (old?.group?.forward) {
+                    this.applyGroupFacing(entity, movement, entity.getComponent(TransformComponent));
+                }
                 this.plans.delete(entity.id);
                 continue;
             }
@@ -287,6 +324,7 @@ export class PathfindingSystem extends System {
         plan.path = movement.path = [];
         movement.pathIndex = 0;
         movement.arrivalDistance = WAYPOINT_DISTANCE;
+        movement.groupArrivalDistance = plan.group?.arrivalRadius ?? 0;
         const velocity = entity.getComponent(VelocityComponent);
         if (velocity) velocity.vx = velocity.vy = 0;
 
@@ -334,12 +372,25 @@ export class PathfindingSystem extends System {
                 dx = waypoint.x - transform.x;
                 dy = waypoint.y - transform.y;
                 distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance > movement.arrivalDistance && !this.canCutCorner(entity, movement, distance)) break;
+                const isFinalLeg = movement.pathIndex === movement.path.length - 1;
+                const body = isFinalLeg ? this.crowd?.bodies?.get(entity.id) : null;
+                const crowded = Boolean(
+                    body && (
+                        body.circling >= 1.2
+                        || (body.slow >= 0.7 && body.tries >= 1)
+                    )
+                );
+                const reach = (isFinalLeg && crowded)
+                    ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
+                    : movement.arrivalDistance;
+                if (distance > reach && !this.canCutCorner(entity, movement, distance)) break;
                 movement.pathIndex++;
             }
             if (movement.pathIndex >= movement.path.length) {
                 movement.stop();
                 if (velocity) velocity.vx = velocity.vy = 0;
+                this.applyGroupFacing(entity, movement, transform);
+                this.plans.delete(entity.id);
                 return;
             }
         }
@@ -394,37 +445,69 @@ export class PathfindingSystem extends System {
     }
 
     /**
-     * Send a group to one place: the units share a route and spread out at the end.
+     * Send a group to one place (or stretched along a right-dragged line):
+     * units share a route, march without crossing, orient to the approach or
+     * drag line, clamp slots onto passable tiles, and settle inside DS19's
+     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
      */
-    calculateGroupMovement(entities, targetX, targetY) {
+    calculateGroupMovement(entities, targetX, targetY, options = {}) {
         const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
-        if (movers.length === 0) return;
-        const group = { id: this.nextGroupId++, x: targetX, y: targetY, size: movers.length };
+        if (movers.length === 0) return null;
 
-        // Each width parks in a block of its own, narrow vehicles in front
-        const blocks = new Map();
-        for (const entity of movers) {
-            const width = this.tileMap ? entity.getComponent(MovementComponent).navWidth : 1;
-            if (!blocks.has(width)) blocks.set(width, []);
-            blocks.get(width).push(entity);
-        }
-        const rows = [...blocks].sort(([a], [b]) => a - b).map(([width, units]) => {
-            const spacing = width > 1 ? Math.max(this.groupSpacing, width * this.tileMap.tileSize) : this.groupSpacing;
-            const slots = this.getFormationPositions(units.length, 0, 0, this.groupMoveFormation, spacing);
-            const top = Math.min(...slots.map(({ y }) => y)) - spacing / 2;
-            const bottom = Math.max(...slots.map(({ y }) => y)) + spacing / 2;
-            return { units, slots, top, height: bottom - top };
+        const units = movers.map((entity) => {
+            const t = entity.getComponent(TransformComponent);
+            const m = entity.getComponent(MovementComponent);
+            return {
+                id: entity.id,
+                entity,
+                x: t ? t.x : 0,
+                y: t ? t.y : 0,
+                navWidth: this.tileMap ? m.navWidth : 1,
+                movementClass: m.movementClass || "tracked"
+            };
         });
-        const single = rows.length === 1;
-        let y = targetY - rows.reduce((sum, { height }) => sum + height, 0) / 2;
-        for (const { units, slots, top, height } of rows) {
-            const offset = single ? targetY : y - top;
-            units.forEach((entity, i) => {
-                entity.getComponent(MovementComponent).setTarget(targetX + slots[i].x, offset + slots[i].y);
-                this.groupOrders.set(entity.id, group);
-            });
-            y += height;
+
+        const layout = computeOrientedFormationSlots({
+            units,
+            targetX,
+            targetY,
+            dragEndX: options.endX,
+            dragEndY: options.endY,
+            formation: options.formation ?? this.groupMoveFormation,
+            defaultSpacing: this.groupSpacing,
+            tileMap: this.tileMap
+        });
+
+        const unitRadius = Math.max(
+            12,
+            ...movers.map((entity) => {
+                const m = entity.getComponent(MovementComponent);
+                return this.tileMap ? (m.navWidth || 1) * this.tileMap.tileSize * 0.35 : 18;
+            })
+        );
+        const arrivalRadius = computeGroupArrivalRadius(WAYPOINT_DISTANCE, unitRadius, movers.length);
+        const group = {
+            id: this.nextGroupId++,
+            x: layout.centerX,
+            y: layout.centerY,
+            size: movers.length,
+            arrivalRadius,
+            headingAngle: layout.headingAngle,
+            forward: layout.forward,
+            right: layout.right,
+            isDrag: layout.isDrag
+        };
+
+        for (const slot of layout.slots) {
+            const movement = slot.entity.getComponent(MovementComponent);
+            if (options.queued && movement.isMoving) {
+                continue;
+            }
+            movement.setTarget(slot.x, slot.y);
+            movement.groupArrivalDistance = arrivalRadius;
+            this.groupOrders.set(slot.id, group);
         }
+        return layout;
     }
 
     /**
