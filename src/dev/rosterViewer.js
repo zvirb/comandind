@@ -17,7 +17,8 @@ import { TEAM_COLORS } from "../theme/colors.js";
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
     { prefix: "b", id: "factionB", label: "Non-Aligned Liberation Front" },
-    { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" }
+    { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" },
+    { prefix: "n", id: "neutral", label: "Neutral" }
 ];
 
 const WORKING_ROLES = new Set([
@@ -208,11 +209,17 @@ export async function openRosterViewer() {
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
         const isAnimals = state.view === "animals" && hasAnimals;
+        const isNeutralFaction = state.faction === "neutral";
         const animItems = isAnimals
             ? animalAnims
-            : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
+            : isNeutralFaction
+                ? [["idle", "Idle"], ["move", "Move"], ["flee", "Flee"], ["death", "Death"]]
+                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
         if (isAnimals && !animalAnims.some(([k]) => k === state.anim)) {
             state.anim = "graze";
+        }
+        if (isNeutralFaction && !animItems.some(([k]) => k === state.anim)) {
+            state.anim = "idle";
         }
         bar.appendChild(mkGroup("Faction", factionItems, state.faction, (k) => { state.faction = k; render(); }));
         bar.appendChild(mkGroup("View", viewItems, state.view, (k) => { state.view = k; render(); }));
@@ -483,8 +490,16 @@ export async function openRosterViewer() {
         }
 
         const meta = FACTION_META.find((f) => f.id === state.faction) || FACTION_META[0];
-        const sprites = ROLE_ORDER
-            .flatMap((role) => idsOf(meta.prefix, role).map((id) => [role, id, manifest.sprites[id]]));
+        const sprites = meta.prefix === "n"
+            ? [
+                ...Object.entries(manifest.sprites)
+                    .filter(([id, s]) => s.group === "units" && id.startsWith("n-"))
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([id, s]) => [id.slice(2), id, s]),
+                ...(manifest.sprites["a-rifle"] ? [["rifle-scale-ref", "a-rifle", manifest.sprites["a-rifle"]]] : [])
+            ]
+            : ROLE_ORDER
+                .flatMap((role) => idsOf(meta.prefix, role).map((id) => [role, id, manifest.sprites[id]]));
 
         if (state.view === "facings") {
             const list = document.createElement("div");

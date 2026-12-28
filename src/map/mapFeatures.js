@@ -390,7 +390,10 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
     if (minDim < 20 || startingPositions.length === 0) return [];
 
     // Odd bay size ensures exact vertical symmetry under y -> size - y
-    const baySize = Math.min(MARINE_OIL_SEEP_DEFAULTS.baySize, Math.max(9, Math.floor(minDim * 0.14) | 1));
+    const compactBay = minDim < 96;
+    const baySize = compactBay
+        ? 7
+        : Math.min(MARINE_OIL_SEEP_DEFAULTS.baySize, Math.max(9, Math.floor(minDim * 0.14) | 1));
     const half = Math.floor(baySize / 2);
     const seepW = MARINE_OIL_SEEP_DEFAULTS.width;
     const seepH = MARINE_OIL_SEEP_DEFAULTS.height;
@@ -399,19 +402,28 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
     const margin = 2;
     const maxBx = Math.max(margin, width - baySize - margin);
     const maxBy = Math.max(margin, height - baySize - margin);
-    const waterR2 = 4.3 * 4.3;
-    const shoreR2 = 5.4 * 5.4;
+    const waterR2 = compactBay ? 2.4 * 2.4 : 4.3 * 4.3;
+    const shoreR2 = compactBay ? 3.4 * 3.4 : 5.4 * 5.4;
+    const startPad = minDim < 56 ? 3 : (minDim < 96 ? 5 : 7);
+    const startRects = startingPositions.map((p) => ({
+        x: p.x - startPad,
+        y: p.y - startPad,
+        width: startPad * 2 + 1,
+        height: startPad * 2 + 1
+    }));
 
-    const isClear = (rect) => {
+    const isClear = (rect, pad = 1) => {
         if (rect.x < margin || rect.y < margin || rect.x + rect.width > width - margin || rect.y + rect.height > height - margin) {
             return false;
         }
-        if (occupiedRects.some((r) => rectsOverlap(r, rect, 1))) return false;
-        if (overlapsAnyResource(rect, resources, 1)) return false;
+        if (startRects.some((r) => rectsOverlap(r, rect, 1))) return false;
+        if (occupiedRects.some((r) => rectsOverlap(r, rect, pad))) return false;
+        if (overlapsAnyResource(rect, resources, pad)) return false;
         return true;
     };
 
     const marineOilSeeps = [];
+    const maxSearch = Math.max(width, height);
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
@@ -427,21 +439,25 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
         let bx = bx0;
         let by = by0;
         let found = false;
-        for (let r = 0; r <= 36 && !found; r++) {
-            for (let oy = -r; oy <= r && !found; oy++) {
-                for (let ox = -r; ox <= r && !found; ox++) {
-                    if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                    const cx = clampInt(bx0 + ox, margin, maxBx);
-                    const cy = clampInt(by0 + oy, margin, maxBy);
-                    const cand = { x: cx, y: cy, width: baySize, height: baySize };
-                    if (isClear(cand)) {
-                        bx = cx;
-                        by = cy;
-                        found = true;
+        for (const pad of [1, 0]) {
+            for (let r = 0; r <= maxSearch && !found; r++) {
+                for (let oy = -r; oy <= r && !found; oy++) {
+                    for (let ox = -r; ox <= r && !found; ox++) {
+                        if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
+                        const cx = clampInt(bx0 + ox, margin, maxBx);
+                        const cy = clampInt(by0 + oy, margin, maxBy);
+                        const cand = { x: cx, y: cy, width: baySize, height: baySize };
+                        if (isClear(cand, pad)) {
+                            bx = cx;
+                            by = cy;
+                            found = true;
+                        }
                     }
                 }
             }
+            if (found) break;
         }
+        if (!found) continue;
 
         const bayCx = bx + half;
 
@@ -868,9 +884,16 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
     const maxX = Math.max(margin, width - 5);
     const maxY = Math.max(margin, height - 4);
 
-    // Base pads around each player start (keep clear of seeps/herds)
+    // Base pads around each player start (keep HQ + surrounding building ring clear of seeps/herds/bays)
+    const minDim = Math.min(width, height);
+    const startPad = minDim < 56 ? 3 : (minDim < 96 ? 5 : 7);
     for (const pos of startingPositions) {
-        occupiedRects.push({ x: pos.x - 2, y: pos.y - 2, width: 4, height: 4 });
+        occupiedRects.push({
+            x: pos.x - startPad,
+            y: pos.y - startPad,
+            width: startPad * 2 + 1,
+            height: startPad * 2 + 1
+        });
     }
     for (const mine of stripMines) {
         occupiedRects.push({ x: mine.x, y: mine.y, width: mine.width, height: mine.height });
@@ -984,7 +1007,8 @@ export function checkFeatureOverlaps({
     marineOilSeeps = [],
     bolideCraters = [],
     stripMines = [],
-    resources = []
+    resources = [],
+    startingPositions = []
 }) {
     const issues = [];
     const boxes = [];
@@ -1019,6 +1043,12 @@ export function checkFeatureOverlaps({
         for (const mine of stripMines) {
             if (rectsOverlap(a, mine, 0)) {
                 issues.push(`${a.id} overlaps strip mine ${mine.id}`);
+            }
+        }
+        for (const pos of startingPositions) {
+            const hqPad = { x: pos.x - 2, y: pos.y - 2, width: 5, height: 5 };
+            if (rectsOverlap(a, hqPad, 0)) {
+                issues.push(`${a.id} overlaps player start (${pos.x},${pos.y})`);
             }
         }
         const overlapsCrystal = a.skipFieldIndex >= 0
