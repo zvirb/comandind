@@ -1370,7 +1370,7 @@ J("EC51", "The oil rig on land pumps diesel", "Economy", "src/ecs/economy, src/m
   goal="Markus, 28 Dec 2026: \"what vehicle pumps oil out of the ground?\" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused, and the metal truck already knows how to load at a rig.",
   do=["`oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).",
       "It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.",
-      "The metal truck fetches the diesel and brings it to the refinery of its base. A new rig comes with a truck if EC31 is built.",
+      "The metal truck fetches the diesel and brings it to the refinery of its base. A new rig brings no truck of its own, like a new mine (EC31).",
       "A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.",
       "Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.",
       "The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.",
@@ -2004,16 +2004,15 @@ J("EC45", "Geneva offers a town street lights", "Economy", "src/ecs/economy, src
       "The others answer: the UN brings a generator and puts plain lamps on Geneva's posts, slowly and for nothing; the Front can cut the cable, or tap it so that the lights stay on without Geneva. Both win the trust that Geneva loses.",
       "Computer players: Geneva offers lights to towns it can feed and protect, sends no bill it couldn't enforce, and switches off a town that turned to an enemy. The others light up a town that Geneva left dark."],
   gate="Tests: offer, refusal and its reason, price, van stopped and shot, one bill only, trust up and down, switching off lamps alone and everything, UN and Front answers, all three computer players, saves and replays. GIF: dark town, fitters at work, lit town, switched off.")
-# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"
-J("EC31", "Every refinery comes with a harvester, every mine with a truck", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
+# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"; 28 Dec 2026: "not the mine"
+J("EC31", "Every refinery comes with a harvester", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
   read=["src/ecs/economy/MatchEconomy.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/building/BaseBuildingSystem.js", "src/scenes/GameScene.js"],
-  goal="A new refinery or mine starts working by itself, because the vehicle that serves it comes with it at no extra cost.",
+  goal="A new refinery starts working by itself, because its harvester comes with it at no extra cost. A new mine brings no truck (Markus, 28 Dec 2026: \"not the mine\"); the free truck at the start of a match stays.",
   do=["When a refinery is finished, one crystal harvester (`harvester`) appears at its dock and drives to the nearest crystal by itself. It counts from the moment the building stands complete, not when it is placed.",
-      "When a mobile mine has unpacked on a seam, one metal truck (`mine-truck`) appears beside it and starts hauling. The first mine of a match already has its truck: the free one at the start. It gets no second one.",
       "Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.",
       "It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.",
       "Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule."],
-  gate="Tests: one vehicle per refinery and mine for all three sides, the first mine's truck, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and unpack a second mine, and see crystal and steel rise without any order; GIF.")
+  gate="Tests: one harvester per refinery for all three sides, no truck with a new mine, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and see crystal rise without any order; GIF.")
 J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
   goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
   do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
@@ -7582,10 +7581,10 @@ RUN_CHOICES = [
         "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
     },
     {
-        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a refinery and a mine, and does the first mine get a second truck?",
-        "chose": "A crystal harvester with each refinery and a metal truck with each mine. The free truck at the start of a match is the first mine's",
-        "instead_of": ["A food harvester with the refinery", "A second truck for the first mine"],
-        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. The start already gives a mine and its truck as a pair.",
+        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a new refinery, and does a new mine bring one?",
+        "chose": "A crystal harvester with each refinery, and nothing with a mine. The free truck at the start of a match stays",
+        "instead_of": ["A food harvester with the refinery", "A metal truck with each mine"],
+        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. Markus took the mine out on 28 Dec 2026: \"not the mine\".",
     },
     {
         "date": "2026-12-27", "job": "QA16", "question": "How should loopable duplicate-concept detection, grouping and UI-to-sink propagation verification extend QA15?",
@@ -8361,6 +8360,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC31": "the PR \"EC31: Every new refinery comes with a harvester\"",
     "EC38": "PR #494",
     "F22": "PR #494",
     # Built together for "please also add sound track and sound effect generation" (Markus, 27 Dec 2026).

@@ -6231,7 +6231,7 @@ _Queue position 235 · size M · area public/assets/data, src/map, src/ecs/econo
 **Do:**
 1. `oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).
 2. It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.
-3. The metal truck fetches the diesel and brings it to the refinery of its base. A new rig comes with a truck if EC31 is built.
+3. The metal truck fetches the diesel and brings it to the refinery of its base. A new rig brings no truck of its own, like a new mine (EC31).
 4. A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.
 5. Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.
 6. The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.
@@ -6370,20 +6370,19 @@ _Queue position 251 · size L · area src/ecs/economy_
 
 _Queue position 253 · size M · area src/game, src/ecs, src/ui_
 
-## EC31 | Every refinery comes with a harvester, every mine with a truck
+## EC31 | Every refinery comes with a harvester
 
-**Goal:** A new refinery or mine starts working by itself, because the vehicle that serves it comes with it at no extra cost.
+**Goal:** A new refinery starts working by itself, because its harvester comes with it at no extra cost. A new mine brings no truck (Markus, 28 Dec 2026: "not the mine"); the free truck at the start of a match stays.
 
 **Read first:** `src/ecs/economy/MatchEconomy.js`; `src/ecs/economy/MobileMineSystem.js`; `src/ecs/building/BaseBuildingSystem.js`; `src/scenes/GameScene.js`
 
 **Do:**
 1. When a refinery is finished, one crystal harvester (`harvester`) appears at its dock and drives to the nearest crystal by itself. It counts from the moment the building stands complete, not when it is placed.
-2. When a mobile mine has unpacked on a seam, one metal truck (`mine-truck`) appears beside it and starts hauling. The first mine of a match already has its truck: the free one at the start. It gets no second one.
-3. Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.
-4. It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.
-5. Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule.
+2. Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.
+3. It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.
+4. Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule.
 
-**Gate:** Tests: one vehicle per refinery and mine for all three sides, the first mine's truck, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and unpack a second mine, and see crystal and steel rise without any order; GIF.
+**Gate:** Tests: one harvester per refinery for all three sides, no truck with a new mine, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and see crystal rise without any order; GIF.
 
 **Starts after:** B04, EC18
 
