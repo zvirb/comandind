@@ -177,6 +177,7 @@ export function computeDesiredComposition({
     faction = "factionA",
     threatProfile = null,
     completedBuildings = null,
+    researchedTiers = null,
     unitDefs = null,
     buildingDefs = null,
     techTiers = undefined,
@@ -211,7 +212,7 @@ export function computeDesiredComposition({
         const producer = getProducerForUnit(unitId, unitDefs, buildingDefs, faction);
         if (completedBuildings) {
             if (!hasProducerBuilding(producer)) return false;
-            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers, faction)) return false;
+            if (!arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers, faction, researchedTiers)) return false;
         }
         return true;
     };
@@ -294,6 +295,7 @@ export function chooseNextCounterUnit({
     ownedUnits = {},
     queuedUnits = {},
     completedBuildings = null,
+    researchedTiers = null,
     unitDefs = null,
     buildingDefs = null,
     techTiers = undefined,
@@ -304,6 +306,7 @@ export function chooseNextCounterUnit({
         faction,
         threatProfile,
         completedBuildings,
+        researchedTiers,
         unitDefs,
         buildingDefs,
         techTiers

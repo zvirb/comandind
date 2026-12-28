@@ -48,20 +48,88 @@ function getFocusableElements(container) {
 }
 
 /**
- * Open a modal dialog appended to `doc.body` and pushed onto `dialogStack`.
+ * Attach focus-trap & Escape handling to an existing modal DOM element,
+ * sharing the same `dialogStack` as spec-based kit dialogs (UI10 / UI33).
  */
-export function openDialog({
-    id,
-    title = "",
-    body = null,
-    actions = [],
-    role = "dialog",
-    panelClass = "",
-    closeOnEscape = true,
-    initialFocusSelector = null,
-    onClose = null,
-    doc = document
-} = {}) {
+function attachDialog(root, { onClose, initialFocus, onKey, trigger } = {}) {
+    const doc = root.ownerDocument || document;
+    const win = doc.defaultView || (typeof window !== "undefined" ? window : null);
+    const previous = trigger ?? doc.activeElement;
+    if (!root.hasAttribute("role")) root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    if (root.tabIndex < 0) root.tabIndex = -1;
+
+    let closed = false;
+    const entry = { backdrop: root, close: () => release() };
+    const isTop = () => dialogStack[dialogStack.length - 1] === entry;
+    const focusFirst = () => {
+        const target = initialFocus ?? getFocusableElements(root)[0] ?? root;
+        try { target?.focus?.(); } catch { /* ignore */ }
+    };
+    const handleFocusIn = (event) => {
+        if (isTop() && !root.contains(event.target)) focusFirst();
+    };
+    const handleKeyDown = (event) => {
+        if (!isTop() || event.defaultPrevented) return;
+        if (event.key === "Tab") {
+            const items = getFocusableElements(root);
+            if (items.length === 0) {
+                event.preventDefault();
+                return;
+            }
+            const idx = items.indexOf(doc.activeElement);
+            const next = event.shiftKey ? (idx <= 0 ? items.length - 1 : idx - 1) : (idx + 1) % items.length;
+            event.preventDefault();
+            items[next]?.focus?.();
+            return;
+        }
+        onKey?.(event);
+        if (event.key === "Escape" && !event.defaultPrevented) {
+            event.preventDefault();
+            event.stopImmediatePropagation?.();
+            if (!event.repeat) onClose?.();
+        }
+    };
+    const release = () => {
+        if (closed) return;
+        closed = true;
+        const idx = dialogStack.indexOf(entry);
+        if (idx >= 0) dialogStack.splice(idx, 1);
+        win?.removeEventListener("keydown", handleKeyDown);
+        doc.removeEventListener("focusin", handleFocusIn);
+        if (idx === dialogStack.length && previous?.isConnected) {
+            try { previous.focus(); } catch { /* ignore */ }
+        }
+    };
+
+    dialogStack.push(entry);
+    win?.addEventListener("keydown", handleKeyDown);
+    doc.addEventListener("focusin", handleFocusIn);
+    focusFirst();
+    return release;
+}
+
+/**
+ * Open a modal dialog appended to `doc.body` and pushed onto `dialogStack`.
+ * When passed an existing DOM Element as first argument, attaches shared
+ * focus-trap / Escape management to it and returns a release function (UI33).
+ */
+export function openDialog(specOrRoot = {}, maybeOpts = {}) {
+    if (specOrRoot && typeof specOrRoot === "object" && specOrRoot.nodeType === 1) {
+        return attachDialog(specOrRoot, maybeOpts);
+    }
+    const {
+        id,
+        title = "",
+        body = null,
+        actions = [],
+        role = "dialog",
+        panelClass = "",
+        closeOnEscape = true,
+        initialFocusSelector = null,
+        onClose = null,
+        doc = document
+    } = specOrRoot;
     dialogCounter += 1;
     const titleId = id ? `${id}-title` : `ui-dialog-title-${dialogCounter}`;
     const previousFocus = doc.activeElement && typeof doc.activeElement.focus === "function"
@@ -114,7 +182,8 @@ export function openDialog({
     };
 
     const handleKeyDown = (event) => {
-        if (dialogStack[dialogStack.length - 1] !== entry) return;
+        if (event.__dialogHandled || dialogStack[dialogStack.length - 1] !== entry) return;
+        event.__dialogHandled = true;
         if (event.key === "Escape" && closeOnEscape) {
             event.preventDefault();
             event.stopPropagation();
@@ -149,6 +218,7 @@ export function openDialog({
         const idx = dialogStack.indexOf(entry);
         if (idx >= 0) dialogStack.splice(idx, 1);
         doc.removeEventListener("keydown", handleKeyDown, true);
+        doc.defaultView?.removeEventListener("keydown", handleKeyDown, true);
         if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
         if (previousFocus && previousFocus.isConnected) {
             try { previousFocus.focus(); } catch { /* ignore */ }
@@ -170,6 +240,7 @@ export function openDialog({
     };
 
     dialogStack.push(entry);
+    doc.defaultView?.addEventListener("keydown", handleKeyDown, true);
     doc.addEventListener("keydown", handleKeyDown, true);
     doc.body.appendChild(backdrop);
     api.focusInitial();

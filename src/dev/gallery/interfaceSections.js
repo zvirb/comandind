@@ -35,11 +35,21 @@ const TILES = [
     ["Slow production", { hotkey: "Q", progress: 0.45, lowPower: true }]
 ];
 
+const RECIPE_SAMPLE = { food: 6, concrete: 8, steel: 26, diesel: 18, copper: 14, crystal: 3 };
+const RECIPE_TILES = [
+    ["All in stock", { stock: { food: 20, concrete: 20, steel: 40, diesel: 25, copper: 20, crystal: 10 }, otherStock: {} }],
+    ["Some missing", { stock: { food: 6, concrete: 8, steel: 0, diesel: 18, copper: 4, crystal: 3 }, otherStock: { steel: 238 } }],
+    ["All missing", { stock: { food: 0, concrete: 0, steel: 0, diesel: 0, copper: 0, crystal: 0 }, otherStock: { steel: 238 } }]
+];
+
 function cameos(body, { faction }) {
     for (const [size, width] of [["In the sidebar, 1280 wide", 4.3125], ["Twice the size", 8.625]]) {
         body.append(el("h3", { class: "font-heading" }, size), el("div", { class: "gallery__row", style: `--cameo-width:${width}rem` },
             TILES.map(([label, item]) => figure(cameo({ name: "Main battle tank", cost: 900, drawArt: cameoArt("main-tank", faction), ...item }), label))));
     }
+    body.append(el("h3", { class: "font-heading" }, "Multi-resource recipes (UI54)"),
+        el("div", { class: "gallery__row", style: "--cameo-width:7.25rem;align-items:start" },
+            RECIPE_TILES.map(([label, item]) => figure(cameo({ name: "Main battle tank", cost: RECIPE_SAMPLE, showName: true, drawArt: cameoArt("main-tank", faction), ...item }), label))));
 }
 
 function motion(body, { reducedMotion }) {

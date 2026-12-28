@@ -133,17 +133,50 @@
     "clean-energy": 0
   },
   "techTiers": {
-    "2": [
-      "refinery",
-      "factory"
-    ],
-    "3": [
-      "radar"
-    ],
-    "4": [
-      "tech",
-      "repair"
-    ]
+    "2": {
+      "buildings": [
+        "refinery",
+        "factory"
+      ],
+      "seconds": 780,
+      "costs": {
+        "food": 48,
+        "concrete": 110,
+        "steel": 140,
+        "dirty-energy": 14
+      }
+    },
+    "3": {
+      "buildings": [
+        "radar"
+      ],
+      "seconds": 960,
+      "costs": {
+        "food": 64,
+        "concrete": 140,
+        "steel": 180,
+        "diesel": 90,
+        "copper": 96,
+        "crystal": 36,
+        "clean-energy": 4
+      }
+    },
+    "4": {
+      "buildings": [
+        "tech",
+        "repair"
+      ],
+      "seconds": 1080,
+      "costs": {
+        "food": 84,
+        "concrete": 180,
+        "steel": 240,
+        "diesel": 130,
+        "copper": 135,
+        "crystal": 54,
+        "clean-energy": 8
+      }
+    }
   },
   "mapSizes": [
     {
@@ -243,6 +276,11 @@
     "defaultCasemateArcDeg": 28,
     "turretFireToleranceDeg": 8,
     "movingSpeedThresholdPx": 2,
+    "farAccuracy": 0.64,
+    "minDistanceAccuracy": 0.35,
+    "shooterMoveAccuracy": 0.74,
+    "targetMoveAccuracy": 0.76,
+    "treeBlockChance": 0.22,
     "flankArmour": {
       "armourTypes": ["heavy"],
       "frontArcDeg": 120,

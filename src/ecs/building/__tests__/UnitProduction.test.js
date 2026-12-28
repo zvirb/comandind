@@ -66,13 +66,14 @@ const RICH_STOCK = {
 function createGame({
     faction = "factionA",
     startingResources = RICH_STOCK,
+    researchedTiers = [1],
     mapWidth = 90,
     mapHeight = 40,
     buildingDefs = baseBuildings,
     unitDefs = baseUnits,
     withControls = false
 } = {}) {
-    const match = createMatchState({ startingResources });
+    const match = createMatchState({ startingResources, researchedTiers });
     const world = new World();
     const tileMap = new TileMap({ width: mapWidth, height: mapHeight, tileSize: T });
     const gameData = makeGameData(buildingDefs, unitDefs);
@@ -254,7 +255,7 @@ describe("EC31: a new refinery comes with a harvester", () => {
 
 describe("B16: unit production in a match", () => {
     test.each(FACTION_IDS)("trains infantry, builds vehicles (including economy units), and parks aircraft on airfield for %s", (faction) => {
-        game = createGame({ faction });
+        game = createGame({ faction, researchedTiers: [1, 2, 3, 4] });
         game.put("hq", 2, 10);
         game.put("power", 8, 8);
         game.put("power-adv", 12, 8);

@@ -881,7 +881,7 @@ J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
-      "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Add `hold_fire` to `STANCES` and `STANCE_LIST` in `src/ecs/combat/stances.js`, where the other four live since U07, and a button for it, so camouflaged ambush units (`U14`) hold fire until ordered.",
       "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
@@ -1644,6 +1644,41 @@ J("M59", "Ramps of a pit: no stripes, no loose pieces, joined to the ground, the
       "It gets darker with depth like the walls beside it, and the shadow of the wall falls on it.",
       "The floor isn't one flat dark area: tracks from the ramps to the patches, puddles, loose rock, a few lighter areas, fixed by the seed. The wall shows light on the edges that face the sun."],
   gate="Tests: each step of a ramp gets the right picture for four directions and 2 to 8 steps, at borders of map chunks too. Screenshots before and after of the same pit in three climates, with a 2x truck on each ramp, at normal and half size.")
+# Markus, 28 Dec 2026, asked for tropical, temperate and arctic ground, trees and animals. Missing were a true arctic and peaceful jungle animals; on both: "Yes" (docs/gameplay/arctic-and-jungle.md).
+J('M62', 'An arctic region without trees', 'Map', 'src/mapgen, src/map, public/assets/data', 'M', ['M20', 'GV99'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/mapgen'],
+  goal="Today's winter is a snowy forest. The far north is a fifth region: open white land, rock, glaciers and a frozen coast, where nothing hides an army but the ground itself.",
+  do=['Ground and what it does to vehicles from the table of the page. Ridges, hollows and glaciers with cracks take the place of woods. Bases stand on rock and gravel, with ways between the starts that a 3x builder can use.',
+      'Fields, mines and oil as elsewhere, but farms only as greenhouses or as herds of reindeer. Start resources make up for it, so that no start and no side is worse off than in another region.',
+      'Weather: more wind, blowing snow that shortens sight for all, clear still days, and northern lights at night that light the land a little (M16). Soldiers who camp without a building, vehicle or fire nearby get tired sooner (U20).',
+      'It joins the climates of the map generator, the map setup, the editor and the towns: until houses of its own exist it uses the Alpine kit, in small settlements at the coast.',
+      'White cloth or paint helps here as it does in winter, and dark vehicles stand out.'],
+  gate='Tests: builder route between all starts on 5 seeds, speed on each ground, cracks, blowing snow for both sides alike, food for all starts, climate chosen in setup and editor, old maps unchanged. Screenshots by day, in blowing snow and under northern lights; a headless match on it.')
+J('M63', 'Sea ice that carries, cracks and drifts, and icebergs', 'Map', 'src/map, src/pathfinding, src/ecs, src/rendering', 'M', ['M62', 'M46', 'NV02'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'docs/gameplay/warming-and-disasters.md'],
+  goal='The frozen sea is a road for one army and a trap for the next.',
+  do=['Four steps of ice from the table of the page, one function that says what a tile carries, and ways that take it into account by weight. PL23 uses the same function for lakes.',
+      'It groans, cracks and darkens before it gives way, and warns whoever drives onto it. What breaks through is lost, and its crew swims (U42). Two heavy vehicles close together count as heavier.',
+      'Ships break middling and thin ice at a quarter of their speed and leave a channel that freezes over in about five minutes. Shells, bombs and blasts make holes.',
+      'Icebergs: 3 to 8 on a sea, small to 5 tiles wide. They drift slowly along a path that follows from the seed, block ships and shots, are seen on radar, and hurt a ship that runs into one, most likely at night or in fog. No start or quay is ever shut in.',
+      "Computer players know what carries their vehicles and don't park on ice."],
+  gate='Tests: each step by weight, warning first, two tanks, channel that closes, holes, ways around, icebergs the same on all computers, collision, quay stays free, saves and growing maps. 60 FPS with a frozen coast in view. GIF of a tank column on thinning ice and a ship that breaks through.')
+J('M64', 'Peaceful animals of the jungle', 'Map', 'src/game, src/mapgen, public/assets/data', 'S', ['M37', 'M34', 'GV101'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/game/livestock.js', 'docs/gameplay/farms-and-herds.md'],
+  goal='The jungle list had only animals that bite. Most of a jungle just shouts, flies off or looks on.',
+  do=['Build them on the creatures of `livestock.js`, with the table of the page as data: number, hours, places, what frightens them and where they go.',
+      'Monkeys shout when somebody walks below them, which is heard and seen from 6 tiles, as with birds (M34). They steal from a supply camp that nobody guards: a little food, once in five minutes at most, and never from a stock inside a base.',
+      'Water buffalo come wild and tame. Tame ones belong to farms and villages and work for them like the cattle of EC14.',
+      'Predators of M35 hunt tapir, capybara and buffalo before they think of soldiers. Kinds that belong together share a map.'],
+  gate='Tests: each kind, hours, fright, theft and its limits, tame herds, predators, equal for all starts, same seed same animals, saves and replays; 60 FPS with 150 animals. GIF of a patrol under a troop of monkeys.')
+J('M65', 'Animals of the arctic', 'Map', 'src/game, src/mapgen, public/assets/data', 'S', ['M62', 'M34', 'GV100'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/game/livestock.js', 'docs/gameplay/dangerous-animals.md'],
+  goal='Seals, musk oxen, foxes and seabirds live in the far north beside the polar bears and walruses of M36.',
+  do=["Build them on the creatures of `livestock.js`, with the table of the page as data. Seals and whales need water or a hole in the ice (M63); before that is built they keep to the water's edge.",
+      'Musk oxen form a ring with the calves inside when soldiers, wolves or engines come near, and break it only for tanks and shots. The ring blocks the way like a herd does.',
+      'Seals slip into the water at 4 tiles, foxes follow bears and camps, hares run in zigzags, seabirds leave the cliffs in clouds that both sides see.',
+      'Polar bears wait at seal holes and eat before they look for soldiers (M35). Reindeer use what the winter region has. No penguins.'],
+  gate='Tests: each kind, ring and its end, holes, birds by the rule of M34, predators, equal for all starts, same seed same animals, saves and replays; 60 FPS with 150 animals. GIF of a musk ox ring.')
 J("M61", "Abandoned pits: broken mining gear left behind by the unrest", "Map", "src/mapgen, src/map, src/rendering, public/assets/data", "M", ["RA04", "M51"],
   read=[CLIFFS, DISTRICTS, "docs/gameplay/war-and-life.md", "src/map/stripMines.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Markus, 28 Dec 2026: \"some pits should have signs of damaged mining equipment to indicate that unrest has left them abandoned\". A pit then tells what happened there before the player came. Today every pit is empty and looks the same.",
@@ -1802,6 +1837,13 @@ J('AU37', 'Sounds of the parade and of teams at work', 'Audio', 'src/audio, publ
       'Drill calls of a sergeant and short calls at work: cover me, moving, mine, back up, aircraft, smoke. Voices for three sides are made with Gemini through Antigravity, like the others.',
       'Quiet, and only near the camera. An alarm cuts the parade off in the middle of a beat. The same call at most once in 20 seconds. Captions for the calls.'],
   gate='Listening page with each sound; 60 people in step stay below the voice limit; loudness as VO06.')
+J('AU38', "Sounds of the arctic and of the jungle's peaceful animals", 'Audio', 'src/audio, public/assets/audio, public/assets/data', 'S', ['AU24', 'M64', 'M65'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'docs/design-system/audio-language.md'],
+  goal='With eyes closed you know which of the two you are in.',
+  do=['Arctic: seals, musk oxen that snort and knock heads, fox bark, owl, thousands of seabirds on a cliff, the breath of whales; ice that groans, sings and cracks, a berg that rolls over, wind over an empty plain.',
+      'Jungle: monkeys near and far, macaws, frogs and cicadas that change with the hour, buffalo, a splash at the bank, rain on big leaves.',
+      'The rules of AU24 hold: never from under the fog, quiet after shots, at most five at a time. The warning of cracking ice (M63) stands out from all of it.'],
+  gate='The list test of AU24 passes with the new animals. A page plays them all; loudness as VO06; recordings of a morning in each region.')
 J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
   goal="You know by ear what is firing, and whether to run.",
   do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
@@ -1846,7 +1888,7 @@ J("UI02", "Click a building to build from it, and a strip of icons that opens it
       "A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).",
       "The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked."],
   gate="Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.")
-UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01), and so do the four stance buttons of the small card for armed units (U07, src/ui/BaseControls.js). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 # Markus, 28 Dec 2026, right after the idea above: "apply this logic further in the game"
 J("UI41", "A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon", "Interface", "src/ui", "M", ["UI02", "UI03"],
   read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md"],
@@ -2920,7 +2962,7 @@ J("PL22", "The sea creeps up the shore", "Map", "src/map, src/pathfinding", "S",
 J("PL23", "Snow line, lake ice and frozen ground give way", "Map", "src/map, src/pathfinding, src/ecs/building", "M", ["PL21", "GV79"], read=[WARM],
   goal="On winter maps the warmth is seen first: white turns to brown and the frozen roads of the war disappear.",
   do=["The snow draws back from low ground to the heights: tracks (M23) show for a shorter time, wheels get faster on bare ground, then slower in mud. White winter paint stands out on brown land, and light troops lose their hiding there.",
-      "Ice by step: carries all; carries people and light vehicles only; people near the edge only; open water. It cracks and groans first, darkens where it is thin, and warns whoever drives onto it. What breaks through is lost, its crew swims ashore (U42). Boats can use the lake afterwards.",
+      "Ice by step (the function and drawings of M63, if they are there): carries all; carries people and light vehicles only; people near the edge only; open water. It cracks and groans first, darkens where it is thin, and warns whoever drives onto it. What breaks through is lost, its crew swims ashore (U42). Boats can use the lake afterwards.",
       "Permanently frozen ground lies under parts of a winter map, marked in the build view. Thawed, it is soft: heavy vehicles sink in, roads and rails buckle and need repair, and buildings on it lean and lose health to 60% at most, once. Piles under a new building or a repair by an engineer stop it.",
       "Meltwater fills the streams at steps 1 and 2 (more floods, PL14), and later they run low (PL24)."],
   gate="Tests: each step for ice, snow and ground, by kind of vehicle, a tank column on thinning ice with the warning, buildings with and without piles, rails, no start cut off, saves. Time-lapse GIF of a frozen lake with a road over it.")
@@ -5386,6 +5428,9 @@ GSH = [
     ("GV96", "Broken mining gear of an abandoned pit", "For M61, about 1950 and in no side's colour: power shovel standing, tipped over and burnt out; tipper with flat tyres, burnt and half loaded; drill rig with a bent mast; conveyor whole, cut and buckled; stone crusher; small crane; site hut whole, with open doors and shot up; dead lamp mast; fuel drums, fence, chained gate, cut belts, tools, boots, bicycle, laid table, brazier, strike banners without readable words, sandbags, warning signs for crystal sickness. Faded yellow, green and red paint under rust and dust. Large pieces in 8 directions, with weeds and without, and as rubble once shot to pieces. Three climates by dust, sand or snow on top. Same sun, shadow and size as the vehicles. The metal trucks and mines of the three sides may not be mistaken for them.", []),
     ("GV97", "Teams: parade, hand signs, lane through a minefield and marks", "For U52, U58, U59, U62 and UI57 (docs/gameplay/teams-and-parade.md). Soldiers of the three sides in their 1950s uniforms, in 8 directions: at attention, at ease, turning left, right and about, marching in step with swinging arms, presenting arms, saluting, falling in, dismissed; a sergeant who walks along the row, looks, corrects and calls. Each side drills in its own way: the UN neat and calm, the Front lively with scarves and borrowed rifles, Geneva exact, in small numbers. Tank crews in front of their machine, a commander who salutes from the hatch, a gun that dips. Air crews beside a plane, sailors along a rail. For work: hand signs for stop, forward and down, a soldier who looks round a corner and waves, an engineer who sweeps with a detector and sets small flags, a flagged lane, a puff of smoke from a tank. No salute with a straight raised arm. Small stripe with a number for team members, five shape icons and ten icons for the behaviours, clear without colour.", []),
     ("GV98", "Fallen soldiers: at least sixteen ways to lie, with limbs at odd angles", "For C30. Markus, 28 Dec 2026: those who died \"lay flat which looks like they are hiding, not expired. Their limbs should look in odd angles and not all the same each time, like 16 variations or more\". At least sixteen different ways for a person to end on the ground: on the back with one arm over the head and a leg folded under; on the side with crossed legs; face down with an arm caught beneath the chest; hips and shoulders turned against each other; sitting slumped, then tipped over; knees up and fallen to one side; arms flung wide after a blast; curled up after fire or gas; over a pack; and so on. No two with the same outline, none straight and none on both elbows like a soldier in cover. Joints stay within what a body can do, the weight rests on the ground, nothing floats or sinks in, hands are open and the head has dropped. Weapon and helmet lie beside in different places. No blood, no wounds, no lost limbs. Write them once as lists of joint angles for the shared figure in scripts/art/hd, so that every soldier and townsperson, and the new figure of RA01, can use them. Each way falls differently in 4 to 6 pictures; one of four starts (backwards, forwards, spinning, sinking down) may be shared to save room. Four directions for each way are enough, since nobody sees where a fallen person was looking: that is 64 looks. The 1950s soldiers come first, then townspeople, then 2050. Stay inside the texture budget. Also a sheet with all ways beside the lying-in-cover pose, at game size.", []),
+    ("GV99", "Arctic ground, sea ice, icebergs and low plants", "For M62 and M63 (docs/gameplay/arctic-and-jungle.md). Ground that blends like the other climates: hard snow with wind ridges, bare rock and gravel, moss and lichen in rust, grey and dull green, dwarf willow no higher than a boot, frozen ground in large natural polygons, glacier ice with blue cracks, snowdrifts, meltwater. No trees. Sea ice in four steps: thick with piled ridges, grey with cracks, dark and glassy, open water with drifting pieces; the edge between them, a channel broken by a ship, a hole from a shell. Icebergs from 1 to 5 tiles in at least 8 shapes, with the pale green shimmer of the part under water. Small things: whale bones, driftwood, a trapper's hut, a weather station, seal holes, stone cairns. Northern lights as a soft moving glow. At least 6 versions of each ground, so that nothing repeats.", []),
+    ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
+    ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -7276,6 +7321,30 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
+        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
+        "instead_of": ["Keys only, which nobody would find"],
+        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves, also before they get their first stance?",
+        "chose": "Yes, by the same rules as the computer's: on guard from the start. Until now they were built without that part, so they stood still and an attack order on a place didn't make them fight on the way. Units in older saves learn it when the match is loaded",
+        "instead_of": ["Only after the player has set a stance once"],
+        "why": "Guard is the stance the card shows from the start, so it has to be true.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when the enemy it goes after drives out of sight?",
+        "chose": "It drives to where it last saw the enemy, as far as its stance lets it, and goes on from there if it sees it again",
+        "instead_of": ["Give up at once. Units see about as far as they shoot until C25, so nobody would ever chase"],
+        "why": "Aggressive would do next to nothing in a real match otherwise. Who shoots from out of sight is U63.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Which stance does a unit have after hold ends?",
+        "chose": "The one it had before. Hold still ends with the next order, as since UI12",
+        "instead_of": ["Always guard, which would forget the player's choice"],
+        "why": "Holding is a pause, the other three are a lasting choice.",
+    },
     {
         "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
         "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",
@@ -9561,6 +9630,12 @@ RUN_CHOICES = [
         "chose": "About ten minutes of parade, the first half faster, and it doesn't fade",
         "instead_of": ["Fades when a team doesn't drill", 'A whole match'],
         "why": 'A match lasts two hours or more. Fading would punish players who use their army',
+    },
+    {
+        "date": "2026-12-28", "job": 'B10', "question": 'When a player cancels tier research manually, are already-paid instalments refunded?',
+        "chose": 'No. Cancelling stops further resource drain immediately, and instalments already spent stay paid',
+        "instead_of": ['Full refund on voluntary cancel'],
+        "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
     },
 ]
 

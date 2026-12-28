@@ -8,6 +8,7 @@
 
 import { RESOURCE_IDS } from "../data/gameData.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { getResourceColors } from "../theme/colors.js";
 import { formatClock } from "../theme/typography.js";
 import { KeyMap } from "../core/keyMap.js";
 import { button, el, icon } from "./kit/controls.js";
@@ -61,12 +62,14 @@ export class ResourceBar {
         onHunt = null,
         onAirDrop = null,
         onFocus = () => {},
+        hideOrderBar = false,
         keyMap = new KeyMap(),
         panelManager = null,
         doc = document,
         parent = null
     } = {}) {
         this.faction = faction;
+        this.hideOrderBar = Boolean(hideOrderBar);
         this.keyMap = keyMap;
         this.panelManager = panelManager;
         this.resources = resources;
@@ -136,7 +139,7 @@ export class ResourceBar {
                 globalEl,
                 emptyTag
             );
-            this.chips[id] = { btn, localEl, sepEl, globalEl, emptyTag, def };
+            this.chips[id] = { btn, ico, localEl, sepEl, globalEl, emptyTag, def };
             resGroup.appendChild(btn);
         }
 
@@ -439,7 +442,9 @@ export class ResourceBar {
         this.showKeys(this.keyMap);
         this.parent.appendChild(this.barEl);
         this.parent.appendChild(this.drawerEl);
-        this.parent.appendChild(this.orderBarEl);
+        if (!this.hideOrderBar) {
+            this.parent.appendChild(this.orderBarEl);
+        }
         if (this.panelManager) {
             this.panelManager.register({
                 id: "resource-bar",
@@ -739,8 +744,8 @@ export class ResourceBar {
         const tradeLabel = `Trade ${tradeRatio}:1`;
         if (this.tradeBtn.textContent !== tradeLabel) this.tradeBtn.textContent = tradeLabel;
 
-        // Temporary bottom unit-order bar (until UI03)
-        if (this.hasEconomy && orders) {
+        // Temporary bottom unit-order bar (until UI03 moves orders onto the unit card)
+        if (!this.hideOrderBar && this.hasEconomy && orders) {
             this.unpackBtn.hidden = !orders.canUnpack;
             this.refuelBtn.hidden = !orders.canRefuel;
             this.huntBtn.hidden = !orders.canHunt;
@@ -760,6 +765,15 @@ export class ResourceBar {
         if (this.drawerOpen) {
             this._positionDrawer();
             this._updateTradeNote();
+        }
+    }
+
+    /** Recolour resource chip icons for the active colour-vision palette (UI29). */
+    applyColorVision() {
+        const colors = getResourceColors();
+        for (const [id, chip] of Object.entries(this.chips)) {
+            if (!chip?.ico) continue;
+            chip.ico.style.color = colors[id] || chip.def?.color || "#94a3b8";
         }
     }
 

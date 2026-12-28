@@ -21,7 +21,7 @@
         body {
             background: #000;
             overflow: hidden;
-            font-family: 'Courier New', monospace;
+            font-family: "IBM Plex Sans", system-ui, sans-serif;
             position: relative;
         }
         
@@ -36,7 +36,6 @@
         
         #game-canvas {
             display: block;
-            cursor: crosshair;
         }
         
         #performance-monitor {
@@ -53,40 +52,55 @@
             user-select: none;
         }
         
+        @font-face {
+            font-family: "Barlow Condensed";
+            font-weight: 700;
+            font-display: swap;
+            src: url("/assets/fonts/barlow-condensed-latin-700-normal.woff2");
+        }
+        @font-face {
+            font-family: "IBM Plex Mono";
+            font-weight: 500;
+            font-display: swap;
+            src: url("/assets/fonts/ibm-plex-mono-latin-500-normal.woff2");
+        }
+        :root { --boot-accent: #E89D24; }
+        [data-last-faction="factionB"] { --boot-accent: #D94B3D; }
+        [data-last-faction="factionC"] { --boot-accent: #38BDF8; }
         #loading-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: #000;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
             display: flex;
             flex-direction: column;
-            justify-content: center;
             align-items: center;
-            z-index: 2000;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #202a34, #0b0d10 75%);
+            color: #f4f1e8;
+            text-align: center;
+            font: 500 14px/1.5 "IBM Plex Mono", monospace;
         }
-        
-        #loading-text {
-            color: #0f0;
-            font-size: 24px;
-            margin-bottom: 20px;
+        #loading-screen b {
+            font: 700 clamp(36px, 6vw, 72px)/1 "Barlow Condensed", sans-serif;
+            letter-spacing: .14em;
         }
-        
+        #loading-screen strong {
+            font: 700 18px/2 "Barlow Condensed", sans-serif;
+            letter-spacing: .25em;
+            color: var(--boot-accent);
+        }
         #loading-bar {
-            width: 300px;
-            height: 20px;
-            border: 2px solid #0f0;
-            background: #000;
+            width: min(80vw, 360px);
+            height: 6px;
+            margin: 32px 0 16px;
+            background: #38424b;
         }
-        
         #loading-progress {
             height: 100%;
-            background: #0f0;
-            width: 0%;
-            transition: width 0.3s ease;
+            width: 0;
+            background: var(--boot-accent);
         }
-        
+
         .hidden {
             display: none !important;
         }
@@ -157,10 +171,18 @@
     <!-- Game Container -->
     <div id="game-container">
         <div id="loading-screen">
-            <div id="loading-text">INITIALIZING COMMAND AND INDEPENDENT THOUGHT...</div>
-            <div id="loading-bar">
+            <script>
+                try {
+                    const last = localStorage.getItem("lastFaction");
+                    if (["factionA", "factionB", "factionC"].includes(last)) document.documentElement.dataset.lastFaction = last;
+                } catch { /* Storage may be unavailable. */ }
+            </script>
+            <b>COMMAND</b>
+            <strong>&amp; INDEPENDENT THOUGHT</strong>
+            <div id="loading-bar" role="progressbar" aria-label="Startup" aria-valuenow="0">
                 <div id="loading-progress"></div>
             </div>
+            <div id="loading-text" role="status">Loading game modules...</div>
         </div>
         <div id="performance-monitor" class="hidden">
             <div>FPS: <span id="fps">0</span></div>

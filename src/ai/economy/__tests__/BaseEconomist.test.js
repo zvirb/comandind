@@ -228,6 +228,9 @@ describe("trade", () => {
 
     test("trades surplus goods for diesel and copper once a vehicle factory stands", () => {
         addBuilding("factory");
+        // Before Tier 2 is researched, do not burn steel trading for Tier 2 inputs.
+        expect(trade({ steel: 90 })).toBeNull();
+        economist.baseSystem.currentTierOf = () => 2;
         expect(trade({ steel: 90 })).toEqual({
             type: "trade_resources", payload: { giveType: "steel", receiveType: "diesel", baseId: 7 }
         });

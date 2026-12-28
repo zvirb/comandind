@@ -1,0 +1,26 @@
+{
+  "size": [
+    88,
+    88
+  ],
+  "anchor": [
+    0.5,
+    0.58
+  ],
+  "facings": 4,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "occupied": {
+      "frames": 2,
+      "fps": 1.4,
+      "loop": true
+    }
+  }
+}
