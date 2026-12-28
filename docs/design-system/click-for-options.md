@@ -47,7 +47,7 @@ Which card is open belongs to the player's window. It is not part of the match, 
 | Refinery | Its harvesters and trucks, a new one on request, trade for the stock of its base (`EC12`) |
 | Mine, oil rig | What comes out per minute, its trucks, digging deeper (`EC23`) |
 | Farm | Herd, fields, next tier |
-| Power plant | Made and used in its network, fuel, on or off (`EC50`, `B13`) |
+| Power plant | Burn dirty coal, burn diesel, how fast it stores energy (built); made and used in its network, fuel, on or off (`EC50`, `B13`) |
 | Substation, pylon, pipe, railway | What it joins and carries, direction, stop a material, faster or longer line |
 | Repair bay, fuel depot | Who is served now and who waits, what is left |
 | Radar building | Open the big map, its special power (`B08`) |
@@ -92,7 +92,7 @@ A build that waits for a material has the button **Ask for a trade**. The menu o
 |---|---|
 | Get | All that the rest of the build is missing, not only the next payment |
 | Give | What this base has most of to spare: its stock, less what is in line there, less a reserve of fuel and food |
-| Rate | That of the exchange: 4 for 1, 3 for 1 with a working refinery, 2 for 1 with a trade depot |
+| Rate | That of the exchange: 4 for 1, 3 for 1 with a working refinery, 2 for 1 with a captured trade depot |
 | Several things missing | Several lines, accepted together |
 | Not enough to give | The part that is possible, and what else would help |
 | Another own base has it, and a line joins them | Offered first, because it costs nothing |
@@ -100,4 +100,51 @@ A build that waits for a material has the button **Ask for a trade**. The menu o
 | Where it goes | To the base that builds, by vehicle (`EC40`) |
 | Another side | Second page of the menu: the same trade as an offer in the talks (`UI50`) |
 
-Nothing is ever traded without the click.
+This menu trades nothing without the click. A base that should trade while you look elsewhere gets a building, and you write its orders:
+
+## 8. A trading building that you set up
+
+> "can we add a building to each side that allows auto trade of the most available resource into other materials.  A trade center like building (obviously named differently depending on the faction)" (Markus, 28 December 2026)
+
+> "please think of ways that makes the trade building more flexible and that means players have to set it up, so that it does not just work automatically, and make sure that different level computer players know how to use it most effectively." (Markus, 28 December 2026)
+
+Mock-up to try: https://claude.ai/artifact/JEnLKDQgeqjG7XZDqPEVh8 (private to Markus). It has sample numbers, and the storehouse, the speciality and the way on the map are not in it.
+
+| Side | 1947 to 1956 | 2050 |
+|---|---|---|
+| UN Command / its successor | Relief Supply Exchange | Customs Depot |
+| Liberation Front / its successor | Night Market | Salvage Bazaar |
+| Geneva / the Syndicate | Commodity House | Automatic Exchange |
+
+It does nothing until its player writes an order. An order is one sentence, and every part in brackets is a choice:
+
+> Give [concrete] for [steel] while I have more than [20] concrete, until I have [30] steel. At most [2.5] for 1, from [the exchange].
+
+| What the player decides | Rule | Row |
+|---|---|---|
+| What to give and get | One material, or whatever this base has most of | `EC63` |
+| When it stops | An amount to keep of the one, an amount to reach of the other, or only while a build stands still | `EC63` |
+| Load | Small and quick, or large and a tenth cheaper | `EC63` |
+| Price | It moves with what everybody trades. Wait for a price, take today's, or pay half as much again to hurry | `EC64` |
+| Partner | Exchange, town, ally, rival or smuggler, see below | `EC65` |
+| Way | By truck, train or ship, with or without escort. Loads can be raided, so the place of the building matters | `EC65` |
+| How it is built out | Two orders at first, up to five with counters; a storehouse to buy cheap and sell dear; one speciality | `EC66` |
+
+| Partner | Price | Risk |
+|---|---|---|
+| Exchange | normal, from 2 for 1 | the way from the edge of the map |
+| Town | a fifth cheaper, only what it makes | stops when trust is low |
+| Ally | 1 for 1 | needs a yes, and has only what it can spare |
+| Rival | a quarter cheaper | makes the rival stronger, ends with an attack |
+| Smuggler | half as dear again | the only one through a siege, at night; can cost trust |
+
+| Level | How it uses the building |
+|---|---|
+| Easy | Late, one order for what stops it now, no price limit, looks again after ten minutes |
+| Normal | Early in tier 2, two orders, a price limit, looks again every four minutes |
+| Hard | Buys ahead for the next tier while it is cheap, towns and allies, escorts, raids routes it has seen |
+| Brutal | Sells dear and stores cheap in every base, makes dear what the enemy lacks, two partners and two ways |
+
+All levels pay the same prices as a person (`AI44`). Energy is never traded. Trading by hand from headquarters and refinery stays, at 4 or 3 for 1 (2 with a captured depot), times the price of the day.
+
+Rows: `EC63` (building and orders), `EC64` (prices), `EC65` (partners and routes), `EC66` (parts), `UI52` (writing orders), `AI44` (computer players), `AU32` (sounds), and a drawing and a stats row per side and era.

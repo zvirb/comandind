@@ -8,6 +8,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 - Sources that stand in each other's range form one **network**. So do sources joined by a standing power line. A network lives on its own power plants only.
 - A building that needs power and gets none **stands dark**: no production, no radar, no powered guns. It starts by itself when power reaches it.
 - A substation makes no power. It hands on what its network has.
+- Which plants give clean power, for each side and time, and where they can stand: [clean power](clean-power.md).
 
 ## Power lines
 
