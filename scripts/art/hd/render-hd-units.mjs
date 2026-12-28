@@ -23,6 +23,7 @@ import {
     SPLIT_TURRET_UNITS,
     UNIT_ROLES,
     UNIT_SPECS,
+    WORKING_UNIT_ROLES,
     getSheetLayout,
     getUnitRenderSpec,
     spriteJsonForCameo,
@@ -54,10 +55,11 @@ function findChromiumExecutable() {
 
 /** Drawing sets: "" is the 2050 set, by role (`a-scout`), "1950-" the 1950s base game, by unit (`a-1950-patrol-car`). */
 const ART_SETS = ["", "1950-"];
+const ALL_DIRECT_ROLES = [...UNIT_ROLES, ...WORKING_UNIT_ROLES];
 /** Drawing spec per unit id of one faction and set. */
 const specsOf = (prefix, set) => (set
     ? Object.fromEntries(Object.entries(ROSTER_1950[prefix].units).map(([id, { like }]) => [id, like]))
-    : Object.fromEntries(UNIT_ROLES.map((role) => [role, role])));
+    : Object.fromEntries(ALL_DIRECT_ROLES.map((role) => [role, role])));
 
 function targetsOf(prefix, sets = ART_SETS) {
     return sets.flatMap((set) => Object.entries(specsOf(prefix, set)).map(([unit, role]) => ({ id: `${prefix}-${set}${unit}`, prefix, role, faction: FACTION_PREFIXES[prefix] })))
@@ -585,10 +587,13 @@ window.renderHdUnit = async function(cfg) {
             if (!cfg.isInfantry && unit.turret) {
                 unit.turret.position.z = baseTurretZ + (frameIdx === 0 ? 0.22 : 0.08);
             }
-            const fScale = frameIdx === 0 ? 1.0 : 0.45;
-            populateMuzzleFlashes(THREE, fxObj.muzzleGroup, unit.muzzles, fScale, fxObj.flashMat, fxObj.coreMat);
-            fxObj.fx.visible = true;
-            fxObj.muzzleGroup.visible = true;
+            // Explicit empty muzzles array marks an unarmed vehicle (no gun muzzle flash).
+            if (!(Array.isArray(unit.muzzles) && unit.muzzles.length === 0)) {
+                const fScale = frameIdx === 0 ? 1.0 : 0.45;
+                populateMuzzleFlashes(THREE, fxObj.muzzleGroup, unit.muzzles, fScale, fxObj.flashMat, fxObj.coreMat);
+                fxObj.fx.visible = true;
+                fxObj.muzzleGroup.visible = true;
+            }
         } else if (anim === "death") {
             if (frameIdx === 0) {
                 unit.root.rotation.set(0.06, 0, -0.05);
