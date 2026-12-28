@@ -208,6 +208,6 @@ export class MatchEconomy {
         if (!message || !this.onRefused) return;
         const entity = this.world.getEntityById(event.entityId);
         const owner = entity?.getComponent(UnitComponent) || entity?.getComponent(BuildingComponent);
-        if (owner) this.onRefused(owner.faction, message);
+        if (owner) this.onRefused(owner.playerId ?? owner.faction, message);
     }
 }

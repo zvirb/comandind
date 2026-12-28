@@ -4,6 +4,8 @@
  * and you can override it").
  */
 
+import { attachUniqueFactionAliases, resolveSideId } from "./players.js";
+
 /** "forward" runs from the older building of the line to the younger one. */
 export const LINE_MODES = Object.freeze(["auto", "forward", "back", "off"]);
 
@@ -12,13 +14,18 @@ const AUTO = Object.freeze({ mode: "auto", stopped: Object.freeze([]) });
 export const lineKey = ({ kind, from, to }) => `${kind}:${from}:${to}`;
 
 export function lineOrder(match, faction, line) {
-    return match.lineOrders?.[faction]?.[lineKey(line)] ?? AUTO;
+    const side = resolveSideId(match, faction);
+    return match.lineOrders?.[side]?.[lineKey(line)] ?? AUTO;
 }
 
 export function setLineOrder(match, faction, line, { mode, stopped = [] }) {
-    if (!match.lineOrders) match.lineOrders = {};
-    if (!match.lineOrders[faction]) match.lineOrders[faction] = {};
-    match.lineOrders[faction][lineKey(line)] = { mode, stopped: [...stopped] };
+    const side = resolveSideId(match, faction);
+    if (!match.lineOrders) {
+        match.lineOrders = {};
+        if (match.players) attachUniqueFactionAliases(match.lineOrders, match.players);
+    }
+    if (!match.lineOrders[side]) match.lineOrders[side] = {};
+    match.lineOrders[side][lineKey(line)] = { mode, stopped: [...stopped] };
 }
 
 /**

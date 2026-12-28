@@ -28,7 +28,10 @@ const ORDER_SOUNDS = Object.freeze({
     [COMMAND_TYPES.UPGRADE_BUILDING]: "ui-queued"
 });
 
-const factionOf = (entity) => (entity?.getComponent(UnitComponent) ?? entity?.getComponent(BuildingComponent))?.faction;
+const factionOf = (entity) => {
+    const owner = entity?.getComponent(UnitComponent) ?? entity?.getComponent(BuildingComponent);
+    return owner?.playerId ?? owner?.faction;
+};
 const placeOf = (entity) => entity.getComponent(TransformComponent);
 
 export class MatchSounds {

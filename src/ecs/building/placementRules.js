@@ -201,7 +201,7 @@ export function extractFriendlyBuildingFootprints(
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
         const t = entity.getComponent(TransformComponent);
-        if (!b || !t || b.faction !== faction) continue;
+        if (!b || !t || (b.playerId ?? b.faction) !== faction) continue;
 
         const def = buildingDefs instanceof Map
             ? buildingDefs.get(b.buildingType)

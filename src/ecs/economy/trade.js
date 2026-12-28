@@ -1,5 +1,6 @@
 import { BuildingComponent, HealthComponent } from "../Component.js";
 import { hasBuildingCapability, roleOf } from "../../data/capabilities.js";
+import { resolveSideId } from "../../game/players.js";
 import { getTradeRatio } from "../../game/resources.js";
 
 /**
@@ -12,12 +13,13 @@ import { getTradeRatio } from "../../game/resources.js";
 export function getFactionTradeRatio(world, faction, { buildingDefs = null } = {}) {
     let hasRefinery = false;
     let hasTradeDepot = false;
+    const side = resolveSideId(world, faction);
 
-    if (world?.entities && faction) {
+    if (world?.entities && side) {
         for (const entity of world.entities) {
             if (!entity || !entity.active || entity.destroyed) continue;
             const building = entity.getComponent(BuildingComponent);
-            if (!building || building.faction !== faction) continue;
+            if (!building || (building.playerId ?? building.faction) !== side) continue;
             if (building.constructing) continue;
             const health = entity.getComponent(HealthComponent);
             if (health && health.isDead) continue;
@@ -36,7 +38,7 @@ export function getFactionTradeRatio(world, faction, { buildingDefs = null } = {
             }
 
             if (building.powered === false || building.isHeadquarters) continue;
-            const role = roleOf(building.buildingType, def, faction, "buildings");
+            const role = roleOf(building.buildingType, def, building.faction, "buildings");
             if (
                 building.buildingType === "refinery"
                 || role === "refinery"

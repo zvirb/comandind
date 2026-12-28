@@ -28,7 +28,7 @@ export function activeProducers(entities, faction, producerType) {
         const building = entity.getComponent("BuildingComponent");
         if (
             building &&
-            building.faction === faction &&
+            (building.playerId ?? building.faction) === faction &&
             building.buildingType === producerType &&
             !building.constructing
         ) {

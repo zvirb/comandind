@@ -13,7 +13,7 @@ import { BuildingComponent, HealthComponent, MovementComponent, TransformCompone
 import { System } from "../System.js";
 import { atBase, baseAt } from "../../game/baseStocks.js";
 import { spendFactionResources } from "../../game/matchState.js";
-import { distanceToEdge, halfSize } from "./targeting.js";
+import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 /** What a bay can lift. Soldiers, planes and ships are mended elsewhere. */
 const VEHICLES = ["tracked", "wheeled"];
@@ -67,7 +67,7 @@ export class RepairSystem extends System {
             }
             if (damaged.length === 0) continue;
             if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
-                this.runBay(entity, building.faction, damaged, deltaTime);
+                this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
             } else {
                 const unit = entity.getComponent(UnitComponent);
                 if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
@@ -82,7 +82,7 @@ export class RepairSystem extends System {
         const { x, y } = bay.getComponent(TransformComponent);
         const reach = this.rules.bayReach * this.tileSize;
         const vehicle = damaged.find((entity) => {
-            if (entity.getComponent(UnitComponent)?.faction !== faction || this.states.has(entity) || !this.isDamaged(entity)) return false;
+            if (sideOf(entity) !== faction || this.states.has(entity) || !this.isDamaged(entity)) return false;
             if (!VEHICLES.includes(entity.getComponent(MovementComponent)?.movementClass)) return false;
             const at = entity.getComponent(TransformComponent);
             return distanceToEdge(at.x, at.y, { x, y, ...halfSize(bay) }) <= reach;
@@ -94,11 +94,11 @@ export class RepairSystem extends System {
     runEngineer(engineer, damaged, deltaTime) {
         if (engineer.getComponent(MovementComponent)?.isMoving) return;
         const { x, y } = engineer.getComponent(TransformComponent);
-        const { faction } = engineer.getComponent(UnitComponent);
+        const faction = sideOf(engineer) ?? engineer.getComponent(UnitComponent).faction;
         let best = null;
         let nearest = this.rules.engineerReach * this.tileSize;
         for (const entity of damaged) {
-            if (entity.getComponent(BuildingComponent)?.faction !== faction || !this.isDamaged(entity)) continue;
+            if (!entity.hasComponent(BuildingComponent) || sideOf(entity) !== faction || !this.isDamaged(entity)) continue;
             const distance = distanceToEdge(x, y, { ...this.placeOf(entity), ...halfSize(entity) });
             if (distance <= nearest && !(best && distance === nearest)) {
                 best = entity;
@@ -145,7 +145,7 @@ export class RepairSystem extends System {
         }
         if (Object.keys(due).length > 0) {
             const { x, y } = this.placeOf(entity);
-            const { faction } = owner;
+            const faction = sideOf(entity) ?? owner.faction;
             const settled = atBase(this.match, faction, baseAt(this.match, faction, x, y),
                 (stock) => spendFactionResources(stock, faction, due));
             if (!settled) return false;

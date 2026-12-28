@@ -211,7 +211,7 @@ export class Minimap {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y);
+                drawMark(ctx, mark, at.x, at.y, this.world);
             }
         }
 

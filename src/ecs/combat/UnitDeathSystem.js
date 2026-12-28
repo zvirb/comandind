@@ -37,6 +37,7 @@ export class WreckComponent extends Component {
     constructor({
         unitType = "scout",
         faction = null,
+        playerId = null,
         wreckClass = WRECK_CLASSES.LIGHT,
         variant = 0,
         rotation = 0,
@@ -47,6 +48,7 @@ export class WreckComponent extends Component {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = playerId ?? faction;
         this.wreckClass = wreckClass;
         this.variant = variant;
         this.rotation = rotation;
@@ -159,6 +161,7 @@ export class UnitDeathSystem extends System {
                 wreckEntity.addComponent(new WreckComponent({
                     unitType: unit.unitType,
                     faction: unit.faction,
+                    playerId: unit.playerId ?? unit.faction,
                     wreckClass: info.wreckClass,
                     variant: Math.abs(entity.id) % 3,
                     rotation: transform.rotation,
@@ -178,6 +181,7 @@ export class UnitDeathSystem extends System {
                     rotation: transform.rotation,
                     unitType: unit.unitType,
                     faction: unit.faction,
+                    playerId: unit.playerId ?? unit.faction,
                     ...info
                 });
             }

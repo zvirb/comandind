@@ -8,6 +8,7 @@
 import { DEFAULT_SPEED_ID, getSpeedPreset, SPEED_PRESETS } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
 import { FACTION_IDS } from "../data/gameData.js";
+import { playerIdForSlot } from "../game/players.js";
 import {
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
@@ -266,6 +267,7 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
             ? rng.pick(FACTION_IDS)
             : (FACTION_IDS.includes(slot.faction) ? slot.faction : FACTION_IDS[0]);
         return {
+            id: slot.id || playerIdForSlot(slot.index),
             slot: slot.index,
             type: slot.type,
             isHuman: slot.type === "human",
@@ -288,6 +290,7 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0]);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
+    const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
 
     return {
@@ -301,6 +304,7 @@ export function buildMatchLaunchParams(setup, { mapSizes } = {}) {
         mapPlayerCount,
         mapSize,
         players,
+        playerId,
         playerFaction,
         faction: playerFaction,
         speedId: speedPreset.id,

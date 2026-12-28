@@ -113,23 +113,27 @@ export function collectSideAssets(world, { buildingDefs = null, unitDefs = null 
         if (!isEntityAlive(entity)) continue;
         const b = entity.getComponent(BuildingComponent);
         if (b && b.faction && b.faction !== NEUTRAL_FACTION) {
+            const side = sideOf(entity);
+            if (!side) continue;
             if (!b.selling && !b.destructionHandled) {
                 if (isVitalBuildingEntity(entity, buildingDefs)) {
-                    getOrCreateAssets(assetsBySide, b.faction).vitalBuildings += 1;
+                    getOrCreateAssets(assetsBySide, side).vitalBuildings += 1;
                 }
                 if (isConstructionYardEntity(entity, buildingDefs)) {
-                    getOrCreateAssets(assetsBySide, b.faction).hqs += 1;
+                    getOrCreateAssets(assetsBySide, side).hqs += 1;
                 }
             }
             continue;
         }
         const u = entity.getComponent(UnitComponent);
         if (u && u.faction && u.faction !== NEUTRAL_FACTION) {
+            const side = sideOf(entity);
+            if (!side) continue;
             if (isFieldUnitEntity(entity)) {
-                getOrCreateAssets(assetsBySide, u.faction).units += 1;
+                getOrCreateAssets(assetsBySide, side).units += 1;
             }
             if (isMcvEntity(entity, unitDefs)) {
-                getOrCreateAssets(assetsBySide, u.faction).mcvs += 1;
+                getOrCreateAssets(assetsBySide, side).mcvs += 1;
             }
         }
     }
@@ -196,16 +200,18 @@ export function surrenderSide(faction, { match = null, world = null } = {}) {
 }
 
 function buildParticipants(players, knownSides, assetsBySide, match) {
-    const byFaction = new Map();
+    const bySide = new Map();
     if (Array.isArray(players) && players.length > 0) {
         for (const p of players) {
             if (!p || p.type === "open" || !p.faction || p.faction === NEUTRAL_FACTION) continue;
-            const teamKey = p.team && p.team !== "none" ? `team:${p.team}` : `ffa:${p.faction}`;
-            const existing = byFaction.get(p.faction);
+            const side = p.id ? String(p.id) : p.faction;
+            const teamKey = p.team && p.team !== "none" ? `team:${p.team}` : `ffa:${side}`;
+            const existing = bySide.get(side);
             if (existing) {
                 existing.isHuman = existing.isHuman || Boolean(p.isHuman);
             } else {
-                byFaction.set(p.faction, {
+                bySide.set(side, {
+                    side,
                     faction: p.faction,
                     teamKey,
                     isHuman: Boolean(p.isHuman)
@@ -213,26 +219,27 @@ function buildParticipants(players, knownSides, assetsBySide, match) {
             }
         }
     } else {
-        const factions = new Set();
+        const sides = new Set();
         if (knownSides) {
-            for (const f of knownSides) factions.add(f);
+            for (const f of knownSides) sides.add(f);
         }
-        for (const f of assetsBySide.keys()) factions.add(f);
+        for (const f of assetsBySide.keys()) sides.add(f);
         if (match?.surrendered) {
             for (const [f, did] of Object.entries(match.surrendered)) {
-                if (did) factions.add(f);
+                if (did) sides.add(f);
             }
         }
-        for (const faction of factions) {
-            if (!faction || faction === NEUTRAL_FACTION) continue;
-            byFaction.set(faction, {
-                faction,
-                teamKey: `ffa:${faction}`,
+        for (const side of sides) {
+            if (!side || side === NEUTRAL_FACTION) continue;
+            bySide.set(side, {
+                side,
+                faction: side,
+                teamKey: `ffa:${side}`,
                 isHuman: false
             });
         }
     }
-    return [...byFaction.values()];
+    return [...bySide.values()];
 }
 
 /**
@@ -244,6 +251,7 @@ export function evaluateMatchOutcome({
     match = null,
     winCondition = DEFAULT_WIN_CONDITION,
     players = null,
+    playerId = null,
     playerFaction = null,
     knownSides = null,
     singlePlayer = true,
@@ -269,26 +277,32 @@ export function evaluateMatchOutcome({
     const participants = buildParticipants(players, knownSides, assetsBySide, match);
     const entered = participants.filter((p) => (
         knownSides instanceof Set
-            ? knownSides.has(p.faction)
-            : (assetsBySide.has(p.faction) || hasFactionSurrendered(match, p.faction))
+            ? knownSides.has(p.side)
+            : (assetsBySide.has(p.side) || hasFactionSurrendered(match, p.side))
     ));
 
     const statusBySide = new Map();
     const defeatedSides = [];
     const surviving = [];
     for (const p of entered) {
-        const status = isSideEliminated(p.faction, assetsBySide.get(p.faction), { winCondition: mode, match });
-        statusBySide.set(p.faction, status);
-        if (status.eliminated) defeatedSides.push(p.faction);
+        const status = isSideEliminated(p.side, assetsBySide.get(p.side), { winCondition: mode, match });
+        statusBySide.set(p.side, status);
+        if (status.eliminated) defeatedSides.push(p.side);
         else surviving.push(p);
     }
 
+    const localSide = playerId
+        || (playerFaction && participants.find((p) => p.side === playerFaction)?.side)
+        || (playerFaction && participants.filter((p) => p.faction === playerFaction).length === 1
+            ? participants.find((p) => p.faction === playerFaction).side
+            : null);
+
     // Immediate defeat in single-player when the local player surrenders.
-    if (singlePlayer && playerFaction && hasFactionSurrendered(match, playerFaction)) {
-        const opponents = surviving.filter((p) => p.faction !== playerFaction);
+    if (singlePlayer && localSide && hasFactionSurrendered(match, localSide)) {
+        const opponents = surviving.filter((p) => p.side !== localSide);
         const winningTeam = opponents[0]?.teamKey ?? null;
         const winningSides = winningTeam
-            ? opponents.filter((p) => p.teamKey === winningTeam).map((p) => p.faction)
+            ? opponents.filter((p) => p.teamKey === winningTeam).map((p) => p.side)
             : [];
         return {
             over: true,
@@ -344,19 +358,19 @@ export function evaluateMatchOutcome({
     }
 
     const winningTeam = [...survivingTeams][0];
-    const winningSides = surviving.map((p) => p.faction);
+    const winningSides = surviving.map((p) => p.side);
     const winner = winningSides[0];
     const defeatedEntries = entered.filter((p) => p.teamKey !== winningTeam);
     const reason = (
         defeatedEntries.length > 0
-        && defeatedEntries.every((p) => statusBySide.get(p.faction)?.reason === "surrender")
+        && defeatedEntries.every((p) => statusBySide.get(p.side)?.reason === "surrender")
     ) ? "surrender" : mode;
 
     let outcome = "victory";
-    if (playerFaction) {
-        const localEntry = participants.find((p) => p.faction === playerFaction);
-        const localWon = !hasFactionSurrendered(match, playerFaction)
-            && (winningSides.includes(playerFaction) || Boolean(localEntry && localEntry.teamKey === winningTeam));
+    if (localSide) {
+        const localEntry = participants.find((p) => p.side === localSide);
+        const localWon = !hasFactionSurrendered(match, localSide)
+            && (winningSides.includes(localSide) || Boolean(localEntry && localEntry.teamKey === winningTeam));
         outcome = localWon ? "won" : "lost";
     }
 

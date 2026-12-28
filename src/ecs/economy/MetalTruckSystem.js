@@ -146,7 +146,7 @@ export function getLandExtractorInfo(entity) {
             component: mine,
             kind: isOilRig ? "oil-rig" : "mobile-mine",
             resourceType,
-            faction: unit?.faction || null
+            faction: unit?.playerId || unit?.faction || null
         };
     }
 
@@ -166,7 +166,7 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     if (!extractor) return false;
 
     const truckUnit = truckEntity.getComponent(UnitComponent);
-    const truckFaction = truckUnit?.faction || null;
+    const truckFaction = truckUnit?.playerId || truckUnit?.faction || null;
     if (truckFaction && extractor.faction && truckFaction !== extractor.faction) return false;
 
     if (!truck.acceptsResource(extractor.resourceType)) return false;
@@ -264,9 +264,9 @@ export class MetalTruckSystem extends System {
 
     _getFaction(entity) {
         const unit = entity?.getComponent(UnitComponent);
-        if (unit && unit.faction) return unit.faction;
+        if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
         const building = entity?.getComponent(BuildingComponent);
-        if (building && building.faction) return building.faction;
+        if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
         return null;
     }
 
