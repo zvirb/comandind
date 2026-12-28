@@ -7,8 +7,9 @@ import {
 } from "./Component.js";
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
-import { chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
+import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
 import { createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
+import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
@@ -16,6 +17,9 @@ import { isUnitPanicking } from "./emotion/panic.js";
 import { sideOf } from "./combat/targeting.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
+
+/** A crystal it got stuck on the way to: the ones this near, in tiles, are no better. */
+const SAME_FIELD = 6;
 
 /** How near its middle has to come to a crystal: a wide harvester works the tiles beside it, where it can't always drive. */
 function reachOf(node, { navWidth }) {
@@ -260,6 +264,10 @@ export class HarvesterAISystem extends System {
         return true;
     }
 
+    /**
+     * The nearest crystal it can drive to. One of a field it got stuck on the way to comes after all others,
+     * and not at all while it has a load to bring home. When it can drive to none, the nearest.
+     */
     findNearestResourceNode(entity, maxDistance = null) {
         const transform = entity.getComponent(TransformComponent);
         const harvester = entity.getComponent(HarvesterComponent);
@@ -270,6 +278,8 @@ export class HarvesterAISystem extends System {
 
         let nearestNode = null;
         let nearestDistance = Infinity;
+        let nearestRank = Infinity;
+        const now = this.world?.simTimeMs ?? 0;
 
         for (const nodeData of nearbyNodes) {
             const nodeEntity = nodeData.entity;
@@ -279,7 +289,13 @@ export class HarvesterAISystem extends System {
             if (!res.canHarvest() || (res.occupied && res.reservedBy !== entity.id)) continue;
 
             const dist = Math.hypot(nodeData.x - transform.x, nodeData.y - transform.y);
-            if (dist < nearestDistance || (dist === nearestDistance && (!nearestNode || nodeEntity.id < nearestNode.entity.id))) {
+            const isCloser = dist < nearestDistance || (dist === nearestDistance && nodeEntity.id < nearestNode.entity.id);
+            let rank = isAvoided(harvester, nodeData, now) ? 1 : 0;
+            if (rank === 1 && !harvester.isEmpty()) continue;
+            if (rank > nearestRank || (rank === nearestRank && !isCloser)) continue;
+            if (!canReach(entity, nodeData.x, nodeData.y, this.pathfinding?.nav)) rank = 2;
+            if (rank < nearestRank || (rank === nearestRank && isCloser)) {
+                nearestRank = rank;
                 nearestDistance = dist;
                 nearestNode = nodeData;
             }
@@ -305,11 +321,13 @@ export class HarvesterAISystem extends System {
                 x,
                 y
             }));
+        const harvester = entity.getComponent(HarvesterComponent);
+        const isReachable = (refinery) => this.findDock(entity, refinery);
         const best = chooseReachableDropoff(
-            candidates,
+            withoutAvoided(candidates, harvester, this.world?.simTimeMs ?? 0, isReachable),
             transform,
-            entity.getComponent(HarvesterComponent).dropoffTypes,
-            (refinery) => this.findDock(entity, refinery)
+            harvester.dropoffTypes,
+            isReachable
         );
         return best ? best.entity : null;
     }
@@ -345,6 +363,7 @@ export class HarvesterAISystem extends System {
             // No remaining matching fields, but we are carrying cargo — bring it home!
             harvester.state = "returning";
         } else {
+            harvester.progress = null;
             const base = this.findNearestRefinery(entity);
             if (base) {
                 const dock = this.findDock(entity, base) ?? this.dockQueues.get(base.id).geometry;
@@ -374,11 +393,18 @@ export class HarvesterAISystem extends System {
 
         const resTransform = resourceEntity.getComponent(TransformComponent);
         const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
+        const now = this.world?.simTimeMs ?? 0;
         if (distance <= reachOf(harvester.targetResourceNode, movement)) {
             movement.stop();
+            forgetTrouble(harvester, resTransform);
             harvester.startHarvesting(harvester.targetResourceNode);
+        } else if (watch(entity, harvester, now)) {
+            giveUp(entity, harvester, resTransform, now, SAME_FIELD);
+            harvester.targetResourceNode.release(entity.id);
+            harvester.targetResourceNode = null;
+            harvester.state = "seeking";
         } else {
-            driveTo(harvester, movement, resTransform.x, resTransform.y, this.world?.simTimeMs ?? 0);
+            driveTo(harvester, movement, resTransform.x, resTransform.y, now);
         }
     }
 
@@ -424,6 +450,19 @@ export class HarvesterAISystem extends System {
         }
     }
 
+    /** Stuck on the way to a refinery or in its line: from the next step on it looks for another one, or another way. */
+    _isStuck(entity, harvester, refinery) {
+        const now = this.world?.simTimeMs ?? 0;
+        const queue = this.dockQueues.get(refinery.id) ?? null;
+        if (!watch(entity, harvester, now, { building: refinery, queue })) return false;
+        giveUp(entity, harvester, refinery.getComponent(TransformComponent), now);
+        queue?.release(entity.id, now);
+        harvester.homeRefineryId = null;
+        harvester.dockQueueSlot = -1;
+        harvester.state = "returning";
+        return true;
+    }
+
     returnBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const transform = entity.getComponent(TransformComponent);
@@ -443,9 +482,11 @@ export class HarvesterAISystem extends System {
         if (!refinery) {
             // Hold cargo safely until a compatible refinery is built
             harvester.state = "waiting_for_refinery";
+            harvester.progress = null;
             movement.stop();
             return;
         }
+        if (this._isStuck(entity, harvester, refinery)) return;
 
         if (distanceToEdge(transform, refinery) <= harvester.dropoffRadius) {
             movement.stop();
@@ -524,6 +565,8 @@ export class HarvesterAISystem extends System {
             movement.stop();
             return;
         }
+
+        if (this._isStuck(entity, harvester, refinery)) return;
 
         const position = queue.getQueuePosition(entity.id);
         if (position === -1) {
@@ -625,6 +668,7 @@ export class HarvesterAISystem extends System {
             if (elapsed < harvester.unloadTime) return;
         }
 
+        forgetTrouble(harvester, refinery.getComponent(TransformComponent));
         const { resourceType, amount: load } = harvester.completeUnloadingWithType();
         if (load > 0) {
             const typeKey = resourceType || harvester.resourceTypes[0] || "crystal";
@@ -668,6 +712,7 @@ export class HarvesterAISystem extends System {
         harvester.targetResourceNode = null;
         harvester.isAtResource = false;
         harvester.driveOrder = null;
+        harvester.progress = null;
         for (const queue of this.dockQueues.values()) queue.release(entity.id, this.world.simTimeMs);
         harvester.dockQueueSlot = -1;
         harvester.unloadProgress = 0;

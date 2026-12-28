@@ -403,8 +403,10 @@ export class PathfindingSystem extends System {
         const { movementClass, navWidth } = movement;
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
-        const key = `${movementClass}:${navWidth}:${goal}`;
-        if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, units: [] });
+        const now = this.world.simTimeMs ?? 0;
+        const avoid = movement.avoid.filter(({ until }) => now < until);
+        const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
+        if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
         const { x, y } = entity.getComponent(TransformComponent);
         requests.get(key).units.push({

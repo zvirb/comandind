@@ -1,0 +1,59 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "stand-talk": {
+      "frames": 2,
+      "fps": 2.4,
+      "loop": true
+    },
+    "sit": {
+      "frames": 2,
+      "fps": 1.5,
+      "loop": true
+    },
+    "carry": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "crouch-peek": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "cheer-wave": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "throw-hat": {
+      "frames": 4,
+      "fps": 7,
+      "loop": false
+    },
+    "fall": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

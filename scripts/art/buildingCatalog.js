@@ -232,7 +232,34 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
         height: 1,
         headroomTiles: 1.6,
         extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
-    })
+    }),
+    // CV36: 1950s amusement park single rides (2 facings) & stalls (4 straight facings)
+    "n-1950-big-wheel": Object.freeze({ name: "Big wheel", width: 3, height: 2, headroomTiles: 5.2, facings: 2 }),
+    "n-1950-carousel": Object.freeze({ name: "Carousel with horses", width: 2, height: 2, headroomTiles: 2.3, facings: 2 }),
+    "n-1950-coaster-piece": Object.freeze({ name: "Wooden roller coaster track", width: 2, height: 2, headroomTiles: 2.4, facings: 2 }),
+    "n-1950-dodgems": Object.freeze({ name: "Dodgems pavilion", width: 3, height: 2, headroomTiles: 2.0, facings: 2 }),
+    "n-1950-swing-boats": Object.freeze({ name: "Swing boats", width: 2, height: 1, headroomTiles: 2.3, facings: 2 }),
+    "n-1950-chair-swing": Object.freeze({ name: "Chair swing", width: 2, height: 2, headroomTiles: 2.8, facings: 2 }),
+    "n-1950-ghost-train": Object.freeze({ name: "Ghost train", width: 3, height: 2, headroomTiles: 2.3, facings: 2 }),
+    "n-1950-slide-tower": Object.freeze({ name: "Slide tower", width: 1, height: 1, headroomTiles: 2.8, facings: 2 }),
+    "n-1950-roundabout": Object.freeze({ name: "Children's roundabout", width: 1, height: 1, headroomTiles: 1.2, facings: 2 }),
+    "n-1950-boat-flume": Object.freeze({ name: "Boat flume", width: 4, height: 2, headroomTiles: 1.9, facings: 2 }),
+    "n-1950-fair-gate": Object.freeze({ name: "Amusement park gate", width: 2, height: 1, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-ticket-office": Object.freeze({ name: "Ticket office", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-shooting-gallery": Object.freeze({ name: "Shooting gallery", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-hoopla-stall": Object.freeze({ name: "Hoopla stall", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-tin-throwing": Object.freeze({ name: "Tin throwing booth", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-hall-of-mirrors": Object.freeze({ name: "Hall of mirrors", width: 2, height: 2, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-toffee-stall": Object.freeze({ name: "Toffee apple stall", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-sausage-stall": Object.freeze({ name: "Sausage grill stall", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-beer-tent": Object.freeze({ name: "Refreshments tent", width: 3, height: 2, headroomTiles: 2.1, facings: 4 }),
+    "n-1950-dance-floor": Object.freeze({ name: "Dance floor", width: 2, height: 2, headroomTiles: 1.6, facings: 4 }),
+    "n-1950-fortune-teller": Object.freeze({ name: "Fortune teller tent", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-photo-booth": Object.freeze({ name: "Photo booth", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-fair-toilets": Object.freeze({ name: "Fairground toilets", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-generator-lorry": Object.freeze({ name: "Generator lorry", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-fair-fence-lamps": Object.freeze({ name: "Fence and string lamps", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-fair-caravan": Object.freeze({ name: "Showman caravan", width: 2, height: 1, headroomTiles: 1.9, facings: 4 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
