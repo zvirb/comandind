@@ -253,7 +253,9 @@ async function mainColourShare(browser, png) {
             const pixels = new Uint32Array(context.getImageData(0, 0, image.width, image.height).data.buffer);
             const counts = new Map();
             for (const pixel of pixels) counts.set(pixel, (counts.get(pixel) ?? 0) + 1);
-            return Math.max(...counts.values()) / pixels.length;
+            let largest = 0;
+            for (const count of counts.values()) largest = Math.max(largest, count);
+            return largest / pixels.length;
         }, png.toString("base64"));
     } finally { await page.close(); }
 }
