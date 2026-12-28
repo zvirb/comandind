@@ -299,8 +299,9 @@ export async function openRosterViewer() {
         }
 
         if (state.view === "shared") {
+            const filter = new URLSearchParams(window.location.search).get("filter") || "";
             const sSprites = Object.entries(manifest.sprites)
-                .filter(([, s]) => s.group === "shared")
+                .filter(([id, s]) => s.group === "shared" && (!filter || id.startsWith(filter)))
                 .sort(([a], [b]) => a.localeCompare(b));
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
