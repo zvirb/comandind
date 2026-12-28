@@ -17,7 +17,8 @@
  * Only plain arithmetic and square roots, so every computer in a match gets
  * the same answer.
  */
-import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
 
@@ -83,6 +84,7 @@ export class Crowd {
         this.cells = new Map();
         this.largest = 0;
         this.stats = { detours: 0 };
+        this.knotResolver = null;
         this.setNav(nav);
     }
 
@@ -95,6 +97,10 @@ export class Crowd {
     /** The map grew: `shift` as in MapShift. */
     shiftPosition(shift) {
         for (const body of this.bodies.values()) {
+            if (body.anchorX !== undefined && body.anchorX !== null) body.anchorX += shift.x;
+            if (body.anchorY !== undefined && body.anchorY !== null) body.anchorY += shift.y;
+            if (body.holdHomeX !== undefined && body.holdHomeX !== null) body.holdHomeX += shift.x;
+            if (body.holdHomeY !== undefined && body.holdHomeY !== null) body.holdHomeY += shift.y;
             if (body.goalX === null) continue;
             body.goalX += shift.x;
             body.goalY += shift.y;
@@ -113,10 +119,34 @@ export class Crowd {
      * `onReroute(entity, points)`: the unit has a new route, or needs one from
      * the planner if `points` is null.
      */
-    update(entities, deltaTime, { rankOf, onReroute, speedOf = null }) {
+    update(entities, deltaTime, { rankOf, onReroute, speedOf = null, groupIdOf = null, hasMultipleGroups = null }) {
         this.deltaTime = deltaTime;
         this.onReroute = onReroute;
         this.collect(entities, rankOf, speedOf);
+        const knotActive = Boolean(
+            this.knotResolver && (this.knotResolver.maneuvers.size > 0 || this.knotResolver.passLocks.size > 0)
+        );
+        const checkSameGroup = knotActive || Boolean(hasMultipleGroups && hasMultipleGroups());
+        for (const body of this.list) {
+            if (!body.moving || body.free || !body.velocity) continue;
+            if (body.velocity.vx === 0 && body.velocity.vy === 0) continue;
+            if (body.entity.deployed || body.unit?.canMove === false) {
+                body.velocity.vx = body.velocity.vy = 0;
+                continue;
+            }
+            const myGroup = groupIdOf ? groupIdOf(body.entity) : null;
+            const nx = body.x + body.velocity.vx * deltaTime;
+            const ny = body.y + body.velocity.vy * deltaTime;
+            const step = Math.hypot(nx - body.x, ny - body.y);
+            let hits = false;
+            this.near(body, step + 1, (other) => {
+                if (hits) return;
+                if (!checkSameGroup && myGroup !== null && myGroup === (groupIdOf ? groupIdOf(other.entity) : null)) return;
+                const room = body.r + other.r;
+                if (squareTo(nx, ny, other.x, other.y) < room * room) hits = true;
+            });
+            if (hits) body.velocity.vx = body.velocity.vy = 0;
+        }
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
         for (const body of movers) this.drive(body);
@@ -138,7 +168,9 @@ export class Crowd {
             if (!body || body.entity !== entity) {
                 body = {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
-                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null
+                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
+                    anchorX: transform.x, anchorY: transform.y, stalledTime: 0, priorityBias: 0, teamKey: null,
+                    holdHomeX: null, holdHomeY: null, holdClearTime: 0
                 };
                 this.bodies.set(entity.id, body);
             }
@@ -153,6 +185,7 @@ export class Crowd {
             body.r = bodyRadius(movement, this.tileSize);
             body.air = movement.movementClass === "air";
             body.faction = unit ? (unit.playerId ?? unit.faction) : null;
+            body.teamKey = teamKeyOf(entity) ?? (body.faction ? `side:${body.faction}` : null);
             body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
@@ -160,6 +193,13 @@ export class Crowd {
             body.rank = body.moving ? rankOf(entity) : Infinity;
             body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
             body.blocker = null;
+            body.priorityBias = 0;
+            if (body.moving && !this.knotResolver?.isUnderManeuver?.(body.id)) {
+                body.holdHomeX = null;
+                body.holdHomeY = null;
+                body.holdClearTime = 0;
+            }
+            if (this.knotResolver) this.knotResolver.applyBodyState(body);
             if (!movement.isMoving) {
                 // Whatever it is told next is a new trip, also to the same place: trucks ask again after a stop
                 body.spot = null;
@@ -274,9 +314,14 @@ export class Crowd {
 
     slide(body, blocker, ux, uy, step) {
         if (body.sideTime <= 0) {
-            // Pass on the side that is nearer; keep right when it is about even
+            // Pass on the side that is nearer; keep right when it is about even,
+            // and bias strongly right against oncoming traffic.
             const across = blocker ? ux * (blocker.y - body.y) - uy * (blocker.x - body.x) : 0;
-            const even = blocker ? (body.r + blocker.r) * 0.3 : 1;
+            const oncoming = Boolean(
+                blocker?.velocity && body.speed > 0
+                && (blocker.velocity.vx * ux + blocker.velocity.vy * uy) < -0.1 * body.speed
+            );
+            const even = blocker ? (body.r + blocker.r) * (oncoming ? 0.85 : 0.3) : 1;
             body.side = across > even ? -1 : 1;
         }
         body.sideTime -= this.deltaTime;
@@ -312,6 +357,7 @@ export class Crowd {
         body.around = touching;
         const apart = this.pushOut(body, touching);
         if (!apart) return;
+        this._recordHoldHome(body);
         const step = Math.min(body.speed * this.deltaTime, apart.depth);
         for (const [cos, sin] of [[1, 0], ...SLIDES, ...SLIDES.map(([c, s]) => [c, -s])]) {
             const x = apart.x * cos - apart.y * sin;
@@ -435,20 +481,33 @@ export class Crowd {
     }
 
     // ------------------------------------------------------------ giving way
-    /** Can `other` be told to move for a unit of `body`'s side? */
+    /** Can `other` be told to move for a unit of `body`'s side (including allies)? */
     obeys(body, other) {
-        return other.free && other.faction !== null && other.faction === body.faction;
+        return other.free && body.teamKey !== null && other.teamKey === body.teamKey;
+    }
+
+    _recordHoldHome(body) {
+        if (body.holdHomeX !== null && body.holdHomeX !== undefined) return;
+        if (body.moving || this.knotResolver?.isUnderManeuver?.(body.id)) return;
+        const cmd = body.entity?.getComponent?.(CommandComponent);
+        if (cmd?.stance === "hold" && !cmd.currentCommand) {
+            body.holdHomeX = body.x;
+            body.holdHomeY = body.y;
+            body.holdClearTime = 0;
+        }
     }
 
     /** `asker` is the unit that has to get through; `body` may only be passing its request on. */
     askAside(body, other, ux, uy, asker = body) {
         if (!this.obeys(body, other)) return;
+        if (this.knotResolver?.isWinner?.(other.id)) return;
         if (other.moving) {
             // On its way too: it backs off only when neither gets on, and the later order gives way
             if (!body.held && body.yieldTime <= 0) return;
             if (other === asker || goesFirst(other, asker) < 0) return;
         }
         if (other.yieldTime > 0 && other.yieldFor !== asker && goesFirst(other.yieldFor, asker) < 0) return;
+        this._recordHoldHome(other);
         other.yieldTime = other.moving ? BACK_OFF_TIME : YIELD_TIME;
         other.yieldX = ux;
         other.yieldY = uy;
@@ -586,7 +645,11 @@ export class Crowd {
         for (const body of movers) {
             if (left === 0) return;
             if (!body.movement.isMoving) continue;
-            if (this.goesInCircles(body)) {
+            const knotProtected = Boolean(
+                this.knotResolver?.isUnderManeuver?.(body.id)
+                || this.knotResolver?.isWinner?.(body.id)
+            );
+            if (!knotProtected && this.goesInCircles(body)) {
                 body.movement.stop(); // it still finishes this step: the others counted on that
                 continue;
             }
@@ -603,7 +666,7 @@ export class Crowd {
             body.slow = body.calm = 0;
             body.held = true;
             if (this.nav && this.isBuiltOver(body)) body.strayed = false; // its route is the way out
-            if (this.nearEnough(body)) {
+            if (!knotProtected && this.nearEnough(body)) {
                 body.movement.stop();
                 continue;
             }
@@ -688,7 +751,14 @@ export class Crowd {
                 strayed: Boolean(b.strayed),
                 stopped: Boolean(b.stopped),
                 goalX: b.goalX ?? null,
-                goalY: b.goalY ?? null
+                goalY: b.goalY ?? null,
+                anchorX: Number.isFinite(b.anchorX) ? b.anchorX : b.x,
+                anchorY: Number.isFinite(b.anchorY) ? b.anchorY : b.y,
+                stalledTime: b.stalledTime ?? 0,
+                priorityBias: b.priorityBias ?? 0,
+                holdHomeX: Number.isFinite(b.holdHomeX) ? b.holdHomeX : null,
+                holdHomeY: Number.isFinite(b.holdHomeY) ? b.holdHomeY : null,
+                holdClearTime: b.holdClearTime ?? 0
             }))
         };
     }
@@ -707,6 +777,8 @@ export class Crowd {
             if (!entity || !entity.active || !movement || !transform) continue;
             const unit = entity.getComponent(UnitComponent);
             const velocity = entity.getComponent(VelocityComponent);
+            const x = Number.isFinite(entry.x) ? entry.x : transform.x;
+            const y = Number.isFinite(entry.y) ? entry.y : transform.y;
             const body = {
                 entity,
                 id: entity.id,
@@ -733,15 +805,23 @@ export class Crowd {
                 stopped: Boolean(entry.stopped),
                 goalX: entry.goalX ?? null,
                 goalY: entry.goalY ?? null,
+                anchorX: Number.isFinite(entry.anchorX) ? entry.anchorX : x,
+                anchorY: Number.isFinite(entry.anchorY) ? entry.anchorY : y,
+                stalledTime: entry.stalledTime ?? 0,
+                priorityBias: entry.priorityBias ?? 0,
+                holdHomeX: Number.isFinite(entry.holdHomeX) ? entry.holdHomeX : null,
+                holdHomeY: Number.isFinite(entry.holdHomeY) ? entry.holdHomeY : null,
+                holdClearTime: entry.holdClearTime ?? 0,
                 movement,
                 transform,
                 unit,
                 velocity,
-                x: Number.isFinite(entry.x) ? entry.x : transform.x,
-                y: Number.isFinite(entry.y) ? entry.y : transform.y,
+                x,
+                y,
                 r: bodyRadius(movement, this.tileSize),
                 air: movement.movementClass === "air",
                 faction: unit ? (unit.playerId ?? unit.faction) : null,
+                teamKey: teamKeyOf(entity) ?? (unit ? `side:${unit.playerId ?? unit.faction}` : null),
                 moving: Boolean(entry.moving),
                 rank: entry.rank === null || entry.rank === undefined ? Infinity : entry.rank,
                 left: entry.left ?? 0,
@@ -768,9 +848,9 @@ export class Crowd {
     }
 }
 
-/** Order of going: the earlier order first, and within one order whoever is nearer to its goal. */
+/** Order of going: KnotResolver priority first, then earlier order, then nearer to goal. */
 function goesFirst(a, b) {
-    return a.rank - b.rank || a.left - b.left || a.id - b.id;
+    return ((a.priorityBias || 0) - (b.priorityBias || 0)) || (a.rank - b.rank) || (a.left - b.left) || (a.id - b.id);
 }
 
 /** Were both sent to exactly the same point? */
