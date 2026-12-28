@@ -5,6 +5,7 @@ import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
+import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
 import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
@@ -149,7 +150,8 @@ describe("oil (EC51)", () => {
         return economist.oilOrder(takeCensus(world, economist.baseSystem, FACTION), { ...PLENTY, diesel }, hasSeep)?.itemId ?? null;
     };
 
-    test("a rig first, then a tanker, then more of both only while diesel runs short", () => {
+    test("the easy level: a rig first, then a tanker, then more of both only while diesel runs short", () => {
+        economist.profile = ECONOMY_BY_DIFFICULTY.easy;
         expect(oil(0, false)).toBeNull();
         expect(oil(50)).toBe("oil-rig");
         addRig(false);
@@ -162,6 +164,19 @@ describe("oil (EC51)", () => {
         world.entities.forEach((entity) => { if (entity.getComponent(MobileMineComponent)) entity.getComponent(MobileMineComponent).unpacked = true; });
         expect(oil(0)).toBe("oil-rig");
         expect(oil(0, false)).toBeNull();
+    });
+
+    test("who lays pipes orders tankers only for a rig that stands without one", () => {
+        addRig(false);
+        expect(oil(0)).toBeNull();
+        const [rig] = [...world.entities].filter((entity) => entity.getComponent(MobileMineComponent));
+        rig.getComponent(MobileMineComponent).unpacked = true;
+        expect(oil(50)).toBe("oil-tanker");
+        const post = world.createEntity();
+        post.addComponent(new BuildingComponent("pipe", FACTION));
+        post.addComponent(new LinePostComponent("pipeline", rig.id, 999, 0, [[1, 1]]));
+        expect(oil(50)).toBeNull();
+        expect(oil(0)).toBe("oil-rig");
     });
 
     test("rigs count neither as mines nor their tankers as metal trucks", () => {

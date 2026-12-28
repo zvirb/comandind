@@ -75,7 +75,7 @@ flowchart LR
   end
   P1 -->|ore truck or hopper wagons| R[Refinery]
   P2 -->|ore truck or hopper wagons| R
-  P3 -->|oil tanker or tank wagons| R
+  P3 -->|pipeline, oil tanker or tank wagons| R
   R --> S[(Stock of this base)]
   S -->|goods truck, train, pipeline| T[(Another base)]
   S -->|container ship| U[(A base across the sea)]
@@ -100,7 +100,7 @@ The shares are chosen for the game (`M53`). None of it shows as coloured ground:
 | Iron ore, copper ore, stone | Ore truck, tips | not hauled further | Open hopper wagon | Open box |
 | Steel, copper plate | made at the refinery | Goods truck, flat bed | Flat wagon | Open box |
 | Cement (concrete) | made at the refinery | Goods truck, closed hopper | Closed hopper wagon | Closed box |
-| Oil, diesel | **Oil tanker**, hose; at sea the amphibious tanker | Oil tanker | **Tank wagon** | Tank in a frame |
+| Oil, diesel | **Pipeline** from the rig (`EC67`), or **oil tanker**, hose; at sea the amphibious tanker | Oil tanker | **Tank wagon** | Tank in a frame |
 | Helium | Oil tanker with steel bottles | Oil tanker with steel bottles | Tube wagon | Bottles in a frame |
 | Crystal | Crystal harvester | Goods truck, shielded box | Shielded wagon | Shielded box |
 | Grain | Food harvester, tips | Goods truck, closed hopper | Closed hopper wagon | Closed box |

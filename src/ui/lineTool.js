@@ -1,5 +1,5 @@
 /**
- * Laying a line between two buildings by hand: which building it starts at,
+ * Laying a line by hand between two buildings, or from an oil rig to one: where it starts,
  * the suggested path, and the tiles the player drags it through or puts posts
  * on. Pure state; BaseControls feeds it the mouse and draws the plan.
  */

@@ -711,12 +711,14 @@ export class SkirmishMatchAI {
         if (yards.length === 0) return;
         const yard = yards[0];
         const yardPos = yard.getComponent(TransformComponent);
-        const yardBase = baseAt(this.match, ctrl.playerId, yardPos.x, yardPos.y) || basesOf(this.match, ctrl.playerId)[0];
         const yardState = this.baseSystem.yardOf(ctrl.playerId);
 
-        // Place any finished building waiting in the ready slot.
+        // Place any finished building waiting in the ready slot, in the base of the headquarters that built it.
         if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
+            const payer = yardState.readyEntries?.[0]?.payer ?? null;
+            const homePos = (yards.find(({ id }) => id === payer) ?? yard).getComponent(TransformComponent);
+            const homeBase = baseAt(this.match, ctrl.playerId, homePos.x, homePos.y) || basesOf(this.match, ctrl.playerId)[0];
             const isFarm = Boolean(this.baseSystem.buildingDefs.get(buildingType)?.buildDistance);
             const isRefinery = hasBuildingCapability(buildingType, "dropoff", this.baseSystem.buildingDefs)
                 && !hasBuildingCapability(buildingType, "headquarters", this.baseSystem.buildingDefs);
@@ -730,7 +732,7 @@ export class SkirmishMatchAI {
                     if (!node || node.resourceType !== "crystal" || node.depleted) continue;
                     const pos = candidate.getComponent(TransformComponent);
                     if (!pos) continue;
-                    const d = dist(pos.x, pos.y, yardPos.x, yardPos.y);
+                    const d = dist(pos.x, pos.y, homePos.x, homePos.y);
                     if (d < nearestDist) {
                         nearestDist = d;
                         nearestCrystal = pos;
@@ -754,9 +756,9 @@ export class SkirmishMatchAI {
                     refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
                 }
             }
-            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, yardPos))
-                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase, refineryOpts))
-                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase);
+            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer }))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer });
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {
@@ -764,7 +766,8 @@ export class SkirmishMatchAI {
                     x: spot.x,
                     y: spot.y,
                     tileX: spot.tx,
-                    tileY: spot.ty
+                    tileY: spot.ty,
+                    ...(payer !== null && { buildingId: payer })
                 }, tick);
                 return;
             }

@@ -89,6 +89,7 @@ test("BaseControls renders thumbnail cameo tiles with canvas art and resource-ic
     const base = new BaseBuildingSystem(world, { match, tileMap, entityFactory, buildingDefs: bDefs, unitDefs: uDefs, rules, power, progress });
     for (const sys of [new PathfindingSystem(world, tileMap), progress, stocks, power, base]) world.addSystem(sys);
 
+    const selectionSystem = { selectedEntities: new Set(), toolActive: false };
     const controls = new BaseControls({
         application: { addToLayer: jest.fn(), view: null },
         camera: { screenWidth: 800, screenHeight: 600, screenToWorld: () => ({ x: 4 * T, y: 12 * T }) },
@@ -99,10 +100,10 @@ test("BaseControls renders thumbnail cameo tiles with canvas art and resource-ic
         progress,
         transport: { lines: new Map(), flows: new Map() },
         commandSystem: new CommandSystem({ defaultPlayerId: "factionA" }),
-        selectionSystem: { selectedEntities: new Set(), toolActive: false },
+        selectionSystem,
         faction: "factionA"
     });
-    base.putUp("hq", "factionA", { tx: 2, ty: 10, width: 5, height: 5 });
+    selectionSystem.selectedEntities.add(base.putUp("hq", "factionA", { tx: 2, ty: 10, width: 5, height: 5 }));
     controls.refresh();
 
     const powerTile = document.querySelector("[data-building=power]");

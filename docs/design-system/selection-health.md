@@ -26,7 +26,7 @@ All rings sit beneath every unit sprite and above the ground and the buildings, 
 | **Light vehicle** | Flattened ellipse | `27 × 17 px` | `1.25 px` solid |
 | **Medium vehicle** | Flattened ellipse | `34 × 21 px` | `1.25 px` solid |
 | **Heavy / Raised-Track / Builder** | Flattened ellipse | `44 × 27 px`; vehicles with a real length and width: half of each `+ 6 px` | `1.25 px` solid |
-| **Aircraft (`air` / `bomber`)** | Ground projection ring + dashed altitude link | Ground `24 × 15 px` (`air`) / `34 × 21 px` (`bomber`) | `1.25 px` dashed + subtle vertical bracket beside aircraft |
+| **Aircraft (`air` / `bomber`)** | Ground projection ring + dashed altitude link | Ground `24 × 15 px` (`air`) / `34 × 21 px` (`bomber`); airships half their length and width `+ 6 px` | `1.25 px` dashed + subtle vertical bracket beside aircraft |
 | **Buildings (`1×1`–`3×3`)** | Four crisp L-shaped corner brackets | Matches exact tile footprint (`48 px × tiles`) | `2 px` solid at `85%`, `10 px` arm length |
 
 ### Hover vs selected vs attitude cues
