@@ -87,7 +87,7 @@ Fields, workshops, visitors, trade with all sides and gifts. It spends only what
 
 ## A person in the mayor's chair
 
-The civilian side gives its orders through the same commands as any player. So a person can take that seat later (`GM18`), with a goal of their own: bring as many people as possible through the war.
+The civilian side gives its orders through the same commands as any player. So a person can take that seat later (`GM18`), with a goal of their own: bring as many people as possible through the war. How a person plays a town, with people, work, gathering and a technology tree, also in peace: [playing as the civilians](play-as-civilians.md).
 
 ## Limits
 
