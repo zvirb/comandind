@@ -1545,6 +1545,8 @@ export function buildThreeStoreyBlock(THREE, _materials, {
         addRoofVents(THREE, body, { x: -0.18, y: topY, z: 0.18, kit, count: 1 });
     }
 
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w, d, h, kit, sideWindows: widthTiles >= 2 ? 2 : 1, backDoor: true });
+
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch);
     body.add(cracks);
@@ -1610,6 +1612,8 @@ export function buildTestHouse(THREE, _materials, {
     addChimney(THREE, body, parts, { x: -0.22, y: topY - 0.03, z: -0.16, height: 0.28, kit });
     addWashingLine(THREE, body, parts, { x: 0.10, y: topY, z: 0.08, span: 0.44 });
     addRoofVents(THREE, body, { x: 0.22, y: topY, z: -0.22, kit, count: 1 });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w, d, h, kit, sideWindows: 1, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch);

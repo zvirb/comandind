@@ -20,6 +20,7 @@ import {
     addDoor,
     addLamp,
     addMedicineMarker,
+    addRearAndSideDetails,
     addRoof,
     addSign,
     addStairs,
@@ -768,6 +769,14 @@ export function buildFriendlyBuilding(THREE, materials, {
     parts.body = body;
 
     const { w, d, h, cz = 0, cx = 0 } = spec.build(THREE, body, parts, kit, snow, seed);
+
+    if (kind !== "lookout-tower" && kind !== "repair-yard") {
+        addRearAndSideDetails(THREE, body, parts, {
+            x: cx, y0: 0.10, z: cz, w, d, h, kit,
+            sideWindows: spec.wTiles >= 2 ? 2 : 1,
+            backDoor: true
+        });
+    }
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     scorch.position.set(cx, 0.10, cz);

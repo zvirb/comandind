@@ -43,3 +43,20 @@ export function spriteFrameIndexes(sprite) {
 export function spritePages(manifest, sprite) {
     return [...new Set(spriteFrameIndexes(sprite).map((index) => manifest.frames[index][0]))];
 }
+
+/**
+ * Indexes of the atlas pages a sprite needs for a subset of facing indices
+ * (0..sprite.facings-1). Used by CV34 so matches load only the facings their towns use.
+ */
+export function spritePagesForFacings(manifest, sprite, facings) {
+    if (!facings || facings.length === 0) return spritePages(manifest, sprite);
+    const wanted = new Set(facings);
+    const used = new Set();
+    for (const { frames, team = [] } of Object.values(sprite.animations)) {
+        for (const f of wanted) {
+            if (frames[f]) frames[f].forEach((index) => used.add(index));
+            if (team[f]) team[f].forEach((index) => used.add(index));
+        }
+    }
+    return [...new Set([...used].map((index) => manifest.frames[index][0]))];
+}

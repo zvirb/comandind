@@ -160,7 +160,21 @@ window.renderHdBuilding = async (cfg) => {
         obj.castShadow = true;
         obj.receiveShadow = true;
     });
-    scene.add(root);
+
+    // CV34: unstretch Z_DEPTH_SCALE -> rotate around Y -> restretch Z_DEPTH_SCALE
+    // while lights remain fixed in world space so shadows never mirror.
+    let facingPivot = null;
+    if (cfg.rotateInHarness && Array.isArray(cfg.facingAngles) && cfg.facingAngles.length > 1) {
+        const zStretch = new THREE.Group();
+        zStretch.scale.set(1, 1, Math.SQRT2);
+        facingPivot = new THREE.Group();
+        root.scale.set(1, 1, 1 / Math.SQRT2);
+        facingPivot.add(root);
+        zStretch.add(facingPivot);
+        scene.add(zStretch);
+    } else {
+        scene.add(root);
+    }
 
     const meshStates = [];
     root.traverse((obj) => {
@@ -171,8 +185,9 @@ window.renderHdBuilding = async (cfg) => {
         meshStates.push({ mesh: obj, isTeam, origMat, teamMat });
     });
 
+    const planeSpan = Math.max(cfg.widthTiles, cfg.heightTiles) * 1.6 + 10;
     const shadowPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.max(cfg.widthTiles, cfg.heightTiles) + 10, Math.max(cfg.widthTiles, cfg.heightTiles) * Math.SQRT2 + 10),
+        new THREE.PlaneGeometry(planeSpan, planeSpan * Math.SQRT2),
         shadowOnlyMat
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -220,6 +235,9 @@ window.renderHdBuilding = async (cfg) => {
     const tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
+        if (facingPivot && Array.isArray(cfg.facingAngles)) {
+            facingPivot.rotation.y = cfg.facingAngles[r] || 0;
+        }
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames, r);
@@ -790,6 +808,10 @@ async function main() {
             const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
             const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
 
+            const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
+            const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
+            const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-");
+
             const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
                 id: t.id,
                 role: t.role,
@@ -804,7 +826,9 @@ async function main() {
                 cameoWidth: cw,
                 cameoHeight: ch,
                 columns: layout.columns,
-                rows: layout.rows
+                rows: layout.rows,
+                facingAngles,
+                rotateInHarness: isCivilian
             });
 
             const bTmp = path.join(tmpDir, t.id);

@@ -9,6 +9,7 @@ import {
     addAwning,
     addChimney,
     addDoor,
+    addRearAndSideDetails,
     addRoof,
     addRoofVents,
     addWindow,
@@ -67,6 +68,8 @@ export function buildBuilding(THREE, materials) {
 
     addChimney(THREE, body, parts, { x: -0.22, y: topY - 0.04, z: -0.28 * Z_DEPTH_SCALE, height: 0.28, kit });
     addRoofVents(THREE, body, { x: 0.20, y: topY, z: -0.20 * Z_DEPTH_SCALE, kit, count: 1 });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: -0.14 * Z_DEPTH_SCALE, w, d, h, kit, sideWindows: 1, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch, cracks);

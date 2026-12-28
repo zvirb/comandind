@@ -9,6 +9,7 @@ import {
     CIVILIAN_KITS,
     addChimney,
     addDoor,
+    addRearAndSideDetails,
     addRoof,
     addRoofVents,
     addWashingLine,
@@ -89,6 +90,8 @@ export function buildBuilding(THREE, materials) {
     addWaterTank(THREE, body, { x: 0.05, y: topY, z: -0.45 * Z_DEPTH_SCALE, kit });
     addWashingLine(THREE, body, parts, { x: 0.16, y: baseY + gfH, z: 0.36 * Z_DEPTH_SCALE, span: 0.72 });
     addRoofVents(THREE, body, { x: -0.42, y: topY, z: -0.20 * Z_DEPTH_SCALE, kit, count: 1 });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w: gfW, d: gfD, h: gfH, kit, sideWindows: 1, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, gfW, gfD, gfH + ufH);
     body.add(scorch, cracks);

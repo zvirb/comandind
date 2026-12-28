@@ -8,6 +8,7 @@ import {
     CIVILIAN_KITS,
     addChimney,
     addDoor,
+    addRearAndSideDetails,
     addRoof,
     addWashingLine,
     addWindow,
@@ -99,6 +100,8 @@ export function buildBuilding(THREE, materials) {
 
     addChimney(THREE, body, parts, { x: -0.58, y: topY - 0.04, z: -outerD * 0.5 + 0.24, height: 0.28, kit });
     addWashingLine(THREE, body, parts, { x: 0.28, y: topY, z: -outerD * 0.5 + 0.30, span: 0.54 });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w: outerW, d: outerD, h: wingH, kit, sideWindows: 1, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, outerW, outerD, wingH);
     body.add(scorch, cracks);

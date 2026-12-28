@@ -48,6 +48,12 @@ function matchSize({ manifest, report }, match) {
     return `${sum((page) => page.bytes)} download, ${sum((page) => page.width * page.height * 4)} texture memory`;
 }
 
+const bundleForFrame = (group, id, frame) => {
+    const base = bundleFor(group, id);
+    if (group === "buildings" && id.startsWith("n-1950-")) return `${base}-f${frame.facing}`;
+    return base;
+};
+
 try {
     const { manifest, report } = await buildAtlases({
         artDir: path.join(root, "art"),
@@ -57,7 +63,8 @@ try {
             units: spriteIds("units", WORKING_UNIT_ROLES),
             buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
         },
-        bundleFor
+        bundleFor,
+        bundleForFrame
     });
     for (const { id, group, frames, placeholder } of report.sprites) {
         console.log(`  ${group}/${id}: ${frames} frames${placeholder ? " (placeholder art)" : ""}`);

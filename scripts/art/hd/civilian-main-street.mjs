@@ -16,6 +16,7 @@ import {
     addChimney,
     addDoor,
     addLamp,
+    addRearAndSideDetails,
     addRoof,
     addRoofVents,
     addSign,
@@ -599,6 +600,14 @@ export function buildMainStreetBuilding(THREE, materials, { kind } = {}) {
     parts.body = body;
 
     const { w, d, h, cx = 0, cz = 0 } = spec.build(THREE, body, parts, kit, spec.seed);
+
+    if (kind !== "news-kiosk" && kind !== "flower-stall") {
+        addRearAndSideDetails(THREE, body, parts, {
+            x: cx, y0: 0.10, z: cz, w, d, h, kit,
+            sideWindows: spec.wTiles >= 2 ? 2 : 1,
+            backDoor: true
+        });
+    }
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     scorch.position.set(cx, 0.10, cz);
