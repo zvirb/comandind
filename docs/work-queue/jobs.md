@@ -9017,7 +9017,8 @@ _Queue position 574 · size M · area art/shared, scripts/art/hd_
 2. Seams that lie in the rock wall and floor, not on top of it: steel ore in rust red and grey bands, copper in green and orange, limestone for concrete in pale layers. Each has a full, half-dug and empty state.
 3. The same rock shapes for the cliffs of all three climates.
 4. Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp.
-5. Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them.
+5. The crater in the middle of the map gets the same treatment: today it is four flat blue rings with grey blocks around them (`src/map/mapFeatures.js`). A torn rim, earth thrown outwards and glowing crystal at the bottom.
+6. Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them.
 
 **Gate:** Before and after beside a 1950s tank and building, at game size and four times larger, on grass, sand and snow; `?debug=roster` shows 0 clipped cells; `npm run atlas` stays inside the texture budget; screenshots in the PR.
 
