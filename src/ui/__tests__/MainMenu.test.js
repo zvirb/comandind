@@ -22,6 +22,7 @@ describe("MainMenu (UI06)", () => {
             "Map editor",
             "Settings",
             "Credits and licences",
+            "Report a problem",
             "Quit"
         ]);
         expect(labels).not.toContain("Campaign");

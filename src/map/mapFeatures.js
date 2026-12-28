@@ -23,6 +23,62 @@ export const DIESEL_SEEP_DEFAULTS = Object.freeze({
     regrows: false
 });
 
+export const DEFAULT_SEEP_MINING_RULES = Object.freeze({
+    digRate: 90,
+    referenceSeepAmount: 220,
+    minRichness: 0.45,
+    maxRichness: 2.5
+});
+
+/** Convert an oil seep's richness amount into output per minute around `rules.digRate` (90). */
+export function computeSeepYieldPerMinute(amount, rules = DEFAULT_SEEP_MINING_RULES) {
+    const base = Number(rules?.digRate) > 0 ? Number(rules.digRate) : DEFAULT_SEEP_MINING_RULES.digRate;
+    const ref = Number(rules?.referenceSeepAmount) > 0 ? Number(rules.referenceSeepAmount) : DEFAULT_SEEP_MINING_RULES.referenceSeepAmount;
+    const minR = Number.isFinite(rules?.minRichness) ? rules.minRichness : DEFAULT_SEEP_MINING_RULES.minRichness;
+    const maxR = Number.isFinite(rules?.maxRichness) ? rules.maxRichness : DEFAULT_SEEP_MINING_RULES.maxRichness;
+    const richness = Math.max(minR, Math.min(maxR, Math.max(0, Number(amount) || 0) / ref));
+    return Math.max(1, Math.round(base * richness));
+}
+
+/** Effective diesel yield per minute for a land or marine oil seep (EC23). */
+export function getOilSeepYieldPerMinute(seep, rules = DEFAULT_SEEP_MINING_RULES) {
+    if (!seep) return 0;
+    if (Number.isFinite(seep.yieldPerMinute) && seep.yieldPerMinute > 0 && rules === DEFAULT_SEEP_MINING_RULES) {
+        return Math.max(1, Math.round(seep.yieldPerMinute));
+    }
+    const amt = Math.max(Number(seep.maxAmount) || 0, Number(seep.amount) || 0);
+    if (amt <= 0 && Number.isFinite(seep.yieldPerMinute) && seep.yieldPerMinute > 0) {
+        return Math.max(1, Math.round(seep.yieldPerMinute));
+    }
+    return computeSeepYieldPerMinute(amt, rules);
+}
+
+/**
+ * Pump up to `requestedAmount` from a land or marine oil seep.
+ * Endless seeps (EC23 default) take nothing away and heal legacy depletion flags.
+ * Scripted `finite: true` seeps deduct down to 0 and mark `depleted: true`.
+ */
+export function pumpOilSeep(seep, requestedAmount) {
+    if (!seep || requestedAmount <= 0) {
+        return { pumped: 0, remaining: Math.max(0, seep?.amount ?? 0), depleted: false };
+    }
+    if (seep.finite !== true) {
+        seep.depleted = false;
+        if (!(seep.amount > 0)) seep.amount = Math.max(1, seep.maxAmount || DIESEL_SEEP_DEFAULTS.amount);
+        return { pumped: requestedAmount, remaining: seep.amount, depleted: false };
+    }
+    if (seep.depleted || seep.amount <= 0) {
+        return { pumped: 0, remaining: 0, depleted: true };
+    }
+    const pumped = Math.min(seep.amount, requestedAmount);
+    seep.amount -= pumped;
+    if (seep.amount <= 0) {
+        seep.amount = 0;
+        seep.depleted = true;
+    }
+    return { pumped, remaining: seep.amount, depleted: Boolean(seep.depleted) };
+}
+
 export const WILD_HERD_DEFAULTS = Object.freeze({
     resourceType: "food",
     animalCount: 4,
@@ -79,13 +135,25 @@ function rectsOverlap(a, b, pad = 0) {
 }
 
 /**
- * Create a single level (non-pit) diesel seep tile that a mobile mine unpacks
- * on, surrounded by clear level ground (HM06).
+ * Create a single level (non-pit) diesel seep tile that an oil rig unpacks on,
+ * surrounded by clear level ground (HM06, EC23). Endless by default unless `finite: true`.
  */
-export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIESEL_SEEP_DEFAULTS.amount }) {
+export function createDieselSeep({
+    id,
+    x,
+    y,
+    ownerPlayerId = null,
+    amount = DIESEL_SEEP_DEFAULTS.amount,
+    finite = false,
+    yieldPerMinute = null
+}) {
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
     const r = DIESEL_SEEP_DEFAULTS.levelRadius;
+    const amt = Math.max(1, Math.trunc(amount));
+    const ypm = Number.isFinite(yieldPerMinute) && yieldPerMinute > 0
+        ? Math.max(1, Math.round(yieldPerMinute))
+        : computeSeepYieldPerMinute(amt);
     return {
         id: id || `diesel-${tx}-${ty}`,
         resourceType: "diesel",
@@ -98,10 +166,12 @@ export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIES
         centerY: ty,
         seepTile: { x: tx, y: ty },
         levelArea: { x: tx - r, y: ty - r, width: r * 2 + 1, height: r * 2 + 1 },
-        amount: Math.max(1, Math.trunc(amount)),
-        maxAmount: Math.max(1, Math.trunc(amount)),
+        amount: amt,
+        maxAmount: amt,
+        yieldPerMinute: ypm,
         value: DIESEL_SEEP_DEFAULTS.value,
         regrows: false,
+        finite: Boolean(finite),
         depleted: false,
         ownerPlayerId
     };
@@ -119,8 +189,7 @@ export function shiftDieselSeep(seep, shift) {
 }
 
 /**
- * EC13 query: check whether world tile `(tx, ty)` is a free diesel seep tile
- * for a mobile mine to unpack on.
+ * EC13 / EC23 query: check whether world tile `(tx, ty)` is a free diesel seep tile.
  */
 export function queryFreeDieselSeepTile(seeps = [], tx, ty, isOccupied = null) {
     const list = Array.isArray(seeps) ? seeps : (seeps ? [seeps] : []);
@@ -129,13 +198,23 @@ export function queryFreeDieselSeepTile(seeps = [], tx, ty, isOccupied = null) {
         const sx = seep.seepTile ? seep.seepTile.x : seep.x;
         const sy = seep.seepTile ? seep.seepTile.y : seep.y;
         if (sx !== tx || sy !== ty) continue;
-        if (seep.depleted || seep.amount <= 0) {
+        const finite = seep.finite === true;
+        if (finite && (seep.depleted || seep.amount <= 0)) {
             return { free: false, resourceType: "diesel", seep, reason: "depleted" };
         }
         if (typeof isOccupied === "function" && isOccupied(tx, ty, seep)) {
             return { free: false, resourceType: "diesel", seep, reason: "occupied" };
         }
-        return { free: true, resourceType: "diesel", seep, amount: seep.amount, maxAmount: seep.maxAmount, reason: null };
+        return {
+            free: true,
+            resourceType: "diesel",
+            seep,
+            amount: seep.amount,
+            maxAmount: seep.maxAmount,
+            yieldPerMinute: getOilSeepYieldPerMinute(seep),
+            finite,
+            reason: null
+        };
     }
     return { free: false, resourceType: null, seep: null, reason: "not-a-seep" };
 }
@@ -201,13 +280,18 @@ export function createMarineOilSeep({
     ownerPlayerId = null,
     amount = MARINE_OIL_SEEP_DEFAULTS.amount,
     heliumMultiplier = MARINE_OIL_SEEP_DEFAULTS.heliumMultiplier,
-    discovered = true
+    discovered = true,
+    finite = false,
+    yieldPerMinute = null
 }) {
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
     const w = Math.max(1, Math.trunc(width));
     const h = Math.max(1, Math.trunc(height));
     const amt = Math.max(1, Math.trunc(amount));
+    const ypm = Number.isFinite(yieldPerMinute) && yieldPerMinute > 0
+        ? Math.max(1, Math.round(yieldPerMinute))
+        : computeSeepYieldPerMinute(amt);
     return {
         id: id || `marine-oil-${tx}-${ty}`,
         resourceType: "diesel",
@@ -223,9 +307,11 @@ export function createMarineOilSeep({
         shoreLanding: shoreLanding ? { ...shoreLanding } : null,
         amount: amt,
         maxAmount: amt,
+        yieldPerMinute: ypm,
         value: MARINE_OIL_SEEP_DEFAULTS.value,
         heliumMultiplier,
         regrows: false,
+        finite: Boolean(finite),
         depleted: false,
         discovered: discovered !== false,
         ownerPlayerId
@@ -254,7 +340,8 @@ export function queryFreeMarineOilSeepTile(seeps = [], tx, ty, isOccupied = null
         if (tx < seep.x || tx >= seep.x + seep.width || ty < seep.y || ty >= seep.y + seep.height) {
             continue;
         }
-        if (seep.depleted || seep.amount <= 0) {
+        const finite = seep.finite === true;
+        if (finite && (seep.depleted || seep.amount <= 0)) {
             return {
                 free: false,
                 resourceType: "diesel",
@@ -279,6 +366,8 @@ export function queryFreeMarineOilSeepTile(seeps = [], tx, ty, isOccupied = null
             seep,
             amount: seep.amount,
             maxAmount: seep.maxAmount,
+            yieldPerMinute: getOilSeepYieldPerMinute(seep),
+            finite,
             heliumMultiplier: seep.heliumMultiplier,
             reason: null
         };
@@ -301,7 +390,10 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
     if (minDim < 20 || startingPositions.length === 0) return [];
 
     // Odd bay size ensures exact vertical symmetry under y -> size - y
-    const baySize = Math.min(MARINE_OIL_SEEP_DEFAULTS.baySize, Math.max(9, Math.floor(minDim * 0.14) | 1));
+    const compactBay = minDim < 96;
+    const baySize = compactBay
+        ? 7
+        : Math.min(MARINE_OIL_SEEP_DEFAULTS.baySize, Math.max(9, Math.floor(minDim * 0.14) | 1));
     const half = Math.floor(baySize / 2);
     const seepW = MARINE_OIL_SEEP_DEFAULTS.width;
     const seepH = MARINE_OIL_SEEP_DEFAULTS.height;
@@ -310,19 +402,28 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
     const margin = 2;
     const maxBx = Math.max(margin, width - baySize - margin);
     const maxBy = Math.max(margin, height - baySize - margin);
-    const waterR2 = 4.3 * 4.3;
-    const shoreR2 = 5.4 * 5.4;
+    const waterR2 = compactBay ? 2.4 * 2.4 : 4.3 * 4.3;
+    const shoreR2 = compactBay ? 3.4 * 3.4 : 5.4 * 5.4;
+    const startPad = minDim < 56 ? 3 : (minDim < 96 ? 5 : 7);
+    const startRects = startingPositions.map((p) => ({
+        x: p.x - startPad,
+        y: p.y - startPad,
+        width: startPad * 2 + 1,
+        height: startPad * 2 + 1
+    }));
 
-    const isClear = (rect) => {
+    const isClear = (rect, pad = 1) => {
         if (rect.x < margin || rect.y < margin || rect.x + rect.width > width - margin || rect.y + rect.height > height - margin) {
             return false;
         }
-        if (occupiedRects.some((r) => rectsOverlap(r, rect, 1))) return false;
-        if (overlapsAnyResource(rect, resources, 1)) return false;
+        if (startRects.some((r) => rectsOverlap(r, rect, 1))) return false;
+        if (occupiedRects.some((r) => rectsOverlap(r, rect, pad))) return false;
+        if (overlapsAnyResource(rect, resources, pad)) return false;
         return true;
     };
 
     const marineOilSeeps = [];
+    const maxSearch = Math.max(width, height);
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
@@ -338,21 +439,25 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
         let bx = bx0;
         let by = by0;
         let found = false;
-        for (let r = 0; r <= 36 && !found; r++) {
-            for (let oy = -r; oy <= r && !found; oy++) {
-                for (let ox = -r; ox <= r && !found; ox++) {
-                    if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                    const cx = clampInt(bx0 + ox, margin, maxBx);
-                    const cy = clampInt(by0 + oy, margin, maxBy);
-                    const cand = { x: cx, y: cy, width: baySize, height: baySize };
-                    if (isClear(cand)) {
-                        bx = cx;
-                        by = cy;
-                        found = true;
+        for (const pad of [1, 0]) {
+            for (let r = 0; r <= maxSearch && !found; r++) {
+                for (let oy = -r; oy <= r && !found; oy++) {
+                    for (let ox = -r; ox <= r && !found; ox++) {
+                        if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
+                        const cx = clampInt(bx0 + ox, margin, maxBx);
+                        const cy = clampInt(by0 + oy, margin, maxBy);
+                        const cand = { x: cx, y: cy, width: baySize, height: baySize };
+                        if (isClear(cand, pad)) {
+                            bx = cx;
+                            by = cy;
+                            found = true;
+                        }
                     }
                 }
             }
+            if (found) break;
         }
+        if (!found) continue;
 
         const bayCx = bx + half;
 
@@ -758,6 +863,52 @@ export function placeBolideCraters(terrain, resources = [], startingPositions = 
 }
 
 /**
+ * Pick the anchor tile for a green crystal field's Blossom Tree (M55):
+ * on a starter field (centroid <= 20 tiles from a start), place it on the far
+ * side away from the base so regrowth leans away from the HQ; otherwise center it.
+ */
+function pickBlossomTreeAnchor(field, startingPositions) {
+    let fcx = 0;
+    let fcy = 0;
+    for (const tile of field) {
+        fcx += tile.x;
+        fcy += tile.y;
+    }
+    fcx /= field.length;
+    fcy /= field.length;
+
+    let nearestStart = null;
+    let nearestDist = Infinity;
+    for (const pos of startingPositions || []) {
+        const d = Math.hypot(fcx - pos.x, fcy - pos.y);
+        if (d < nearestDist) {
+            nearestDist = d;
+            nearestStart = pos;
+        }
+    }
+
+    if (nearestStart && nearestDist > 1e-6 && nearestDist <= 20) {
+        const ux = (fcx - nearestStart.x) / nearestDist;
+        const uy = (fcy - nearestStart.y) / nearestDist;
+        let best = field[0];
+        let bestProj = -Infinity;
+        let bestPerp = Infinity;
+        for (const tile of field) {
+            const proj = (tile.x - nearestStart.x) * ux + (tile.y - nearestStart.y) * uy;
+            const perp = Math.abs((tile.x - fcx) * (-uy) + (tile.y - fcy) * ux);
+            if (proj > bestProj + 1e-6 || (Math.abs(proj - bestProj) <= 1e-6 && perp < bestPerp)) {
+                bestProj = proj;
+                bestPerp = perp;
+                best = tile;
+            }
+        }
+        return best;
+    }
+
+    return field[Math.floor(field.length / 2)];
+}
+
+/**
  * Place fair bolide craters, diesel seeps (tier 2), wild herds, green-field
  * Blossom Trees, and offshore marine oil seeps clear of each other (HM05 / HM08 / M17).
  */
@@ -779,9 +930,16 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
     const maxX = Math.max(margin, width - 5);
     const maxY = Math.max(margin, height - 4);
 
-    // Base pads around each player start (keep clear of seeps/herds)
+    // Base pads around each player start (keep HQ + surrounding building ring clear of seeps/herds/bays)
+    const minDim = Math.min(width, height);
+    const startPad = minDim < 56 ? 3 : (minDim < 96 ? 5 : 7);
     for (const pos of startingPositions) {
-        occupiedRects.push({ x: pos.x - 2, y: pos.y - 2, width: 4, height: 4 });
+        occupiedRects.push({
+            x: pos.x - startPad,
+            y: pos.y - startPad,
+            width: startPad * 2 + 1,
+            height: startPad * 2 + 1
+        });
     }
     for (const mine of stripMines) {
         occupiedRects.push({ x: mine.x, y: mine.y, width: mine.width, height: mine.height });
@@ -810,47 +968,63 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         return true;
     };
 
-    const findFreeSpot = (idealX, idealY, w, h) => {
+    const findFreeSpot = (idealX, idealY, w, h, refPos = null, targetDist = null) => {
         const bx = clampInt(idealX, margin, Math.max(margin, width - w - margin));
         const by = clampInt(idealY, margin, Math.max(margin, height - h - margin));
+        const localMaxX = Math.max(margin, width - w - margin);
+        const localMaxY = Math.max(margin, height - h - margin);
         for (let r = 0; r <= 18; r++) {
+            let best = null;
+            let bestDistErr = Infinity;
+            let bestIdealDist = Infinity;
             for (let oy = -r; oy <= r; oy++) {
                 for (let ox = -r; ox <= r; ox++) {
                     if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                    const cx = clampInt(bx + ox, margin, maxX);
-                    const cy = clampInt(by + oy, margin, maxY);
+                    const cx = clampInt(bx + ox, margin, localMaxX);
+                    const cy = clampInt(by + oy, margin, localMaxY);
                     const rect = { x: cx, y: cy, width: w, height: h };
-                    if (isClear(rect)) return { x: cx, y: cy };
+                    if (!isClear(rect)) continue;
+                    const idealDist = Math.hypot(cx - idealX, cy - idealY);
+                    const distErr = refPos && Number.isFinite(targetDist)
+                        ? Math.abs(Math.hypot(cx + (w - 1) / 2 - refPos.x, cy + (h - 1) / 2 - refPos.y) - targetDist)
+                        : idealDist;
+                    if (distErr < bestDistErr - 1e-6 || (Math.abs(distErr - bestDistErr) <= 1e-6 && idealDist < bestIdealDist)) {
+                        bestDistErr = distErr;
+                        bestIdealDist = idealDist;
+                        best = { x: cx, y: cy };
+                    }
                 }
             }
+            if (best) return best;
         }
         return { x: bx, y: by };
     };
 
-    // Starter steel/concrete mines sit around 8..13 tiles from start; put diesel further out (tier 2)
-    const starterMineDist = Math.max(8, Math.min(13, Math.floor(Math.min(width, height) * 0.24)));
-    const dieselDist = starterMineDist + 4;
-    const herdDist = Math.max(5, Math.min(8, starterMineDist - 2));
+    // Starter pits sit on +-90° flanks (12..16 tiles), crystal field sits inward (14 tiles).
+    // Place the diesel seep (16 tiles) and wild herd on opposite inward flanks so all four
+    // stay on distinct sides, symmetric for every start, even near the map's edge (M55).
+    const dieselDist = minDim < 96 ? Math.max(9, Math.floor(minDim * 0.16)) : 16;
+    const herdDist = minDim < 96 ? 7 : 11;
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
         const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
 
         // 1. Diesel seep (single tile centered inside a 3x3 level clearing)
-        const dAngle = baseAngle + Math.PI * 0.35;
+        const dAngle = baseAngle + Math.PI * 0.78;
         const dIdealX = pos.x + symRound(Math.cos(dAngle) * dieselDist) - 1;
         const dIdealY = pos.y + symRound(Math.sin(dAngle) * dieselDist) - 1;
-        const dPos = findFreeSpot(dIdealX, dIdealY, 3, 3);
+        const dPos = findFreeSpot(dIdealX, dIdealY, 3, 3, pos, dieselDist);
         const seep = createDieselSeep({ id: `diesel-p${pid}`, x: dPos.x + 1, y: dPos.y + 1, ownerPlayerId: pid });
         dieselSeeps.push(seep);
         occupiedRects.push({ x: dPos.x, y: dPos.y, width: 3, height: 3 });
         clearRect(terrain, { x: dPos.x, y: dPos.y, width: 3, height: 3 }, "sand-1");
 
         // 2. Wild herd (2x2 open passable grazing spot)
-        const hAngle = baseAngle - Math.PI * 0.35;
+        const hAngle = baseAngle - Math.PI * 0.78;
         const hIdealX = pos.x + symRound(Math.cos(hAngle) * herdDist) - 1;
         const hIdealY = pos.y + symRound(Math.sin(hAngle) * herdDist) - 1;
-        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2);
+        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2, pos, herdDist);
         const herd = createWildHerd({ id: `herd-p${pid}`, x: hPos.x, y: hPos.y, ownerPlayerId: pid });
         wildHerds.push(herd);
         occupiedRects.push({ x: hPos.x, y: hPos.y, width: 2, height: 2 });
@@ -864,8 +1038,7 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         const isGreen = field.some((t) => t && t.type === "green");
         const isBlue = field.some((t) => t && t.type === "blue");
         if (!isGreen || isBlue) continue;
-        // Center tile is the first tile in our symmetric diamond generator
-        const anchor = field[0];
+        const anchor = pickBlossomTreeAnchor(field, startingPositions);
         blossomTrees.push(createBlossomTree({
             id: `blossom-f${i}`,
             x: anchor.x,
@@ -895,7 +1068,8 @@ export function checkFeatureOverlaps({
     marineOilSeeps = [],
     bolideCraters = [],
     stripMines = [],
-    resources = []
+    resources = [],
+    startingPositions = []
 }) {
     const issues = [];
     const boxes = [];
@@ -930,6 +1104,12 @@ export function checkFeatureOverlaps({
         for (const mine of stripMines) {
             if (rectsOverlap(a, mine, 0)) {
                 issues.push(`${a.id} overlaps strip mine ${mine.id}`);
+            }
+        }
+        for (const pos of startingPositions) {
+            const hqPad = { x: pos.x - 2, y: pos.y - 2, width: 5, height: 5 };
+            if (rectsOverlap(a, hqPad, 0)) {
+                issues.push(`${a.id} overlaps player start (${pos.x},${pos.y})`);
             }
         }
         const overlapsCrystal = a.skipFieldIndex >= 0
@@ -1070,21 +1250,30 @@ export function computeBolideCraterFairness(bolideCraters = [], startingPosition
     return { values: vals, average: avg, maxDiffPct, ok: vals.every((v) => v > 0) && maxDiffPct <= tolerancePct };
 }
 
-/** Compute per-player diesel, food, marine oil, and bolide crater fairness (<= tolerancePct). */
-export function computeMapFeatureFairness({ dieselSeeps = [], wildHerds = [], marineOilSeeps = [], bolideCraters = [] }, startingPositions = [], tolerancePct = 5) {
-    const calc = (items) => {
+/** Compute per-player diesel (by yield/min), food, marine oil (by yield/min), and bolide crater fairness (<= tolerancePct). */
+export function computeMapFeatureFairness(
+    { dieselSeeps = [], wildHerds = [], marineOilSeeps = [], bolideCraters = [] },
+    startingPositions = [],
+    tolerancePct = 5,
+    options = {}
+) {
+    const terrain = options?.terrain ?? null;
+    const miningRules = options?.miningRules ?? DEFAULT_SEEP_MINING_RULES;
+    const calc = (items, valueOf, reachable = null) => {
         const vals = startingPositions.map((pos) => {
             const pid = pos.playerId ?? pos.id ?? 0;
-            return items.filter((it) => it.ownerPlayerId === pid).reduce((sum, it) => sum + (it.value || 0), 0);
+            return items
+                .filter((it) => it.ownerPlayerId === pid && (!reachable || !terrain || reachable(terrain, pos, it)))
+                .reduce((sum, it) => sum + valueOf(it), 0);
         });
         const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
         const maxDiffPct = avg > 0 ? ((Math.max(...vals) - Math.min(...vals)) / avg) * 100 : 0;
         return { values: vals, average: avg, maxDiffPct, ok: vals.every((v) => v > 0) && maxDiffPct <= tolerancePct };
     };
-    const diesel = calc(dieselSeeps);
-    const food = calc(wildHerds);
+    const diesel = calc(dieselSeeps, (s) => getOilSeepYieldPerMinute(s, miningRules), isTileReachableByGround);
+    const food = calc(wildHerds, (h) => h.value || 0);
     const marine = marineOilSeeps.length > 0
-        ? calc(marineOilSeeps)
+        ? calc(marineOilSeeps, (m) => getOilSeepYieldPerMinute(m, miningRules), isMarineSeepAmphibiouslyReachable)
         : { values: [], average: 0, maxDiffPct: 0, ok: true };
     const craters = bolideCraters.length > 0
         ? computeBolideCraterFairness(bolideCraters, startingPositions, tolerancePct)

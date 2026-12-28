@@ -17,7 +17,7 @@ flowchart TD
   D -->|no| F{Hurt, sick,<br>homeless or in ruins?}
   F -->|yes| G[Heal, repair, rebuild]
   F -->|no| H{Materials left?}
-  H -->|yes| I[Build what the<br>town lacks most]
+  H -->|enough above<br>the reserve| I[Build what the<br>town lacks most,<br>then wait 8 minutes]
   H -->|no| J[Work, trade, celebrate]
 ```
 
@@ -41,6 +41,20 @@ One civilian side for the whole map. Each town has a mayor with a purse, a stock
 - Real people build: a cart brings materials, scaffolding goes up, a home takes about 90 seconds, a hospital about 5 minutes.
 - A village can become a small town, and a small town a big one, in a long match. A new village can be founded by refugees, at most two in a match.
 - **It keeps out of the way.** Never within 12 tiles of a base, on seams, seeps, crystal or a main road, and never where it would close a passage.
+
+## It keeps rebuilding, and grows slowly
+
+Markus, 28 Dec 2026: "make sure that the queued rows regarding the ai players that play as the towns also keeps trying to rebuild their town and make it expand when they have the funds, and without expanding too quickly." Row `TW31`.
+
+| | Rebuilding | Growing |
+|---|---|---|
+| When | 2 quiet minutes after a loss, then 4, 8, at most 10 if it is hit again | Nothing left to rebuild, nobody homeless, food for 5 minutes, 3 minutes without danger |
+| Ends | Never. What is lost stays on the list | At the size limits of the town rules |
+| Money | May use the last of the purse; without any it clears, puts up tents and saves | Only what is above the reserve: two homes and five minutes of food |
+| Pace | One site at a time | One building, then a pause of 6 to 12 minutes by the mayor's temper; at most a quarter larger in half an hour |
+| Order | Homes, water, food, clinic, power, work, joy | What the town lacks most; services follow every three homes |
+
+A town that is wiped out can start again with tents and a well, at most twice.
 
 ## What it tells people to do
 
@@ -80,4 +94,4 @@ The civilian side gives its orders through the same commands as any player. So a
 - At most one new building at a time per town, three on the map.
 - Off-screen towns are decided in numbers, not drawn.
 - The match seed and step decide everything, so all players and replays see the same.
-- A setup choice: civilians grow, only repair (as in short matches), or stay as they are.
+- A setup choice: civilians rebuild and grow (the default), only rebuild, or stay as they are.

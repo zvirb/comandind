@@ -298,6 +298,7 @@ export function buildHandmadeMapJson(mapId) {
         startingPositions,
         meta: {
             id: entry.id,
+            kind: entry.kind,
             name: entry.name,
             description: entry.description,
             maxPlayers: entry.maxPlayers,

@@ -8,7 +8,7 @@ import { EntityFactory } from "../../EntityFactory.js";
 import { CombatSystem } from "../../System.js";
 import { ProjectileSystem } from "../../combat/ProjectileSystem.js";
 import { BuildingComponent, CommandComponent, HealthComponent, TransformComponent } from "../../Component.js";
-import { AnimalComponent, FarmComponent } from "../../ResourceComponents.js";
+import { AnimalComponent, FarmComponent, ResourceNodeComponent } from "../../ResourceComponents.js";
 import { CommandSystem, COMMAND_TYPES } from "../../../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
 import { createMatchState } from "../../../game/matchState.js";
@@ -16,6 +16,8 @@ import { GROW_SECONDS, WILD_BIRTH_SECONDS, WILD_ROOM } from "../../../game/lives
 import { FARM_TIERS } from "../../../game/resources.js";
 import { growMap } from "../../../map/growMap.js";
 import { TERRAIN, TileMap } from "../../../map/TileMap.js";
+import { LinePostComponent } from "../NetworkLines.js";
+import { MobileMineComponent } from "../MobileMineSystem.js";
 import { HerdSystem } from "../HerdSystem.js";
 import { Fences, findWalk } from "../animalWalk.js";
 
@@ -193,7 +195,7 @@ describe("on a farm", () => {
         expect(game.food()).toBeGreaterThan(food);
     }, 20000);
 
-    test.each([[1, 4], [2, 7], [3, 11]])("tier %i harvests %i food a minute, and smog cuts it", (tier, yieldOf) => {
+    test.each([[1, 14], [2, 20], [3, 28]])("tier %i harvests %i food a minute, and smog cuts it", (tier, yieldOf) => {
         const clean = newGame();
         clean.farm(tier);
         const before = clean.food();
@@ -333,4 +335,46 @@ test("an animal finds its way round a building and gives up where there is none"
     expect(way.some(({ y }) => Math.floor(y / T) === 11)).toBe(true);
     map.setBuildingOccupancy(8, 4, 11, 2, 1);
     expect(findWalk(map, new Fences(), spot(2, 2), spot(8, 2))).toBeNull();
+});
+
+describe("fields and what is built on them", () => {
+    const fieldsOf = (game, farm) => {
+        const { wheat, pen } = game.herds.farms.get(farm.id);
+        return new Set([...wheat, ...(pen?.tiles ?? [])]);
+    };
+
+    test("wheat and pasture leave out buildings, pipes, unpacked mines and crystals, and come back when those go", () => {
+        const game = newGame();
+        const farm = game.farm(2);
+        game.run(DT);
+        const all = fieldsOf(game, farm);
+        const under = (x, y) => game.map.index(x, y);
+        for (const [x, y] of [[18, 19], [18, 20], [18, 22], [21, 24]]) expect(all.has(under(x, y))).toBe(true);
+
+        const wall = game.factory.createBuilding("power", 19 * T, 19 * T, "factionB");
+        game.map.setBuildingOccupancy(wall.id, 18, 18, 2, 2);
+        const crystal = game.world.createEntity();
+        crystal.addComponent(new TransformComponent(18.5 * T, 22.5 * T));
+        crystal.addComponent(new ResourceNodeComponent("crystal", 200, 25));
+        // A pipe with posts four tiles apart also takes the ground between them
+        const posts = [[19, 24], [23, 24]].map(([x, y], index) => {
+            const post = game.factory.createBuilding("pipe", (x + 0.5) * T, (y + 0.5) * T, "factionA");
+            post.addComponent(new LinePostComponent("pipeline", 900, 901, index, [[19, 24], [23, 24]]));
+            return post;
+        });
+        game.run(DT);
+        const left = fieldsOf(game, farm);
+        for (const [x, y] of [[18, 19], [18, 22], [21, 24]]) expect(left.has(under(x, y))).toBe(false);
+
+        for (const entity of [wall, crystal, ...posts]) entity.active = false;
+        game.map.clearBuildingOccupancy(wall.id);
+        game.run(DT * 2);
+        expect(fieldsOf(game, farm)).toEqual(all);
+
+        const mine = game.world.createEntity();
+        mine.addComponent(new TransformComponent(18.5 * T, 20.5 * T));
+        mine.addComponent(new MobileMineComponent({ unpacked: true }));
+        game.run(DT);
+        expect(fieldsOf(game, farm).has(under(18, 20))).toBe(false);
+    });
 });

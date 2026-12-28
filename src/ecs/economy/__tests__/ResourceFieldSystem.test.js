@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { World } from "../../World.js";
-import { TransformComponent } from "../../Component.js";
+import { BuildingComponent, TransformComponent } from "../../Component.js";
 import { ResourceNodeComponent } from "../../ResourceComponents.js";
 import { TileMap, TERRAIN } from "../../../map/TileMap.js";
 import { requiresMineForResource } from "../../../game/resources.js";
@@ -191,5 +191,48 @@ describe("EC01 ResourceFieldSystem and Blossom Tree regrowth (Q07 / Q08)", () =>
         greenNode.harvest(100);
         world.update(10); // 4 * 0.5 * 10 = +20
         expect(greenNode.currentAmount).toBe(120);
+    });
+
+    test("a building clears the crystals under it, and a Blossom Tree beside it never brings them back", () => {
+        const world = new World();
+        const tileSize = 48;
+        const tileMap = new TileMap({ width: 12, height: 12, tileSize });
+        const cleared = [];
+        const seeded = [];
+        const plant = (tx, ty) => {
+            const entity = world.createEntity();
+            entity.addComponent(new TransformComponent((tx + 0.5) * tileSize, (ty + 0.5) * tileSize));
+            entity.addComponent(new ResourceNodeComponent("crystal", 100, 25, { variant: "green", regenerationRate: 2 }));
+            return world.refreshEntity(entity);
+        };
+        world.addSystem(new ResourceFieldSystem(world, {
+            tileMap,
+            tileSize,
+            onClearCrystal: ({ x, y }) => cleared.push([Math.floor(x / tileSize), Math.floor(y / tileSize)]),
+            onSeedCrystal: ({ tx, ty }) => {
+                seeded.push([tx, ty]);
+                plant(tx, ty);
+            }
+        }));
+        plant(6, 5).getComponent(ResourceNodeComponent).harvest(100);
+        const beside = plant(8, 5);
+        const tree = world.createEntity();
+        tree.addComponent(new TransformComponent(4.5 * tileSize, 5.5 * tileSize));
+        tree.addComponent(new BlossomTreeComponent({ tileSize }));
+        world.refreshEntity(tree);
+
+        // Tiles 5 to 7 on both sides; tracks and pipes don't stand in the building grid, so this one doesn't either
+        const building = world.createEntity();
+        building.addComponent(new TransformComponent(6.5 * tileSize, 6.5 * tileSize));
+        const component = new BuildingComponent("power", "factionA");
+        Object.assign(component, { footprintWidth: 3 * tileSize, footprintHeight: 3 * tileSize });
+        building.addComponent(component);
+        world.refreshEntity(building);
+
+        for (let i = 0; i < 200; i++) world.update(1);
+        expect(cleared).toEqual([[6, 5]]);
+        expect(beside.active).toBe(true);
+        expect(seeded.length).toBeGreaterThan(5);
+        expect(seeded.filter(([tx, ty]) => tx >= 5 && tx <= 7 && ty >= 5 && ty <= 7)).toEqual([]);
     });
 });

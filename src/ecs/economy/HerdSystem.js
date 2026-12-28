@@ -20,6 +20,7 @@ import {
 } from "../../game/livestock.js";
 import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
+import { builtTiles } from "./builtTiles.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
 
 /** Ground that wheat and pasture grow on. */
@@ -53,7 +54,9 @@ function chance(seed, roll) {
 /** The side whose farm feeds this animal, or null for a wild one. */
 export function animalOwner(world, entity) {
     const { farmId } = animalOf(entity);
-    return farmId === null ? null : world.getEntityById(farmId)?.getComponent(BuildingComponent)?.faction ?? null;
+    if (farmId === null) return null;
+    const b = world.getEntityById(farmId)?.getComponent(BuildingComponent);
+    return b?.playerId ?? b?.faction ?? null;
 }
 
 /** Whether units of a side may be sent to shoot this: any animal that is not on a farm of theirs. */
@@ -67,10 +70,11 @@ export function isHunter(entity) {
 }
 
 export class HerdSystem extends System {
-    constructor(world, { match, tileMap, entityFactory }) {
+    constructor(world, { match, tileMap, entityFactory, selfDeliver = true }) {
         super(world);
         this.priority = 2.7; // after the buildings, before anyone shoots
         Object.assign(this, { match, tileMap, entityFactory });
+        this.selfDeliver = selfDeliver !== false;
         this.fences = new Fences();
         this.farms = new Map(); // farm id -> { entity, building, farm, working, wheat, pen }
     }
@@ -143,9 +147,11 @@ export class HerdSystem extends System {
     /** Which tiles round each farm are wheat and which are its pen. Farms that stand close share the ground, the oldest first. */
     layFields() {
         this.farms = new Map();
-        const taken = new Set();
         const pens = [];
-        for (const entity of [...this.entities].filter((e) => e.active && e.hasComponent(FarmComponent)).sort(byId)) {
+        const farms = [...this.entities].filter((e) => e.active && e.hasComponent(FarmComponent)).sort(byId);
+        // Nothing is sown on tracks, pipes, unpacked mines or crystals either
+        const taken = farms.length > 0 ? builtTiles(this.world, this.tileMap, { crystals: true }) : new Set();
+        for (const entity of farms) {
             const building = entity.getComponent(BuildingComponent);
             if (!building || building.constructing) continue;
             const farm = entity.getComponent(FarmComponent);
@@ -206,13 +212,18 @@ export class HerdSystem extends System {
 
     // ---- food and young -----------------------------------------------------
 
-    /** The fields give their harvest at once when it is ripe; smog cuts it. */
+    /** The fields give their harvest at once when selfDeliver is true, or stay ripe until a food-harvester reaps them. */
     growWheat(entity, farm, dt) {
         farm.ripe += dt / HARVEST_SECONDS;
         if (farm.ripe < 1) return;
+        if (!this.selfDeliver) {
+            farm.ripe = 1;
+            return;
+        }
         farm.ripe = 0;
         const { x, y } = placeOf(entity);
-        deliverAt(this.match, entity.getComponent(BuildingComponent).faction, x, y, "food", farm.harvestFood(this.match.pollution || 0));
+        const owner = entity.getComponent(BuildingComponent);
+        deliverAt(this.match, owner.playerId ?? owner.faction, x, y, "food", farm.harvestFood(this.match.pollution || 0));
     }
 
     /** One hungry animal nearby comes to a farm that has room. */
@@ -238,6 +249,10 @@ export class HerdSystem extends System {
         const herd = this.animalsOf(entity.id);
         const { room, birthSeconds } = FARM_TIERS[farm.tier].herd;
         if (herd.length === 0) return;
+        if (!this.selfDeliver && herd.length >= room) {
+            farm.sinceBirth = 0;
+            return;
+        }
         const mother = this.pickMother(herd, animalOf(herd[0]));
         if (!mother) {
             farm.sinceBirth = 0;
@@ -257,7 +272,8 @@ export class HerdSystem extends System {
             || animalOf(b).age - animalOf(a).age || a.id - b.id)[0];
         const { species, age } = animalOf(oldest);
         const { x, y } = placeOf(farmEntity);
-        deliverAt(this.match, farmEntity.getComponent(BuildingComponent).faction, x, y, "food", foodOf(species, age));
+        const farmOwner = farmEntity.getComponent(BuildingComponent);
+        deliverAt(this.match, farmOwner.playerId ?? farmOwner.faction, x, y, "food", foodOf(species, age));
         oldest.active = false; // the World removes it at the end of this step
     }
 
@@ -391,11 +407,19 @@ export class HerdSystem extends System {
         if (distance <= step) animal.path.shift();
     }
 
-    /** Where the units on the ground are. */
+    /** Where the units on the ground are (excluding unarmed food-harvesters so wild herds do not flee them). */
     dangers() {
         return [...this.world.entities]
-            .filter((entity) => entity.active && entity.hasComponent(UnitComponent)
-                && entity.getComponent(MovementComponent)?.movementClass !== "air")
+            .filter((entity) => {
+                if (!entity.active || !entity.hasComponent(UnitComponent)) return false;
+                if (entity.getComponent(MovementComponent)?.movementClass === "air") return false;
+                const unit = entity.getComponent(UnitComponent);
+                if (unit?.unitType === "food-harvester") return false;
+                for (const comp of entity.components.values()) {
+                    if (comp?.constructor?.name === "FoodHarvesterComponent") return false;
+                }
+                return true;
+            })
             .map(placeOf);
     }
 
@@ -442,8 +466,9 @@ export class HerdSystem extends System {
     /** On a hunt (not after an order to shoot this one animal) the next of the same herd is the target. */
     huntOn(hunter, command, { herd, farmId }) {
         const { x, y } = placeOf(hunter);
+        const hunterOwner = hunter.getComponent(UnitComponent);
         const next = command.commandTarget.hunt && this.nearestQuarry(
-            hunter.getComponent(UnitComponent).faction, x, y, NEXT_QUARRY_TILES * this.tileMap.tileSize,
+            hunterOwner.playerId ?? hunterOwner.faction, x, y, NEXT_QUARRY_TILES * this.tileMap.tileSize,
             (other) => other.farmId === farmId && other.herd === herd
         );
         hunter.getComponent(CombatComponent).target = next || null;

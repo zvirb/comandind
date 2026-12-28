@@ -92,7 +92,7 @@ test("Refuel and Air drop say what they need, and a click calls the plane", () =
     expect(notice()).toMatch(/needs a headquarters/);
 
     unpack("builder");
-    getFactionResources(scene.match, "factionA").steel = 10;
+    getFactionResources(scene.match, "factionA").steel = 19;
     button.click();
     expect(notice()).toMatch(/Click where/);
     const { x, y } = unit("mine-truck").getComponent(TransformComponent);

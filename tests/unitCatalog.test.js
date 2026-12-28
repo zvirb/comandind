@@ -29,6 +29,10 @@ describe("SZ01 vehicle size factors, pixel density and texture budget", () => {
         }
     });
 
+    test("Geneva's airship bomber is four times as large as the other bombers", () => {
+        expect(getUnitRenderSpec("bomber", "c-bomber").gameSize[0]).toBe(getUnitRenderSpec("bomber", "a-bomber").gameSize[0] * 4);
+    });
+
     test("scales frame size and displayScale cleanly with pixel density", () => {
         const builder = getUnitRenderSpec("builder");
         expect(builder.gameSize).toEqual([300, 300]);
@@ -51,6 +55,24 @@ describe("SZ01 vehicle size factors, pixel density and texture budget", () => {
         expect(sj.density).toBe(2);
         expect(sj.displayScale).toBe(0.5);
         expect(sj.sizeFactor).toBe(1);
+    });
+
+    test("working vehicles use exact SZ01 sizes and densities", () => {
+        const mineTruck = getUnitRenderSpec("mine-truck");
+        expect(mineTruck.atlasSize).toEqual([168, 168]);
+        expect(mineTruck.density).toBe(1);
+        expect(mineTruck.sizeFactor).toBe(2);
+
+        const mobileMine = getUnitRenderSpec("mobile-mine");
+        expect(mobileMine.atlasSize).toEqual([168, 168]);
+        expect(mobileMine.density).toBe(1);
+        expect(mobileMine.sizeFactor).toBe(2);
+
+        const foodHarvester = getUnitRenderSpec("food-harvester");
+        expect(foodHarvester.gameSize).toEqual([84, 84]);
+        expect(foodHarvester.atlasSize).toEqual([168, 168]);
+        expect(foodHarvester.density).toBe(2);
+        expect(foodHarvester.sizeFactor).toBe(1);
     });
 
     test("estimated trimmed texture memory per faction stays strictly under 256 MB (masks included)", () => {

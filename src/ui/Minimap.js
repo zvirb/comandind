@@ -18,10 +18,10 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
-import { drawMark, drawPing, drawSpottedLabel, marksFor } from "./minimapMarks.js";
+import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, reducedMotion = false } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -29,6 +29,7 @@ export class Minimap {
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
+        this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
         this.reducedMotion = reducedMotion;
         this.destroyed = false;
         this.dragging = false;
@@ -211,8 +212,14 @@ export class Minimap {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y);
+                drawMark(ctx, mark, at.x, at.y, this.world);
             }
+        }
+
+        for (const seep of this.getSeeps()) {
+            const { x: tx, y: ty } = seep.seepTile ?? seep;
+            const at = place((tx + 0.5) * this.grid.tileSize, (ty + 0.5) * this.grid.tileSize);
+            drawSeep(ctx, at.x, at.y);
         }
 
         const pings = this.contacts?.pings ?? [];
@@ -221,6 +228,30 @@ export class Minimap {
             drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
         }
         if (pings.length > 0) drawSpottedLabel(ctx, size);
+
+        // Tactical marks placed by players or defeated helper allies (GM28 Do #3)
+        if (Array.isArray(this.mapMarks) && this.mapMarks.length > 0) {
+            for (const mark of this.mapMarks) {
+                const at = place(mark.x, mark.y);
+                ctx.save();
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(at.x, at.y, 6, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(at.x - 4, at.y);
+                ctx.lineTo(at.x + 4, at.y);
+                ctx.moveTo(at.x, at.y - 4);
+                ctx.lineTo(at.x, at.y + 4);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    }
+
+    setMarks(marks) {
+        this.mapMarks = Array.isArray(marks) ? marks : [];
     }
 
     destroy() {

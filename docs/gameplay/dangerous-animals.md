@@ -44,7 +44,7 @@ The list comes from general knowledge. `M36` checks real ranges before it is bui
 | | Mosquitoes | Small biter | Still water; camps there tire sooner |
 | **Mountains**, on any map | Cougar or snow leopard | Ambusher | Cliffs and passes |
 | | Eagle | None | Takes hens and lambs |
-| **Sea** | Shark | Ambusher | Only soldiers in deep water after a boat sinks |
+| **Sea** | Shark | Ambusher | Only swimmers in middle and deep water after a ship sinks (`M47`) |
 | **Australia** (bonus mission) | Saltwater crocodile | Ambusher | River mouths and beaches |
 | | Dingo | Pack of 2 to 5 | Night, near camps and farms |
 | | Brown snake | Small biter | Dry grass and sheds |
@@ -52,6 +52,21 @@ The list comes from general knowledge. `M36` checks real ranges before it is bui
 | | Big red kangaroo | Guard | Kicks when cornered |
 
 Animals from different continents share a region here, because the regions of the game are not real countries. A map picks three to five that belong together: hippos with crocodiles, or alligators with panthers, never all at once.
+
+## Very rare events
+
+Markus, 28 Dec 2026: "Extreemly rare events: Orca taking the sailors, dolfins helping the sailors (fight off sharks and tow sailors to land), Orca eats any human or animal standing almost in the water", and "other very rare events: "Drop bears", boxing kangaroos and Kookaburas if in Australia."
+
+| Event | Where | How often | What happens | Row |
+|---|---|---|---|---|
+| Orcas after a sinking | Open sea | 1 in 60 sinkings | Sharks flee, orcas take several swimmers | `M48` |
+| Dolphins after a sinking | Open sea | 1 in 40 sinkings | They drive sharks off and tow sailors to land | `M48` |
+| Orca at the beach | Any coast | 1 in 25 matches with a sea | It rides in on a wave and takes whoever stands at the water's edge | `M48` |
+| Drop bear | Gum trees, Australia | 1 in 15 matches there | Falls onto the last soldier of a group; he lives | `M49` |
+| Boxing kangaroos | Australia | 1 in 10 | Two box, soldiers watch and cheer up | `M49` |
+| Kookaburras | Australia | 1 in 10 | They laugh at a failed attack, or steal a sausage | `M49` |
+
+They are tall tales, not zoology. None of them decides a match, the setup choice "off" turns them off too, and each comes with its own noise (`AU23`, `AU24`).
 
 ## Rules
 

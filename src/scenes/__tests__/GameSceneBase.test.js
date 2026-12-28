@@ -61,7 +61,23 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     run(15);
     expect(barracks.getComponent(BuildingComponent).powered).toBe(false);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).not.toBe(0xffffff);
-    expect(find("#power-bar").textContent).toContain("Localnone");
+    const localPower = find("#power-bar [data-power-scope='local']");
+    expect(localPower.dataset.state).toBe("none");
+    expect(localPower.title).toContain("Local power: none");
+    expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("none");
+
+    // Nothing stands open until a building is clicked, and then only what that one makes
+    expect(find("#base-panel").hidden).toBe(true);
+    emit("mousedown", at(base.x + 7, base.y + 1));
+    emit("mouseup", at(base.x + 7, base.y + 1));
+    expect(find("#base-panel h2").textContent).toBe("Barracks");
+    expect(find("#card-status").textContent).toBe("No power");
+    expect(find("[data-unit=rifle]")).not.toBeNull();
+    expect(find("[data-building=power]")).toBeNull();
+    emit("mousedown", at(base.x + 2.5, base.y + 2.5));
+    emit("mouseup", at(base.x + 2.5, base.y + 2.5));
+    expect(find("#base-panel h2").textContent).toBe("Headquarters");
+    expect(find("[data-unit]")).toBeNull();
 
     find("[data-building=power]").click();
     run(90);
@@ -75,7 +91,9 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     run(25);
     expect(barracks.getComponent(BuildingComponent).powered).toBe(true);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).toBe(0xffffff);
-    expect(find("#power-bar").textContent).toContain("Local20 / 100");
+    expect(localPower.dataset.state).toBe("ok");
+    expect(localPower.title).toContain("Local power: 20 / 100");
+    expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("20/100");
     expect(scene.baseControls.rangeShown).toBe(false);
     emit("keydown", { key: "o" });
     expect(scene.baseControls.rangeShown).toBe(true);
@@ -84,6 +102,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     const health = barracks.getComponent(HealthComponent);
     const concrete = scene.match.resources.factionA.concrete;
     health.takeDamage(health.maxHealth * 0.9);
+    scene.selectionSystem.clearSelection();
     scene.selectionSystem.selectedEntities.add(barracks);
     run(10);
     find("#repair-btn").click();
@@ -136,7 +155,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     const from = scene.base.yardsOf("factionA")[0].id;
     scene.base.buildLine("factionA", { kind: "pipeline", fromId: from, toId: far.id });
     run(30);
-    const [pipe] = scene.transport.lines.get("factionA");
+    const [pipe] = scene.transport.lines.get(scene.playerId);
     expect(pipe.stands).toBe(true);
     const middle = pipe.points[1];
     const click = { ...at(middle.x / T, middle.y / T) };

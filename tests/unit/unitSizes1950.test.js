@@ -13,7 +13,7 @@ const drawn = Object.entries(ROSTER_1950).flatMap(([prefix, { units }]) =>
 // Builders are 3x, harvesters 1.5x and so on (SZ01), in both drawing sets.
 test.each(drawn)("%s is drawn in the size of its role %s", (id, role) => {
     const { size, density, displayScale, sizeFactor } = JSON.parse(fs.readFileSync(path.join(UNITS_DIR, id, "sprite.json"), "utf8"));
-    const spec = getUnitRenderSpec(role);
+    const spec = getUnitRenderSpec(role, id);
     expect({ size, density, displayScale, sizeFactor }).toEqual({
         size: [...spec.atlasSize], density: spec.density, displayScale: spec.displayScale, sizeFactor: spec.sizeFactor
     });

@@ -1,0 +1,87 @@
+{
+  "size": [
+    160,
+    275
+  ],
+  "anchor": [
+    0.5,
+    0.7091
+  ],
+  "facings": 8,
+  "facingIds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "doors": [
+    {
+      "facing": 0,
+      "dx": 0,
+      "dz": 0.5
+    },
+    {
+      "facing": 1,
+      "dx": 0.354,
+      "dz": 0.354
+    },
+    {
+      "facing": 2,
+      "dx": 0.5,
+      "dz": 0
+    },
+    {
+      "facing": 3,
+      "dx": 0.354,
+      "dz": -0.354
+    },
+    {
+      "facing": 4,
+      "dx": 0,
+      "dz": -0.5
+    },
+    {
+      "facing": 5,
+      "dx": -0.354,
+      "dz": -0.354
+    },
+    {
+      "facing": 6,
+      "dx": -0.5,
+      "dz": 0
+    },
+    {
+      "facing": 7,
+      "dx": -0.354,
+      "dz": 0.354
+    }
+  ],
+  "team": false,
+  "nightMask": true,
+  "animations": {
+    "lit": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "dark": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "ruined": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

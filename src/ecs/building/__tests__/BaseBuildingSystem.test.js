@@ -39,10 +39,11 @@ function setUp(match = createMatchState({ startingResources: { concrete: 99, ste
     const entityFactory = new EntityFactory(world, gameData);
     const refused = [];
     const power = new PowerSystem(world, { buildingDefs, tileSize: T });
+    const pathfinding = new PathfindingSystem(world, tileMap);
     const base = new BaseBuildingSystem(world, {
-        match, tileMap, entityFactory, buildingDefs, rules, power, onRefused: (_, message) => refused.push(message)
+        match, tileMap, entityFactory, buildingDefs, rules, power, pathfinding, onRefused: (_, message) => refused.push(message)
     });
-    for (const system of [new PathfindingSystem(world, tileMap), power, base, new BuildingDamageSystem(world)]) world.addSystem(system);
+    for (const system of [pathfinding, power, base, new BuildingDamageSystem(world)]) world.addSystem(system);
     const commands = new CommandSystem();
     const run = (seconds) => {
         for (let i = 0; i < Math.round(seconds * 15); i++) {
@@ -85,7 +86,7 @@ test("a building is paid for while it is built, then waits to be put down near t
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building" });
     game.run(5);
     expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
-    expect(getFactionResources(game.match, "factionA")).toMatchObject({ steel: 95, concrete: 95 });
+    expect(getFactionResources(game.match, "factionA")).toMatchObject({ steel: 87, concrete: 87 });
     const place = (tileX, tileY) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY });
     place(40, 10);
     expect(game.refused[2]).toBe("Too far from your base.");
@@ -210,7 +211,7 @@ test("B15: cancelling ready building refunds full cost including substituted cle
     game.run(26);
     expect(game.base.yardOf("factionA").ready).toEqual(["refinery"]);
     expect(getFactionResources(game.match, "factionA")).toMatchObject({
-        food: 18, concrete: 44, steel: 43, "dirty-energy": 0, "clean-energy": 3
+        food: 16, concrete: 34, steel: 32, "dirty-energy": 0, "clean-energy": 3
     });
 
     game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "refinery", buildingId: hq.id });
@@ -232,16 +233,16 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
 
     // Transfer some stock to HQ2 so both bases can build
     const [, base2] = basesOf(game.match, "factionA");
-    base2.goods.concrete = 10;
-    base2.goods.steel = 10;
-    game.match.resources.factionA.concrete += 10;
-    game.match.resources.factionA.steel += 10;
+    base2.goods.concrete = 20;
+    base2.goods.steel = 20;
+    game.match.resources.factionA.concrete += 20;
+    game.match.resources.factionA.steel += 20;
 
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id });
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq2.id });
     game.run(5);
     expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
-    expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [6, 6]]);
+    expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [8, 8]]);
 
     // Save and reload before cancelling
     const saved = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
@@ -252,12 +253,12 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
     // Cancel at HQ2 -> cancels HQ2's ready power and refunds HQ2 only
     copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
     expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
-    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [10, 10]]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [20, 20]]);
 
     // Cancel while naming HQ2 again -> falls back to HQ1's remaining ready power, still refunding HQ1
     copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
     expect(copy.base.yardOf("factionA").ready).toEqual([]);
-    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [10, 10]]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [20, 20]]);
 });
 
 test("B15: cancelling active and ready buildings replays deterministically", () => {
@@ -300,4 +301,69 @@ test("B15: cancelling active and ready buildings replays deterministically", () 
     expect(playback.base.yardOf("factionA").queue.items).toEqual([]);
     expect(getFactionResources(playback.match, "factionA")).toEqual(getFactionResources(live.match, "factionA"));
     expect(getFactionResources(playback.match, "factionA")).toMatchObject({ concrete: 50, steel: 50 });
+});
+
+test("a farm stands up to 40 tiles from the base, works without power, and nothing else follows it out", () => {
+    const game = setUp();
+    game.put("hq", 2, 10);
+    game.run(0.2);
+    const reason = (type, tx, ty = 10) => game.base.evaluate("factionA", type, tx, ty).reason;
+    expect(reason("farm", 47)).toBe("ok"); // the headquarters ends at tile 7
+    expect(reason("farm", 48)).toBe("too-far-from-base");
+    expect(reason("power", 14)).toBe("too-far-from-base");
+
+    const farm = game.put("farm", 40, 10);
+    game.run(0.5);
+    expect(powered(farm)).toBe(true);
+    expect(reason("power", 44)).toBe("too-far-from-base");
+    expect(reason("farm", 50)).toBe("too-far-from-base"); // farms don't lead to more farms
+});
+
+test("a far farm needs a way for harvesters to the base", () => {
+    const game = setUp();
+    game.put("hq", 2, 10);
+    for (let y = 0; y < 40; y++) game.tileMap.setTerrain(20, y, TERRAIN.WATER);
+    game.run(0.2);
+    expect(game.base.evaluate("factionA", "farm", 16, 10).valid).toBe(true);
+    const across = game.base.evaluate("factionA", "farm", 30, 10);
+    expect(across).toMatchObject({ valid: false, reason: "no-way-from-base" });
+    expect(across.cells.flat()).not.toContain(true);
+});
+
+test("a headquarters builds in its own base only, except for what stands out in the fields or joins bases", () => {
+    const game = setUp();
+    game.world.addSystem(new BaseStockSystem(game.world, { match: game.match, tileSize: T, buildingDefs }));
+    const first = game.put("hq", 2, 10);
+    game.run(0.2);
+    for (const itemId of ["power", "power"]) game.order(COMMAND_TYPES.BUILD, { itemId, category: "building", buildingId: first.id });
+    game.run(10);
+    const second = game.put("hq", 50, 10);
+    const outpost = game.put("refinery", 25, 20); // without a headquarters it is part of the nearest base with one
+    outpost.getComponent(BuildingComponent).unitToBring = null;
+    game.run(0.2);
+    const reason = (type, yard, tx, ty = 10) => game.base.evaluate("factionA", type, tx, ty, yard.id).reason;
+    expect(reason("power", first, 9)).toBe("ok");
+    expect(reason("power", first, 57)).toBe("other-base");
+    expect(reason("power", first, 38)).toBe("too-far-from-base");
+    expect(reason("power", second, 57)).toBe("ok");
+    expect(reason("power", second, 9)).toBe("other-base");
+    expect(reason("power", first, 30, 20)).toBe("ok");
+    expect(reason("farm", first, 36)).toBe("ok");
+    for (const type of ["substation", "rail-station"]) expect(reason(type, first, 57)).toBe("ok");
+
+    const place = (tileX, buildingId) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY: 10, ...(buildingId && { buildingId }) });
+    place(57, first.id);
+    place(57);
+    expect(game.refused).toEqual(Array(2).fill("This was built at another base. Place it there, or order one at the headquarters of this base."));
+    place(9, second.id); // that one has nothing ready
+    expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
+    place(9, first.id);
+    expect(game.tileMap.getBuildingAt(9, 10)).toBeGreaterThan(0);
+
+    // What a lost headquarters had ready is not lost with it
+    first.getComponent(HealthComponent).takeDamage(Infinity);
+    first.active = false;
+    game.run(0.2);
+    place(57);
+    expect(game.tileMap.getBuildingAt(57, 10)).toBeGreaterThan(0);
 });

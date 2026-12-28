@@ -1,3 +1,5 @@
+import { KeyMap } from "../core/keyMap.js";
+
 const BULBS = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4db8ff", "#ff8ad4"];
 const BULB_COUNT = 28;
 const LINE_MS = 5000;
@@ -49,8 +51,14 @@ export class ChristmasHud {
         this.line.setAttribute("role", "status");
         this.line.style.opacity = "0";
         this.lineTimer = null;
-        element(this.root, "div", "hint",
-            "Drag a box to pick utes, right-click to drive. Run over presents to open them. M mutes, End finishes.");
+        this.hint = element(this.root, "div", "hint", "");
+        this.showKeys(new KeyMap());
+    }
+
+    showKeys(keyMap) {
+        const mute = keyMap.label("mute");
+        this.hint.textContent = "Drag a box to pick utes, right-click to drive. Run over presents to open them. "
+            + `${mute ? `${mute} mutes, ` : ""}Esc opens the menu.`;
     }
 
     update({ cheer, timeLeft, boostLeft, slowLeft }) {

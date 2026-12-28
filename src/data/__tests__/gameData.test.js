@@ -20,9 +20,10 @@ const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
 
 // Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
-const UNIT_ROLES = ["builder", "harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
+const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber",
-    "train"];
+    "train", "oil-rig", "oil-tanker"];
+const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
     "rail-station", "rail", "pipe", "sea-cable", "sea-pipe"];
@@ -128,10 +129,15 @@ describe("placeholderLayout", () => {
 describe("public/assets/data placeholder files", () => {
     test("units are keyed by roster role id", () => {
         const units = normalizeDefinitions(readData("units"));
-        expect([...units.keys()].sort()).toEqual([...UNIT_ROLES].sort());
+        expect([...units.keys()].sort()).toEqual([...UNIT_ROLES, ...NEUTRAL_UNIT_ROLES].sort());
         for (const unit of units.values()) {
             expect(typeof unit.name).toBe("string");
-            expect(unit.cost).toBeGreaterThan(0);
+            if (NEUTRAL_UNIT_ROLES.includes(unit.id)) {
+                expect(unit.cost).toBe(0);
+                expect(unit.factions).toEqual(["neutral"]);
+            } else {
+                expect(unit.cost).toBeGreaterThan(0);
+            }
             expect(unit.health).toBeGreaterThan(0);
             expect(["infantry", "vehicle", "air"]).toContain(unit.class);
         }
@@ -147,10 +153,15 @@ describe("public/assets/data placeholder files", () => {
     });
 
     test("every unit and building is available to all three factions", () => {
-        for (const file of ["units", "buildings"]) {
-            for (const def of normalizeDefinitions(readData(file)).values()) {
+        for (const def of normalizeDefinitions(readData("units")).values()) {
+            if (NEUTRAL_UNIT_ROLES.includes(def.id)) {
+                expect(def.factions).toEqual(["neutral"]);
+            } else {
                 expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
             }
+        }
+        for (const def of normalizeDefinitions(readData("buildings")).values()) {
+            expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
         }
     });
 

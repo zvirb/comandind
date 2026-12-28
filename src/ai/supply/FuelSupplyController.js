@@ -119,8 +119,9 @@ function remainingRangeTiles(fuel) {
  * and safe stranded-vehicle rescues (truck or air drop).
  */
 export class FuelSupplyController {
-    constructor({ faction }) {
-        this.faction = faction;
+    constructor({ faction, playerId = faction }) {
+        this.faction = playerId ?? faction;
+        this.playerId = playerId ?? faction;
         this.lastRefuelOrderMs = new Map();
         this.lastTruckMoveMs = new Map();
         this.lastAirDropOrderMs = -Infinity;
@@ -193,7 +194,7 @@ export class FuelSupplyController {
             }
 
             const unit = entity.getComponent(UnitComponent);
-            if (!unit || unit.faction !== this.faction) continue;
+            if (!unit || (unit.playerId ?? unit.faction) !== this.playerId) continue;
             const fuel = entity.getComponent(FuelComponent);
             if (!fuel) continue;
             if (entity.getComponent(MobileMineComponent)?.unpacked) continue;

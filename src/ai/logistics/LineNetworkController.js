@@ -27,7 +27,7 @@ import {
 } from "../../ecs/Component.js";
 import { LinePostComponent, linesOf, standingLinks } from "../../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
-import { sideOf } from "../../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../../fog/VisibilityGrid.js";
 import { sightOf } from "../../fog/RadarContacts.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, basesOf } from "../../game/baseStocks.js";
@@ -118,7 +118,9 @@ function averageTile(tiles, fallback = [0, 0]) {
 export function findBuildingPlacementNearBase(baseSystem, faction, buildingType, targetBase, {
     towardPoint = null,
     anchorPoint = null,
-    maxRadius = 10
+    maxRadius = 10,
+    directFacing = false,
+    yardId = null // the headquarters that built it
 } = {}) {
     if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return null;
     const def = baseSystem.buildingDefs.get(buildingType);
@@ -135,10 +137,41 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     let best = null;
     let bestScore = Infinity;
 
+    // Keep friendly refinery dock aprons clear, avoid dropping buildings onto living units, and leave space around farms.
+    const aprons = [];
+    const farmBuffers = [];
+    const unitTiles = [];
+    for (const entity of baseSystem.world?.entities || []) {
+        if (!isAlive(entity)) continue;
+        const tr = entity.getComponent(TransformComponent);
+        if (!tr) continue;
+        if (entity.hasComponent(UnitComponent)) {
+            unitTiles.push({ tx: Math.floor(tr.x / tileSize), ty: Math.floor(tr.y / tileSize) });
+            continue;
+        }
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || (b.playerId ?? b.faction) !== faction) continue;
+        const rw = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
+        const rh = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
+        const rtx = Math.round(tr.x / tileSize - rw / 2);
+        const rty = Math.round(tr.y / tileSize - rh / 2);
+        if (b.buildingType === "farm") {
+            farmBuffers.push({ x0: rtx - 1, y0: rty - 1, x1: rtx + rw + 1, y1: rty + rh + 1 });
+            continue;
+        }
+        if (!(b.buildingType === "refinery" || (b.isDropoff && !b.isHeadquarters))) continue;
+        const dir = b.dockApproachDir || "south";
+        if (dir === "west") aprons.push({ x0: rtx - 6, y0: rty - 1, x1: rtx, y1: rty + rh + 1 });
+        else if (dir === "east") aprons.push({ x0: rtx + rw, y0: rty - 1, x1: rtx + rw + 6, y1: rty + rh + 1 });
+        else if (dir === "north") aprons.push({ x0: rtx - 1, y0: rty - 6, x1: rtx + rw + 1, y1: rty });
+        else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
+    }
+    const searchRadius = Math.max(maxRadius, (w >= 3 || h >= 3) ? 13 : maxRadius);
+
     for (const center of centers) {
         const cx = Math.floor(center.x / tileSize);
         const cy = Math.floor(center.y / tileSize);
-        for (let r = 1; r <= maxRadius; r++) {
+        for (let r = 1; r <= searchRadius; r++) {
             for (let dy = -r; dy <= r; dy++) {
                 for (let dx = -r; dx <= r; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -148,12 +181,21 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (checked.has(key)) continue;
                     checked.add(key);
 
-                    const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty);
+                    const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty, yardId);
                     if (!evalRes || !evalRes.valid) continue;
 
                     const px = (tx + w / 2) * tileSize;
                     const py = (ty + h / 2) * tileSize;
                     let score = dist(px, py, center.x, center.y) / tileSize;
+                    if (aprons.some((a) => tx < a.x1 && tx + w > a.x0 && ty < a.y1 && ty + h > a.y0)) {
+                        score += 60;
+                    }
+                    if (unitTiles.some((u) => u.tx >= tx && u.tx < tx + w && u.ty >= ty && u.ty < ty + h)) {
+                        score += 120;
+                    }
+                    if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) {
+                        score += 35;
+                    }
 
                     if (towardPoint) {
                         const vx = towardPoint.x - center.x;
@@ -163,9 +205,18 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                         const relY = py - center.y;
                         const along = (relX * vx + relY * vy) / vLen / tileSize;
                         const perp = Math.abs(relX * (-vy) + relY * vx) / vLen / tileSize;
-                        // Slightly favour building on the near side facing the target base, off the exact center strip.
-                        score -= Math.min(2.5, along * 0.25);
-                        if (perp < 2) score += 1.2;
+                        if (directFacing) {
+                            // Refineries sit between HQ and field with room for the dock and queue lane.
+                            const distToField = dist(px, py, towardPoint.x, towardPoint.y) / tileSize;
+                            score = distToField + perp * 0.8;
+                            if (along < 4) score += (4 - along) * 4;
+                            if (perp > 3.5) score += (perp - 3.5) * 3;
+                            if (distToField < 5.5) score += (5.5 - distToField) * 6;
+                        } else {
+                            // Slightly favour building on the near side facing the target base, off the exact center strip.
+                            score -= Math.min(2.5, along * 0.25);
+                            if (perp < 2) score += 1.2;
+                        }
                     }
 
                     if (
@@ -189,7 +240,8 @@ function canBaseAfford(match, faction, base, costs) {
     return atBase(match, faction, base, (stock) => canFactionAfford(stock, faction, costs));
 }
 
-function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase = null) {
+/** With `onlyThere` no other base will do, since a headquarters builds in its own base. */
+function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase = null, onlyThere = false) {
     const yards = baseSystem.yardsOf(faction).filter(isAlive);
     if (yards.length === 0) return null;
 
@@ -201,6 +253,7 @@ function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase 
         if (local && canBaseAfford(match, faction, preferredBase, costs)) {
             return local;
         }
+        if (onlyThere) return null;
     }
 
     for (const yard of yards) {
@@ -235,7 +288,7 @@ function buildingsNearBase(world, faction, base, types, tileSize, reachTiles = B
         if (!isAlive(entity)) continue;
         const b = entity.getComponent(BuildingComponent);
         const t = entity.getComponent(TransformComponent);
-        if (!b || !t || b.faction !== faction || b.constructing || !typeSet.has(b.buildingType)) continue;
+        if (!b || !t || (b.playerId ?? b.faction) !== faction || b.constructing || !typeSet.has(b.buildingType)) continue;
         const near = base.depots.some((d) => dist(t.x, t.y, d.x, d.y) <= reachPx);
         if (near) matched.push(entity);
     }
@@ -381,7 +434,7 @@ export class LineNetworkController {
             const t = entity.getComponent(TransformComponent);
             if (!building || !t) continue;
             const owner = sideOf(entity);
-            if (owner === null || owner === this.faction) continue;
+            if (owner === null || !areSidesEnemies(this.faction, owner, world)) continue;
 
             const tx = Math.floor(t.x / tileSize);
             const ty = Math.floor(t.y / tileSize);
@@ -542,7 +595,7 @@ export class LineNetworkController {
         if (line.kind === "railway") {
             const trains = world.getEntitiesWith(TrainComponent, UnitComponent, TransformComponent);
             const hasActiveMovingTrain = trains.some((e) => {
-                if (!isAlive(e) || e.getComponent(UnitComponent).faction !== this.faction) return false;
+                if (!isAlive(e) || (e.getComponent(UnitComponent).playerId ?? e.getComponent(UnitComponent).faction) !== this.faction) return false;
                 const tr = e.getComponent(TrainComponent);
                 return tr && tr.kind === line.kind && tr.from === line.from && tr.to === line.to && tr.moving;
             });
@@ -564,10 +617,10 @@ export class LineNetworkController {
             const unit = entity.getComponent(UnitComponent);
             const move = entity.getComponent(MovementComponent);
             const t = entity.getComponent(TransformComponent);
-            if (!unit || !move || !t || unit.faction !== this.faction) continue;
+            if (!unit || !move || !t || (unit.playerId ?? unit.faction) !== this.faction) continue;
             if (busyDefenderIds.has(entity.id)) continue;
             // Skip trains and harvesters/miners.
-            if (["harvester", "mobile-mine", "mine-truck", "train", "builder", "mcv", "salvage-crawler"].includes(unit.unitType)) {
+            if (["harvester", "food-harvester", "mobile-mine", "mine-truck", "oil-rig", "oil-tanker", "train", "builder", "mcv", "salvage-crawler"].includes(unit.unitType)) {
                 continue;
             }
             const d = dist(t.x, t.y, cutX, cutY);
@@ -628,7 +681,7 @@ export class LineNetworkController {
             if (!isAlive(entity)) continue;
             const unit = entity.getComponent(UnitComponent);
             const t = entity.getComponent(TransformComponent);
-            if (!unit || !t || unit.faction !== this.faction) continue;
+            if (!unit || !t || (unit.playerId ?? unit.faction) !== this.faction) continue;
             if (dist(t.x, t.y, cutX, cutY) <= this.mendArrivalTiles * tileSize) {
                 unitNearBreak = true;
                 break;
@@ -692,7 +745,7 @@ export class LineNetworkController {
         for (const entity of world.entities) {
             if (!isAlive(entity)) continue;
             const owner = sideOf(entity);
-            if (owner === null || owner === this.faction) continue;
+            if (owner === null || !areSidesEnemies(this.faction, owner, world)) continue;
             const b = entity.getComponent(BuildingComponent);
             if (b?.buried) continue;
             const t = entity.getComponent(TransformComponent);
@@ -710,26 +763,31 @@ export class LineNetworkController {
 
     _ensureBuildingForBase({ baseSystem, match, itemId, targetBase, towardPoint, anchorPoint, simTimeMs, commands }) {
         const yard = baseSystem.yardOf(this.faction);
-        const readyIdx = yard.ready.indexOf(itemId);
+        // What joins bases may come from any headquarters, the rest only from the one of the target base
+        const anywhere = !baseSystem.joinsBases || baseSystem.joinsBases(itemId);
+        const madeThere = ({ payer = null }) => anywhere || payer === null || (targetBase?.depots ?? []).some(({ id }) => id === payer);
+        const readyIdx = yard.ready.findIndex((id, index) => id === itemId && madeThere(yard.readyEntries?.[index] ?? {}));
         if (readyIdx >= 0) {
+            const payer = yard.readyEntries?.[readyIdx]?.payer ?? null;
             const placeKey = `place:${itemId}`;
             if (!this._canAct(placeKey, simTimeMs)) return false;
             const spot = findBuildingPlacementNearBase(baseSystem, this.faction, itemId, targetBase, {
                 towardPoint,
-                anchorPoint
+                anchorPoint,
+                yardId: payer
             });
             if (spot) {
                 this._markAct(placeKey, simTimeMs);
                 commands.push({
                     type: COMMAND_TYPES.PLACE_BUILDING,
-                    payload: { buildingType: itemId, x: spot.x, y: spot.y, tileX: spot.tx, tileY: spot.ty }
+                    payload: { buildingType: itemId, x: spot.x, y: spot.y, tileX: spot.tx, tileY: spot.ty, ...(payer !== null && { buildingId: payer }) }
                 });
                 return true;
             }
             return false;
         }
 
-        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId);
+        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId && madeThere(item));
         if (alreadyQueued) return false;
 
         const option = baseSystem.optionsOf(this.faction).find((opt) => opt.id === itemId);
@@ -737,7 +795,7 @@ export class LineNetworkController {
 
         const def = baseSystem.buildingDefs.get(itemId);
         if (!def) return false;
-        const payingYard = pickPayingYard(baseSystem.world, match, baseSystem, this.faction, def.costs, targetBase);
+        const payingYard = pickPayingYard(baseSystem.world, match, baseSystem, this.faction, def.costs, targetBase, !anywhere);
         if (!payingYard) return false;
 
         const buildKey = `build:${itemId}`;
@@ -832,7 +890,7 @@ export class LineNetworkController {
                     const existingRelays = [...world.entities].filter((e) => {
                         if (!isAlive(e)) return false;
                         const b = e.getComponent(BuildingComponent);
-                        if (!b || b.faction !== this.faction || b.constructing || b.buildingType !== "substation") return false;
+                        if (!b || (b.playerId ?? b.faction) !== this.faction || b.constructing || b.buildingType !== "substation") return false;
                         if (e.id === subA.id || e.id === subB.id) return false;
                         const p = e.getComponent(TransformComponent);
                         return p && dist(p.x, p.y, posA.x, posA.y) / tileSize <= maxPowerTiles - 2;
@@ -936,7 +994,7 @@ export class LineNetworkController {
             const unit = e.getComponent(UnitComponent);
             const combat = e.getComponent(CombatComponent);
             const move = e.getComponent(MovementComponent);
-            if (!unit || !combat || !move || unit.faction !== this.faction) return false;
+            if (!unit || !combat || !move || (unit.playerId ?? unit.faction) !== this.faction) return false;
             if (busyDefenderIds.has(e.id) || busyMenderIds.has(e.id) || alreadyAssigned.has(e.id)) return false;
             const cmd = e.getComponent(CommandComponent)?.currentCommand;
             return !cmd || cmd === "guard" || cmd === "stop";
@@ -995,7 +1053,7 @@ export class LineNetworkController {
             const unit = e.getComponent(UnitComponent);
             const combat = e.getComponent(CombatComponent);
             const move = e.getComponent(MovementComponent);
-            if (!unit || !combat || !move || unit.faction !== this.faction) return false;
+            if (!unit || !combat || !move || (unit.playerId ?? unit.faction) !== this.faction) return false;
             if (busyDefenderIds.has(e.id) || busyMenderIds.has(e.id) || guardIds.has(e.id)) return false;
             const cmd = e.getComponent(CommandComponent);
             // Don't pull units already attacking an enemy line post.

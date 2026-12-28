@@ -23,7 +23,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "../../ecs/Component.js";
-import { distanceToEdge, halfSize, hitOn, sideOf } from "../../ecs/combat/targeting.js";
+import { areSidesEnemies, distanceToEdge, halfSize, hitOn, sideOf } from "../../ecs/combat/targeting.js";
 import { EmotionComponent } from "../../ecs/emotion/EmotionComponent.js";
 import { sightOf } from "../../fog/RadarContacts.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
@@ -265,7 +265,8 @@ export function extractMicroSnapshot(world, faction, {
             continue;
         }
 
-        // Ignore buried lines and walls for autonomous targeting.
+        // Ignore allies, buried lines and walls for autonomous targeting.
+        if (!areSidesEnemies(faction, owner, world)) continue;
         if (building?.buried || building?.buildingType === "wall") continue;
         rawEnemies.push({ entity, isBuilding: Boolean(building), transform });
     }

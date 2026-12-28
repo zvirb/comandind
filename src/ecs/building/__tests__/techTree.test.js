@@ -72,17 +72,17 @@ describe("resources by tier (Q59, Q69, Q71)", () => {
         expect(unlockedResources(resources, 3).sort()).toEqual([...RESOURCE_IDS].sort());
     });
 
-    test("starting resources match Q71 bootstrap (40 concrete, 35 steel, 25 food, 12 dirty-energy)", () => {
+    test("starting resources match EC59 bootstrap (65 concrete, 75 steel, 35 food, 16 dirty-energy)", () => {
         expect(rules.startingResources).toEqual({
-            food: 25,
-            concrete: 40,
-            steel: 35,
+            food: 35,
+            concrete: 65,
+            steel: 75,
             diesel: 0,
             copper: 0,
             crystal: 0,
             plastics: 0,
             helium: 0,
-            "dirty-energy": 12,
+            "dirty-energy": 16,
             "clean-energy": 0
         });
     });

@@ -190,7 +190,7 @@ export class DayNightSystem extends System {
         for (const entity of this.entities) {
             if (!entity || !entity.active || entity.destroyed) continue;
             const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-            const faction = owner?.faction;
+            const faction = owner?.playerId ?? owner?.faction;
             if (!faction || faction === NEUTRAL_FACTION) continue;
             let list = this.observersByFaction.get(faction);
             if (!list) {

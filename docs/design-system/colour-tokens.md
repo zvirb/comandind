@@ -96,8 +96,6 @@ Status colours always pair with a shape, icon or text label (`+`, `-`, `LOW`, ba
 | | `status-power-warn` | `#F59E0B` | Tight margin (`≤ 10%` headroom) |
 | | `status-power-low` | `#EF4444` | Low power (paired with `LOW` badge + buzzer) |
 | **Economy** | `status-credits` | `#F2C94C` | Credit readout & crystal load indicator |
-| | `status-upkeep-warn` | `#F59E0B` | Soft-cap bracket `26–80` supply (`Q18`) |
-| | `status-upkeep-heavy` | `#EF4444` | Heavy upkeep bracket `81+` supply |
 | **Learning (`Q29`)** | `signal-vet-pip` | `#FFD166` | Rank pips 1–5 (`Q27`) |
 | | `signal-learned-glow` | `#67E8F9` | Subtle soft halo on ML-adapted units |
 | **Orders (`DS12`)** | `signal-select` | `#F8FAFC` | Crisp high-contrast selection ring / box |

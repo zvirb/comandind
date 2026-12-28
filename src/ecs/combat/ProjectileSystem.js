@@ -1,6 +1,7 @@
 import { System } from "../System.js";
 import { ObjectPool } from "../ObjectPool.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import {
     TransformComponent,
     HealthComponent,
@@ -8,7 +9,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
+import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -260,7 +261,7 @@ export class ProjectileSystem extends System {
                 })
                 : null;
             if (obs) {
-                this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
+                this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
                 const attackerSide = sideOf(attacker);
                 const snapshot = {
                     id: projectileId,
@@ -285,7 +286,7 @@ export class ProjectileSystem extends System {
                 const wallHit = obs.kind === "wall"
                     && obs.blocker
                     && isTargetAlive(obs.blocker, obs.blocker.id)
-                    && sideOf(obs.blocker) !== attackerSide
+                    && areSidesEnemies(sideOf(obs.blocker), attackerSide, this.world)
                     ? obs.blocker
                     : null;
                 const impact = this._resolveImpact(snapshot, wallHit);
@@ -299,7 +300,7 @@ export class ProjectileSystem extends System {
                 };
             }
 
-            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+            this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
             const snapshot = {
                 id: projectileId,
                 type: PROJECTILES.INSTANT,
@@ -333,7 +334,7 @@ export class ProjectileSystem extends System {
             return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, impact };
         }
 
-        this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+        this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
         const scatter = computeGuidanceScatter({
             attacker,
@@ -487,7 +488,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -524,7 +525,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -565,7 +566,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -616,7 +617,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -674,6 +675,17 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            const targetSide = sideOf(target);
+            if (
+                applied > 0
+                && shot.attackerSide
+                && targetSide
+                && shot.attackerSide !== targetSide
+                && shot.attackerSide !== NEUTRAL_FACTION
+                && this.world?.match?.lastAttackerBySide
+            ) {
+                this.world.match.lastAttackerBySide[targetSide] = shot.attackerSide;
+            }
             this.world?.emotionSystem?.recordDamage({
                 attackerId: shot.attackerId,
                 attackerSide: shot.attackerSide,

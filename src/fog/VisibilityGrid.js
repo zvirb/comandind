@@ -327,7 +327,7 @@ export class VisibilityGrid {
 
             const unit = entity.getComponent(UnitComponent);
             const building = entity.getComponent(BuildingComponent);
-            const owner = unit?.faction ?? building?.faction ?? null;
+            const owner = unit?.playerId ?? unit?.faction ?? building?.playerId ?? building?.faction ?? null;
             if (!owner) continue;
 
             const tx = Math.floor(transform.x / tileSize);

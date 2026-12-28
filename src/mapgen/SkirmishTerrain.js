@@ -85,26 +85,47 @@ function fieldPosition({ along: [c, s], r }, side) {
 
 /** Every crystal field away from the starts, for all players: [{ x, y, type, radius }] in tiles. */
 export function expansionFields(width, height, playerCount) {
-    const { fields, edge } = layout(width, height, playerCount);
+    const { fields, edge, size, start } = layout(width, height, playerCount);
     const cx = Math.floor(width / 2);
     const cy = Math.floor(height / 2);
+    const starts = [];
+    for (let j = 0; j < playerCount; j++) {
+        const angle = (2 * Math.PI * j) / playerCount;
+        const dx = Math.cos(angle) * start;
+        const dy = Math.sin(angle) * start;
+        starts.push([cx + Math.sign(dx) * Math.round(abs(dx)), cy + Math.sign(dy) * Math.round(abs(dy))]);
+    }
     const out = [];
     for (const field of fields) {
         const [u, v] = fieldPosition(field, inward(field.along, edge));
-        for (let k = 0; k < playerCount; k++) {
-            const angle = (2 * Math.PI * k) / playerCount;
-            const c = Math.cos(angle);
-            const s = Math.sin(angle);
-            for (const w of [v, -v]) {
+        const ws = v === 0 ? [0] : [v, -v];
+        const margin = field.radius + 1;
+        const minStartClear = size >= 128
+            ? START_CLEARING + field.radius + 3
+            : max(12, Math.floor(size * 0.18));
+        for (const w of ws) {
+            const orbit = [];
+            let valid = true;
+            for (let k = 0; k < playerCount; k++) {
+                const angle = (2 * Math.PI * k) / playerCount;
+                const c = Math.cos(angle);
+                const s = Math.sin(angle);
                 // Half tiles round away from the centre, the same on both sides
                 const dx = c * u - s * w;
                 const dy = s * u + c * w;
                 const x = cx + Math.sign(dx) * Math.round(abs(dx));
                 const y = cy + Math.sign(dy) * Math.round(abs(dy));
-                const margin = field.radius + 1;
-                if (x < margin || y < margin || x >= width - margin || y >= height - margin) continue;
-                out.push({ x, y, type: field.type, radius: field.radius });
+                if (x < margin || y < margin || x >= width - margin || y >= height - margin) {
+                    valid = false;
+                    break;
+                }
+                if (starts.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < minStartClear)) {
+                    valid = false;
+                    break;
+                }
+                orbit.push({ x, y, type: field.type, radius: field.radius });
             }
+            if (valid) out.push(...orbit);
         }
     }
     return out;
@@ -173,7 +194,7 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
             const open = lane < LANE || clearings.some(([a, b, radius]) => (u - a) ** 2 + (v - b) ** 2 < radius * radius);
             if (road < ROAD) row[x] = "road-1";
             else if (!open && lakes > look.water) row[x] = "water-1";
-            else if (lakes > look.water - 0.07) row[x] = "shore-1";
+            else if (!open && lakes > look.water - 0.07) row[x] = "shore-1";
             else if (!open && abs(noise.moisture(u / 60, v / 60)) < 0.05
                 && noise.moisture(u / 35 + 700, v / 35) > 0) row[x] = "rock-1";
             else if (!open && layered(noise.temperature, u, v, 34) > look.trees) row[x] = "tree-1";

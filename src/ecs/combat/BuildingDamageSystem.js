@@ -6,6 +6,7 @@ import {
     HealthComponent,
     TransformComponent
 } from "../Component.js";
+import { sideOf } from "./targeting.js";
 
 /**
  * Building damage states, burning/smoking flags, destruction explosions, and
@@ -50,11 +51,13 @@ export class RubbleComponent extends Component {
         footprintWidth = 48,
         footprintHeight = 48,
         createdAtMs = 0,
-        durationMs = DEFAULT_RUBBLE_DURATION_MS
+        durationMs = DEFAULT_RUBBLE_DURATION_MS,
+        playerId = null
     ) {
         super();
         this.buildingType = buildingType;
         this.faction = faction;
+        this.playerId = playerId ?? faction;
         this.footprintWidth = footprintWidth;
         this.footprintHeight = footprintHeight;
         this.createdAtMs = createdAtMs;
@@ -126,7 +129,7 @@ export class BuildingDamageSystem extends System {
                 building.burning = false;
                 entity.active = false;
                 if (!building.constructing && !building.selling && (building.isHeadquarters || building.buildingType === "hq")) {
-                    this.world?.emotionSystem?.recordHeadquartersLost?.(building.faction);
+                    this.world?.emotionSystem?.recordHeadquartersLost?.(sideOf(entity) ?? building.faction);
                 }
 
                 const footprintW = building.footprintWidth || 48;
@@ -143,7 +146,8 @@ export class BuildingDamageSystem extends System {
                         footprintW,
                         footprintH,
                         nowMs,
-                        this.rubbleDurationMs
+                        this.rubbleDurationMs,
+                        sideOf(entity) ?? building.faction
                     ));
                     this.world.refreshEntity(rubbleEntity);
                 }
@@ -156,6 +160,7 @@ export class BuildingDamageSystem extends System {
                         y: transform.y,
                         buildingType: building.buildingType,
                         faction: building.faction,
+                        playerId: sideOf(entity) ?? building.faction,
                         explosionSize,
                         footprintWidth: footprintW,
                         footprintHeight: footprintH

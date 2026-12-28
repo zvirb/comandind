@@ -70,7 +70,7 @@ export function hudScreen(width, height, { faction, scale }) {
         el("div", { class: "at hud-bar", style: at(l.topBar) },
             stat("Credits", icon("credits"), el("span", { class: "font-counter-lg", style: "color:var(--status-credits)" }, "4,250")),
             stat("Power", icon("power"), el("span", { class: "font-counter-lg" }, "140 / 90"), el("span", { class: "ui-gauge" }, el("i", { style: "width:64%" }), el("b", { style: "left:64%" }))),
-            stat("Upkeep", el("span", { class: "font-counter-lg" }, "85%"), el("span", { class: "ui-badge ui-badge--warn" }, "32 army")),
+            stat("Army", el("span", { class: "font-counter-lg" }, "132")),
             stat("Time", el("span", { class: "font-counter-lg" }, "08:42")),
             el("div", { style: "margin-left:auto" }, button({ label: "Menu" }))),
         el("div", { class: "at hud-side", style: at(l.sidebar) }),

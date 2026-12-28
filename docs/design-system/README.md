@@ -34,3 +34,4 @@ See every part working with `?debug=ui` ([Component gallery](component-gallery.m
 | DS26 | [Design system docs site](docs-site.md) | Approved |
 | DS27 | [Resources, farms, mines and energy](resources-economy.md) | Approved |
 | DS28 | [Menus during a match](in-play-menus.md) | Asked for by Markus, 27 Dec 2026 |
+| DS29 | [Click a thing to get its own options](click-for-options.md) | Asked for by Markus, 28 Dec 2026 |

@@ -30,7 +30,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 190,
         maxAmmo: 6,
         rearmRatePerSec: 2,
-        altitude: 56,
+        altitude: 112,
         cargoCapacity: 0,
         payloadType: "missile"
     }),
@@ -42,7 +42,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 180,
         maxAmmo: 8,
         rearmRatePerSec: 2.5,
-        altitude: 52,
+        altitude: 104,
         cargoCapacity: 0,
         payloadType: "autocannon"
     }),
@@ -54,7 +54,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 140,
         maxAmmo: 0,
         rearmRatePerSec: 0,
-        altitude: 54,
+        altitude: 108,
         cargoCapacity: 5,
         payloadType: "transport"
     }),
@@ -66,7 +66,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 165,
         maxAmmo: 4,
         rearmRatePerSec: 2,
-        altitude: 48,
+        altitude: 96,
         cargoCapacity: 0,
         payloadType: "flak-scrap"
     }),
@@ -78,7 +78,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 150,
         maxAmmo: 3,
         rearmRatePerSec: 1.5,
-        altitude: 68,
+        altitude: 136,
         cargoCapacity: 0,
         payloadType: "bomb"
     }),
@@ -90,7 +90,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 280,
         maxAmmo: 1,
         rearmRatePerSec: 0,
-        altitude: 72,
+        altitude: 144,
         cargoCapacity: 0,
         payloadType: "napalm"
     }),
@@ -102,7 +102,7 @@ export const AIRCRAFT_SPECS = Object.freeze({
         speed: 240,
         maxAmmo: 1,
         rearmRatePerSec: 0,
-        altitude: 78,
+        altitude: 156,
         cargoCapacity: 8,
         payloadType: "cargo-drop"
     })

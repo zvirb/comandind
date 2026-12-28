@@ -248,6 +248,10 @@ export function deployMcvToYard({
 
     const unitComp = entity.getComponent(UnitComponent);
     const faction = unitComp.faction;
+    const ownerSide = unitComp.playerId ?? faction;
+    const ownerTeam = unitComp.team ?? null;
+    const ownerColorIndex = unitComp.colorIndex ?? null;
+    const wasPlayerControlled = Boolean(unitComp.playerControlled);
     const packedUnitType = unitComp.unitType;
     const yardType = unitComp.deploysTo || YARD_BUILDING_ID;
     const oldEntityId = entity.id;
@@ -260,14 +264,14 @@ export function deployMcvToYard({
     world.cleanupEntities();
 
     let yard = entityFactory?.createBuilding
-        ? entityFactory.createBuilding(yardType, worldX, worldY, faction)
+        ? entityFactory.createBuilding(yardType, worldX, worldY, ownerSide)
         : null;
 
     if (!yard) {
         yard = world.createEntity();
         yard.addComponent(new TransformComponent(worldX, worldY));
         yard.addComponent(new HealthComponent(yardMaxHealth));
-        const comp = new BuildingComponent(yardType, faction);
+        const comp = new BuildingComponent(yardType, faction, 0, ownerSide, ownerTeam, ownerColorIndex);
         comp.isHeadquarters = true;
         yard.addComponent(comp);
         yard.addComponent(new SelectableComponent(5));
@@ -276,6 +280,11 @@ export function deployMcvToYard({
     }
 
     const yardBuilding = yard.getComponent(BuildingComponent);
+    yardBuilding.faction = faction;
+    yardBuilding.playerId = ownerSide;
+    yardBuilding.team = ownerTeam;
+    yardBuilding.colorIndex = ownerColorIndex;
+    yardBuilding.wasPlayerControlled = wasPlayerControlled;
     yardBuilding.tileX = check.tx;
     yardBuilding.tileY = check.ty;
     yardBuilding.tileWidth = check.width;
@@ -297,6 +306,7 @@ export function deployMcvToYard({
     const event = {
         type: "mcv:deployed",
         faction,
+        playerId: ownerSide,
         oldEntityId,
         entityId: yard.id,
         tx: check.tx,
@@ -363,6 +373,10 @@ export function packUpYardToMcv({
         : Math.floor((transform?.y || 0) / tileSize);
 
     const faction = building.faction;
+    const ownerSide = building.playerId ?? faction;
+    const ownerTeam = building.team ?? null;
+    const ownerColorIndex = building.colorIndex ?? null;
+    const wasPlayerControlled = Boolean(building.wasPlayerControlled);
     const unitType = building.packedUnitType || "builder";
     const oldEntityId = entity.id;
     const ratio = healthRatioOf(entity);
@@ -374,7 +388,9 @@ export function packUpYardToMcv({
     world.cleanupEntities();
 
     let mcv = entityFactory?.createUnit
-        ? entityFactory.createUnit(unitType, worldX, worldY, faction)
+        ? (wasPlayerControlled && entityFactory.createPlayerUnit
+            ? entityFactory.createPlayerUnit(unitType, worldX, worldY, ownerSide)
+            : entityFactory.createUnit(unitType, worldX, worldY, ownerSide))
         : null;
 
     if (!mcv) {
@@ -382,7 +398,7 @@ export function packUpYardToMcv({
         mcv.addComponent(new TransformComponent(worldX, worldY));
         mcv.addComponent(new VelocityComponent(0, 0, 20));
         mcv.addComponent(new HealthComponent(mcvMaxHealth));
-        mcv.addComponent(new UnitComponent(unitType, faction));
+        mcv.addComponent(new UnitComponent(unitType, faction, 0, ownerSide, ownerTeam, ownerColorIndex));
         const move = new MovementComponent();
         move.speed = 20;
         move.movementClass = "tracked";
@@ -390,6 +406,15 @@ export function packUpYardToMcv({
         mcv.addComponent(new SelectableComponent(10));
         mcv.addComponent(new CommandComponent());
         world.refreshEntity(mcv);
+    }
+
+    const mcvUnit = mcv.getComponent(UnitComponent);
+    if (mcvUnit) {
+        mcvUnit.faction = faction;
+        mcvUnit.playerId = ownerSide;
+        mcvUnit.team = ownerTeam;
+        mcvUnit.colorIndex = ownerColorIndex;
+        if (wasPlayerControlled) mcvUnit.playerControlled = true;
     }
 
     const mcvHealth = mcv.getComponent(HealthComponent);
@@ -403,6 +428,7 @@ export function packUpYardToMcv({
     const event = {
         type: "yard:packed",
         faction,
+        playerId: ownerSide,
         oldEntityId,
         entityId: mcv.id,
         unitType,
@@ -453,9 +479,13 @@ export class McvDeploySystem extends System {
         if (inTheWay.length === 0) return false;
 
         const since = target.waitingSince ?? world.simTimeMs;
-        const { faction } = entity.getComponent(UnitComponent);
-        const helpless = inTheWay.some((other) => !other.getComponent(VelocityComponent) || other.deployed
-            || other.getComponent(UnitComponent)?.faction !== faction);
+        const unitComp = entity.getComponent(UnitComponent);
+        const ownerSide = unitComp.playerId ?? unitComp.faction;
+        const helpless = inTheWay.some((other) => {
+            const otherUnit = other.getComponent(UnitComponent);
+            return !other.getComponent(VelocityComponent) || other.deployed
+                || (otherUnit?.playerId ?? otherUnit?.faction) !== ownerSide;
+        });
         if (helpless || world.simTimeMs - since > SITE_CLEAR_TIME * 1000) {
             orders.clearCommands();
             this.onEvent?.({ type: "mcv:deploy_failed", entityId: entity.id, reason: DEPLOY_REASONS.OCCUPIED_UNIT, check });

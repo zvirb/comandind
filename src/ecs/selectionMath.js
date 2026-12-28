@@ -13,6 +13,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "./Component.js";
+import { liftOf } from "./air/flightHeight.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { RING_ALPHA, RING_HALO_ALPHA } from "../theme/art.js";
 import { SIGNAL_COLORS, STATUS_COLORS } from "../theme/colors.js";
@@ -25,16 +26,16 @@ const INFANTRY_TYPES = new Set(["rifle", "rocket", "engineer", "infantry"]);
 const LIGHT_VEHICLE_TYPES = new Set(["scout", "apc", "aa", "light-tank", "light-vehicle"]);
 const HEAVY_VEHICLE_TYPES = new Set([
     "heavy-tank", "builder", "mcv", "salvage-crawler", "mobile-mine",
-    "mine-truck", "metal-truck", "oil-rig", "offshore-oil-rig", "tanker-barge", "walker"
+    "mine-truck", "metal-truck", "oil-rig", "oil-tanker", "offshore-oil-rig", "tanker-barge", "walker"
 ]);
 const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
 
 export function getEntityFaction(entity) {
     if (!entity) return null;
     const unit = entity.getComponent(UnitComponent);
-    if (unit && unit.faction) return unit.faction;
+    if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
     const building = entity.getComponent(BuildingComponent);
-    if (building && building.faction) return building.faction;
+    if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
     return null;
 }
 
@@ -196,7 +197,7 @@ export function entityContainsPoint(entity, x, y) {
     }
 
     const dx = x - transform.x;
-    const dy = y - transform.y;
+    const dy = y - (transform.y - liftOf(entity)); // an aircraft is clicked where it is seen
     if (selectable.length > 0) {
         // The vehicle as it stands, turned with its heading
         const cos = Math.cos(transform.rotation);
@@ -233,7 +234,7 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
         const selectable = entity.getComponent(SelectableComponent);
         const priority = selectable.selectionPriority ?? 0;
         const dx = transform.x - x;
-        const dy = transform.y - y;
+        const dy = transform.y - liftOf(entity) - y;
         const distSq = dx * dx + dy * dy;
 
         if (
@@ -302,7 +303,8 @@ export function hitTestBox(entities, minX, minY, maxX, maxY, {
         const selectable = entity.getComponent(SelectableComponent);
         if (!transform || !selectable) continue;
 
-        if (transform.x >= loX && transform.x <= hiX && transform.y >= loY && transform.y <= hiY) {
+        const seenY = transform.y - liftOf(entity);
+        if (transform.x >= loX && transform.x <= hiX && seenY >= loY && seenY <= hiY) {
             if (isBuildingEntity(entity)) buildings.push(entity);
             else units.push(entity);
         }

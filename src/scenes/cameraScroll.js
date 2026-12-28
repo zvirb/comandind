@@ -1,0 +1,48 @@
+import { edgeScrollVelocity } from "./gameInput.js";
+
+/** Track the pointer across DOM panels, independently of held movement keys. */
+export function cameraScroll(camera, canvas, win = window) {
+    const keys = { x: 0, y: 0 };
+    let edge = { x: 0, y: 0 };
+    function apply() {
+        for (const axis of ["x", "y"]) {
+            const speed = keys[axis] || edge[axis];
+            // Stop interpolating towards an old edge target on entry to a panel.
+            if (!speed && camera.velocity[axis]) {
+                if (axis === "x") camera.targetX = camera.x;
+                else camera.targetY = camera.y;
+            }
+            camera.velocity[axis] = speed;
+        }
+    }
+    function move(event) {
+        edge = edgeScrollVelocity(event.clientX, event.clientY, win.innerWidth, win.innerHeight,
+            camera.getEffectiveEdgeSpeed(), event.target === canvas ? camera.edgeScrollMarginPx : 2);
+        apply();
+    }
+    function leave(event) {
+        if (!event.relatedTarget) {
+            edge = { x: 0, y: 0 };
+            apply();
+        }
+    }
+    function reset() {
+        keys.x = keys.y = 0;
+        edge = { x: 0, y: 0 };
+        apply();
+    }
+    const listeners = { mousemove: move, mouseover: move, mouseout: leave, blur: reset };
+    for (const [name, fn] of Object.entries(listeners)) win.addEventListener(name, fn, name !== "blur");
+    canvas?.addEventListener?.("blur", reset);
+    return {
+        key(axis, value) {
+            keys[axis] = value;
+            apply();
+        },
+        destroy() {
+            for (const [name, fn] of Object.entries(listeners)) win.removeEventListener(name, fn, name !== "blur");
+            canvas?.removeEventListener?.("blur", reset);
+            reset();
+        }
+    };
+}

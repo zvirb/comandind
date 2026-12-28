@@ -46,6 +46,7 @@
       "name": "Crude Diesel",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#d97706",
       "valuePerLoad": 5,
       "fieldAmount": 220,
@@ -57,6 +58,7 @@
       "name": "Copper & Tubes",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#c87643",
       "valuePerLoad": 4,
       "fieldAmount": 180,
@@ -68,8 +70,9 @@
       "name": "Cherenkovite",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#4cb8ff",
-      "valuePerLoad": 4,
+      "valuePerLoad": 14,
       "fieldAmount": 200,
       "regrows": true,
       "requiresMine": false
@@ -118,15 +121,15 @@
     }
   },
   "startingResources": {
-    "food": 25,
-    "concrete": 40,
-    "steel": 35,
+    "food": 35,
+    "concrete": 65,
+    "steel": 75,
     "diesel": 0,
     "copper": 0,
     "crystal": 0,
     "plastics": 0,
     "helium": 0,
-    "dirty-energy": 12,
+    "dirty-energy": 16,
     "clean-energy": 0
   },
   "techTiers": {
@@ -187,7 +190,7 @@
         "airfield": 90
       },
       "cost": {
-        "steel": 5
+        "steel": 14
       },
       "stock": 8,
       "radius": 3,
@@ -247,6 +250,37 @@
       "frontMultiplier": 1.0,
       "sideMultiplier": 1.25,
       "rearMultiplier": 1.5
+    }
+  },
+  "dirtyPowerTrickle": {
+    "secondsPerDirtyEnergy": 75,
+    "amount": 1,
+    "pollutionPerUnit": 1
+  },
+  "cleanPowerTrickle": {
+    "secondsPerCleanEnergy": 45,
+    "slowestShare": 0.25
+  },
+  "mining": {
+    "digRate": 90,
+    "digIntervalMs": 2000,
+    "storeCapacity": 60,
+    "referencePatchAmount": 110,
+    "referenceSeepAmount": 220,
+    "crystalFieldUnits": 50,
+    "minRichness": 0.45,
+    "maxRichness": 2.5,
+    "truck": {
+      "capacity": 24,
+      "loadRate": 12,
+      "loadIntervalMs": 1000,
+      "unloadMs": 2000
+    },
+    "rigFire": {
+      "seconds": 10,
+      "radius": 2.5,
+      "damagePerSecond": 25,
+      "edgeDamage": 0.25
     }
   },
   "startingCredits": 5000,
@@ -318,7 +352,11 @@
       "carries": [
         "diesel"
       ],
-      "perSecond": 0.5
+      "perSecond": 0.5,
+      "rigs": [
+        "oil-rig"
+      ],
+      "rigPerSecond": 0.45
     },
     "sea-pipe": {
       "name": "Undersea oil pipe",
@@ -337,7 +375,11 @@
       "carries": [
         "diesel"
       ],
-      "perSecond": 0.5
+      "perSecond": 0.5,
+      "rigs": [
+        "oil-rig"
+      ],
+      "rigPerSecond": 0.45
     },
     "railway": {
       "name": "Railway",
@@ -374,9 +416,9 @@
       "text": "Pipelines and trains are half as fast again.",
       "tier": 2,
       "costs": {
-        "steel": 6,
-        "copper": 4,
-        "diesel": 2
+        "steel": 20,
+        "copper": 14,
+        "diesel": 10
       },
       "buildTime": 30,
       "effects": {
@@ -388,8 +430,8 @@
       "text": "Every line may be half as long again.",
       "tier": 2,
       "costs": {
-        "steel": 6,
-        "copper": 4
+        "steel": 18,
+        "copper": 12
       },
       "buildTime": 30,
       "effects": {
@@ -404,9 +446,9 @@
         "factionA"
       ],
       "costs": {
-        "steel": 14,
-        "diesel": 4,
-        "copper": 2
+        "steel": 38,
+        "diesel": 18,
+        "copper": 12
       },
       "buildTime": 45,
       "effects": {
@@ -422,9 +464,9 @@
         "factionB"
       ],
       "costs": {
-        "concrete": 12,
-        "steel": 6,
-        "diesel": 3
+        "concrete": 32,
+        "steel": 20,
+        "diesel": 14
       },
       "buildTime": 45,
       "effects": {
@@ -442,9 +484,9 @@
         "factionC"
       ],
       "costs": {
-        "copper": 10,
-        "crystal": 8,
-        "steel": 4
+        "copper": 26,
+        "crystal": 12,
+        "steel": 16
       },
       "buildTime": 45,
       "effects": {
@@ -462,8 +504,8 @@
         "factionC"
       ],
       "costs": {
-        "diesel": 4,
-        "crystal": 4,
+        "diesel": 16,
+        "crystal": 8,
         "clean-energy": 2
       },
       "buildTime": 40,

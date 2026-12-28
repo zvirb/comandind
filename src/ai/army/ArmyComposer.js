@@ -231,6 +231,18 @@ export function computeDesiredComposition({
         for (const [unitId, share] of Object.entries(fallback)) {
             addWeight(resolveUnit(unitId), share);
         }
+        // Blend unlocked Tier 3/4 elite & air units once tech/airfield/repair stand.
+        const highTierExtras = [
+            ["artillery", 0.14],
+            ["special-1", 0.18],
+            ["special-2", 0.16],
+            ["air", 0.16],
+            ["heavy-tank", 0.22],
+            ["bomber", 0.14]
+        ];
+        for (const [unitId, share] of highTierExtras) {
+            addWeight(resolveUnit(unitId), share);
+        }
     } else {
         const counterWeight = 1 - Math.max(0, Math.min(1, baselineBlend));
         for (const bucket of THREAT_BUCKETS) {

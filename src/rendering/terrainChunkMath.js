@@ -198,7 +198,8 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
         wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
         blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
-        bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : []
+        bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
+        startingPositions: Array.isArray(mapData.startingPositions) ? mapData.startingPositions.map((p) => ({ ...p })) : []
     };
 }
 

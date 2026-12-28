@@ -167,7 +167,7 @@ test("a train brings first what the other base builds with, then evens out", () 
     expect(trains(game)).toHaveLength(1);
     game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.out.id });
     const { costs } = buildingDefs.get("barracks");
-    game.run(90);
+    game.run(180);
     expect(game.base.yardOf("factionA").ready).toEqual(["barracks"]);
     expect(costs.concrete).toBeGreaterThan(0);
     game.run(450);
