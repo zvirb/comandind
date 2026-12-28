@@ -27,6 +27,7 @@ import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
@@ -196,6 +197,7 @@ export class GameScene {
         });
         const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
         this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
+        this.matchStats = new MatchStatsTracker({ players: this.matchPlayers });
         const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
         this.localPlayer = localPlayer;
         this.playerId = localPlayer.id;
@@ -1189,7 +1191,40 @@ export class GameScene {
         const durationMs = Date.now() - this.startedAt;
         const summary = this.christmas ? this.christmas.results() : {};
         const seed = this.mapSeed !== null ? this.mapSeed : undefined;
-        const payload = { outcome, durationMs, seed, ...summary, ...details };
+        const mapName = this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome;
+        let battlefieldSnapshot = null;
+        try {
+            const view = this.services?.application?.view;
+            if (view && typeof view.toDataURL === "function") {
+                battlefieldSnapshot = view.toDataURL("image/png");
+            }
+        } catch {
+            battlefieldSnapshot = null;
+        }
+        const stats = this.matchStats?.summarize({
+            durationMs,
+            outcome,
+            reason: details.reason ?? null,
+            winner: details.winner ?? null,
+            seed,
+            mapName,
+            playerId: this.playerId,
+            playerFaction: this.playerFaction,
+            world: this.world,
+            match: this.match
+        }) || null;
+        const payload = {
+            outcome,
+            durationMs,
+            seed,
+            mapName,
+            playerId: this.playerId,
+            playerFaction: this.playerFaction,
+            stats,
+            battlefieldSnapshot,
+            ...summary,
+            ...details
+        };
         this.result = payload;
         if (typeof this.manager?.change === "function") {
             this.manager.change(SCENES.RESULTS, payload).catch((error) => {
@@ -1238,6 +1273,13 @@ export class GameScene {
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
+        if (this.world && !this.ending && this.matchStats) {
+            this.matchStats.sample({
+                simTimeMs: this.world.simTimeMs,
+                world: this.world,
+                match: this.match
+            });
+        }
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
