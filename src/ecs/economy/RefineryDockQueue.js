@@ -276,6 +276,12 @@ export class RefineryDockQueue {
         };
     }
 
+    /** How long until everyone who is here has unloaded, in ms. */
+    getRemainingMs(now = 0) {
+        const active = this.active ? Math.max(0, this.active.durationMs - (now - this.active.startTime)) : 0;
+        return this.waiting.reduce((sum, { durationMs }) => sum + (durationMs ?? this.defaultUnloadDurationMs), active);
+    }
+
     /**
      * Release a docked or waiting entity. If the active entity is released,
      * the head of the FIFO queue is promoted immediately into the bay.

@@ -9,7 +9,9 @@
  */
 
 import { DEFAULT_SIM_TICK_HZ } from "../../../core/GameLoop.js";
+import { basesOf, updateBases } from "../../../game/baseStocks.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
+import { TERRAIN, TileMap } from "../../../map/TileMap.js";
 import {
     BuildingComponent,
     Entity,
@@ -24,6 +26,7 @@ import {
 } from "../../index.js";
 import { HarvesterComponent } from "../../ResourceComponents.js";
 import { HarvesterAISystem } from "../../HarvesterAISystem.js";
+import { PathfindingSystem } from "../../PathfindingSystem.js";
 import { MobileMineComponent } from "../MobileMineSystem.js";
 import {
     MetalTruckComponent,
@@ -207,6 +210,131 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         }
 
         expect(getFactionResources(match, "factionA").copper).toBe(200);
+    });
+
+    describe("which mine, and which refinery (Markus, 28 Dec 2026)", () => {
+        const setup = (stock = {}) => {
+            const match = createMatchState();
+            Object.assign(getFactionResources(match, "factionA"), { steel: 0, copper: 0, concrete: 0 }, stock);
+            return { match, ...setupWorld({ matchState: match }) };
+        };
+        const mineAt = (world, x, resourceType, storedAmount = 60, options = {}) =>
+            spawnExtractor(world, x, 100, { resourceType, storedAmount, ...options });
+        const truckAt = (world, x, options = {}) => spawnMetalTruck(world, x, 100, { speed: 50, maxCapacity: 24, ...options });
+        const stateOf = (truck) => truck.getComponent(MetalTruckComponent);
+        const step = (world, seconds = 0.1) => {
+            for (let i = 0; i < seconds * DEFAULT_SIM_TICK_HZ; i++) world.update(1 / DEFAULT_SIM_TICK_HZ);
+        };
+
+        test("fetches the material its base is lowest on, even when another mine lies nearer", () => {
+            const { match, world, truckSys } = setup({ steel: 100, copper: 10 });
+            spawnRefinery(world, 100, 100);
+            const steel = mineAt(world, 500, "steel");
+            const copper = mineAt(world, 1500, "copper");
+            const truck = truckAt(world, 300);
+            expect(truckSys.findBestExtractor(truck)).toBe(copper);
+            getFactionResources(match, "factionA").copper = 200;
+            expect(truckSys.findBestExtractor(truck)).toBe(steel);
+        });
+
+        test("passes a mine with nothing worth the way, and one that others already come for", () => {
+            const { world, truckSys } = setup({ steel: 100, copper: 10 });
+            const steel = mineAt(world, 500, "steel");
+            const copper = mineAt(world, 700, "copper", 3);
+            const truck = truckAt(world, 300);
+            expect(truckSys.findBestExtractor(truck)).toBe(steel);
+            copper.getComponent(MobileMineComponent).storedAmount = 30;
+            expect(truckSys.findBestExtractor(truck)).toBe(copper);
+            const other = truckAt(world, 400);
+            Object.assign(stateOf(other), { state: "moving_to_extractor", targetExtractorId: copper.id });
+            expect(truckSys.findBestExtractor(truck)).toBe(steel);
+            // With nothing anywhere, the one where most is left
+            copper.getComponent(MobileMineComponent).storedAmount = 0;
+            steel.getComponent(MobileMineComponent).storedAmount = 2;
+            expect(truckSys.findBestExtractor(truck)).toBe(steel);
+        });
+
+        test("trucks and tankers that leave together spread out over equal mines and rigs", () => {
+            for (const [unitType, extractor, resourceType] of [["mine-truck", "mobile-mine", "steel"], ["oil-tanker", "oil-rig", "diesel"]]) {
+                const { world } = setup();
+                spawnRefinery(world, 100, 100);
+                const sites = [500, 700, 900].map((x) => mineAt(world, x, resourceType, 24, { unitType: extractor }));
+                const trucks = [300, 320, 340].map((x) => truckAt(world, x, { unitType }));
+                step(world);
+                expect(trucks.map((truck) => stateOf(truck).targetExtractorId).sort()).toEqual(sites.map(({ id }) => id).sort());
+            }
+        });
+
+        test("waits at the mine for half a load, but no longer than 30 seconds", () => {
+            const { world } = setup();
+            spawnRefinery(world, 100, 100);
+            const mine = mineAt(world, 500, "steel", 5);
+            const truck = stateOf(truckAt(world, 480));
+            step(world, 20);
+            expect(truck).toMatchObject({ state: "loading", currentLoad: 5 });
+            mine.getComponent(MobileMineComponent).storedAmount = 7;
+            step(world, 2);
+            expect(truck).toMatchObject({ state: "returning", currentLoad: 12 });
+
+            const poor = setup();
+            spawnRefinery(poor.world, 100, 100);
+            mineAt(poor.world, 500, "steel", 5);
+            const slow = stateOf(truckAt(poor.world, 480));
+            step(poor.world, 32);
+            expect(slow).toMatchObject({ state: "returning", currentLoad: 5 });
+        });
+
+        test("unloads where it is done soonest: the nearer refinery, unless a line stands there", () => {
+            const { world, truckSys } = setup();
+            const near = spawnRefinery(world, 100, 100);
+            const far = spawnRefinery(world, 100, 500);
+            const loaded = (x, y) => {
+                const truck = spawnMetalTruck(world, x, y, { speed: 50, maxCapacity: 24, unloadTime: 5000 });
+                Object.assign(stateOf(truck), { state: "returning", currentLoad: 24, carriedResourceType: "steel" });
+                return truck;
+            };
+            const truck = loaded(100, 250);
+            expect(truckSys.findBestRefinery(truck, 0)).toBe(near);
+            const queue = truckSys._getDockQueue(near);
+            for (const id of [901, 902]) queue.requestDock(id, "steel", 0, { durationMs: 5000 });
+            expect(truckSys.findBestRefinery(truck, 0)).toBe(far);
+            // Those still on their way and nearer count too
+            queue.clear();
+            for (const y of [150, 160]) Object.assign(stateOf(loaded(100, y)), { homeRefineryId: near.id, refineryChosen: true });
+            expect(truckSys.findBestRefinery(truck, 0)).toBe(far);
+        });
+
+        test("goes to the base the mine belongs to, whose stock decided the trip", () => {
+            const { match, world, truckSys } = setup();
+            const home = spawnRefinery(world, 100, 100);
+            const outpost = spawnRefinery(world, 3000, 100);
+            updateBases(match, "factionA", [home, outpost].map(({ id }, i) => ({ id, x: [100, 3000][i], y: 100 })), 960);
+            const [atHome, away] = basesOf(match, "factionA");
+            Object.assign(atHome.goods, { steel: 300, copper: 0 });
+            Object.assign(away.goods, { steel: 0, copper: 300 });
+            const steelAtHome = mineAt(world, 500, "steel");
+            const steelAway = mineAt(world, 2600, "steel");
+            const truck = truckAt(world, 1500);
+            expect(truckSys.findBestExtractor(truck)).toBe(steelAway);
+            expect(steelAtHome.active).toBe(true);
+            Object.assign(stateOf(truck), { targetExtractorId: steelAway.id, currentLoad: 24, carriedResourceType: "steel" });
+            const queue = truckSys._getDockQueue(outpost);
+            for (const id of [901, 902, 903]) queue.requestDock(id, "steel", 0, { durationMs: 60000 });
+            expect(truckSys.findBestRefinery(truck, 0)).toBe(outpost);
+            world.removeEntity(outpost);
+            world.cleanupEntities();
+            expect(truckSys.findBestRefinery(truck, 0)).toBe(home);
+        });
+
+        test("leaves out a mine it can't drive to", () => {
+            const { world, truckSys } = setup({ steel: 100 });
+            const map = new TileMap({ width: 40, height: 10, tileSize: 48 });
+            for (let ty = 0; ty < 10; ty++) map.setTerrain(20, ty, TERRAIN.CLIFF);
+            truckSys.pathfinding = new PathfindingSystem(world, map);
+            const steel = mineAt(world, 600, "steel");
+            mineAt(world, 1500, "copper");
+            expect(truckSys.findBestExtractor(truckAt(world, 300))).toBe(steel);
+        });
     });
 
     test("handles an emptied mine, a destroyed mine and a destroyed refinery without dropping cargo", () => {
