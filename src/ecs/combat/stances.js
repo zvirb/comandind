@@ -1,5 +1,6 @@
-import { CombatComponent, CommandComponent } from "../Component.js";
+import { AIComponent, CombatComponent, CommandComponent, TransformComponent } from "../Component.js";
 import { areSidesEnemies, sideOf } from "./targeting.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 /** Valid per-unit engagement stances controlling auto-targeting and chasing. */
 export const STANCES = Object.freeze({
@@ -33,6 +34,34 @@ export const MAX_PROVOKED_ATTACKERS = 8;
 /** Default guard alert and leash distances in tiles for armed units. */
 export const DEFAULT_GUARD_ALERT_TILES = 8;
 export const DEFAULT_GUARD_LEASH_TILES = 12;
+
+/** How long after an enemy got out of sight a unit may still set out to where it was last seen, in sim ms. */
+export const TRAIL_MEMORY_MS = 10000;
+
+/** What makes a unit act by itself: its post, and how far it looks and goes from there. */
+export function guardPost(x, y, tileSize = DEFAULT_TILE_SIZE) {
+    const ai = new AIComponent("guard");
+    ai.setPost({ x, y });
+    ai.alertRadius = DEFAULT_GUARD_ALERT_TILES * tileSize;
+    ai.leashRadius = DEFAULT_GUARD_LEASH_TILES * tileSize;
+    return ai;
+}
+
+/** Give a unit its stance. Holding is a pause: `endHold` brings back the stance from before. */
+export function setStance(orders, stance) {
+    if (stance === STANCES.HOLD && orders.stance !== STANCES.HOLD) orders.stanceAfterHold = orders.stance;
+    orders.stance = stance;
+}
+
+export function endHold(orders) {
+    if (orders?.stance === STANCES.HOLD) orders.stance = orders.stanceAfterHold ?? DEFAULT_STANCE;
+}
+
+/** Remember where an enemy is, to look for it there when it gets out of sight. */
+export function markTrail(ai, enemy, now) {
+    const { x, y } = enemy.getComponent(TransformComponent);
+    Object.assign(ai, { trailId: enemy.id, trailX: x, trailY: y, trailUntil: now + TRAIL_MEMORY_MS });
+}
 
 /** Normalize stance strings (accepting `"return fire"` as `"return_fire"`). */
 export function normalizeStance(value) {
@@ -90,11 +119,16 @@ export function isProvokedBy(combat, enemyId, simTimeMs = 0) {
     return combat.lastAttackerId === enemyId && (now - (combat.lastAttackedAtMs || 0)) < RETALIATION_MEMORY_MS;
 }
 
+/** Whether the player sent it into a fight, at a target or towards a place: then it doesn't wait for the first shot. */
+export function isOrderedToAttack(entity) {
+    return entity?.getComponent?.(CommandComponent)?.currentCommand === "attack";
+}
+
 /** Whether `attacker` may auto-acquire or keep `target` under its current stance. */
 export function canAutoTargetInStance(attacker, target, simTimeMs = 0) {
     const stance = stanceOf(attacker);
     if (stance === "hold_fire") return false;
-    if (stance === STANCES.RETURN_FIRE) {
+    if (stance === STANCES.RETURN_FIRE && !isOrderedToAttack(attacker)) {
         return isProvokedBy(attacker?.getComponent?.(CombatComponent), target?.id, simTimeMs);
     }
     return true;

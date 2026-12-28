@@ -98,15 +98,14 @@ export class MainMenuScene extends ScreenScene {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({
                     onChange: (settings) => this.services.audio?.applySettings(settings),
+                    onVolumeSample: (bus) => this.services.audio?.playSample(bus),
                     onClose: () => {
                         if (this.settingsOverlay) {
                             this.settingsOverlay.destroy();
                             this.settingsOverlay = null;
                         }
-                        this.screen?.show();
                     }
                 });
-                this.screen?.hide();
                 this.settingsOverlay.show();
             }
         });

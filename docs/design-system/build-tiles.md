@@ -20,18 +20,20 @@
 | Size of the file | 144 × 108 px (4:3), twice the largest common tile |
 | View | The unit's own sprite view, facing right, about 75% of the width |
 | Team colour | Always the player's own |
-| Background | Plain faction panel colour, lighter at the top. No scenery. |
+| Background | Plain faction panel colour, lighter at the top, lifted uniformly with a thin inner edge light so dark pictures separate cleanly from dark panels (`UI54`). No scenery. |
 | Text in the picture | None. The tile adds it. |
-| Clear corners | Top left 24 × 20, top right 30 × 20 and bottom right 44 × 20 px, where labels go |
+| Clear corners | Top left 24 × 20 and top right 30 × 20 px, where hotkey and queue labels go |
 
 ## 2. What sits where
 
 | Place | Shows |
 |---|---|
-| Top left | Hotkey letter |
-| Top right | How many are queued, from 2 up: `×3` |
-| Bottom right | Cost |
-| Middle | Status word, or the percentage while building |
+| Top left of picture | Hotkey letter |
+| Top right of picture | How many are queued, from 2 up: `×3` |
+| Middle of picture | Status word, or the percentage while building |
+| Below the picture | Name (optional via `showName`) and price — never over the picture (`UI54`) |
+| Price rows | At most four materials per row; icons at `14 px` and figures at `12 px` or larger (`DS22`). Larger recipes grow vertically by rows with nothing cut off. |
+| Tooltip | Pointing at a tile gives have and need per material, plus stock in other bases when present: `Steel 0 of 3, 238 in other bases`. |
 
 ## 3. The looks
 
@@ -45,8 +47,8 @@ If several apply, the first one in this table wins.
 | **In production** | Being built | Colour rises from the bottom like a gauge, with a line at the level and the percentage |
 | **Slow production** | Being built on low power | Red edge, red band with "Slow 45%" |
 | **Low power** | Could be built, but slowly | Red edge, red band with "Low power" |
-| **Too expensive** | Not enough credits | Picture dimmed, cost on amber. It can still be ordered: building takes credits as it goes. |
-| **Available** | Can be built now | Full colour |
+| **Too expensive** | Missing one or more materials | Picture stays bright enough to read (`brightness(0.96)`). Below the picture, each missing figure alone uses the warning colour with a `2 px` underline bar (no `!` prefix, no orange pill fill). Materials the base has stay quiet white. Ordering is still allowed. |
+| **Available** | Can be built now | Full colour, quiet white figures below the picture |
 
 The cost is hidden once production starts, because it no longer helps.
 
@@ -62,7 +64,7 @@ The cost is hidden once production starts, because it no longer helps.
 
 ```js
 import { cameo } from "../ui/kit/cameo.js";
-grid.append(cameo({ name: "Main battle tank", cost: 900, hotkey: "D", progress: 0.62, queue: 3, credits, drawArt }));
+grid.append(cameo({ name: "Main battle tank", cost: { steel: 26, concrete: 8 }, stock, otherStock, showName: true, hotkey: "D", progress: 0.62, queue: 3, drawArt }));
 ```
 
 `cameoState()` picks the look, so the sidebar never decides that itself. The tile's spoken label gives the name, cost and state.

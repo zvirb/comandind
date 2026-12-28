@@ -1,0 +1,29 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "carry": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "rest": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

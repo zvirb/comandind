@@ -259,7 +259,61 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-fair-toilets": Object.freeze({ name: "Fairground toilets", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
     "n-1950-generator-lorry": Object.freeze({ name: "Generator lorry", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
     "n-1950-fair-fence-lamps": Object.freeze({ name: "Fence and string lamps", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
-    "n-1950-fair-caravan": Object.freeze({ name: "Showman caravan", width: 2, height: 1, headroomTiles: 1.9, facings: 4 })
+    "n-1950-fair-caravan": Object.freeze({ name: "Showman caravan", width: 2, height: 1, headroomTiles: 1.9, facings: 4 }),
+    // CV22: 1950s big town: homes, clinic, shops, freight, gasworks, work and supply
+    "n-1950-workers-dormitory": Object.freeze({ name: "Workers' dormitory", width: 3, height: 2, headroomTiles: 2.3 }),
+    "n-1950-villa": Object.freeze({ name: "Town villa", width: 2, height: 2, headroomTiles: 2.1 }),
+    "n-1950-roadside-inn": Object.freeze({ name: "Roadside inn", width: 3, height: 2, headroomTiles: 2.3 }),
+    "n-1950-small-clinic": Object.freeze({ name: "Small town clinic", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-bath-house": Object.freeze({ name: "Public bath house", width: 2, height: 2, headroomTiles: 2.7 }),
+    "n-1950-covered-market-hall": Object.freeze({ name: "Covered market hall", width: 3, height: 2, headroomTiles: 2.2 }),
+    "n-1950-bandstand": Object.freeze({ name: "Park bandstand", width: 2, height: 2, headroomTiles: 2.1, facings: 1 }),
+    "n-1950-hardware-shop": Object.freeze({ name: "Hardware shop", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-bookshop": Object.freeze({ name: "Bookshop", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-night-chemist": Object.freeze({ name: "Chemist (night bell)", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-goods-platform": Object.freeze({ name: "Goods platform", width: 3, height: 2, headroomTiles: 2.0 }),
+    "n-1950-signal-box-siding": Object.freeze({ name: "Signal box and siding", width: 3, height: 1, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-lorry-warehouse": Object.freeze({ name: "Lorry warehouse", width: 3, height: 2, headroomTiles: 2.2 }),
+    "n-1950-town-weighbridge": Object.freeze({ name: "Town weighbridge", width: 2, height: 1, headroomTiles: 1.7, facings: 4 }),
+    "n-1950-concrete-road-bridge": Object.freeze({ name: "Concrete road bridge", width: 3, height: 2, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-gasworks": Object.freeze({
+        name: "Town gasworks",
+        width: 4,
+        height: 3,
+        headroomTiles: 3.1,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-cannery": Object.freeze({ name: "Cannery", width: 3, height: 2, headroomTiles: 2.3 }),
+    "n-1950-textile-mill": Object.freeze({ name: "Textile mill", width: 3, height: 2, headroomTiles: 3.0 }),
+    "n-1950-timber-yard": Object.freeze({ name: "Timber yard", width: 3, height: 2, headroomTiles: 2.1 }),
+    "n-1950-small-water-works": Object.freeze({ name: "Small water works", width: 2, height: 2, headroomTiles: 2.0 }),
+    "n-1950-town-substation": Object.freeze({ name: "Town substation", width: 2, height: 2, headroomTiles: 2.1 }),
+    "n-1950-town-fuel-depot": Object.freeze({
+        name: "Town fuel depot",
+        width: 3,
+        height: 2,
+        headroomTiles: 2.2,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-radio-mast": Object.freeze({ name: "Radio mast", width: 1, height: 1, headroomTiles: 4.5, facings: 1 }),
+    "n-1950-water-reservoir": Object.freeze({ name: "Water reservoir", width: 3, height: 3, headroomTiles: 1.5, facings: 1 }),
+    // CV23: 1950s major city: homes, government, university and faith
+    "n-1950-courtyard-block": Object.freeze({ name: "European courtyard block", width: 3, height: 3, headroomTiles: 3.8, facings: 4 }),
+    "n-1950-tenement": Object.freeze({ name: "City tenement", width: 2, height: 2, headroomTiles: 3.2 }),
+    "n-1950-apartment-tower": Object.freeze({ name: "Apartment tower (10 floors)", width: 2, height: 2, headroomTiles: 5.0, facings: 4 }),
+    "n-1950-grand-residence": Object.freeze({ name: "Grand residence", width: 3, height: 2, headroomTiles: 2.6, facings: 4 }),
+    "n-1950-student-hostel": Object.freeze({ name: "Student hostel", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-parliament": Object.freeze({ name: "Parliament", width: 4, height: 3, headroomTiles: 3.4, facings: 2 }),
+    "n-1950-ministry": Object.freeze({ name: "Ministry", width: 3, height: 2, headroomTiles: 3.0, facings: 4 }),
+    "n-1950-embassy": Object.freeze({ name: "Embassy", width: 3, height: 2, headroomTiles: 2.6, facings: 4 }),
+    "n-1950-national-archive": Object.freeze({ name: "National archive", width: 3, height: 2, headroomTiles: 2.7, facings: 4 }),
+    "n-1950-statue-square": Object.freeze({ name: "Statue square and arch", width: 3, height: 3, headroomTiles: 2.8, facings: 2 }),
+    "n-1950-uni-lecture-hall": Object.freeze({ name: "University lecture hall", width: 3, height: 2, headroomTiles: 2.6, facings: 4 }),
+    "n-1950-uni-laboratory": Object.freeze({ name: "University laboratory (story)", width: 2, height: 2, headroomTiles: 2.6, facings: 4 }),
+    "n-1950-uni-library": Object.freeze({ name: "University library", width: 3, height: 2, headroomTiles: 2.8, facings: 4 }),
+    "n-1950-uni-dormitory": Object.freeze({ name: "University dormitory", width: 2, height: 2, headroomTiles: 2.8, facings: 4 }),
+    "n-1950-cathedral": Object.freeze({ name: "Cathedral", width: 3, height: 3, headroomTiles: 4.4, facings: 2 }),
+    "n-1950-grand-mosque": Object.freeze({ name: "Grand mosque", width: 3, height: 3, headroomTiles: 4.4, facings: 2 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
@@ -317,7 +371,9 @@ export const BUILDING_SPECS = Object.freeze({
     petrochem: Object.freeze({ name: "Petrochemical plant", width: 3, height: 3, headroomTiles: 2.6 }),
     "naval-yard": Object.freeze({ name: "Naval yard", width: 6, height: 4, headroomTiles: 2.2, facings: 4 }),
     pier: Object.freeze({ name: "Pier", width: 2, height: 6, headroomTiles: 1.6, facings: 4 }),
-    "rail-station": Object.freeze({ name: "Freight siding", width: 3, height: 2, headroomTiles: 1.8 })
+    "rail-station": Object.freeze({ name: "Freight siding", width: 3, height: 2, headroomTiles: 1.8 }),
+    pylon: Object.freeze({ name: "High-voltage pylon", width: 1, height: 1, headroomTiles: 1.8 }),
+    substation: Object.freeze({ name: "Power substation", width: 2, height: 2, headroomTiles: 1.8 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));

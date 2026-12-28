@@ -56,6 +56,48 @@ const SPOKEN = {
 
 const RESOURCE_LABEL = (id) => id.replace(/-/g, " ");
 
+const RESOURCE_NAMES = Object.freeze({
+    food: "Food",
+    concrete: "Concrete",
+    steel: "Steel",
+    diesel: "Diesel",
+    copper: "Copper",
+    crystal: "Cherenkovite",
+    plastics: "Plastics",
+    helium: "Helium",
+    "dirty-energy": "Dirty energy",
+    "clean-energy": "Clean energy"
+});
+
+/** Display name for a resource id (Title Case, matching rules.json / resources.js). */
+export function resourceDisplayName(id) {
+    if (RESOURCE_NAMES[id]) return RESOURCE_NAMES[id];
+    const plain = String(id || "").replace(/-/g, " ");
+    return plain ? plain[0].toUpperCase() + plain.slice(1) : "";
+}
+
+function formatMaterialLine(id, need, stock = null, otherStock = null) {
+    const have = Math.max(0, Math.floor(Number(stock?.[id] ?? 0)));
+    const other = Math.max(0, Math.floor(Number(otherStock?.[id] ?? 0)));
+    const base = `${resourceDisplayName(id)} ${formatCount(have)} of ${formatCount(need)}`;
+    return other > 0 ? `${base}, ${formatCount(other)} in other bases` : base;
+}
+
+/**
+ * Multi-line tooltip listing have and need per material in a recipe cost,
+ * including stock held in other bases when greater than zero.
+ */
+export function formatCostTooltip(cost, stock = null, otherStock = null) {
+    if (!isRecipeCost(cost)) return "";
+    const lines = [];
+    for (const [id, rawNeed] of Object.entries(cost)) {
+        const need = Number(rawNeed);
+        if (!Number.isFinite(need) || need <= 0) continue;
+        lines.push(formatMaterialLine(id, need, stock, otherStock));
+    }
+    return lines.join("\n");
+}
+
 function formatRecipeLabel(cost) {
     return Object.entries(cost)
         .filter(([, value]) => Number(value) > 0)
@@ -84,8 +126,8 @@ function buildAriaLabel({ name, cost, state, missing, primary, queue }) {
     return parts.join(", ");
 }
 
-function buildRecipeCostTag(cost, missing, showCost) {
-    if (!showCost) return el("span", { class: "ui-cameo__tag ui-cameo__cost ui-cameo__cost--recipe" });
+function buildRecipeCostTag(cost, missing, showCost, stock = null, otherStock = null) {
+    if (!showCost) return el("span", { class: "ui-cameo__cost ui-cameo__cost--recipe" });
     const missingIds = new Set(missing.map((entry) => entry.id));
     const chips = Object.entries(cost)
         .filter(([, value]) => Number(value) > 0)
@@ -93,22 +135,24 @@ function buildRecipeCostTag(cost, missing, showCost) {
             const need = Number(value);
             const iconKey = `res-${id}`;
             const lacks = missingIds.has(id);
+            const tip = stock !== null ? formatMaterialLine(id, need, stock, otherStock) : undefined;
             return el(
                 "span",
                 {
                     class: `ui-cameo__res${lacks ? " is-missing" : ""}`,
                     "data-resource": id,
-                    "data-missing": lacks ? "true" : undefined
+                    "data-missing": lacks ? "true" : undefined,
+                    title: tip
                 },
                 ICONS[iconKey] ? icon(iconKey) : null,
-                formatCount(need, { compact: true })
+                el("span", { class: "ui-cameo__num" }, formatCount(need, { compact: true }))
             );
         });
-    return el("span", { class: "ui-cameo__tag ui-cameo__cost ui-cameo__cost--recipe" }, ...chips);
+    return el("span", { class: "ui-cameo__cost ui-cameo__cost--recipe" }, ...chips);
 }
 
 /** drawArt(ctx, width, height) paints the picture, authored at 144 x 108. */
-export function cameo({ name, cost, stock = null, hotkey = "", queue = 0, primary = false, onCancel = null, drawArt = () => {}, hover = false, onClick, ...item }) {
+export function cameo({ name, cost, stock = null, otherStock = null, showName = false, tooltip = "", hotkey = "", queue = 0, primary = false, onCancel = null, drawArt = () => {}, hover = false, onClick, ...item }) {
     const state = cameoState({ cost, stock, ...item });
     const missing = isRecipeCost(cost) && stock !== null ? getMissingResources(cost, stock) : [];
     const showCost = state === "available" || state === "poor" || state === "low-power";
@@ -147,24 +191,30 @@ export function cameo({ name, cost, stock = null, hotkey = "", queue = 0, primar
         : null;
 
     const costTag = isRecipeCost(cost)
-        ? buildRecipeCostTag(cost, missing, showCost)
-        : el("span", { class: "ui-cameo__tag ui-cameo__cost" }, showCost ? formatCount(cost) : "");
+        ? buildRecipeCostTag(cost, missing, showCost, stock, otherStock)
+        : el("span", { class: "ui-cameo__cost" }, showCost ? formatCount(cost) : "");
+
+    const costTip = isRecipeCost(cost) && stock !== null ? formatCostTooltip(cost, stock, otherStock) : "";
+    const title = costTip || tooltip ? [name, tooltip, costTip].filter(Boolean).join("\n") : undefined;
 
     return el("button", {
         type: "button",
         class: classes.join(" "),
         style: `--progress: ${percent(item.progress)}`,
+        title,
         "aria-label": buildAriaLabel({ name, cost, state, missing, primary, queue }),
         "aria-disabled": state === "locked" ? "true" : undefined,
         onclick: state === "locked" ? undefined : onClick
     },
-    art("ui-cameo__art"),
-    state === "building" || state === "held" ? art("ui-cameo__lit") : null,
-    el("span", { class: "ui-cameo__level" }),
-    el("span", { class: "ui-cameo__tag ui-cameo__key" }, state === "locked" ? "" : hotkey),
-    primary ? el("span", { class: "ui-cameo__tag ui-cameo__primary" }, "PRIMARY") : null,
-    el("span", { class: "ui-cameo__tag ui-cameo__queue" }, formatQueue(queue)),
-    cancelSlot,
-    costTag,
-    el("span", { class: "ui-cameo__band" }, BAND[state] ? BAND[state](item) : ""));
+    el("span", { class: "ui-cameo__frame" },
+        art("ui-cameo__art"),
+        state === "building" || state === "held" ? art("ui-cameo__lit") : null,
+        el("span", { class: "ui-cameo__level" }),
+        el("span", { class: "ui-cameo__tag ui-cameo__key" }, state === "locked" ? "" : hotkey),
+        primary ? el("span", { class: "ui-cameo__tag ui-cameo__primary" }, "PRIMARY") : null,
+        el("span", { class: "ui-cameo__tag ui-cameo__queue" }, formatQueue(queue)),
+        cancelSlot,
+        el("span", { class: "ui-cameo__band" }, BAND[state] ? BAND[state](item) : "")),
+    showName ? el("span", { class: "ui-cameo__name" }, name) : null,
+    costTag);
 }
