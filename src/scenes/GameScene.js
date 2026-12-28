@@ -31,7 +31,7 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
-import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
+import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
@@ -65,7 +65,10 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { keyScroll, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey, resolveEscapeAction } from "./gameInput.js";
+import { SCROLL_AXES, resolveEscapeAction } from "./gameInput.js";
+import { MatchShortcuts } from "./matchShortcuts.js";
+import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
+import { openKeyList } from "../ui/KeyList.js";
 import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveStore.js";
 import { InGameMenu } from "../ui/InGameMenu.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
@@ -170,6 +173,9 @@ export class GameScene {
         this.noticeTimer = null;
         this.sounds = null; // what the match sounds like, where the game has sound
         this.inputBindings = [];
+        this.keyMap = new KeyMap();
+        this.shortcuts = null; // what the keys do, and the places and alerts they go to
+        this.keyList = null;
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
@@ -203,6 +209,8 @@ export class GameScene {
             application.setTextureAtlasManager(textureAtlasManager);
         }
         this.bindContextLifecycle();
+        this.keyMap.use(loadSettings().hotkeys);
+        this.shortcuts = new MatchShortcuts(this);
 
         camera.reset();
 
@@ -460,7 +468,10 @@ export class GameScene {
                 faction: this.playerId,
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
-                onSpotted: () => this.services.audio?.play("ui-radar"),
+                onSpotted: (ping) => {
+                    this.services.audio?.play("ui-radar");
+                    this.shortcuts?.alert(ping);
+                },
                 dayNight: this.dayNight,
                 anomalyRules: gameData.rules.bolideAnomaly,
                 getViewerSides: () => this.getLocalSightMode().viewerSides,
@@ -547,7 +558,8 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
-                isRadarShown: () => Boolean(this.minimap?.isVisible())
+                isRadarShown: () => Boolean(this.minimap?.isVisible()),
+                keyMap: this.keyMap
             });
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
@@ -663,6 +675,7 @@ export class GameScene {
         this.projectileSystem.onImpact = (impact) => {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
+            this.shortcuts?.shotLanded(impact);
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
@@ -859,6 +872,7 @@ export class GameScene {
         this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
+        this.shortcuts?.shiftPosition(shift);
         return shift;
     }
 
@@ -918,42 +932,43 @@ export class GameScene {
                 }
                 return;
             }
-            if (this.inGameMenu?.isOpen() || this.settingsOverlay) {
+            if (this.inGameMenu?.isOpen() || this.settingsOverlay || hasOpenDialog()) {
                 return;
             }
-            if (isSideOut(this.match, this.playerId) && this.match?.postDefeatRoles?.[this.playerId] === "helping" && (event.key === "m" || event.key === "M")) {
-                this.armHelperMark();
-                return;
-            }
-            if (this.christmas) this.christmas.onKeyDown(event);
-            if (this.baseControls?.onKeyDown(event)) return;
-            const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
-            if (scroll) {
-                this.scrollInput.key(scroll.axis, scroll.value);
-                return;
-            }
-            if (isPauseKey(event.key, this.services.debug)) {
-                this.togglePause();
-                return;
-            }
-            if (this.services.debug && (event.key === "p" || event.key === "P")) {
+            if (this.services.debug && event.key?.toLowerCase() === "p" && !event.ctrlKey && !event.metaKey) {
                 // Toggle pathfinding debug visualisation (?debug=1 only)
                 this.pathfindingSystem.toggleDebugMode(this.services.application.stage);
-            } else if (isUnpackKey(event)) {
-                this.orderUnpack();
-            } else if (isRefuelKey(event)) {
-                this.orderRefuel();
-            } else if (isAirDropKey(event)) {
-                this.orderAirDrop();
-            } else if (isHuntKey(event)) {
-                this.orderHunt();
+                return;
             }
+            if (this.baseControls?.onKeyDown(event)) {
+                event.preventDefault?.();
+                return;
+            }
+            const helping = isSideOut(this.match, this.playerId) && this.match?.postDefeatRoles?.[this.playerId] === "helping";
+            const hit = this.keyMap.match(event, helping ? ["helping", "match"] : ["match"]);
+            if (!hit) return;
+            event.preventDefault?.(); // Space, Tab, F1 and others mean something to the browser too
+            if (hit.id === "mapMark") this.armHelperMark();
+            else if (hit.id === "mute") this.christmas?.toggleMute(); // GameAudio reads it itself, in the menus too
+            else this.shortcuts.run(hit, event);
         });
 
         bind("keyup", (event) => {
-            const scroll = keyScroll(event.key);
+            const scroll = SCROLL_AXES[this.keyMap.match(event)?.id];
             if (scroll) this.scrollInput.key(scroll.axis, 0);
         });
+
+        if (typeof window !== "undefined") {
+            // Ctrl and W closes the page, and it lies next to the keys for groups
+            const askBeforeLeaving = (event) => {
+                if (this.ending || isSideOut(this.match, this.playerId)) return;
+                event.preventDefault();
+                event.returnValue = "";
+            };
+            window.addEventListener("beforeunload", askBeforeLeaving);
+            this.stopAskingBeforeLeaving = () => window.removeEventListener("beforeunload", askBeforeLeaving);
+        }
+        readKeyboardLayout().then((known) => { if (known && this.world) this.showKeys(); });
 
         // Bound after the selection system's handler, so its orders are already given
         bind("mousedown", (event) => {
@@ -973,6 +988,32 @@ export class GameScene {
             camera.targetX += event.deltaX;
             camera.targetY += event.deltaY;
         });
+    }
+
+    /** Write the player's keys on the buttons, also after they were changed in the settings. */
+    showKeys() {
+        this.resourceBar?.showKeys(this.keyMap);
+        this.baseControls?.showKeys();
+        this.refreshPostDefeatUi();
+        this.christmas?.showKeys(this.keyMap);
+    }
+
+    openKeyList() {
+        if (typeof document === "undefined" || !document.body || this.keyList) return;
+        this.stopScrolling();
+        this.keyList = openKeyList({
+            keyMap: this.keyMap,
+            onChangeKeys: () => this.openSettings("hotkeys"),
+            onClose: () => {
+                this.keyList = null;
+                this.focusGame();
+            }
+        });
+    }
+
+    stopScrolling() {
+        this.scrollInput?.key("x", 0);
+        this.scrollInput?.key("y", 0);
     }
 
     /** Tell the selected builder, headquarters, mobile mine or oil rig to unpack (or, for the headquarters, to pack up). */
@@ -1217,11 +1258,42 @@ export class GameScene {
         return meta;
     }
 
+    /** Save without opening the menu. */
+    async quickSave() {
+        if (this.ending || this.christmas || isSideOut(this.match, this.playerId)) {
+            this.showNotice("This match can't be saved now.");
+            return;
+        }
+        try {
+            await this.saveToSlot();
+            this.showNotice("Match saved.");
+        } catch (error) {
+            log.error("Quick save failed:", error);
+            this.showNotice("The match could not be saved.");
+        }
+    }
+
+    openSettings(initialTab = "controls") {
+        if (this.settingsOverlay) return;
+        this.inGameMenu?.setVisible(false);
+        this.settingsOverlay = new SettingsScreen({
+            initialTab,
+            onChange: (settings) => {
+                this.services.audio?.applySettings(settings);
+                this.keyMap.use(settings.hotkeys);
+                this.showKeys();
+            },
+            onClose: () => this.closeSettingsOverlay()
+        });
+        this.settingsOverlay.show();
+    }
+
     closeSettingsOverlay() {
         if (!this.settingsOverlay) return;
         this.settingsOverlay.destroy();
         this.settingsOverlay = null;
-        this.inGameMenu?.setVisible(true);
+        if (this.inGameMenu?.isOpen()) this.inGameMenu.setVisible(true);
+        else this.focusGame();
     }
 
     openInGameMenu() {
@@ -1231,8 +1303,7 @@ export class GameScene {
             setMatchPaused(this.match, true);
             this.updatePauseUi();
         }
-        this.scrollInput?.key("x", 0);
-        this.scrollInput?.key("y", 0);
+        this.stopScrolling();
         if (!this.inGameMenu) {
             this.inGameMenu = new InGameMenu({
                 online: !this.isSinglePlayerMatch(),
@@ -1251,15 +1322,7 @@ export class GameScene {
                         mapName: record.mapName
                     });
                 },
-                onSettings: () => {
-                    if (this.settingsOverlay) return;
-                    this.inGameMenu?.setVisible(false);
-                    this.settingsOverlay = new SettingsScreen({
-                        onChange: (settings) => this.services.audio?.applySettings(settings),
-                        onClose: () => this.closeSettingsOverlay()
-                    });
-                    this.settingsOverlay.show();
-                },
+                onSettings: () => this.openSettings(),
                 onRestart: () => {
                     this.closeInGameMenu(false);
                     const { savedMatch: _drop, ...restartParams } = this.params || {};
@@ -1334,6 +1397,7 @@ export class GameScene {
         if (!this.postDefeatOverlay) {
             this.postDefeatOverlay = new PostDefeatOverlay({
                 doc: document,
+                keyMap: this.keyMap,
                 onWatch: () => {
                     if (!this.commandSystem || !this.world) return;
                     this.commandSystem.enqueue(COMMAND_TYPES.POST_DEFEAT_CHOICE, { role: "watching" }, { tick: this.world.tick + 1, playerId: this.playerId });
@@ -1783,7 +1847,8 @@ export class GameScene {
             onRefuel: () => this.orderRefuel(),
             onHunt: () => this.orderHunt(),
             onAirDrop: () => this.orderAirDrop(),
-            onFocus: () => this.focusGame()
+            onFocus: () => this.focusGame(),
+            keyMap: this.keyMap
         });
 
         this.resourceHud = this.resourceBar.barEl;
@@ -2030,6 +2095,11 @@ export class GameScene {
             inputHandler.off(event, handler);
         }
         this.inputBindings = [];
+        this.stopAskingBeforeLeaving?.();
+        this.stopAskingBeforeLeaving = null;
+        this.keyList?.close();
+        this.keyList = null;
+        this.shortcuts = null;
 
         // Pathfinding debug overlay lives on the stage, outside the world
         const debug = this.pathfindingSystem && this.pathfindingSystem.debugGraphics;

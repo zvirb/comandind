@@ -7,7 +7,6 @@ import {
     effectiveTickRate,
     formatSpeedLabel,
     getSpeedPreset,
-    isPauseKey,
     nextSpeedPreset
 } from "../gameSpeed.js";
 import {
@@ -131,15 +130,5 @@ describe("E08 game speed presets and pause", () => {
         expect(setMatchSpeed(match, -5)).toBe(0);
         expect(() => setMatchSpeed(match, NaN)).toThrow();
         expect(() => createMatchState({ speed: Infinity })).toThrow();
-    });
-
-    test("pause key binding respects debug flag", () => {
-        expect(isPauseKey("Pause", false)).toBe(true);
-        expect(isPauseKey("Pause", true)).toBe(true);
-        expect(isPauseKey("p", false)).toBe(true);
-        expect(isPauseKey("P", false)).toBe(true);
-        expect(isPauseKey("p", true)).toBe(false);
-        expect(isPauseKey("P", true)).toBe(false);
-        expect(isPauseKey(" ", false)).toBe(false);
     });
 });

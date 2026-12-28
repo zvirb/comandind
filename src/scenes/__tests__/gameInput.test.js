@@ -1,24 +1,8 @@
 import * as gameInput from "../gameInput.js";
-import { keyScroll, edgeScrollVelocity, resolveEscapeAction, KEY_SCROLL_SPEED, EDGE_SCROLL_SPEED } from "../gameInput.js";
+import { edgeScrollVelocity, resolveEscapeAction, EDGE_SCROLL_SPEED } from "../gameInput.js";
 
-describe("keyScroll", () => {
-    test.each([
-        ["ArrowLeft", "x", -1], ["a", "x", -1], ["A", "x", -1],
-        ["ArrowRight", "x", 1], ["d", "x", 1],
-        ["ArrowUp", "y", -1], ["w", "y", -1],
-        ["ArrowDown", "y", 1], ["S", "y", 1]
-    ])("%s scrolls %s by %i", (key, axis, sign) => {
-        expect(keyScroll(key)).toEqual({ axis, value: sign * KEY_SCROLL_SPEED });
-    });
-
-    test("other keys do not scroll", () => {
-        expect(keyScroll("p")).toBeNull();
-        expect(keyScroll("End")).toBeNull();
-    });
-
-    test("END_MATCH_KEY is removed (UI10)", () => {
-        expect(gameInput.END_MATCH_KEY).toBeUndefined();
-    });
+test("END_MATCH_KEY is removed (UI10)", () => {
+    expect(gameInput.END_MATCH_KEY).toBeUndefined();
 });
 
 describe("resolveEscapeAction (UI10)", () => {

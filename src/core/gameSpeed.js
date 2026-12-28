@@ -1,5 +1,5 @@
 /**
- * Game speed presets, tick-rate calculation, and pause key mapping (E08).
+ * Game speed presets and tick-rate calculation (E08).
  *
  * Follows Q26: adjustable in skirmish setup, medium (1x) default.
  * Pure module: no DOM, PIXI, or wall-clock dependencies.
@@ -66,14 +66,4 @@ export function effectiveTickRate(baseHz = DEFAULT_SIM_TICK_HZ, speed = 1, pause
     if (paused) return 0;
     const clamped = clampSpeed(speed);
     return baseHz * clamped;
-}
-
-/**
- * True when a key toggles match pause.
- * `Pause` always toggles pause; `p`/`P` toggles pause unless `?debug=1`
- * reserves it for the pathfinding debug overlay.
- */
-export function isPauseKey(key, debug = false) {
-    if (key === "Pause") return true;
-    return !debug && (key === "p" || key === "P");
 }

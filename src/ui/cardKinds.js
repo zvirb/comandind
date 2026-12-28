@@ -3,19 +3,20 @@
  * icons in the strip that open those cards (docs/design-system/click-for-options.md).
  *
  * `capability` is what a building must be able to do, `makes` what its card
- * offers. The headquarters has two pages, so it has two icons. A job that adds a
- * producer adds a line here, and gets its card, its icon and its key.
+ * offers, `action` the name of its key in core/keyMap.js. The headquarters has two
+ * pages, so it has two icons. A job that adds a producer adds a line here and a
+ * key there, and gets its card and its icon.
  */
 
 import { hasBuildingCapability } from "../data/capabilities.js";
 
 export const CARD_KINDS = Object.freeze([
-    { id: "base", label: "Buildings", key: "q", capability: "headquarters", makes: "building", page: "buildings" },
-    { id: "defence", label: "Defences", key: "w", capability: "headquarters", makes: "building", page: "defences" },
-    { id: "infantry", label: "Infantry", key: "e", capability: "build-infantry", makes: "unit" },
-    { id: "vehicles", label: "Vehicles", key: "r", capability: "build-vehicles", makes: "unit" },
-    { id: "air", label: "Aircraft", key: "t", capability: "build-air", makes: "unit" },
-    { id: "ships", label: "Ships", key: "z", capability: "build-naval", makes: "unit", onlyWithYard: true }
+    { id: "base", label: "Buildings", action: "cardBase", capability: "headquarters", makes: "building", page: "buildings" },
+    { id: "defence", label: "Defences", action: "cardDefence", capability: "headquarters", makes: "building", page: "defences" },
+    { id: "infantry", label: "Infantry", action: "cardInfantry", capability: "build-infantry", makes: "unit" },
+    { id: "vehicles", label: "Vehicles", action: "cardVehicles", capability: "build-vehicles", makes: "unit" },
+    { id: "air", label: "Aircraft", action: "cardAir", capability: "build-air", makes: "unit" },
+    { id: "ships", label: "Ships", action: "cardShips", capability: "build-naval", makes: "unit", onlyWithYard: true }
 ].map(Object.freeze));
 
 /** Guns and walls have a page of their own. */
