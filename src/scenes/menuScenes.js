@@ -152,7 +152,6 @@ export class SkirmishSetupScene extends ScreenScene {
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
                 speedId: this.services.speedId,
-                startingCredits: this.services.gameData?.rules?.startingCredits,
                 christmas: Boolean(this.services.christmas)
             });
         }
@@ -177,7 +176,10 @@ export class SkirmishSetupScene extends ScreenScene {
             onChange: (next) => this.syncServiceFields(next),
             onStart: (next) => {
                 this.syncServiceFields(next);
-                const launch = buildMatchLaunchParams(next, { mapSizes });
+                const launch = buildMatchLaunchParams(next, {
+                    mapSizes,
+                    baseStartingResources: this.services.gameData?.rules?.startingResources
+                });
                 this.go(SCENES.LOADING, launch);
             },
             onBack: () => {
