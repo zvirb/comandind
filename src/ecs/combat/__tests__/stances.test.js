@@ -330,13 +330,12 @@ describe("return_fire stance (U07)", () => {
 });
 
 describe("player units and determinism (U07)", () => {
-    test("createPlayerUnit gains AIComponent on STANCE command and obeys stance rules", async () => {
+    test("createPlayerUnit has an AIComponent from the start and obeys stance rules", async () => {
         const sim = await setup();
         const playerTank = sim.playerUnit("main-tank", 0, "factionA");
-        expect(playerTank.hasComponent(AIComponent)).toBe(false);
+        expect(playerTank.hasComponent(AIComponent)).toBe(true);
 
         sim.setStance(playerTank, "return fire");
-        expect(playerTank.hasComponent(AIComponent)).toBe(true);
         expect(playerTank.getComponent(CommandComponent).stance).toBe(STANCES.RETURN_FIRE);
 
         const foe = sim.unit("harvester", 4, "factionB");

@@ -12,10 +12,10 @@ import { KEY_GROUPS, KEY_SETS, actionOf, canChangeKey, chordLabel, chordOf, work
 import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
+import { confirmDialog } from "./kit/dialog.js";
 import {
     COLOR_VISION_MODES,
     HEALTH_BAR_MODES,
-    QUALITY_LEVELS,
     SETTINGS_TABS,
     chooseKeySet,
     loadSettings,
@@ -46,7 +46,7 @@ const SETTINGS_CSS = `
 .settings-overlay {
     position: fixed;
     inset: 0;
-    z-index: 600;
+    z-index: 940;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -141,6 +141,7 @@ export class SettingsScreen {
         initialTab = "controls",
         onChange = () => {},
         onClose = () => {},
+        onVolumeSample = null,
         doc = document
     } = {}) {
         this.doc = doc;
@@ -149,6 +150,15 @@ export class SettingsScreen {
         this.activeTab = SETTINGS_TABS.some((t) => t.id === initialTab) ? initialTab : "controls";
         this.onChange = onChange;
         this.onClose = onClose;
+        this.onVolumeSample = onVolumeSample;
+        this.resetDialog = null;
+        this.fullscreenToggle = null;
+        this._onFullscreenChange = () => {
+            if (this.fullscreenToggle) {
+                const isFull = Boolean(this.doc.fullscreenElement);
+                this.fullscreenToggle.setAttribute("aria-checked", String(isFull));
+            }
+        };
 
         this.listeningAction = null;
         this.pendingConflict = null; // { action, otherAction, keyCode }
@@ -220,12 +230,31 @@ export class SettingsScreen {
         const resetBtn = button({
             label: "Reset this page",
             onClick: () => {
-                this.settings = resetSettingsSection(this.settings, this.activeTab);
-                this.listeningAction = null;
-                this.pendingConflict = null;
-                this.applyVisualSettings();
-                this.persistAndNotify();
-                this.renderTab();
+                const tab = SETTINGS_TABS.find((t) => t.id === this.activeTab);
+                const label = tab ? tab.label : this.activeTab;
+                if (this.resetDialog) return;
+                this.resetDialog = confirmDialog({
+                    id: "settings-reset-dialog",
+                    title: `Reset ${label}?`,
+                    message: `Restore the default ${label.toLowerCase()} settings?`,
+                    confirmLabel: "Reset",
+                    cancelLabel: "Cancel",
+                    confirmId: "settings-reset-confirm",
+                    cancelId: "settings-reset-cancel",
+                    onConfirm: () => {
+                        this.resetDialog = null;
+                        this.settings = resetSettingsSection(this.settings, this.activeTab);
+                        this.listeningAction = null;
+                        this.pendingConflict = null;
+                        this.applyVisualSettings();
+                        this.persistAndNotify();
+                        this.renderTab();
+                    },
+                    onCancel: () => {
+                        this.resetDialog = null;
+                    },
+                    doc: this.doc
+                });
             }
         });
         this.doneBtn = button({
@@ -258,7 +287,8 @@ export class SettingsScreen {
     applyVisualSettings() {
         applyTheme({
             scale: this.settings.display.uiScale,
-            reducedMotion: this.settings.accessibility.reducedMotion
+            reducedMotion: this.settings.accessibility.reducedMotion,
+            colorVision: this.settings.accessibility.colorVision
         }, this.doc.documentElement);
     }
 
@@ -326,10 +356,34 @@ export class SettingsScreen {
                     onChange: (pct) => {
                         this.settings.sound.volumes[bus] = Number((pct / 100).toFixed(2));
                         this.persistAndNotify();
+                    },
+                    onRelease: () => {
+                        this.onVolumeSample?.(bus);
                     }
                 }));
             }
         } else if (this.activeTab === "display") {
+            const rootEl = this.doc.documentElement;
+            const canFullscreen = Boolean(rootEl?.requestFullscreen || this.doc.exitFullscreen);
+            const isFullscreen = Boolean(this.doc.fullscreenElement);
+            this.fullscreenToggle = toggle({
+                label: "Full screen",
+                on: isFullscreen,
+                disabledReason: canFullscreen ? undefined : "Not supported in this browser",
+                onChange: (on) => {
+                    try {
+                        if (on && rootEl?.requestFullscreen) {
+                            const res = rootEl.requestFullscreen();
+                            res?.catch?.(() => {});
+                        } else if (!on && this.doc.fullscreenElement && this.doc.exitFullscreen) {
+                            const res = this.doc.exitFullscreen();
+                            res?.catch?.(() => {});
+                        }
+                    } catch {
+                        // Browser may refuse fullscreen outside a user gesture
+                    }
+                }
+            });
             this.bodyEl.appendChild(el(
                 "div",
                 { class: "settings-fields" },
@@ -344,16 +398,8 @@ export class SettingsScreen {
                         this.persistAndNotify();
                     }
                 }),
-                el("span", {}, "Graphics quality"),
-                dropdown({
-                    label: "Graphics quality",
-                    options: QUALITY_LEVELS.map((q) => ({ id: q, label: q[0].toUpperCase() + q.slice(1) })),
-                    selected: this.settings.display.quality,
-                    onSelect: (id) => {
-                        this.settings.display.quality = id;
-                        this.persistAndNotify();
-                    }
-                }),
+                el("span", {}, "Window"),
+                this.fullscreenToggle,
                 el("span", {}, "Frame rate counter"),
                 toggle({
                     label: "Show FPS",
@@ -365,6 +411,7 @@ export class SettingsScreen {
                 })
             ));
         } else if (this.activeTab === "accessibility") {
+            const forceShapes = this.settings.accessibility.colorVision !== "off";
             this.bodyEl.appendChild(el(
                 "div",
                 { class: "settings-fields" },
@@ -375,7 +422,9 @@ export class SettingsScreen {
                     selected: this.settings.accessibility.colorVision,
                     onSelect: (id) => {
                         this.settings.accessibility.colorVision = id;
+                        this.applyVisualSettings();
                         this.persistAndNotify();
+                        this.renderTab();
                     }
                 }),
                 el("span", {}, "Health bars"),
@@ -401,7 +450,8 @@ export class SettingsScreen {
                 el("span", {}, "Player shapes"),
                 toggle({
                     label: "Shapes on every player colour",
-                    on: this.settings.accessibility.shapeCues,
+                    on: forceShapes ? true : this.settings.accessibility.shapeCues,
+                    disabledReason: forceShapes ? "Kept on while a colour-vision mode is active" : undefined,
                     onChange: (on) => {
                         this.settings.accessibility.shapeCues = on;
                         this.persistAndNotify();
@@ -511,6 +561,7 @@ export class SettingsScreen {
         if (!this.root) return;
         this.root.hidden = false;
         this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
+        this.doc.addEventListener?.("fullscreenchange", this._onFullscreenChange);
         this.doneBtn?.focus();
     }
 
@@ -518,13 +569,18 @@ export class SettingsScreen {
         if (!this.root) return;
         this.root.hidden = true;
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.doc.removeEventListener?.("fullscreenchange", this._onFullscreenChange);
     }
 
     destroy() {
+        this.resetDialog?.close?.("destroy");
+        this.resetDialog = null;
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.doc.removeEventListener?.("fullscreenchange", this._onFullscreenChange);
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;
         this.bodyEl = null;
         this.doneBtn = null;
+        this.fullscreenToggle = null;
     }
 }

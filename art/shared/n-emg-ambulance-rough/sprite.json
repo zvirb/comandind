@@ -1,0 +1,49 @@
+{
+  "size": [
+    96,
+    96
+  ],
+  "anchor": [
+    0.5,
+    0.64
+  ],
+  "facings": 16,
+  "team": false,
+  "animations": {
+    "parked": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "driving": {
+      "frames": 2,
+      "fps": 8,
+      "loop": true
+    },
+    "lamp-on": {
+      "frames": 2,
+      "fps": 6,
+      "loop": true
+    },
+    "doors-open": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "stretcher": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "crashed": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "burnt": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

@@ -178,7 +178,7 @@ export function toggle({ label, on = false, disabled = false, disabledReason, on
     return node;
 }
 
-export function slider({ label, value = 50, min = 0, max = 100, step = 1, format = (v) => `${v}%`, disabled = false, onChange = () => {} }) {
+export function slider({ label, value = 50, min = 0, max = 100, step = 1, format = (v) => `${v}%`, disabled = false, onChange = () => {}, onRelease = null }) {
     const out = el("output");
     const input = el("input", { type: "range", min, max, step, value, disabled, "aria-label": label });
     const sync = () => {
@@ -187,6 +187,9 @@ export function slider({ label, value = 50, min = 0, max = 100, step = 1, format
         input.setAttribute("aria-valuetext", out.textContent);
     };
     input.addEventListener("input", () => { sync(); onChange(Number(input.value)); });
+    if (typeof onRelease === "function") {
+        input.addEventListener("change", () => onRelease(Number(input.value)));
+    }
     sync();
     return el("div", { class: `ui-slider${disabled ? " is-disabled" : ""}` }, el("span", { class: "ui-slider__label" }, label), input, out);
 }

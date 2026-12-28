@@ -28,6 +28,8 @@ import {
     STANCES,
     canAutoTargetInStance,
     canChaseInStance,
+    isOrderedToAttack,
+    markTrail,
     recordIncomingFire,
     stanceAlertRadiusPx,
     stanceChaseLimitPx,
@@ -716,7 +718,7 @@ export class CombatSystem extends System {
     findTarget(entity, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const combat = entity.getComponent(CombatComponent);
         const now = combat.simNow();
-        if (stanceOf(entity) === STANCES.RETURN_FIRE && !(combat.provokedBy?.length > 0 || combat.lastAttackerId)) {
+        if (stanceOf(entity) === STANCES.RETURN_FIRE && !isOrderedToAttack(entity) && !(combat.provokedBy?.length > 0 || combat.lastAttackerId)) {
             return null;
         }
         const { x, y } = entity.getComponent(TransformComponent);
@@ -958,10 +960,12 @@ export class AISystem extends System {
         if (orders?.currentCommand === "attack" && orders.commandTarget?.targetId) {
             ai.setPost(entity.getComponent(TransformComponent));
             ai.isOnOrders = false;
+            ai.trailId = null;
             return true;
         }
         if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving) return true;
         if (ai.isOnOrders) ai.setPost(entity.getComponent(TransformComponent));
+        if (ai.isOnOrders) ai.trailId = null;
         ai.isOnOrders = false;
         return false;
     }
@@ -1035,6 +1039,7 @@ export class AISystem extends System {
 
         if (nearbyEnemy) {
             ai.behaviorType = "attack";
+            markTrail(ai, nearbyEnemy, ai.simNow());
             if (movement) {
                 if (combat?.target && isInRange(entity, combat.target, this.world?.tileMap)) {
                     if (movement.isMoving) movement.stop();
@@ -1043,6 +1048,8 @@ export class AISystem extends System {
                     movement.setTarget(enemyTransform.x, enemyTransform.y);
                 }
             }
+        } else if (this.followsTrail(entity, Infinity)) {
+            ai.behaviorType = "attack";
         } else if (ai.behaviorType === "attack") {
             const transform = entity.getComponent(TransformComponent);
             if (transform) ai.setPost(transform);
@@ -1076,6 +1083,7 @@ export class AISystem extends System {
         const nearbyEnemy = this.findStanceEnemy(entity, alertRadius, hasPostLeash ? leash : Infinity, stance);
         if (nearbyEnemy) {
             ai.behaviorType = "attack";
+            markTrail(ai, nearbyEnemy, ai.simNow());
             if (movement && !(combat?.target) && !combat?.repositioning) {
                 const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
                 let tx = enemyTransform.x;
@@ -1091,6 +1099,8 @@ export class AISystem extends System {
                 }
                 movement.setTarget(tx, ty);
             }
+        } else if (this.followsTrail(entity, hasPostLeash ? leash : Infinity)) {
+            ai.behaviorType = "attack";
         } else {
             if (ai.behaviorType === "attack") {
                 ai.behaviorType = "guard";
@@ -1104,6 +1114,26 @@ export class AISystem extends System {
                 }
             }
         }
+    }
+
+    /** Go on to where the enemy was last seen, up to `leash` from the post. False when there is no such place, or it has been there. */
+    followsTrail(entity, leash) {
+        const ai = entity.getComponent(AIComponent);
+        const movement = entity.getComponent(MovementComponent);
+        if (ai.trailId === null || !movement) return false;
+        const { trailX: x, trailY: y } = ai;
+        const at = entity.getComponent(TransformComponent);
+        if (entity.getComponent(CombatComponent)?.repositioning) return true; // it is moving to a clear line of fire
+        const isOnTheWay = movement.isMoving && movement.targetX === x && movement.targetY === y;
+        if (!this.world.getEntityById(ai.trailId)?.active
+            || (!isOnTheWay && ai.simNow() > ai.trailUntil)
+            || Math.hypot(x - at.x, y - at.y) <= ATTACK_MOVE_ARRIVED_PX
+            || Math.hypot(x - ai.spawnX, y - ai.spawnY) > leash) {
+            ai.trailId = null;
+            return false;
+        }
+        if (!isOnTheWay) movement.setTarget(x, y);
+        return true;
     }
 
     handleIdleBehavior(entity) {
