@@ -17,6 +17,7 @@ import {
     MovementComponent,
     EmotionComponent,
     EmotionSystem,
+    VeterancySystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
@@ -378,7 +379,8 @@ export class GameScene {
             tileMap: this.tileMap,
             getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
             anomalyRules: gameData.rules.bolideAnomaly,
-            combatRules: gameData.rules.combat
+            combatRules: gameData.rules.combat,
+            veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
@@ -386,6 +388,8 @@ export class GameScene {
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
+        this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
+        this.world.addSystem(this.veterancySystem);
         this.emotionSystem = new EmotionSystem(this.world, {
             rules: gameData.emotions,
             tileSize: gameData.getTileSize(),

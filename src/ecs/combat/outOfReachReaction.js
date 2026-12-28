@@ -55,6 +55,8 @@ export const REACTION_TIMEOUT_MS = 14000;
 export const BACKOFF_TIMEOUT_MS = 8000;
 /** Timeout for returning to original post after a guard/return_fire reaction (sim ms). */
 export const RETURN_POST_TIMEOUT_MS = 20000;
+/** Minimum ground distance (tiles) before unarmed/0-damage hits count as out-of-reach fire. */
+export const MIN_UNARMED_OUT_OF_REACH_TILES = 5.2;
 
 const INFANTRY_OUTRANGED_GAP_TILES = 1.5;
 const BACKOFF_MARGIN_TILES = 1.5;
@@ -142,11 +144,54 @@ function isExplicitlyBusy(entity) {
     return false;
 }
 
+function hasActiveAISystem(world) {
+    const systems = world?.systems;
+    if (!systems) return false;
+    for (let i = 0; i < systems.length; i++) {
+        const s = systems[i];
+        if (s && !s.destroyed && (s.constructor?.name === "AISystem" || typeof s.handleLeashedBehavior === "function")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function hasOtherVisibleEnemyInFight(entity, combat, ai, pos, postX, postY, maxLeashPx, world, excludeId) {
+    if (!world?.entities || !combat) return false;
+    const side = sideOf(entity);
+    const tileSize = tileSizeOf(world, null);
+    const alertRadius = ai?.alertRadius ?? 8 * tileSize;
+    const postCap = Math.min(maxLeashPx + combat.range, alertRadius + combat.range);
+    const canSeeFn = typeof world.canSeeEntity === "function" ? world.canSeeEntity.bind(world) : null;
+
+    for (const other of world.entities) {
+        if (!other || !other.active || other.destroyed || other.id === excludeId) continue;
+        if (!areSidesEnemies(side, sideOf(other), world)) continue;
+        const hp = other.getComponent(HealthComponent);
+        if (!hp || hp.isDead) continue;
+        const oPos = other.getComponent(TransformComponent);
+        if (!oPos) continue;
+        if (canSeeFn && !canSeeFn(side, other)) continue;
+        if (hitOn(combat, other) <= 0) continue;
+        const dUnit = distanceToEdge(pos.x, pos.y, { x: oPos.x, y: oPos.y, ...halfSize(other) });
+        if (dUnit > alertRadius) continue;
+        if (Number.isFinite(postCap)) {
+            const dPost = distanceToEdge(postX, postY, { x: oPos.x, y: oPos.y, ...halfSize(other) });
+            if (dPost > postCap) continue;
+        }
+        return true;
+    }
+    return false;
+}
+
 function isBusyWithOrderOrRetreat(entity, simTimeMs) {
     if (isUnitPanicking(entity, simTimeMs)) return true;
     if (entity.getComponent("MobileMineComponent")?.unpacked) return true;
-    if (isExplicitlyBusy(entity)) return true;
     const move = entity.getComponent(MovementComponent);
+    if (move?.makingWay) return true;
+    if (isExplicitlyBusy(entity)) return true;
+    const combat = entity.getComponent(CombatComponent);
+    if (combat?.target?.active) return true;
     if (isUnarmed(entity) && move?.isMoving) return true;
     const unitComp = entity.getComponent(UnitComponent);
     const r = unitComp?.outOfReachReaction;
@@ -571,7 +616,7 @@ function reactUnitToOutOfReachFire(unit, {
     const maxLeashPx = returnAfter ? GUARD_CLOSE_IN_TILES * tileSize : Infinity;
 
     // Anti-bait check for GUARD and RETURN_FIRE: if closing 8 tiles from the original post
-    // still cannot reach the shooter, do not get lured away.
+    // still cannot reach the shooter, do not get lured away (even if AISystem started chasing).
     if (returnAfter) {
         const postDistEdge = distanceToEdge(postX, postY, aBounds);
         if (postDistEdge > maxLeashPx + combat.range) {
@@ -593,6 +638,12 @@ function reactUnitToOutOfReachFire(unit, {
             }
             return true;
         }
+    }
+
+    // Do not hijack a unit that AISystem already sent into an attack on an in-leash enemy it can hurt/reach.
+    if (ai?.behaviorType === "attack" && move.isMoving) {
+        recordIncomingFire(unit, attackerId, attackerSide, simTimeMs);
+        return true;
     }
 
     // Authorized close-in reaction (also provokes RETURN_FIRE allies within 6 tiles).
@@ -632,7 +683,7 @@ export function notifyOutOfReachHit({
     shotVy = null,
     simTimeMs = world?.simTimeMs ?? 0
 } = {}) {
-    if (!world || !isAliveUnit(target)) return false;
+    if (!world || !hasActiveAISystem(world) || !isAliveUnit(target)) return false;
     const targetSide = sideOf(target);
     if (!targetSide || !attackerSide || !areSidesEnemies(attackerSide, targetSide, world)) return false;
 
@@ -651,8 +702,9 @@ export function notifyOutOfReachHit({
         ? world.canSeeEntity(targetSide, resolvedAttacker)
         : true;
 
-    // If the unit can see the shooter and already shoot back from where it stands, this is a normal fight.
+    const tPos = target.getComponent(TransformComponent);
     const targetCombat = target.getComponent(CombatComponent);
+    // If the unit can see the shooter and already shoot back from where it stands, this is a normal fight.
     if (
         targetCombat
         && canSee
@@ -663,7 +715,18 @@ export function notifyOutOfReachHit({
         return false;
     }
 
-    const tPos = target.getComponent(TransformComponent);
+    // Close-quarters ground fire on unarmed/0-damage units is a normal fight, not out-of-reach shelling.
+    if (canSee && (!targetCombat || (targetCombat.damage ?? 0) <= 0 || hitOn(targetCombat, resolvedAttacker) <= 0)) {
+        const attackerIsAir = resolvedAttacker.getComponent(MovementComponent)?.movementClass === "air";
+        const aPos = resolvedAttacker.getComponent(TransformComponent);
+        if (!attackerIsAir && aPos) {
+            const shotDistPx = distanceToEdge(tPos.x, tPos.y, { x: aPos.x, y: aPos.y, ...halfSize(resolvedAttacker) });
+            if (shotDistPx <= MIN_UNARMED_OUT_OF_REACH_TILES * tileSize) {
+                return false;
+            }
+        }
+    }
+
     const impactX = Number.isFinite(hitX) ? hitX : tPos.x;
     const impactY = Number.isFinite(hitY) ? hitY : tPos.y;
     let shotDirX = 0;
@@ -801,6 +864,14 @@ export function stepOutOfReachReaction(entity, world) {
             }
         }
         if (gone) {
+            if (
+                r.returnAfter
+                && hasOtherVisibleEnemyInFight(entity, combat, ai, pos, r.postX, r.postY, r.maxLeashPx, world, r.attackerId)
+            ) {
+                if (ai) ai.setPost({ x: r.postX, y: r.postY });
+                unitComp.outOfReachReaction = null;
+                return false;
+            }
             if (r.returnAfter) {
                 unitComp.outOfReachReaction = {
                     mode: "return_post",

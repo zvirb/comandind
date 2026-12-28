@@ -283,7 +283,7 @@ describe("U63: Shot at from out of reach", () => {
 
     test("idle unarmed vehicle drives away; moving unarmed vehicle drives on without turning around", () => {
         const arena = createArena();
-        const idleTruck = arena.spawnUnit("supply-truck", 18, 13, "factionA");
+        const idleTruck = arena.spawnUnit("supply-truck", 18, 15, "factionA");
         const movingTruck = arena.spawnUnit("supply-truck", 18, 17, "factionA");
         arena.issue(COMMAND_TYPES.MOVE, { entityIds: [movingTruck.id], x: 32.5 * TILE, y: 17.5 * TILE });
         const gun = arena.spawnGun(24.5, 15, "factionB", { rangeTiles: 8, hp: 300, damage: 5, attackSpeed: 1.5 });

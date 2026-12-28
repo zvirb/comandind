@@ -3,6 +3,7 @@ import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
 import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
+import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 import { resolveSideId } from "../game/players.js";
@@ -429,6 +430,52 @@ export const COMMANDS = {
             }
             scene.checkMatchOutcome?.();
             return `Defeated ${side}${killer ? ` by ${killer}` : ""} (${count} assets lost)`;
+        }
+    },
+    rank: {
+        usage: "rank <0-5|ladder> [a|b|c]",
+        help: "Set veterancy rank (0-5 or 1..5 ladder) on selected or side units",
+        run(scene, [rankArg, faction]) {
+            if (!rankArg) throw new CheatError("Use rank <0-5|ladder> [a|b|c]");
+            const lower = rankArg.toLowerCase();
+            const isLadder = lower === "ladder";
+            const fixedRank = isLadder ? null : parseNumber(rankArg, { name: "rank", min: 0, max: 5, integer: true });
+            const side = parseFaction(faction, scene.match);
+            const selected = faction === undefined && scene.selectionSystem?.selectedEntities
+                ? Array.from(scene.selectionSystem.selectedEntities).filter((e) => {
+                    const u = e?.getComponent?.(UnitComponent);
+                    const hp = e?.getComponent?.(HealthComponent);
+                    return u && e.active && !e.destroyed && (!hp || !hp.isDead) && (u.playerId ?? u.faction) === side;
+                })
+                : [];
+            const targets = selected.length > 0
+                ? selected
+                : Array.from(scene.world?.entities || []).filter((e) => {
+                    const u = e?.getComponent?.(UnitComponent);
+                    const hp = e?.getComponent?.(HealthComponent);
+                    return u && e.active && !e.destroyed && (!hp || !hp.isDead) && (u.playerId ?? u.faction) === side;
+                });
+            if (targets.length === 0) {
+                throw new CheatError(`No living units found for ${side}`);
+            }
+            const rules = scene.services?.gameData?.rules?.veterancy;
+            const emotionSystem = scene.emotionSystem ?? null;
+            for (let i = 0; i < targets.length; i++) {
+                const nextRank = isLadder ? (i % 5) + 1 : fixedRank;
+                setEntityVeterancyRank(targets[i], nextRank, {
+                    rules,
+                    emotionSystem,
+                    grantThresholdXp: true
+                });
+            }
+            if (isLadder && selected.length === 0) {
+                scene.selectionSystem?.selectOnly?.(targets.slice(-5));
+            }
+            scene.selectionSystem?.refreshVisuals?.();
+            scene.baseControls?.refresh?.();
+            return isLadder
+                ? `Set ${targets.length} unit(s) of ${side} across ranks 1-5`
+                : `Set ${targets.length} unit(s) of ${side} to rank ${fixedRank}`;
         }
     }
 };

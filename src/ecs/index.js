@@ -170,6 +170,23 @@ export {
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
 export {
+    DEFAULT_VETERANCY_RULES,
+    VeterancySystem,
+    awardEntityMilliXp,
+    canUnitGainVeterancy,
+    computeCombatAwardMilliXp,
+    computeRankForMilliXp,
+    entityVeterancyValue,
+    formatRankGlyphs,
+    getEntityVeterancyRank,
+    getRankModifiers,
+    getUnitCombatModifiers,
+    rankThresholdMilliXp,
+    resolveVeterancyRules,
+    setEntityVeterancyRank,
+    veterancyTierLabel
+} from "./combat/veterancy.js";
+export {
     STANCES,
     DEFAULT_STANCE,
     STANCE_LIST,
