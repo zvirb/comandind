@@ -342,6 +342,8 @@ export class BuildingComponent extends Component {
         this.powered = true;
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
+        this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
+        this.dirtyTrickleSimMs = null; // last simTimeMs sampled by PowerSystem for trickle (EC39)
     }
 }
 

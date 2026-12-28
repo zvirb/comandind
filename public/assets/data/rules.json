@@ -249,6 +249,11 @@
       "rearMultiplier": 1.5
     }
   },
+  "dirtyPowerTrickle": {
+    "secondsPerDirtyEnergy": 75,
+    "amount": 1,
+    "pollutionPerUnit": 1
+  },
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,
