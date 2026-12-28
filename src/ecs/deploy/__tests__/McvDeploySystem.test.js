@@ -38,7 +38,6 @@ function spawnMcv(world, tileMap, { tx = 10, ty = 10, faction = "factionA", unit
     entity.addComponent(new UnitComponent(unitType, faction));
     entity.addComponent(new CommandComponent());
     world.refreshEntity(entity);
-    tileMap.setUnitOccupancy(entity.id, tx, ty, "tracked");
     return entity;
 }
 
@@ -103,7 +102,8 @@ describe("MCV deploy into 5x5 Construction Yard and back (U10 / Q56)", () => {
                     expect(tileMap.getBuildingAt(8 + dx, 8 + dy)).toBe(0);
                 }
             }
-            expect(tileMap.getUnitsAt(10, 10, "ground")).toContain(packRes.mcv.id);
+            const { x, y } = packRes.mcv.getComponent(TransformComponent);
+            expect(tileMap.worldToTile(x, y)).toEqual({ tx: 10, ty: 10 });
             expect(events.map((e) => e.type)).toEqual(["mcv:deployed", "yard:packed"]);
         }
     });
@@ -168,21 +168,15 @@ describe("MCV deploy into 5x5 Construction Yard and back (U10 / Q56)", () => {
             expect(canDeployMcv({ entity: mcv, tileMap: map }).reason).toBe(DEPLOY_REASONS.OCCUPIED_BUILDING);
         }
 
-        // Occupied by another ground unit
+        // Kept free for something else that is about to go up; its own reservation is not in its way
         {
             const world = new World();
             const map = makeTileMap();
             const mcv = spawnMcv(world, map, { tx: 10, ty: 10 });
-            map.setUnitOccupancy(777, 11, 9, "tracked");
-            expect(canDeployMcv({ entity: mcv, tileMap: map }).reason).toBe(DEPLOY_REASONS.OCCUPIED_UNIT);
-        }
-
-        // Overhead air unit does NOT block deploy
-        {
-            const world = new World();
-            const map = makeTileMap();
-            const mcv = spawnMcv(world, map, { tx: 10, ty: 10 });
-            map.setUnitOccupancy(888, 10, 10, "air");
+            const site = { tx: 11, ty: 9, width: 2, height: 2 };
+            map.reserveSites("building", new Map([["other", site]]));
+            expect(canDeployMcv({ entity: mcv, tileMap: map }).reason).toBe(DEPLOY_REASONS.OCCUPIED_SITE);
+            map.reserveSites("building", new Map([[String(mcv.id), site]]));
             expect(canDeployMcv({ entity: mcv, tileMap: map }).valid).toBe(true);
         }
     });
