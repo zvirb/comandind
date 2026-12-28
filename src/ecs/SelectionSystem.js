@@ -82,6 +82,7 @@ export class SelectionSystem extends System {
         this.formationShiftQueued = false;
         this.typeCycle = null; // the group that selectNextType goes through
         this.onPointPicked = null; // set while the player chooses a place on the map
+        this.pointPickMode = null; // DS07 cursor mode ("attack-move", "guard", "target") while picking a point
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
         this.deferEscape = false; // GameScene owns ordered Escape handling when true
         this.healthBarMode = options.healthBarMode || "smart";
@@ -264,6 +265,7 @@ export class SelectionSystem extends System {
             if (this.isDestroyed) return;
             if (this.toolActive) {
                 this.onPointPicked = null; // the player went on to build something
+                this.pointPickMode = null;
                 return;
             }
             if (event.button === 0) { // Left click
@@ -316,6 +318,7 @@ export class SelectionSystem extends System {
         if (this.onPointPicked) {
             const picked = this.onPointPicked;
             this.onPointPicked = null;
+            this.pointPickMode = null;
             picked(worldPos);
             return;
         }
@@ -362,8 +365,9 @@ export class SelectionSystem extends System {
     }
 
     /** The next left click calls `callback({ x, y })` instead of selecting. Right click or Escape cancels. */
-    pickPoint(callback) {
+    pickPoint(callback, mode = null) {
         this.onPointPicked = callback;
+        this.pointPickMode = mode;
     }
 
     /**
@@ -390,33 +394,75 @@ export class SelectionSystem extends System {
     }
     
     /**
+     * Resolve what a right click at `worldPos` will do for the currently selected
+     * entities. Shared by `handleRightMouseDown` and the DS07 cursor controller
+     * so the cursor never promises something different from the click (UI13).
+     */
+    resolveRightClickOrder({
+        worldPos,
+        shiftKey = false,
+        isExplored = null,
+        isPassable = null,
+        isTargetVisible = null,
+        canHarvestAt = null
+    } = {}) {
+        if (!worldPos || this.selectedEntities.size === 0) return null;
+        if (typeof isExplored === "function" && !isExplored(worldPos)) {
+            return { kind: shiftKey ? "waypoint" : "move", target: null, explored: false };
+        }
+        const rawTarget = this.getEntityAtPosition(worldPos.x, worldPos.y);
+        const target = rawTarget && (typeof isTargetVisible !== "function" || isTargetVisible(rawTarget))
+            ? rawTarget
+            : null;
+        if (target && isEmptyCapturableBuilding(target)) {
+            const engineerIds = [...this.selectedEntities].filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
+            if (engineerIds.length > 0) {
+                return { kind: "capture", target, engineerIds };
+            }
+        }
+        if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
+            return { kind: "attack", target, hunt: false };
+        }
+        if (this.commandSystem && target && canHunt(this.world, this.playerFaction, target) && this.selectedHunters().length > 0) {
+            return { kind: "attack", target, hunt: true };
+        }
+        if (typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
+            return { kind: "harvest", target };
+        }
+        if (shiftKey) {
+            return { kind: "waypoint", target: null };
+        }
+        if (typeof isPassable === "function" && !isPassable(worldPos)) {
+            return { kind: "blocked", target: null };
+        }
+        return { kind: "move", target: null };
+    }
+
+    /**
      * Handle right mouse button down: immediate attack/hunt on target, or begin
      * click-move / right-drag oriented formation preview over ground (U04 / Q43).
      */
     handleRightMouseDown(event) {
         if (this.onPointPicked) {
             this.onPointPicked = null; // changed their mind
+            this.pointPickMode = null;
             return;
         }
         if (this.commandsDisabled) return;
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
 
-        const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
-        if (target && isEmptyCapturableBuilding(target)) {
-            const engineerIds = [...this.selectedEntities].filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
-            if (engineerIds.length > 0) {
-                this.issueCommandToSelected("capture", { entityIds: engineerIds, targetId: target.id }, event.shiftKey);
-                this.showCommandMarker(worldPos.x, worldPos.y, "move");
-                return;
-            }
-        }
-        if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
-            this.issueCommandToSelected("attack", { targetId: target.id }, event.shiftKey);
-            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+        const order = this.resolveRightClickOrder({ worldPos, shiftKey: Boolean(event.shiftKey) });
+        if (order?.kind === "capture") {
+            this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
-        if (this.commandSystem && target && canHunt(this.world, this.playerFaction, target) && this.selectedHunters().length > 0) {
-            this.orderHunt(target, false, event.shiftKey);
+        if (order?.kind === "attack") {
+            if (order.hunt) {
+                this.orderHunt(order.target, false, event.shiftKey);
+            } else {
+                this.issueCommandToSelected("attack", { targetId: order.target.id }, event.shiftKey);
+            }
             this.showCommandMarker(worldPos.x, worldPos.y, "attack");
             return;
         }
@@ -611,6 +657,7 @@ export class SelectionSystem extends System {
         }
         if (this.onPointPicked) {
             this.onPointPicked = null;
+            this.pointPickMode = null;
             return true;
         }
         return false;

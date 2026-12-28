@@ -262,23 +262,23 @@ export class MatchShortcuts {
     }
 
     /** The next click on the map says where. */
-    choosePlace(message, use) {
+    choosePlace(message, use, mode = null) {
         this.scene.baseControls?.endTool();
         this.say(`${message} Right-click to cancel.`);
         this.selection.pickPoint((point) => {
             use({ x: point.x, y: point.y });
             this.selection.showCommandMarker(point.x, point.y, "attack");
-        });
+        }, mode);
     }
 
     orderAttackMove() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }));
+        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }), "attack-move");
     }
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }));
+        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
     }
 
     orderStop() {
