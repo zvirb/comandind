@@ -49,6 +49,8 @@ There are two families. **Arrow**: a click gives no order. **Centred shape**: a 
 | `pan` | Dragging the map | Cross with a solid centre | White |
 | `scroll-n` to `scroll-nw` | Pointer at a screen edge, eight directions | Broad arrow | White |
 
+**Still to come.** `UI13` connects the list above to the match. Nine more are drawn in `GU-CURSORS` and connected in `UI40`: `pack-up`, `hunt`, `patrol`, `unload`, `roof`, `refuel`, `salvage`, `heal` and `air-drop` (Markus, 28 December 2026).
+
 ## 3. Which one wins
 
 When several could apply, the first match in this list is used:
