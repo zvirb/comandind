@@ -7530,6 +7530,12 @@ RUN_CHOICES = [
         "instead_of": ["Yes, within their light"],
         "why": "Otherwise the cheapest building would replace the Searchlight Tower.",
     },
+    {
+        "date": "2026-12-28", "job": "B04", "question": "With several headquarters, barracks or factories, which one takes an order from the build menu?",
+        "chose": "Only one: the selected building, else the one nearest the middle of the screen. The list shows what each of them makes, and a click there selects it, so a building off the screen can be ordered from too. One press makes one thing",
+        "instead_of": ["The one with the shortest line, wherever it stands", "Every building of the kind makes one"],
+        "why": "Markus, 28 Dec 2026: \"you don't press the button once and get two infantry at once from both barracks, you get one infantry from the building that you are building from\".",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
