@@ -296,7 +296,24 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
         extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
     }),
     "n-1950-radio-mast": Object.freeze({ name: "Radio mast", width: 1, height: 1, headroomTiles: 4.5, facings: 1 }),
-    "n-1950-water-reservoir": Object.freeze({ name: "Water reservoir", width: 3, height: 3, headroomTiles: 1.5, facings: 1 })
+    "n-1950-water-reservoir": Object.freeze({ name: "Water reservoir", width: 3, height: 3, headroomTiles: 1.5, facings: 1 }),
+    // CV24: 1950s major city: money, hospitals, grand hotel and transport
+    "n-1950-stock-exchange": Object.freeze({ name: "Stock exchange and bank HQ", width: 3, height: 3, headroomTiles: 3.0, facings: 2 }),
+    "n-1950-company-tower": Object.freeze({ name: "Company tower (12 floors)", width: 2, height: 2, headroomTiles: 5.4, facings: 4 }),
+    "n-1950-shopping-arcade": Object.freeze({ name: "Shopping arcade", width: 3, height: 2, headroomTiles: 2.5, facings: 4 }),
+    "n-1950-grand-hotel": Object.freeze({ name: "Grand hotel", width: 3, height: 3, headroomTiles: 3.8, facings: 2 }),
+    "n-1950-teaching-hospital": Object.freeze({ name: "Teaching hospital", width: 4, height: 3, headroomTiles: 3.0, facings: 2 }),
+    "n-1950-isolation-wing": Object.freeze({ name: "Isolation wing", width: 2, height: 2, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-police-hq": Object.freeze({ name: "Police headquarters", width: 3, height: 2, headroomTiles: 2.8, facings: 4 }),
+    "n-1950-fire-hq": Object.freeze({ name: "Fire headquarters", width: 4, height: 2, headroomTiles: 3.2, facings: 4 }),
+    "n-1950-grand-central-station": Object.freeze({ name: "Grand central station", width: 6, height: 3, headroomTiles: 3.0, facings: 2 }),
+    "n-1950-metro-entrance": Object.freeze({ name: "Metro entrance", width: 1, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-airport-terminal": Object.freeze({ name: "Airport terminal and hangars", width: 4, height: 3, headroomTiles: 3.2, facings: 2 }),
+    "n-1950-car-park": Object.freeze({ name: "Multi-storey car park", width: 3, height: 2, headroomTiles: 2.8, facings: 4 }),
+    "n-1950-road-flyover": Object.freeze({ name: "Concrete road flyover", width: 3, height: 2, headroomTiles: 2.0, facings: 4 }),
+    "n-1950-concrete-runway": Object.freeze({ name: "Concrete runway tile", width: 4, height: 4, headroomTiles: 1.0, facings: 2 }),
+    "n-1950-airport-taxiway": Object.freeze({ name: "Airport taxiway tile", width: 2, height: 2, headroomTiles: 1.0, facings: 4 }),
+    "n-1950-airport-apron": Object.freeze({ name: "Airport apron tile", width: 3, height: 3, headroomTiles: 1.0, facings: 1 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
