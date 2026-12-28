@@ -216,8 +216,8 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         const tc = truck.getComponent(MetalTruckComponent);
         const dt = 1 / DEFAULT_SIM_TICK_HZ;
 
-        // Load first batch (50 concrete) from a mine that has nothing left to dig
-        mine.getComponent(MobileMineComponent).state = "seam_depleted";
+        // Load first batch (50 concrete) from an exhausted finite mine that has nothing left to dig
+        mine.getComponent(MobileMineComponent).exhausted = true;
         for (let i = 0; i < 5 && tc.currentLoad < 50; i++) world.update(dt);
         expect(tc.currentLoad).toBeGreaterThanOrEqual(50);
         const carried = tc.currentLoad;

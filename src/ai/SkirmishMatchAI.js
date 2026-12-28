@@ -23,6 +23,7 @@ import {
     isMobileMineEntity,
     isSeamPocketOccupied
 } from "../ecs/economy/MobileMineSystem.js";
+import { isFiniteStripMineSite } from "../map/stripMines.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
@@ -250,10 +251,16 @@ export class SkirmishMatchAI {
     /** The seam this mine drives to; it keeps its choice until someone else takes it. */
     _seamFor(ctrl, entity) {
         const chosen = ctrl.seamOf.get(entity.id);
-        if (chosen && !chosen.seam.depleted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
+        const site = chosen && this.stripMines.find((s) => s.id === chosen.siteId);
+        const chosenExhausted = chosen && site && isFiniteStripMineSite(site, chosen.seam) && chosen.seam.depleted;
+        if (chosen && !chosenExhausted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
         const { x, y } = entity.getComponent(TransformComponent);
-        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken);
+        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
+            side: ctrl.playerId,
+            tileMap: this.tileMap,
+            miningRules: this.baseSystem?.rules?.mining
+        });
         if (seam) ctrl.seamOf.set(entity.id, seam);
         else ctrl.seamOf.delete(entity.id);
         return seam;
@@ -399,7 +406,11 @@ export class SkirmishMatchAI {
         const stock = getFactionResources(this.match, ctrl.playerId);
         const command = ctrl.economist.nextCommand(yard, simTimeMs, {
             seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
-            hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize) !== null
+            hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize, new Set(), {
+                side: ctrl.playerId,
+                tileMap: this.tileMap,
+                miningRules: this.baseSystem?.rules?.mining
+            }) !== null
         });
         if (!command) return;
         ctrl.lastBuildOrderMs = simTimeMs;

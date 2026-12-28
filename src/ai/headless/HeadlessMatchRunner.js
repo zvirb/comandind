@@ -282,6 +282,7 @@ function createEmptyStats(openingId) {
         commandsIssued: 0,
         attacksIssued: 0,
         resourcesGathered: 0,
+        resourcesSpent: 0,
         tier2ReachedAtMs: null
     };
 }
@@ -326,7 +327,9 @@ export function runHeadlessMatch({
     enableMicro = true,
     biome = "temperate",
     timeOfDay = "cycle",
-    winCondition = "destroy-buildings"
+    winCondition = "destroy-buildings",
+    stopAfterTier2Minutes = null,
+    stopWhen = null
 } = {}) {
     Entity.nextId = 1;
 
@@ -631,6 +634,7 @@ export function runHeadlessMatch({
             const currStock = sumStock(match, f);
             const prevStock = lastStockByFaction.get(f) ?? currStock;
             if (currStock > prevStock) st.resourcesGathered += currStock - prevStock;
+            else if (currStock < prevStock) st.resourcesSpent += prevStock - currStock;
             lastStockByFaction.set(f, currStock);
 
             const executor = executorByFaction.get(f);
@@ -658,6 +662,21 @@ export function runHeadlessMatch({
                 reason = evalRes.reason === "destroy-buildings" ? "buildings-destroyed" : evalRes.reason;
                 break;
             }
+            if (
+                Number.isFinite(stopAfterTier2Minutes)
+                && stopAfterTier2Minutes > 0
+                && world.simTimeMs >= stopAfterTier2Minutes * 60 * 1000
+                && factions.every((f) => statsByFaction.get(f)?.tier2ReachedAtMs !== null)
+            ) {
+                outcome = "milestone";
+                reason = "tier2-milestone";
+                break;
+            }
+            if (typeof stopWhen === "function" && stopWhen({ world, match, statsByFaction })) {
+                outcome = "milestone";
+                reason = "stop-when";
+                break;
+            }
         }
     }
 
@@ -667,7 +686,8 @@ export function runHeadlessMatch({
         stats[f] = {
             ...s,
             damageDealt: Math.round(s.damageDealt),
-            resourcesGathered: Math.round(s.resourcesGathered)
+            resourcesGathered: Math.round(s.resourcesGathered),
+            resourcesSpent: Math.round(s.resourcesSpent)
         };
     }
 

@@ -687,6 +687,7 @@ export class GameScene {
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
                 features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -697,7 +698,7 @@ export class GameScene {
 
     /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
     restoreMatch(json) {
-        const { match } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
         if (this.match.players) {
             for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
@@ -707,6 +708,7 @@ export class GameScene {
             }
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
+        if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
         this.economy?.restore();
         this.dayNight?.refreshNow();
     }

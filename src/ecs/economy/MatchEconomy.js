@@ -10,13 +10,13 @@
 import { TERRAIN } from "../../map/TileMap.js";
 import { getSmogTier } from "../../game/resources.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../Component.js";
-import { ResourceNodeComponent } from "../ResourceComponents.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ResourceComponents.js";
 import { HerdSystem } from "./HerdSystem.js";
 import { HarvesterAISystem } from "../HarvesterAISystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
-import { MetalTruckSystem } from "./MetalTruckSystem.js";
-import { FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
+import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
+import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
@@ -58,9 +58,17 @@ export class MatchEconomy {
         const { tileSize } = tileMap;
         const onEvent = (event) => this.handleEvent(event);
         const { stripMines, dieselSeeps } = terrain.grid;
+        const miningRules = entityFactory?.gameData?.rules?.mining || null;
 
         this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, onEvent });
-        this.mineSystem = new MobileMineSystem(world, { stripMines, dieselSeeps, tileSize, onEvent });
+        this.mineSystem = new MobileMineSystem(world, {
+            stripMines,
+            dieselSeeps,
+            tileSize,
+            rules: miningRules,
+            onEvent,
+            onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
+        });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match });
         this.herds = new HerdSystem(world, { match, tileMap, entityFactory, selfDeliver: false });
         this.foodHarvesterSystem = new FoodHarvesterSystem(world, {
@@ -74,7 +82,9 @@ export class MatchEconomy {
         this.truckSystem = new MetalTruckSystem(world, {
             matchState: match,
             harvesterAISystem: this.harvesterSystem,
-            tileSize
+            tileSize,
+            rules: miningRules,
+            defaultUnloadDurationMs: miningRules?.truck?.unloadMs
         });
         this.fieldSystem = new ResourceFieldSystem(world, {
             tileMap,
@@ -196,13 +206,51 @@ export class MatchEconomy {
             );
         }
         this.drawCrystals();
+        this.restoreDockQueues();
+    }
+
+    /** Rebuild shared RefineryDockQueue state for vehicles saved mid-unload or queued for a dock. */
+    restoreDockQueues() {
+        const now = this.world.simTimeMs || 0;
+        const unloading = [];
+        const queued = [];
+        for (const entity of this.world.entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const comp = entity.getComponent(MetalTruckComponent)
+                || entity.getComponent(FoodHarvesterComponent)
+                || entity.getComponent(HarvesterComponent);
+            if (!comp || !comp.homeRefineryId) continue;
+            if (comp.state === "unloading") unloading.push({ entity, comp });
+            else if (comp.state === "queued_for_dock") queued.push({ entity, comp });
+        }
+        const queueOf = (refineryId) => {
+            const refinery = this.world.getEntityById(refineryId);
+            if (!refinery) return null;
+            return this.harvesterSystem.getDockQueue?.(refinery.id)
+                ?? this.truckSystem._getDockQueue(refinery);
+        };
+        for (const { entity, comp } of unloading.sort((a, b) => a.entity.id - b.entity.id)) {
+            const queue = queueOf(comp.homeRefineryId);
+            if (!queue) continue;
+            const startTime = Number.isFinite(comp.unloadStartTime) ? comp.unloadStartTime : now;
+            const req = queue.requestDock(entity.id, comp.carriedResourceType || "crystal", startTime, {
+                durationMs: comp.unloadTime
+            });
+            if (req.status === "docked" && queue.active) {
+                queue.active.progress = comp.unloadProgress ?? queue.active.progress;
+                queue.active.phase = comp.unloadPhase ?? queue.active.phase;
+            }
+        }
+        for (const { entity, comp } of queued.sort((a, b) => (a.comp.dockQueueSlot ?? 0) - (b.comp.dockQueueSlot ?? 0) || a.entity.id - b.entity.id)) {
+            const queue = queueOf(comp.homeRefineryId);
+            if (!queue) continue;
+            queue.requestDock(entity.id, comp.carriedResourceType || "crystal", now, {
+                durationMs: comp.unloadTime
+            });
+        }
     }
 
     handleEvent(event) {
-        if (event.type === "mobile-mine:tile_depleted") {
-            this.terrain.invalidateTile(event.tx, event.ty);
-            return;
-        }
         if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId, event);
         const message = event.reason && REFUSAL_MESSAGES[event.reason];
         if (!message || !this.onRefused) return;

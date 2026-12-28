@@ -254,6 +254,21 @@
     "amount": 1,
     "pollutionPerUnit": 1
   },
+  "mining": {
+    "digRate": 90,
+    "digIntervalMs": 2000,
+    "storeCapacity": 60,
+    "referencePatchAmount": 110,
+    "referenceSeepAmount": 220,
+    "minRichness": 0.45,
+    "maxRichness": 2.5,
+    "truck": {
+      "capacity": 24,
+      "loadRate": 12,
+      "loadIntervalMs": 1000,
+      "unloadMs": 2000
+    }
+  },
   "startingCredits": 5000,
   "friendlyFire": true,
   "tileSize": 48,

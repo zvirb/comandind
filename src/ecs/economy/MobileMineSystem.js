@@ -1,26 +1,34 @@
 /**
  * Mobile mine vehicle system: unpack on a solid strip-mine seam for good and
- * dig that whole patch into its own store, off-grid (EC13, EC19, EC20 / Q63).
+ * dig that patch into its own store, off-grid (EC13, EC19, EC20, EC23 / Q63).
  *
- * A patch of seam (`pocketId`) takes one mine, own or rival. The mine digs every
- * tile of the patch, then it is spent (`seam_depleted`): it keeps what is left in
- * its store for the trucks and never moves again.
+ * Normal skirmish seams never run out: digging takes nothing away, and output
+ * is governed by the patch's richness (`yieldPerMinute`, around 90/min), the
+ * mine's store capacity, and the trucks hauling it away. Scripted `finite: true`
+ * sites still deplete down to bare rock.
  * Solid seams (`steel`, `concrete`, `copper`) only — oil/diesel seeps are
- * explicitly refused (reserved for `oil-rig` in EC16).
+ * explicitly refused (reserved for `oil-rig` in EC51).
  *
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { harvestSeamTile, queryFreeSeamTile } from "../../map/stripMines.js";
+import {
+    DEFAULT_MINING_RULES,
+    getPocketYieldPerMinute,
+    harvestSeamTile,
+    isFiniteStripMineSite,
+    queryFreeSeamTile
+} from "../../map/stripMines.js";
 import { Component, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 
 export const MOBILE_MINE_UNIT_ID = "mobile-mine";
 export const SOLID_SEAM_RESOURCES = Object.freeze(["steel", "concrete", "copper"]);
-export const DEFAULT_MOBILE_MINE_CAPACITY = 250;
-export const DEFAULT_MOBILE_MINE_DIG_RATE = 25;
+export const DEFAULT_MOBILE_MINE_CAPACITY = 60;
+export const DEFAULT_MOBILE_MINE_DIG_PER_MINUTE = 90;
 export const DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS = 2000;
+export const DEFAULT_MOBILE_MINE_DIG_RATE = 3; // 3 per 2000ms = 90/min
 
 export const MOBILE_MINE_REASONS = Object.freeze({
     OK: "ok",
@@ -53,10 +61,21 @@ export class MobileMineComponent extends Component {
         this.storedAmount = Math.max(0, options.storedAmount ?? 0);
         this.digRate = Math.max(1, options.digRate ?? DEFAULT_MOBILE_MINE_DIG_RATE);
         this.digIntervalMs = Math.max(0, options.digIntervalMs ?? DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS);
+        this.digCarry = Number.isFinite(options.digCarry) ? Math.max(0, options.digCarry) : 0;
+        this.yieldPerMinute = Number.isFinite(options.yieldPerMinute) && options.yieldPerMinute > 0
+            ? options.yieldPerMinute
+            : null;
+        this.exhausted = Boolean(options.exhausted);
+        this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
+        this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
+        this.explicitInterval = Boolean(options.explicitInterval || options.digIntervalMs !== undefined);
         this.lastDigTime = options.lastDigTime ?? -this.digIntervalMs;
         this.powerRequired = 0; // Runs off-grid (Q63)
         this.navWidth = 2; // 2x vehicle
-        this.state = options.state ?? (this.unpacked ? "unpacked" : "mobile"); // mobile | unpacked | full | seam_depleted | destroyed
+        const initialState = options.state === "seam_depleted"
+            ? (this.storedAmount >= this.storeCapacity ? "full" : "unpacked")
+            : options.state;
+        this.state = initialState ?? (this.unpacked ? "unpacked" : "mobile"); // mobile | unpacked | full | destroyed
     }
 
     isFull() {
@@ -77,9 +96,9 @@ export class MobileMineComponent extends Component {
         if (this.seamTileY !== null) this.seamTileY += shift.dy;
     }
 
-    /** Nothing more to dig and nothing left to fetch. */
+    /** Nothing more to dig on a finite site and nothing left to fetch. */
     isSpent() {
-        return this.state === "seam_depleted" && this.isEmpty();
+        return Boolean(this.exhausted && this.isEmpty());
     }
 
     getLoadPercentage() {
@@ -129,10 +148,34 @@ export function isSeamPocketOccupied(world, stripMineId, pocketId, excludeEntity
     return false;
 }
 
-/** The tile an unpacked mine digs next: the one it stands on, then the rest of its patch in map order. */
+/**
+ * The tile an unpacked mine digs next. On endless sites (EC23 default) this
+ * heals any legacy depletion flags from older saves and never returns null.
+ * On `finite: true` scripted sites it walks the remaining ore tiles of the patch.
+ */
 export function nextSeamTile(site, mine) {
+    if (!site || !Array.isArray(site.seamTiles)) return null;
+    if (!isFiniteStripMineSite(site)) {
+        let fallback = null;
+        for (const seam of site.seamTiles) {
+            if (!seam || seam.pocketId !== mine.pocketId) continue;
+            if (seam.x === mine.seamTileX && seam.y === mine.seamTileY) {
+                seam.depleted = false;
+                if (seam.surface === "rock") seam.surface = seam.resourceType;
+                if (!(seam.amount > 0)) seam.amount = Math.max(1, seam.maxAmount || 1);
+                return seam;
+            }
+            if (!fallback) fallback = seam;
+        }
+        if (fallback) {
+            fallback.depleted = false;
+            if (fallback.surface === "rock") fallback.surface = fallback.resourceType;
+            if (!(fallback.amount > 0)) fallback.amount = Math.max(1, fallback.maxAmount || 1);
+        }
+        return fallback;
+    }
     let next = null;
-    for (const seam of site?.seamTiles || []) {
+    for (const seam of site.seamTiles) {
         if (seam.pocketId !== mine.pocketId || seam.depleted || seam.amount <= 0) continue;
         if (seam.x === mine.seamTileX && seam.y === mine.seamTileY) return seam;
         if (!next) next = seam;
@@ -258,6 +301,8 @@ export function unpackMobileMine({
     mine.stripMineId = check.site.id;
     mine.pocketId = check.pocketId;
     mine.resourceType = check.resourceType;
+    mine.yieldPerMinute = getPocketYieldPerMinute(check.site, check.pocketId);
+    mine.exhausted = false;
     mine.powerRequired = 0;
     mine.lastDigTime = now;
     mine.state = mine.isFull() ? "full" : "unpacked";
@@ -315,11 +360,21 @@ export class MobileMineSystem extends System {
         this.stripMines = options.stripMines || [];
         this.dieselSeeps = options.dieselSeeps || [];
         this.tileSize = options.tileSize ?? DEFAULT_TILE_SIZE;
+        this.rules = options.rules || DEFAULT_MINING_RULES;
         this.onEvent = options.onEvent || null;
+        this.onFiniteTileDepleted = options.onFiniteTileDepleted || null;
     }
 
     matchesEntity(entity) {
         return Boolean(entity && entity.hasComponent(MobileMineComponent));
+    }
+
+    onEntityAdded(entity) {
+        const mine = entity?.getComponent(MobileMineComponent);
+        if (mine && mine.state === "seam_depleted") {
+            mine.state = mine.isFull() ? "full" : "unpacked";
+            mine.exhausted = false;
+        }
     }
 
     onEntityRemoved(entity) {
@@ -405,29 +460,77 @@ export class MobileMineSystem extends System {
         if (typeof this.onEvent === "function") this.onEvent(event);
     }
 
+    applyMiningRules(mine) {
+        if (!this.rules) return;
+        if (!mine.explicitCapacity && mine.storeCapacity === DEFAULT_MOBILE_MINE_CAPACITY && Number.isFinite(this.rules.storeCapacity) && this.rules.storeCapacity > 0) {
+            mine.storeCapacity = this.rules.storeCapacity;
+        }
+        if (!mine.explicitInterval && mine.digIntervalMs === DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS && Number.isFinite(this.rules.digIntervalMs) && this.rules.digIntervalMs >= 0) {
+            mine.digIntervalMs = this.rules.digIntervalMs;
+        }
+    }
+
     dig(entity, mine, now) {
-        if (mine.state === "seam_depleted") return;
-        if (!mine.isFull() && !mine.canDig(now)) return;
+        // Legacy saves may still carry `state: "seam_depleted"` — revive endless mines cleanly.
+        if (mine.state === "seam_depleted") {
+            mine.state = mine.isFull() ? "full" : "unpacked";
+            mine.exhausted = false;
+        }
+        this.applyMiningRules(mine);
 
         const site = this.stripMines.find((s) => s.id === mine.stripMineId);
-        const seam = nextSeamTile(site, mine);
-        if (seam && !mine.isFull()) {
-            const want = Math.min(mine.digRate, mine.storeCapacity - mine.storedAmount);
-            const { harvested, depleted } = harvestSeamTile(site, seam.x, seam.y, want);
-            mine.storedAmount += harvested;
+        const finite = isFiniteStripMineSite(site);
+
+        // Full store: stand still without advancing a dig backlog.
+        if (mine.isFull()) {
             mine.lastDigTime = now;
-            if (depleted) this.emit({ type: "mobile-mine:tile_depleted", entityId: entity.id, tx: seam.x, ty: seam.y });
+            if (mine.state !== "full") {
+                mine.state = "full";
+                this.emit({
+                    type: "mobile-mine:full",
+                    entityId: entity.id,
+                    storedAmount: mine.storedAmount,
+                    resourceType: mine.resourceType
+                });
+            }
+            return;
         }
 
-        if (!nextSeamTile(site, mine)) {
-            mine.state = "seam_depleted";
-            this.emit({
-                type: "mobile-mine:seam_depleted",
-                entityId: entity.id,
-                stripMineId: mine.stripMineId,
-                pocketId: mine.pocketId,
-                storedAmount: mine.storedAmount
-            });
+        if (mine.exhausted && finite) return;
+        if (!mine.canDig(now)) return;
+
+        const seam = nextSeamTile(site, mine);
+        if (!seam) {
+            if (finite) mine.exhausted = true;
+            return;
+        }
+
+        mine.exhausted = false;
+        if (!finite) site.depleted = false;
+
+        let want = 0;
+        if (mine.explicitDigRate || mine.digRate !== DEFAULT_MOBILE_MINE_DIG_RATE) {
+            want = Math.min(mine.digRate, mine.storeCapacity - mine.storedAmount);
+        } else {
+            const yieldPerMinute = getPocketYieldPerMinute(site, mine.pocketId, this.rules);
+            mine.yieldPerMinute = yieldPerMinute;
+            const raw = (yieldPerMinute * Math.max(0, mine.digIntervalMs)) / 60000 + (mine.digCarry || 0);
+            const whole = Math.floor(raw + 1e-9);
+            mine.digCarry = Math.max(0, raw - whole);
+            want = Math.min(whole, mine.storeCapacity - mine.storedAmount);
+        }
+
+        if (want > 0) {
+            const { harvested, depleted } = harvestSeamTile(site, seam.x, seam.y, want);
+            mine.storedAmount += harvested;
+            if (finite && depleted && typeof this.onFiniteTileDepleted === "function") {
+                this.onFiniteTileDepleted(seam.x, seam.y);
+            }
+        }
+        mine.lastDigTime = now;
+
+        if (finite && !nextSeamTile(site, mine)) {
+            mine.exhausted = true;
         } else if (mine.isFull() && mine.state !== "full") {
             mine.state = "full";
             this.emit({
@@ -436,6 +539,8 @@ export class MobileMineSystem extends System {
                 storedAmount: mine.storedAmount,
                 resourceType: mine.resourceType
             });
+        } else if (mine.state === "full" && !mine.isFull()) {
+            mine.state = "unpacked";
         }
     }
 }
