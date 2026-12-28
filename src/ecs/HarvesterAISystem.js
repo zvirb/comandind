@@ -49,6 +49,9 @@ export class HarvesterAISystem extends System {
         this.tileSize = options.tileSize ?? tileMap?.tileSize ?? 48;
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
 
+        /** How much of a field makes one crystal in the stock. A field and a load count in hundreds, prices in ones. */
+        this.crystalFieldUnits = options.crystalFieldUnits > 0 ? options.crystalFieldUnits : 1;
+
         this.updateInterval = options.updateInterval ?? 200;
         this.lastUpdate = -this.updateInterval;
         this.maxHarvestersPerFrame = options.maxHarvestersPerFrame ?? 16;
@@ -621,9 +624,10 @@ export class HarvesterAISystem extends System {
             if (elapsed < harvester.unloadTime) return;
         }
 
-        const { resourceType, amount } = harvester.completeUnloadingWithType();
-        if (amount > 0) {
+        const { resourceType, amount: load } = harvester.completeUnloadingWithType();
+        if (load > 0) {
             const typeKey = resourceType || harvester.resourceTypes[0] || "crystal";
+            const amount = typeKey === "crystal" ? Math.max(1, Math.round(load / this.crystalFieldUnits)) : load;
             this.economicStats.totalDelivered += amount;
             this.economicStats.deliveredByType[typeKey] =
                 (this.economicStats.deliveredByType[typeKey] || 0) + amount;

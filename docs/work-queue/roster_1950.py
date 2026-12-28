@@ -713,6 +713,26 @@ SHARED_1950 = {
         "B": ("Merchant Carrier", "An old grain ship with a plank flight deck laid over its holds, a tiny bridge at the side, nets and patched rust. It carries four armed trainers."),
         "C": ("Turboprop Carrier", "A short, trim slate-ivory carrier with a clean steel deck, a glazed control room and a radar mast. It carries four turboprop strike planes."),
     },
+    "oil-tanker": {
+        "A": ("Fuel Semi-Trailer", "A blunt-nosed army tractor lorry pulling a long riveted oval tank on two axles, with a ladder and a red stripe."),
+        "B": ("Boiler Lorry", "An old lorry with the boiler of a scrapped steam engine lying on its bed as a tank, straps, taps and a hand pump."),
+        "C": ("Alpine Tank Lorry", "A cab-over Swiss lorry with a smooth slate-ivory tank, brass gauges and a small tank trailer."),
+    },
+    "cargo-truck": {
+        "A": ("Army Six-Wheeler", "A boxy six-wheeled army lorry with a short bonnet; its bodies are olive steel and canvas."),
+        "B": ("Market Lorry", "A round-nosed civilian lorry painted by hand; its bodies are planks, rope and tarpaulin."),
+        "C": ("Exchange-Body Lorry", "A cab-over lorry with a neat frame and locks at the corners; its bodies are smooth slate-ivory boxes."),
+    },
+    "container-ship": {
+        "A": ("Converted Tanker", "A long grey wartime tanker with a steel deck built over its pipes for boxes and the bridge in the middle and at the back."),
+        "B": ("Deck-Cargo Freighter", "A stretched rusty freighter with its masts cut down, planks laid over the holds and boxes held by chains."),
+        "C": ("Box Liner", "A trim slate-ivory cargo liner with rails and guides for boxes on deck and one slim funnel."),
+    },
+    "container-quay": {
+        "A": ("Army Port", "A wide concrete quay with two grey turning cranes on rails, searchlight masts and painted lanes."),
+        "B": ("Breakers' Wharf", "A timber and rubble quay with two patched harbour cranes from a bombed port and strings of lamps."),
+        "C": ("Free Port Quay", "A clean stone quay with two slim electric turning cranes, a glazed control hut and numbered places."),
+    },
     "substation": {
         "A": ("Transformer Yard", "Grey ribbed transformers on concrete behind a wire fence, under a steel gantry."),
         "B": ("Pole Transformers", "Three drum transformers on a timber frame, a switch box and a hand-painted warning sign."),
@@ -785,7 +805,8 @@ def units_page():
           "The offshore rig and its tanker are amphibious barges on wheels or tracks, like the US Army's 60 ton [BARC lighter of 1952](https://en.wikipedia.org/wiki/LARC-LX). Hover skirts came only in 1959.", ""]
     names = {"food-harvester": "Food harvester", "mine-truck": "Metal truck", "mobile-mine": "Mobile mine", "oil-rig": "Oil rig", "offshore-oil-rig": "Offshore oil rig",
              "tanker-barge": "Offshore tanker", "supply-truck": "Supply truck", "gunboat": "Gunboat (tier 1)", "landing-craft": "Landing craft (tier 1)",
-             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)", "aircraft-carrier": "Aircraft carrier (tier 4)", "train": "Goods train"}
+             "frigate": "Frigate (tier 3)", "cruiser": "Cruiser (tier 4)", "aircraft-carrier": "Aircraft carrier (tier 4)", "train": "Goods train",
+             "oil-tanker": "Oil tanker (tier 2)", "cargo-truck": "Goods truck", "container-ship": "Container ship (tier 3)"}
     o += _table(["Job", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in names.items()])
     o += ["## Sources", "",
           "Checked: [Egypt's arms deal of 1955](https://en.wikipedia.org/wiki/Egyptian%E2%80%93Czechoslovak_arms_deal) (T-34, MiG-15, Il-28), "

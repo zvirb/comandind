@@ -10,7 +10,7 @@ import SymmetricGenerator, {
     SUPPORTED_PLAYER_COUNTS,
     computeStartPositionMetrics
 } from "../SymmetricGenerator.js";
-import { computePlayerResourceFairness } from "../ResourcePlacer.js";
+import { DEFAULT_FAIRNESS_RADIUS, computePlayerResourceFairness } from "../ResourcePlacer.js";
 import { createCompetitiveGenerator } from "../index.js";
 
 describe("Start positions for 2 to 8 players (M06 / Q22 gate)", () => {
@@ -68,7 +68,7 @@ describe("Start positions for 2 to 8 players (M06 / Q22 gate)", () => {
             const resourceFairness = computePlayerResourceFairness(
                 map.resources,
                 map.startingPositions,
-                15,
+                DEFAULT_FAIRNESS_RADIUS,
                 5
             );
             expect(resourceFairness.fair).toBe(true);

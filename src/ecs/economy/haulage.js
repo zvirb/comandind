@@ -4,6 +4,7 @@
  */
 
 import { BuildingComponent, CommandComponent, TransformComponent } from "../Component.js";
+import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { REFUEL_COMMAND } from "../supply/fuel.js";
 import { RefineryDockQueue } from "./RefineryDockQueue.js";
 
@@ -23,11 +24,61 @@ export function distanceToEdge({ x, y }, building) {
     return Math.hypot(dx, dy);
 }
 
+/** Choose the cardinal side of a refinery facing the nearest crystal field within 24 tiles. */
+function pickCrystalApproachDir(entity, x, y, tileSize) {
+    const world = entity?.world;
+    if (!world || !world.entities) return null;
+    const maxDist = 24 * tileSize;
+    let nearest = null;
+    let nearestDist = maxDist;
+    const crystals = [];
+    for (const candidate of world.entities) {
+        if (!candidate?.active || candidate.destroyed) continue;
+        const node = candidate.getComponent?.(ResourceNodeComponent);
+        if (!node || node.resourceType !== "crystal" || node.depleted) continue;
+        const pos = candidate.getComponent?.(TransformComponent);
+        if (!pos) continue;
+        const d = Math.hypot(pos.x - x, pos.y - y);
+        if (d > maxDist) continue;
+        crystals.push(pos);
+        if (d < nearestDist) {
+            nearestDist = d;
+            nearest = pos;
+        }
+    }
+    if (!nearest) return null;
+    const clusterRadius = 6 * tileSize;
+    let sx = 0;
+    let sy = 0;
+    let count = 0;
+    for (const pos of crystals) {
+        if (Math.hypot(pos.x - nearest.x, pos.y - nearest.y) <= clusterRadius) {
+            sx += pos.x;
+            sy += pos.y;
+            count++;
+        }
+    }
+    const dx = sx / count - x;
+    const dy = sy / count - y;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "east" : "west";
+    return dy >= 0 ? "south" : "north";
+}
+
 /** A dock that lies in front of the building, however large that is. */
 export function createDockQueue(entity, { tileSize, unloadDurationMs }) {
     const { x, y } = entity.getComponent(TransformComponent);
     const building = entity.getComponent(BuildingComponent);
-    const approachDir = building.dockApproachDir ?? "south";
+    let approachDir = building.dockApproachDir;
+    if (approachDir == null) {
+        const isHq = building.buildingType === "hq" || building.isHeadquarters;
+        const detected = !isHq ? pickCrystalApproachDir(entity, x, y, tileSize) : null;
+        if (detected) {
+            approachDir = detected;
+            building.dockApproachDir = detected;
+        } else {
+            approachDir = "south";
+        }
+    }
     const depth = approachDir === "east" || approachDir === "west" ? building.footprintWidth : building.footprintHeight;
     return new RefineryDockQueue(entity.id, {
         x,

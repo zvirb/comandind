@@ -107,6 +107,23 @@ describe("HarvesterAISystem behaviour loop (EC02 gate)", () => {
         expect(harvesterAI.getEconomicStats().deliveredByType.crystal).toBe(delivered);
     });
 
+    test("a full harvester brings the stock a load that fits the prices, and food stays as it is", () => {
+        const unload = (resourceType, load) => {
+            const match = createMatchState();
+            const { world, harvesterAI } = setupWorld({ matchState: match });
+            harvesterAI.crystalFieldUnits = 50;
+            spawnRefinery(world, 100, 100);
+            const harvester = spawnHarvester(world, 140, 100, { capacity: 700, resourceTypes: [resourceType] }).getComponent(HarvesterComponent);
+            Object.assign(harvester, { currentLoad: load, carriedResourceType: resourceType, state: "returning" });
+            const before = getFactionResources(match, "factionA")[resourceType];
+            for (let i = 0; i < 20 * DEFAULT_SIM_TICK_HZ; i++) world.update(1 / DEFAULT_SIM_TICK_HZ);
+            return getFactionResources(match, "factionA")[resourceType] - before;
+        };
+        expect(unload("crystal", 700)).toBe(14);
+        expect(unload("crystal", 10)).toBe(1);
+        expect(unload("food", 16)).toBe(16);
+    });
+
     test("each harvester gathers only its own resource and unloads only at matching drop-offs (HM03/HM04 reuse)", () => {
         const match = createMatchState();
         const { world } = setupWorld({ matchState: match });
