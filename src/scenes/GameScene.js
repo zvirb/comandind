@@ -618,6 +618,7 @@ export class GameScene {
                 textures: this.services.textureAtlasManager,
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 panelManager: this.panelManager,
+                gameData: this.services.gameData,
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
