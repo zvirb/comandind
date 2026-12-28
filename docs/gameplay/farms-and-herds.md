@@ -30,10 +30,14 @@ flowchart LR
 ## In the wild
 
 - A herd grazes together, grows by one every 150 seconds up to 6, and runs from units that come within 2.5 tiles, so it can be driven towards a farm.
-- A herd with fewer than two grown animals never recovers.
+- A herd with fewer than two grown animals never recovers by itself today. Planned (`M50`, Markus, 28 Dec 2026): about two minutes after a herd is gone, a new pair walks out of the nearest forest and starts again.
 - **Hunt (H)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
 - Explosions hurt animals too.
 
 ## Food harvester
 
 A `food-harvester` (HM03) reaps ripe wheat fields (which grow back every 60 seconds) and collects farm livestock and wild herds while leaving two breeding animals in each herd, then unloads food at the nearest refinery or headquarters.
+
+## Planned: fields that rest
+
+Farms rest one field in turn, and their animals feed the soil (`EC49`). Where every resource comes from, and whether it can run out, is in [where-resources-come-from.md](where-resources-come-from.md).
