@@ -236,7 +236,7 @@ export function crosses(p, q, hits) {
  * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
  * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
  */
-function groundOf(tileMap, rule, ends, reusablePostIds = null) {
+function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
     const seen = new Map();
     const isReusable = (building) => reusablePostIds !== null && reusablePostIds.has(building);
     const check = rule.ground === "water"
@@ -259,7 +259,7 @@ function groundOf(tileMap, rule, ends, reusablePostIds = null) {
         },
         free(tx, ty) {
             const key = ty * 65536 + tx;
-            if (!seen.has(key)) seen.set(key, check(tx, ty));
+            if (!seen.has(key)) seen.set(key, check(tx, ty) && !isHeld(tx, ty));
             return seen.get(key);
         }
     };
@@ -293,10 +293,11 @@ function thin(points, start, end, every, walled) {
  * @param {object} rule - an entry of `rules.lines`
  * @param {number} [options.length] - factor on the longest line, from upgrades
  * @param {[number, number][]} [options.via] - tiles, in order from `a` to `b`
+ * @param {(tx: number, ty: number) => boolean} [options.isHeld] - does a unit that won't leave stand there?
  * @returns {{ok: boolean, reason: string, from?: number, to?: number, tiles?: [number, number][], posts?: object[],
  *   costs?: object, points: {x: number, y: number}[]}} `points` is the whole path in tiles, also of a refused line, so that it can be drawn
  */
-export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1, buildingDefs = null }) {
+export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], manual = false, length = 1, buildingDefs = null, isHeld = () => false }) {
     const { tileSize } = tileMap;
     const middle = (end) => {
         const { x, y } = end.getComponent(TransformComponent);
@@ -320,7 +321,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
 
     const rerouting = Boolean(old && via.length > 0);
     const reusablePostIds = rerouting ? new Set(Array.from(old.posts.values(), (entity) => entity.id)) : null;
-    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds);
+    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld);
     const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {

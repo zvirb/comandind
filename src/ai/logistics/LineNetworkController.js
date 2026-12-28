@@ -181,6 +181,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (checked.has(key)) continue;
                     checked.add(key);
 
+                    if (baseSystem.failedLately?.(faction, tx, ty)) continue;
                     const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty, yardId);
                     if (!evalRes || !evalRes.valid) continue;
 
@@ -787,7 +788,7 @@ export class LineNetworkController {
             return false;
         }
 
-        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId && madeThere(item));
+        const alreadyQueued = [...yard.queue.items, ...(yard.sites ?? [])].some((item) => item.itemId === itemId && madeThere(item));
         if (alreadyQueued) return false;
 
         const option = baseSystem.optionsOf(this.faction).find((opt) => opt.id === itemId);

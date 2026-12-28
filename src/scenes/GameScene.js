@@ -246,7 +246,7 @@ export class GameScene {
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
-        this.world = new World();
+        this.world = new World({ seed: this.mapSeed ?? 1 });
         this.world.match = this.match;
         this.world.players = this.matchPlayers;
         this.world.getPlayer = (id) => resolvePlayer(this.match, id);
@@ -337,7 +337,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize() }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);

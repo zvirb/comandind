@@ -300,6 +300,7 @@ export function retireBeatenSide(side, { match = null, world = null, buildingDef
             if (Array.isArray(q.buildings)) q.buildings = [];
             if (Array.isArray(q.units)) q.units = [];
             if (Array.isArray(q.queue)) q.queue = [];
+            if (Array.isArray(q.sites)) q.sites = [];
         }
     }
 

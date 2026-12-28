@@ -39,6 +39,7 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [DEPLOY_REASONS.ELEVATION_MISMATCH]: "The headquarters needs level ground.",
     [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
+    [DEPLOY_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
     [DEPLOY_REASONS.PRODUCTION_IN_PROGRESS]: "The headquarters is still building something."
 });
 
@@ -66,7 +67,7 @@ export class MatchEconomy {
         const { stripMines, dieselSeeps } = terrain.grid;
         const miningRules = entityFactory?.gameData?.rules?.mining || null;
 
-        this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, onEvent });
+        this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, pathfinding, match, onEvent });
         this.mineSystem = new MobileMineSystem(world, {
             stripMines,
             dieselSeeps,
@@ -287,7 +288,7 @@ export class MatchEconomy {
     handleEvent(event) {
         if (event.type === "mobile-mine:unpacked") this.fieldSystem.groundTaken = true;
         if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId, event);
-        const message = event.reason && REFUSAL_MESSAGES[event.reason];
+        const message = event.message ?? (event.reason && REFUSAL_MESSAGES[event.reason]);
         if (!message || !this.onRefused) return;
         const entity = this.world.getEntityById(event.entityId);
         const owner = entity?.getComponent(UnitComponent) || entity?.getComponent(BuildingComponent);
