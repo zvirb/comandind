@@ -1,4 +1,4 @@
-import { EnemyFinder } from "../EnemyFinder.js";
+import { EnemyFinder, UNIT_MEMORY_MS } from "../EnemyFinder.js";
 
 const size = { width: 96, height: 96 };
 const never = () => false;
@@ -64,4 +64,62 @@ test("a scout that is busy elsewhere is not lost, but no news for eight minutes 
     expect(finder.targets([], never)).toEqual([]);
     finder.scout({ ...look, units: [unit(2)], simTimeMs: 480000 });
     expect(finder.targets([], never)).toHaveLength(1);
+});
+
+test("with one start left five minutes without news are enough", () => {
+    const finder = new EnemyFinder({ starts: [{ x: 5, y: 5 }, { x: 80, y: 80 }] });
+    const look = { isExplored: (x) => x === 5, size, units: [unit(1)] };
+    finder.scout({ ...look, simTimeMs: 0 });
+    finder.scout({ ...look, simTimeMs: 290000 });
+    expect(finder.targets([], look.isExplored)).toEqual([]);
+    finder.scout({ ...look, simTimeMs: 300000 });
+    expect(finder.targets([], look.isExplored)).toMatchObject([{ id: "start-80,80" }]);
+});
+
+describe("vehicles out of sight (AI42)", () => {
+    const tank = { id: 7, itemId: "light-tank", x: 960, y: 480, health: 5, maxHealth: 5, strength: 2, canAttack: true };
+
+    test("are remembered for four minutes, and count for less and less", () => {
+        const finder = new EnemyFinder();
+        finder.remember([tank], never, 0);
+        finder.remember([], never, 120000);
+        expect(finder.targets([], never, 120000)).toMatchObject([{ id: 7, x: 960, certainty: 0.5 }]);
+        expect(finder.fighters()).toMatchObject([{ id: 7, strength: 2 }]);
+        finder.remember([], never, UNIT_MEMORY_MS);
+        expect(finder.targets([], never, UNIT_MEMORY_MS)).toEqual([]);
+        expect(finder.fighters()).toEqual([]);
+    });
+
+    test("are forgotten once the place is seen empty, aircraft at once", () => {
+        const finder = new EnemyFinder();
+        finder.remember([tank, { ...tank, id: 8, isFlying: true }], never, 0);
+        expect(finder.fighters().map(({ id }) => id)).toEqual([7]);
+        finder.remember([], () => true, 1000);
+        expect(finder.fighters()).toEqual([]);
+        expect(finder.targets([], never, 1000)).toMatchObject([{ id: "near-7" }]);
+    });
+
+    test("an army that finds nothing looks around the place in widening rings, then gives up", () => {
+        const finder = new EnemyFinder();
+        expect(finder.searchPlace(never, () => true, 0)).toBeNull();
+        finder.leads = [{ id: "near-9", x: 100 * 48, y: 100 * 48, untilMs: Infinity }];
+        const distances = [];
+        const looked = new Set();
+        for (let place; (place = finder.searchPlace((x, y) => looked.has(`${x},${y}`), () => true, 0));) {
+            looked.add(place.id.slice("search-".length));
+            distances.push(Math.round(Math.hypot(place.x / 48 - 100, place.y / 48 - 100) / 9));
+        }
+        expect(distances).toHaveLength(1 + 6 + 12 + 18 + 24);
+        expect(distances).toEqual([...distances].sort((a, b) => a - b));
+        expect(finder.leads).toEqual([]);
+    });
+
+    test("a place of the search that can't be reached is left out", () => {
+        const finder = new EnemyFinder();
+        finder.leads = [{ id: "near-9", x: 4800, y: 4800, untilMs: Infinity }];
+        const first = finder.searchPlace(never, () => true, 0);
+        expect(finder.searchPlace(never, () => true, 20000).id).toBe(first.id);
+        expect(finder.searchPlace(never, () => true, 25000).id).not.toBe(first.id);
+        expect(new EnemyFinder().searchPlace(never, never, 0)).toBeNull();
+    });
 });

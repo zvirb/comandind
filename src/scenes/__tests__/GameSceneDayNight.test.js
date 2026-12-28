@@ -58,13 +58,13 @@ test("HUD clock updates from day to dusk to midnight and save/load keeps exact t
 
     const clockEl = document.getElementById("day-night-clock");
     expect(clockEl).not.toBeNull();
-    expect(clockEl.title).toContain("05:00 Day · Dusk in 14:00");
+    expect(clockEl.getAttribute("aria-label")).toContain("05:00 Day · Dusk in 14:00");
 
     // Jump to midnight via match offset and refresh.
     scene.match.timeOffsetSteps = timing.midnightStep - scene.world.tick;
     scene.dayNight.refreshNow();
     scene.updateResourceHud();
-    expect(clockEl.title).toContain("00:00 Night · Dawn in 3:00");
+    expect(clockEl.getAttribute("aria-label")).toContain("00:00 Night · Dawn in 3:00");
 
     // Build a powered enemy base far from starter units (14 tiles from a forward scout).
     const scout = scene.entityFactory.createPlayerUnit("scout", 20.5 * 48, 20.5 * 48, "factionA");
@@ -108,5 +108,5 @@ test("always-day launch setting keeps full daylight and light = 1 even at midnig
 
     expect(scene.dayNight.getClock().phase).toBe("day");
     expect(scene.getTileLight(5, 5)).toBe(1);
-    expect(document.getElementById("day-night-clock").title).toContain("12:00 · Always day");
+    expect(document.getElementById("day-night-clock").getAttribute("aria-label")).toContain("12:00 · Always day");
 });

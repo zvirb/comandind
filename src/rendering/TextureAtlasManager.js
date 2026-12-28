@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
+import { fetchWithRetries, withRetries } from "../utils/retry.js";
 import { matchArtIds, suitsClimate } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages } from "./atlasManifest.js";
 
@@ -17,8 +18,9 @@ export class TextureAtlasManager {
      * @param {(url: string) => Promise<void>} [options.unloadTexture]
      */
     constructor({
-        fetchFn = (...args) => fetch(...args),
-        loadTexture = (url) => PIXI.Assets.load(url),
+        fetchFn = fetchWithRetries,
+        // Over the internet one of the many pages can fail for a moment; without it whole units would be placeholders
+        loadTexture = (url) => withRetries(() => PIXI.Assets.load(url)),
         unloadTexture = (url) => PIXI.Assets.unload(url)
     } = {}) {
         this.fetchFn = fetchFn;

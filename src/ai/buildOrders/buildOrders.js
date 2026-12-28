@@ -9,6 +9,7 @@
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { createSeededRng } from "../../core/seededRandom.js";
 import { coveredIdOf, resolveForFaction, roleOf } from "../../data/capabilities.js";
+import { hasResearchedTier, tierBuildings } from "../../ecs/building/techTree.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
 
 export const DEFAULT_TIER2_TARGET_MS = 90000;
@@ -185,16 +186,19 @@ export function selectBuildOrder(factionId, {
     return rng.pick(list);
 }
 
-/** Check whether `completedBuildings` satisfies all buildings required for `tier`. */
+/** Check whether `completedBuildings` satisfies all buildings required for `tier` (and optional `researchedTiers`). */
 export function hasReachedTechTier(
     completedBuildings,
     tier = 2,
     techTiers = DEFAULT_TECH_TIERS,
     buildingDefs = null,
-    faction = null
+    faction = null,
+    researchedTiers = null
 ) {
-    const required = techTiers?.[String(tier)] ?? techTiers?.[tier] ?? DEFAULT_TECH_TIERS[tier];
+    const source = techTiers?.[String(tier)] !== undefined || techTiers?.[tier] !== undefined ? techTiers : DEFAULT_TECH_TIERS;
+    const required = tierBuildings(source, tier);
     if (!Array.isArray(required) || required.length === 0) return false;
+    if (researchedTiers !== null && !hasResearchedTier(researchedTiers, tier)) return false;
     return required.every((buildingId) => hasCompleted(completedBuildings, buildingId, buildingDefs, faction));
 }
 
@@ -205,14 +209,15 @@ function lookupDef(defs, id) {
     return defs[id] || null;
 }
 
-/** Check whether all prerequisites AND tech-tier buildings for `itemId` are present in `completedBuildings`. */
+/** Check whether all prerequisites AND tech-tier buildings (and optional `researchedTiers`) for `itemId` are met. */
 export function arePrerequisitesMet(
     itemId,
     completedBuildings,
     buildingDefs = null,
     unitDefs = null,
     techTiers = DEFAULT_TECH_TIERS,
-    faction = null
+    faction = null,
+    researchedTiers = null
 ) {
     const def = lookupDef(buildingDefs, itemId) || lookupDef(unitDefs, itemId);
     if (!def) return true;
@@ -221,7 +226,7 @@ export function arePrerequisitesMet(
     }
     if (Number.isInteger(def.tier) && def.tier >= 2) {
         for (let t = 2; t <= def.tier; t++) {
-            if (!hasReachedTechTier(completedBuildings, t, techTiers, buildingDefs, faction)) return false;
+            if (!hasReachedTechTier(completedBuildings, t, techTiers, buildingDefs, faction, researchedTiers)) return false;
         }
     }
     return true;

@@ -1844,6 +1844,13 @@ J('AU38', "Sounds of the arctic and of the jungle's peaceful animals", 'Audio', 
       'Jungle: monkeys near and far, macaws, frogs and cicadas that change with the hour, buffalo, a splash at the bank, rain on big leaves.',
       'The rules of AU24 hold: never from under the fog, quiet after shots, at most five at a time. The warning of cracking ice (M63) stands out from all of it.'],
   gate='The list test of AU24 passes with the new animals. A page plays them all; loudness as VO06; recordings of a morning in each region.')
+J('AU39', 'Sounds of soldiers and townspeople at rest', 'Audio', 'src/audio, public/assets/audio', 'S', ['U65', 'TW32', 'AU03'],
+  read=['docs/design-system/audio-language.md'],
+  goal='A camp and a square sound lived in when you come close.',
+  do=['Cards shuffled and slapped down, a cheer and a groan; spoons in mess tins, plates, a cork; a match, a drag, a cough; low talk and a giggle without words; fire that crackles, snoring, canvas in the wind, crickets.',
+      'A mouth organ or guitar by some camp fires, a different one for each side.',
+      'Quiet and only near the camera, by the limits of AU07. An alarm cuts it off.'],
+  gate='Listening page with each sound; a camp of 30 stays below the voice limit; loudness as VO06.')
 J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
   goal="You know by ear what is firing, and whether to run.",
   do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
@@ -3631,7 +3638,7 @@ J("U35", "Crews do something: getting in, loading, digging in, and passing time"
   do=["Soldiers walk to the door or ramp and climb in one after another, and get out the same way. The door stays open that long.",
       "Units that carry few shots show it: rocket rails empty one by one, the crew loads new ones; howitzers drive their spade in before the first shot and pull it out before they leave; planes are rearmed on their pad. Use the times the rules already have.",
       "Soldiers who stay put for 30 seconds pile up a little cover: sandbags, a scrape, branches. It gives a small protection and is lost when they move.",
-      "With nothing to do for a minute, crews open hatches, sit on the hull, smoke, write, wipe the gun, kick a ball. An order, a shot or an enemy ends it at once. Pictures only, never the same ones side by side.",
+      "With nothing to do for a minute, crews open hatches, sit on the hull, smoke, write, wipe the gun, kick a ball. What several soldiers do together, such as cards, meals and camp, is U65. An order, a shot or an enemy ends it at once. Pictures only, never the same ones side by side.",
       "Nothing of it delays an order by more than the time that boarding already takes."],
   gate="Tests: boarding order, shots left, spade, cover comes and goes, idle scenes end within a quarter of a second, orders not delayed, saves and replays. GIF of a camp that is alarmed.")
 AS_AU = ["docs/gameplay/working-animations.md", "docs/design-system/audio-language.md", "src/audio/MatchSounds.js", "src/audio/synth/effects.js"]
@@ -3746,6 +3753,15 @@ J("TW20", "What towns live on: stock, work and trade", "Economy", "src/game, src
       "Trade with every side at the market: a truck that brings steel takes food home, at prices that follow what the town has. A town that distrusts a side doesn't trade with it.",
       "It earns less than a player's own economy: a town never becomes the best source of anything."],
   gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and the purse of a town in peace can pay for 4 to 8 new buildings in an hour.")
+J('TW32', 'Townspeople play cards, eat outside, smoke, flirt and camp', 'Map', 'src/game, src/rendering, public/assets/data', 'S', ['TW02', 'GV102'],
+  read=['docs/gameplay/life-in-towns.md', 'docs/gameplay/characters-and-civilians.md'],
+  goal='Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp".',
+  do=['Places and hours: old men at cards or dominoes outside the café in the afternoon; workers who eat on a wall at noon, families at a table in the garden, a picnic in the park, market stalls with something hot; smokers at doors, bus stops and in breaks; couples on benches, at the fountain and at a dance in the evening.',
+      'By region: tea and backgammon in the desert towns, a stove and soup in winter, hammocks in the jungle. Customs of each place are treated with respect.',
+      'Smoking and flirting are for grown-ups only. A flirt goes well or not. A pair that meets several times may be the couple of the next wedding (TW events).',
+      'Camping: hikers and scouts with tents in quiet times, herders by a fire, people whose houses were lost in the shelters of GV47, a night watchman asleep on his chair.',
+      'All of it ends when shots fall or tanks roll in: they leave the cards and hide, as TW02 and the events of towns have it. Numbers follow the setting for people shown.'],
+  gate='Tests: each scene at its place, hour, weather and region, children never smoke or flirt, end at an alarm, same seed same scenes, no effect on the match; 60 FPS in a city. GIF of one square at noon, in the evening and at an alarm.')
 J("TW31", "Towns never give up: they rebuild again and again, and grow at a measured pace", "Map", "src/game, public/assets/data", "M", ["TW19", "TW20"], read=[MAYOR, "public/assets/data/town-rules.json"],
   goal="Markus, 28 Dec 2026: \"make sure that the queued rows regarding the ai players that play as the towns also keeps trying to rebuild their town and make it expand when they have the funds, and without expanding too quickly.\"",
   do=["Rebuilding has no end. Every lost building stays on the town's list until it stands again: homes and water first, then food, clinic, power, work, joy. Destroyed again, it goes back on the list. The town waits 2 quiet minutes before the first try, then 4, 8 and at most 10, and 2 again after ten quiet minutes.",
@@ -3996,6 +4012,17 @@ J('U62', 'Cover a retreat: slow and wounded first, the rest hold and lay smoke',
       'Carriers wait for their soldiers up to 5 seconds (U48). Members at the end drive backwards (U54).',
       'A second click on the same place, or `Fast`, means run: everybody goes at once at full speed. Units in panic (EM) run by their own rules.'],
   gate='Tests: mixed speeds, wounded, carrier, smoke ready and not, way back blocked, chased, by aircraft, second click, one side cut off. More units come home in 20 staged retreats than before. GIF.')
+# Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp".
+J('U65', 'Soldiers off duty: cards, meals, a smoke, a flirt, and a camp for the night', 'Unit behaviour', 'src/ecs, src/rendering, public/assets/data', 'M', ['U35', 'U20', 'M16', 'GV102'],
+  read=['docs/gameplay/working-animations.md', 'docs/gameplay/unit-emotions.md', 'docs/gameplay/teams-and-parade.md'],
+  goal='Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp". U35 lets single crews pass the time; here soldiers do it together, and it follows the hour.',
+  do=['After a minute with nothing to do, those who stand near each other come together. Two to four play cards on a crate or helmet, others look on. At morning, noon and evening they sit in a ring and eat from mess tins, or queue at a field kitchen if there is one. One or two smoke: light a cigarette, share a match, tread it out.',
+      'Flirting: a soldier in or beside a friendly town and a grown townsperson talk, laugh, give a flower or a cigarette, wave goodbye. Sometimes the answer is no, and the soldier walks off to laughter. Any pair of adults. Only where the town trusts that side, and only for show.',
+      '**Camp.** At night, or when tired, a group of three or more that is away from its base and has no order sets up camp in under a minute: bedrolls or small tents by climate, packs in a heap, a fire. Most sleep, one or two keep watch and take turns. Vehicles park around it and their crews sleep beside or on them. In a base they go to the barracks, if there is one.',
+      'Camp gives rest twice as fast as standing about (U20). The fire is a light that enemies can see (M16), so with enemies known to be near, or on `Hold position`, they camp without one. A switch `May camp` on the card.',
+      'Alarm, shot, order or enemy: cards fly, plates drop, sleepers are on their feet with a weapon within 2 seconds, those awake at once. Tents stay behind and fade. Nothing else delays an order.',
+      'Scenes follow the seed and step of the match. The same scene never stands twice within 10 tiles, and the breaks of the parade (U52) use them too. Not in rain without a roof, in gas, smog, or beside the fallen.'],
+  gate='Tests: hours, number of players and watchers, tired and rested, guard awake at every moment, fire and no fire, sight of the fire by night, alarm within 2 seconds, order during each scene, base with and without barracks, switch, saves and replays. 60 FPS with 100 soldiers off duty. GIF of an evening: meal, cards, a smoke, camp, then an alarm.')
 J("U27", "Vehicles that turn, speed up and brake", "Unit behaviour", "src/ecs, src/pathfinding, public/assets/data", "M", ["U03", "U06", "SZ05"],
   read=["docs/design-system/gameplay-feel.md", "src/ecs/PathfindingSystem.js", "src/ecs/Component.js"],
   goal="A tank looks heavy: it turns its hull, rolls off slowly and brakes. Today every vehicle turns half way round in one step of the game and is at full speed at once.",
@@ -4269,7 +4296,7 @@ J("AI41", "Computer players keep building: guns, radar, repair, more mines and a
   gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
 J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
   read=["src/ai/tactics/EnemyFinder.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/SkirmishMatchAI.js"],
-  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.",
+  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder. The four points below are built (PR #667). What is left is the first line of the gate in the real game: a building fell within 20 minutes on 1 of 6 seeds and within 30 on 4, because tanks now need 13 minutes of research and a side can rarely pay for one afterwards (AI41).",
   do=["Remember vehicles as well as buildings: where they were last seen, for a few minutes, fading. An army that sees nothing at the goal searches around it in a widening ring before it goes home.",
       "Attack with enough: today a wave leaves with 6 units and arrives one by one. Gather out of range of the enemy's guns, go in together, bring replacements up behind, and go for a building once inside, not only for what shoots.",
       "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
@@ -5431,6 +5458,7 @@ GSH = [
     ("GV99", "Arctic ground, sea ice, icebergs and low plants", "For M62 and M63 (docs/gameplay/arctic-and-jungle.md). Ground that blends like the other climates: hard snow with wind ridges, bare rock and gravel, moss and lichen in rust, grey and dull green, dwarf willow no higher than a boot, frozen ground in large natural polygons, glacier ice with blue cracks, snowdrifts, meltwater. No trees. Sea ice in four steps: thick with piled ridges, grey with cracks, dark and glassy, open water with drifting pieces; the edge between them, a channel broken by a ship, a hole from a shell. Icebergs from 1 to 5 tiles in at least 8 shapes, with the pale green shimmer of the part under water. Small things: whale bones, driftwood, a trapper's hut, a weather station, seal holes, stone cairns. Northern lights as a soft moving glow. At least 6 versions of each ground, so that nothing repeats.", []),
     ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
+    ("GV102", "Animations: cards, meals, a smoke, flirting, sleeping and camping", "For U65 and TW32. Markus, 29 Dec 2026: \"card games, sit and eat, smoke cigarettes, flirt, sleep/camp\", for soldiers and townspeople. On the shared figures of soldiers and civilians, beside the resting poses of GV40, which stay. Cards: deal, hold, look, slap down, win, lose, throw them away; sitting on a crate, chair and the ground, two to four around one table, crate or helmet; dominoes and backgammon as well. Meals: mess tin, bread, soup from a field kitchen, a table with cloth, picnic, drinking, wiping the mouth. Smoking: strike a match behind the hand, light another's, draw, breathe out, flick, tread out; a thin wisp and a glowing dot at night; cigarette and pipe, no brand names, grown-ups only. Flirting, grown-ups only and harmless: lean on a wall, straighten the hair or cap, offer a flower, laugh, look away, link arms, dance slowly, be turned down. Sleeping: on the back, side, sitting against a wheel, under a blanket, in a hammock; waking slowly and with a start. Camp: bedroll, small tents of the three sides and of civilians in each climate, being put up and taken down, camp fire in three strengths and gone out, kettle, packs, a guard who stamps his feet. 1950s first. In 8 directions; several people around one table are one picture for each seat, so that they can be mixed. At least 3 versions of each scene.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -9630,6 +9658,42 @@ RUN_CHOICES = [
         "chose": "About ten minutes of parade, the first half faster, and it doesn't fade",
         "instead_of": ["Fades when a team doesn't drill", 'A whole match'],
         "why": 'A match lasts two hours or more. Fading would punish players who use their army',
+    },
+    {
+        "date": "2026-12-28", "job": 'B10', "question": 'When a player cancels tier research manually, are already-paid instalments refunded?',
+        "chose": 'No. Cancelling stops further resource drain immediately, and instalments already spent stay paid',
+        "instead_of": ['Full refund on voluntary cancel'],
+        "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many units go on a computer player's first attack?",
+        "chose": "3 on easy, 8 on normal, 10 on hard and 12 on brutal. Each attack is a little larger, up to 5, 14, 24 and 30",
+        "instead_of": ["6 on normal, as before", "16 or 24 at once, which came later and broke through no more often"],
+        "why": "Six arrived one by one and fell one by one. More than eight gives the other side time to build as well.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many scouts does a computer player buy?",
+        "chose": "As many as it likes until tanks are researched. After that it saves for a tank once it has three, and buys another scout only when it can't save",
+        "instead_of": ["Three at most from the start, as the row says"],
+        "why": "The row was written when tanks came at once. Now they need 13 minutes of research, and scouts are the best vehicle until then: with three at most a building fell after 40 minutes, without that limit after 18 (typical of 12 maps).",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When has a side seen a building?",
+        "chose": "As soon as one of its tiles is in view, as for a person looking at the screen",
+        "instead_of": ["Only when the tile in its middle is in view"],
+        "why": "Armies stood beside the last factory and never found it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When does a tank leave an attack to refuel?",
+        "chose": "At a quarter of a tank it drives home, and at 15 percent it turns to the supply truck, which stays with the front of the army",
+        "instead_of": ["At half a tank, as on guard"],
+        "why": "Tanks turned round at the enemy's gate with fuel for minutes of fighting.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "What does Geneva buy before it has seen an enemy?",
+        "chose": "Light tanks in place of the anti-air vehicles in its first mix",
+        "instead_of": ["Keep a share of anti-air vehicles from the start"],
+        "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
     },
 ]
 

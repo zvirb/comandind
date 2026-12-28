@@ -164,21 +164,21 @@ test("BaseControls tooltips show other-base stock and refresh when local deliver
     controls.refresh();
 
     const powerTile = document.querySelector("[data-building=power]");
-    expect(powerTile.title).toContain("Steel 0 of 12, 238 in other bases");
+    expect(powerTile.getAttribute("aria-description")).toContain("Steel 0 of 12, 238 in other bases");
     expect(powerTile.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(true);
     expect(powerTile.textContent).not.toContain("!");
 
     const refineryTile = document.querySelector("[data-building=refinery]");
     expect(refineryTile).not.toBeNull();
-    expect(refineryTile.title).toContain("Dirty energy 0 of 4");
-    expect(refineryTile.title).not.toMatch(/Dirty energy[^\n]*in other bases/);
+    expect(refineryTile.getAttribute("aria-description")).toContain("Dirty energy 0 of 4");
+    expect(refineryTile.getAttribute("aria-description")).not.toMatch(/Dirty energy[^\n]*in other bases/);
 
     deliverAt(match, "factionA", 4 * T, 12 * T, "steel", 12);
     controls.refresh();
 
     const powerTileAfter = document.querySelector("[data-building=power]");
     expect(powerTileAfter.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(false);
-    expect(powerTileAfter.title).toContain("Steel 12 of 12, 238 in other bases");
+    expect(powerTileAfter.getAttribute("aria-description")).toContain("Steel 12 of 12, 238 in other bases");
 
     controls.destroy();
     document.body.replaceChildren();

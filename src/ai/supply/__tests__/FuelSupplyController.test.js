@@ -104,6 +104,28 @@ describe("FuelSupplyController (AI30)", () => {
         expect(holdRes.commands.filter((c) => c.payload?.entityIds?.includes(truck.id))).toHaveLength(0);
     });
 
+    test("an attacking wave fights on with a half full tank where the same vehicle would drive home (AI42)", () => {
+        const world = new World();
+        const match = createMatchState({ startingResources: { steel: 20, diesel: 20 } });
+        const tileMap = new TileMap({ width: 200, height: 40, tileSize: TILE });
+        makeBaseBuilding(world, "factionA", 10, 10);
+        const tank = makeVehicle(world, "factionA", "main-tank", 130, 10, { range: 240, amount: 150 });
+        const leaves = (waveState, amount = 150) => {
+            tank.getComponent(FuelComponent).amount = amount;
+            return new FuelSupplyController({ faction: "factionA" }).update({
+                world, match, tileMap, simTimeMs: 5000, rallyPoint: { x: 16 * TILE, y: 10 * TILE }, waveState, waveIds: new Set([tank.id])
+            }).unavailableUnitIds.has(tank.id);
+        };
+        expect(leaves(WAVE_STATES.GATHERING)).toBe(true);
+        expect(leaves(WAVE_STATES.ATTACKING)).toBe(false);
+
+        // With its truck near it turns to it later as well
+        makeVehicle(world, "factionA", "supply-truck", 118, 10, { range: 500, supply: { capacity: 12, stock: 12 } });
+        expect(leaves(WAVE_STATES.GATHERING, 80)).toBe(true);
+        expect(leaves(WAVE_STATES.ATTACKING, 80)).toBe(false);
+        expect(leaves(WAVE_STATES.ATTACKING, 34)).toBe(true);
+    });
+
     test("BaseEconomist queues a supply truck for combat vehicles and replaces it when lost", () => {
         const world = new World();
         const match = createMatchState({ startingResources: { food: 20, concrete: 20, steel: 30, "dirty-energy": 20 } });

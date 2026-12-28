@@ -177,7 +177,8 @@ describe("F19 capabilities and per-faction rosters", () => {
         const gameData = makeFakeGameData(units, buildings);
         const world = new World();
         const match = createMatchState({
-            startingResources: { food: 100, concrete: 100, steel: 100, diesel: 100, copper: 100, crystal: 100, "dirty-energy": 100, "clean-energy": 100 }
+            startingResources: { food: 100, concrete: 100, steel: 100, diesel: 100, copper: 100, crystal: 100, "dirty-energy": 100, "clean-energy": 100 },
+            researchedTiers: [1, 2]
         });
         match.instantBuild = true;
         const entityFactory = new EntityFactory(world, gameData);
@@ -221,7 +222,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(ownedA.has("hq")).toBe(true);
         expect(ownedA.has("refinery")).toBe(true);
         expect(ownedA.has("factory")).toBe(true);
-        expect(buildOptions([baseBuildings.get("radar")], rulesRaw.techTiers, ownedA)[0].unlocked).toBe(true);
+        expect(buildOptions([baseBuildings.get("radar")], rulesRaw.techTiers, ownedA, [1, 2])[0].unlocked).toBe(true);
 
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionA", itemId: "hut-camp", category: "building" })).toBe(true);
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "hut-camp", category: "building" })).toBe(false);
