@@ -13,11 +13,13 @@
  *  3. wait, and after STUCK_TIME look for a way around (see Detour). Two units
  *     of one side that meet where neither can pass: the later order backs off,
  *     or within one order the one that has further to go.
+ *  4. where whole groups block each other, one of them makes way (see Knots).
  *
  * Only plain arithmetic and square roots, so every computer in a match gets
  * the same answer.
  */
 import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
 
@@ -36,6 +38,8 @@ const SLOW = 0.25;
 const CALM_TIME = 3;
 /** Seconds a unit drives about near its goal without getting closer before it stops there. */
 const CIRCLE_TIME = 6;
+/** Seconds without getting nearer after which a unit in front of parked strangers stays where it is. */
+const LONGEST_CIRCLE = 30;
 /** After this many tries a unit no longer settles for a place still further from its goal. */
 const MOST_TRIES = 3;
 /** Seconds a unit keeps stepping aside after it was asked, and keeps to the side it chose. */
@@ -83,6 +87,7 @@ export class Crowd {
         this.cells = new Map();
         this.largest = 0;
         this.stats = { detours: 0 };
+        this.knots = null; // set by PathfindingSystem
         this.setNav(nav);
     }
 
@@ -113,10 +118,10 @@ export class Crowd {
      * `onReroute(entity, points)`: the unit has a new route, or needs one from
      * the planner if `points` is null.
      */
-    update(entities, deltaTime, { rankOf, onReroute, speedOf = null }) {
+    update(entities, deltaTime, { rankOf, onReroute, speedOf = null, capOf = null }) {
         this.deltaTime = deltaTime;
         this.onReroute = onReroute;
-        this.collect(entities, rankOf, speedOf);
+        this.collect(entities, rankOf, speedOf, capOf);
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
         for (const body of movers) this.drive(body);
@@ -126,7 +131,7 @@ export class Crowd {
         this.helpStuck(movers);
     }
 
-    collect(entities, rankOf, speedOf = null) {
+    collect(entities, rankOf, speedOf = null, capOf = null) {
         this.list.length = 0;
         this.cells.clear();
         this.largest = 0;
@@ -154,10 +159,12 @@ export class Crowd {
             body.air = movement.movementClass === "air";
             body.faction = unit ? (unit.playerId ?? unit.faction) : null;
             body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
+            body.pace = capOf ? Math.min(body.speed, capOf(entity)) : body.speed; // what its march order lets it do
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
-            body.moving = movement.isMoving && movement.path.length > 0;
-            body.rank = body.moving ? rankOf(entity) : Infinity;
+            // One that lets others pass stands beside their way, and makes room like any other standing unit
+            body.moving = movement.isMoving && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
+            body.rank = body.moving ? rankOf(entity) + (this.knots?.rankShift(entity.id) ?? 0) : Infinity;
             body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
             body.blocker = null;
             if (!movement.isMoving) {
@@ -440,6 +447,12 @@ export class Crowd {
         return other.free && other.faction !== null && other.faction === body.faction;
     }
 
+    /** Units of one side, and of allies, make way for each other. */
+    isFriend(a, b) {
+        if (a.faction === null || b.faction === null) return false;
+        return a.faction === b.faction || (teamKeyOf(a.entity) !== null && teamKeyOf(a.entity) === teamKeyOf(b.entity));
+    }
+
     /** `asker` is the unit that has to get through; `body` may only be passing its request on. */
     askAside(body, other, ux, uy, asker = body) {
         if (!this.obeys(body, other)) return;
@@ -447,6 +460,7 @@ export class Crowd {
             // On its way too: it backs off only when neither gets on, and the later order gives way
             if (!body.held && body.yieldTime <= 0) return;
             if (other === asker || goesFirst(other, asker) < 0) return;
+            if (this.knots?.isMakingWay(other.id)) return; // it is on its way out already
         }
         if (other.yieldTime > 0 && other.yieldFor !== asker && goesFirst(other.yieldFor, asker) < 0) return;
         other.yieldTime = other.moving ? BACK_OFF_TIME : YIELD_TIME;
@@ -562,7 +576,7 @@ export class Crowd {
         body.path = movement.path;
         body.index = movement.pathIndex;
         if (path !== movement.path) body.mark = left; // a new route is not progress yet
-        if ((path === movement.path && index !== movement.pathIndex) || body.mark - left >= body.speed * STUCK_TIME * SLOW) {
+        if ((path === movement.path && index !== movement.pathIndex) || body.mark - left >= body.pace * STUCK_TIME * SLOW) {
             body.mark = left;
             body.calm += body.slow;
             body.slow = 0;
@@ -586,7 +600,8 @@ export class Crowd {
         for (const body of movers) {
             if (left === 0) return;
             if (!body.movement.isMoving) continue;
-            if (this.goesInCircles(body)) {
+            const makesWay = this.knots?.isMakingWay(body.id);
+            if (!this.knots?.has(body.id) && this.goesInCircles(body)) {
                 body.movement.stop(); // it still finishes this step: the others counted on that
                 continue;
             }
@@ -597,6 +612,7 @@ export class Crowd {
                 this.goRound(body, () => false, true);
                 continue;
             }
+            if (makesWay) continue;
             if (body.slow < Math.min(LONGEST_WAIT, STUCK_TIME * 2 ** body.tries)) continue;
             left--;
             body.tries++;
@@ -622,10 +638,14 @@ export class Crowd {
 
     /** Close to its goal, and for a while no closer: it is going round a full parking place. */
     goesInCircles(body) {
-        const patience = Math.max(CIRCLE_TIME, (12 * body.r) / body.speed);
+        const patience = Math.max(CIRCLE_TIME, (12 * body.r) / body.pace);
         if (body.circling < patience) return false;
         const { blocker } = body;
-        if (body.circling > 4 * patience && blocker && !blocker.movement.isMoving && sameGoal(body, blocker)) return true;
+        if (blocker?.moving && !sameGoal(body, blocker)) return false; // that is traffic, not a full parking place
+        const isParked = Boolean(blocker) && !blocker.movement.isMoving;
+        if (isParked && body.circling > 4 * patience && sameGoal(body, blocker)) return true;
+        // Others parked all over the last bit of its way, and won't make way for it
+        if (isParked && body.circling > LONGEST_CIRCLE && body.left < 12 * body.r) return true;
         const far = 26 * body.r; // it may have been pushed back out
         return body.closest < 18 * body.r
             && squareTo(body.x, body.y, body.goalX, body.goalY) < far * far

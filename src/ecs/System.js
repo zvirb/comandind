@@ -415,6 +415,9 @@ export class UnitMovementSystem extends System {
                 continue;
             }
             
+            // The end of this path is not where its order ends (see Knots)
+            if (movement.makingWay) continue;
+
             // Get current path target
             const target = movement.path[movement.pathIndex];
             if (!target) continue;

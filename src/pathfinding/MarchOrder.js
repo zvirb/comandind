@@ -255,11 +255,20 @@ function remainingDistance(movement, transform) {
     return rem;
 }
 
+/** Seconds for which a group doesn't stop for its last ones after one of them got stuck behind its leaders. */
+const LOOSE_TIME = 8;
+/** Its leaders drive on at least at this share of the group's pace meanwhile. */
+const LOOSE_PACE = 0.7;
+/** Tiles from someone in a knot at which the leaders no longer have to make room for it. */
+const FAR_AHEAD = 16;
+/** Seconds after which it goes on without someone who is stuck. That one follows when it can. */
+const LEAVE_BEHIND = 30;
+
 /**
  * Per-tick march pace, echelon spacing, enemy contact release, and max-length
  * cohesion controller. Zero cost when `groups.size === 0`.
  */
-export function updateMarchGroups(groups, plans, world, tileMap) {
+export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
     if (!groups || groups.size === 0 || !world) return;
     const ts = tileMap?.tileSize || 48;
     const hasSpeedMult = typeof world.getSpeedMultiplier === "function";
@@ -316,10 +325,26 @@ export function updateMarchGroups(groups, plans, world, tileMap) {
             continue;
         }
 
-        if (activeMembers.length <= 1) {
-            for (const m of activeMembers) m.plan.speedCap = null;
-            continue;
+        // A leader must not wait for the ones behind while it is in their way itself
+        const waits = (m) => m.plan.speedCap !== null && m.plan.speedCap < m.ownSpeed * 0.5;
+        const inKnot = knots ? activeMembers.filter((m) => knots.has(m.entity.id)) : [];
+        if (knots) {
+            const isInKnot = inKnot.length > 0;
+            if (isInKnot || activeMembers.some((m) => {
+                const blocker = knots.blockerOf(m.entity.id);
+                return blocker !== null && !waits(m) && activeMembers.some((other) => other.entity.id === blocker && waits(other));
+            })) {
+                group.looseUntil = knots.clock + LOOSE_TIME;
+                group.loosePace = isInKnot ? 1 : LOOSE_PACE; // others wait for a knot to clear
+            }
         }
+        const together = knots
+            ? activeMembers.filter((m) => waits(m) || knots.stuckFor(m.entity.id) < LEAVE_BEHIND)
+            : activeMembers;
+        if (together.length < activeMembers.length || together.length <= 1) {
+            for (const m of activeMembers) m.plan.speedCap = null;
+        }
+        if (together.length <= 1) continue;
 
         let paceSpeed = Infinity;
         let maxRem = 0;
@@ -327,7 +352,7 @@ export function updateMarchGroups(groups, plans, world, tileMap) {
         let minProj = Infinity;
         let maxProj = -Infinity;
 
-        for (const m of activeMembers) {
+        for (const m of together) {
             if (m.ownSpeed < paceSpeed) paceSpeed = m.ownSpeed;
             const rem = remainingDistance(m.movement, m.transform);
             const proj = (m.transform.x - group.originX) * group.marchDirX
@@ -339,12 +364,15 @@ export function updateMarchGroups(groups, plans, world, tileMap) {
             if (proj < minProj) minProj = proj;
             if (proj > maxProj) maxProj = proj;
         }
-        const meanRem = sumRem / activeMembers.length;
+        const meanRem = sumRem / together.length;
         const maxLengthPx = group.maxLengthPx || Infinity;
         const hardSpan = Math.max(2 * ts, maxLengthPx - 1.5 * ts);
         const softSpan = hardSpan * 0.65;
+        // Loose, but not so loose that the group gets longer than it may, unless a knot has to clear
+        const isLoose = knots !== null && knots.clock < group.looseUntil && (group.loosePace === 1 || maxProj - minProj < hardSpan);
+        const loosePace = isLoose ? paceSpeed * group.loosePace : 0;
 
-        for (const m of activeMembers) {
+        for (const m of together) {
             let cap = paceSpeed;
             if (group.hasEchelons && m.plan.slot) {
                 const leadScale = Math.min(1, meanRem / (6 * ts));
@@ -373,7 +401,11 @@ export function updateMarchGroups(groups, plans, world, tileMap) {
                     }
                 }
             }
-            m.plan.speedCap = Math.min(m.ownSpeed, Math.max(0, cap));
+            // Once the group is as long as it may be, whoever is far ahead of the last one in a knot waits for it
+            const isFarAhead = maxProj - minProj >= hardSpan && !knots?.has(m.entity.id)
+                && inKnot.some((k) => Math.hypot(k.transform.x - m.transform.x, k.transform.y - m.transform.y) > FAR_AHEAD * ts);
+            const slowest = isFarAhead ? 0 : loosePace;
+            m.plan.speedCap = Math.min(m.ownSpeed, Math.max(slowest, cap));
         }
     }
 }

@@ -7364,6 +7364,24 @@ RUN_CHOICES = [
         "why": "Twice a second keeps the promise of one second and costs next to nothing.",
     },
     {
+        "date": "2026-12-28", "job": "U64", "question": "Who makes way when two groups of one side block each other?",
+        "chose": "Of the groups in the knot, the one with the shortest way out. It waits beside the route of the other until that has passed, then goes on with its own order. After 75 seconds, or 9 without anybody getting on, the choice is made again",
+        "instead_of": ["Always the smaller group, which may have the longer way out", "Let units drive through each other"],
+        "why": "The row asked for it. Units that overlap look wrong, and Markus had that fixed before.",
+    },
+    {
+        "date": "2026-12-28", "job": "U64", "question": "Does a marching group still wait for its last ones when they are stuck behind it?",
+        "chose": "Not for 8 seconds after one gets stuck behind a waiting leader, and not at all for one that is stuck for 30 seconds. That one follows when it can",
+        "instead_of": ["Always wait, which jammed twelve tanks of one group in a lane one tile wide for good"],
+        "why": "The leaders waited for units that they blocked themselves.",
+    },
+    {
+        "date": "2026-12-28", "job": "QA27", "question": "Which units that stand still count as stuck?",
+        "chose": "Those that want to go somewhere and moved less than half a tile in 10 seconds. A leader that lets its group catch up doesn't count, a unit that lets others pass does",
+        "instead_of": ["Count leaders too, which reported a tank alone on an open road", "Leave out units that make way, which would hide waits that are too long"],
+        "why": "The check found such waits in the first version of U64, and they were shortened.",
+    },
+    {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
         "chose": "It has somewhere to go, but for 30 seconds it got no more than three tiles away and its load stayed the same. Close to a refinery that is unloading others, only after 90 seconds",
         "instead_of": ["30 seconds also in a working line, where it would leave its place for nothing", "Standing quite still for 30 seconds, which misses vehicles that edge to and fro in a jam"],
@@ -9797,6 +9815,14 @@ J("B34", "Fault: no building goes up over a unit, and no unit is stuck inside on
       "Hidden enemy units don't give themselves away: the site is accepted, and the builder reports what it meets on arrival."],
   gate="Tests with a tank, a harvester, soldiers, a unit without fuel and an enemy on the site, for buildings, walls and unpacking, by a player and a computer player. A unit put inside a building by force is out within a second. An older save with one inside loads and frees it. In the matches of QA27 no unit is ever inside a building where it doesn't belong. Screenshot of units leaving a site.")
 
+J("U65", "Groups wait outside a narrow pass before they jam", "Unit behaviour", "src/pathfinding, src/ecs", "M", ["U64"],
+  read=["src/pathfinding/Knots.js", "src/pathfinding/Crowd.js", "src/pathfinding/__tests__/Knots.test.js"],
+  goal="Since U64, groups of one side that block each other untangle, but only after they have jammed: one backs out of the pass again. That costs 60 to 90 seconds for 8 tanks a side, and up to 165 from some starting places between buildings.",
+  do=["A group that sees friends coming the other way through a narrow place waits outside it, or takes another way if that costs less time than waiting.",
+      "Where there is room for two lanes, each keeps to its right.",
+      "Between buildings, those with a free street of their own use it instead of waiting."],
+  gate="The trials of U64 with six starting places each: lanes 2, 3 and 4 tiles wide and the base, all within 75 seconds and faster on average than before. The limits of QA27 hold.")
+
 J("QA27", "Traffic check: count stuck units in real matches", "Quality", "tests, scripts, docs", "S", ["U06"],
   read=["src/scenes/__tests__/GameSceneAIMatch.test.js", "src/pathfinding/Crowd.js", "docs/work-queue/house-rules.md"],
   goal="All movement tests passed while tanks jammed for good in real matches. A match has to be watched for it. Measured on 28 Dec 2026 between computer players: four players, 10 minutes, seed 4: 23 times a unit got stuck, 12 of them for more than 30 seconds, 2,660 unit-seconds lost. Two players, seed 9, 15 minutes: none.",
@@ -9869,6 +9895,8 @@ HOLDS = {}
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
+    "U64": "the PR \"U64, QA27: Groups that block each other untangle, and a check counts stuck units\"",
+    "QA27": "the PR \"U64, QA27: Groups that block each other untangle, and a check counts stuck units\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
