@@ -32,6 +32,7 @@ import {
     turnStationaryHullToward,
     wrapAngleRad
 } from "./combat/turretAndFlank.js";
+import { stepBraking } from "../pathfinding/Handling.js";
 
 /**
  * Base System class
@@ -388,6 +389,11 @@ export class UnitMovementSystem extends System {
             const velocity = entity.getComponent(VelocityComponent);
             
             if (!movement.isMoving || movement.path.length === 0) {
+                if (movement.braking) {
+                    if (this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem")) continue;
+                    stepBraking(movement, transform, velocity, deltaTime);
+                    continue;
+                }
                 velocity.vx = 0;
                 velocity.vy = 0;
                 continue;
