@@ -28,6 +28,7 @@ import {
     handlingOf,
     turretHandlingOf,
     movementClassOf,
+    airshipSizeOf,
     navWidthOf
 } from "../data/gameData.js";
 import { colorOfSide, factionOfSide, resolvePlayer } from "../game/players.js";
@@ -309,6 +310,12 @@ export class EntityFactory {
         entity.addComponent(movement);
         const selectable = new SelectableComponent(10); // Units have higher selection priority
         if (unitInfo.size) selectable.setSize(unitInfo.size.length * DEFAULT_TILE_SIZE, unitInfo.size.width * DEFAULT_TILE_SIZE);
+        const airship = airshipSizeOf(unitInfo, faction);
+        if (airship) {
+            unitComp.isAirship = true;
+            selectable.setSize(airship.length * DEFAULT_TILE_SIZE, airship.width * DEFAULT_TILE_SIZE);
+            movement.bodyRadius = airship.width * DEFAULT_TILE_SIZE * 0.75; // they keep apart in the air
+        }
         entity.addComponent(selectable);
         entity.addComponent(new CommandComponent());
 
