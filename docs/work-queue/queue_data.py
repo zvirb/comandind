@@ -1150,6 +1150,20 @@ J("U38", "Helicopters bring people and goods by themselves", "Unit behaviour", "
       "Loads: Geneva's Light Mountain Helicopter 4 soldiers, 2 wounded or a small crate; its Four-Rotor Lifter a heavy crate or a light vehicle on a hook; the UN's Tandem-Rotor a whole squad or a heavy crate.",
       "They are heard before they are seen, so a listening post notices them early."],
   gate="Tests: each kind of work, choice by itself, player's order first, flak, shot down with load, no fuel, siege, saves and replays. In a real match: how much a besieged base gets by air against by train. GIF of wounded being fetched.")
+# Markus, 28 Dec 2026: "we should be able to put soldiers on the rooftops of some buildings". U25 only puts them inside.
+J("U39", "Soldiers on the roofs of some buildings", "Unit behaviour", "src/ecs, src/ecs/combat, src/fog, public/assets/data", "M", ["U25", "M28", "C25", "GV51"],
+  read=["docs/gameplay/civilian-buildings.md", "docs/design-system/cursors.md", "src/ecs/combat/damage.js"],
+  goal="A squad goes up on a flat roof, sees far and shoots over walls, but stands in the open there. Inside is safe, on the roof is strong.",
+  do=["The data says per building whether soldiers can go up: how high the roof is, how many places it has and where they are. Flat, solid roofs only: town houses, school, town hall, warehouse, flats, station, police fort, and of a side's own buildings the headquarters, barracks and bunkers. Never tiled roofs, domes, tents, or mosques, churches and hospitals. 2 places on a 1x1 house, 6 on 2x2, 10 on larger ones.",
+      "Click a building with soldiers selected to go inside, and with `Ctrl` to go to the roof; the building's panel has both as buttons, with free places. Going up takes 3 seconds and 2 more per floor. They walk to the door first; soldiers don't climb the wall.",
+      "On the roof: a third more sight and a quarter more range by height, over walls, hedges and low houses. A low edge gives some cover from below and none from planes, mortars, artillery and higher roofs. They are easy to see, more so against the sky or a lit window at night.",
+      "Every soldier fits, engineers and medics too. Snipers, machine guns, rocket and flak soldiers gain most. Rockets hit a tank's thin top from there (C15).",
+      "Enemies can storm the building below: whoever is inside decides whether the stairs are free. A burning building must be left; when it collapses, one in three survives hurt.",
+      "A home in a neutral town belongs to somebody. A trusted side is let in; others go up all the same and lose trust, more if the house is damaged for it. The family leaves first.",
+      "Helicopters set soldiers down on large flat roofs once U38 is in.",
+      "Computer players put lookouts and rocket soldiers on roofs by a crossing or their own gate, and shell roofs that hurt them."],
+  gate="Tests: places, times, sight and range by height, cover from each direction, storming, fire, collapse, trust, saves and replays; computer player uses a roof in one of 5 seeds or more. Real browser: up, fire over a wall, down again. GIF at day and at night.")
+
 J("B23", "Parts for barracks, headquarters, hospital and laboratory", "Base building", "src/ecs/building, public/assets/data", "M", ["B20", "U15", "AB20"],
   read=[PARTS],
   goal="Where people live and work, more room and better places make them better.",
@@ -1337,12 +1351,25 @@ J("UI12", "One key map for the whole match, without clashes", "Interface", "src/
       "`?` opens the list of keys, in groups, with the player's own keys. A new key set replaces keys that are stored under the old names; changes a player made stay.",
       "Ask before the page closes during a match. Close no browser tab by accident: no action uses Ctrl with W, T, N, R or Tab."],
   gate="Test that no two actions share a key at the same moment, in all three sets. Real browser test: change a key, reload, use it in a match; F5 to F12 do nothing in the game. Screenshot of the list.")
-J("UI13", "Cursors in the game", "Interface", "src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html", "S", ["DS-OK", "GU-CURSORS"],
-  read=["docs/design-system/cursors.md", "src/theme/cursors.js", "src/ecs/SelectionSystem.js", "src/ui/BaseControls.js", "index.html"],
-  goal="Replace the hardcoded `#game-canvas { cursor: crosshair; }` with live DS07 context cursors (`cursorCss`) reflecting every hovered target, modifier key, tool mode and active edge-scroll direction.",
-  do=["Remove hardcoded `#game-canvas { cursor: crosshair; }` from `index.html` and resolve active cursor priority deterministically on pointer move and modifier change: `scroll-n..nw` while edge-scrolling, `pan` while middle-dragging, `target` during air-drop or superweapon aiming, `repair` / `sell` / `rally` / `deploy` during tool modes or over deployable builder/mine/rig units, `blocked` on invalid placement or impassable move ground, `waypoint` while `Shift` is held, `attack` / `attack-move` on enemies or huntable quarry, `harvest` on Cherenkovite/seeps/farms with a collector selected, `capture` / `enter` on capturable or transport targets, `select` on selectable units/buildings, `move` on valid ground, and `default` over DOM HUD panels.",
-      "Cache generated `cursorCss(id)` strings so pointer moves never allocate or re-encode SVGs."],
-  gate="Unit tests covering the full DS07 cursor priority matrix; browser check verifying canvas cursor updates with 0 console errors; GIF.")
+# Markus, 28 Dec 2026: "do we have different cursors set up so that we can see for example: attack, guard, move, unpack, repack, hunt, etc... in
+# an easy way?" and "none show currently". 25 are drawn in src/theme/cursors.js, but only the design gallery uses them: index.html fixes one crosshair.
+J("UI13", "Fault: no order cursor ever shows in a match", "Interface", "src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html", "S", ["DS-OK"],
+  read=["docs/design-system/cursors.md", "src/theme/cursors.js", "src/ecs/SelectionSystem.js", "src/scenes/gameInput.js", "src/ui/BaseControls.js", "index.html"],
+  goal="The cursor says what a click will do. All 25 cursors of DS07 are drawn and approved, but a match shows the browser's crosshair everywhere, because `#game-canvas { cursor: crosshair; }` in index.html is all there is. Use the drawings that exist; nothing new has to be drawn first.",
+  do=["Remove that line and set `cursorCss(id)` on the canvas, by the order of section 3 of the design page: over the interface `default`; dragging `pan`; at the screen edge `scroll-n` to `scroll-nw`; a mode that is switched on `sell`, `repair`, `rally`, `target`, `attack-move` or `guard`; else what a right click would do.",
+      "With units selected: `attack` on enemies, `harvest` for a collector over crystal, wheat, a seam or a seep, `deploy` for a builder, mine or rig where it can unpack, `enter`, `capture`, `waypoint` with Shift, `blocked` where the order is refused, `move` elsewhere. Nothing selected: `select` over a unit or building, else `default`.",
+      "Ask the same function that later gives the order, so the cursor can't promise something else than the click does. It changes when the target under a still pointer moves away, not only when the mouse moves.",
+      "An order that isn't built yet shows no cursor of its own. Its job adds one line to the table.",
+      "Make each `cursorCss` text once and keep it. Set the style only when it changes."],
+  gate="Tests: every line of the priority list, still pointer, unexplored ground gives nothing away. Real browser match: the canvas shows the right cursor for at least 12 cases, with a screenshot of each in the PR (draw the cursor in, since screenshots leave it out), and 0 console errors.")
+J("UI40", "Cursors for pack up, hunt, patrol and the other later orders", "Interface", "src/ui, src/theme/cursors.js, src/scenes", "S", ["UI13", "GU-CURSORS", "U24"],
+  read=["docs/design-system/cursors.md", "docs/gameplay/keyboard-shortcuts.md", "src/theme/cursors.js"],
+  goal="Every order a player can give has its own cursor.",
+  do=["Wire the new drawings of GU-CURSORS: `pack-up` over a headquarters that can pack up (mines and oil rigs never do, Q63), `hunt` over wild animals, `patrol` after its key, `unload` for a full transport, `roof` with Ctrl over a building of U39, `refuel` over a depot or supply truck, `salvage` over a wreck, `heal` for a medic over the wounded, `air-drop` while choosing its place.",
+      "Orders that act at once (stop, hold, scatter, hold fire) get no cursor; the button lights up.",
+      "One that depends on a job not done yet is left out, with its line in the table ready and named in the PR.",
+      "The word for the order stands small beside the cursor for a new player's first matches (`Hunt`, `Pack up`), and can be switched on or off in the settings."],
+  gate="Tests: one per cursor, and one that fails when an order in the key map has neither a cursor nor a note that it needs none. Screenshots of each in a match.")
 J("UI14", "Tutorial skirmish and Main Menu onboarding entry", "Interface", "src/ui, src/scenes, src/game", "M", ["DS-OK", "GM02", "UI33"], decisions=["Q45"],
   read=["docs/design-system/screen-flows.md", "src/ui/MainMenu.js", "docs/gameplay/units-1950.md"],
   goal="Add the DS21 Tutorial entry on Main Menu launching a step-by-step interactive 1950s onboarding skirmish.",
@@ -2670,7 +2697,7 @@ J("AI13", "AI tactical mastery: air interception, garrisoning, cover, detector s
   "src/ai", "M", ["AI07", "AI09", "U25", "U22", "NV11", "C13", "EC28", "GM16"], decisions=["Q23", "Q25"],
   goal="Update AI opponent behaviour trees so computer players actively use air wings, aircraft carriers, bunker garrisoning, wall cover, mobile detectors, convoy crate recovery and in-game alliances/tributes.",
   read=["src/ai/systems/AISystem.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/army/ArmyComposer.js"],
-  do=["Add fighter interception/escort tasking (`U22`), embarking carrier-eligible airfield planes onto friendly `NV11` aircraft carriers for forward sea projection and diverting airborne planes when a carrier drops below `50%` health, infantry wall-cover & chokepoint garrison positioning (`C13`, `U25`), automatic detector recruitment/attach after taking stealth or mine damage (`U14`, `AB05`), and opportunistic `EC28` haulage-crate collection.",
+  do=["Add fighter interception/escort tasking (`U22`), embarking carrier-eligible airfield planes onto friendly `NV11` aircraft carriers for forward sea projection and diverting airborne planes when a carrier drops below `50%` health, infantry wall-cover & chokepoint garrison positioning (`C13`, `U25`; roofs are in `U39`), automatic detector recruitment/attach after taking stealth or mine damage (`U14`, `AB05`), and opportunistic `EC28` haulage-crate collection.",
       "Add deterministic AI evaluation for `GM16` alliance proposals, ally distress beacons and spare-commodity tributes scaled by `AI07` difficulty."],
   gate="Headless sim tests prove AI scrambles fighters vs bombers, embarks planes on NV11 carriers (and diverts below 50% HP), brings detectors vs stealth/mines, garrisons bunkers and answers alliance/tribute events without fog cheating.")
 J("AI14", "AI mastery of the 1950s story arsenal: doctors, decoys, Computing Trucks, Splinter Missiles and town power bills", "AI opponent",
@@ -3631,12 +3658,13 @@ GSH = [
     ("GV48", "Airfield parts for three sides", "For B20 and B21 (docs/gameplay/buildings-from-parts.md), in the look of each side: runway piece 3 x 3 that joins on both ends, with an end piece, whole, with a shell hole, mended, wet and under snow (UN poured concrete with painted numbers, Front rolled earth with oil-drum lamps, Geneva bolted light alloy mats), lamps lit and dark, hangar 4 x 3 with open and closed doors, open stand 2 x 2 (Front: under a net), fuel and bomb store 2 x 2 with earth banks, second control tower 1 x 1. Building stages, damaged and destroyed. Drawn to join the airfields that exist, which stay.", []),
     ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
     ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
+    ("GV51", "Roofs that soldiers can stand on", "For U39: the front edge of every flat roof that takes soldiers as a layer of its own, so that they stand behind it and not on the picture; marks for places and height in the building's data; a door or hatch and the last steps of a stair; sandbags, a net and a crate that appear while a roof is held. Soldiers of all three sides kneeling, lying at the edge, firing down, spotting with field glasses and falling back, in 16 directions. First for the houses of CV02, the headquarters, barracks and bunkers; later rows add their own roofs. Pictures of a house empty and held, by day and night.", ["CV02"]),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
     ("GU-RES", "Resource icons that show the thing itself", "Markus, 27 Dec 2026: \"can we really build out the icons for the different types of resources?\" Redraw the thin line icons of DS27 as small solid pictures (style B of the mock-up in docs/design-system/in-play-menus.md, drawings to start from in docs/design-system/resource-icons.js): wheat, concrete block, steel beam, oil drum, copper coil, Cherenkovite shards and a bigger cluster for the rich kind, plastic tiles, helium bottles, smoking power station, sun with a bolt, and smog in its four steps. Add the ones that are missing: meat and livestock, fuel for vehicles, local and global power, trade, storage full, and running out. Each comes at 16, 20, 24 and 48 px, drawn again for 16 px where detail is lost, and in one colour for the high-contrast mode. Each keeps its colour and has an outline that nothing else has, so that it can be told apart without colour. Used everywhere through src/theme/icons.js: top bar, costs, big map, hints and settings; the pages DS06 and DS27 follow.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
-    ("GU-CURSORS", "Cursor set", "Every cursor from DS07 at 1x and 2x.", []),
+    ("GU-CURSORS", "Cursors that are still missing", "The 25 cursors of DS07 are drawn (src/theme/cursors.js). Add nine in the same style (two strokes, dark edge, own outline, 32 px, sharp at 2x) to that file and to docs/design-system/cursors.md: `pack-up` (the brackets of `deploy` with the square leaving upwards), `hunt` (gun sight around a deer's head), `patrol` (two arrows in a loop), `unload` (brackets with an arrow out), `roof` (house with a soldier on top), `refuel` (fuel can), `salvage` (hook), `heal` (hand with a plus, no red cross), `air-drop` (parachute). Each must be told apart in black and white.", []),
     ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23: the emblem, the brass plate, and a slowly moving scene made from the game's own detailed models, in the skin of the side played last, sharp on large screens and still with reduced motion. It replaces the flat rectangles and triangles of `drawTitleBackdrop`.", []),
 ]
@@ -4004,6 +4032,24 @@ CV("CV28", "2050 big towns and major cities", "L", ["QA11", "CV19", "CV20", "CV2
     "Draw new only what did not exist: longer runway with a drone pad, gas terminal with frosted tanks, container cranes and automatic quay, drone port, data hall, battery hall, grid control room, tall tower flats, wind turbines.",
     "Old landmarks stay and are worn: station, bazaar, opera, cathedral and grand mosque."], read=(WAR2,))
 GFX_IDS += [f"CV{i}" for i in range(21, 27)]
+# Markus, 28 Dec 2026: "do we have middle eastern style buildings in the civilian building queue?" The coast town (CV02, CV03), the grand
+# mosque (CV23) and the grand bazaar (CV25) were there; the country, the old quarters and ordinary flats were not.
+CV("CV29", "1950s Middle Eastern countryside: oasis, river village and desert road", "M", ["CV01"],
+   "The land between the towns on desert maps, from the Nile valley to the Levant.",
+   ["Oasis and river village: mud-brick house (1x1, three variants, palm-log beams showing), walled farm with a yard (2x2), tall pigeon tower, waterwheel turned by an ox, lifting pole well, domed village oven, palm grove hut and threshing floor.",
+    "Desert road: caravan inn around a yard (3x3, one gate, stalls below and rooms above), small domed tomb of a holy man, police fort with a corner tower (2x2), roadside tea stall and a petrol drum stand.",
+    "Herders' camp: long black goat-hair tents, open and closed, with a hearth, rugs and a pen for camels and goats.",
+    "Look at photographs of the 1940s and 1950s for each and name the sources in the PR. Egypt, the Levant and the Gulf build differently, so say per building where it belongs; CV09 then uses only what fits the map.",
+    "Flat roofs are strong enough for soldiers and carry the marks of U39; domes, tents and palm roofs are not.", ERA_1950])
+CV("CV30", "1950s Middle Eastern old town and new streets", "L", ["CV01", "CV02"],
+   "A desert town or city has an old heart and a modern edge, not only a mosque and a market.",
+   ["Old quarter: tall town house with carved wooden bay windows (1x2 and 2x2), covered market lane as pieces that join (straight, corner, crossing, gate), bath house with small glass-studded domes, Koran school with a yard, public fountain house, town gate with a piece of old wall, coppersmith's and dyer's workshops.",
+    "House with a wind tower for maps by the Gulf, and tower house of brick with white patterns for mountain maps in the south.",
+    "New streets of the 1950s: flats of 3 to 5 floors with curved balconies and shutters, arcaded shop street, cinema with a painted sign, small railway station in the colonial style, villa with a garden wall and palms.",
+    "Faiths side by side, all cared for: neighbourhood mosque with another shape of minaret than CV03, Greek or Armenian church, small synagogue.",
+    "Signs carry invented names in Arabic and Latin letters. Let somebody who reads Arabic check them, or use none.",
+    "They come in the four states of CV01, and CV18 uses them for the districts of desert cities instead of the European blocks.", CITY_LOOK, ERA_1950])
+GFX_IDS += ["CV29", "CV30"]
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
@@ -6525,6 +6571,24 @@ RUN_CHOICES = [
         "instead_of": ["Only people online"],
         "why": "Friends can play together against the computer. The level applies to computer players only; people get no handicap.",
     },
+    {
+        "date": "2026-12-28", "job": "U39", "question": "Which roofs can soldiers go up on?",
+        "chose": "Flat, solid ones, civilian and a side's own; never mosques, churches, hospitals, tiled roofs, domes or tents",
+        "instead_of": ["Every building", "Only bunkers and towers"],
+        "why": "Markus asked for some buildings. The player can see from the picture which ones, and places of faith and medicine stay out of the war.",
+    },
+    {
+        "date": "2026-12-28", "job": "U39", "question": "What is the roof good for beside the inside of a building?",
+        "chose": "More sight and range, but little cover and none from above",
+        "instead_of": ["The same cover as inside", "Sight only"],
+        "why": "Then going in or going up is a real choice.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI13", "question": "Does the cursor job wait for new drawings?",
+        "chose": "No. It uses the 25 that are drawn, and nine more follow in GU-CURSORS and UI40",
+        "instead_of": ["Wait for GU-CURSORS as before"],
+        "why": "Markus sees none today, and the approved drawings only have to be connected.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -6577,7 +6641,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "EC23", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "UI13", "EC23", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
