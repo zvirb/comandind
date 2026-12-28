@@ -56,7 +56,35 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-guest-house-green": Object.freeze({ name: "Guest house (green)", width: 2, height: 2, headroomTiles: 2.0 }),
     "n-1950-guides-hut-green": Object.freeze({ name: "Guides' hut (green)", width: 1, height: 1, headroomTiles: 1.5 }),
     "n-1950-repair-yard-green": Object.freeze({ name: "Repair yard (green)", width: 2, height: 2, headroomTiles: 1.8 }),
-    "n-1950-bakery-green": Object.freeze({ name: "Bakery (green)", width: 1, height: 1, headroomTiles: 1.8 })
+    "n-1950-bakery-green": Object.freeze({ name: "Bakery (green)", width: 1, height: 1, headroomTiles: 1.8 }),
+    // CV06: green and Alpine villages, with snow
+    "n-1950-farmhouse": Object.freeze({ name: "Farmhouse", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-chalet": Object.freeze({ name: "Alpine chalet", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-village-shop": Object.freeze({ name: "Village shop", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-inn": Object.freeze({ name: "Village inn", width: 2, height: 2, headroomTiles: 2.3 }),
+    "n-1950-village-hall": Object.freeze({ name: "Village hall", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-village-church": Object.freeze({ name: "Village church", width: 2, height: 2, headroomTiles: 3.2 }),
+    "n-1950-covered-well": Object.freeze({ name: "Covered well", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-town-power-plant": Object.freeze({ name: "Town power station (cold)", width: 3, height: 2, headroomTiles: 2.6 }),
+    "n-1950-farmhouse-snow": Object.freeze({ name: "Farmhouse (snow)", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-chalet-snow": Object.freeze({ name: "Alpine chalet (snow)", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-village-shop-snow": Object.freeze({ name: "Village shop (snow)", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-inn-snow": Object.freeze({ name: "Village inn (snow)", width: 2, height: 2, headroomTiles: 2.3 }),
+    "n-1950-village-hall-snow": Object.freeze({ name: "Village hall (snow)", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-village-church-snow": Object.freeze({ name: "Village church (snow)", width: 2, height: 2, headroomTiles: 3.2 }),
+    "n-1950-covered-well-snow": Object.freeze({ name: "Covered well (snow)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-town-power-plant-snow": Object.freeze({ name: "Town power station (snow)", width: 3, height: 2, headroomTiles: 2.6 }),
+    // CV13: 1950s city: offices, police, fire station and public buildings
+    "n-1950-office-building": Object.freeze({ name: "Office building (1)", width: 3, height: 3, headroomTiles: 4.0 }),
+    "n-1950-office-building-2": Object.freeze({ name: "Office building (2)", width: 3, height: 3, headroomTiles: 4.0 }),
+    "n-1950-bank": Object.freeze({ name: "Bank", width: 2, height: 2, headroomTiles: 2.3 }),
+    "n-1950-post-office": Object.freeze({ name: "Post office", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-police-station": Object.freeze({ name: "Police station", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-fire-station": Object.freeze({ name: "Fire station", width: 3, height: 2, headroomTiles: 3.2 }),
+    "n-1950-courthouse": Object.freeze({ name: "Courthouse", width: 3, height: 2, headroomTiles: 2.7 }),
+    "n-1950-library": Object.freeze({ name: "Public library", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-museum": Object.freeze({ name: "City museum", width: 3, height: 2, headroomTiles: 2.6 }),
+    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));

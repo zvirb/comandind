@@ -60,7 +60,7 @@ import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winCond
 import { placeMapFeatures } from "../../map/mapFeatures.js";
 import { placeStripMineSites } from "../../map/stripMines.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../../map/TileMap.js";
-import { PLAYER_COUNTS, ResourcePlacer, normalizeSeed } from "../../mapgen/index.js";
+import { DEFAULT_FAIRNESS_RADIUS, PLAYER_COUNTS, ResourcePlacer, normalizeSeed } from "../../mapgen/index.js";
 import { START_DISTANCE, expansionFields, skirmishTerrain } from "../../mapgen/SkirmishTerrain.js";
 import { baseTile, tileKind } from "../../mapgen/TileIds.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
@@ -246,7 +246,7 @@ function generateHeadlessSkirmishMap({ seed, factionCount, width = DEFAULT_MAP_T
         playerPositions: startingPositions,
         resourceTypes: ["green", "blue"],
         expansionResources: true,
-        balanceRadius: STARTING_AREA_SIZE * 1.5,
+        balanceRadius: DEFAULT_FAIRNESS_RADIUS,
         symmetricStartingResources: true,
         expansionFields: expansionFields(width, height, playerCount),
         seed: normSeed + 7919
@@ -293,6 +293,8 @@ function createEmptyStats(openingId) {
         attacksIssued: 0,
         resourcesGathered: 0,
         resourcesSpent: 0,
+        crystalGathered: 0,
+        refineryBuilt: false,
         hasHeadquarters: false,
         tier2ReachedAtMs: null
     };
@@ -525,10 +527,12 @@ export function runHeadlessMatch({
     const statsByFaction = new Map();
     const executorByFaction = new Map();
     const lastStockByFaction = new Map();
+    const lastCrystalByFaction = new Map();
     for (const ctrl of skirmishAI.controllers) {
         statsByFaction.set(ctrl.faction, createEmptyStats(ctrl.executor.opening?.id || "default"));
         executorByFaction.set(ctrl.faction, ctrl.executor);
         lastStockByFaction.set(ctrl.faction, sumStock(match, ctrl.faction));
+        lastCrystalByFaction.set(ctrl.faction, Number(getFactionResources(match, ctrl.faction)?.crystal) || 0);
     }
     for (const f of factions) {
         if (!statsByFaction.has(f)) statsByFaction.set(f, createEmptyStats("default"));
@@ -651,9 +655,15 @@ export function runHeadlessMatch({
             else if (currStock < prevStock) st.resourcesSpent += prevStock - currStock;
             lastStockByFaction.set(f, currStock);
 
+            const currCrystal = Number(getFactionResources(match, f)?.crystal) || 0;
+            const prevCrystal = lastCrystalByFaction.get(f) ?? currCrystal;
+            if (currCrystal > prevCrystal) st.crystalGathered += currCrystal - prevCrystal;
+            lastCrystalByFaction.set(f, currCrystal);
+
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
             st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
+            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }

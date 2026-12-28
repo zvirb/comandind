@@ -20,6 +20,7 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { DEPLOY_REASONS, canDeployMcv, isMcvEntity, unitsOnSite } from "../ecs/deploy/McvDeploySystem.js";
+import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import {
@@ -34,7 +35,7 @@ import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
-import { roleOf } from "../data/capabilities.js";
+import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
 import { BaseEconomist, chooseSeam, chooseSeep } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
@@ -717,7 +718,44 @@ export class SkirmishMatchAI {
         if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
             const isFarm = Boolean(this.baseSystem.buildingDefs.get(buildingType)?.buildDistance);
+            const isRefinery = hasBuildingCapability(buildingType, "dropoff", this.baseSystem.buildingDefs)
+                && !hasBuildingCapability(buildingType, "headquarters", this.baseSystem.buildingDefs);
+            let refineryOpts = null;
+            if (isRefinery) {
+                let nearestCrystal = null;
+                let nearestDist = Infinity;
+                for (const candidate of this.world.entities || []) {
+                    if (!candidate?.active || candidate.destroyed) continue;
+                    const node = candidate.getComponent(ResourceNodeComponent);
+                    if (!node || node.resourceType !== "crystal" || node.depleted) continue;
+                    const pos = candidate.getComponent(TransformComponent);
+                    if (!pos) continue;
+                    const d = dist(pos.x, pos.y, yardPos.x, yardPos.y);
+                    if (d < nearestDist) {
+                        nearestDist = d;
+                        nearestCrystal = pos;
+                    }
+                }
+                if (nearestCrystal) {
+                    const clusterRadius = 6 * this.tileMap.tileSize;
+                    let sx = 0;
+                    let sy = 0;
+                    let count = 0;
+                    for (const candidate of this.world.entities || []) {
+                        if (!candidate?.active || candidate.destroyed) continue;
+                        const node = candidate.getComponent(ResourceNodeComponent);
+                        if (!node || node.resourceType !== "crystal" || node.depleted) continue;
+                        const pos = candidate.getComponent(TransformComponent);
+                        if (!pos || dist(pos.x, pos.y, nearestCrystal.x, nearestCrystal.y) > clusterRadius) continue;
+                        sx += pos.x;
+                        sy += pos.y;
+                        count++;
+                    }
+                    refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
+                }
+            }
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, yardPos))
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase, refineryOpts))
                 || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase);
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
@@ -842,10 +880,12 @@ export class SkirmishMatchAI {
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
         const free = activeUnits.filter(({ id }) => !busyDefenderIds.has(id));
+        const hasSeenTile = (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty);
         const scout = ctrl.finder.scout({
             units: free,
             simTimeMs,
-            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty),
+            isExplored: hasSeenTile,
+            isLost: (id) => !isAlive(this.world.getEntityById(id)),
             size: this.tileMap
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
@@ -854,7 +894,7 @@ export class SkirmishMatchAI {
         const { waves } = ctrl;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
         if (available.length === 0 && waves.waveIds.size === 0) return;
-        const targets = ctrl.finder.targets(snap.enemyTargets);
+        const targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile);
         const { state, action, target, unitIds, command } = waves.update({
             simTimeMs,
             availableUnits: available,

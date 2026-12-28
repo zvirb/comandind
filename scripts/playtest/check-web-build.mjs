@@ -2,7 +2,7 @@
 /**
  * Plays dist-web/ (`npm run build:web`) the way a friend gets it: from a folder of a web server.
  *   node scripts/playtest/check-web-build.mjs [--out <folder for pictures>] [--browser <path>]
- * Opens the menu, starts a match, saves a problem report and reads it back.
+ * Resizes the window while the game loads, opens the menu, starts a match, saves a problem report and reads it back.
  * Exit code 1 when a file is missing, the game logs an error or a step fails.
  */
 import fs from "fs";
@@ -44,7 +44,14 @@ const browser = await chromium.launch({
     ...(values.browser ? { executablePath: values.browser } : {}),
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+const WINDOW = { width: 1280, height: 720 };
+const page = await browser.newPage({ viewport: { width: 640, height: 700 }, acceptDownloads: true });
+let resized = null;
+await page.route("**/assets/data/**", async (route) => {
+    resized ||= page.setViewportSize(WINDOW); // the canvas exists by now, the menu doesn't
+    await resized;
+    await route.continue();
+});
 page.on("pageerror", (error) => problems.push(`error: ${error}`));
 page.on("console", (message) => {
     // A missing file is already noted by the server, with its name
@@ -61,6 +68,8 @@ try {
     await page.locator("#report-problem-btn").waitFor({ timeout: 120000 });
     await page.waitForTimeout(3000);
     await picture("match");
+    const canvas = await page.locator("#game-container > canvas").first().boundingBox();
+    if (canvas.width !== WINDOW.width || canvas.height !== WINDOW.height) problems.push(`the game fills ${canvas.width} x ${canvas.height} of a ${WINDOW.width} x ${WINDOW.height} window`);
     await click("Report a problem");
     await page.locator("#problem-report textarea").fill(TEXT);
     await picture("report");

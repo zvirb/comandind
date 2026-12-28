@@ -84,9 +84,9 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     rim.position.set(12, 9, 14);
     scene.add(rim);
 
-    // Quiet ground plane matching biome
+    // Quiet ground plane matching biome (sized generously for large city sets CV12–CV16)
     const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(32, 32),
+        new THREE.PlaneGeometry(56, 48),
         new THREE.MeshStandardMaterial({ color: groundHex || "#B8A074", roughness: 0.96, metalness: 0.0 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -94,13 +94,20 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     ground.receiveShadow = true;
     scene.add(ground);
 
+    const maxHeadroom = Math.max(0, ...items.map((it) => it.headroomTiles || 2));
+    const maxRowH = Math.max(2, ...items.map((it) => it.height || 2));
+    const isTallCity = maxHeadroom >= 3.5 || items.length >= 9;
+    const row0Z = isTallCity ? -(maxRowH * 0.72 + 1.0) : -1.6;
+    const row1Z = isTallCity ? 1.0 : 0.65;
+    const roadZ = isTallCity ? 3.55 : 2.75;
+
     // Simple paved road strip separating civilian town from UNCC barracks/tank
     const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(24, 1.8),
+        new THREE.PlaneGeometry(48, 1.8),
         new THREE.MeshStandardMaterial({ color: "#7B7468", roughness: 0.94 })
     );
     road.rotation.x = -Math.PI / 2;
-    road.position.set(0, 0.0, 2.75 * Math.SQRT2);
+    road.position.set(0, 0.0, roadZ * Math.SQRT2);
     road.receiveShadow = true;
     scene.add(road);
 
@@ -125,16 +132,18 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
             }
         });
         if (idx % 2 === 0) {
-            built.root.position.set(row0X + it.width * 0.5, 0, -1.6 * Math.SQRT2);
-            row0X += it.width + 0.65;
+            built.root.position.set(row0X + it.width * 0.5, 0, row0Z * Math.SQRT2);
+            row0X += it.width + (isTallCity ? 0.95 : 0.65);
         } else {
-            built.root.position.set(row1X + it.width * 0.5, 0, 0.65 * Math.SQRT2);
-            row1X += it.width + 0.65;
+            built.root.position.set(row1X + it.width * 0.5, 0, row1Z * Math.SQRT2);
+            row1X += it.width + (isTallCity ? 0.95 : 0.65);
         }
         scene.add(built.root);
     }
 
     const townRight = Math.max(row0X, row1X);
+    ground.position.x = (townRight + 4.0 - 6.2) * 0.5;
+    road.position.x = ground.position.x;
 
     // 1950s UNCC Barracks (3x2) to the right for scale comparison
     const barracks = buildHutCamp(THREE, materials, {
@@ -161,7 +170,7 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
         if (typeof tank.applyPose === "function") tank.applyPose("idle", 0, 1);
         tank.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         if (tank.turret) tank.turret.visible = true;
-        tank.root.position.set(townRight + 1.4, 0, 2.75 * Math.SQRT2);
+        tank.root.position.set(townRight + 1.4, 0, roadZ * Math.SQRT2);
         tank.root.rotation.y = -Math.PI / 2;
         tank.root.scale.setScalar(0.28);
         scene.add(tank.root);
@@ -170,7 +179,9 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     }
 
     const W = 1280;
-    const H = 820;
+    const viewW = 1232;
+    const viewH = isTallCity ? 500 : 440;
+    const H = isTallCity ? 880 : 820;
     const sheet = document.createElement("canvas");
     sheet.width = W;
     sheet.height = H;
@@ -185,21 +196,21 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     ctx.font = "13px sans-serif";
     ctx.fillText("Civilian set beside 1950s UNCC Barracks (3×2) and Line Tank — 100% zoom (top) and 50% zoom (bottom)", 24, 56);
 
-    const viewW = 1232;
-    const viewH = 440;
     glCanvas.width = viewW;
     glCanvas.height = viewH;
     renderer.setSize(viewW, viewH, false);
 
+    const spanW = (townRight + 4.4) - (-6.8);
     const centerX = (townRight + 4.2 - 6.2) * 0.5;
-    const tilePx = 46;
+    const tilePx = isTallCity ? Math.min(40, Math.floor(viewW / spanW)) : 46;
     const halfW = viewW / (2 * tilePx);
     const halfH = viewH / (2 * tilePx);
     const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 120);
     const pitch = Math.PI / 4;
     const dist = 42;
-    cam.position.set(centerX, dist * Math.sin(pitch), dist * Math.cos(pitch) + 0.3);
-    cam.lookAt(centerX, 0, 0.3);
+    const lookZ = isTallCity ? -0.9 : 0.3;
+    cam.position.set(centerX, dist * Math.sin(pitch), dist * Math.cos(pitch) + lookZ);
+    cam.lookAt(centerX, 0, lookZ);
     cam.updateProjectionMatrix();
 
     renderer.render(scene, cam);
@@ -216,7 +227,7 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     const zW = Math.round(viewW * 0.5);
     const zH = Math.round(viewH * 0.5);
     const zx = Math.round((W - zW) * 0.5);
-    const zy = 538;
+    const zy = 74 + viewH + 24;
     ctx.drawImage(glCanvas, zx, zy, zW, zH);
     ctx.strokeStyle = "#48505C";
     ctx.strokeRect(zx, zy, zW, zH);
@@ -279,7 +290,7 @@ async function main() {
     const items = ids.map((id) => {
         const spec = CIVILIAN_BUILDING_SPECS_1950[id];
         if (!spec) throw new Error(`Unknown civilian building id: ${id}`);
-        return { id, width: spec.width, height: spec.height };
+        return { id, width: spec.width, height: spec.height, headroomTiles: spec.headroomTiles };
     });
 
     fs.mkdirSync(path.dirname(outPath), { recursive: true });

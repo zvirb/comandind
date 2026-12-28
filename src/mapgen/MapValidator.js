@@ -16,6 +16,10 @@
  */
 
 import {
+    DEFAULT_FAIRNESS_RADIUS,
+    START_CRYSTAL_CLEAR_RADIUS
+} from './ResourcePlacer.js';
+import {
     STRIP_MINE_RESOURCES,
     computeStripMineFairness,
     isStripMineReachable
@@ -87,7 +91,7 @@ class MapValidator {
         
         // Resource validation
         if (resources && resources.length > 0) {
-            this.validateResources(terrain, resources, startingPositions);
+            this.validateResources(terrain, resources, startingPositions, metadata, mapData);
         } else {
             this.results.resources.valid = true;
         }
@@ -265,7 +269,7 @@ class MapValidator {
     /**
      * Validate resource distribution and balance
      */
-    validateResources(terrain, resources, startingPositions) {
+    validateResources(terrain, resources, startingPositions, metadata = {}, mapData = {}) {
         const issues = [];
         const resourceAnalysis = {
             totalFields: resources.length,
@@ -274,6 +278,48 @@ class MapValidator {
             typeDistribution: {},
             playerAnalysis: []
         };
+
+        // Check crystal-free ring around every player start (M55).
+        // Hand-made, editor, and mission maps remain valid with a low-severity note.
+        const isExemptMap = Boolean(
+            metadata?.fromEditor
+            || metadata?.editorVersion
+            || metadata?.kind === "handmade"
+            || metadata?.handmade
+            || metadata?.handMade
+            || metadata?.mission
+            || mapData?.version
+        );
+        const mapW = metadata?.width || terrain[0]?.length || 0;
+        const mapH = metadata?.height || terrain.length || 0;
+        const minDim = Math.min(mapW, mapH);
+        const clearRadius = minDim >= 96
+            ? START_CRYSTAL_CLEAR_RADIUS
+            : Math.min(START_CRYSTAL_CLEAR_RADIUS, Math.max(4, Math.floor(minDim * 0.1)));
+        let closestViolation = null;
+        if (Array.isArray(startingPositions) && startingPositions.length > 0 && clearRadius > 0) {
+            for (const field of resources) {
+                if (!Array.isArray(field)) continue;
+                for (const tile of field) {
+                    if (!tile) continue;
+                    for (const pos of startingPositions) {
+                        const d = Math.hypot(tile.x - pos.x, tile.y - pos.y);
+                        if (d < clearRadius && (!closestViolation || d < closestViolation.distance)) {
+                            closestViolation = { distance: d, tile, pos };
+                        }
+                    }
+                }
+            }
+        }
+        if (closestViolation) {
+            issues.push({
+                type: 'crystal_near_start',
+                severity: isExemptMap ? 'low' : 'high',
+                message: `Crystal tile (${closestViolation.tile.x}, ${closestViolation.tile.y}) is ${closestViolation.distance.toFixed(1)} tiles from start (${closestViolation.pos.x}, ${closestViolation.pos.y}), inside the ${clearRadius}-tile base clearing`,
+                value: closestViolation.distance,
+                threshold: clearRadius
+            });
+        }
         
         // Analyze overall resource distribution
         for (const field of resources) {
@@ -846,7 +892,7 @@ class MapValidator {
             accessibleValue: 0
         }));
         
-        const checkRadius = 15; // Tiles to check around each player
+        const checkRadius = DEFAULT_FAIRNESS_RADIUS; // Encloses the full starter crystal field (M55)
         
         for (const field of resources) {
             for (const tile of field) {
