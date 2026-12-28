@@ -112,7 +112,7 @@ export function cameo({ name, cost, stock = null, hotkey = "", queue = 0, primar
     const state = cameoState({ cost, stock, ...item });
     const missing = isRecipeCost(cost) && stock !== null ? getMissingResources(cost, stock) : [];
     const showCost = state === "available" || state === "poor" || state === "low-power";
-    const showCancel = typeof onCancel === "function" && ((item.progress !== null && item.progress !== undefined) || queue > 0);
+    const showCancel = typeof onCancel === "function" && ((item.progress !== null && item.progress !== undefined) || queue > 0 || Boolean(item.ready));
     const classes = ["ui-cameo", `is-${state}`];
     if (state === "building" && item.lowPower) classes.push("is-low-power");
     if (hover) classes.push("is-hover");

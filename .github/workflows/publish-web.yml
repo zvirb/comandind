@@ -19,7 +19,7 @@ concurrency:
 jobs:
   publish:
     if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the Playwright in package.json has no browser for 26.04
     timeout-minutes: 30
     environment:
       name: github-pages
