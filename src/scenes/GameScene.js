@@ -510,6 +510,8 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
                 playerId: this.playerId,
+                textures: this.services.textureAtlasManager,
+                teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame()
             });

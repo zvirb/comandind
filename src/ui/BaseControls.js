@@ -29,6 +29,9 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el } from "./kit/controls.js";
+import { cameo } from "./kit/cameo.js";
+import { CameoSheet } from "./cameoAtlas.js";
+import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
 
@@ -69,8 +72,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -79,6 +82,12 @@ export class BaseControls {
         this.pointer = null;
         this.frames = 0;
         this.listKey = "";
+        this.drawnCameos = [];
+        this.cameos = new CameoSheet({
+            manifest: textures?.manifest ?? null,
+            onLoad: () => this.repaintCameos()
+        });
+        this.cameos.preload();
 
         this.rangeArea = new PIXI.Graphics();
         this.rangeArea.filters = [new PIXI.AlphaFilter({ alpha: RANGE_ALPHA })];
@@ -126,9 +135,17 @@ export class BaseControls {
     createPanel() {
         this.rangeButton = button({ label: "Power range (O)", wide: true, pressed: false, onClick: () => this.toggleRange() });
         this.rangeButton.id = "power-range-btn";
+        this.lineThumbEntries = [];
         this.lineButtons = Object.fromEntries(Object.entries(this.base.rules.lines).map(([kind, { name }]) => {
+            const cameoId = this.cameos.resolve(this.faction, kind, null);
+            const thumb = el("canvas", { class: "base-line__thumb", width: 28, height: 21, "aria-hidden": "true" });
+            const tctx = thumb.getContext?.("2d");
+            if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
+            if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
             const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
             node.id = `${kind}-btn`;
+            node.classList.add("base-line__btn");
+            node.prepend(thumb);
             return [kind, node];
         }));
         this.lineList = el("div", { class: "base-panel__lines", role: "group", "aria-label": "Lay a line" }, ...Object.values(this.lineButtons));
@@ -242,15 +259,22 @@ export class BaseControls {
         this.building = null;
         this.unitProgress = new Map();
         this.producerNotes = [];
+        this.drawnCameos = [];
         this.unitSteppers ??= new Map();
         this.title.textContent = place;
         const name = (id) => this.base.itemOf(id)?.name || id;
         const missingLabel = (missing) => missing
             .map((m) => name(resolveForFaction(m, "buildings", this.faction, this.base.buildingDefs) || m).toLowerCase())
             .join(" and ");
+        const pool = getFactionResources(this.base.match, this.playerId);
+        const localGoods = this.localBase()?.goods;
+        const tileStock = localGoods
+            ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
+            : pool;
         const item = (category) => ({ id, unlocked, missing }) => {
             const isUnit = category === "unit";
-            const cap = isUnit ? producerCapabilityForUnit(this.base.unitDefs.get(id)) : null;
+            const def = isUnit ? this.base.unitDefs.get(id) : category === "building" ? this.base.buildingDefs.get(id) : this.base.itemOf(id);
+            const cap = isUnit ? producerCapabilityForUnit(def) : null;
             const prod = isUnit ? unitLines[cap]?.prod : null;
             const activeLine = isUnit ? (unitLines[cap]?.line ?? []) : line;
             const [activeItem] = activeLine;
@@ -260,27 +284,64 @@ export class BaseControls {
             const canCancel = waiting > 0 || isReady;
             // An upgrade counts for the whole side, so a second headquarters can't make it too
             const elsewhere = category === "upgrade" && waiting === 0 && queue.items.some(({ itemId }) => itemId === id);
-            const note = isReady ? "Ready: place it"
-                : !unlocked ? `Needs ${missingLabel(missing)}`
-                    : activeItem?.itemId === id ? (activeItem.pausedMessage || "")
-                        : waiting > 0 ? `Waiting ${waiting}` : elsewhere ? "At another headquarters" : this.costText(this.base.itemOf(id).costs);
+            const isActive = activeItem?.itemId === id;
+            const progress = isActive && activeItem.buildTimeMs > 0
+                ? Math.min(1, Math.max(0, (activeItem.progressMs || 0) / activeItem.buildTimeMs))
+                : null;
+            const lowPower = Boolean(isActive && activeItem?.pausedMessage && /power/i.test(activeItem.pausedMessage));
             const attr = isUnit ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
             const cancelOwner = isUnit ? prod : yard;
-            const node = el("button", {
-                type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}${isReady ? " has-another" : ""}`,
-                disabled: elsewhere || (!unlocked && !isReady),
-                [attr]: id,
-                "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: canCancel ? "Right-click or press × to cancel" : this.itemTooltip(id),
-                onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
-                oncontextmenu: (event) => {
+            const cameoId = this.cameos.resolve(this.faction, id, def);
+            const node = cameo({
+                name: name(id),
+                cost: def?.costs || this.base.itemOf(id)?.costs || {},
+                stock: tileStock,
+                unlocked: unlocked || isReady,
+                needs: missingLabel(missing),
+                ready: isReady,
+                progress: isReady ? null : progress,
+                queue: waiting,
+                lowPower,
+                onCancel: canCancel ? () => this.cancelOrder(id, cancelOwner, category) : null,
+                drawArt: (ctx, w, h) => this.cameos.draw(ctx, w, h, cameoId, this.teamColor),
+                onClick: () => (elsewhere ? undefined : isReady ? this.beginPlacing(id) : this.order(id, category))
+            });
+            node.setAttribute(attr, id);
+            if (elsewhere) {
+                node.disabled = true;
+                node.classList.add("is-locked");
+            }
+            if (!unlocked && !isReady) {
+                node.disabled = true;
+            }
+            node.setAttribute("aria-pressed", this.ghost.buildingType === id ? "true" : "false");
+            node.title = canCancel ? `${name(id)} — right-click or press × to cancel` : elsewhere ? `${name(id)} — At another headquarters` : `${name(id)}${this.itemTooltip(id) ? `: ${this.itemTooltip(id)}` : ""}`;
+            node.addEventListener("contextmenu", (event) => {
+                event.preventDefault();
+                if (canCancel) this.cancelOrder(id, cancelOwner, category);
+            });
+            const band = node.querySelector(".ui-cameo__band");
+            if (band) {
+                if (isReady) band.textContent = "Ready: place it";
+                else if (elsewhere) band.textContent = "Other HQ";
+                else if (isActive && activeItem.pausedMessage) band.textContent = activeItem.pausedMessage;
+            }
+            const cancelSlot = node.querySelector(".ui-cameo__cancel");
+            if (cancelSlot) {
+                cancelSlot.dataset.cancel = id;
+                cancelSlot.addEventListener("contextmenu", (event) => {
                     event.preventDefault();
-                    if (canCancel) this.cancelOrder(id, cancelOwner, category);
+                    event.stopPropagation();
+                    this.cancelOrder(id, cancelOwner, category);
+                });
+            }
+            if (cameoId) {
+                for (const canvas of node.querySelectorAll("canvas")) {
+                    this.drawnCameos.push({ canvas, cameoId, w: 144, h: 108 });
                 }
-            }, el("span", { class: "base-item__name" }, name(id)), el("span", { class: "base-item__note" }, note));
+            }
             if (isUnit) {
-                if (activeItem?.itemId === id) {
+                if (isActive) {
                     const prev = this.unitSteppers.get(cap);
                     const stepper = prev?.entry === activeItem ? prev.stepper : new SteppedValue();
                     this.unitSteppers.set(cap, { entry: activeItem, stepper });
@@ -288,62 +349,57 @@ export class BaseControls {
                         entry: activeItem,
                         stepper,
                         node,
-                        note: activeItem.pausedMessage ? null : node.querySelector(".base-item__note")
+                        note: activeItem.pausedMessage ? null : band
                     });
                 }
             } else if (current?.itemId === id) {
                 if (this.progressEntry !== current) this.buildProgress = new SteppedValue();
                 this.progressEntry = current;
-                this.building = { node, note: isReady || current.pausedMessage ? null : node.querySelector(".base-item__note") };
+                this.building = { node, note: isReady || current.pausedMessage ? null : band };
             }
-            const cancelBtn = canCancel ? el("button", {
-                type: "button",
-                class: "base-item__cancel",
-                "data-cancel": id,
-                title: `Cancel ${name(id)}`,
-                "aria-label": `Cancel ${name(id)}`,
-                onclick: (event) => {
-                    event.stopPropagation();
-                    this.cancelOrder(id, cancelOwner, category);
-                },
-                oncontextmenu: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    this.cancelOrder(id, cancelOwner, category);
-                }
-            }, "×") : null;
             // A finished one that waits for its place must not stop the headquarters from making the next
             const anotherBtn = isReady && unlocked ? el("button", {
                 type: "button",
-                class: "base-item__cancel base-item__another",
+                class: "base-item__cancel base-item__another base-tile__another",
                 "data-another": id,
                 title: `Build another ${name(id)}`,
                 "aria-label": `Build another ${name(id)}`,
                 onclick: () => this.order(id, category)
             }, "+") : null;
-            return el("div", { class: "base-item-row" }, node, anotherBtn, cancelBtn);
+            const caption = el("span", { class: "base-tile__name" }, name(id));
+            return el("div", { class: "base-item-row base-tile" }, node, anotherBtn, caption);
         };
         const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
         const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
         const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
         const rowsOf = (cap) => (unitLines[cap]
             ? this.producerRows(producersOf[cap], unitLines[cap].prod, (id) => this.base.unitLineOf(this.playerId, cap, id)) : []);
+        const gridOf = (entries, category) => (entries.length > 0
+            ? [el("div", { class: "base-panel__grid" }, ...entries.map(item(category)))]
+            : []);
         this.list.replaceChildren(
             ...this.producerRows(yards, yard, (id) => this.base.lineOf(this.playerId, id)),
-            ...options.map(item("building")),
+            ...gridOf(options, "building"),
             ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
             ...rowsOf("build-infantry"),
-            ...infantry.map(item("unit")),
+            ...gridOf(infantry, "unit"),
             ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
             ...rowsOf("build-vehicles"),
-            ...vehicles.map(item("unit")),
+            ...gridOf(vehicles, "unit"),
             ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
             ...rowsOf("build-air"),
-            ...aircraft.map(item("unit")),
+            ...gridOf(aircraft, "unit"),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
-            ...upgrades.map(item("upgrade"))
+            ...gridOf(upgrades, "upgrade")
         );
         this.showProgress();
+    }
+
+    repaintCameos() {
+        for (const { canvas, cameoId, w, h } of [...(this.lineThumbEntries || []), ...(this.drawnCameos || [])]) {
+            const ctx = canvas.getContext?.("2d");
+            if (ctx) this.cameos.draw(ctx, w, h, cameoId, this.teamColor);
+        }
     }
 
     /** Fills the button of what is being built, a little further in every picture. */
@@ -947,6 +1003,7 @@ export class BaseControls {
 
     destroy() {
         this.selectionSystem.toolActive = false;
+        this.cameos?.destroy();
         for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
         this.panel.remove();
     }
