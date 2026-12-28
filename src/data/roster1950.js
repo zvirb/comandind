@@ -56,7 +56,9 @@ export const ROSTER_1950 = {
             "pier": { "name": "Concrete Pier", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null },
             "railway-siege-gun": { "name": "Stratospheric Railway Gun", "width": 5, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
             "field-hospital": { "name": "Field Hospital", "width": 3, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null },
-            "civil-affairs-office": { "name": "Civil Affairs Office", "width": 2, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null }
+            "civil-affairs-office": { "name": "Civil Affairs Office", "width": 2, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null },
+            "river-station": { "name": "River Power Station", "width": 5, "height": 3, "headroomTiles": 2.0, "facings": 1, "covers": null },
+            "ridge-turbine": { "name": "Ridge Wind Turbine", "width": 2, "height": 2, "headroomTiles": 4.0, "facings": 1, "covers": null }
         }
     },
     "b": {
@@ -110,7 +112,9 @@ export const ROSTER_1950 = {
             "boat-slip": { "name": "Hidden Boatyard", "width": 6, "height": 4, "headroomTiles": 1.8, "facings": 4, "covers": null },
             "jetty": { "name": "Wooden Jetty", "width": 2, "height": 6, "headroomTiles": 1.2, "facings": 4, "covers": null },
             "council-tent": { "name": "Council Tent", "width": 2, "height": 2, "headroomTiles": 1.0, "facings": 1, "covers": null },
-            "print-shop": { "name": "Hidden Print Shop", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null }
+            "print-shop": { "name": "Hidden Print Shop", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
+            "wind-charger": { "name": "Wind Charger", "width": 1, "height": 1, "headroomTiles": 1.8, "facings": 1, "covers": null },
+            "stream-turbine": { "name": "Stream Turbine", "width": 2, "height": 2, "headroomTiles": 1.0, "facings": 1, "covers": null }
         }
     },
     "c": {
@@ -166,7 +170,9 @@ export const ROSTER_1950 = {
             "marine-slipway": { "name": "Marine Test Slipway", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": null },
             "research-pier": { "name": "Precision Loading Quay", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null },
             "power-tower": { "name": "Crystal Power Tower", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": null },
-            "exhibition-pavilion": { "name": "Exhibition Pavilion", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null }
+            "exhibition-pavilion": { "name": "Exhibition Pavilion", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null },
+            "mountain-station": { "name": "Mountain Water Power Station", "width": 3, "height": 3, "headroomTiles": 2.2, "facings": 1, "covers": null },
+            "steam-well-station": { "name": "Steam Well Station", "width": 3, "height": 3, "headroomTiles": 2.4, "facings": 1, "covers": null }
         }
     }
 };
