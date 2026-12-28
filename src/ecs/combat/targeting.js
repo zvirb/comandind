@@ -81,7 +81,10 @@ export function hitOn(combat, target, share = 1) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
     if (target.getComponent(BuildingComponent)?.buried) return 0;
-    return combat.weapon ? damageAgainst(combat.weapon, health.armorType, share) : combat.damage * share;
+    if (combat.weapon) return damageAgainst(combat.weapon, health.armorType, share);
+    if (share === 1) return combat.damage;
+    const damage = combat.damage * share;
+    return damage > 0 ? Math.max(1, Math.round(damage)) : 0;
 }
 
 /** Half the width and height of the ground something covers; units count as a point. */

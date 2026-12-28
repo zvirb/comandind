@@ -33,6 +33,7 @@ import {
 import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
@@ -416,12 +417,14 @@ export function runHeadlessMatch({
         friendlyFire: gameData.rules.friendlyFire,
         tileMap,
         getCraters: () => tileGrid.bolideCraters || tileMap.bolideCraters || [],
-        anomalyRules: gameData.rules.bolideAnomaly
+        anomalyRules: gameData.rules.bolideAnomaly,
+        veterancyRules: gameData.rules.veterancy
     });
     world.addSystem(projectileSystem);
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));
+    world.addSystem(new VeterancySystem(world, { rules: gameData.rules.veterancy }));
     world.addSystem(new EmotionSystem(world, {
         rules: gameData.emotions,
         tileSize,
