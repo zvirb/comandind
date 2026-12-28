@@ -11,6 +11,7 @@ import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { formatClock } from "../theme/typography.js";
 import { KeyMap } from "../core/keyMap.js";
 import { button, el, icon } from "./kit/controls.js";
+import { createPanelFrame } from "./kit/panelFrame.js";
 import {
     EMPTY_LINGER_MS,
     evaluateResourceVisibility,
@@ -61,11 +62,13 @@ export class ResourceBar {
         onAirDrop = null,
         onFocus = () => {},
         keyMap = new KeyMap(),
+        panelManager = null,
         doc = document,
         parent = null
     } = {}) {
         this.faction = faction;
         this.keyMap = keyMap;
+        this.panelManager = panelManager;
         this.resources = resources;
         this.hasBases = hasBases;
         this.hasEconomy = hasEconomy;
@@ -308,14 +311,7 @@ export class ResourceBar {
             this.editorBtn
         );
 
-        this.barEl = el(
-            "header",
-            {
-                id: "resource-hud",
-                class: "ui resource-bar",
-                "data-faction": this.faction,
-                "aria-label": "Match resources and status"
-            },
+        const barChildren = [
             resGroup,
             sep(),
             this.smogBadge,
@@ -327,7 +323,41 @@ export class ResourceBar {
             this.windBadge,
             sep(),
             controls
-        );
+        ];
+
+        if (this.panelManager) {
+            this.frame = createPanelFrame({
+                id: "resource-bar",
+                elementId: "resource-hud",
+                className: "resource-bar",
+                title: "Resources",
+                faction: this.faction,
+                closable: false,
+                resizable: false,
+                compactHeader: true,
+                content: barChildren,
+                onDragStart: () => this.panelManager.beginDrag("resource-bar"),
+                onDragMove: (dx, dy) => this.panelManager.moveDrag("resource-bar", dx, dy),
+                onDragEnd: () => this.panelManager.endDrag("resource-bar"),
+                onKeyMove: (dx, dy) => this.panelManager.nudgePanel("resource-bar", dx, dy),
+                onResetSize: () => this.panelManager.resetPanelSize("resource-bar"),
+                onPinToggle: (next) => this.panelManager.setPinned("resource-bar", next),
+                doc: this.doc
+            });
+            this.barEl = this.frame.root;
+        } else {
+            this.frame = null;
+            this.barEl = el(
+                "header",
+                {
+                    id: "resource-hud",
+                    class: "ui resource-bar",
+                    "data-faction": this.faction,
+                    "aria-label": "Match resources and status"
+                },
+                ...barChildren
+            );
+        }
 
         // Trade drawer (no selects in the top bar!)
         this.giveSelect = el("select", { id: "trade-give-select", class: "resource-drawer__select", "aria-label": "Commodity to give" });
@@ -410,6 +440,20 @@ export class ResourceBar {
         this.parent.appendChild(this.barEl);
         this.parent.appendChild(this.drawerEl);
         this.parent.appendChild(this.orderBarEl);
+        if (this.panelManager) {
+            this.panelManager.register({
+                id: "resource-bar",
+                title: "Resources",
+                element: this.barEl,
+                frame: this.frame,
+                closable: false,
+                resizable: false,
+                onMeasure: () => ({
+                    width: this.barEl.offsetWidth || 620,
+                    height: this.barEl.offsetHeight || 32
+                })
+            });
+        }
     }
 
     _bindEvents() {
@@ -735,6 +779,8 @@ export class ResourceBar {
 
     destroy() {
         this.doc.removeEventListener("mousedown", this._onDocMouseDown);
+        if (this.panelManager) this.panelManager.unregister("resource-bar");
+        this.frame?.destroy();
         this.barEl?.remove();
         this.drawerEl?.remove();
         this.orderBarEl?.remove();

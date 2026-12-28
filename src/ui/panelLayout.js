@@ -1,0 +1,407 @@
+/**
+ * Pure geometry, snapping, non-overlap resolution, resize bounds, edge-anchor
+ * persistence, and viewport clamping for movable/resizable HUD panels (UI24).
+ *
+ * No DOM or PixiJS imports so every rule is unit-tested in Node.
+ */
+
+import { hudLayout } from "../theme/layout.js";
+
+export const SNAP_DISTANCE_PX = 26;
+export const PANEL_GAP_PX = 6;
+export const VIEWPORT_MARGIN_PX = 4;
+export const PANEL_STORAGE_KEY = "cit.panels.v1";
+
+export const PANEL_IDS = Object.freeze([
+    "resource-bar",
+    "map",
+    "build",
+    "selection",
+    "alerts"
+]);
+
+/** Size, close, and resize constraints for a panel inside `(vw, vh)`. */
+export function panelConstraints(id, vw = 1280, vh = 720) {
+    const safeW = Math.max(320, Math.round(vw));
+    const safeH = Math.max(240, Math.round(vh));
+    switch (id) {
+    case "resource-bar":
+        return {
+            closable: false,
+            resizable: false,
+            square: false,
+            minWidth: 280,
+            minHeight: 32,
+            maxWidth: safeW - VIEWPORT_MARGIN_PX * 2,
+            maxHeight: 40
+        };
+    case "map": {
+        const maxSide = Math.max(140, Math.floor(safeH * 0.6));
+        return {
+            closable: true,
+            resizable: true,
+            square: true,
+            minWidth: 140,
+            minHeight: 140,
+            maxWidth: Math.min(maxSide, safeW - VIEWPORT_MARGIN_PX * 2),
+            maxHeight: Math.min(maxSide, safeH - VIEWPORT_MARGIN_PX * 2)
+        };
+    }
+    case "build":
+        return {
+            closable: true,
+            resizable: true,
+            square: false,
+            minWidth: 200,
+            minHeight: 220,
+            maxWidth: Math.min(540, safeW - 16),
+            maxHeight: Math.max(240, safeH - 56)
+        };
+    case "selection":
+        return {
+            closable: true,
+            resizable: true,
+            square: false,
+            minWidth: 260,
+            minHeight: 116,
+            maxWidth: Math.min(680, safeW - 16),
+            maxHeight: Math.min(360, safeH - 56)
+        };
+    case "alerts":
+        return {
+            closable: true,
+            resizable: true,
+            square: false,
+            minWidth: 220,
+            minHeight: 96,
+            maxWidth: Math.min(440, safeW - 16),
+            maxHeight: Math.min(400, safeH - 56)
+        };
+    default:
+        return {
+            closable: true,
+            resizable: true,
+            square: false,
+            minWidth: 180,
+            minHeight: 120,
+            maxWidth: safeW - 16,
+            maxHeight: safeH - 56
+        };
+    }
+}
+
+/** Clamp a rect strictly inside the viewport with margin. */
+export function clampRectToViewport(rect, vw = 1280, vh = 720, margin = VIEWPORT_MARGIN_PX) {
+    const safeW = Math.max(100, Math.round(vw));
+    const safeH = Math.max(100, Math.round(vh));
+    const width = Math.min(Math.max(1, Math.round(rect.width)), safeW - margin * 2);
+    const height = Math.min(Math.max(1, Math.round(rect.height)), safeH - margin * 2);
+    const x = Math.min(Math.max(margin, Math.round(rect.x)), safeW - margin - width);
+    const y = Math.min(Math.max(margin, Math.round(rect.y)), safeH - margin - height);
+    return { x, y, width, height };
+}
+
+/** Enforce panel min/max size constraints and square aspect lock for `map`. */
+export function clampPanelResize(id, rawWidth, rawHeight, vw = 1280, vh = 720) {
+    const c = panelConstraints(id, vw, vh);
+    if (c.square) {
+        const raw = Math.max(Number(rawWidth) || 0, Number(rawHeight) || 0);
+        const side = Math.min(Math.max(c.minWidth, Math.round(raw)), Math.min(c.maxWidth, c.maxHeight));
+        return { width: side, height: side };
+    }
+    const width = Math.min(Math.max(c.minWidth, Math.round(Number(rawWidth) || c.minWidth)), c.maxWidth);
+    const height = Math.min(Math.max(c.minHeight, Math.round(Number(rawHeight) || c.minHeight)), c.maxHeight);
+    return { width, height };
+}
+
+/** Default rect for each HUD panel using DS09 `hudLayout`. */
+export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1) {
+    const layout = hudLayout(vw, vh, scale);
+    switch (id) {
+    case "resource-bar": {
+        const width = Math.min(640, vw - VIEWPORT_MARGIN_PX * 2);
+        return clampRectToViewport({ x: Math.round((vw - width) / 2), y: 4, width, height: 32 }, vw, vh);
+    }
+    case "map": {
+        const c = panelConstraints("map", vw, vh);
+        const inner = Math.min(Math.max(c.minWidth, layout.minimap.width), c.maxWidth);
+        const height = inner + 24;
+        return clampRectToViewport({
+            x: vw - inner - 12,
+            y: 44,
+            width: inner,
+            height
+        }, vw, vh);
+    }
+    case "build": {
+        const width = Math.round(240 * Math.min(scale, 1.125));
+        const mapRect = defaultPanelRect("map", vw, vh, scale);
+        const y = mapRect.y + mapRect.height + PANEL_GAP_PX;
+        const height = Math.max(220, Math.min(520, vh - y - 8));
+        return clampRectToViewport({ x: vw - width - VIEWPORT_MARGIN_PX, y, width, height }, vw, vh);
+    }
+    case "selection":
+        return clampRectToViewport({ ...layout.selection }, vw, vh);
+    case "alerts":
+        return clampRectToViewport({ ...layout.alerts }, vw, vh);
+    default:
+        return clampRectToViewport({ x: 16, y: 60, width: 220, height: 180 }, vw, vh);
+    }
+}
+
+/** Anchor a panel rect to its nearest horizontal and vertical screen edge. */
+export function anchorFromRect(rect, vw = 1280, vh = 720) {
+    const cx = rect.x + rect.width / 2;
+    const cy = rect.y + rect.height / 2;
+
+    const distLeft = rect.x;
+    const distRight = vw - (rect.x + rect.width);
+    const distCenterX = Math.abs(cx - vw / 2);
+    let ax = "left";
+    let ox = rect.x;
+    if (distCenterX < Math.min(distLeft, distRight) && distCenterX <= 48) {
+        ax = "center";
+        ox = Math.round(cx - vw / 2);
+    } else if (distRight < distLeft) {
+        ax = "right";
+        ox = Math.round(distRight);
+    } else {
+        ax = "left";
+        ox = Math.round(distLeft);
+    }
+
+    const distTop = rect.y;
+    const distBottom = vh - (rect.y + rect.height);
+    const distCenterY = Math.abs(cy - vh / 2);
+    let ay = "top";
+    let oy = rect.y;
+    if (distCenterY < Math.min(distTop, distBottom) && distCenterY <= 48) {
+        ay = "center";
+        oy = Math.round(cy - vh / 2);
+    } else if (distBottom < distTop) {
+        ay = "bottom";
+        oy = Math.round(distBottom);
+    } else {
+        ay = "top";
+        oy = Math.round(distTop);
+    }
+
+    return { ax, ox, ay, oy, width: Math.round(rect.width), height: Math.round(rect.height) };
+}
+
+/** Restore a viewport-clamped rect from an edge-anchored entry. */
+export function rectFromAnchor(id, entry, vw = 1280, vh = 720, scale = 1) {
+    if (!entry || typeof entry !== "object") {
+        return defaultPanelRect(id, vw, vh, scale);
+    }
+    const c = panelConstraints(id, vw, vh);
+    let width = Number(entry.width);
+    let height = Number(entry.height);
+    if (!Number.isFinite(width) || !Number.isFinite(height)) {
+        const def = defaultPanelRect(id, vw, vh, scale);
+        width = def.width;
+        height = def.height;
+    } else if (c.resizable) {
+        if (c.square) {
+            const inner = clampPanelResize(id, width, height - 24, vw, vh);
+            width = inner.width;
+            height = inner.height + 24;
+        } else {
+            const clamped = clampPanelResize(id, width, height, vw, vh);
+            width = clamped.width;
+            height = clamped.height;
+        }
+    }
+
+    let x = Number(entry.ox) || 0;
+    if (entry.ax === "right") x = vw - width - (Number(entry.ox) || 0);
+    else if (entry.ax === "center") x = Math.round(vw / 2 + (Number(entry.ox) || 0) - width / 2);
+
+    let y = Number(entry.oy) || 0;
+    if (entry.ay === "bottom") y = vh - height - (Number(entry.oy) || 0);
+    else if (entry.ay === "center") y = Math.round(vh / 2 + (Number(entry.oy) || 0) - height / 2);
+
+    return clampRectToViewport({ x, y, width, height }, vw, vh);
+}
+
+/** Snap a rect within `snapDist` to viewport edges, center, and peer panels. */
+export function snapPanelRect(id, rawRect, otherRects = {}, vw = 1280, vh = 720, snapDist = SNAP_DISTANCE_PX) {
+    const w = Math.round(rawRect.width);
+    const h = Math.round(rawRect.height);
+    let x = Math.round(rawRect.x);
+    let y = Math.round(rawRect.y);
+
+    const xTargets = [
+        VIEWPORT_MARGIN_PX,
+        Math.round((vw - w) / 2),
+        vw - VIEWPORT_MARGIN_PX - w
+    ];
+    const yTargets = [
+        VIEWPORT_MARGIN_PX,
+        Math.round((vh - h) / 2),
+        vh - VIEWPORT_MARGIN_PX - h
+    ];
+
+    for (const [otherId, other] of Object.entries(otherRects || {})) {
+        if (otherId === id || !other) continue;
+        // Peer outer sides (adjacent snap with gap) and aligned edges
+        xTargets.push(other.x - w - PANEL_GAP_PX);
+        xTargets.push(other.x + other.width + PANEL_GAP_PX);
+        xTargets.push(other.x);
+        xTargets.push(other.x + other.width - w);
+
+        yTargets.push(other.y - h - PANEL_GAP_PX);
+        yTargets.push(other.y + other.height + PANEL_GAP_PX);
+        yTargets.push(other.y);
+        yTargets.push(other.y + other.height - h);
+    }
+
+    let snappedX = false;
+    let bestDx = snapDist + 1;
+    for (const tx of xTargets) {
+        const dx = Math.abs(x - tx);
+        if (dx <= snapDist && dx < bestDx) {
+            bestDx = dx;
+            x = tx;
+            snappedX = true;
+        }
+    }
+
+    let snappedY = false;
+    let bestDy = snapDist + 1;
+    for (const ty of yTargets) {
+        const dy = Math.abs(y - ty);
+        if (dy <= snapDist && dy < bestDy) {
+            bestDy = dy;
+            y = ty;
+            snappedY = true;
+        }
+    }
+
+    return {
+        rect: clampRectToViewport({ x, y, width: w, height: h }, vw, vh),
+        snappedX,
+        snappedY
+    };
+}
+
+/** True iff two rectangles overlap (strictly intersecting area). */
+export function rectsOverlap(a, b, gap = 0) {
+    if (!a || !b) return false;
+    return (
+        a.x < b.x + b.width + gap &&
+        a.x + a.width + gap > b.x &&
+        a.y < b.y + b.height + gap &&
+        a.y + a.height + gap > b.y
+    );
+}
+
+function pushOutCandidates(mover, obstacle, vw, vh) {
+    const gap = PANEL_GAP_PX;
+    const candidates = [
+        { x: obstacle.x - mover.width - gap, y: mover.y },
+        { x: obstacle.x + obstacle.width + gap, y: mover.y },
+        { x: mover.x, y: obstacle.y - mover.height - gap },
+        { x: mover.x, y: obstacle.y + obstacle.height + gap }
+    ];
+    return candidates
+        .filter((pos) => (
+            pos.x >= VIEWPORT_MARGIN_PX &&
+            pos.y >= VIEWPORT_MARGIN_PX &&
+            pos.x + mover.width <= vw - VIEWPORT_MARGIN_PX &&
+            pos.y + mover.height <= vh - VIEWPORT_MARGIN_PX
+        ))
+        .map((pos) => ({
+            rect: { x: pos.x, y: pos.y, width: mover.width, height: mover.height },
+            dist: Math.hypot(pos.x - mover.x, pos.y - mover.y)
+        }))
+        .sort((a, b) => a.dist - b.dist);
+}
+
+/**
+ * Push overlapping non-priority panels aside so zero visible panels overlap.
+ * Respects `pinnedIds` by moving the unpinned side instead when possible.
+ */
+export function resolveOverlaps(priorityId, rectsById, vw = 1280, vh = 720, pinnedIds = new Set()) {
+    const out = {};
+    for (const [id, r] of Object.entries(rectsById || {})) {
+        if (r) out[id] = clampRectToViewport(r, vw, vh);
+    }
+    const ids = Object.keys(out);
+    const maxPasses = ids.length * 4 + 4;
+
+    for (let pass = 0; pass < maxPasses; pass++) {
+        let movedAny = false;
+        for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+                const idA = ids[i];
+                const idB = ids[j];
+                if (!rectsOverlap(out[idA], out[idB])) continue;
+
+                // Choose which panel yields: never move priority or pinned first.
+                let moverId = idB;
+                let obstacleId = idA;
+                if (idB === priorityId || (pinnedIds.has(idB) && !pinnedIds.has(idA) && idA !== priorityId)) {
+                    moverId = idA;
+                    obstacleId = idB;
+                }
+
+                const tryMove = (mId, oId) => {
+                    const options = pushOutCandidates(out[mId], out[oId], vw, vh);
+                    const clean = options.find(({ rect }) => ids.every((otherId) => otherId === mId || !rectsOverlap(rect, out[otherId])));
+                    if (clean) {
+                        out[mId] = clean.rect;
+                        return true;
+                    }
+                    if (options.length > 0) {
+                        out[mId] = options[0].rect;
+                        return true;
+                    }
+                    return false;
+                };
+
+                if (tryMove(moverId, obstacleId) || tryMove(obstacleId, moverId)) {
+                    movedAny = true;
+                }
+            }
+        }
+        if (!movedAny) break;
+    }
+
+    return out;
+}
+
+/** Load saved panel layouts safely from `localStorage`. */
+export function loadPanelLayouts(storage = typeof localStorage !== "undefined" ? localStorage : null) {
+    if (!storage?.getItem) return {};
+    try {
+        const raw = storage.getItem(PANEL_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+/** Save panel layouts safely to `localStorage`. */
+export function savePanelLayouts(state, storage = typeof localStorage !== "undefined" ? localStorage : null) {
+    if (!storage?.setItem) return false;
+    try {
+        storage.setItem(PANEL_STORAGE_KEY, JSON.stringify(state || {}));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Clear saved panel layouts safely from `localStorage`. */
+export function resetPanelLayouts(storage = typeof localStorage !== "undefined" ? localStorage : null) {
+    if (!storage?.removeItem) return false;
+    try {
+        storage.removeItem(PANEL_STORAGE_KEY);
+        return true;
+    } catch {
+        return false;
+    }
+}
