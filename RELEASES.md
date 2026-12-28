@@ -1,8 +1,14 @@
 # Versions for friends
 
-Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 155 MB.
+Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 156 MB.
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
+
+## 29 December 2026, fifth version
+
+- Computer armies march together, look for your base until they find it, and tear down what they reach. Expect harder attacks.
+- Point at anything in the top bar to see what it means. Small base pictures replace the letters beside the power bars.
+- Units no longer stay plain coloured boxes when a picture fails to download: the game asks for it again.
 
 ## 28 December 2026, fourth version
 
