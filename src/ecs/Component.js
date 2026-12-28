@@ -347,6 +347,7 @@ export class BuildingComponent extends Component {
         this.active = true;
         this.sellable = true;
         this.powered = true;
+        this.flat = false; // true for landing pads / repair bays that shots clear
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
@@ -389,6 +390,7 @@ export class MovementComponent extends Component {
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
         this.pathPlanned = false;
         this.planRank = 0;
+        this.avoid = []; // places [{ x, y, r, until }] that its routes go round until that time, where they can
     }
     
     /**
@@ -409,6 +411,7 @@ export class MovementComponent extends Component {
         if (this.targetX !== null) this.targetX += shift.x;
         if (this.targetY !== null) this.targetY += shift.y;
         this.path = shift.path(this.path);
+        this.avoid = shift.path(this.avoid);
     }
 
     /**
@@ -486,6 +489,11 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.repositioning = false;
+        this.nextRepositionTime = 0;
+        this.lastAttackerId = null;
+        this.lastAttackedAtMs = 0;
+        this.provokedBy = [];
     }
 
     get turretRotation() {
@@ -649,7 +657,7 @@ export class CommandComponent extends Component {
         this.commandQueue = []; // Queue of commands
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
-        this.stance = "guard"; // aggressive, guard, hold
+        this.stance = "guard"; // aggressive, guard, hold, return_fire
         this.formation = null; // Formation when moving in group
     }
     

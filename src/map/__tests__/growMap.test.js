@@ -74,11 +74,10 @@ describe("TileMap.grow", () => {
         expect(sizes).toEqual([[32, 32], [64, 64], [128, 128]]);
     });
 
-    test.each(DIRECTIONS)("%s, twice in a row: buildings and units stay on their ground", (direction) => {
+    test.each(DIRECTIONS)("%s, twice in a row: buildings and the ground kept free for them stay in place", (direction) => {
         const map = new TileMap({ width: W, height: H });
         map.setBuildingOccupancy(5, 3, 4, 5, 2);
-        map.setUnitOccupancy(8, 19, 13, "tracked");
-        map.setUnitOccupancy(9, 19, 13, "air");
+        map.reserveSites("building", new Map([["a", { tx: 12, ty: 9, width: 1, height: 1 }]]));
         map.grow(direction);
         map.grow(direction);
         const [dx, dy] = movedTwice(direction);
@@ -90,12 +89,12 @@ describe("TileMap.grow", () => {
         expect(cells).toHaveLength(10);
         expect(cells[0]).toEqual({ tx: 3 + dx, ty: 4 + dy });
         expect(map.buildingFootprints.get(5)).toEqual(cells);
-        expect(map.getUnitsAt(19 + dx, 13 + dy)).toEqual([8, 9]);
+        expect(map.isReserved(12 + dx, 9 + dy)).toBe(true);
 
-        // The records still work: both can leave
-        map.moveUnitOccupancy(8, 0, 0);
+        // The records still work: both can go
         map.clearBuildingOccupancy(5);
-        expect(map.getUnitsAt(19 + dx, 13 + dy)).toEqual([9]);
+        map.reserveSites("building", new Map());
+        expect(map.isReserved(12 + dx, 9 + dy)).toBe(false);
         expect(map.isBuildable(3 + dx, 4 + dy, 5, 2)).toBe(true);
     });
 

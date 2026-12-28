@@ -38,6 +38,6 @@ export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null
         }
     }
     spots.sort((a, b) => b.score - a.score || a.ty - b.ty || a.tx - b.tx);
-    const best = spots.find(({ tx, ty }) => baseSystem.evaluate(side, buildingType, tx, ty, yardId).valid);
+    const best = spots.find(({ tx, ty }) => !baseSystem.failedLately?.(side, tx, ty) && baseSystem.evaluate(side, buildingType, tx, ty, yardId).valid);
     return best ? { tx: best.tx, ty: best.ty, x: (best.tx + width / 2) * tileSize, y: (best.ty + height / 2) * tileSize } : null;
 }

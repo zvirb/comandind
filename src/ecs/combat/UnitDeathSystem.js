@@ -153,7 +153,10 @@ export class UnitDeathSystem extends System {
                 continue;
             }
 
-            const info = classifyUnitDeath(unit.unitType, lookupDef(this.unitDefs, unit.unitType), health);
+            const unitDef = lookupDef(this.unitDefs, unit.unitType);
+            const info = classifyUnitDeath(unit.unitType, unitDef, health);
+            const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
+            const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
             if (info.leavesWreck && this.world) {
                 wreckEntity = this.world.createEntity();
@@ -167,7 +170,7 @@ export class UnitDeathSystem extends System {
                     rotation: transform.rotation,
                     createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
-                    salvageValue: Math.max(1, Math.round((health.maxHealth || 100) / 100))
+                    salvageValue
                 }));
                 this.world.refreshEntity(wreckEntity);
             }

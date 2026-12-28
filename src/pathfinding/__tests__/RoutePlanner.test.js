@@ -6,7 +6,7 @@ const T = 48;
 const px = (tile, width = 1) => (tile + width / 2) * T;
 
 /** Plan one order for units at the given anchors; returns their routes and the ticks it took. */
-function plan(map, { from, to, width = 1, movementClass = "tracked", nav = new NavMap(map) }) {
+function plan(map, { from, to, width = 1, movementClass = "tracked", nav = new NavMap(map), avoid = [] }) {
     const planner = new RoutePlanner(nav);
     const routes = from.map(() => undefined);
     planner.request({
@@ -14,6 +14,7 @@ function plan(map, { from, to, width = 1, movementClass = "tracked", nav = new N
         width,
         goalX: px(to[0], width),
         goalY: px(to[1], width),
+        avoid,
         units: from.map(([x, y], i) => ({
             x: px(x, width), y: px(y, width), onRoute: (route) => { routes[i] = route; }
         }))
@@ -169,5 +170,25 @@ describe("RoutePlanner", () => {
         const { routes } = plan(map, { from: [[2, 5], [16, 5]], to: [18, 15] });
         expect(routes[0][routes[0].length - 1].x).toBe(px(8));
         expect(routes[1][routes[1].length - 1]).toEqual({ x: px(18), y: px(15) });
+    });
+
+    test("goes a long way round a place to avoid, and through it when there is no other way", () => {
+        // Two gaps in a wall, the near one at row 5 and the far one at row 70
+        const rows = Array.from({ length: 80 }, (_, y) => `${".".repeat(30)}${y === 5 || y === 70 ? "..." : "~~~"}${".".repeat(30)}`);
+        const order = { from: [[10, 5]], to: [50, 5] };
+        const avoid = [{ x: px(31), y: px(5), r: 2 * T }];
+        const crossing = (route) => route.some((point) => point.y > 60 * T);
+        const start = { x: px(10), y: px(5) };
+
+        const map = mapFrom(rows);
+        expect(crossing(plan(map, order).routes[0])).toBe(false);
+        const [round] = plan(map, { ...order, avoid }).routes;
+        expect(crossing(round)).toBe(true);
+        expectDrivable(map, start, round, 1);
+        expect(round[round.length - 1]).toEqual({ x: px(50), y: px(5) });
+
+        const oneGap = mapFrom(rows.map((row, y) => (y === 70 ? rows[0] : row)));
+        const [through] = plan(oneGap, { ...order, avoid }).routes;
+        expect(through[through.length - 1]).toEqual({ x: px(50), y: px(5) });
     });
 });

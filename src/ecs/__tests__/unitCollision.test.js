@@ -133,6 +133,45 @@ describe("units keep clear of each other", () => {
         expect(at(truck).x / T).toBeCloseTo(20.5, 1);
     });
 
+    test("a truck asked to make room where there is none drives on instead of standing there for good", () => {
+        // Between a wall in the north, an unpacked rig in the west and a tank that wants to go west
+        const { world, unit, send } = createGame(mapFrom(Array.from({ length: 16 }, (_, y) =>
+            (y < 6 ? "~" : ".").repeat(24))));
+        const rig = unit(8.45, 6.5, { width: 2 });
+        rig.deployed = true;
+        const truck = unit(10.34, 6.18, { width: 2 });
+        const tank = unit(12.07, 5.98);
+        world.update(DT);
+        send([tank], 3, 6.5);
+        for (let i = 0; i < 30; i++) world.update(DT);
+        expect(at(truck).x).toBeLessThan(11.4 * T);
+        send([truck], 21, 14);
+        const { tick } = run(world, [truck], 300);
+        expect(tick).toBeLessThan(Infinity);
+        expect(at(truck).x).toBeGreaterThan(17 * T);
+    });
+
+    test("a building put up over a vehicle doesn't hold it for good", () => {
+        const map = open(24, 16);
+        const { world, unit, send, pathfinding } = createGame(map);
+        const truck = unit(9, 6, { width: 2 });
+        const tank = unit(9.5, 8.4);
+        // Both have made room for somebody before
+        const passers = [unit(4, 6.8), unit(4, 8.4)];
+        world.update(DT);
+        passers.forEach((passer) => send([passer], 20, at(passer).y / T));
+        run(world, passers, 200);
+        expect(at(truck).x / T).toBeCloseTo(10, 0);
+        map.setBuildingOccupancy(99, 8, 5, 4, 4);
+        pathfinding.nav.refresh(8, 5, 11, 8);
+        send([truck], 3, 7);
+        send([tank], 20, 7);
+        const { tick } = run(world, [truck, tank], 300);
+        expect(tick).toBeLessThan(Infinity);
+        expect(at(truck).x).toBeLessThan(5 * T);
+        expect(at(tank).x).toBeGreaterThan(18 * T);
+    });
+
     test("units sent one after another to the same point, as from a factory, gather round it", () => {
         const { world, unit } = createGame(open(40, 40));
         const goal = { x: 25 * T, y: 25.3 * T };

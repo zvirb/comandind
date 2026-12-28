@@ -15,13 +15,18 @@
  * Work is counted in search steps, never in milliseconds, so every computer in
  * a match finishes a route on the same tick.
  */
-import { BucketQueue, OPPOSITE, octile } from "./NavMap.js";
+import { BucketQueue, DIR_X, DIR_Y, OPPOSITE, octile } from "./NavMap.js";
 
 /** Search steps per 15 Hz tick: about 6 ms, measured in Node on a 1024x1024 map. */
 export const STEPS_PER_TICK = 16000;
 
 const PORTAL_STEP = 8; // looking at one portal costs about this many tile steps
+/** What each tile of a place to avoid costs extra: a way round of about 250 tiles is still better. */
+const AVOID_COST = 1000;
+const AVOID_PASS = 5000; // the same for going through such a place from one sector border to the next
 const MAX_LOOKAHEAD = 12; // corners ahead that a route tries to cut straight to
+
+const isInside = ({ x, y, r }, tx, ty) => (tx - x) * (tx - x) + (ty - y) * (ty - y) < r * r;
 
 /** Binary heap of tiles by key; equal keys come out lowest tile first. */
 class TileHeap {
@@ -87,7 +92,7 @@ class Field {
         this.dir = new Uint8Array(size); // step towards the goal
         this.stamp = new Uint32Array(size);
         this.round = 0;
-        this.queue = new BucketQueue(256);
+        this.queue = new BucketQueue(2048); // more than any step costs, also with AVOID_COST
     }
 
     begin(goal) {
@@ -123,9 +128,10 @@ export class RoutePlanner {
      * where that unit wants to end up, near the goal. `onRoute(points)` gets
      * the legs to drive as [{ x, y }], or null when there is no ground the
      * unit fits on. `cancelled()` lets a unit drop out after a newer order.
+     * `avoid`: [{ x, y, r }] in world pixels, places to go round unless there is no other way.
      */
-    request({ movementClass, width = 1, goalX, goalY, units }) {
-        this.requests.push({ movementClass, width, goalX, goalY, units });
+    request({ movementClass, width = 1, goalX, goalY, avoid = [], units }) {
+        this.requests.push({ movementClass, width, goalX, goalY, avoid, units });
     }
 
     get busy() {
@@ -177,7 +183,8 @@ export class RoutePlanner {
         const gx = Math.round(request.goalX / tileSize - half);
         const gy = Math.round(request.goalY / tileSize - half);
         const goal = layer.nearestFit(gx, gy, component);
-        this.active = { request, layer, units: mine, goal, version: this.nav.version, phase: "sectors" };
+        const avoid = request.avoid.map(({ x, y, r }) => ({ x: x / tileSize - half, y: y / tileSize - half, r: r / tileSize }));
+        this.active = { request, layer, units: mine, goal, avoid, version: this.nav.version, phase: "sectors" };
         this.stats.requests++;
         this.beginSectors(this.active);
     }
@@ -231,8 +238,9 @@ export class RoutePlanner {
             const { nodes } = layer.sectors[sector];
             layer.flood(sector, start);
             for (const tile of nodes) {
-                const cost = layer.localDist[layer.localIndex(tile)];
+                let cost = layer.localDist[layer.localIndex(tile)];
                 if (cost < 0) continue;
+                cost += this.avoidPass(job, tile, start);
                 if (!job.targets.has(tile)) job.targets.set(tile, []);
                 job.targets.get(tile).push({ region, cost });
             }
@@ -245,8 +253,27 @@ export class RoutePlanner {
         layer.flood(goalSector, goal);
         for (const tile of layer.sectors[goalSector].nodes) {
             const cost = layer.localDist[layer.localIndex(tile)];
-            if (cost >= 0) this.reach(job, goal, tile, cost);
+            if (cost >= 0) this.reach(job, goal, tile, cost + this.avoidPass(job, goal, tile));
         }
+    }
+
+    /** Extra cost between two tiles of a sector when the straight line leads through a place to avoid. */
+    avoidPass(job, a, b) {
+        if (job.avoid.length === 0) return 0;
+        const w = job.layer.mapWidth;
+        return this.crossesAvoided(job, { x: a % w, y: (a / w) | 0 }, { x: b % w, y: (b / w) | 0 }) ? AVOID_PASS : 0;
+    }
+
+    crossesAvoided({ avoid }, a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const length = dx * dx + dy * dy || 1;
+        return avoid.some(({ x, y, r }) => {
+            const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / length));
+            const px = a.x + dx * t - x;
+            const py = a.y + dy * t - y;
+            return px * px + py * py < r * r;
+        });
     }
 
     /** Let the field use a sector and the ones around it, so short ways round stay possible. */
@@ -295,7 +322,7 @@ export class RoutePlanner {
             const a = nodes.indexOf(tile);
             for (let b = 0; b < n; b++) {
                 const cost = between[a * n + b];
-                if (b !== a && cost >= 0 && !done.has(nodes[b])) this.reach(job, tile, nodes[b], here + cost);
+                if (b !== a && cost >= 0 && !done.has(nodes[b])) this.reach(job, tile, nodes[b], here + cost + this.avoidPass(job, tile, nodes[b]));
             }
             for (const other of links[a]) {
                 if (!done.has(other)) this.reach(job, tile, other, here + layer.stepCost(tile, other, 0));
@@ -322,7 +349,7 @@ export class RoutePlanner {
     }
 
     searchField(job, budget) {
-        const { layer, waiting, corridor } = job;
+        const { layer, waiting, corridor, avoid } = job;
         const { field } = this;
         const { queue } = field;
         const w = layer.mapWidth;
@@ -339,7 +366,8 @@ export class RoutePlanner {
             for (let d = 0; d < 8; d++) {
                 if (!layer.canStep(x, y, d)) continue;
                 const next = tile + layer.delta[d];
-                const total = cost + layer.stepCost(tile, next, d);
+                let total = cost + layer.stepCost(tile, next, d);
+                if (avoid.length > 0 && avoid.some((spot) => isInside(spot, x + DIR_X[d], y + DIR_Y[d]))) total += AVOID_COST;
                 if (field.has(next) && field.dist[next] <= total) continue;
                 if (corridor[layer.sectorOf(next)] === 0) continue;
                 field.stamp[next] = field.round;
@@ -496,7 +524,7 @@ export class RoutePlanner {
         for (let i = 0; i < nodes.length - 1;) {
             let to = i + 1;
             for (let j = Math.min(nodes.length - 1, i + MAX_LOOKAHEAD); j > i + 1; j--) {
-                if (this.straightIsAsGood(layer, at, nodes[j])) {
+                if (this.straightIsAsGood(layer, at, nodes[j]) && !(job.avoid.length > 0 && this.crossesAvoided(job, at, nodes[j]))) {
                     to = j;
                     break;
                 }

@@ -41,6 +41,8 @@ const MOST_TRIES = 3;
 /** Seconds a unit keeps stepping aside after it was asked, and keeps to the side it chose. */
 const YIELD_TIME = 0.4;
 const BACK_OFF_TIME = 1.5;
+/** Seconds without room to step aside, after which a unit on its way stops trying to. */
+const BOXED_TIME = 3;
 const SIDE_TIME = 0.6;
 const DETOURS_PER_TICK = 3;
 
@@ -136,7 +138,7 @@ export class Crowd {
             if (!body || body.entity !== entity) {
                 body = {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
-                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, held: false, strayed: false, stopped: true, goalX: null, goalY: null
+                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null
                 };
                 this.bodies.set(entity.id, body);
             }
@@ -238,8 +240,11 @@ export class Crowd {
 
         if (body.yieldTime > 0) {
             body.yieldTime -= this.deltaTime;
-            this.stepAside(body);
-            return;
+            body.boxed = this.stepAside(body) ? 0 : body.boxed + this.deltaTime;
+            // No room to step aside for all that time: carrying on along its own route may be what makes some
+            if (body.boxed < BOXED_TIME) return;
+        } else {
+            body.boxed = 0;
         }
         // Started on top of someone: drift apart on the way
         const apart = this.pushOut(body, around);
@@ -422,6 +427,13 @@ export class Crowd {
         return layer.lineCost(x, y, x, y) > 0;
     }
 
+    /** Does the unit stand well inside something, such as a building that went up over it? */
+    isBuiltOver({ x, y, movement }) {
+        const layer = this.nav.layer(movement.movementClass, movement.navWidth);
+        const at = (pixels) => onTile(pixels / this.tileSize - layer.width / 2, LOOSE_HAIR);
+        return !this.standsClear(layer, at(x), at(y));
+    }
+
     // ------------------------------------------------------------ giving way
     /** Can `other` be told to move for a unit of `body`'s side? */
     obeys(body, other) {
@@ -447,6 +459,7 @@ export class Crowd {
         other.yieldSide = across >= 0 ? 1 : -1;
     }
 
+    /** Get out of the asker's way. False if there is no room to. */
     stepAside(body) {
         const step = body.speed * this.deltaTime;
         const { yieldX, yieldY, yieldSide } = body;
@@ -458,7 +471,7 @@ export class Crowd {
             const s = sin * yieldSide;
             if (this.go(body, (yieldX * cos - yieldY * s) * step, (yieldY * cos + yieldX * s) * step)) {
                 body.strayed = true;
-                return;
+                return true;
             }
         }
         this.halt(body);
@@ -472,6 +485,7 @@ export class Crowd {
                 this.askAside(body, other, x / distance, y / distance, body.yieldFor);
             }
         }
+        return false;
     }
 
     /** Is nobody standing on the straight line from this unit to a point? */
@@ -588,6 +602,7 @@ export class Crowd {
             body.tries++;
             body.slow = body.calm = 0;
             body.held = true;
+            if (this.nav && this.isBuiltOver(body)) body.strayed = false; // its route is the way out
             if (this.nearEnough(body)) {
                 body.movement.stop();
                 continue;
@@ -668,6 +683,7 @@ export class Crowd {
                 yieldForId: b.yieldFor?.id ?? null,
                 yieldFromId: b.yieldFrom?.id ?? null,
                 yieldSide: b.yieldSide,
+                boxed: b.boxed,
                 held: Boolean(b.held),
                 strayed: Boolean(b.strayed),
                 stopped: Boolean(b.stopped),
@@ -711,6 +727,7 @@ export class Crowd {
                 yieldFor: null,
                 yieldFrom: null,
                 yieldSide: entry.yieldSide ?? 1,
+                boxed: entry.boxed ?? 0,
                 held: Boolean(entry.held),
                 strayed: Boolean(entry.strayed),
                 stopped: Boolean(entry.stopped),

@@ -72,7 +72,7 @@
       "tier": 2,
       "tradeTier": 1,
       "color": "#4cb8ff",
-      "valuePerLoad": 4,
+      "valuePerLoad": 14,
       "fieldAmount": 200,
       "regrows": true,
       "requiresMine": false
@@ -121,15 +121,15 @@
     }
   },
   "startingResources": {
-    "food": 25,
-    "concrete": 40,
-    "steel": 35,
+    "food": 35,
+    "concrete": 65,
+    "steel": 75,
     "diesel": 0,
     "copper": 0,
     "crystal": 0,
     "plastics": 0,
     "helium": 0,
-    "dirty-energy": 12,
+    "dirty-energy": 16,
     "clean-energy": 0
   },
   "techTiers": {
@@ -190,7 +190,7 @@
         "airfield": 90
       },
       "cost": {
-        "steel": 5
+        "steel": 14
       },
       "stock": 8,
       "radius": 3,
@@ -243,6 +243,11 @@
     "defaultCasemateArcDeg": 28,
     "turretFireToleranceDeg": 8,
     "movingSpeedThresholdPx": 2,
+    "farAccuracy": 0.64,
+    "minDistanceAccuracy": 0.35,
+    "shooterMoveAccuracy": 0.74,
+    "targetMoveAccuracy": 0.76,
+    "treeBlockChance": 0.22,
     "flankArmour": {
       "armourTypes": ["heavy"],
       "frontArcDeg": 120,
@@ -356,7 +361,7 @@
       "rigs": [
         "oil-rig"
       ],
-      "rigPerSecond": 1.5
+      "rigPerSecond": 0.45
     },
     "sea-pipe": {
       "name": "Undersea oil pipe",
@@ -379,7 +384,7 @@
       "rigs": [
         "oil-rig"
       ],
-      "rigPerSecond": 1.5
+      "rigPerSecond": 0.45
     },
     "railway": {
       "name": "Railway",
@@ -416,9 +421,9 @@
       "text": "Pipelines and trains are half as fast again.",
       "tier": 2,
       "costs": {
-        "steel": 6,
-        "copper": 4,
-        "diesel": 2
+        "steel": 20,
+        "copper": 14,
+        "diesel": 10
       },
       "buildTime": 30,
       "effects": {
@@ -430,8 +435,8 @@
       "text": "Every line may be half as long again.",
       "tier": 2,
       "costs": {
-        "steel": 6,
-        "copper": 4
+        "steel": 18,
+        "copper": 12
       },
       "buildTime": 30,
       "effects": {
@@ -446,9 +451,9 @@
         "factionA"
       ],
       "costs": {
-        "steel": 14,
-        "diesel": 4,
-        "copper": 2
+        "steel": 38,
+        "diesel": 18,
+        "copper": 12
       },
       "buildTime": 45,
       "effects": {
@@ -464,9 +469,9 @@
         "factionB"
       ],
       "costs": {
-        "concrete": 12,
-        "steel": 6,
-        "diesel": 3
+        "concrete": 32,
+        "steel": 20,
+        "diesel": 14
       },
       "buildTime": 45,
       "effects": {
@@ -484,9 +489,9 @@
         "factionC"
       ],
       "costs": {
-        "copper": 10,
-        "crystal": 8,
-        "steel": 4
+        "copper": 26,
+        "crystal": 12,
+        "steel": 16
       },
       "buildTime": 45,
       "effects": {
@@ -504,8 +509,8 @@
         "factionC"
       ],
       "costs": {
-        "diesel": 4,
-        "crystal": 4,
+        "diesel": 16,
+        "crystal": 8,
         "clean-energy": 2
       },
       "buildTime": 40,

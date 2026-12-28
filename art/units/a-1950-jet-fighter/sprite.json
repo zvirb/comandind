@@ -1,0 +1,37 @@
+{
+  "size": [
+    176,
+    176
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 16,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 16,
+      "loop": true
+    },
+    "move": {
+      "frames": 2,
+      "fps": 16,
+      "loop": true
+    },
+    "fire": {
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 3,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1
+}

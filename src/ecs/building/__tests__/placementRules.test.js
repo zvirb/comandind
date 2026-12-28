@@ -93,7 +93,7 @@ describe("placementRules (B02)", () => {
         expect(res.blockedTiles).toHaveLength(2);
     });
 
-    test("rejects elevation mismatches, buildings, and ground units, but ignores air units", () => {
+    test("rejects elevation mismatches, buildings, and ground kept free for another building", () => {
         const map = new TileMap({ width: 32, height: 32, tileSize: 48 });
         map.setElevation(16, 10, 2);
         const elevRes = evaluateBuildingPlacement({
@@ -111,15 +111,14 @@ describe("placementRules (B02)", () => {
         expect(bRes.reason).toBe(PLACEMENT_REASONS.OCCUPIED_BUILDING);
 
         const map3 = new TileMap({ width: 32, height: 32, tileSize: 48 });
-        map3.setUnitOccupancy(7, 15, 10, "tracked");
+        map3.reserveSites("building", new Map([["mine", { tx: 15, ty: 10, width: 1, height: 1 }]]));
         expect(evaluateBuildingPlacement({
             tileMap: map3, tx: 15, ty: 10, width: 1, height: 1, friendlyBuildings: friendlyHq
-        }).reason).toBe(PLACEMENT_REASONS.OCCUPIED_UNIT);
+        }).reason).toBe(PLACEMENT_REASONS.OCCUPIED_SITE);
 
-        const map4 = new TileMap({ width: 32, height: 32, tileSize: 48 });
-        map4.setUnitOccupancy(8, 15, 10, "air");
+        // The site that asks doesn't stand in its own way
         expect(evaluateBuildingPlacement({
-            tileMap: map4, tx: 15, ty: 10, width: 1, height: 1, friendlyBuildings: friendlyHq
+            tileMap: map3, tx: 15, ty: 10, width: 1, height: 1, friendlyBuildings: friendlyHq, site: "mine"
         }).valid).toBe(true);
     });
 

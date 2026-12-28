@@ -8,7 +8,7 @@ import {
     BuildingComponent, CommandComponent, EntityFactory, McvDeploySystem, MovementComponent, MovementSystem,
     TransformComponent, UnitMovementSystem, World, entityContainsPoint, getSelectionShapeSpec
 } from "../index.js";
-import { SITE_CLEAR_TIME } from "../deploy/McvDeploySystem.js";
+import { SITE_CLEAR_TIME } from "../building/siteClearing.js";
 import { PathfindingSystem } from "../PathfindingSystem.js";
 import { findUnitExit } from "../building/index.js";
 
@@ -34,7 +34,7 @@ function setup({ width = 40, height = 24, walls = [] } = {}) {
     const paths = world.addSystem(new PathfindingSystem(world, map));
     world.addSystem(new UnitMovementSystem(world));
     const factory = new EntityFactory(world, gameData, null);
-    world.addSystem(new McvDeploySystem(world, { tileMap: map, entityFactory: factory, onEvent: (event) => events.push(event) }));
+    world.addSystem(new McvDeploySystem(world, { tileMap: map, entityFactory: factory, pathfinding: paths, onEvent: (event) => events.push(event) }));
     const make = (id, tx, ty, faction = "factionA") => {
         const entity = factory.createUnit(id, tx * T, ty * T, faction);
         entity.getComponent(MovementComponent).speed = 150;

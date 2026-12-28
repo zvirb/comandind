@@ -137,10 +137,41 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     let best = null;
     let bestScore = Infinity;
 
+    // Keep friendly refinery dock aprons clear, avoid dropping buildings onto living units, and leave space around farms.
+    const aprons = [];
+    const farmBuffers = [];
+    const unitTiles = [];
+    for (const entity of baseSystem.world?.entities || []) {
+        if (!isAlive(entity)) continue;
+        const tr = entity.getComponent(TransformComponent);
+        if (!tr) continue;
+        if (entity.hasComponent(UnitComponent)) {
+            unitTiles.push({ tx: Math.floor(tr.x / tileSize), ty: Math.floor(tr.y / tileSize) });
+            continue;
+        }
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || (b.playerId ?? b.faction) !== faction) continue;
+        const rw = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
+        const rh = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
+        const rtx = Math.round(tr.x / tileSize - rw / 2);
+        const rty = Math.round(tr.y / tileSize - rh / 2);
+        if (b.buildingType === "farm") {
+            farmBuffers.push({ x0: rtx - 1, y0: rty - 1, x1: rtx + rw + 1, y1: rty + rh + 1 });
+            continue;
+        }
+        if (!(b.buildingType === "refinery" || (b.isDropoff && !b.isHeadquarters))) continue;
+        const dir = b.dockApproachDir || "south";
+        if (dir === "west") aprons.push({ x0: rtx - 6, y0: rty - 1, x1: rtx, y1: rty + rh + 1 });
+        else if (dir === "east") aprons.push({ x0: rtx + rw, y0: rty - 1, x1: rtx + rw + 6, y1: rty + rh + 1 });
+        else if (dir === "north") aprons.push({ x0: rtx - 1, y0: rty - 6, x1: rtx + rw + 1, y1: rty });
+        else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
+    }
+    const searchRadius = Math.max(maxRadius, (w >= 3 || h >= 3) ? 13 : maxRadius);
+
     for (const center of centers) {
         const cx = Math.floor(center.x / tileSize);
         const cy = Math.floor(center.y / tileSize);
-        for (let r = 1; r <= maxRadius; r++) {
+        for (let r = 1; r <= searchRadius; r++) {
             for (let dy = -r; dy <= r; dy++) {
                 for (let dx = -r; dx <= r; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -150,12 +181,22 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (checked.has(key)) continue;
                     checked.add(key);
 
+                    if (baseSystem.failedLately?.(faction, tx, ty)) continue;
                     const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty, yardId);
                     if (!evalRes || !evalRes.valid) continue;
 
                     const px = (tx + w / 2) * tileSize;
                     const py = (ty + h / 2) * tileSize;
                     let score = dist(px, py, center.x, center.y) / tileSize;
+                    if (aprons.some((a) => tx < a.x1 && tx + w > a.x0 && ty < a.y1 && ty + h > a.y0)) {
+                        score += 60;
+                    }
+                    if (unitTiles.some((u) => u.tx >= tx && u.tx < tx + w && u.ty >= ty && u.ty < ty + h)) {
+                        score += 120;
+                    }
+                    if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) {
+                        score += 35;
+                    }
 
                     if (towardPoint) {
                         const vx = towardPoint.x - center.x;
@@ -747,7 +788,7 @@ export class LineNetworkController {
             return false;
         }
 
-        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId && madeThere(item));
+        const alreadyQueued = [...yard.queue.items, ...(yard.sites ?? [])].some((item) => item.itemId === itemId && madeThere(item));
         if (alreadyQueued) return false;
 
         const option = baseSystem.optionsOf(this.faction).find((opt) => opt.id === itemId);
