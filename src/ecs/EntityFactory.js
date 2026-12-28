@@ -205,15 +205,61 @@ export class EntityFactory {
         const unit = entity.getComponent(UnitComponent);
         const owner = unit || entity.getComponent(BuildingComponent);
         if (!owner || entity.hasComponent(SpriteComponent)) return entity;
-        const ownerColor = colorOfSide(
-            this.world,
-            sideOf(entity),
-            this.gameData,
-            Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
-        );
-        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction, ownerColor);
+        const ownerSide = sideOf(entity);
+        const artFaction = owner.formerFaction || owner.faction;
+        const ownerColor = ownerSide
+            ? colorOfSide(
+                this.world,
+                ownerSide,
+                this.gameData,
+                Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
+            )
+            : 0x8d959e;
+        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
         entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
+    }
+
+    /** Rebuild an entity's sprite/tint after ownership changes (e.g. beaten leftovers or engineer capture). */
+    refreshEntityOwnerVisual(entity) {
+        if (this.headless || !entity) return entity;
+        const unit = entity.getComponent(UnitComponent);
+        const owner = unit || entity.getComponent(BuildingComponent);
+        const spriteComp = entity.getComponent(SpriteComponent);
+        if (!owner || !spriteComp) return entity;
+        const oldSprite = spriteComp.sprite;
+        const parent = oldSprite?.parent || null;
+        const idx = parent ? parent.children.indexOf(oldSprite) : -1;
+        const ownerSide = sideOf(entity);
+        const artFaction = owner.formerFaction || owner.faction;
+        const ownerColor = ownerSide
+            ? colorOfSide(
+                this.world,
+                ownerSide,
+                this.gameData,
+                Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
+            )
+            : 0x8d959e;
+        const nextSprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+        if (oldSprite) {
+            nextSprite.x = oldSprite.x;
+            nextSprite.y = oldSprite.y;
+            nextSprite.rotation = oldSprite.rotation;
+            nextSprite.scale?.set?.(oldSprite.scale?.x ?? 1, oldSprite.scale?.y ?? 1);
+            nextSprite.visible = oldSprite.visible;
+            nextSprite.alpha = oldSprite.alpha;
+            if (parent) {
+                parent.removeChild(oldSprite);
+                if (idx >= 0) parent.addChildAt(nextSprite, idx);
+                else parent.addChild(nextSprite);
+            }
+            oldSprite.destroy?.({ children: true });
+        }
+        spriteComp.sprite = nextSprite;
+        const anchor = this.anchorFor(nextSprite);
+        spriteComp.anchorX = anchor.x;
+        spriteComp.anchorY = anchor.y;
+        return entity;
     }
 
     /**

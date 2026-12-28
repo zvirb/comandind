@@ -1,3 +1,4 @@
+import * as PIXI from "pixi.js";
 import {
     World,
     EntityFactory,
@@ -86,7 +87,8 @@ import {
     sidesOfMatch
 } from "../game/players.js";
 import { basesOf } from "../game/baseStocks.js";
-import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
+import { collectSideAssets, evaluateMatchOutcome, getLivingAllies, isSideOut, labelOfSide, ordinalPlace } from "../game/winConditions.js";
+import { PostDefeatOverlay, remainingStoresTotal } from "../ui/PostDefeatOverlay.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
@@ -172,6 +174,10 @@ export class GameScene {
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
+        this.postDefeatOverlay = null;
+        this.mapMarksGraphic = null;
+        this._sightRoleKey = null;
+        this._markArmed = false;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -185,6 +191,8 @@ export class GameScene {
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
+        this._sightRoleKey = null;
+        this._markArmed = false;
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
         if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
@@ -214,7 +222,8 @@ export class GameScene {
             startingResources: params.startingResources ?? gameData.rules.startingResources,
             players: this.matchPlayers,
             speed: initialSpeed,
-            timeOfDay: params.timeOfDay || "cycle"
+            timeOfDay: params.timeOfDay || "cycle",
+            online: Boolean(params.online)
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
@@ -363,7 +372,14 @@ export class GameScene {
             this.world.addSystem(this.pollutionSystem);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
-            this.repairs = new RepairSystem(this.world, { match: this.match, rules: rules.repair, tileSize: this.tileMap.tileSize });
+            this.repairs = new RepairSystem(this.world, {
+                match: this.match,
+                rules: rules.repair,
+                tileSize: this.tileMap.tileSize,
+                onCapture: ({ entity }) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
             this.world.addSystem(this.repairs);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
@@ -433,7 +449,7 @@ export class GameScene {
         this.startSounds(camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
-            const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerId);
+            const hasRadar = () => this.getLocalSightMode().wholeMap || hasWorkingRadar(this.power.entities, this.playerId);
             this.contacts = new RadarContacts({
                 world: this.world,
                 faction: this.playerId,
@@ -441,7 +457,9 @@ export class GameScene {
                 isOn: hasRadar,
                 onSpotted: () => this.services.audio?.play("ui-radar"),
                 dayNight: this.dayNight,
-                anomalyRules: gameData.rules.bolideAnomaly
+                anomalyRules: gameData.rules.bolideAnomaly,
+                getViewerSides: () => this.getLocalSightMode().viewerSides,
+                seeWholeMap: () => this.getLocalSightMode().wholeMap
             });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
@@ -727,6 +745,11 @@ export class GameScene {
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
         this.economy?.restore();
         this.dayNight?.refreshNow();
+        if (isSideOut(this.match, this.playerId)) {
+            this.eliminatedSides.add(this.playerId);
+            this.applyPostDefeatLock();
+            this.refreshPostDefeatUi();
+        }
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
@@ -876,6 +899,10 @@ export class GameScene {
                 return;
             }
             if (this.inGameMenu?.isOpen() || this.settingsOverlay) {
+                return;
+            }
+            if (isSideOut(this.match, this.playerId) && this.match?.postDefeatRoles?.[this.playerId] === "helping" && (event.key === "m" || event.key === "M")) {
+                this.armHelperMark();
                 return;
             }
             if (this.christmas) this.christmas.onKeyDown(event);
@@ -1232,6 +1259,202 @@ export class GameScene {
         this.focusGame();
     }
 
+    /** Sight mode for the local player (handles living play, Watcher, and Helper rules from GM28). */
+    getLocalSightMode() {
+        if (!this.match || !isSideOut(this.match, this.playerId)) {
+            return { wholeMap: Boolean(this.match?.revealMap), viewerSides: [this.playerId] };
+        }
+        const livingAllies = getLivingAllies(this.match, this.world, this.playerId, {
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units
+        });
+        const role = this.match.postDefeatRoles?.[this.playerId] ?? null;
+        const isOnline = Boolean(this.match.online || this.params?.online);
+        if (role === "watching") {
+            if (!isOnline || livingAllies.length === 0) {
+                return { wholeMap: true, viewerSides: [] };
+            }
+            return { wholeMap: false, viewerSides: livingAllies };
+        }
+        return { wholeMap: false, viewerSides: livingAllies };
+    }
+
+    /** Disable local unit/build commands after defeat while allowing helper map marks. */
+    applyPostDefeatLock() {
+        if (this.selectionSystem) {
+            this.selectionSystem.commandsDisabled = true;
+            this.selectionSystem.clearSelection?.();
+        }
+        if (this.baseControls) {
+            this.baseControls.endTool?.();
+            this.baseControls.pickLine?.(null);
+            if (this.baseControls.panel) this.baseControls.panel.hidden = true;
+        }
+    }
+
+    ensurePostDefeatOverlay() {
+        if (typeof document === "undefined" || !document.body) return null;
+        if (!this.postDefeatOverlay) {
+            this.postDefeatOverlay = new PostDefeatOverlay({
+                doc: document,
+                onWatch: () => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.POST_DEFEAT_CHOICE, { role: "watching" }, { tick: this.world.tick + 1, playerId: this.playerId });
+                    if (!this.match.postDefeatRoles) this.match.postDefeatRoles = {};
+                    this.match.postDefeatRoles[this.playerId] = "watching";
+                    this._sightRoleKey = "watching";
+                    this.contacts?.look?.();
+                    this.refreshPostDefeatUi();
+                },
+                onHelp: () => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.POST_DEFEAT_CHOICE, { role: "helping" }, { tick: this.world.tick + 1, playerId: this.playerId });
+                    if (!this.match.postDefeatRoles) this.match.postDefeatRoles = {};
+                    this.match.postDefeatRoles[this.playerId] = "helping";
+                    this._sightRoleKey = "helping";
+                    this.contacts?.look?.();
+                    this.refreshPostDefeatUi();
+                },
+                onLeave: () => {
+                    const entry = this.match?.eliminations?.[this.playerId];
+                    const totalSides = entry?.totalSides ?? this.participatingSides.size;
+                    this.endMatch("lost", {
+                        reason: entry?.reason ?? "surrender",
+                        place: entry?.place ?? null,
+                        totalSides,
+                        defeatedBy: entry?.defeatedBy ?? null,
+                        winCondition: this.winCondition
+                    });
+                },
+                onSpeed: (speed) => {
+                    if (!this.match || !this.isSinglePlayerMatch()) return;
+                    this.match.speed = speed;
+                    setMatchPaused(this.match, false);
+                    this.updatePauseUi?.();
+                    this.refreshPostDefeatUi();
+                },
+                onTogglePause: () => {
+                    if (!this.match || !this.isSinglePlayerMatch()) return;
+                    toggleMatchPause(this.match);
+                    this.updatePauseUi?.();
+                    this.refreshPostDefeatUi();
+                },
+                onArmMark: () => this.armHelperMark(),
+                onHandOverStores: (toSide) => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.HAND_OVER_STORES, { ...(toSide ? { toSide } : {}) }, { tick: this.world.tick + 1, playerId: this.playerId });
+                }
+            });
+        }
+        return this.postDefeatOverlay;
+    }
+
+    armHelperMark() {
+        if (!this.selectionSystem || !this.commandSystem || !this.world) return;
+        if (this.match?.postDefeatRoles?.[this.playerId] !== "helping") return;
+        this._markArmed = true;
+        this.refreshPostDefeatUi();
+        this.selectionSystem.pickPoint((worldPos) => {
+            this._markArmed = false;
+            this.commandSystem?.enqueue(
+                COMMAND_TYPES.SET_MAP_MARK,
+                { x: worldPos.x, y: worldPos.y, label: "Mark" },
+                { tick: this.world.tick + 1, playerId: this.playerId }
+            );
+            this.refreshPostDefeatUi();
+        });
+    }
+
+    refreshPostDefeatUi() {
+        if (!this.match || !isSideOut(this.match, this.playerId)) {
+            this.postDefeatOverlay?.destroy();
+            this.postDefeatOverlay = null;
+            return;
+        }
+        const overlay = this.ensurePostDefeatOverlay();
+        if (!overlay) return;
+        const entry = this.match.eliminations?.[this.playerId] || {
+            side: this.playerId,
+            place: Math.max(1, this.participatingSides.size),
+            totalSides: Math.max(2, this.participatingSides.size),
+            reason: "surrender",
+            defeatedBy: null,
+            selfMessage: `You finished ${ordinalPlace(Math.max(1, this.participatingSides.size))} of ${Math.max(2, this.participatingSides.size)}.`
+        };
+        const livingAllies = getLivingAllies(this.match, this.world, this.playerId, {
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units
+        });
+        const isOnline = Boolean(this.match.online || this.params?.online);
+        const role = this.match.postDefeatRoles?.[this.playerId] ?? null;
+
+        if (!role) {
+            overlay.hideBar();
+            if (!overlay.isDialogOpen()) {
+                overlay.showChoice({ entry, livingAllies, online: isOnline });
+            }
+            return;
+        }
+
+        const sight = this.getLocalSightMode();
+        const allyLabels = {};
+        for (const side of livingAllies) {
+            allyLabels[side] = labelOfSide(this.match, side, this.services.gameData?.factions);
+        }
+        overlay.closeDialog();
+        overlay.showBar({
+            role,
+            entry,
+            canChangeSpeed: role === "watching" && !isOnline && this.isSinglePlayerMatch(),
+            speed: this.match.speed,
+            paused: Boolean(this.match.paused),
+            wholeMap: sight.wholeMap,
+            livingAllies,
+            allyLabels,
+            storesRemaining: remainingStoresTotal(this.match, this.playerId),
+            markArmed: this._markArmed
+        });
+    }
+
+    /** Active map marks visible to the local player or their team (GM28 Do #3). */
+    getVisibleMapMarks() {
+        const marks = this.match?.mapMarks;
+        if (!Array.isArray(marks) || marks.length === 0) return [];
+        const nowMs = this.world?.simTimeMs ?? 0;
+        const localTeam = this.localPlayer?.team ?? null;
+        return marks.filter((mark) => {
+            if (!mark || mark.expiresAtSimMs <= nowMs) return false;
+            if (mark.side === this.playerId) return true;
+            if (localTeam && localTeam !== "none" && mark.team && String(mark.team) === String(localTeam)) return true;
+            return this.getLocalSightMode().wholeMap;
+        });
+    }
+
+    renderMapMarks() {
+        const visible = this.getVisibleMapMarks();
+        if (this.minimap?.setMarks) this.minimap.setMarks(visible);
+        if (visible.length === 0) {
+            if (this.mapMarksGraphic) this.mapMarksGraphic.clear();
+            return;
+        }
+        if (!this.mapMarksGraphic && this.services?.application?.addToLayer) {
+            this.mapMarksGraphic = new PIXI.Graphics();
+            this.mapMarksGraphic.eventMode = "none";
+            this.services.application.addToLayer(this.mapMarksGraphic, "effects");
+        }
+        if (!this.mapMarksGraphic) return;
+        const g = this.mapMarksGraphic;
+        g.clear();
+        const nowMs = this.world?.simTimeMs ?? 0;
+        for (const mark of visible) {
+            const age = Math.max(0, (nowMs - mark.createdAtSimMs) / 1000);
+            const radius = 16 + Math.sin(age * 6) * 4;
+            g.circle(mark.x, mark.y, radius).stroke({ width: 2.5, color: 0xfbbf24, alpha: 0.95 });
+            g.moveTo(mark.x - 10, mark.y).lineTo(mark.x + 10, mark.y).stroke({ width: 2, color: 0xfef3c7, alpha: 0.9 });
+            g.moveTo(mark.x, mark.y - 10).lineTo(mark.x, mark.y + 10).stroke({ width: 2, color: 0xfef3c7, alpha: 0.9 });
+        }
+    }
+
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
     checkMatchOutcome() {
         if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
@@ -1245,24 +1468,62 @@ export class GameScene {
             knownSides: this.participatingSides,
             singlePlayer: this.isSinglePlayerMatch(),
             buildingDefs: this.services.gameData?.buildings,
-            unitDefs: this.services.gameData?.units
+            unitDefs: this.services.gameData?.units,
+            factions: this.services.gameData?.factions,
+            onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity)
         });
+        for (const entry of verdict.newEliminations || []) {
+            this.eliminatedSides.add(entry.side);
+            if (!verdict.over) {
+                if (entry.side === this.playerId) {
+                    this.closeInGameMenu?.(false);
+                    this.closeSurrenderDialog?.();
+                    this.applyPostDefeatLock();
+                    this.refreshPostDefeatUi();
+                } else {
+                    this.showNotice(entry.publicMessage, 5200);
+                }
+            }
+        }
+        // Fallback for any pre-recorded eliminated side not in newEliminations.
         for (const side of verdict.defeatedSides) {
             if (!this.eliminatedSides.has(side)) {
                 this.eliminatedSides.add(side);
                 if (!verdict.over && side !== this.playerId) {
-                    const p = resolvePlayer(this.match, side);
-                    const name = this.services.gameData?.factions?.get?.(p?.faction || side)?.name || side;
-                    this.showNotice(`${name} defeated.`);
+                    const entry = this.match?.eliminations?.[side];
+                    const msg = entry?.publicMessage || `${labelOfSide(this.match, side, this.services.gameData?.factions)} defeated.`;
+                    this.showNotice(msg, 5200);
                 }
             }
         }
+        // If our last living ally fell while we were helping, automatically switch to watching.
+        if (!verdict.over && isSideOut(this.match, this.playerId) && this.match.postDefeatRoles?.[this.playerId] === "helping") {
+            const allies = getLivingAllies(this.match, this.world, this.playerId, {
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units
+            });
+            if (allies.length === 0) {
+                this.match.postDefeatRoles[this.playerId] = "watching";
+                this.contacts?.look?.();
+                this.refreshPostDefeatUi();
+                this.showNotice("Your last ally has fallen — now watching the match.", 5200);
+            }
+        }
         if (verdict.over) {
+            this.postDefeatOverlay?.destroy();
+            this.postDefeatOverlay = null;
+            const localRecord = this.match?.eliminations?.[this.playerId] || null;
+            const totalSides = Math.max(2, this.participatingSides.size || verdict.standings?.length || 2);
+            const place = verdict.outcome === "won" ? 1 : (localRecord?.place ?? null);
             this.endMatch(verdict.outcome, {
                 winner: verdict.winner,
                 winningSides: verdict.winningSides,
                 reason: verdict.reason,
-                winCondition: verdict.winCondition
+                winCondition: verdict.winCondition,
+                place,
+                totalSides,
+                standings: verdict.standings,
+                defeatedBy: localRecord?.defeatedBy ?? null
             });
         }
         return verdict;
@@ -1331,9 +1592,30 @@ export class GameScene {
                     world: this.world,
                     match: this.match,
                     buildingDefs: this.services.gameData?.buildings,
+                    unitDefs: this.services.gameData?.units,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
+                    onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
+                    onPostDefeatChoice: ({ side, role }) => {
+                        if (side === this.playerId) {
+                            this._sightRoleKey = role;
+                            this.contacts?.look?.();
+                            this.refreshPostDefeatUi();
+                        }
+                    },
+                    onStoresHandedOver: ({ fromSide, toSide, transferred, credits }) => {
+                        const targetLabel = labelOfSide(this.match, toSide, this.services.gameData?.factions);
+                        const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${k}`);
+                        if (credits > 0) parts.push(`${credits} credits`);
+                        if (fromSide === this.playerId) {
+                            this.showNotice(`Handed over ${parts.join(", ")} to ${targetLabel}.`);
+                            this.refreshPostDefeatUi();
+                        } else if (toSide === this.playerId) {
+                            const fromLabel = labelOfSide(this.match, fromSide, this.services.gameData?.factions);
+                            this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
+                        }
+                    },
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
                 for (const res of results) {
@@ -1386,6 +1668,7 @@ export class GameScene {
             });
         }
         if (this.minimap) this.minimap.update();
+        this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
@@ -1782,6 +2065,13 @@ export class GameScene {
 
         this.removeResourceHud();
         this.removeNotice();
+        this.postDefeatOverlay?.destroy();
+        this.postDefeatOverlay = null;
+        if (this.mapMarksGraphic) {
+            if (this.mapMarksGraphic.parent) this.mapMarksGraphic.parent.removeChild(this.mapMarksGraphic);
+            this.mapMarksGraphic.destroy();
+            this.mapMarksGraphic = null;
+        }
 
         // The menus are drawn on the same stage, so a moved camera would shift them
         camera.reset();

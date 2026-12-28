@@ -13,6 +13,7 @@ import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { isUnitPanicking } from "./emotion/panic.js";
+import { sideOf } from "./combat/targeting.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
 
@@ -250,12 +251,12 @@ export class HarvesterAISystem extends System {
 
         const harvester = harvesterEntity.getComponent(HarvesterComponent);
         const building = refineryEntity.getComponent(BuildingComponent);
-        if (!harvester || !building || building.constructing) return false;
+        if (!harvester || !building || building.constructing || building.empty) return false;
         if (!harvester.acceptsDropoff(building)) return false;
 
-        const hFaction = this._getFaction(harvesterEntity);
-        const bFaction = this._getFaction(refineryEntity);
-        if (hFaction && bFaction && hFaction !== bFaction) return false;
+        const hFaction = sideOf(harvesterEntity);
+        const bFaction = sideOf(refineryEntity);
+        if (!hFaction || !bFaction || hFaction !== bFaction) return false;
         return true;
     }
 
@@ -720,6 +721,19 @@ export class HarvesterAISystem extends System {
 
             const harvester = entity.getComponent(HarvesterComponent);
             if (!harvester) continue;
+
+            if (!sideOf(entity) || entity.getComponent(UnitComponent)?.commanderless) {
+                if (
+                    harvester.targetResourceNode ||
+                    harvester.dockQueueSlot >= 0 ||
+                    harvester.state === "unloading" ||
+                    harvester.state === "queued_for_dock"
+                ) {
+                    this.dropWork(entity, harvester);
+                }
+                entity.getComponent(MovementComponent)?.stop();
+                continue;
+            }
 
             if (harvester.state === "idle" || harvester.state === "waiting_for_refinery") {
                 this.economicStats.idleHarvesters++;

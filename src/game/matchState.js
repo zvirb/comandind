@@ -72,7 +72,8 @@ export function createMatchState({
     speed = 1,
     paused = false,
     timeOfDay = "cycle",
-    timeOffsetSteps = 0
+    timeOffsetSteps = 0,
+    online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
         throw new Error(`Invalid match speed: ${String(speed)}`);
@@ -86,6 +87,12 @@ export function createMatchState({
         pollution: 0,
         emissions: Object.fromEntries(sideIds.map((id) => [id, 0])),
         surrendered: Object.fromEntries(sideIds.map((id) => [id, false])),
+        eliminations: {},
+        lastAttackerBySide: {},
+        postDefeatRoles: {},
+        mapMarks: [],
+        nextMapMarkId: 1,
+        online: Boolean(online),
         startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
         players: Array.isArray(players) && players.length > 0 ? players.map((p) => ({ ...p })) : null,
         instantBuild: false,

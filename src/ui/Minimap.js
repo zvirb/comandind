@@ -221,6 +221,30 @@ export class Minimap {
             drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
         }
         if (pings.length > 0) drawSpottedLabel(ctx, size);
+
+        // Tactical marks placed by players or defeated helper allies (GM28 Do #3)
+        if (Array.isArray(this.mapMarks) && this.mapMarks.length > 0) {
+            for (const mark of this.mapMarks) {
+                const at = place(mark.x, mark.y);
+                ctx.save();
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(at.x, at.y, 6, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(at.x - 4, at.y);
+                ctx.lineTo(at.x + 4, at.y);
+                ctx.moveTo(at.x, at.y - 4);
+                ctx.lineTo(at.x, at.y + 4);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    }
+
+    setMarks(marks) {
+        this.mapMarks = Array.isArray(marks) ? marks : [];
     }
 
     destroy() {

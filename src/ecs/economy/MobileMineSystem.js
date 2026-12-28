@@ -23,6 +23,7 @@ import {
 } from "../../map/stripMines.js";
 import { Component, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
+import { sideOf } from "../combat/targeting.js";
 
 export const MOBILE_MINE_UNIT_ID = "mobile-mine";
 export const SOLID_SEAM_RESOURCES = Object.freeze(["steel", "concrete", "copper"]);
@@ -418,6 +419,10 @@ export class MobileMineSystem extends System {
                 continue;
             }
 
+            if (!sideOf(entity)) {
+                if (mine.unpacked && mine.state !== "idle") mine.state = "idle";
+                continue;
+            }
             this.takeOrders(entity, mine, now);
             if (mine.unpacked) this.dig(entity, mine, now);
         }
