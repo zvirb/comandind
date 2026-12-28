@@ -71,6 +71,8 @@ export const COMMAND_TYPES = Object.freeze({
     BUILD_LINE: "build_line",
     SET_LINE: "set_line",
     UPGRADE_BUILDING: "upgrade_building",
+    RESEARCH_TIER: "research_tier",
+    CANCEL_RESEARCH: "cancel_research",
     SELL: "sell",
     REPAIR: "repair",
     SET_RALLY: "set_rally",
@@ -258,6 +260,17 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
+    case COMMAND_TYPES.RESEARCH_TIER: {
+        const out = {};
+        if (p.tier !== undefined) out.tier = p.tier;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        return out;
+    }
+    case COMMAND_TYPES.CANCEL_RESEARCH: {
+        const out = {};
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        return out;
+    }
     case COMMAND_TYPES.BURN_COAL:
         return { entityId: p.entityId, enabled: Boolean(p.enabled) };
     case COMMAND_TYPES.REPAIR: {
@@ -457,6 +470,19 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.REPAIR:
     case COMMAND_TYPES.BURN_COAL:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
+        break;
+    case COMMAND_TYPES.RESEARCH_TIER:
+        if (p.tier !== undefined && (!Number.isInteger(p.tier) || p.tier < 2 || p.tier > 4)) {
+            errors.push("research_tier tier must be an integer from 2 to 4");
+        }
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
+        break;
+    case COMMAND_TYPES.CANCEL_RESEARCH:
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
         break;
     case COMMAND_TYPES.DEPLOY:
         validateEntityIds(p, errors);
@@ -1001,10 +1027,12 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.BUILD_LINE:
-    case COMMAND_TYPES.SET_LINE: {
+    case COMMAND_TYPES.SET_LINE:
+    case COMMAND_TYPES.RESEARCH_TIER:
+    case COMMAND_TYPES.CANCEL_RESEARCH: {
         const event = { type: command.type, tick, playerId, ...payload };
         emit(event);
-        return { ...base, ok: true, affectedIds: [], details: event };
+        return { ...base, ok: true, affectedIds: payload.buildingId ? [payload.buildingId] : [], details: event };
     }
 
     case COMMAND_TYPES.SELL: {

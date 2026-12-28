@@ -239,6 +239,12 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 }
 .base-tile__another { top: 0 !important; right: 1.2rem !important; transform: none !important; z-index: 3; width: 1.125rem !important; height: 1.125rem !important; }
 .base-panel__line p, .base-panel__building p { margin: 0; }
+.base-panel__tier { display: grid; gap: 4px; padding-bottom: var(--space-2); border-bottom: var(--border-hairline) solid var(--hud-border); }
+.base-panel__tier[hidden] { display: none; }
+.base-panel__tier-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; }
+.base-panel__tier-note { margin: 0; font-size: 0.6875rem; color: var(--hud-ink-secondary); }
+.base-panel__tier .base-item.is-paused { border-color: var(--status-power-warn); }
+.base-panel__tier .base-item.is-paused .base-item__note { color: var(--status-power-warn); }
 .base-panel__list h3 { margin: var(--space-2) 0 2px; font-size: 0.75rem; }
 .base-panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .base-item { display: grid; gap: 2px; padding: 0.3rem 0.5rem; text-align: left; cursor: pointer; border: 1px solid var(--hud-ink-muted);
