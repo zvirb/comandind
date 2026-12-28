@@ -163,7 +163,7 @@ export function getLandExtractorInfo(entity) {
 
 /**
  * Return true iff `truckEntity` is a truck or tanker that takes what
- * `extractorEntity` gives. Other harvesters never load at mines or oil rigs.
+ * `extractorEntity` gives. A rig with a pipe needs no tanker. Other harvesters never load at mines or oil rigs.
  */
 export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     if (!truckEntity || !truckEntity.active || truckEntity.destroyed) return false;
@@ -178,6 +178,7 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     if (!truckFaction || !extractorFaction || truckFaction !== extractorFaction) return false;
 
     if (!truck.acceptsResource(extractor.resourceType)) return false;
+    if (extractor.component.piped) return false;
 
     // If truck already carries a different primary resource, refuse to mix loads
     if (truck.currentLoad > 0 && truck.carriedResourceType && truck.carriedResourceType !== extractor.resourceType) {

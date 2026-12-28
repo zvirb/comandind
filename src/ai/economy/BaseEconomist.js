@@ -12,13 +12,15 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
-import { MobileMineComponent, isSeamPocketOccupied, isSeepOccupied } from "../../ecs/economy/MobileMineSystem.js";
+import { MobileMineComponent, isOilRigEntity, isSeamPocketOccupied, isSeepOccupied } from "../../ecs/economy/MobileMineSystem.js";
+import { linesOf } from "../../ecs/economy/NetworkLines.js";
 import { getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
 import { getOilSeepYieldPerMinute } from "../../map/mapFeatures.js";
+import { sideOf } from "../../ecs/combat/targeting.js";
 import { isPlantRunning } from "../../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
-import { hasBuildingCapability, producerCapabilityForUnit, resolveForFaction } from "../../data/capabilities.js";
+import { canEndLine, hasBuildingCapability, producerCapabilityForUnit, resolveForFaction } from "../../data/capabilities.js";
 import { atBase, baseAt, basesOf } from "../../game/baseStocks.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { chooseNextCounterUnit } from "../army/ArmyComposer.js";
@@ -35,6 +37,8 @@ const SEEP_REACH_TILES = 60;
 const DIESEL_SHORT = 8;
 /** One rig fills more tankers than one can carry off. */
 const TANKERS_PER_RIG = 2;
+/** After a try to lay a pipe from a rig, the next one waits this long: looking for a way is slow. */
+const PIPE_RETRY_MS = 20000;
 const FOOD_TO_FARM = 14;
 /** What a base should always have. Less than this is traded for, from goods it has more than twice this of. */
 const TRADE_LEVEL = Object.freeze({ "dirty-energy": 8, food: 8, steel: 12, concrete: 10 });
@@ -49,10 +53,10 @@ const NO_ENERGY = 0.5;
  * The easier two only add to theirs more slowly: `armyStart` units, and `armyPerMinute` more each minute.
  */
 export const ECONOMY_BY_DIFFICULTY = Object.freeze({
-    easy: Object.freeze({ maxMines: 1, maxTrucks: 2, wantedHarvesters: 0, maxFactories: 1, armyStart: 4, armyPerMinute: 0.5, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
-    normal: Object.freeze({ maxMines: 2, maxTrucks: 3, wantedHarvesters: 1, maxFactories: 1, armyStart: 14, armyPerMinute: 1.5, unitsInLine: 1, allowTechTrade: true, proactiveTechTrade: false }),
-    hard: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 1, maxFactories: 2, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
-    brutal: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 2, maxFactories: 2, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
+    easy: Object.freeze({ maxMines: 1, maxTrucks: 2, wantedHarvesters: 0, maxFactories: 1, laysPipes: false, armyStart: 4, armyPerMinute: 0.5, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
+    normal: Object.freeze({ maxMines: 2, maxTrucks: 3, wantedHarvesters: 1, maxFactories: 1, laysPipes: true, armyStart: 14, armyPerMinute: 1.5, unitsInLine: 1, allowTechTrade: true, proactiveTechTrade: false }),
+    hard: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 1, maxFactories: 2, laysPipes: true, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
+    brutal: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 2, maxFactories: 2, laysPipes: true, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
 });
 const TECH_TRADE_LEVEL = Object.freeze({ diesel: 4, copper: 3 });
 const SURPLUS_GOODS = Object.freeze(["food", "steel", "concrete", "copper", "crystal"]);
@@ -208,6 +212,7 @@ export class BaseEconomist {
     constructor({ world, match, baseSystem, powerSystem = null, faction, playerId = faction, executor, difficulty = null }) {
         Object.assign(this, { world, match, baseSystem, powerSystem, faction, playerId: playerId ?? faction, executor });
         this.profile = ECONOMY_BY_DIFFICULTY[difficulty?.id] || ECONOMY_BY_DIFFICULTY.normal;
+        this.pipeRetryMs = new Map(); // rig id -> when to try for a pipe again
         this.waiting = null; // { itemId, sinceMs }: the step that can't be paid for
     }
 
@@ -263,6 +268,8 @@ export class BaseEconomist {
         const stock = this.stockOf(yard);
         const coal = this.coalOrder(stock);
         if (coal) return coal;
+        const pipe = this.pipeOrder(stock, simTimeMs);
+        if (pipe) return pipe;
         const canProduceVehicles = this.baseSystem.producersOf(this.playerId, "build-vehicles").length > 0
             && this.hasStandingVehicleFactory()
             && this.baseSystem.unitQueueOf(this.playerId, "build-vehicles").length === 0;
@@ -379,7 +386,37 @@ export class BaseEconomist {
             ?? this.armyOrder(census, stock, keep, seen, simTimeMs);
     }
 
-    /** An oil rig as soon as tier 2 allows it, tankers for it, and a second rig while diesel still runs short (EC51). */
+    /** The side's rigs that pump and have no pipe, torn ones left out: those are mended (LineNetworkController). */
+    rigsWithoutPipe() {
+        const ends = new Set(linesOf(this.world, this.playerId).flatMap(({ from, to }) => [from, to]));
+        return [...this.world.entities].filter((entity) => isAlive(entity) && isOilRigEntity(entity) && sideOf(entity) === this.playerId
+            && entity.getComponent(MobileMineComponent).unpacked && !ends.has(entity.id));
+    }
+
+    /** A pipe from a rig to the nearest building that takes its oil. */
+    pipeOrder(stock, simTimeMs) {
+        const { baseSystem, playerId, faction } = this;
+        if (!this.profile.laysPipes) return null;
+        const rig = this.rigsWithoutPipe().find(({ id }) => (this.pipeRetryMs.get(id) ?? 0) <= simTimeMs);
+        const rule = baseSystem.rules?.lines?.pipeline;
+        if (!rig || !rule || baseSystem.missingForLine(playerId, "pipeline").length > 0) return null;
+        this.pipeRetryMs.set(rig.id, simTimeMs + PIPE_RETRY_MS);
+        const at = rig.getComponent(TransformComponent);
+        let end = null;
+        for (const entity of this.world.entities) {
+            const building = isAlive(entity) && entity.getComponent(BuildingComponent);
+            if (!building || building.constructing || sideOf(entity) !== playerId || !canEndLine(building, rule.ends, baseSystem.buildingDefs, faction)) continue;
+            const { x, y } = entity.getComponent(TransformComponent);
+            const way = Math.hypot(x - at.x, y - at.y);
+            if (!end || way < end.way) end = { id: entity.id, way };
+        }
+        if (!end) return null;
+        const payload = { kind: "pipeline", fromId: rig.id, toId: end.id, via: [], manual: false };
+        const plan = baseSystem.planLine(playerId, payload);
+        return plan.ok && this.canPay(stock, plan.costs) ? { type: COMMAND_TYPES.BUILD_LINE, payload } : null;
+    }
+
+    /** An oil rig as soon as tier 2 allows it, tankers where no pipe runs, and a second rig while diesel still runs short (EC51). */
     oilOrder({ rigs, pumping, tankers, queued }, stock, hasSeep) {
         const rigId = this.unitId("oil-rig");
         const tankerId = this.unitId("oil-tanker");
@@ -387,9 +424,11 @@ export class BaseEconomist {
         const wantedTankers = tankers + (queued[tankerId] || 0);
         const allRigs = rigs + (queued[rigId] || 0);
         if (allRigs === 0) return hasSeep ? this.unitOrder(rigId, stock) : null;
-        if (wantedTankers === 0) return this.unitOrder(tankerId, stock);
+        // Who lays pipes waits for the rig to stand: only one that no pipe reaches needs tankers
+        const served = this.profile.laysPipes ? this.rigsWithoutPipe().length : allRigs;
+        if (served > 0 && wantedTankers === 0) return this.unitOrder(tankerId, stock);
         if ((stock.diesel || 0) >= DIESEL_SHORT) return null;
-        if (wantedTankers < allRigs * TANKERS_PER_RIG) return this.unitOrder(tankerId, stock);
+        if (wantedTankers < served * TANKERS_PER_RIG) return this.unitOrder(tankerId, stock);
         return hasSeep && allRigs < 2 && pumping === allRigs ? this.unitOrder(rigId, stock) : null;
     }
 
