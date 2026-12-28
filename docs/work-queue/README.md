@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1789 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1793 rows.
 
 | File | What it is |
 |---|---|
@@ -80,6 +80,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Room for the base and fields further out (M55, M56):** the first crystal field moves away from the headquarters, and every start gets second and third fields. Asked for by Markus, 28 December 2026.
 - **Traffic in the base (U45, U46, AU28):** trucks clear the dock, idle vehicles make room, and waiting ones honk. Asked for by Markus, 28 December 2026.
 - **Light poles (B29, GV70):** cheap light for bases of all sides, with the lamps of TW25 and the switch of B12. Asked for by Markus, 28 December 2026.
+- **Loads, heaps and food (EC36, EC53, EC54, GV71, GV72):** trucks show how full they are and tip, the refinery has a place and a heap for each material, and food goes to a food depot. Page `docs/gameplay/refinery-and-food.md`. Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

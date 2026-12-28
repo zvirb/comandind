@@ -42,6 +42,8 @@ flowchart LR
 
 A `food-harvester` (HM03) reaps ripe wheat fields (which grow back every 60 seconds) and collects farm livestock and wild herds while leaving two breeding animals in each herd, then unloads food at the nearest refinery or headquarters.
 
+Planned (`EC54`, Markus, 28 Dec 2026): a food depot with silo, oven, butcher and cold store takes the food instead of the refinery. See [refinery-and-food.md](refinery-and-food.md).
+
 ## Planned: fields that rest
 
 Farms rest one field in turn, and their animals feed the soil (`EC49`). Where every resource comes from, and whether it can run out, is in [where-resources-come-from.md](where-resources-come-from.md).
