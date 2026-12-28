@@ -11,7 +11,7 @@
 
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
-import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
 import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
@@ -40,7 +40,7 @@ import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
 import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
-import { cameo } from "./kit/cameo.js";
+import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { CameoSheet } from "./cameoAtlas.js";
 import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
@@ -500,10 +500,23 @@ export class BaseControls {
             : this.base.unitOptionsOf(this.playerId).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
         const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
         const makerLines = makers.map((maker) => this.lineOfMaker(kind, maker.id));
+        const pool = getFactionResources(this.base.match, this.playerId);
+        const paying = entity ? this.base.payingBase(this.playerId, { payer: entity.id }) : null;
+        const localGoods = paying?.goods || null;
+        const tileStock = localGoods
+            ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
+            : pool;
+        const otherStock = {};
+        for (const rid of RESOURCE_IDS) {
+            otherStock[rid] = !localGoods || rid === "dirty-energy" || rid === "clean-energy"
+                ? 0
+                : Math.max(0, Math.floor((pool[rid] ?? 0) - (localGoods[rid] ?? 0)));
+        }
         const key = JSON.stringify([
             entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
-            basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom
+            basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
+            RESOURCE_IDS.map((rid) => [Math.floor(tileStock[rid] ?? 0), otherStock[rid] ?? 0])
         ]);
         if (key === this.listKey) return;
         this.listKey = key;
@@ -517,15 +530,11 @@ export class BaseControls {
         const missingLabel = (missing) => missing
             .map((m) => name(resolveForFaction(m, "buildings", this.faction, buildingDefs) || m).toLowerCase())
             .join(" and ");
-        const pool = getFactionResources(this.base.match, this.playerId);
-        const localGoods = entity && this.base.payingBase(this.playerId, { payer: entity.id })?.goods;
-        const tileStock = localGoods
-            ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
-            : pool;
         let tiles = 0;
         const item = (category) => ({ id, unlocked, missing }) => {
             tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
+            const tileCost = def?.costs || this.base.itemOf(id)?.costs || {};
             const waitsForPlace = mine.find(({ itemId }) => itemId === id);
             const isReady = Boolean(waitsForPlace);
             const waiting = line.filter(({ itemId }) => itemId === id).length;
@@ -541,8 +550,10 @@ export class BaseControls {
             const cameoId = this.cameos.resolve(this.faction, id, def);
             const node = cameo({
                 name: name(id),
-                cost: def?.costs || this.base.itemOf(id)?.costs || {},
+                cost: tileCost,
                 stock: tileStock,
+                otherStock,
+                showName: true,
                 unlocked: unlocked || isReady,
                 needs: missingLabel(missing),
                 ready: isReady,
@@ -563,7 +574,14 @@ export class BaseControls {
                 node.disabled = true;
             }
             node.setAttribute("aria-pressed", isReady && this.ghost.buildingType === id ? "true" : "false");
-            node.title = canCancel ? `${name(id)} — right-click or press × to cancel` : elsewhere ? `${name(id)} — At another headquarters` : `${name(id)}${this.itemTooltip(id) ? `: ${this.itemTooltip(id)}` : ""}`;
+            const desc = this.itemTooltip(id);
+            const header = canCancel
+                ? `${name(id)} — right-click or press × to cancel`
+                : elsewhere
+                    ? `${name(id)} — At another headquarters`
+                    : `${name(id)}${desc ? `: ${desc}` : ""}`;
+            const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
+            node.title = [header, costTip].filter(Boolean).join("\n");
             node.addEventListener("contextmenu", (event) => {
                 event.preventDefault();
                 if (canCancel) this.cancelOrder(id, entity, category);
@@ -602,8 +620,7 @@ export class BaseControls {
                 "aria-label": `Build another ${name(id)}`,
                 onclick: (event) => this.order(entity, id, category, event.shiftKey)
             }, "+") : null;
-            const caption = el("span", { class: "base-tile__name" }, name(id));
-            return el("div", { class: "base-item-row base-tile" }, node, anotherBtn, caption);
+            return el("div", { class: "base-item-row base-tile" }, node, anotherBtn);
         };
         const gridOf = (entries, category) => (entries.length > 0
             ? [el("div", { class: "base-panel__grid" }, ...entries.map(item(category)))]
@@ -658,14 +675,14 @@ export class BaseControls {
             const def = this.base.buildingDefs.get(type);
             const cameoId = this.cameos.resolve(this.faction, type, def);
             const node = cameo({
-                name: def.name, cost: {}, queue: entities.length,
+                name: def.name, cost: {}, queue: entities.length, showName: true,
                 drawArt: (ctx, w, h) => this.cameos.draw(ctx, w, h, cameoId, this.teamColor),
                 onClick: () => this.select(...entities)
             });
             node.dataset.pick = type;
             node.title = node.ariaLabel = `Only ${def.name}: ${entities.length}`;
             if (cameoId) for (const canvas of node.querySelectorAll("canvas")) this.drawnCameos.push({ canvas, cameoId, w: 144, h: 108 });
-            return el("div", { class: "base-tile" }, node, el("span", { class: "base-tile__name" }, def.name));
+            return el("div", { class: "base-tile" }, node);
         }))];
     }
 
