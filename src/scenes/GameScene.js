@@ -1,3 +1,4 @@
+import { openDialog } from "../ui/kit/dialog.js";
 import {
     World,
     EntityFactory,
@@ -193,6 +194,10 @@ export class GameScene {
         this.superweaponsEnabled = params.superweapons !== false;
         this.matchPlayers = Array.isArray(params.players) ? params.players : null;
         this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
+        if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
+            document.documentElement.dataset.faction = this.playerFaction;
+            try { localStorage.setItem("lastFaction", this.playerFaction); } catch { /* Session only. */ }
+        }
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
@@ -1005,6 +1010,8 @@ export class GameScene {
 
     /** Close the surrender confirmation dialog if open. */
     closeSurrenderDialog() {
+        this.releaseSurrender?.();
+        this.releaseSurrender = null;
         if (this.surrenderDialog?.parentNode) {
             this.surrenderDialog.parentNode.removeChild(this.surrenderDialog);
         }
@@ -1056,10 +1063,7 @@ export class GameScene {
         cancelBtn.type = "button";
         cancelBtn.textContent = "Keep playing";
         cancelBtn.style.cssText = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
-        cancelBtn.addEventListener("click", () => {
-            this.closeSurrenderDialog();
-            this.focusGame();
-        });
+        cancelBtn.addEventListener("click", () => this.closeSurrenderDialog());
 
         const confirmBtn = document.createElement("button");
         confirmBtn.id = "surrender-confirm-btn";
@@ -1078,7 +1082,9 @@ export class GameScene {
         backdrop.appendChild(panel);
         document.body.appendChild(backdrop);
         this.surrenderDialog = backdrop;
-        cancelBtn.focus?.();
+        this.releaseSurrender = openDialog(backdrop, {
+            initialFocus: cancelBtn, onClose: () => this.closeSurrenderDialog()
+        });
     }
 
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */

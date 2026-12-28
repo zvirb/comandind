@@ -160,12 +160,17 @@ describe("GameScene win/lose conditions and surrender (GM02)", () => {
         expect(surrenderBtn).not.toBeNull();
         expect(surrenderBtn.textContent).toBe("Surrender");
 
+        surrenderBtn.focus();
         // Open dialog and cancel with Keep playing.
         surrenderBtn.click();
         const dialog = document.getElementById("surrender-confirm-dialog");
         expect(dialog).not.toBeNull();
         expect(dialog.textContent).toContain("Surrender this match?");
+        expect(document.activeElement.id).toBe("surrender-cancel-btn");
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, cancelable: true }));
+        expect(document.activeElement.id).toBe("surrender-confirm-btn");
         document.getElementById("surrender-cancel-btn").click();
+        expect(document.activeElement).toBe(surrenderBtn);
         expect(document.getElementById("surrender-confirm-dialog")).toBeNull();
         expect(created.manager.change).not.toHaveBeenCalled();
 

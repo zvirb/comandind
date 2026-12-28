@@ -89,10 +89,8 @@ export class MainMenuScene extends ScreenScene {
                             this.settingsOverlay.destroy();
                             this.settingsOverlay = null;
                         }
-                        this.screen?.show();
                     }
                 });
-                this.screen?.hide();
                 this.settingsOverlay.show();
             }
         });

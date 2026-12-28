@@ -1,3 +1,4 @@
+import { openDialog } from "./kit/dialog.js";
 /**
  * Settings screen with 6 DS21 tabs: Controls, Hotkeys, Sound, Display,
  * Accessibility, and Advisor (UI09, DS08, DS21, DS22, AU01).
@@ -175,10 +176,6 @@ export class SettingsScreen {
                 }
                 this.renderTab();
                 return;
-            }
-            if (event.key === "Escape" && !event.defaultPrevented) {
-                event.preventDefault();
-                this.onClose(this.settings);
             }
         };
 
@@ -471,18 +468,23 @@ export class SettingsScreen {
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
-        this.doneBtn?.focus();
+        this.releaseDialog ??= openDialog(this.root, {
+            initialFocus: this.doneBtn,
+            onKey: this.handleKeyDown,
+            onClose: () => this.onClose(this.settings)
+        });
     }
 
     hide() {
         if (!this.root) return;
         this.root.hidden = true;
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
     }
 
     destroy() {
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;
         this.bodyEl = null;

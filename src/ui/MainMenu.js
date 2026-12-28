@@ -7,6 +7,8 @@
  * keyboard-only focus starting on Skirmish, and clean Escape handling.
  */
 
+import { openDialog } from "./kit/dialog.js";
+import { version } from "../../package.json";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
 import { loadSettings } from "./settingsStore.js";
@@ -72,6 +74,11 @@ const MAIN_MENU_CSS = `
     flex-direction: column;
     gap: var(--space-2);
 }
+#network-note {
+    text-align: center;
+    font: 500 0.8125rem/1.3 var(--font-ui);
+    color: var(--hud-ink-secondary);
+}
 .mainmenu-version {
     font: 500 0.75rem/1 var(--font-mono);
     color: var(--hud-ink-secondary);
@@ -133,10 +140,13 @@ function getSafeContext(canvas) {
 function drawTitleBackdrop(canvas) {
     const w = 1280;
     const h = 720;
-    canvas.width = w;
-    canvas.height = h;
+    const win = canvas.ownerDocument.defaultView;
+    const scale = Math.min(4, Math.max(1, win.innerWidth / w, win.innerHeight / h) * win.devicePixelRatio);
+    canvas.width = Math.ceil(w * scale);
+    canvas.height = Math.ceil(h * scale);
     const ctx = getSafeContext(canvas);
     if (!ctx) return;
+    ctx.scale(canvas.width / w, canvas.height / h);
 
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, "#151d26");
@@ -229,7 +239,6 @@ export class MainMenu {
         onMultiplayer = null,
         onMapEditor = null,
         onSettings = null,
-        onQuit = null,
         doc = document
     } = {}) {
         this.doc = doc;
@@ -239,23 +248,15 @@ export class MainMenu {
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
         this.onSettings = onSettings;
-        this.onQuit = onQuit;
 
         this.root = null;
         this.primaryBtn = null;
         this.creditsOverlay = null;
-        this.handleKeyDown = (event) => {
-            if (event.key === "Escape" && this.creditsOverlay) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeCredits();
-            }
-        };
-
         installTheme(this.doc);
         injectStyles(this.doc);
         const saved = loadSettings();
         applyTheme({
+            faction: this.doc.documentElement.dataset.faction || "factionA",
             scale: saved.display.uiScale,
             reducedMotion: saved.accessibility.reducedMotion
         }, this.doc.documentElement);
@@ -264,7 +265,8 @@ export class MainMenu {
 
     build() {
         const backdrop = el("canvas", { class: "mainmenu-backdrop", "aria-hidden": "true" });
-        drawTitleBackdrop(backdrop);
+        this.backdrop = backdrop;
+        this.resize();
 
         const wordmark = el(
             "div",
@@ -290,13 +292,23 @@ export class MainMenu {
                 onClick: () => this.onCampaign?.()
             }));
         }
+        const multiplayer = button({
+            label: "Multiplayer",
+            wide: true,
+            disabled: typeof this.onMultiplayer !== "function",
+            onClick: () => this.onMultiplayer?.()
+        });
+        stackChildren.push(multiplayer);
+        if (multiplayer.disabled) {
+            multiplayer.setAttribute("aria-describedby", "network-note");
+            stackChildren.push(el("small", { id: "network-note" }, "Online play is still in development."));
+        }
+        this.creditsTrigger = button({
+            label: "Credits and licences",
+            wide: true,
+            onClick: () => this.openCredits()
+        });
         stackChildren.push(
-            button({
-                label: "Multiplayer",
-                wide: true,
-                disabled: typeof this.onMultiplayer !== "function",
-                onClick: () => this.onMultiplayer?.()
-            }),
             button({
                 label: "Map editor",
                 wide: true,
@@ -309,19 +321,7 @@ export class MainMenu {
                 disabled: typeof this.onSettings !== "function",
                 onClick: () => this.onSettings?.()
             }),
-            button({
-                label: "Credits and licences",
-                wide: true,
-                onClick: () => this.openCredits()
-            }),
-            button({
-                label: "Quit",
-                wide: true,
-                onClick: () => {
-                    if (typeof this.onQuit === "function") this.onQuit();
-                    else this.doc.defaultView?.close?.();
-                }
-            })
+            this.creditsTrigger
         );
 
         const card = panel(null, el("div", { class: "mainmenu-stack" }, ...stackChildren));
@@ -332,7 +332,7 @@ export class MainMenu {
             { class: "mainmenu-content" },
             wordmark,
             card,
-            el("span", { class: "mainmenu-version" }, "OPEN-SOURCE DIESELPUNK RTS  •  MIT LICENCE")
+            el("span", { class: "mainmenu-version" }, "v" + version)
         );
 
         this.root = el(
@@ -372,24 +372,25 @@ export class MainMenu {
         card.classList.add("mainmenu-credits-panel");
         this.creditsOverlay = el(
             "div",
-            { id: "credits-dialog", class: "ui mainmenu-credits-overlay", role: "dialog", "aria-modal": "true" },
+            { id: "credits-dialog", class: "ui mainmenu-credits-overlay", "aria-label": "Credits and licences" },
             card
         );
         this.doc.body.appendChild(this.creditsOverlay);
-        doneBtn.focus();
+        this.releaseDialog = openDialog(this.creditsOverlay, {
+            initialFocus: doneBtn, trigger: this.creditsTrigger, onClose: () => this.closeCredits()
+        });
     }
 
     closeCredits() {
         if (!this.creditsOverlay) return;
+        this.releaseDialog();
         this.creditsOverlay.remove();
         this.creditsOverlay = null;
-        this.primaryBtn?.focus();
     }
 
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
         // DS21: focus starts on the primary action (Skirmish).
         this.primaryBtn?.focus();
     }
@@ -398,15 +399,13 @@ export class MainMenu {
         if (!this.root) return;
         this.root.hidden = true;
         this.closeCredits();
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
     }
 
     resize() {
-        // CSS layout scales automatically with viewport size.
+        drawTitleBackdrop(this.backdrop);
     }
 
     destroy() {
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
         this.closeCredits();
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;

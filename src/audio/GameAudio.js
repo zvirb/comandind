@@ -99,7 +99,10 @@ export class GameAudio {
         });
         on("click", ({ target: node }) => {
             const control = node?.closest?.(CLICKABLE);
-            if (control && !control.disabled) this.click();
+            if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
+            if (control.matches('[role="tab"]')) this.play("ui-select", { volume: 0.5 });
+            else if (control.matches("summary, [aria-expanded]")) this.play("ui-queued", { volume: 0.35 });
+            else this.click();
         });
         // Nobody wants a war in a tab they can't see
         on("visibilitychange", () => {
@@ -150,7 +153,7 @@ export class GameAudio {
     }
 
     click() {
-        this.play(CLICKS[this.faction] ?? "ui-click-a");
+        this.play(CLICKS[this.faction ?? document.documentElement.dataset.faction] ?? "ui-click-a", { volume: 0.65 });
     }
 
     /** A sound the player must not miss: music and battle step back for it. */

@@ -109,6 +109,18 @@ describe("GameAudio", () => {
         expect(audio.play("ui-ready")).toBe(false);
     });
 
+    test("tabs and drawers have distinct feedback", () => {
+        const button = document.body.appendChild(document.createElement("button"));
+        button.setAttribute("role", "tab");
+        button.click();
+        now = 1000;
+        button.removeAttribute("role");
+        button.setAttribute("aria-expanded", "false");
+        button.click();
+        expect(played()).toEqual(["ui-select", "ui-queued"]);
+        button.remove();
+    });
+
     test("buttons click in the way of the player's side", () => {
         const button = document.body.appendChild(document.createElement("button"));
         button.click();

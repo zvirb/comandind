@@ -1,3 +1,4 @@
+import { openDialog } from "./kit/dialog.js";
 /**
  * Skirmish setup screen (UI08, DS21, DS22, DS23).
  *
@@ -513,13 +514,6 @@ export class SkirmishSetupScreen {
         this.biomeWrap = null;
         this.lastConcreteFaction = "factionA";
 
-        this.handleKeyDown = (event) => {
-            if (event.key === "Escape" && !event.defaultPrevented) {
-                event.preventDefault();
-                this.onBack();
-            }
-        };
-
         installTheme(this.doc);
         injectStyles(this.doc);
         this.build();
@@ -859,17 +853,17 @@ export class SkirmishSetupScreen {
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
-        // DS21: focus starts on the main button when enabled.
-        if (this.startBtn && !this.startBtn.disabled) {
-            this.startBtn.focus();
-        }
+        this.releaseDialog ??= openDialog(this.root, {
+            initialFocus: this.startBtn.disabled ? this.root : this.startBtn,
+            onClose: () => this.onBack()
+        });
     }
 
     hide() {
         if (!this.root) return;
         this.root.hidden = true;
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
     }
 
     resize() {
@@ -879,7 +873,8 @@ export class SkirmishSetupScreen {
     }
 
     destroy() {
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
         if (this.root && this.root.parentNode) {
             this.root.parentNode.removeChild(this.root);
         }

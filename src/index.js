@@ -1,3 +1,4 @@
+import { DURATION, prefersReducedMotion } from "./theme/index.js";
 // Enable CSP support for unsafe-eval restrictions - loaded early
 import 'pixi.js/unsafe-eval';
 import './ui/kit/kit.css';
@@ -111,30 +112,16 @@ class CommandAndIndependentThought {
             
             this.eventManager.addEventListener(window, "resize", this.handleResize.bind(this));
             
-            // Hide loading screen and show main menu
-            setTimeout(() => {
-                if (this.application && this.application.view && this.gameLoop) {
-                    log.debug('🎮 All systems ready - hiding loading screen');
-                    document.getElementById('loading-screen').classList.add('hidden');
-                    document.getElementById('performance-monitor').classList.add('hidden');
-                    this.isInitialized = true;
-                    this.gameLoop.start();
-                    this.uiUpdateManager.start();
-                    const initialScene = new URLSearchParams(window.location.search).get("editor") === "1"
-                        ? SCENES.EDITOR
-                        : SCENES.MENU;
-                    this.sceneManager.change(initialScene).catch((error) => {
-                        log.error('❌ Failed to open initial scene:', error);
-                    });
-                } else {
-                    log.error('❌ Cannot start game - critical systems not initialized');
-                    document.getElementById('loading-text').textContent = 'ERROR: Failed to initialize game systems';
-                    document.getElementById('loading-text').style.color = '#f00';
-                }
-            }, 500);
-            
+            const initialScene = new URLSearchParams(window.location.search).get("editor") === "1"
+                ? SCENES.EDITOR
+                : SCENES.MENU;
+            await this.sceneManager.change(initialScene);
             this.updateLoadingProgress(100, "Ready!");
-            
+            document.getElementById("loading-screen").classList.add("hidden");
+            document.getElementById("performance-monitor").classList.add("hidden");
+            this.isInitialized = true;
+            this.gameLoop.start();
+            this.uiUpdateManager.start();
         } catch (error) {
             log.error("Failed to initialize Command and Independent Thought:", error);
             showStartupError(error);
@@ -192,6 +179,11 @@ class CommandAndIndependentThought {
             .register(SCENES.GAME, (m) => new GameScene(m, services))
             .register(SCENES.RESULTS, (m) => new ResultsScene(m, services));
         manager.onChange(({ from, to }) => log.debug(`🎬 Scene: ${from || 'boot'} -> ${to}`));
+        manager.onChange(() => {
+            if (document.documentElement.dataset.motion !== "reduced" && !prefersReducedMotion()) {
+                document.body.animate?.([{ opacity: 0 }, { opacity: 1 }], DURATION.screen);
+            }
+        });
         return manager;
     }
     
@@ -200,6 +192,7 @@ class CommandAndIndependentThought {
         const loadingText = document.getElementById("loading-text");
         
         if (progressBar) {
+            progressBar.parentElement.setAttribute("aria-valuenow", String(percent));
             progressBar.style.width = `${percent}%`;
         }
         
