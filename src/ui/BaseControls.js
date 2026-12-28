@@ -35,6 +35,7 @@ import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
 import { hudLayout } from "../theme/layout.js";
+import { KeyMap, chordOf } from "../core/keyMap.js";
 import { CARD_KINDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo } from "./kit/cameo.js";
@@ -60,17 +61,13 @@ const REFRESH_FRAMES = 10;
 /** Shift and click orders this many. */
 const SHIFT_ORDERS = 5;
 const DOUBLE_CLICK_MS = 400;
+/** So long after the key of a card, digits pick a tile on it instead of a group of units. */
+const TILE_KEYS_MS = 3000;
+const TILE_KEYS = 9;
 /** Between the map, the strip and the card, in pixels. */
 const DOCK_GAP = 6;
 
 const color = (name) => PIXI_COLORS[name].color;
-
-/** What a key does here: the pin, the power range or the card of a kind of building; typed text and shortcuts of the browser don't count. */
-export function baseKey({ key, ctrlKey, metaKey, altKey }) {
-    if (ctrlKey || metaKey || altKey) return null;
-    const letter = key?.toLowerCase();
-    return { b: "pin", o: "range" }[letter] ?? CARD_KINDS.find((kind) => kind.key === letter)?.id ?? null;
-}
 
 /** The side of the map that one point lies on, seen from another. */
 export function compass(from, to) {
@@ -88,8 +85,9 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {}, onTrade = null, isRadarShown = () => false }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus, onTrade, isRadarShown });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {}, onTrade = null, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus, onTrade, isRadarShown, keyMap });
+        this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
         this.page = "buildings"; // of the headquarters
         this.lastUsed = {}; // capability -> id of the building whose card was open last
@@ -156,7 +154,7 @@ export class BaseControls {
     // ---- the panel -------------------------------------------------------
 
     createPanel() {
-        this.rangeButton = button({ label: "Power range (O)", wide: true, pressed: false, onClick: () => this.toggleRange() });
+        this.rangeButton = button({ label: this.keyMap.hint("Power range", "powerRange"), wide: true, pressed: false, onClick: () => this.toggleRange() });
         this.rangeButton.id = "power-range-btn";
         this.lineThumbEntries = [];
         this.lineButtons = Object.fromEntries(Object.entries(this.base.rules.lines).map(([kind, { name }]) => {
@@ -177,7 +175,7 @@ export class BaseControls {
         this.title = el("h2", {}, "");
         this.pinButton = el("button", {
             type: "button", class: "base-card__tool", id: "card-pin", "aria-pressed": "false",
-            title: "Keep this card open (B)", "aria-label": "Keep this card open", onclick: () => this.togglePin()
+            title: this.keyMap.hint("Keep this card open", "pinCard"), "aria-label": "Keep this card open", onclick: () => this.togglePin()
         }, "Pin");
         this.closeButton = el("button", {
             type: "button", class: "base-card__tool", id: "card-close", title: "Close", "aria-label": "Close this card", onclick: () => this.closeCard()
@@ -295,6 +293,7 @@ export class BaseControls {
     openKind(id) {
         const kind = this.kinds.find((one) => one.id === id);
         const makers = this.makersOf(kind);
+        this.useTileKeys(false);
         if (makers.length === 0) {
             this.onNotice(this.missingText(kind));
             return;
@@ -315,6 +314,21 @@ export class BaseControls {
         const samePage = !kind.page || this.page === kind.page;
         if (kind.page) this.page = kind.page;
         this.select(shown < 0 ? this.usedLast(kind, makers) : samePage ? makers[(shown + 1) % makers.length] : entity);
+    }
+
+    /** Let the digits pick a tile for a moment, and show them on the tiles. */
+    useTileKeys(on) {
+        clearTimeout(this.tileKeyTimer);
+        this.tileKeyTimer = on ? setTimeout(() => this.useTileKeys(false), TILE_KEYS_MS) : null;
+        this.list.classList.toggle("shows-keys", on);
+    }
+
+    /** Write the player's keys on the buttons, after they were changed in the settings. */
+    showKeys() {
+        this.rangeButton.textContent = this.keyMap.hint("Power range", "powerRange");
+        this.pinButton.title = this.keyMap.hint("Keep this card open", "pinCard");
+        this.boxKey = "";
+        this.refresh();
     }
 
     usedLast({ capability }, makers) {
@@ -350,7 +364,7 @@ export class BaseControls {
         const open = this.kindOf(entity)?.id;
         const { readyEntries } = this.base.yardOf(this.playerId);
         this.strip.show(this.kinds.map((kind) => {
-            const { id, label, key, page } = kind;
+            const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
             const states = makers.map((maker) => {
                 const line = this.lineOfMaker(kind, maker.id);
@@ -366,8 +380,8 @@ export class BaseControls {
                 working > 0 ? `${working} working` : null, trouble[0]?.text ?? null
             ].filter(Boolean).join(". ");
             return {
-                id, missing: makers.length === 0, open: open === id, ready, working, trouble: trouble.length > 0,
-                title: `${label} (${key.toUpperCase()})${makers.length === 0 ? `: ${this.missingText(kind)}` : words ? `: ${words}` : ""}`
+                id, key: this.keyMap.label(action), missing: makers.length === 0, open: open === id, ready, working, trouble: trouble.length > 0,
+                title: `${this.keyMap.hint(label, action)}${makers.length === 0 ? `: ${this.missingText(kind)}` : words ? `: ${words}` : ""}`
             };
         }));
     }
@@ -466,7 +480,9 @@ export class BaseControls {
         const tileStock = localGoods
             ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
             : pool;
+        let tiles = 0;
         const item = (category) => ({ id, unlocked, missing }) => {
+            tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
             const waitsForPlace = mine.find(({ itemId }) => itemId === id);
             const isReady = Boolean(waitsForPlace);
@@ -490,6 +506,7 @@ export class BaseControls {
                 ready: isReady,
                 progress: isReady ? null : progress,
                 queue: waiting,
+                hotkey: tiles <= TILE_KEYS ? String(tiles) : "",
                 lowPower,
                 onCancel: canCancel ? () => this.cancelOrder(id, entity, category) : null,
                 drawArt: (ctx, w, h) => this.cameos.draw(ctx, w, h, cameoId, this.teamColor),
@@ -950,6 +967,7 @@ export class BaseControls {
                 onClick: () => this.send(COMMAND_TYPES.REPAIR, { entityId: entity.id, enabled: !repairing })
             });
             repair.id = "repair-btn";
+            repair.title = this.keyMap.hint("Repair", "repair");
             nodes.push(el("p", { class: waiting ? "is-refused" : undefined, role: "status" }, note));
             tools.push(repair);
         }
@@ -964,7 +982,7 @@ export class BaseControls {
             });
             sell.id = "sell-btn";
             const gives = refund ? `Selling gives back ${refund}.` : "Selling gives nothing back.";
-            sell.title = gives;
+            sell.title = `${this.keyMap.hint("Sell", "sell")}. ${gives}`;
             if (asked) nodes.push(el("p", {}, gives));
             tools.push(sell);
         }
@@ -1131,17 +1149,32 @@ export class BaseControls {
             this.pickLine(null);
             return true;
         }
-        if (event.key === "Enter" && this.lineTool) {
-            this.confirmLine();
-            return true;
-        }
-        const key = baseKey(event);
-        if (key === null || (key !== "pin" && key !== "range" && !this.kinds.some(({ id }) => id === key))) return false;
-        if (event.repeat) return true;
-        if (key === "pin") this.togglePin();
-        else if (key === "range") this.toggleRange();
-        else this.openKind(key);
+        const digits = this.tileKeyTimer !== null;
+        const hit = this.keyMap.match(event, [...(digits ? ["tiles"] : []), ...(this.lineTool ? ["placing"] : []), "match"]);
+        if (digits && chordOf(event) && !event.repeat) this.useTileKeys(false);
+        if (!hit) return false;
+        const kind = this.kinds.find(({ action }) => action === hit.id);
+        const act = {
+            pickTile: () => this.list.querySelectorAll(".ui-cameo")[hit.index]?.click(),
+            confirmLine: () => this.confirmLine(),
+            pinCard: () => this.togglePin(),
+            powerRange: () => this.toggleRange(),
+            sell: () => this.pressTool("#sell-btn", "Click the building to sell first."),
+            repair: () => this.pressTool("#repair-btn", "Click a damaged building to repair first.")
+        }[hit.id] ?? (kind && (() => {
+            this.openKind(kind.id);
+            if (this.tool !== "place" && this.card().entity) this.useTileKeys(true);
+        }));
+        if (!act) return false;
+        if (!event.repeat) act();
         return true;
+    }
+
+    /** Press a button of the open card. */
+    pressTool(id, missing) {
+        const node = this.buildingBox.hidden ? null : this.buildingBox.querySelector(id);
+        if (node) node.click();
+        else this.onNotice(missing);
     }
 
     // ---- drawing -----------------------------------------------------------
@@ -1320,6 +1353,7 @@ export class BaseControls {
     }
 
     destroy() {
+        this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
         this.cameos?.destroy();
         for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();

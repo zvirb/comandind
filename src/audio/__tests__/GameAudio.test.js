@@ -122,7 +122,7 @@ describe("GameAudio", () => {
     });
 
     test("the mute key switches all sound off and on, but not while typing", () => {
-        const press = (target) => target.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", key: "m", bubbles: true }));
+        const press = (target) => target.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", key: "M", shiftKey: true, bubbles: true }));
         press(document.body);
         expect(audio.engine.isMuted()).toBe(true);
         expect(loadSettings(store).sound.muted).toBe(true);

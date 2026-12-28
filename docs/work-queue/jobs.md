@@ -4305,9 +4305,9 @@ _Queue position 186 · size S · area src/ecs_
 
 _Queue position 187 · size M · area src/ecs_
 
-## U24 | Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix
+## U24 | Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard and Hold Fire
 
-**Goal:** Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance) and resolve the WASD vs Attack-move/Stop hotkey collision in gameInput.js.
+**Goal:** Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance).
 
 **Decisions this job follows:** Q43 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -4317,9 +4317,9 @@ _Queue position 187 · size M · area src/ecs_
 1. Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.
 2. Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.
 3. Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.
-4. Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold) work cleanly alongside Arrow-key / middle-drag. The keys are in docs/gameplay/keyboard-shortcuts.md; UI12 builds the key map, so use it if it is in.
+4. Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it.
 
-**Gate:** Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and conflict-free default hotkeys.
+**Gate:** Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.
 
 **Starts after:** U05, U07, U08, C03
 
@@ -10495,22 +10495,23 @@ _Queue position 1465 · size S · area src/ui, src/game, src/ai_
 
 _Queue position 1498 · size S · area src/ui_
 
-## UI21 | RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus
+## UI21 | Pick single units out of a group in the selection panel, and glide to an alert
 
-**Goal:** Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.
+**Goal:** Handle a mixed army by its pictures. The keys for home, next base, last alert, saved places, idle workers and Tab are in the game since UI12 (src/scenes/matchShortcuts.js); this adds what needs the selection panel.
 
-**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/gameplay-feel.md`; `src/ui/BaseControls.js`; `src/ecs/SelectionSystem.js`
+**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/gameplay-feel.md`; `docs/gameplay/keyboard-shortcuts.md`; `src/scenes/matchShortcuts.js`; `src/ecs/SelectionSystem.js`
 
 **Do:**
-1. Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).
-2. Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.
-3. Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection.
+1. A click on a picture in the `UI03` panel picks only that unit, with Shift it leaves the group, with Ctrl only its kind stays.
+2. The panel shows which kind `Tab` has picked out of the group, and the group comes back as `Tab` does it now.
+3. Jumps glide for 180 ms (`DS19` section 4), or go at once with reduced motion or by a setting. Today they all go at once.
+4. The idle key `.` also finds supply trucks and mobile mines and oil rigs that wait to be unpacked. The button for it is `UI38`.
 
-**Gate:** Tests for camera bookmarks, base/alert/idle cycling and selection subgroup Tab/Ctrl/Shift filtering; GIF.
+**Gate:** Tests for the three clicks, the mark on the panel, the glide and what the idle key finds; GIF.
 
 **Starts after:** DS-OK, U01, U02, UI03, UI05, EC22
 
-_Queue position 1499 · size M · area src/ui, src/core/Camera.js_
+_Queue position 1499 · size S · area src/ui, src/core/Camera.js_
 
 # Fog of war
 

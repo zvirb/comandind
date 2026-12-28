@@ -1,0 +1,292 @@
+/**
+ * What the keys of core/keyMap.js do in a match: jumping over the map, picking
+ * units and giving orders. GameScene hands over each key that no window, card
+ * or line has taken.
+ */
+
+import { CommandComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
+import { isBuildingEntity } from "../ecs/selectionMath.js";
+import { sideOf } from "../ecs/combat/targeting.js";
+import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { COMMAND_TYPES } from "../core/CommandSystem.js";
+import { basesOf } from "../game/baseStocks.js";
+import { SCROLL_AXES } from "./gameInput.js";
+
+/** Pressed twice within this time, a group key also goes to the group. */
+const DOUBLE_PRESS_MS = 400;
+/** Shots at the same place are one alert, until it has been quiet there for so long. */
+const ALERT_QUIET_MS = 10000;
+const ALERT_AREA_PX = 480;
+const MAX_ALERTS = 8;
+
+const at = (entity) => entity.getComponent(TransformComponent);
+
+/** A builder that stands about, or a truck that has found no work. */
+export function isIdleWorker(entity) {
+    const movement = entity.getComponent(MovementComponent);
+    if (!movement || movement.isMoving || entity.getComponent(CommandComponent)?.currentCommand) return false;
+    if (isMcvEntity(entity)) return true;
+    const work = entity.getComponent(MetalTruckComponent) ?? entity.getComponent(FoodHarvesterComponent) ?? entity.getComponent(HarvesterComponent);
+    return Boolean(work) && ["idle", "seeking"].includes(work.state);
+}
+
+export class MatchShortcuts {
+    constructor(scene, { now = () => performance.now() } = {}) {
+        this.scene = scene;
+        this.now = now;
+        this.places = []; // the middle of the view, for F1 to F4
+        this.alerts = []; // newest first
+        this.jump = null; // the last jump: { kind, index, x, y }
+        this.idleId = 0;
+        this.group = { index: -1, time: -Infinity };
+        this.actions = {
+            home: () => this.goHome(),
+            nextBase: () => this.goToNextBase(),
+            lastAlert: () => this.goToAlert(),
+            goPlace: (index) => this.goToPlace(index),
+            savePlace: (index) => this.savePlace(index),
+            zoomIn: () => this.camera.stepZoom(1),
+            zoomOut: () => this.camera.stepZoom(-1),
+            selectScreen: () => this.pick(this.selection.selectAllUnits(), "You have no units."),
+            selectArmy: () => this.pick(this.selection.selectArmy(), "You have no units with guns yet."),
+            nextType: () => this.pick(this.selection.selectNextType(1)),
+            previousType: () => this.pick(this.selection.selectNextType(-1)),
+            nextIdle: () => this.pickNextIdle(),
+            pickGroup: (index) => this.pickGroup(index),
+            setGroup: (index) => this.setGroup(index, false),
+            addToGroup: (index) => this.setGroup(index, true),
+            attackMove: () => this.orderAttackMove(),
+            stop: () => this.orderStop(),
+            guard: () => this.orderGuard(),
+            hold: () => this.orderHold(),
+            unpack: () => scene.orderUnpack(),
+            refuel: () => scene.orderRefuel(),
+            hunt: () => scene.orderHunt(),
+            airDrop: () => scene.orderAirDrop(),
+            pause: () => scene.togglePause(),
+            quickSave: () => scene.quickSave(),
+            keyList: () => scene.openKeyList()
+        };
+    }
+
+    get camera() {
+        return this.scene.services.camera;
+    }
+
+    get selection() {
+        return this.scene.selectionSystem;
+    }
+
+    /** Do what the key stands for. Holding a key down repeats the scrolling and zooming only. */
+    run({ id, index }, event = {}) {
+        const scroll = SCROLL_AXES[id];
+        if (scroll) {
+            this.scene.scrollInput.key(scroll.axis, scroll.sign * this.camera.getEffectiveKeySpeed());
+            return;
+        }
+        if (event.repeat && !id.startsWith("zoom")) return;
+        this.actions[id]?.(index);
+    }
+
+    say(message) {
+        this.scene.showNotice(message);
+    }
+
+    // ---- looking around ----------------------------------------------------
+
+    /** The middle of the view, where the picture is going rather than where it is. */
+    view() {
+        const { camera } = this;
+        return {
+            x: camera.targetX + (camera.screenWidth - camera.sidebarWidthPx) / 2 / camera.scale,
+            y: camera.targetY + camera.screenHeight / 2 / camera.scale
+        };
+    }
+
+    /** Show a place at once. The next press of the same key goes on from there, while the view stays put. */
+    goTo({ x, y }, kind = null, index = 0) {
+        const { camera } = this;
+        camera.centerOn(x, y);
+        camera.setPosition(camera.targetX, camera.targetY);
+        this.jump = { kind, index, x: camera.targetX, y: camera.targetY };
+    }
+
+    /** Which of these places to show next: the first one, or the one after when the last jump came here. */
+    step(kind, count, first = 0) {
+        const { jump, camera } = this;
+        const stayed = jump?.kind === kind && jump.x === camera.targetX && jump.y === camera.targetY;
+        return (stayed ? jump.index + 1 : first) % count;
+    }
+
+    goHome() {
+        const { base, playerId } = this.scene;
+        const yards = base?.yardsOf(playerId) ?? [];
+        const homes = yards.length > 0 ? yards : this.selection.ownUnits().filter((entity) => isMcvEntity(entity));
+        const rest = homes.length > 0 ? homes : this.ownBuildings();
+        if (rest.length === 0) {
+            this.say("You have no headquarters.");
+            return;
+        }
+        const index = this.step("home", rest.length);
+        this.goTo(at(rest[index]), "home", index);
+    }
+
+    ownBuildings() {
+        const { world, playerId } = this.scene;
+        return [...world.entities].filter((entity) => entity.active && isBuildingEntity(entity) && sideOf(entity) === playerId);
+    }
+
+    goToNextBase() {
+        const { match, playerId, baseControls } = this.scene;
+        const bases = basesOf(match, playerId).filter(({ depots }) => depots.length > 0);
+        if (bases.length === 0) {
+            this.say("You have no base yet.");
+            return;
+        }
+        const here = bases.findIndex(({ id }) => id === baseControls?.localBase()?.id);
+        const index = this.step("base", bases.length, here + 1);
+        this.goTo(bases[index].depots[0], "base", index);
+    }
+
+    /** Something happened that the player may want to look at. */
+    alert({ x, y }) {
+        const time = this.scene.world.simTimeMs;
+        const same = this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS);
+        if (same) same.time = time;
+        else this.alerts = [{ x, y, time }, ...this.alerts].slice(0, MAX_ALERTS);
+        if (!same && this.jump?.kind === "alert") this.jump = null; // the newest one comes first again
+    }
+
+    /** A shot has landed: an alert when it hit something of the player's. */
+    shotLanded({ attackerSide, hits = [] }) {
+        const { playerId } = this.scene;
+        if (attackerSide === playerId) return;
+        const hit = hits.find(({ target }) => target && sideOf(target) === playerId);
+        if (hit && at(hit.target)) this.alert(at(hit.target));
+    }
+
+    goToAlert() {
+        if (this.alerts.length === 0) {
+            this.say("Nothing has happened yet.");
+            return;
+        }
+        const index = this.step("alert", this.alerts.length);
+        this.goTo(this.alerts[index], "alert", index);
+    }
+
+    savePlace(index) {
+        this.places[index] = this.view();
+        this.say(`Place ${index + 1} saved. F${index + 1} brings you back here.`);
+    }
+
+    goToPlace(index) {
+        if (this.places[index]) this.goTo(this.places[index]);
+        else this.say(`Nothing is saved here yet. Shift and F${index + 1} saves the place you look at.`);
+    }
+
+    /** The map grew: everything on it has moved, see growMap. */
+    shiftPosition(shift) {
+        this.places = this.places.map((place) => shift.point(place));
+        this.alerts = this.alerts.map((alert) => ({ ...alert, ...shift.point({ x: alert.x, y: alert.y }) }));
+        this.jump = null;
+    }
+
+    // ---- picking units -----------------------------------------------------
+
+    pick(entities, none = "Pick a group with more than one kind of unit first.") {
+        this.scene.baseControls?.refresh();
+        if (entities.length === 0) this.say(none);
+    }
+
+    pickNextIdle() {
+        const idle = this.selection.ownUnits().filter(isIdleWorker);
+        if (idle.length === 0) {
+            this.say("Every builder and truck is busy.");
+            return;
+        }
+        const next = idle.find(({ id }) => id > this.idleId) ?? idle[0];
+        this.idleId = next.id;
+        this.pick(this.selection.selectOnly([next]));
+        this.goTo(at(next));
+    }
+
+    setGroup(index, add) {
+        if (this.selection.selectedEntities.size === 0) {
+            this.say("Pick some units first, then make them a group.");
+            return;
+        }
+        this.selection.createControlGroup(index + 1, { add });
+        this.say(add ? `Added to group ${index + 1}.` : `Group ${index + 1} is set. ${index + 1} picks it, twice goes there.`);
+    }
+
+    pickGroup(index) {
+        const time = this.now();
+        const twice = this.group.index === index && time - this.group.time <= DOUBLE_PRESS_MS;
+        this.group = { index, time };
+        const units = this.selection.selectControlGroup(index + 1);
+        this.pick(units, `Group ${index + 1} is empty. Ctrl and ${index + 1} puts what you picked in it.`);
+        if (!twice || units.length === 0) return;
+        // The one nearest the middle, since the middle of two far-off halves shows neither
+        const places = units.map(at);
+        const middle = { x: places.reduce((sum, { x }) => sum + x, 0) / places.length, y: places.reduce((sum, { y }) => sum + y, 0) / places.length };
+        const off = ({ x, y }) => Math.hypot(x - middle.x, y - middle.y);
+        this.goTo(places.reduce((best, place) => (off(place) < off(best) ? place : best)));
+    }
+
+    // ---- orders --------------------------------------------------------------
+
+    send(type, payload) {
+        const { commandSystem, world } = this.scene;
+        commandSystem.enqueue(type, payload, { tick: world.tick + 1 });
+    }
+
+    /** The ids of the picked units that this order is for, or null with a word to the player. */
+    ids(filter, none) {
+        if (this.selection.commandsDisabled) return null;
+        const ids = [...this.selection.selectedEntities]
+            .filter((entity) => entity.active && !isBuildingEntity(entity) && filter(entity)).map(({ id }) => id);
+        if (ids.length === 0) this.say(none);
+        return ids.length > 0 ? ids : null;
+    }
+
+    armed() {
+        return this.ids((entity) => isHunter(entity) && entity.hasComponent(MovementComponent), "Pick units with guns first.");
+    }
+
+    /** The next click on the map says where. */
+    choosePlace(message, use) {
+        this.scene.baseControls?.endTool();
+        this.say(`${message} Right-click to cancel.`);
+        this.selection.pickPoint((point) => {
+            use({ x: point.x, y: point.y });
+            this.selection.showCommandMarker(point.x, point.y, "attack");
+        });
+    }
+
+    orderAttackMove() {
+        const entityIds = this.armed();
+        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }));
+    }
+
+    orderGuard() {
+        const entityIds = this.armed();
+        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }));
+    }
+
+    orderStop() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to stop first.");
+        if (entityIds) this.send(COMMAND_TYPES.STOP, { entityIds });
+    }
+
+    orderHold() {
+        const entityIds = this.armed();
+        if (!entityIds) return;
+        this.send(COMMAND_TYPES.STOP, { entityIds });
+        this.send(COMMAND_TYPES.STANCE, { entityIds, stance: "hold" });
+        this.say("Holding position until the next order.");
+    }
+}

@@ -4,6 +4,7 @@ import { SelectableComponent, TransformComponent, HealthComponent, CommandCompon
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
+import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
@@ -14,10 +15,12 @@ import {
     DEFAULT_DOUBLE_CLICK_RADIUS_PX,
     DRAG_THRESHOLD_PX,
     computeDragBox,
+    getEntityTypeKey,
     getHealthBarColor,
     getSelectionShapeSpec,
     hitTestBox,
     hitTestPoint,
+    isBuildingEntity,
     isOwnSelectable,
     selectSameTypeInViewport
 } from "./selectionMath.js";
@@ -40,7 +43,7 @@ const LINK_FROM_PX = 24;
  * - Shift+click (add/toggle own entity without dropping existing selection)
  * - Box drag (`> 5 px`, prefers own units over buildings; Shift+box adds)
  * - Double-click by type (selects all own units of the same type on screen)
- * - Control groups (`Ctrl+1..9` / `1..9`), `Ctrl+A`, `Escape`
+ * - What the selection keys do: groups, all units on the screen, the army, the next type, idle workers
  * - DS11 ring/bracket and health bar overlays using approved theme tokens
  */
 export class SelectionSystem extends System {
@@ -73,6 +76,7 @@ export class SelectionSystem extends System {
         this.formationDragStart = { x: 0, y: 0 };
         this.formationDragEnd = { x: 0, y: 0 };
         this.formationShiftQueued = false;
+        this.typeCycle = null; // the group that selectNextType goes through
         this.onPointPicked = null; // set while the player chooses a place on the map
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
         this.deferEscape = false; // GameScene owns ordered Escape handling when true
@@ -478,49 +482,12 @@ export class SelectionSystem extends System {
     }
     
     /**
-     * Handle keyboard input
+     * Escape, for a selection on its own. In a match GameScene reads every key (core/keyMap.js).
      */
     handleKeyDown(event) {
-        // Ctrl+A - Select all units (only when game canvas has focus)
-        if (event.ctrlKey && event.key === "a") {
-            // Only handle Ctrl+A if the canvas or game area is focused
-            // This prevents interfering with text selection in input fields, etc.
-            const activeElement = document.activeElement;
-            const isGameFocused = activeElement === document.body || 
-                                activeElement === this.stage.canvas || 
-                                activeElement.closest("#game-container");
-            
-            if (isGameFocused && this.selectedEntities.size > 0) {
-                // Only prevent default if we actually have units to select
-                event.preventDefault();
-                this.selectAllUnits();
-                log.debug("🎯 Selected all units with Ctrl+A");
-            } else if (!isGameFocused) {
-                log.debug("🔤 Allowing browser Ctrl+A for text selection");
-                // Let browser handle Ctrl+A for text selection
-            }
-        }
-        
         // Escape - Cancel active drag/pick or clear selection
         if (event.key === "Escape" && !this.deferEscape) {
             if (!this.cancelActiveOperation()) this.clearSelection();
-        }
-        
-        // Delete - Destroy selected units (for testing)
-        if (event.key === "Delete") {
-            this.destroySelected();
-        }
-        
-        // Number keys for control groups
-        if (event.key >= "1" && event.key <= "9") {
-            const groupNumber = parseInt(event.key);
-            if (event.ctrlKey) {
-                // Create control group
-                this.createControlGroup(groupNumber);
-            } else {
-                // Select control group
-                this.selectControlGroup(groupNumber);
-            }
         }
     }
     
@@ -647,16 +614,55 @@ export class SelectionSystem extends System {
         this.selectedEntities.clear();
     }
     
-    /**
-     * Select all own units
-     */
-    selectAllUnits() {
+    /** The player's units that can take orders to move, oldest first: no buildings, and no mine that has unpacked. */
+    ownUnits() {
+        return [...this.entities]
+            .filter((entity) => isOwnSelectable(entity, this.playerFaction) && !isBuildingEntity(entity) && !entity.getComponent(MobileMineComponent)?.unpacked)
+            .sort((a, b) => a.id - b.id);
+    }
+
+    selectOnly(entities) {
         this.clearSelection();
-        for (const entity of this.entities) {
-            if (isOwnSelectable(entity, this.playerFaction)) {
-                this.selectEntity(entity);
-            }
-        }
+        for (const entity of entities) this.selectEntity(entity);
+        return entities;
+    }
+
+    /** All own units on the screen. When those are picked already, or there are none, all on the map. */
+    selectAllUnits() {
+        const units = this.ownUnits();
+        const view = this.getViewportWorldBounds();
+        const seen = units.filter((entity) => {
+            const { x, y } = entity.getComponent(TransformComponent);
+            const shownY = y - liftOf(entity);
+            return !view || (x >= view.x && x <= view.x + view.width && shownY >= view.y && shownY <= view.y + view.height);
+        });
+        const again = seen.length === this.selectedEntities.size && seen.every((entity) => this.selectedEntities.has(entity));
+        return this.selectOnly(again ? units : seen);
+    }
+
+    /** Every own unit with a gun. */
+    selectArmy() {
+        return this.selectOnly(this.ownUnits().filter(isHunter));
+    }
+
+    /**
+     * Keep only one type of what is picked, and with every call the next one.
+     * After the last type the whole group comes back.
+     */
+    selectNextType(step = 1) {
+        const picked = [...this.selectedEntities];
+        const stillCycling = this.typeCycle && picked.length > 0
+            && picked.length === this.typeCycle.shown.length && this.typeCycle.shown.every((entity) => this.selectedEntities.has(entity));
+        if (!stillCycling) this.typeCycle = { group: picked, index: -1, shown: picked };
+        const group = this.typeCycle.group.filter((entity) => isOwnSelectable(entity, this.playerFaction));
+        const types = [...new Set(group.sort((a, b) => a.id - b.id).map(getEntityTypeKey))];
+        if (types.length < 2) return picked;
+        const turns = types.length + 1; // -1 is the whole group
+        const index = ((this.typeCycle.index + 1 + step + turns) % turns) - 1;
+        const shown = index < 0 ? group : group.filter((entity) => getEntityTypeKey(entity) === types[index]);
+        this.selectOnly(shown);
+        this.typeCycle = { group, index, shown };
+        return shown;
     }
 
     /**
@@ -898,7 +904,10 @@ export class SelectionSystem extends System {
     /**
      * Create control group
      */
-    createControlGroup(groupNumber) {
+    createControlGroup(groupNumber, { add = false } = {}) {
+        if (!add) {
+            for (const entity of this.controlGroup(groupNumber)) entity.getComponent(SelectableComponent).selectionGroup = null;
+        }
         for (const entity of this.selectedEntities) {
             const selectable = entity.getComponent(SelectableComponent);
             if (selectable) {
@@ -908,27 +917,15 @@ export class SelectionSystem extends System {
         log.debug(`Created control group ${groupNumber} with ${this.selectedEntities.size} units`);
     }
     
+    controlGroup(groupNumber) {
+        return [...this.entities].filter((entity) => entity.active && entity.getComponent(SelectableComponent)?.selectionGroup === groupNumber);
+    }
+
     /**
      * Select control group
      */
     selectControlGroup(groupNumber) {
-        this.clearSelection();
-        for (const entity of this.entities) {
-            const selectable = entity.getComponent(SelectableComponent);
-            if (selectable && selectable.selectionGroup === groupNumber) {
-                this.selectEntity(entity);
-            }
-        }
-    }
-    
-    /**
-     * Destroy selected units (for testing)
-     */
-    destroySelected() {
-        for (const entity of this.selectedEntities) {
-            entity.active = false;
-        }
-        this.selectedEntities.clear();
+        return this.selectOnly(this.controlGroup(groupNumber));
     }
     
     /**

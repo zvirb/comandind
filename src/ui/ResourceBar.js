@@ -9,6 +9,7 @@
 import { RESOURCE_IDS } from "../data/gameData.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { formatClock } from "../theme/typography.js";
+import { KeyMap } from "../core/keyMap.js";
 import { button, el, icon } from "./kit/controls.js";
 import {
     EMPTY_LINGER_MS,
@@ -59,10 +60,12 @@ export class ResourceBar {
         onHunt = null,
         onAirDrop = null,
         onFocus = () => {},
+        keyMap = new KeyMap(),
         doc = document,
         parent = null
     } = {}) {
         this.faction = faction;
+        this.keyMap = keyMap;
         this.resources = resources;
         this.hasBases = hasBases;
         this.hasEconomy = hasEconomy;
@@ -371,24 +374,20 @@ export class ResourceBar {
         this._syncTradeOptions(1);
 
         // Temporary bottom bar for unit orders until UI03 lands
-        this.unpackBtn = button({ label: "Unpack (U)", onClick: () => this.onUnpack?.() });
+        this.unpackBtn = button({ label: "Unpack", onClick: () => this.onUnpack?.() });
         this.unpackBtn.id = "unpack-btn";
-        this.unpackBtn.title = "Unpack builder or mobile mine, or pack HQ (U)";
         this.unpackBtn.hidden = true;
 
-        this.refuelBtn = button({ label: "Refuel (F)", onClick: () => this.onRefuel?.() });
+        this.refuelBtn = button({ label: "Refuel", onClick: () => this.onRefuel?.() });
         this.refuelBtn.id = "refuel-btn";
-        this.refuelBtn.title = "Send selected vehicles to the nearest fuel (F)";
         this.refuelBtn.hidden = true;
 
-        this.huntBtn = button({ label: "Hunt (H)", onClick: () => this.onHunt?.() });
+        this.huntBtn = button({ label: "Hunt", onClick: () => this.onHunt?.() });
         this.huntBtn.id = "hunt-btn";
-        this.huntBtn.title = "Send selected armed units to the nearest wild herd (H)";
         this.huntBtn.hidden = true;
 
-        this.airDropBtn = button({ label: "Air drop (G)", onClick: () => this.onAirDrop?.() });
+        this.airDropBtn = button({ label: "Air drop", onClick: () => this.onAirDrop?.() });
         this.airDropBtn.id = "air-drop-btn";
-        this.airDropBtn.title = "A plane drops fuel where you click (G)";
         this.airDropBtn.hidden = true;
 
         this.orderBarEl = el(
@@ -407,6 +406,7 @@ export class ResourceBar {
             this.airDropBtn
         );
 
+        this.showKeys(this.keyMap);
         this.parent.appendChild(this.barEl);
         this.parent.appendChild(this.drawerEl);
         this.parent.appendChild(this.orderBarEl);
@@ -704,7 +704,7 @@ export class ResourceBar {
             const wait = Math.max(0, Math.ceil((orders.airDropWaitMs || 0) / 1000));
             const text = wait > 0
                 ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`
-                : "Air drop (G)";
+                : this.keyMap.hint("Air drop", "airDrop");
             if (this.airDropBtn.textContent !== text) this.airDropBtn.textContent = text;
             this.airDropBtn.style.opacity = orders.airDropReady && wait === 0 ? "1" : "0.55";
             const anyVisible = orders.canUnpack || orders.canRefuel || orders.canHunt || orders.canAirDrop;
@@ -716,6 +716,20 @@ export class ResourceBar {
         if (this.drawerOpen) {
             this._positionDrawer();
             this._updateTradeNote();
+        }
+    }
+
+    /** Name the keys of the orders on their buttons. */
+    showKeys(keyMap) {
+        this.keyMap = keyMap;
+        for (const [node, label, title, action] of [
+            [this.unpackBtn, "Unpack", "Unpack builder or mobile mine, or pack HQ", "unpack"],
+            [this.refuelBtn, "Refuel", "Send selected vehicles to the nearest fuel", "refuel"],
+            [this.huntBtn, "Hunt", "Send selected armed units to the nearest wild herd", "hunt"],
+            [this.airDropBtn, "Air drop", "A plane drops fuel where you click", "airDrop"]
+        ]) {
+            node.textContent = keyMap.hint(label, action);
+            node.title = keyMap.hint(title, action);
         }
     }
 
