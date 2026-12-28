@@ -31,7 +31,7 @@ import { canFactionAfford, getFactionResources, spendFactionResources } from "..
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { getMissingResources, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
-import { LINE_REASONS, LinePostComponent, crosses, linesOf, planLine } from "../economy/NetworkLines.js";
+import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
 import { cancelStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints, isNearFriendlyBuilding } from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
@@ -56,6 +56,7 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
     [LINE_REASONS.SAME_END]: "Pick two different buildings for the line.",
     [LINE_REASONS.WRONG_END]: "This line can't end at that building.",
+    [LINE_REASONS.TWO_RIGS]: "Lead the pipe to a refinery or headquarters.",
     [LINE_REASONS.TOO_LONG]: "Too far apart for one line.",
     [LINE_REASONS.SPAN]: "Two posts are too far apart. Put one in between.",
     [LINE_REASONS.BLOCKED]: "No way through here. Drag the line another way.",
@@ -628,8 +629,9 @@ export class BaseBuildingSystem extends System {
         }
         const plan = this.planLine(faction, order);
         if (!plan.ok) return this.refuse(faction, plan.reason);
-        // The base at the end the player started from pays
-        const { x, y } = this.world.getEntityById(order.fromId).getComponent(TransformComponent);
+        // The base at the end the player started from pays, and for a rig the base that gets its oil
+        const [first, second] = [order.fromId, order.toId].map((id) => this.world.getEntityById(id));
+        const { x, y } = (isPumpingRig(first, this.rules.lines[kind]) ? second : first).getComponent(TransformComponent);
         const short = atBase(this.match, faction, baseAt(this.match, faction, x, y), (stock) => {
             if (canFactionAfford(stock, faction, plan.costs)) {
                 spendFactionResources(stock, faction, plan.costs);
