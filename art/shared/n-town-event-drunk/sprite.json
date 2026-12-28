@@ -1,0 +1,34 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.7
+  ],
+  "facings": 4,
+  "team": false,
+  "animations": {
+    "stagger": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "sing": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "sit": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "hug-lamp": {
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    }
+  }
+}
