@@ -25,6 +25,7 @@ import { NavMap } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
     isMobileMineEntity,
+    isOilRigEntity,
     isSeamPocketOccupied
 } from "../ecs/economy/MobileMineSystem.js";
 import { isFiniteStripMineSite } from "../map/stripMines.js";
@@ -35,7 +36,7 @@ import { baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
-import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
+import { BaseEconomist, chooseSeam, chooseSeep } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
@@ -330,6 +331,7 @@ export class SkirmishMatchAI {
         supplySystem = null,
         tileMap,
         stripMines = [],
+        dieselSeeps = [],
         startingPositions = [],
         players = [],
         humanPlayerId = null,
@@ -347,6 +349,7 @@ export class SkirmishMatchAI {
         this.supplySystem = supplySystem;
         this.tileMap = tileMap;
         this.stripMines = stripMines;
+        this.dieselSeeps = dieselSeeps;
         this.controllers = [];
 
         const aiSlots = resolveAiSlots(players, humanPlayerId, humanPlayerFaction);
@@ -418,8 +421,9 @@ export class SkirmishMatchAI {
         return this.controllers.length;
     }
 
-    setStripMines(stripMines) {
-        this.stripMines = Array.isArray(stripMines) ? stripMines : [];
+    setSites({ stripMines, dieselSeeps }) {
+        this.stripMines = stripMines ?? [];
+        this.dieselSeeps = dieselSeeps ?? [];
     }
 
     /** The map grew: everything lies `shift` further. */
@@ -582,7 +586,7 @@ export class SkirmishMatchAI {
         this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x: spot.x, y: spot.y }, tick);
     }
 
-    /** The seam this mine drives to; it keeps its choice until someone else takes it. */
+    /** The seam this mine, or the seep this oil rig, drives to; it keeps its choice until someone else takes it. */
     _seamFor(ctrl, entity) {
         const chosen = ctrl.seamOf.get(entity.id);
         const site = chosen && this.stripMines.find((s) => s.id === chosen.siteId);
@@ -590,7 +594,9 @@ export class SkirmishMatchAI {
         if (chosen && !chosenExhausted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
         const { x, y } = entity.getComponent(TransformComponent);
-        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
+        const seam = isOilRigEntity(entity) ? chooseSeep(this.world, this.dieselSeeps, x, y, this.tileMap.tileSize, {
+            side: ctrl.playerId, taken, rules: this.baseSystem?.rules?.mining
+        }) : chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
             side: ctrl.playerId,
             tileMap: this.tileMap,
             miningRules: this.baseSystem?.rules?.mining
@@ -674,7 +680,7 @@ export class SkirmishMatchAI {
                 continue;
             }
 
-            // Drive and unpack starting mobile mines onto nearest free solid seam.
+            // Drive and unpack mobile mines onto the nearest free solid seam, and oil rigs onto a seep.
             if (isMobileMineEntity(entity)) {
                 const mine = entity.getComponent(MobileMineComponent);
                 if (!mine || mine.unpacked) continue;
@@ -734,7 +740,8 @@ export class SkirmishMatchAI {
                 side: ctrl.playerId,
                 tileMap: this.tileMap,
                 miningRules: this.baseSystem?.rules?.mining
-            }) !== null
+            }) !== null,
+            hasSeep: chooseSeep(this.world, this.dieselSeeps, yardPos.x, yardPos.y, this.tileMap.tileSize, { side: ctrl.playerId }) !== null
         });
         if (!command) return;
         ctrl.lastBuildOrderMs = simTimeMs;

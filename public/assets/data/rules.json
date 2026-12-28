@@ -267,6 +267,12 @@
       "loadRate": 12,
       "loadIntervalMs": 1000,
       "unloadMs": 2000
+    },
+    "rigFire": {
+      "seconds": 10,
+      "radius": 2.5,
+      "damagePerSecond": 25,
+      "edgeDamage": 0.25
     }
   },
   "startingCredits": 5000,

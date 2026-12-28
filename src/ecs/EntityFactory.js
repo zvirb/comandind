@@ -24,6 +24,7 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    standInTint,
     handlingOf,
     turretHandlingOf,
     movementClassOf,
@@ -61,7 +62,9 @@ const ECONOMY_COMPONENTS = {
     "harvester": HarvesterComponent,
     "food-harvester": FoodHarvesterComponent,
     "mobile-mine": MobileMineComponent,
-    "mine-truck": MetalTruckComponent
+    "mine-truck": MetalTruckComponent,
+    "oil-rig": MobileMineComponent,
+    "oil-tanker": MetalTruckComponent
 };
 
 /**
@@ -107,6 +110,7 @@ export class EntityFactory {
                 { teamColor }
             );
             if (animated) {
+                animated.borrowedTint = standInTint(faction, def, spriteId);
                 if (animated instanceof AtlasSprite) animated.gotoAndStop(0);
                 if (kind === "unit" && animated instanceof AtlasSprite) {
                     const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
@@ -143,6 +147,12 @@ export class EntityFactory {
     /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
     anchorFor(sprite) {
         return sprite instanceof AtlasSprite ? { x: sprite.anchor.x, y: sprite.anchor.y } : { x: 0.5, y: 0.5 };
+    }
+
+    spriteComponentOf(sprite, layer) {
+        const component = new SpriteComponent(sprite, this.anchorFor(sprite), layer);
+        component.tint = component.baseTint = sprite.borrowedTint ?? 0xffffff;
+        return component;
     }
 
     /** Combat component for a unit or building definition. Data ranges are in tiles, the component's in pixels. */
@@ -212,7 +222,7 @@ export class EntityFactory {
             Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
         );
         const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction, ownerColor);
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
+        entity.addComponent(this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
     }
 
@@ -238,7 +248,7 @@ export class EntityFactory {
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new VelocityComponent(0, 0, movement.speed));
         // Units render above terrain but below UI.
-        if (sprite) entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
+        if (sprite) entity.addComponent(this.spriteComponentOf(sprite, "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0, playerId, team, colorIndex);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
@@ -266,10 +276,10 @@ export class EntityFactory {
                 entity.addComponent(new HarvesterComponent(undefined, undefined, dropoffTypes ? { dropoffTypes } : {}));
             } else if (economyKind === "food-harvester" || (!economyKind && Economy === FoodHarvesterComponent)) {
                 entity.addComponent(new FoodHarvesterComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
-            } else if (economyKind === "mine-truck" || (!economyKind && Economy === MetalTruckComponent)) {
-                entity.addComponent(new MetalTruckComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
+            } else if (Economy === MetalTruckComponent) {
+                entity.addComponent(new MetalTruckComponent({ unitType: economyKind ?? unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
             } else {
-                entity.addComponent(new Economy({ unitType: unitId }));
+                entity.addComponent(new Economy({ unitType: economyKind ?? unitId }));
             }
         }
         if (unitInfo.fuel) {

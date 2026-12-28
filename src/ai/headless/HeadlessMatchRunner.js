@@ -131,10 +131,8 @@ function createHeadlessGameData(overrides = {}) {
     const defaults = loadDefaultRawData();
     const rawWeapons = overrides.weapons ?? defaults.weapons;
     const rawWarheads = overrides.warheads ?? defaults.warheads;
-    const weapons = resolveWarheads(
-        toNormalizedMap(rawWeapons, defaults.weapons),
-        toNormalizedMap(rawWarheads, defaults.warheads)
-    );
+    const normalWarheads = toNormalizedMap(rawWarheads, defaults.warheads);
+    const weapons = resolveWarheads(toNormalizedMap(rawWeapons, defaults.weapons), normalWarheads);
     const armour = toNormalizedMap(overrides.armour, defaults.armour);
     const factions = toNormalizedMap(overrides.factions, defaults.factions);
     const units = ensureWeaponsResolved(toNormalizedMap(overrides.unitDefs, defaults.units), weapons);
@@ -148,6 +146,7 @@ function createHeadlessGameData(overrides = {}) {
         units,
         buildings,
         weapons,
+        warheads: normalWarheads,
         armour,
         factions,
         rules,
@@ -367,6 +366,7 @@ export function runHeadlessMatch({
     });
     const tileGrid = mapDataToTileGrid(mapData, tileSize);
     tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
+    tileGrid.dieselSeeps = JSON.parse(JSON.stringify(tileGrid.dieselSeeps || []));
     const tileMap = TileMap.fromTileGrid(tileGrid);
 
     const world = new World();
@@ -514,6 +514,7 @@ export function runHeadlessMatch({
         supplySystem,
         tileMap,
         stripMines: tileGrid.stripMines,
+        dieselSeeps: tileGrid.dieselSeeps,
         startingPositions: mapData.startingPositions,
         players: playerEntries,
         humanPlayerFaction: null,

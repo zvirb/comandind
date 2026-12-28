@@ -27,8 +27,8 @@ export const BUILD_TABS = Object.freeze([
 ]);
 
 const CAMEO_COLUMNS = 3;
-/** Rows of build tiles that fit without scrolling in any window: room for the 13 vehicles. */
-const CAMEO_ROWS = 5;
+/** Rows of build tiles that fit without scrolling in any window: room for the 17 vehicles. */
+const CAMEO_ROWS = 6;
 const rect = (x, y, width, height) => ({ x, y, width, height });
 
 /**
