@@ -178,6 +178,7 @@ const EDITOR_CSS = `
     flex-shrink: 0;
 }
 .maped-badge-ok { color: #2ecc71; }
+.maped-badge-warn { color: #facc15; }
 .maped-badge-err { color: #f87171; }
 `;
 
@@ -543,8 +544,13 @@ export class MapEditorScreen {
 
         const check = this.model.validate();
         if (check.valid) {
-            this.validEl.textContent = `Ready to play (${this.model.startingPositions.length} starts)`;
-            this.validEl.className = "maped-badge-ok";
+            if (check.warnings.length > 0) {
+                this.validEl.textContent = `Ready to play (${this.model.startingPositions.length} starts) — ${check.warnings[0]}`;
+                this.validEl.className = "maped-badge-warn";
+            } else {
+                this.validEl.textContent = `Ready to play (${this.model.startingPositions.length} starts)`;
+                this.validEl.className = "maped-badge-ok";
+            }
         } else {
             this.validEl.textContent = check.errors[0];
             this.validEl.className = "maped-badge-err";

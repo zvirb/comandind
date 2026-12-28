@@ -6,6 +6,7 @@
  */
 
 import {
+    DEFAULT_FAIRNESS_RADIUS,
     RESOURCE_DEFAULTS,
     computePlayerResourceFairness,
     createResourceTile,
@@ -79,7 +80,7 @@ describe("Resource fairness across start positions (M05 gate)", () => {
             const gen = createCompetitiveGenerator(playerCount, { seed, biome: "temperate" });
             const map = await gen.generateMap({ seed });
 
-            const fairness = computePlayerResourceFairness(map.resources, map.startingPositions, 15, 5);
+            const fairness = computePlayerResourceFairness(map.resources, map.startingPositions, DEFAULT_FAIRNESS_RADIUS, 5);
             expect(fairness.maxDiffPct).toBeLessThanOrEqual(5);
             expect(fairness.rawDiffPct).toBeLessThanOrEqual(5);
             expect(fairness.fair).toBe(true);

@@ -31,7 +31,11 @@ import {
     buildWfcRulesFromWangSockets,
     validateAutotileGridSockets
 } from "./tileSockets.js";
-import ResourcePlacer from './ResourcePlacer.js';
+import ResourcePlacer, {
+    DEFAULT_FAIRNESS_RADIUS,
+    STARTER_FIELD_STEP,
+    START_CRYSTAL_CLEAR_RADIUS
+} from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 
@@ -107,6 +111,9 @@ export {
     buildWfcRulesFromWangSockets,
     validateAutotileGridSockets,
     ResourcePlacer,
+    DEFAULT_FAIRNESS_RADIUS,
+    STARTER_FIELD_STEP,
+    START_CRYSTAL_CLEAR_RADIUS,
     SymmetricGenerator,
     MapValidator
 };
