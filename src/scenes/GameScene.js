@@ -54,6 +54,7 @@ import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
@@ -104,6 +105,7 @@ import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
+const ORE_HINT_MS = 10000;
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -211,6 +213,7 @@ export class GameScene {
         const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
         this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
         this.matchStats = new MatchStatsTracker({ players: this.matchPlayers });
+        this.oresTold = new Set(); // materials whose pit the player was pointed to
         const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
         this.localPlayer = localPlayer;
         this.playerId = localPlayer.id;
@@ -1048,8 +1051,25 @@ export class GameScene {
         if (message) this.showNotice(message);
     }
 
+    /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
+    tellWhereToDig() {
+        const yard = this.match.construction?.[this.playerId];
+        if (!yard) return;
+        const resourceType = oreWaitedFor([yard.queue, ...Object.values(yard.unitQueues || {})], this.oresTold);
+        if (!resourceType) return;
+        this.oresTold.add(resourceType);
+        const hint = oreHint({
+            world: this.world,
+            stripMines: this.terrainRenderer?.grid?.stripMines,
+            side: this.playerId,
+            resourceType,
+            tileSize: this.tileMap.tileSize
+        });
+        if (hint) this.showNotice(hint, ORE_HINT_MS);
+    }
+
     /** A short message to the player that goes away by itself. */
-    showNotice(message) {
+    showNotice(message, durationMs = NOTICE_MS) {
         if (typeof document === "undefined" || !document.body) return;
         this.removeNotice();
         const notice = document.createElement("div");
@@ -1073,7 +1093,7 @@ export class GameScene {
         ].join(";");
         document.body.appendChild(notice);
         this.notice = notice;
-        this.noticeTimer = setTimeout(() => this.removeNotice(), NOTICE_MS);
+        this.noticeTimer = setTimeout(() => this.removeNotice(), durationMs);
     }
 
     removeNotice() {
@@ -1651,6 +1671,7 @@ export class GameScene {
         }
         if (!this.world) return;
         this.updateResourceHud();
+        this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
