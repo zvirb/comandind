@@ -9637,6 +9637,36 @@ RUN_CHOICES = [
         "instead_of": ['Full refund on voluntary cancel'],
         "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
     },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many units go on a computer player's first attack?",
+        "chose": "3 on easy, 8 on normal, 10 on hard and 12 on brutal. Each attack is a little larger, up to 5, 14, 24 and 30",
+        "instead_of": ["6 on normal, as before", "16 or 24 at once, which came later and broke through no more often"],
+        "why": "Six arrived one by one and fell one by one. More than eight gives the other side time to build as well.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many scouts does a computer player buy?",
+        "chose": "As many as it likes until tanks are researched. After that it saves for a tank once it has three, and buys another scout only when it can't save",
+        "instead_of": ["Three at most from the start, as the row says"],
+        "why": "The row was written when tanks came at once. Now they need 13 minutes of research, and scouts are the best vehicle until then: with three at most a building fell after 40 minutes, without that limit after 18 (typical of 12 maps).",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When has a side seen a building?",
+        "chose": "As soon as one of its tiles is in view, as for a person looking at the screen",
+        "instead_of": ["Only when the tile in its middle is in view"],
+        "why": "Armies stood beside the last factory and never found it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When does a tank leave an attack to refuel?",
+        "chose": "At a quarter of a tank it drives home, and at 15 percent it turns to the supply truck, which stays with the front of the army",
+        "instead_of": ["At half a tank, as on guard"],
+        "why": "Tanks turned round at the enemy's gate with fuel for minutes of fighting.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "What does Geneva buy before it has seen an enemy?",
+        "chose": "Light tanks in place of the anti-air vehicles in its first mix",
+        "instead_of": ["Keep a share of anti-air vehicles from the start"],
+        "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers

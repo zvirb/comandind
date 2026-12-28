@@ -49,6 +49,13 @@ describe("HeadlessMatchRunner (AI08 / AI31)", () => {
         }
     }, 360000);
 
+    test("on a map of the size people play, a building falls within half an hour (AI42)", async () => {
+        const [match] = await runHeadlessMatchesParallel([
+            { seed: 2, factions: ["factionC", "factionA"], mapTiles: 256, maxGameMinutes: 30 }
+        ]);
+        expect(match.stats.factionA.buildingsLost + match.stats.factionC.buildingsLost).toBeGreaterThan(0);
+    }, 300000);
+
     test("supports 3 computer players fighting on the same map", async () => {
         const [match] = await runHeadlessMatchesParallel([
             {

@@ -7,6 +7,7 @@ import path from "node:path";
 import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
 import { AIOpponent, createArmyCounterNode } from "../../behaviorTree/index.js";
 import {
+    MAX_SCOUTS,
     ScoutIntel,
     chooseNextCounterUnit,
     classifyThreat,
@@ -89,13 +90,23 @@ describe("ArmyComposer (AI04)", () => {
         const intel = new ScoutIntel();
         for (let i = 1; i <= 8; i++) intel.recordSighting(`e-inf-${i}`, "rifle", 10000);
 
-        const { ownedCounts } = runCompositionSim({
-            faction: "factionB",
-            completedBuildings: ["hq", "power", "refinery", "barracks", "factory"],
-            intel,
-            decisions: 10
-        });
-        expect((ownedCounts.scout || 0) / 10).toBeGreaterThanOrEqual(0.6);
+        const base = { faction: "factionB", completedBuildings: ["hq", "power", "refinery", "barracks", "factory"], intel };
+        // Scouts at first, and the next best against infantry once there are enough of those (AI42)
+        expect(runCompositionSim({ ...base, decisions: 3 }).ownedCounts.scout).toBeGreaterThanOrEqual(2);
+        const { ownedCounts } = runCompositionSim({ ...base, decisions: 10 });
+        expect(ownedCounts.scout).toBe(MAX_SCOUTS);
+        expect((ownedCounts.scout + (ownedCounts.apc || 0)) / 10).toBeGreaterThanOrEqual(0.6);
+    });
+
+    test("scouts are the army until tanks are researched, and after that only when it can't save (AI42)", () => {
+        const next = (researchedTiers, canAffordUnit = null) => chooseNextCounterUnit({
+            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { scout: MAX_SCOUTS, rifle: 6 },
+            completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
+            unitDefs: UNITS, buildingDefs: BUILDINGS, researchedTiers, canAffordUnit
+        }).itemId;
+        expect(next([1])).toBe("scout");
+        expect(next([1, 2])).not.toBe("scout");
+        expect(next([1, 2], (id) => id === "scout" || id === "rocket")).toBe("scout");
     });
 
     test("respects fog of war: ignores unseen air until reported to ScoutIntel", () => {
