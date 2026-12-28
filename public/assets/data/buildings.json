@@ -462,6 +462,7 @@
   },
   "farm": {
     "name": "Farmstead",
+    "description": "Grows food. Can stand up to 40 tiles from your base, but a harvester has to drive there and back.",
     "width": 3,
     "height": 3,
     "tier": 1,
@@ -482,7 +483,8 @@
     "health": 500,
     "armour": "wood",
     "power": 0,
-    "powerRequired": 5,
+    "powerRequired": 0,
+    "buildDistance": 40,
     "maxUpgradeTier": 3,
     "terrain": [
       "clear"

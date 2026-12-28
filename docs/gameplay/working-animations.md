@@ -32,8 +32,8 @@ Picture, sound and stock follow the same steps (EC36). The load on the vehicle i
 | Resource | Getting it | Filling | Emptying | Sound | Behaves like this (EC37) |
 |---|---|---|---|---|---|
 | Cherenkovite | The scoop, drum or jaws break crystals, which get smaller | Blue glow rises in the bin | Slides into a shielded hopper, blue flash | Glass cracking, a low hum | Glows at night, so a full harvester is seen in the dark |
-| Wheat | Reaper turns, stalks fall in rows, chaff flies | Grain pours into the trailer | Tips into the granary, dust | Clatter of the reaper, rustling | Dust burns: a full trailer catches fire easily |
-| Animals | Walk up a ramp, a farmhand drives them | Heads show behind the slats | Walk down into the pen | Hooves on wood, the animals | Run away when the trailer is destroyed |
+| Wheat | Reaper turns, stalks fall in rows, chaff flies | Grain pours into the trailer | Tips into the grain pit of the food depot, dust | Clatter of the reaper, rustling | Dust burns: a full trailer catches fire easily |
+| Animals | Walk up a ramp, a farmhand drives them | Heads show behind the slats | Walk down into the pen of the food depot | Hooves on wood, the animals | Run away when the trailer is destroyed |
 | Steel ore | Shovel or drill bites, rock breaks | Bucket by bucket, springs sink | Tipper lifts, ore slides, red dust | Rock on steel, engine under load | Heavy: a full truck is slower |
 | Copper ore | The same, green and orange veins | The same | The same, green dust | The same, brighter ring | Thieves in towns like it: stores in the open lose a little |
 | Stone for concrete | The same, pale rock, white dust | The same | Tips into the crusher, white cloud | Crusher, gravel | Dust whitens vehicles and people until rain |
@@ -41,6 +41,8 @@ Picture, sound and stock follow the same steps (EC36). The load on the vehicle i
 | Helium | Bottles are filled at the rig | Bottles lifted on in racks | Swapped for empty ones | Hiss, clank of bottles | Never burns; a hit bottle shoots away |
 | Plastics | Made in the petrochemical works | Sacks and drums on pallets | Unloaded by hand or crane | Presses, rollers | Burn with black, poisonous smoke (C19) |
 | Electricity | Turbines, boilers, wind and sun | Lamps come on one by one | Lamps flicker when it runs short | Hum that rises with the load | Sparks at broken lines |
+
+Where each load goes, how it is tipped, and the heaps in the refinery yard: [refinery and food](refinery-and-food.md).
 
 ## Units
 

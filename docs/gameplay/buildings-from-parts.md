@@ -93,7 +93,8 @@ They fly low and slow, are heard from afar, and any flak can shoot them down wit
 | Vehicle factory | Assembly hall, parts store, paint shop, test track | Faster work; goes on for a while when supplies are cut; camouflage for the ground they will fight on; new tanks break down less. |
 | Repair building | More bays, crane, spare parts shed | More vehicles at once; takes in wrecks that were towed; quicker repairs. |
 | Refinery | More unloading docks, tank farm, settling pond | Trucks no longer queue; room for more; less dirt in the ground. The tank farm burns for a long time. |
-| Farm | More fields, barn, well, mill | Food by the number of fields; a store for bad weather; works through a drought; more food from the same wheat. |
+| Food depot | Mill, bigger cold store, second grain pit | More food from the same wheat; room for more; two harvesters at once. See [refinery and food](refinery-and-food.md). |
+| Farm | More fields, barn, well | Food by the number of fields; a store for bad weather; works through a drought. |
 | Power station | More boilers, fuel heap, cooling tower, sandbag walls | More power; runs on when trucks don't come; more from the same fuel. Starting cold takes a minute, so a blackout lasts. |
 | Radar building | Second mast, height finder, plotting room | Sees further; tells flak how high planes fly, so it hits more; warns the whole side sooner. Each side's own trick stays (B08). |
 | Naval yard | Longer slipway, dry dock, crane, torpedo and shell store | **The slipway works like the runway: its length decides how big a ship you can build.** The dock repairs below the waterline. |

@@ -88,6 +88,11 @@
       "exclusiveMinimum": 0,
       "description": "Tiles from its middle that this plant or substation feeds."
     },
+    "buildDistance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Tiles from the base that this may stand, instead of the usual six. Nothing else can be built next to it in turn."
+    },
     "buildMenu": {
       "type": "boolean",
       "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."

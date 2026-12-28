@@ -31,10 +31,11 @@ export const VALID_WIN_CONDITIONS = Object.freeze([
 
 export const DEFAULT_WIN_CONDITION = WIN_CONDITION_IDS.DESTROY_BUILDINGS;
 
-/** Passive walls and line posts that never keep a defeated side alive. */
+/** Passive walls, line posts and farms far out in the fields never keep a defeated side alive. */
 export const NON_VITAL_BUILDING_IDS = Object.freeze([
     "wall",
     "gate",
+    "farm",
     "pylon",
     "rail",
     "pipe",
@@ -66,7 +67,7 @@ export function isEntityAlive(entity) {
 
 /**
  * True if `entity` is an active, non-neutral, non-selling, non-buried vital building
- * (excludes passive walls and surface/undersea line posts).
+ * (excludes passive walls, farms and surface/undersea line posts).
  */
 export function isVitalBuildingEntity(entity, buildingDefs = null) {
     if (!isEntityAlive(entity)) return false;
