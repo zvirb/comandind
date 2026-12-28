@@ -216,12 +216,15 @@ export class GameScene {
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
             }
+            const uiSettings = loadSettings();
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
                 debugGround: isGroundDebug(),
-                treesStand: true
+                treesStand: true,
+                quality: uiSettings.display?.quality,
+                reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
@@ -1178,6 +1181,9 @@ export class GameScene {
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
+            const waterAlpha = stepInterpolation(this.match, interpolation);
+            const waterTimeSec = (this.world.simTimeMs + waterAlpha * (1000 / 15)) / 1000;
+            this.terrainRenderer.setWaterTime(waterTimeSec);
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
