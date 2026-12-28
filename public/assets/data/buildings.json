@@ -130,6 +130,7 @@
     "terrain": [
       "clear"
     ],
+    "bringsUnit": "harvester",
     "factions": [
       "factionA",
       "factionB",

@@ -14,7 +14,7 @@ import { FACTION_IDS, normalizeDefinitions } from "../../../data/gameData.js";
 import { basesOf } from "../../../game/baseStocks.js";
 import { addFactionResource, createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { TERRAIN, TileMap } from "../../../map/TileMap.js";
-import { HealthComponent, TransformComponent, UnitComponent } from "../../Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../Component.js";
 import { HarvesterComponent } from "../../ResourceComponents.js";
 import { Entity } from "../../Entity.js";
 import { EntityFactory } from "../../EntityFactory.js";
@@ -160,6 +160,98 @@ afterEach(() => {
     game = null;
 });
 
+describe("EC31: a new refinery comes with a harvester", () => {
+    const refineryAt = [20, 10]; // 4 x 4 tiles
+    const ring = (ground) => {
+        for (let i = 19; i <= 24; i++) {
+            for (const [x, y] of [[i, 9], [i, 14], [19, i - 10], [24, i - 10]]) game.tileMap.setTerrain(x, y, ground);
+        }
+        game.pathfinding.nav.refresh(19, 9, 24, 14);
+    };
+
+    test.each(FACTION_IDS)("one per refinery, once it stands complete, for nothing: %s", (faction) => {
+        game = createGame({ faction });
+        game.put("hq", 2, 10);
+        game.put("power", 8, 10);
+        const before = { ...getFactionResources(game.match, faction) };
+        const refinery = game.put("refinery", ...refineryAt);
+        game.progress.start(refinery);
+        game.run(0.2);
+        expect(refinery.getComponent(BuildingComponent).constructing).toBe(true);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(0);
+        game.run(10);
+        const [harvester, ...more] = game.unitsOf(faction, "harvester");
+        expect(more).toHaveLength(0);
+        expect(harvester.hasComponent(HarvesterComponent)).toBe(true);
+        expect(harvester.getComponent(TransformComponent).y).toBeGreaterThan(14 * T); // at the dock, on the south side
+        for (const type of ["food", "steel", "crystal"]) expect(getFactionResources(game.match, faction)[type]).toBe(before[type]);
+
+        harvester.active = false;
+        const building = refinery.getComponent(BuildingComponent);
+        building.powered = false;
+        game.run(3);
+        building.powered = true;
+        game.run(3);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(0);
+        game.put("refinery", 30, 10);
+        game.run(3);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(1);
+    });
+
+    test("a mine that is built comes alone", () => {
+        game = createGame();
+        game.put("hq", 2, 10);
+        game.put("power", 8, 10);
+        game.put("refinery", 11, 10);
+        game.put("factory", 11, 15);
+        game.run(0.5);
+        game.order(COMMAND_TYPES.BUILD, { itemId: "mobile-mine", category: "unit" });
+        game.run(30);
+        expect(game.unitsOf("factionA", "mobile-mine")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "mine-truck")).toHaveLength(0);
+    });
+
+    test("a refinery that is lost or sold while it goes up brings none", () => {
+        game = createGame();
+        const refineries = [game.put("refinery", 20, 10), game.put("refinery", 30, 10)];
+        refineries.forEach((refinery) => game.progress.start(refinery));
+        game.run(0.2);
+        refineries[0].getComponent(HealthComponent).takeDamage(1e6);
+        expect(game.progress.sell(refineries[1])).toBe(true);
+        game.run(10);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+    });
+
+    test("without room it waits, also in a saved match, and then comes once for whoever owns the refinery", () => {
+        game = createGame();
+        ring(TERRAIN.CLIFF);
+        game.put("refinery", ...refineryAt);
+        game.run(5);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+
+        const load = (from) => {
+            const saved = serializeMatch({ world: from.world, match: from.match, commandSystem: from.commands });
+            game = createGame();
+            ring(TERRAIN.CLIFF);
+            Object.assign(game.match, deserializeMatch(saved, { world: game.world, commandSystem: game.commands }).match);
+        };
+        load(game);
+        game.run(3);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+        const building = [...game.world.entities][0].getComponent(BuildingComponent);
+        building.faction = building.playerId = "factionB";
+        ring(TERRAIN.GROUND);
+        game.run(3);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+        expect(game.unitsOf("factionB", "harvester")).toHaveLength(1);
+
+        load(game);
+        ring(TERRAIN.GROUND);
+        game.run(3);
+        expect(game.unitsOf("factionB", "harvester")).toHaveLength(1);
+    });
+});
+
 describe("B16: unit production in a match", () => {
     test.each(FACTION_IDS)("trains infantry, builds vehicles (including economy units), and parks aircraft on airfield for %s", (faction) => {
         game = createGame({ faction });
@@ -188,7 +280,8 @@ describe("B16: unit production in a match", () => {
 
         game.run(70);
 
-        for (const id of ["rifle", "rocket", "engineer", "scout", "mine-truck", "mobile-mine", "harvester", "main-tank"]) {
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(2); // one came with the refinery
+        for (const id of ["rifle", "rocket", "engineer", "scout", "mine-truck", "mobile-mine", "main-tank"]) {
             expect(game.unitsOf(faction, id)).toHaveLength(1);
         }
         expect(game.unitsOf(faction, "harvester")[0].hasComponent(HarvesterComponent)).toBe(true);
