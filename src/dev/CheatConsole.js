@@ -17,7 +17,7 @@ export class CheatConsole {
     /**
      * @param {object} options
      * @param {() => object|null} options.getScene - the running match scene, or null
-     * @param {() => void} [options.stopCamera] - called when the console takes over the keyboard or pointer
+     * @param {() => void} [options.stopCamera] - called when the console takes over the keyboard
      */
     constructor({ getScene, stopCamera = () => {} }) {
         this.getScene = getScene;
@@ -41,9 +41,6 @@ export class CheatConsole {
         this.onKeyDown = this.onKeyDown.bind(this);
         // Capture phase: typed letters must not reach the game's own shortcuts
         window.addEventListener("keydown", this.onKeyDown, true);
-        // Moving onto the panel leaves the canvas mid edge-scroll
-        this.panel.addEventListener("mouseenter", () => this.stopCamera());
-
         this.print("Cheat console. Type help for commands.");
     }
 

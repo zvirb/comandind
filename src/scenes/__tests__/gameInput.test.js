@@ -30,7 +30,7 @@ describe("edgeScrollVelocity", () => {
     });
 
     test("threshold edge is exclusive", () => {
-        expect(edgeScrollVelocity(50, 300, W, H).x).toBe(0);
-        expect(edgeScrollVelocity(49, 300, W, H).x).toBe(-EDGE_SCROLL_SPEED);
+        expect(edgeScrollVelocity(16, 300, W, H).x).toBe(0);
+        expect(edgeScrollVelocity(15, 300, W, H).x).toBe(-EDGE_SCROLL_SPEED);
     });
 });
