@@ -98,7 +98,7 @@ export const FARM_TIERS = Object.freeze({
         fieldType: "grain-field",
         livestock: Object.freeze([]),
         herd: Object.freeze({ room: 5, birthSeconds: 90 }),
-        foodPerCycle: 4,
+        foodPerCycle: 14,
         fieldRadiusTiles: 2,
         upgradeCost: null
     }),
@@ -109,9 +109,9 @@ export const FARM_TIERS = Object.freeze({
         fieldType: "green-pasture",
         livestock: Object.freeze(["sheep", "sheep", "pig", "pig", "hen", "hen"]),
         herd: Object.freeze({ room: 10, birthSeconds: 45 }),
-        foodPerCycle: 7,
+        foodPerCycle: 20,
         fieldRadiusTiles: 2,
-        upgradeCost: Object.freeze({ food: 4, concrete: 2, steel: 1, "clean-energy": 1 })
+        upgradeCost: Object.freeze({ food: 10, concrete: 8, steel: 6, "clean-energy": 1 })
     }),
     3: Object.freeze({
         tier: 3,
@@ -120,9 +120,9 @@ export const FARM_TIERS = Object.freeze({
         fieldType: "cattle-pasture",
         livestock: Object.freeze(["cow", "cow", "cow", "horse", "horse"]),
         herd: Object.freeze({ room: 18, birthSeconds: 30 }),
-        foodPerCycle: 11,
+        foodPerCycle: 28,
         fieldRadiusTiles: 3,
-        upgradeCost: Object.freeze({ food: 6, concrete: 3, steel: 2, copper: 1, "clean-energy": 2 })
+        upgradeCost: Object.freeze({ food: 16, concrete: 12, steel: 10, copper: 4, "clean-energy": 2 })
     })
 });
 
