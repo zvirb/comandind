@@ -34,6 +34,7 @@ export class Minimap {
         this.reducedMotion = reducedMotion;
         this.panelManager = panelManager;
         this.faction = faction;
+        this.alertPings = [];
         this.destroyed = false;
         this.dragging = false;
 
@@ -302,6 +303,16 @@ export class Minimap {
         }
         if (pings.length > 0) drawSpottedLabel(ctx, size);
 
+        // Alert pings (base/harvester under attack, lost unit/building) (UI05)
+        const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+        if (this.alertPings.length > 0) {
+            this.alertPings = this.alertPings.filter((p) => nowSec < p.untilSec);
+            for (const p of this.alertPings) {
+                const at = place(p.x, p.y);
+                drawPing(ctx, at.x, at.y, Math.max(0, nowSec - p.startSec), this.reducedMotion);
+            }
+        }
+
         // Tactical marks placed by players or defeated helper allies (GM28 Do #3)
         if (Array.isArray(this.mapMarks) && this.mapMarks.length > 0) {
             for (const mark of this.mapMarks) {
@@ -321,6 +332,13 @@ export class Minimap {
                 ctx.restore();
             }
         }
+    }
+
+    addPing({ x, y, durationSec = 5 } = {}) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+        this.alertPings.push({ x, y, startSec: nowSec, untilSec: nowSec + durationSec });
+        if (this.alertPings.length > 8) this.alertPings.shift();
     }
 
     setMarks(marks) {
