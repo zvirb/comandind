@@ -53,6 +53,7 @@ Measured with `U64` on `master` `3bb10b81`. Wall time for all five matches in pa
 
 - **Vehicles held beside a parked rig or mine for 30 to 60 seconds**, the biggest group in the history above. The way round began at a tile that the parked vehicle covered, or was not looked for at all when the vehicle had been pushed onto ground too narrow for it (`src/pathfinding/Detour.js`).
 - **Marching groups that got split up and then stood still**, each vehicle waiting for another. The one with the longest way to go now never waits (`src/pathfinding/MarchOrder.js`).
+- **Oil rigs that could never reach their seep**, because the computer player had put a factory right beside it. It now leaves three tiles free around a seep (`src/ai/logistics/LineNetworkController.js`).
 - **Groups of one side, or of allies, that block each other** (`src/pathfinding/Knots.js`). Computer players seldom send two groups through one pass, so these five matches hardly show that. `src/pathfinding/__tests__/Knots.test.js` does.
 
 ```mermaid

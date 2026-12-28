@@ -9732,6 +9732,15 @@ J("AI52", "Computer players are honest, and the setup says what they get", "AI o
       "The results screen names the level, the style and the extra goods."],
   gate="Both tests for all levels, run with each change to `src/ai`. A deliberate peek at a hidden unit makes the first one fail. Screenshot of the setup.")
 
+J("AI53", "Fault: the Hard computer player loses to Normal", "AI opponent", "src/ai", "M", ["AI07", "B10"],
+  read=["src/ai/difficulty/AIDifficulty.js", "src/ai/economy/BaseEconomist.js", "src/ai/SkirmishMatchAI.js", "src/ai/difficulty/__tests__/AIDifficulty.test.js"],
+  goal="Whoever picks Hard gets a weaker opponent than with Normal. Measured on 28 Dec 2026 in matches of 14 minutes, sides swapped: Hard won 7 and Normal 12 of 24 on master 3bb10b81. Before B10 (d9079368) it was 5 to 3 of 16. The ladder test plays only four matches of this pair (seeds 23 and 37), so it passes or fails by luck.",
+  do=["Find out why Hard lost its lead with B10. Neither side gets tier 2 within 14 minutes, and a losing Hard builds as many units as Normal but deals a quarter of the damage.",
+      "Already tried one at a time on 16 matches, none of them gave Hard more wins than Normal: first waves of 8 or 12, waves as small as Normal's, fewer trucks and harvesters, one factory, one unit in line, no early trades, 8, 14 or 22 units before research, no retreat, no kiting, no focus fire, thinking and building as slowly as Normal.",
+      "Make every level beat the one below it by how it plays, not by extra goods (AI52).",
+      "The ladder test plays enough matches to tell luck from strength, within the time the tests have."],
+  gate="Of 24 matches with sides swapped, each level wins at least twice as many as the one below it. The table is in the pull request.")
+
 J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
   read=[REVIEWS, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
   goal="Reviews call long matches slow and full of attrition. The worst part is the half hour after a match is decided, spent looking for one last building. With matches of two hours or more (Q72) that hurts us more than most.",
