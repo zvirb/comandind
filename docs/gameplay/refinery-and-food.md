@@ -7,7 +7,7 @@ Where every load goes, what happens to it there, and why food gets a building of
 ```mermaid
 flowchart LR
   M[Mine] -->|metal truck, tips| R
-  O[Oil rig] -->|metal truck, hose| R
+  O[Oil rig] -->|oil tanker, hose| R
   C[Crystal field] -->|crystal harvester| R
   R[Refinery:<br>one spot for each material] --> S[(Stock of the base)]
   F[Farm: grain] -->|food harvester, tips| D
@@ -25,7 +25,7 @@ Five looks for every vehicle that carries something: empty, a quarter, half, thr
 | Vehicle | Load you see | How it empties |
 |---|---|---|
 | Metal truck with steel ore, copper ore or stone | A heap over the edge of the bed, springs sink | **Tips:** backs up, tailgate swings, the bed rises, the heap slides, the bed comes down with a bang |
-| Metal truck with diesel | Drums, one after another | Drums roll down a plank, or a hose |
+| Oil tanker | Hose at the rig, the tank sinks on its springs | Hose at the refinery |
 | Food harvester with grain | Grain in the trailer or tank | **Tips** into the grain pit; the UN's combine swings out its pipe instead |
 | Food harvester with animals | Heads behind the slats | Ramp down, they walk into the pen |
 | Crystal harvester | Blue glow behind the rim | UN and Front **tip** into the shielded hopper; Geneva's crane lifts out sealed drums |

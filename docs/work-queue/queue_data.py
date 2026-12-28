@@ -1005,7 +1005,7 @@ E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command 
 E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full. It runs off-grid (0 base power). Once unpacked it stays (Q63): the seam lasts the whole match (EC23), and the mine grows deeper with upgrades (EC46). EC20 takes out the packing up that was built first. Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; refuses to pack up; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
 E("EC14", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02", "HM05"], "A Farm grows wheat fields around it (tier 1), then pasture with sheep, pigs and poultry (tier 2), then cattle (tier 3). Fields and animals hold food for the food harvester (HM03) to collect. Armed units can also hunt wild herds: the `Hunt +Food` button on the resource bar gives food without end today, so replace it with a real hunt that uses up animals on the map.", "Tests for each tier, for smog cutting the yield once EC11 is in, and for a herd that runs out.")
 E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC14"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC14) are where the food stands. It leaves two animals of each herd. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
-E("HM04", "Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery", "M", ["EC03", "EC13"], "Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.", "Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.")
+E("HM04", "Metal truck: from Mobile Mines to the refinery", "M", ["EC03", "EC13"], "Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13), drives to the nearest friendly refinery, unloads and returns. Oil is not its load: the oil tanker fetches it (EC51; Markus, 28 Dec 2026). Several trucks can share one mine. If the mine is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.", "Tests: full round trip from a mobile mine; two trucks sharing one mine; mine destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.")
 E("EC15", "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap", "M", ["EC04", "DS27", "B01"], "Expand the economy from 8 to 10 resources (+ smog) by adding Tier 3 commodities `plastics` (colour `#C084FC`, refined from diesel at the Petrochemical Plant) and `helium` (colour `#67E8F9`, co-extracted at oil rigs with the Helium Separator) across `src/data/gameData.js`, `src/game/resources.js`, JSON schemas, `public/assets/data/rules.json`, and `src/theme` (`DS27` colours & 24x24 icons). Fix the Tier 1 bootstrap soft-lock: raise `startingResources` in `rules.json` to `concrete: 40, steel: 35` (`25 food`, `12 dirty-energy`, `0` for Tier 2+ resources), spawn 1 free `mobile-mine` + 1 free `mine-truck` alongside each player's starting builder/MCV at match start (wired into `GM01`), and audit `units.json`/`buildings.json` so no Tier 1 item costs Tier 2+ resources.", "Schema and resource tests pass for all 10 resources; match start gives 1 mobile-mine + 1 mine-truck + 40 concrete + 35 steel; test confirms zero Tier 1 items cost Tier 2+ resources.", ["Q59", "Q69", "Q71"])
 E("EC16", "Offshore Amphibious Rig, Amphibious Tanker and burning slicks", "L", ["EC51", "HM08"], "Oil from the sea (Q68). The rig on land is EC51 and comes first; build on it. (1) The land rig exists already; (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `offshore-oil-rig` or loaded `tanker-barge` triggers a multi-second burning slick with the fire rules of EC51 (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.", "Tests: offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
 E("EC17", "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)", "L", ["EC15", "EC16", "EC05", "B01"], "Put back the plastics and helium costs listed in PR 251, which took them out because nothing made those two yet. Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a deeper well on land seeps that lifts their flow, by the levels of EC48 once they exist); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).", "Deterministic sim tests cover all 6 technologies, `diesel -> plastics` cracking, wellhead `helium` co-extraction (2x offshore/deep), power slowdown at `petrochem`, smog halving, and pipeline trickle.", ["Q69"])
@@ -1391,15 +1391,15 @@ J("EC23", "Mines and oil that last the whole match", "Economy", "public/assets/d
   gate="Tests: four hours of digging on 5 seeds and no patch or seep stops; an old save with a spent mine; full store; fairness by minute; saves and replays. Existing tests about running out are rewritten, not deleted without a new one. A table of income and spending per minute for 5 seeds, and at least 4 of 5 computer players reach tier 2 in 45 minutes.")
 J("EC51", "The oil rig on land pumps diesel", "Economy", "src/ecs/economy, src/map, src/ai, public/assets/data", "M", ["EC13", "HM04", "HM05", "EC15", "C05"], decisions=["Q63", "Q68"],
   read=[LASTING, "docs/gameplay/work-vehicles.md", "src/ecs/economy/MobileMineSystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/map/mapFeatures.js"],
-  goal="Markus, 28 Dec 2026: \"what vehicle pumps oil out of the ground?\" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused, and the metal truck already knows how to load at a rig.",
+  goal="Markus, 28 Dec 2026: \"what vehicle pumps oil out of the ground?\" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused. And on who fetches it: \"we do not use the metal trucks, we need oil tankers\".",
   do=["`oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).",
       "It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.",
-      "The metal truck fetches the diesel and brings it to the refinery of its base. A new rig brings no truck of its own, like a new mine (EC31).",
+      "An oil tanker (`oil-tanker`, a wheeled vehicle of the metal truck's size, tier 2, all three sides) fetches the diesel and brings it to the refinery of its base. The metal truck no longer loads at rigs. It shows the metal truck's picture in another tint until its own is drawn. A new rig brings no tanker of its own, like a new mine brings no truck (EC31).",
       "A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.",
       "Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.",
       "The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.",
       "Measure whether tier 1 gets by without oil: play 30 minutes per side. If its vehicles stand still for lack of diesel, give a match a starting stock in `rules.json` that lasts until a normal player has tier 2, and write the numbers in the PR."],
-  gate="Tests: unpacks only on a seep, refuses to pack up, pumps, full store, truck and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.")
+  gate="Tests: unpacks only on a seep, refuses to pack up, pumps, full store, tanker and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.")
 J("EC52", "Low on something: one clear warning, never a hundred", "Economy", "src/game, src/ecs, src/ui", "M", ["EC04", "FU01", "B04"],
   read=["src/scenes/GameScene.js", "src/ecs/supply/SupplySystem.js", "src/ecs/building/ProductionQueue.js", "src/audio/MatchSounds.js", "docs/gameplay/fuel-and-supply.md", "docs/design-system/audio-language.md"],
   goal="Markus, 28 Dec 2026: \"when vehicles cant refuel there should be a voice that says 'low diesal' and when a building or unit is stopped it should tell the player what they are low on when that stop is triggered. Make sure we don't repeat it hundreds of times\". Today a line of text appears for every single vehicle, and a building that waits for steel says nothing.",
@@ -3444,14 +3444,14 @@ J("TW18", "The civilian side: a player of its own that leads the towns", "Game m
   do=["Add the side to a match beside the players: it owns the towns and their people, has a white and pale grey colour, no headquarters, no army and no part in winning, losing, scores or the count of players.",
       "Each town has a mayor: purse, stock, needs, promises and a temper from the match seed (careful, busy, proud, stubborn). Every 10 seconds it goes through the decisions of the page in their order and picks one thing to do. Towns take turns, so that the work is spread.",
       "Its orders are commands like those of any player, so replays, saves and online matches hold them and a person can take the seat later (GM18). Online it runs in step on every computer.",
-      "Setup choice: civilians grow, only repair, or stay as they are. Matches meant for under an hour start with 'only repair'.",
+      "Setup choice: civilians rebuild and grow (the default in every match), only rebuild, or stay as they are. The pace of TW31 keeps short matches calm.",
       "Keep a short diary per town: what it decided and why, for tests and for the panel (UI39)."],
   gate="Tests: order of needs, tempers, setup choices, no effect on winning and losing, same seed giving the same decisions, saves, replays, two clients in step; under 0.2 ms per game step on average with 7 towns and a city. Diary of a headless match of an hour in the PR.")
 J("TW19", "Towns build new buildings", "Base building", "src/ecs/building, src/game, src/mapgen", "L", ["TW18", "TW20", "TW01", "CV01", "GV47"], read=[MAYOR, "src/mapgen/townRules.js", "docs/gameplay/civilian-buildings.md"],
   goal="Towns grow, heal and change while the war goes on.",
   do=["Choose what the town lacks most by the table of the page and the ratios of town-rules.json, and a place by its layout rules, checked with `checkTown`. New streets join old ones and keep their width.",
       "Never within 12 tiles of a player's base, on seams, seeps, crystal fields or main roads, and never where the way of a 3x builder would close. If a player builds near, the player's site comes first.",
-      "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used.",
+      "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used. When and how often it tries, and how fast it grows, is TW31.",
       "Tents become homes, a village becomes a small town and a town a big one, up to the size limits of TW01. Refugees may found a new village at a fair place, at most two in a match.",
       "At most one site per town and three on the map. What was built counts for supply, trust and the panel like the rest, and units find their way around it at once."],
   gate="Tests: right choice for each need, layout rules hold after 20 buildings on 5 seeds, every distance and closed way, danger, no materials, ruins, growth, a new village, saves and replays. Headless match of two hours: towns at start and end as pictures. GIF of a house from cart to roof.")
@@ -3461,7 +3461,18 @@ J("TW20", "What towns live on: stock, work and trade", "Economy", "src/game, src
       "Towns send each other carts with what the other lacks. Carts go by road, can be guarded, held up or robbed, which costs trust.",
       "Trade with every side at the market: a truck that brings steel takes food home, at prices that follow what the town has. A town that distrusts a side doesn't trade with it.",
       "It earns less than a player's own economy: a town never becomes the best source of anything."],
-  gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and a town in peace grows by 4 to 8 buildings in an hour.")
+  gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and the purse of a town in peace can pay for 4 to 8 new buildings in an hour.")
+J("TW31", "Towns never give up: they rebuild again and again, and grow at a measured pace", "Map", "src/game, public/assets/data", "M", ["TW19", "TW20"], read=[MAYOR, "public/assets/data/town-rules.json"],
+  goal="Markus, 28 Dec 2026: \"make sure that the queued rows regarding the ai players that play as the towns also keeps trying to rebuild their town and make it expand when they have the funds, and without expanding too quickly.\"",
+  do=["Rebuilding has no end. Every lost building stays on the town's list until it stands again: homes and water first, then food, clinic, power, work, joy. Destroyed again, it goes back on the list. The town waits 2 quiet minutes before the first try, then 4, 8 and at most 10, and 2 again after ten quiet minutes.",
+      "It learns a little: a plot that was hit three times is built last, or its building goes on a safer plot of the same town, away from the front. A shelter comes first where bombs keep falling.",
+      "Without money it doesn't stop trying. It begins with the cheapest thing on the list, puts up tents, clears rubble, reuses a quarter of the materials from the ruin, and saves. A site that ran out keeps its scaffold and goes on with the next cart. It asks other towns and players for help (TW22), each at most once in ten minutes.",
+      "Growing is the last thing it does, and only if all of this is true: nothing on the list, nobody without a roof, food for five minutes, no danger for three minutes, and enough in the purse to pay for the new building and still keep the reserve. The reserve is what two homes cost, plus five minutes of food. Rebuilding may use the reserve, growing never.",
+      "Not too fast: after a new building the town waits 8 minutes, a busy mayor 6, a careful one 12, longer with size. Never more than a quarter larger than half an hour ago, and never above the size limits of TW01. A rich town saves or gives feasts, but builds no faster. Gifts from players speed up rebuilding, not growing.",
+      "Each new home needs people to live in it: births don't count in a match, only arrivals and refugees. After every three homes the town adds what the table says is missing for them, so it doesn't become a field of houses.",
+      "A town that is wiped out isn't over: if people of it are alive, some come back after ten quiet minutes with tents and a well, and start again, at most twice in a match.",
+      "The panel (UI39) says what the town is doing and why it waits: `Rebuilds the bakery, third try`, `Saving for a school: 14 of 20 concrete`. All numbers in `town-rules.json`."],
+  gate="Tests: one house destroyed six times is rebuilt six times with the right waits; purse at nothing and back; reserve used for rebuilding and never for growing; no growth with one ruin, one homeless family or danger; pause and quarter limit with a purse of a million; tempers; gifts; services follow homes; wiped-out town returns twice and not a third time; saves and replays. Headless matches of 30 minutes, 1 and 3 hours, in peace and under shelling: buildings per town over time as a chart, no town ever idle with a ruin and the means to mend it, growth between 4 and 8 an hour in peace.")
 J("TW21", "The mayor gives orders: shelter, leave, return, curfew, all hands", "Map", "src/game", "M", ["TW18", "TW02", "TW03", "TW09"], read=[MAYOR, "docs/gameplay/life-in-towns.md"],
   goal="People in a town act together instead of each for himself.",
   do=["The orders of the page, each with a cause, a sign for the player (bell, siren, flag, crowd at the hall) and an end. While it lasts it changes the daily routine of TW02 and the hiding of TW03, then the day goes on.",
@@ -4844,7 +4855,7 @@ GSH = [
     ("GV29", "Clearing rubble, fire hoses and taking wrecks apart", "For C24, WL06 and EC33: soldiers of each side who hand on bricks, push a barrow, sweep and dig somebody out; two who roll out a hose, spray and lean against the pressure; a hose point with a sand box; the water jet and its steam from GV20; rubble in four steps down to bare ground; wrecks of light and heavy tanks, trucks and aircraft cut up in three steps, with torch sparks and loaded scrap.", []),
     ("GV32", "Animations: crystal harvesters at work, filled and emptied", "UN and Front tip their bin into the hopper (bed up in 6 pictures), Geneva's drums are lifted out by crane (docs/gameplay/refinery-and-food.md). The three crystal harvesters: the UN's toothed scoop, the Front's quick grab under a tarpaulin, Geneva's rotary jaws and sealed drums. Working loop of 8 pictures, blue load in four steps, lids, unloading at the dock, and the crystal field getting smaller in steps where they cut. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV33", "Animations: food harvesters, fields and animals being loaded", "The grain trailer tips in 6 pictures, the UN combine swings out its pipe, animals walk down a ramp (docs/gameplay/refinery-and-food.md). Combine, tractor with cart and Geneva's machine: turning reaper, grain that pours into the trailer, a ramp with animals walking up and heads behind the slats, loads in four steps for grain and for animals, unloading of both. Wheat falls in rows and leaves stubble. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
-    ("GV34", "Animations: mines that dig, metal trucks that are filled and tipped", "The tipper of all three sides goes up and down in 6 pictures, with the load sliding for ore, copper, stone and scrap at each of the four steps (docs/gameplay/refinery-and-food.md). Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and stopped looks. Metal trucks: ore, copper, stone and oil drums in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
+    ("GV34", "Animations: mines that dig, metal trucks that are filled and tipped", "The tipper of all three sides goes up and down in 6 pictures, with the load sliding for ore, copper, stone and scrap at each of the four steps (docs/gameplay/refinery-and-food.md). Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and stopped looks. Metal trucks: ore, copper and stone in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV35", "Animations: oil rigs, sea rigs, tankers and hoses", "Rigs of the three sides: derrick up, drilling, the nodding pump, flare, tank gauge; sea rigs that lower their legs and sway in the waves; tankers with hose, gauge and helium racks on land and afloat; the hose between any vehicle and a tank; a rig that stops. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV36", "Animations: refineries, stores, farms and stations taking in and working goods", "The refinery's own yard is GV71 and the food depot GV72: draw those there. Grain and animals no longer go to the refinery. For every refinery: a hopper for ore and stone, a shielded one for crystal, a granary door, a pen, a pipe for diesel, a rack for bottles; crusher, belt, boiler and chimney at work. Stores, silos and tanks that fill in four steps. Petrochemical works with sacks and drums, power stations by load, cranes at piers and stations that lift crates. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first.", []),
     ("GV37", "Effects: dust, chips, chaff, spills and steam of work", "Small effects for EC36: crystal splinters with a blue flash, chaff, ore dust in red, green and white, stones that jump off a full truck, diesel drips and puddles, hiss of helium, steam, welding sparks, sawdust, wheel spray and mud by the ground, exhaust that is darker under load. Each in three versions and at two sizes, within the limits of docs/design-system/effects.md.", []),
@@ -5096,7 +5107,7 @@ CV("CV11", "2050 civilian buildings: the crystal harbour town and southern villa
 GFX_IDS += [f"CV{i:02d}" for i in range(1, 9)]
 # Markus, 27 Dec 2026: "I also want things like a car yard, office building, laundrymat, zoo, pet shop, amusement park, waste management
 # building and grounds, fishing village, industrial port, ferry port, and all other similar buildings commonly found as "Lego city" buildings"
-CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design."
+CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design. Model all four sides, with a back door, side windows and drainpipes, so that it can be turned to its street (CV34)."
 CV("CV12", "1950s city: main street with laundromat, pet shop and homes", "L", ["CV01", "CV32"],
    "A shopping street of the early 1950s and the homes behind it.",
    ["Build shops as fronts for one shared street block (1x2 tiles, two or three floors, flats above), so that all these shops need one model and different windows, awnings and signs: laundromat, pet shop, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, restaurant and news kiosk, plus a flower stall and a department store (3x3) of their own.",
@@ -5112,12 +5123,12 @@ CV("CV14", "1950s city: car yard, petrol station, buses, trains and planes", "M"
     "Its runway, `n-1950-gravel-runway` (about 16x3, tiles that join): packed gravel, white edge stones, a windsock and oil lamps at night.",
     "Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.",
     "The petrol station has a `burning` state.", CITY_LOOK, ERA_1950])
-CV("CV15", "1950s city: zoo, amusement park, cinema and other days out", "L", ["CV01"],
+CV("CV15", "1950s city: zoo, park, cinema and other days out", "L", ["CV01"],
    "The places people miss first when a war comes.",
    ["Draw `n-1950-zoo` as parts for an area of about 6x5 tiles: gate, elephant house, aviary, seal pool, monkey rock and fences, with calm animals. Draw an `empty` version for a zoo whose animals have been led away.",
-    "Draw `n-1950-amusement-park` as parts for about 6x5: big wheel, carousel, wooden roller coaster, swing boats, ticket stall and strings of lamps. The rides turn when it is lit and stand still when it is dark.",
+    "The amusement park is a row of its own, made of single rides that can be put together in many ways: CV36, laid out by TW29.",
     "Draw `n-1950-cinema` (2x2, lit canopy), `n-1950-theatre` (3x2), `n-1950-hotel` (3x3), `n-1950-sports-ground` (5x3, one stand and floodlights), `n-1950-swimming-pool` (3x2), `n-1950-park` (3x3, pond, bandstand and playground) and `n-1950-camp-site` (2x2).", CITY_LOOK, ERA_1950],
-   gate="Every building and part in all its states previews in `?debug=roster` with 0 clipped cells; a GIF of the amusement park lit and dark at 60 FPS; a picture of zoo and park beside a main tank at 100% and 50% zoom.")
+   gate="Every building and part in all its states previews in `?debug=roster` with 0 clipped cells; a GIF of the cinema and sports ground lit and dark at 60 FPS; a picture of zoo and park beside a main tank at 100% and 50% zoom.")
 CV("CV16", "1950s city: waste management and its grounds, factories and building site", "M", ["CV01"],
    "The working edge of a city.",
    ["Draw `n-1950-waste-works` as parts for about 5x5: brick incinerator hall with a tall stack, sorting shed, weighbridge, tip with gulls, and rubbish lorries.",
@@ -5145,7 +5156,7 @@ CV("CV19", "2050 city: streets, services and transport", "L", ["QA11", "CV10", "
     "Much of the 1950s city still stands between the new parts. Repairs, solar panels, cables and water tanks show a world that is short of power.", CITY_LOOK], read=(WAR2,))
 CV("CV20", "2050 city: days out, waste, work and ports", "L", ["QA11", "CV10", "CV11"],
    "The districts of CV15 to CV17, ninety-four years later.",
-   ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane.",
+   ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park from the pieces of CV36, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane; an industrial estate of 2050 with automatic storehouses, battery lorries at the docks and small workshops in old containers (TW30).",
     "On the water: fishing village on floats, industrial port with container cranes, and ferry port with an electric ferry.", CITY_LOOK], read=(WAR2,))
 GFX_IDS += [f"CV{i}" for i in range(12, 18)]
 # Markus, 27 Dec 2026, on the art page: "Many of those are still terrible, not generated properly". Each picture was then looked at large, on its own
@@ -5352,6 +5363,99 @@ CV("CV33", "1950s terrace houses in whole rows", "M", ["CV32"],
     "A bombed house leaves a gap with wallpaper and fireplaces on its neighbours' walls.", CITY_LOOK, ERA_1950],
    gate="A street of 24 houses from each family, flat and on a slope: no seams, no two equal neighbours, all four states and snow, at 100% and 50% zoom. Table with drawing time and atlas space. Screenshots in the PR.")
 GFX_IDS += ["CV29", "CV30", "CV31", "CV32", "CV33"]
+# Parks, plots and buildings that face their street (Markus, 28 Dec 2026). The plan is docs/gameplay/parks-and-plots.md.
+PLOTS = "docs/gameplay/parks-and-plots.md"
+CV("CV34", "Civilian buildings drawn from every side, straight and on diagonals", "L", ["CV32"],
+   "Markus, 28 Dec 2026: \"most of the town and city buildings seem to face in the same direction, do we have queued rows for buildings that face away or to the left and right? or even on diaganals?\" Every model so far is drawn from its front only.",
+   ["`render-hd-buildings.mjs` gets a list of facings: 0 to the player, then 45 degrees on, up to 7. It turns the model, never the picture, so sun and shadow stay right (no mirroring). The models are stretched in depth by the square root of 2 (`Z_DEPTH_SCALE`): undo that before the turn and put it back after, or a turned house comes out too long. The picture in the plan was made that way from the models that exist.",
+    "Homes, shops, workshops and small public buildings get all eight. Large places (3x3 and up) get the four straight ones. Landmarks that stand once in a city, such as a cathedral, opera or town hall, get two that suit them; round and open things such as a well or a tower keep one.",
+    "Backs and sides are bare walls today. Give the finished models of CV02 to CV06 and CV13 a back door, side and back windows, drainpipes, a coal hatch, a bin, washing; loading doors where goods come in. All of them in all states, with snow where they have it. A recipe house (CV32) gets them from its recipe.",
+    "Signs, awnings, lamps, smoke and the masks for paint and night turn along. The sign can be read from the front only. The turned picture says where its door is, for people and staff.",
+    "Pictures cost memory, so each facing is packed by itself and a match loads only those that its towns use. Write a table of size per building and per facing."],
+   gate="The village of the plan drawn again from game pictures: main street, side street and diagonal, by day and night, plain and damaged. Tests: every building has the facings that its data promise, a door for each, 0 clipped cells, shadows fall the same way in all. Graphics memory of a match with 7 towns before and after.", read=(PLOTS, "scripts/art/hd/render-hd-buildings.mjs"))
+CV("CV35", "Pieces for parks, playgrounds, avenues and paddocks", "L", ["GV56", "GV57"],
+   "Enough pieces that no two parks look the same, and that a street can have trees and somewhere to sit.",
+   ["Playground, 1950s: swings, steel slide, seesaw, sandpit, climbing frame, merry-go-round pushed by hand, a hopscotch chalked on the ground. Swings and seesaw move with a child on them or in the wind.",
+    "Park: paths that join in tiles, straight and curved, flower beds that change with the season, pond with ducks and a small bridge, fountain, bandstand, statue, drinking tap, tea kiosk, chess table, boat hire hut, park gate and railings, park keeper's hut. Desert: palm garden with water channels and a shaded arcade. Winter: the pond as an ice rink, benches with snow.",
+    "Street trees: four kinds a climate in three sizes, in an iron guard or a square of earth, with a bench round some trunks. They break, burn and lose leaves as every tree does (M25, U34).",
+    "Plots and paddocks: post and rail, wire, hedge and dry stone in one-tile pieces with corners and gates; stable, open shelter, trough, hay rack, jumps, chicken run, dog kennel, beehives, greenhouse, vegetable rows, garden shed, garage with a drive, garden path, washing line, paddling pool.",
+    "Small places: allotment gardens, football field with two goals, tennis court, bowls, bus stop with a shelter, taxi rank, public toilet, war memorial, street market pitch, lake jetty.",
+    "2050 versions of the common ones from the same models.", CITY_LOOK],
+   gate="Contact sheet of all pieces in three climates, whole and broken; three parks made from them that share no layout; a playground GIF. Joins without a seam. Memory table.", read=(PLOTS, WAR1, "docs/gameplay/small-things.md"))
+CV("CV36", "Rides and stalls: an amusement park made of many buildings", "L", ["CV01"],
+   "Markus, 28 Dec 2026: \"Do we have other features like those needed for an amusement park to be built of multiple buildings?\" Each ride is a building of its own, so parks differ in size and layout.",
+   ["Rides: big wheel (3x2, tallest thing in the town), carousel with horses (2x2), wooden roller coaster in track pieces that join to a loop of any shape, dodgems (3x2), swing boats (2x1), chair swing (2x2), ghost train (3x2), slide tower (1x1), children's roundabout (1x1), boat flume (4x2).",
+    "Round them: gate with a lit arch, ticket office, shooting gallery, hoopla, tin throwing, hall of mirrors, toffee apple and sausage stalls, beer tent, dance floor, fortune teller, photo booth, toilets, generator lorry, fence and strings of lamps between posts.",
+    "Each ride has a moving loop, a slow start and stop, `lit`, `dark`, `damaged` and `ruined`. The wheel can stand still with empty cars in the wind; ruined it leans, then lies.",
+    "A travelling fair from the same pieces: lorries and caravans that carry folded rides, and a ride half put up.",
+    "Rides look the same from most sides, so two facings are enough; stalls get four (CV34).",
+    "2050: the same rides rusted and overgrown, and three new ones with thin light lines.", CITY_LOOK, ERA_1950],
+   gate="Every ride in all states previews in `?debug=roster` with 0 clipped cells; three parks of 6, 12 and 20 pieces; GIF of the coaster and the wheel, lit and dark, at 60 FPS.")
+CV("CV37", "1950s industrial estate: small works, yards and loading docks", "L", ["CV01", "CV16"],
+   "Markus, 28 Dec 2026: \"do we have industrial estate style buildings in the queue as well?\" The big works are in CV16, CV22 and CV25. What is missing is the ordinary estate between them: many small units on one road.",
+   ["Units: a row of 3 to 8 small workshops under one saw-tooth roof with a door and a sign each (joiner, printer, tyre fitter, plating works, radio maker), a single brick works with an office in front, a corrugated iron shed with a round roof, a storehouse with 2 to 5 loading docks, a cold store, a bottling plant, a builder's yard, a coal merchant, a lorry garage.",
+    "Shared things: estate gate with a porter's hut and a name board, weighbridge, boiler house with a chimney, water tower on legs, small substation, canteen, first aid hut (pale blue flag), bicycle shed, lorry park, siding with a ramp, cable drums, pallets, barrels, coal and scrap heaps, chain-link fence and a hole in it.",
+    "Each unit has a front with an office and a back with a dock, so it needs all four straight facings (CV34). A lorry fits the dock to the pixel.",
+    "At work it smokes, hums and lets light fall out of the doors; closed on Sundays and in a war without orders: shutters down, weeds. Barrels, paint and gas bottles burn when hit.", CITY_LOOK, ERA_1950],
+   gate="Every building in all four states previews in `?debug=roster` with 0 clipped cells, and an estate of 12 units with road, fence and siding beside a main tank and a side's own factory, so that nobody takes one for the other.")
+GFX_IDS += ["CV34", "CV35", "CV36", "CV37"]
+J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, src/ecs/building, src/rendering, public/assets/data", "M", ["CV34", "CV09"],
+  read=[PLOTS, "src/mapgen/townRules.js", "docs/gameplay/life-in-towns.md"],
+  goal="Houses on both sides of a street look at each other across it, and a town no longer looks like an audience.",
+  do=["Every building of the map has a facing from 0 to 7 in its data, saved with it. Turned a quarter, its footprint swaps width and depth. On a diagonal it covers the tiles that its walls touch, and people, vehicles, shots and the mouse go by those.",
+      "The town layout picks it: the door looks at the street the plot belongs to. On a square all buildings look inwards, by the sea at the quay, on a corner at the larger street. Church and mosque may keep their own direction, east and towards Mecca, as in real towns.",
+      "Side streets run up and down as well as across, and some run on a diagonal: one or two in a small town, a star of streets round one square in a city. Diagonal streets are as wide as straight ones for a 3x builder. Plots there are wedge-shaped, and the wedge becomes garden.",
+      "From behind you see no door, so the player must still know what a building is: name and picture on the card, and at the helpers of CV04 a sign or flag that shows above the roof from every side.",
+      "Buildings hide less if the lower ones stand in front. The layout keeps doors and goals out from behind tall blocks, and units behind them show as in M28.",
+      "Work by facing: staff come out of the real door (TW24), soldiers shoot from the windows of all sides (U25), lorries back up to the dock, fire and light come out where the windows are.",
+      "Mission files and the map editor can turn a building with a key. Old maps and saves get facing 0. A building that lacks a picture for its facing takes the nearest one it has.",
+      "`checkTown` learns it: every door on a street or square, and no more than half of a town looking the same way."],
+  gate="Tests: footprints for eight facings and four sizes, doors on streets on 20 seeds, routes for foot, tank and builder past diagonal houses, clicking and hitting a diagonal house, nearest picture, editor, old saves, replays. 60 FPS with 7 towns and one city. Pictures of a village, a big town and a square with a star of streets.")
+J("TW27", "Plots with fences: gardens, farmyards and paddocks", "Map", "src/mapgen, src/game, public/assets/data", "M", ["M58", "CV35", "M44"],
+  read=[PLOTS, "docs/gameplay/farms-and-herds.md", "docs/gameplay/small-things.md"],
+  goal="Markus, 28 Dec 2026: \"do we have fenced houses and paddocks and other features like it?\" A house belongs to a piece of land, and you can see where it ends.",
+  do=["The layout gives each house in a village, a suburb or a small town a plot with a front to the street: path, gate, front garden, house, garden behind. The fence follows the kind of place: wood or hedge in green land, mud wall in the desert, rail in the mountains, brick in the town. Neighbours share one.",
+      "What lies in a garden comes from a table with chances: vegetables, fruit trees, shed, washing, chicken run, kennel, garage with a car, swing, greenhouse, beehives. Two neighbours never get the same mix.",
+      "Paddocks at the edge and between farms: 4x4 to 12x8 tiles with rail or wire, gate, trough, shelter, and horses, cows or sheep that graze inside, by the herd rules of EC14. Grass is short inside and long outside.",
+      "When a fence breaks (M44), animals wander out within a minute; somebody brings them back when it is quiet. Dogs bark at strangers in a garden.",
+      "Vehicles cross all of it, soldiers use walls and hedges as cover. Fields and paddocks keep off roads, seams, streams and a player's start.",
+      "Rows of terraces (TW23) keep their backyards; flats get a shared green with washing lines."],
+  gate="Tests: every plot has a gate on a street, shared fences, no two neighbours alike on 10 seeds, animals stay in, get out and come back, nobody walled in, builder crosses, saves. 60 FPS with 7 towns. Pictures in three climates.")
+J("TW28", "Parks, playgrounds, benches and streets with trees", "Map", "src/mapgen, src/game, public/assets/data", "M", ["M58", "CV35", "TW02"],
+  read=[PLOTS, "docs/gameplay/life-in-towns.md", "public/assets/data/town-rules.json"],
+  goal="Markus, 28 Dec 2026: \"do we have park benches, streets with trees and playgrounds for children?\" Until now only one park is planned, with one playground in it.",
+  do=["Green places by size, in `town-rules.json`: a village gets a green with a tree, a bench and a pond; a small town a small park and a playground by the school; a big town two parks, playgrounds in the quarters with homes, a sports field and allotments; a city also a large park with a lake and an avenue.",
+      "A park is put together from pieces by rules: gates where streets meet it, paths that join them, one thing in the middle, benches beside paths and facing something worth seeing. The seed makes each one different.",
+      "Avenue trees every 3 tiles on main roads, as the table of TW01 says, in every second side street of a big town, and never in front of a door, a dock or a lamp. A bench stands about every 12 tiles, in the shade.",
+      "The other small features have places too: bus stop, taxi rank, toilet, memorial, kiosk, fountain, market pitch, jetty.",
+      "People use them: children on the swings after school, old men at chess, prams, couples at dusk, a band on Sundays, ducks being fed, skating on ice. They follow the hours and weather of TW02. Children go home before anything dangerous comes near, and can never be hit, as TW03 has it.",
+      "What it means in the match: a town with a green place left in it gets its good mood back a little sooner and its air a little cleaner (PL02). Tanks on the flower beds and trenches in the playground cost some trust. Shade and hedges give cover, and an open park is where a helicopter can land with help."],
+  gate="Tests: amounts for four sizes, no two parks alike on 10 seeds, trees off doors and docks, people by hour and weather, children gone before the first shot, trust, mood and air, saves. 60 FPS over a city park. GIF of an afternoon.")
+J("TW29", "Amusement parks and travelling fairs, laid out from single rides", "Map", "src/mapgen, src/game", "M", ["CV36", "TW17", "M58"],
+  read=[PLOTS, "docs/gameplay/life-in-towns.md"],
+  goal="A place with an entrance, a way round and a skyline, and a strange place for a battle.",
+  do=["Three sizes: a fair of 5 to 7 pieces on the green of a town, a park of 10 to 14 at the edge of a big town, and one of 16 to 22 for a city or a mission. The gate stands on a road, a loop path passes every ride, the wheel stands where it is seen from the town, stalls line the path. The coaster runs round the outside. No two alike.",
+      "It is alive by day and brightest in the evening: queues, screams, organ music, lamps. It needs the town's power, and stops dark when that is gone. A travelling fair arrives with its lorries for three days of the match and leaves again, or flees.",
+      "Rides are single buildings with their own health. The wheel leans and falls when its foot is shot away, and crushes what lies there. The coaster loses pieces. Lamps lit at night show soldiers who stand in them.",
+      "Empty of people as soon as danger is near. Soldiers can hide in the ghost train, and from the top of the wheel a lookout sees far (U25).",
+      "It stands once in a town, away from hospital, school and cemetery. A closed park, overgrown, is a place for a mission in 2050."],
+  gate="Tests: three sizes on 10 seeds, every ride reached by the path, power, falling wheel by direction, arrival and flight of a fair, lookout, nobody in danger on a ride, saves. 60 FPS at night with all lamps. GIF of dusk over the park.")
+J("TW30", "Industrial estates: units, yards and docks on a road of their own", "Map", "src/mapgen, src/game, public/assets/data", "M", ["CV37", "CV22", "M58", "TW20"],
+  read=[PLOTS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/civilian-side.md"],
+  goal="Big towns and cities get a place where things are made and stored, with wide roads and long walls, which fights like nowhere else.",
+  do=["A big town gets one estate of 6 to 10 units, a city one or two of 12 to 20, from CV37 with a large work of CV16, CV22 or CV25 beside it. Downwind, by the railway or a main road, 8 tiles from homes, as the rules of TW01 say for dirty work.",
+      "A loop road of 3 tiles with a gate at each end, so that a builder and long lorries get round without turning. Offices look at the road, docks at the yard behind. Each unit has a fenced yard with room for two lorries. A siding serves the storehouses.",
+      "It works by shifts: lorries in and out, a siren, bicycles in the morning, night lights at two or three units. When the town is cut off, one unit after another closes.",
+      "What it gives: goods for the town (TW20). A side that the town trusts can have the lorry garage repair two vehicles at a time and buy from the storehouses at the town's price (EC65, where built). Taking it by force gives what lies there once, and costs trust.",
+      "In a fight: long walls stop shots, yards are courts with two ways in, roofs hold soldiers, barrels and gas bottles go up. Goods left in the yard are cover.",
+      "The civilian side builds units as a town grows (TW19), and workers walk there from homes."],
+  gate="Tests: sizes and distances on 10 seeds, builder and longest lorry round the loop, docks reachable, two ways into each yard, shifts, cut off, repairs and trade by trust, taking it, saves. 60 FPS. Pictures by day and night.")
+J("AU33", "Sounds of parks, fairs and industrial estates", "Audio", "src/audio", "S", ["AU14", "TW28", "TW29", "TW30"], read=[PLOTS, "docs/design-system/audio-language.md"],
+  goal="You can tell with closed eyes which part of town you look at.",
+  do=["Playground: swing chains, children far off, a ball. Park: fountain, ducks, leaves, a brass band. Fair: a steam organ with tunes of our own, coaster on its chain and down the slope, screams, dodgem sparks, a barker without clear words; the organ runs down when the power goes.",
+      "Estate: siren for the shift, presses, a saw, compressed air, lorry backing up, roller doors, a radio in a workshop. Paddock: hooves, a gate, a snort.",
+      "Quiet, near the view only, and silent as soon as danger clears the place."],
+  gate="Listening page with each sound; a city with all of them stays below the voice limit; loudness as VO06.")
 J("M43", "The game paints houses in different colours", "Map", "src/rendering, public/assets/data", "S", ["CV32"],
   read=["src/rendering/AtlasSprite.js", "src/rendering/BuildingLookSystem.js"],
   goal="One picture of a house serves for ten houses of other colours, without more download or memory for pictures.",
@@ -6693,6 +6797,30 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "EC51", "question": "How does the first oil tanker work, before it has its own stats and drawing?",
+        "chose": "Like the metal truck: same size, load and rounds, tier 2; it shows the metal truck's picture in rust",
+        "instead_of": ["A bigger load than the metal truck", "Waiting for its own drawing"],
+        "why": "Markus asked for oil tankers. What a player knows about trucks holds for them, and the stats and art rows can change it later.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC51", "question": "What do a rig and a tanker cost?",
+        "chose": "Food, concrete, steel and dirty energy, no diesel or copper",
+        "instead_of": ["Two to four diesel each, as the table in resources-economy.md had it"],
+        "why": "A base without diesel needs them to get its first diesel.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC51", "question": "How bad is the fire of a destroyed rig?",
+        "chose": "10 seconds, 2.5 tiles, 25 damage a second in the middle and a quarter of that at the edge, for every side; numbers in rules.json",
+        "instead_of": ["One explosion", "A fire that lasts minutes and blocks the seep"],
+        "why": "It punishes who stands there, and the seep can soon be used again.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC51", "question": "When does a computer player go for oil?",
+        "chose": "Once its opening is built and a seep lies within 60 tiles of a drop-off: a rig, a tanker, and more tankers or a second rig while it has less than 8 diesel",
+        "instead_of": ["Before anything else in tier 2"],
+        "why": "With the rig before the opening, the harder level no longer won all test matches within 14 minutes.",
+    },
+    {
         "date": "2026-12-28", "job": "EC59", "question": "How much crystal does a load bring, now that 700 paid for 80 superweapons?",
         "chose": "14 a load: 50 units of the field make one crystal in the stock (`mining.crystalFieldUnits`)",
         "instead_of": ["Raise every crystal price fifty times", "Make the fields and the load smaller, which changes how a field looks and lasts"],
@@ -7042,7 +7170,7 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-26", "job": "HM04", "question": "What does the metal truck carry?",
-        "chose": "Solid ore from mobile mines (steel, copper, concrete) plus onshore diesel and helium from unpacked oil rigs; offshore oil and helium use the amphibious Hover-Tanker Barge",
+        "chose": "Solid ore from mobile mines (steel, copper, concrete). Onshore oil was its load too until Markus asked for oil tankers (28 Dec 2026, EC51); offshore oil and helium use the amphibious Hover-Tanker Barge",
         "instead_of": ["Only steel and copper, with separate trucks for every resource", "Mobile mines digging diesel seeps"],
         "why": "Markus kept one land hauler for solid seams and onshore oil rigs while adding a dedicated Oil Rig and amphibious Tanker Barge for offshore marine seeps (Q68).",
     },
@@ -8732,6 +8860,24 @@ RUN_CHOICES = [
         "instead_of": ["Better rates for higher levels"],
         "why": "Markus asked that each level knows how to use it. A hidden bonus would hide a planner that doesn't work.",
     },
+    {
+        "date": "2026-12-28", "job": "CV34", "question": "From how many sides is each civilian building drawn?",
+        "chose": "Eight for homes, shops and workshops, four for large places, two for landmarks; a match loads only the ones its towns use",
+        "instead_of": ["Eight for all", "Four for all, no diagonals", "Mirrored pictures"],
+        "why": "Markus asked for left, right, away and diagonals. Each side costs memory, and a mirrored picture would have its shadow on the wrong side.",
+    },
+    {
+        "date": "2026-12-28", "job": "CV36", "question": "Is the amusement park one drawing or many buildings?",
+        "chose": "Single rides and stalls, laid out by rules in three sizes, and a travelling fair from the same pieces",
+        "instead_of": ["One area of 6x5 drawn as a whole (CV15)"],
+        "why": "Markus asked for a park built of multiple buildings.",
+    },
+    {
+        "date": "2026-12-28", "job": "TW31", "question": "Do towns grow in short matches too?",
+        "chose": "Yes, in every match, at the same slow pace: at most one new building in about 8 minutes, and only from what is left above a reserve",
+        "instead_of": ["Only rebuild in matches under an hour, as TW18 had it"],
+        "why": "Markus asked that towns keep rebuilding and grow when they can pay for it, but not too quickly. The pause already keeps short matches calm.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -8804,6 +8950,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
     "R01": "PRs #549, #551 and #555: the web link, published on Markus's word",
     "EC31": "the PR \"EC31: Every new refinery comes with a harvester\"",
     "EC38": "PR #494",

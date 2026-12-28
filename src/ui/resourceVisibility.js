@@ -8,6 +8,7 @@
 import { COMMODITY_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { BuildingComponent, UnitComponent } from "../ecs/Component.js";
 import { FarmComponent, HarvesterComponent, MineComponent } from "../ecs/ResourceComponents.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { getSmogTier, SMOG_TIERS } from "../game/resources.js";
 import { formatCount } from "../theme/typography.js";
 
@@ -239,13 +240,8 @@ export function detectActiveIncomeSources({ world, playerId, transport = null } 
                         mark(harvester.resourceTypes[0]);
                     }
                 }
-                const mine = entity.getComponent?.(MineComponent);
-                if (mine && mine.operational && mine.isBoundToSeam?.()) {
-                    if (mine.resourceType) mark(mine.resourceType);
-                    else if (unit.unitType === "oil-rig" || unit.unitType === "offshore-oil-rig") {
-                        mark("diesel");
-                    }
-                }
+                const mine = entity.getComponent?.(MobileMineComponent);
+                if (mine?.unpacked) mark(mine.resourceType);
             }
         }
     }

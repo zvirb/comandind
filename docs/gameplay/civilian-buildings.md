@@ -1,6 +1,6 @@
 # Civilian buildings
 
-Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV33` draw and place it. Nobody can build these; they belong to the map.
+Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV37` draw and place it. Nobody can build these; they belong to the map.
 
 **What was there.** `GT04` and `GT06` drew a hospital, a church, five small houses, a brick block, a water tower and a barn. They are flat, simple pictures in a European style. They stay in the repo, and the new ones get names of their own.
 
@@ -50,8 +50,8 @@ We read that as the whole range of everyday buildings, in the realistic look of 
 | **Main street** | **Laundromat**, **pet shop**, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, flower stall, restaurant, news kiosk, department store; homes: row houses, flats, suburban house with a garden | `CV12` |
 | **Offices and services** | **Office building**, bank, post office, police station, fire station, courthouse, library, museum, secondary school | `CV13` |
 | **Cars, buses, trains and planes** | **Car yard**, petrol station, garage with a car wash, bus station, taxi rank, small railway station, civil airfield with a gravel runway | `CV14` |
-| **Days out** | **Zoo**, **amusement park**, cinema, theatre, hotel, sports ground, swimming pool, park with a playground, camp site | `CV15` |
-| **Work and waste** | **Waste management building and its grounds**, scrapyard, factory, dairy, sawmill, building site, waterworks | `CV16` |
+| **Days out** | **Zoo**, cinema, theatre, hotel, sports ground, swimming pool, park with a playground, camp site; **amusement park** from single rides | `CV15`, `CV36` |
+| **Work and waste** | **Waste management building and its grounds**, scrapyard, factory, dairy, sawmill, building site, waterworks; industrial estate of small works and storehouses | `CV16`, `CV37` |
 | **On the water** | **Fishing village**, **industrial port**, **ferry port** with its ferry, coastguard station, small shipyard | `CV17` |
 
 In 2050 the same districts look 94 years older (`CV19`, `CV20`): the petrol station charges cars, the department store is a parcel hub, the waste grounds sort old machines, and the zoo is a shelter for animals from the crystal zones.
@@ -90,6 +90,8 @@ From Markus's building roster of 27 December 2026. **New** marks what the lists 
 | **The story, 2050** | | Dish shed, Helios-4, desalination plant, the Syndicate's asteroid uplink (Markus: "Asteroid", 27 Dec 2026); **new:** frost wall with radar pylons, field array, cleaning station, boardroom tower | `CU03`, `CU05`, `SY18`, `CV27` |
 
 **Kits.** Four sets of walls, roofs, fronts and signs on shared blocks: **Coastal Stone**, **European Brick**, **Plain Concrete** and, for 2050, **White Composite**. One three-storey block can then be a bank, a clinic, a newspaper office or a hotel.
+
+**Every way a street can face.** Buildings are drawn from up to eight sides and turn to their street (`CV34`, `M58`). Gardens, paddocks, parks and avenues: [parks and plots](parks-and-plots.md).
 
 **Many houses from one model.** `CV32` builds houses from recipes: size, floors, kit, roof, front and wear. The game paints walls, doors and awnings (`M43`), so colours need no pictures of their own. `CV33` makes rows of terrace houses with it.
 

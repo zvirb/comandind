@@ -37,6 +37,7 @@ import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
+import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
@@ -71,6 +72,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     SupplySourceComponent,
     AircraftComponent,
     VolatileComponent,
+    OilFireComponent,
     EmotionComponent
 });
 

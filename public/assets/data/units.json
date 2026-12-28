@@ -185,6 +185,89 @@
       "tank": 2
     }
   },
+  "oil-rig": {
+    "name": "Oil rig",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1500,
+    "costs": {
+      "food": 2,
+      "concrete": 3,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "health": 650,
+    "speed": 14,
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 400,
+      "tank": 2
+    },
+    "standIn": {
+      "unit": "mobile-mine",
+      "tint": "#d08a5c"
+    }
+  },
+  "oil-tanker": {
+    "name": "Oil tanker",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 800,
+    "costs": {
+      "food": 1,
+      "concrete": 1,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 400,
+    "speed": 25,
+    "weight": "light",
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 500,
+      "tank": 2
+    },
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#c9774a"
+    }
+  },
   "supply-truck": {
     "name": "Supply truck",
     "class": "vehicle",

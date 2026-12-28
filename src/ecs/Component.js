@@ -218,6 +218,7 @@ export class SpriteComponent extends Component {
         this.visible = true;
         this.alpha = 1.0;
         this.tint = 0xffffff;
+        this.baseTint = 0xffffff; // in full daylight, before NightLookSystem darkens it
     }
     
     destroy() {

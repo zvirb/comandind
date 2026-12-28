@@ -93,6 +93,7 @@ import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
+import { SeepOverlay, seepsForSelection } from "../ui/SeepOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -461,6 +462,14 @@ export class GameScene {
                 getViewerSides: () => this.getLocalSightMode().viewerSides,
                 seeWholeMap: () => this.getLocalSightMode().wholeMap
             });
+            const getSeeps = () => seepsForSelection({
+                selected: this.selectionSystem.selectedEntities,
+                seeps: this.terrainRenderer.grid.dieselSeeps,
+                entities: this.world.entities,
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+            });
+            const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
+            this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
                 world: this.world,
@@ -468,7 +477,8 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 isVisible: hasRadar,
                 contacts: this.contacts,
-                reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
+                getSeeps,
+                reducedMotion
             });
         }
 
@@ -546,6 +556,7 @@ export class GameScene {
                 supplySystem: this.supply,
                 tileMap: this.tileMap,
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
                 humanPlayerId: this.playerId,
@@ -837,7 +848,7 @@ export class GameScene {
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
         this.skirmishAI?.shiftPosition(shift);
-        this.skirmishAI?.setStripMines(this.terrainRenderer.grid.stripMines || []);
+        this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         return shift;
@@ -956,10 +967,10 @@ export class GameScene {
         });
     }
 
-    /** Tell the selected builder, headquarters or mobile mine to unpack (or, for the headquarters, to pack up). */
+    /** Tell the selected builder, headquarters, mobile mine or oil rig to unpack (or, for the headquarters, to pack up). */
     orderUnpack() {
         if (![...this.selectionSystem.selectedEntities].some(canTakeDeployOrder)) {
-            this.showNotice("Select a builder or a mobile mine to unpack.");
+            this.showNotice("Select a builder, a mobile mine or an oil rig to unpack.");
             return;
         }
         this.selectionSystem.issueCommandToSelected("deploy");
@@ -1670,6 +1681,7 @@ export class GameScene {
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
+        this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
@@ -2018,6 +2030,8 @@ export class GameScene {
         this.supply = null;
         this.supplyOverlay?.destroy();
         this.supplyOverlay = null;
+        this.seepOverlay?.destroy();
+        this.seepOverlay = null;
         this.base = null;
         this.power = null;
         this.progress = null;

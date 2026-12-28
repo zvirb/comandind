@@ -577,7 +577,7 @@ export class LineNetworkController {
             if (!unit || !move || !t || (unit.playerId ?? unit.faction) !== this.faction) continue;
             if (busyDefenderIds.has(entity.id)) continue;
             // Skip trains and harvesters/miners.
-            if (["harvester", "food-harvester", "mobile-mine", "mine-truck", "train", "builder", "mcv", "salvage-crawler"].includes(unit.unitType)) {
+            if (["harvester", "food-harvester", "mobile-mine", "mine-truck", "oil-rig", "oil-tanker", "train", "builder", "mcv", "salvage-crawler"].includes(unit.unitType)) {
                 continue;
             }
             const d = dist(t.x, t.y, cutX, cutY);

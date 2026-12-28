@@ -43,7 +43,8 @@ flowchart TD
 |---|---|---|---|---|
 | Crystal harvester | Finds crystal, fills up, unloads at the best refinery, goes again. Field empty: next field. Nothing left: waits at the refinery | Does the round trip. Looks only 41 tiles far for crystal and 83 for a refinery, stands still without a word beyond that, doesn't flee, and drives off again after Stop | Crystal, refinery | U30, U31, EC34 |
 | Food harvester | The same with ripe wheat, then animals. Leaves two animals of each herd, so that it grows back | Does the round trip, to the refinery. Planned: to the food depot (EC54) | Field, herd, food depot | HM03, EC54 |
-| Metal truck | Goes to the mine or rig that needs it most, waits until it is at least half full, unloads, goes again | Does the round trip. Every truck picks the nearest mine that holds anything, and leaves with however little is there | Mine, rig, refinery | EC34 |
+| Metal truck | Goes to the mine that needs it most, waits until it is at least half full, unloads, goes again | Does the round trip. Every truck picks the nearest mine that holds anything, and leaves with however little is there | Mine, refinery | EC34 |
+| Oil tanker | The same between oil rigs and the refinery | Does the round trip, by the same rules as the metal truck | Rig, refinery | EC51, EC34 |
 | Mobile mine, oil rigs | Dig and fill their store. They choose no spot themselves, since that is final. They never run out and grow by upgrades. A stopped one tells you why | Works, but seams still run out; warning missing | Seam, seep | EC23, EC46, U33, EC51, EC16 |
 | Tanker barge | As the metal truck, between sea rigs and a refinery | Not built | Sea rig, refinery | EC16 |
 | Supply truck | Drives to whoever is empty or low, reloads at the base, returns to its post | Works, but drives into enemy fire | Vehicle, place | U31 |

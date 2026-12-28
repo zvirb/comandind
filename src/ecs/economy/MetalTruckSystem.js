@@ -1,13 +1,13 @@
 /**
- * Metal truck hauling system (HM04 / EC03 / EC13 / Q68).
+ * Trucks that haul from mines and oil rigs to the refinery (HM04, EC51).
  *
- * Unit id `mine-truck` (2x size):
- * - Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked
- *   `mobile-mine` units inside strip mines (EC13).
- * - Loads onshore `diesel` (plus co-extracted `helium` once EC17 separators
- *   are active) from unpacked onshore `oil-rig` units (EC16).
- * - Never digs or drills directly; never loads from `offshore-oil-rig` (marine
- *   rigs use amphibious `tanker-barge`).
+ * Two kinds with the same component and the same rounds (both 2x size):
+ * - `mine-truck`, the metal truck, loads `steel`, `concrete` and `copper` from
+ *   unpacked `mobile-mine` units.
+ * - `oil-tanker` loads `diesel` (plus co-extracted `helium` once EC17 separators
+ *   are active) from unpacked `oil-rig` units on land.
+ * - Neither digs or drills; neither loads from `offshore-oil-rig` (marine
+ *   rigs use the amphibious `tanker-barge`).
  * - Multiple trucks can share the same unpacked mine or rig.
  * - Unloads at the nearest friendly refinery (reusing EC03 `RefineryDockQueue`
  *   when present) and returns.
@@ -43,12 +43,9 @@ import {
 } from "./haulage.js";
 
 export const METAL_TRUCK_UNIT_ID = "mine-truck";
+export const OIL_TANKER_UNIT_ID = "oil-tanker";
 export const METAL_TRUCK_SOLID_RESOURCES = Object.freeze(["steel", "concrete", "copper"]);
-export const METAL_TRUCK_OIL_RESOURCES = Object.freeze(["diesel", "helium"]);
-export const METAL_TRUCK_RESOURCES = Object.freeze([
-    ...METAL_TRUCK_SOLID_RESOURCES,
-    ...METAL_TRUCK_OIL_RESOURCES
-]);
+export const OIL_TANKER_RESOURCES = Object.freeze(["diesel", "helium"]);
 export const DEFAULT_METAL_TRUCK_CAPACITY = 24;
 export const DEFAULT_METAL_TRUCK_LOAD_RATE = 12;
 export const DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS = 1000;
@@ -58,7 +55,7 @@ export const DEFAULT_PICKUP_RADIUS = 132;
 export { DEFAULT_DROPOFF_RADIUS };
 
 /**
- * Component attached to `mine-truck` vehicles. Uses plain JSON fields so
+ * Component attached to `mine-truck` and `oil-tanker` vehicles. Uses plain JSON fields so
  * SaveLoad.js serializes and restores trucks identically.
  */
 export class MetalTruckComponent extends Component {
@@ -89,9 +86,6 @@ export class MetalTruckComponent extends Component {
         this.dropoffRadius = options.dropoffRadius ?? DEFAULT_DROPOFF_RADIUS;
         this.targetExtractorId = options.targetExtractorId ?? null;
         this.homeRefineryId = options.homeRefineryId ?? null;
-        this.acceptedResources = Array.isArray(options.acceptedResources)
-            ? [...options.acceptedResources]
-            : [...METAL_TRUCK_RESOURCES];
         this.dropoffTypes = Array.isArray(options.dropoffTypes)
             ? [...options.dropoffTypes]
             : [...DEFAULT_DROPOFF_TYPES];
@@ -112,7 +106,7 @@ export class MetalTruckComponent extends Component {
     }
 
     acceptsResource(resourceType) {
-        return this.acceptedResources.includes(resourceType);
+        return (this.unitType === OIL_TANKER_UNIT_ID ? OIL_TANKER_RESOURCES : METAL_TRUCK_SOLID_RESOURCES).includes(resourceType);
     }
 
     acceptsDropoff(buildingOrType) {
@@ -148,7 +142,6 @@ export function getLandExtractorInfo(entity) {
         const isOilRig = mine.unitType === "oil-rig" || unitType === "oil-rig";
         const resourceType = mine.resourceType || (isOilRig ? "diesel" : null);
         if (!mine.unpacked || mine.state === "destroyed" || !resourceType) return null;
-        if (!METAL_TRUCK_RESOURCES.includes(resourceType)) return null;
         return {
             entity,
             component: mine,
@@ -162,8 +155,8 @@ export function getLandExtractorInfo(entity) {
 }
 
 /**
- * Return true iff `truckEntity` is a `mine-truck` allowed to load from
- * `extractorEntity`. Other harvesters never load at mines or oil rigs.
+ * Return true iff `truckEntity` is a truck or tanker that takes what
+ * `extractorEntity` gives. Other harvesters never load at mines or oil rigs.
  */
 export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     if (!truckEntity || !truckEntity.active || truckEntity.destroyed) return false;
@@ -189,7 +182,7 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
 
 /**
  * Strictly conserve material when transferring from an unpacked mine or onshore
- * oil rig into a metal truck. Also transfers co-extracted onshore `helium` if
+ * oil rig into a truck or tanker. Also transfers co-extracted onshore `helium` if
  * the rig exposes `heliumStored > 0`.
  */
 export function transferFromExtractorToTruck(extractorComp, truckComp, now = 0) {
@@ -239,8 +232,8 @@ export function transferFromExtractorToTruck(extractorComp, truckComp, now = 0) 
 }
 
 /**
- * ECS system driving `mine-truck` vehicles between unpacked `mobile-mine` /
- * onshore `oil-rig` units and friendly refineries.
+ * ECS system driving metal trucks between unpacked mines and friendly
+ * refineries, and oil tankers between unpacked oil rigs and those.
  */
 export class MetalTruckSystem extends System {
     constructor(world, options = {}) {

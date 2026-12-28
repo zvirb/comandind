@@ -5,7 +5,7 @@ import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
-import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, takeCensus } from "../BaseEconomist.js";
+import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const FACTION = "factionB";
@@ -134,6 +134,49 @@ describe("mines", () => {
         const poor = { id: "steel-poor", resourceType: "steel", seamTiles: [{ x: 10, y: 0, amount: 60, maxAmount: 60, pocketId: "pp" }] };
         const rich = { id: "steel-rich", resourceType: "steel", seamTiles: [{ x: 12, y: 0, amount: 220, maxAmount: 220, pocketId: "pr" }] };
         expect(choose([poor, rich], {})).toBe("steel-rich");
+    });
+});
+
+describe("oil (EC51)", () => {
+    const addRig = (unpacked = true) => {
+        const rig = new MobileMineComponent({ unitType: "oil-rig", unpacked, state: unpacked ? "unpacked" : "mobile" });
+        if (unpacked) rig.stripMineId = "near";
+        return addUnit("oil-rig", rig);
+    };
+    const addTanker = () => addUnit("oil-tanker", new MetalTruckComponent({ unitType: "oil-tanker" }));
+    const oil = (diesel = 0, hasSeep = true) => {
+        economist.unlocked = new Set(unitDefs.keys());
+        return economist.oilOrder(takeCensus(world, economist.baseSystem, FACTION), { ...PLENTY, diesel }, hasSeep)?.itemId ?? null;
+    };
+
+    test("a rig first, then a tanker, then more of both only while diesel runs short", () => {
+        expect(oil(0, false)).toBeNull();
+        expect(oil(50)).toBe("oil-rig");
+        addRig(false);
+        expect(oil(50)).toBe("oil-tanker");
+        addTanker();
+        expect(oil(50)).toBeNull();
+        expect(oil(0)).toBe("oil-tanker");
+        addTanker();
+        expect(oil(0)).toBeNull(); // the first rig is still on its way
+        world.entities.forEach((entity) => { if (entity.getComponent(MobileMineComponent)) entity.getComponent(MobileMineComponent).unpacked = true; });
+        expect(oil(0)).toBe("oil-rig");
+        expect(oil(0, false)).toBeNull();
+    });
+
+    test("rigs count neither as mines nor their tankers as metal trucks", () => {
+        addRig();
+        addTanker();
+        expect(takeCensus(world, economist.baseSystem, FACTION)).toMatchObject({ mines: [], trucks: 0, rigs: 1, pumping: 1, tankers: 1 });
+    });
+
+    test("goes to the nearest free seep in reach", () => {
+        const seeps = [["far", 200], ["near", 10], ["next", 30]].map(([id, x]) => ({ id, x, y: 0, amount: 400 }));
+        const pick = (taken) => chooseSeep(world, seeps, 0, 0, 48, { side: FACTION, taken })?.siteId ?? null;
+        expect(pick()).toBe("near");
+        expect(pick(new Set(["near"]))).toBe("next");
+        addRig();
+        expect(pick(new Set(["next"]))).toBeNull();
     });
 });
 

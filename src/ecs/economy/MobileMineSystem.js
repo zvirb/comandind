@@ -7,8 +7,10 @@
  * the patch's richness (`yieldPerMinute`, around 90/min), the mine's store
  * capacity, and the trucks hauling it away. Scripted `finite: true` sites
  * still deplete down to bare rock.
- * Solid seams (`steel`, `concrete`, `copper`) only — oil/diesel seeps are
- * explicitly refused (reserved for `oil-rig` in EC51).
+ *
+ * The oil rig (`oil-rig`, EC51) follows the same rules on an oil seep: one rig
+ * per seep, for good, pumping diesel for the whole match. Mines are refused on
+ * seeps and rigs on seams. A rig that is destroyed burns (OilFireSystem).
  *
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
@@ -21,11 +23,14 @@ import {
     isFiniteStripMineSite,
     queryFreeSeamTile
 } from "../../map/stripMines.js";
+import { getOilSeepYieldPerMinute, pumpOilSeep, queryFreeDieselSeepTile } from "../../map/mapFeatures.js";
+import { startOilFire } from "../combat/OilFireSystem.js";
 import { Component, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 
 export const MOBILE_MINE_UNIT_ID = "mobile-mine";
+export const OIL_RIG_UNIT_ID = "oil-rig";
 export const SOLID_SEAM_RESOURCES = Object.freeze(["steel", "concrete", "copper"]);
 export const DEFAULT_MOBILE_MINE_CAPACITY = 60;
 /** With the interval 90 a minute, about what a headquarters and two factories spend while they build without a break. */
@@ -40,6 +45,11 @@ export const MOBILE_MINE_REASONS = Object.freeze({
     ALREADY_UNPACKED: "already-unpacked",
     STAYS_UNPACKED: "stays-unpacked",
     OIL_SEEP_FORBIDDEN: "oil-seep-forbidden",
+    NOT_A_SEEP: "not-a-seep",
+    SEAM_FORBIDDEN: "seam-forbidden",
+    SEEP_OCCUPIED: "seep-occupied",
+    RIG_ALREADY_UNPACKED: "rig-already-unpacked",
+    RIG_STAYS_UNPACKED: "rig-stays-unpacked",
     NOT_A_SEAM: "not-a-seam",
     SEAM_DEPLETED: "seam-depleted",
     SEAM_OCCUPIED: "seam-occupied",
@@ -47,7 +57,8 @@ export const MOBILE_MINE_REASONS = Object.freeze({
 });
 
 /**
- * Component attached to `mobile-mine` vehicles. All fields are plain JSON
+ * Component attached to `mobile-mine` and `oil-rig` vehicles; on a rig
+ * `stripMineId` is the id of its seep. All fields are plain JSON
  * values so SaveLoad.js serializes and restores unpacked mines losslessly.
  */
 export class MobileMineComponent extends Component {
@@ -108,12 +119,21 @@ export class MobileMineComponent extends Component {
     }
 }
 
-/** True iff `entity` is a mobile mine vehicle. */
+/** True iff `entity` is a mobile mine or an oil rig. */
 export function isMobileMineEntity(entity) {
     if (!entity || entity.destroyed) return false;
     if (entity.getComponent(MobileMineComponent)) return true;
     const unit = entity.getComponent(UnitComponent);
     return Boolean(unit && unit.unitType === MOBILE_MINE_UNIT_ID);
+}
+
+/** True iff `entity` is an oil rig, packed or not. */
+export function isOilRigEntity(entity) {
+    return Boolean(entity && !entity.destroyed && isOilRig(entity.getComponent(MobileMineComponent)));
+}
+
+function isOilRig(mine) {
+    return mine?.unitType === OIL_RIG_UNIT_ID;
 }
 
 function isTileOnDieselSeep(dieselSeeps, tx, ty) {
@@ -148,6 +168,11 @@ export function isSeamPocketOccupied(world, stripMineId, pocketId, excludeEntity
         if (mine && mine.unpacked && mine.stripMineId === stripMineId && mine.pocketId === pocketId) return true;
     }
     return false;
+}
+
+/** True iff an active unpacked oil rig, own or rival, stands on this seep. */
+export function isSeepOccupied(world, seepId, excludeEntityId = null) {
+    return isSeamPocketOccupied(world, seepId, null, excludeEntityId);
 }
 
 /**
@@ -215,7 +240,9 @@ export function canUnpackMobileMine({
         return { valid: false, reason: MOBILE_MINE_REASONS.ALREADY_UNPACKED, tx: tileX, ty: tileY };
     }
 
-    // Explicitly refuse oil/diesel seeps (handled by oil-rig in EC16)
+    if (isOilRig(mine)) return canUnpackOilRig({ entity, world, stripMines, dieselSeeps, tileX, tileY });
+
+    // Oil is for the rig
     if (isTileOnDieselSeep(dieselSeeps, tileX, tileY)) {
         return { valid: false, reason: MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN, tx: tileX, ty: tileY };
     }
@@ -249,8 +276,23 @@ export function canUnpackMobileMine({
     };
 }
 
+function canUnpackOilRig({ entity, world, stripMines, dieselSeeps, tileX, tileY }) {
+    const query = queryFreeDieselSeepTile(dieselSeeps, tileX, tileY, (x, y, seep) => isSeepOccupied(world, seep.id, entity.id));
+    if (query.free) {
+        return {
+            valid: true, reason: MOBILE_MINE_REASONS.OK, tx: tileX, ty: tileY,
+            site: query.seep, seam: null, resourceType: query.resourceType, pocketId: null
+        };
+    }
+    let reason = MOBILE_MINE_REASONS.NOT_A_SEEP;
+    if (query.reason === "occupied") reason = MOBILE_MINE_REASONS.SEEP_OCCUPIED;
+    else if (query.reason === "depleted") reason = MOBILE_MINE_REASONS.SEAM_DEPLETED;
+    else if (queryFreeSeamTile(stripMines, tileX, tileY).seam) reason = MOBILE_MINE_REASONS.SEAM_FORBIDDEN;
+    return { valid: false, reason, tx: tileX, ty: tileY, site: query.seep, seam: null };
+}
+
 /**
- * Unpack a mobile mine vehicle onto a valid free solid seam tile.
+ * Unpack a mobile mine onto a free solid seam tile, or an oil rig onto a free seep.
  * Runs off-grid (`powerRequired = 0`) and begins digging into its own store.
  */
 export function unpackMobileMine({
@@ -302,7 +344,9 @@ export function unpackMobileMine({
     mine.stripMineId = check.site.id;
     mine.pocketId = check.pocketId;
     mine.resourceType = check.resourceType;
-    mine.yieldPerMinute = getPocketYieldPerMinute(check.site, check.pocketId);
+    mine.yieldPerMinute = isOilRig(mine)
+        ? getOilSeepYieldPerMinute(check.site)
+        : getPocketYieldPerMinute(check.site, check.pocketId);
     mine.exhausted = false;
     mine.powerRequired = 0;
     mine.lastDigTime = now;
@@ -325,7 +369,7 @@ export function unpackMobileMine({
 
 /**
  * Where a mine told to unpack would do so: the tile under its middle, or the
- * nearest valid seam tile that the 2x vehicle also covers. When there is none,
+ * nearest valid seam or seep tile that the 2x vehicle also covers. When there is none,
  * the tile and reason that say most about why not.
  */
 export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSize = DEFAULT_TILE_SIZE }) {
@@ -345,13 +389,13 @@ export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSiz
     for (const { tx, ty } of tiles) {
         const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize });
         if (check.valid) return check;
-        if (!refused || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEAM) refused = check;
+        if (!refused || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEAM || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEEP) refused = check;
     }
     return refused;
 }
 
 /**
- * ECS system for mobile mines: unpack orders, digging, filling, and
+ * ECS system for mobile mines and oil rigs: unpack orders, digging, filling, and
  * freeing the patch when a mine is destroyed.
  */
 export class MobileMineSystem extends System {
@@ -380,7 +424,12 @@ export class MobileMineSystem extends System {
 
     onEntityRemoved(entity) {
         const mine = entity?.getComponent(MobileMineComponent);
-        if (!mine) return;
+        if (mine) this.release(entity, mine);
+    }
+
+    /** The mine is gone: its patch or seep is free again. A rig that was shot leaves a fire there. */
+    release(entity, mine) {
+        const burns = mine.unpacked && isOilRig(mine) && entity.getComponent(HealthComponent)?.isDead;
         mine.unpacked = false;
         mine.seamTileX = null;
         mine.seamTileY = null;
@@ -388,6 +437,7 @@ export class MobileMineSystem extends System {
         mine.pocketId = null;
         mine.state = "destroyed";
         entity.deployed = false;
+        if (burns) startOilFire(this.world, entity.getComponent(TransformComponent), this.rules.rigFire);
     }
 
     setSites(stripMines = [], dieselSeeps = this.dieselSeeps) {
@@ -407,15 +457,7 @@ export class MobileMineSystem extends System {
             // Stop digging and release seam immediately if destroyed
             const health = entity.getComponent(HealthComponent);
             if (health && (health.isDead || health.currentHealth <= 0)) {
-                if (mine.unpacked) {
-                    mine.unpacked = false;
-                    mine.seamTileX = null;
-                    mine.seamTileY = null;
-                    mine.stripMineId = null;
-                    mine.pocketId = null;
-                    entity.deployed = false;
-                }
-                mine.state = "destroyed";
+                this.release(entity, mine);
                 continue;
             }
 
@@ -439,7 +481,10 @@ export class MobileMineSystem extends System {
             movement?.stop();
             orders?.clearCommands();
             entity.deployed = true;
-            this.refuse(entity, command === "deploy" ? MOBILE_MINE_REASONS.ALREADY_UNPACKED : MOBILE_MINE_REASONS.STAYS_UNPACKED);
+            const [already, stays] = isOilRig(mine)
+                ? [MOBILE_MINE_REASONS.RIG_ALREADY_UNPACKED, MOBILE_MINE_REASONS.RIG_STAYS_UNPACKED]
+                : [MOBILE_MINE_REASONS.ALREADY_UNPACKED, MOBILE_MINE_REASONS.STAYS_UNPACKED];
+            this.refuse(entity, command === "deploy" ? already : stays);
             return;
         }
         if (command !== "deploy") return;
@@ -483,8 +528,13 @@ export class MobileMineSystem extends System {
         }
         this.applyMiningRules(mine);
 
-        const site = this.stripMines.find((s) => s.id === mine.stripMineId);
-        const finite = isFiniteStripMineSite(site);
+        const rig = isOilRig(mine);
+        const site = (rig ? this.dieselSeeps : this.stripMines).find((s) => s.id === mine.stripMineId);
+        const finite = rig ? site?.finite === true : isFiniteStripMineSite(site);
+        const nextTile = () => {
+            if (!rig) return nextSeamTile(site, mine);
+            return site && !(finite && site.amount <= 0) ? site.seepTile ?? site : null;
+        };
 
         // Full store: stand still without advancing a dig backlog.
         if (mine.isFull()) {
@@ -504,7 +554,7 @@ export class MobileMineSystem extends System {
         if (mine.exhausted && finite) return;
         if (!mine.canDig(now)) return;
 
-        const seam = nextSeamTile(site, mine);
+        const seam = nextTile();
         if (!seam) {
             if (finite) mine.exhausted = true;
             return;
@@ -517,7 +567,9 @@ export class MobileMineSystem extends System {
         if (mine.explicitDigRate || mine.digRate !== DEFAULT_MOBILE_MINE_DIG_RATE) {
             want = Math.min(mine.digRate, mine.storeCapacity - mine.storedAmount);
         } else {
-            const yieldPerMinute = getPocketYieldPerMinute(site, mine.pocketId, this.rules);
+            const yieldPerMinute = rig
+                ? getOilSeepYieldPerMinute(site, this.rules)
+                : getPocketYieldPerMinute(site, mine.pocketId, this.rules);
             mine.yieldPerMinute = yieldPerMinute;
             const raw = (yieldPerMinute * Math.max(0, mine.digIntervalMs)) / 60000 + (mine.digCarry || 0);
             const whole = Math.floor(raw + 1e-9);
@@ -525,7 +577,9 @@ export class MobileMineSystem extends System {
             want = Math.min(whole, mine.storeCapacity - mine.storedAmount);
         }
 
-        if (want > 0) {
+        if (want > 0 && rig) {
+            mine.storedAmount += pumpOilSeep(site, want).pumped;
+        } else if (want > 0) {
             const { harvested, depleted } = harvestSeamTile(site, seam.x, seam.y, want);
             mine.storedAmount += harvested;
             if (finite && depleted && typeof this.onFiniteTileDepleted === "function") {
@@ -534,7 +588,7 @@ export class MobileMineSystem extends System {
         }
         mine.lastDigTime = now;
 
-        if (finite && !nextSeamTile(site, mine)) {
+        if (finite && !nextTile()) {
             mine.exhausted = true;
         } else if (mine.isFull() && mine.state !== "full") {
             mine.state = "full";
