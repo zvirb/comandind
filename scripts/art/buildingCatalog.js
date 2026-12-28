@@ -150,7 +150,18 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-sports-ground": Object.freeze({ name: "Sports ground", width: 5, height: 3, headroomTiles: 2.8 }),
     "n-1950-swimming-pool": Object.freeze({ name: "Swimming pool", width: 3, height: 2, headroomTiles: 1.8 }),
     "n-1950-park": Object.freeze({ name: "City park", width: 3, height: 3, headroomTiles: 2.2 }),
-    "n-1950-camp-site": Object.freeze({ name: "Camp site", width: 2, height: 2, headroomTiles: 1.6 })
+    "n-1950-camp-site": Object.freeze({ name: "Camp site", width: 2, height: 2, headroomTiles: 1.6 }),
+    // CV07: refugee camp and a street in Cairo
+    "n-1950-family-tent-1": Object.freeze({ name: "Refugee family tent (1)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-family-tent-2": Object.freeze({ name: "Refugee family tent (2)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-family-tent-3": Object.freeze({ name: "Refugee family tent (3)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-camp-kitchen": Object.freeze({ name: "Camp kitchen", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-school-tent": Object.freeze({ name: "School tent", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-camp-water-tank": Object.freeze({ name: "Camp water tank", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-newspaper-office": Object.freeze({ name: "Newspaper office (The Cairo Lantern)", width: 3, height: 2, headroomTiles: 2.5 }),
+    "n-1950-city-cafe": Object.freeze({ name: "Cairo street cafe", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-city-block": Object.freeze({ name: "Cairo apartment block", width: 2, height: 2, headroomTiles: 3.3 }),
+    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
