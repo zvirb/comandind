@@ -40,7 +40,7 @@ One civilian side for the whole map. Each town has a mayor with a purse, a stock
 - Kinds, numbers, places and street widths follow the town rules (`TW01`), in the look of the region.
 - Real people build: a cart brings materials, scaffolding goes up, a home takes about 90 seconds, a hospital about 5 minutes.
 - A village can become a small town, and a small town a big one, in a long match. A new village can be founded by refugees, at most two in a match.
-- **It keeps out of the way.** Never within 12 tiles of a base, on seams, seeps, crystal or a main road, and never where it would close a passage.
+- **It keeps out of the way.** Never within 12 tiles of a base, on seams (except a mine of its own, `TW44`), seeps, crystal or a main road, and never where it would close a passage.
 
 ## It keeps rebuilding, and grows slowly
 
