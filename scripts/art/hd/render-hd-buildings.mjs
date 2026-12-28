@@ -17,6 +17,7 @@ import {
     BUILDING_ROLES,
     BUILDING_SPECS_1950,
     CAMEO_SPEC,
+    CIVILIAN_BUILDING_IDS_1950,
     FACTION_PREFIXES,
     TILE,
     buildingSpec,
@@ -48,12 +49,14 @@ const buildingsOf = (prefix) => [
     ...Object.keys(BUILDING_SPECS_1950).filter((id) => id.startsWith(`${prefix}-`)).map((id) => ({ id, role: id }))
 ].map((target) => ({ ...target, prefix, faction: FACTION_PREFIXES[prefix] }));
 
-/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`) or a building (`a-hq`, `a-1950-command-post`). */
+/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), neutral civilian buildings (`n-1950`), or a building (`a-hq`, `n-1950-desert-house-1`). */
 function resolveTargets(args) {
-    const all = Object.keys(FACTION_PREFIXES).flatMap(buildingsOf);
+    const civilianTargets = CIVILIAN_BUILDING_IDS_1950.map((id) => ({ id, role: id, prefix: "n", faction: "neutral" }));
+    const all = [...Object.keys(FACTION_PREFIXES).flatMap(buildingsOf), ...civilianTargets];
     const drawn = all.filter(({ id }) => fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`)));
     if (args.length === 0 || args[0] === "all") return drawn;
     return args.flatMap((arg) => {
+        if (arg === "n") return drawn.filter(({ prefix }) => prefix === "n");
         if (arg in FACTION_PREFIXES) return drawn.filter(({ prefix }) => prefix === arg);
         if (arg.endsWith("-1950")) return drawn.filter(({ id }) => id.startsWith(`${arg}-`));
         const target = all.find(({ id }) => id === arg);
@@ -94,7 +97,7 @@ renderer.toneMappingExposure = 1.12;
 function createSceneAndLights() {
     const scene = new THREE.Scene();
 
-    const hemiLight = new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 0.96);
+    const hemiLight = new THREE.HemisphereLight(0xc2d0df, 0x625a4e, 1.12);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.25);
@@ -112,8 +115,8 @@ function createSceneAndLights() {
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x88b4e8, 0.65);
-    rimLight.position.set(10, 6, 10);
+    const rimLight = new THREE.DirectionalLight(0xbad0eb, 0.85);
+    rimLight.position.set(10, 7, 12);
     scene.add(rimLight);
 
     return scene;
@@ -768,6 +771,7 @@ async function main() {
     });
 
     const manifest = [];
+    const outBuildingDirs = [];
     try {
         const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
         page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
@@ -780,6 +784,7 @@ async function main() {
             const t0 = Date.now();
             const spec = buildingSpec(t.role);
             const spriteJson = spriteJsonForBuilding(t.role);
+            const isNeutral = t.faction === "neutral" || spriteJson.team === false;
             const layout = getBuildingSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
@@ -814,14 +819,16 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
-            saveDataUrl(result.cameoColor, cameoColor);
-            saveDataUrl(result.cameoShadow, cameoShadow);
-            saveDataUrl(result.cameoTeam, cameoTeam);
+            if (!isNeutral) {
+                saveDataUrl(result.cameoColor, cameoColor);
+                saveDataUrl(result.cameoShadow, cameoShadow);
+                saveDataUrl(result.cameoTeam, cameoTeam);
+            }
 
             const outBuildingDir = path.join(ROOT, "art/buildings", t.id);
             const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
             fs.mkdirSync(outBuildingDir, { recursive: true });
-            fs.mkdirSync(outCameoDir, { recursive: true });
+            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outBuildingDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             fs.writeFileSync(
@@ -830,7 +837,11 @@ async function main() {
                 `import { spriteJsonForBuilding } from "../../../scripts/art/buildingCatalog.js";\n\n` +
                 `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForBuilding("${t.role}"), "buildings");\n`
             );
-            fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            if (!isNeutral) {
+                fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            } else {
+                outBuildingDirs.push(outBuildingDir);
+            }
 
             manifest.push({
                 id: t.id,
@@ -846,11 +857,9 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
-                cameoColor,
-                cameoShadow,
-                cameoTeam,
+                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir: outBuildingDir,
-                outCameoDir
+                skipCameo: isNeutral
             });
 
             console.log(`Rendered building ${t.id} (${layout.cols}x${layout.rows}, ${spriteJson.size[0]}x${spriteJson.size[1]}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
@@ -867,6 +876,10 @@ async function main() {
         stdio: "inherit"
     });
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    for (const dir of outBuildingDirs) {
+        const unusedTeam = path.join(dir, "sheet.team.png");
+        if (fs.existsSync(unusedTeam)) fs.unlinkSync(unusedTeam);
+    }
     if (py.status !== 0) {
         process.exit(py.status || 1);
     }
