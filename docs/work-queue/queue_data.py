@@ -9733,8 +9733,14 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
-         "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
+# The first sixteen are the shortest way to a match that can be played to the end. Markus, 28 Dec 2026, on a card: "Yes, all sixteen first".
+FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
+         "AI42", "AI41", "U07", "U63",  # a match can be won or lost
+         "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
+         "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
+         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
+         "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
+         "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
