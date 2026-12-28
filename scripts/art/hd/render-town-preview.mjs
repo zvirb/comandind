@@ -192,14 +192,14 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     renderer.setSize(viewW, viewH, false);
 
     const centerX = (townRight + 4.2 - 6.2) * 0.5;
-    const tilePx = 48;
+    const tilePx = 46;
     const halfW = viewW / (2 * tilePx);
     const halfH = viewH / (2 * tilePx);
     const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 120);
     const pitch = Math.PI / 4;
     const dist = 42;
-    cam.position.set(centerX, dist * Math.sin(pitch), dist * Math.cos(pitch) + 1.0);
-    cam.lookAt(centerX, 0, 1.0);
+    cam.position.set(centerX, dist * Math.sin(pitch), dist * Math.cos(pitch) + 0.3);
+    cam.lookAt(centerX, 0, 0.3);
     cam.updateProjectionMatrix();
 
     renderer.render(scene, cam);
