@@ -73,7 +73,18 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-village-hall-snow": Object.freeze({ name: "Village hall (snow)", width: 2, height: 2, headroomTiles: 2.8 }),
     "n-1950-village-church-snow": Object.freeze({ name: "Village church (snow)", width: 2, height: 2, headroomTiles: 3.2 }),
     "n-1950-covered-well-snow": Object.freeze({ name: "Covered well (snow)", width: 1, height: 1, headroomTiles: 1.5 }),
-    "n-1950-town-power-plant-snow": Object.freeze({ name: "Town power station (snow)", width: 3, height: 2, headroomTiles: 2.6 })
+    "n-1950-town-power-plant-snow": Object.freeze({ name: "Town power station (snow)", width: 3, height: 2, headroomTiles: 2.6 }),
+    // CV13: 1950s city: offices, police, fire station and public buildings
+    "n-1950-office-building": Object.freeze({ name: "Office building (1)", width: 3, height: 3, headroomTiles: 4.0 }),
+    "n-1950-office-building-2": Object.freeze({ name: "Office building (2)", width: 3, height: 3, headroomTiles: 4.0 }),
+    "n-1950-bank": Object.freeze({ name: "Bank", width: 2, height: 2, headroomTiles: 2.3 }),
+    "n-1950-post-office": Object.freeze({ name: "Post office", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-police-station": Object.freeze({ name: "Police station", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-fire-station": Object.freeze({ name: "Fire station", width: 3, height: 2, headroomTiles: 3.2 }),
+    "n-1950-courthouse": Object.freeze({ name: "Courthouse", width: 3, height: 2, headroomTiles: 2.7 }),
+    "n-1950-library": Object.freeze({ name: "Public library", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-museum": Object.freeze({ name: "City museum", width: 3, height: 2, headroomTiles: 2.6 }),
+    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
