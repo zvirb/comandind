@@ -49,7 +49,7 @@ Every vehicle also needs: starting up, idling with a shake, braking, backing up 
 | Kind | What it should show | Row |
 |---|---|---|
 | Harvesters, food harvesters | Working tool, four load steps, unloading, crew that checks the tool when idle | GV32, GV33 |
-| Mines, metal trucks | Digging in rhythm, bucket over the truck, tipper, growing heaps, a spent mine that stops for good | GV34 |
+| Mines, metal trucks | Digging in rhythm, bucket over the truck, tipper, growing heaps, a mine that stops when hit or flooded, pits that get deeper | GV34, GV66 |
 | Rigs, tankers | Drilling, pumping, hoses, flare, floating in the waves | GV35 |
 | Refineries, farms, stores, stations | Take each resource in, work it, fill up visibly, load trains and ships by crane | GV36 |
 | Builders, wall layers, engineers, repair and recovery | Crane lifts slabs, welding, winch and tow bar, tool chest | GV38 |
