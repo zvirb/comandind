@@ -50,7 +50,7 @@ import { doesUnitFeel } from "./emotion/emotionDefaults.js";
 import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
-import { DEFAULT_GUARD_ALERT_TILES, DEFAULT_GUARD_LEASH_TILES } from "./combat/stances.js";
+import { guardPost } from "./combat/stances.js";
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
@@ -378,13 +378,7 @@ export class EntityFactory {
                 });
             }
             entity.addComponent(combat);
-            const ai = new AIComponent("guard");
-            ai.spawnX = x;
-            ai.spawnY = y;
-            const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
-            ai.alertRadius = DEFAULT_GUARD_ALERT_TILES * tile;
-            ai.leashRadius = DEFAULT_GUARD_LEASH_TILES * tile;
-            entity.addComponent(ai);
+            entity.addComponent(guardPost(x, y, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE));
         }
 
         return this.world.refreshEntity(entity);
@@ -453,13 +447,10 @@ export class EntityFactory {
         return this.world.refreshEntity(entity);
     }
 
-    /**
-     * Create a player-controlled unit (no AI)
-     */
+    /** Create a unit of the player at this computer. Without an order it does what its stance says, like everyone's (U07). */
     createPlayerUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
         const entity = this.createUnit(unitId, x, y, sideOrFaction);
         if (entity) {
-            entity.removeComponent(AIComponent);
             const unitComp = entity.getComponent(UnitComponent);
             if (unitComp) {
                 unitComp.playerControlled = true;

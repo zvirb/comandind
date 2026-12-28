@@ -14,6 +14,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
+import { STANCE_WORDS } from "../ui/cardKinds.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
 /** Pressed twice within this time, a group key also goes to the group. */
@@ -63,6 +64,9 @@ export class MatchShortcuts {
             stop: () => this.orderStop(),
             guard: () => this.orderGuard(),
             hold: () => this.orderHold(),
+            stanceAggressive: () => this.orderStance("aggressive"),
+            stanceGuard: () => this.orderStance("guard"),
+            stanceReturnFire: () => this.orderStance("return_fire"),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
@@ -288,6 +292,18 @@ export class MatchShortcuts {
         if (!entityIds) return;
         this.send(COMMAND_TYPES.STOP, { entityIds });
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance: "hold" });
-        this.say("Holding position until the next order.");
+        this.say(STANCE_WORDS.hold.text);
+    }
+
+    /** How the picked units act by themselves from now on. Their orders go on, only holding a position begins with a stop. */
+    orderStance(stance) {
+        if (stance === "hold") {
+            this.orderHold();
+            return;
+        }
+        const entityIds = this.armed();
+        if (!entityIds) return;
+        this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
+        this.say(STANCE_WORDS[stance].text);
     }
 }

@@ -54,6 +54,9 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "stop", group: "orders", label: "Stop", key: "KeyS" },
     { id: "guard", group: "orders", label: "Guard a place", key: "KeyG" },
     { id: "hold", group: "orders", label: "Hold position: shoot, but don't move", key: "KeyH" },
+    { id: "stanceAggressive", group: "orders", label: "Aggressive: go after every enemy they notice", key: "Shift+KeyA" },
+    { id: "stanceGuard", group: "orders", label: "On guard: fight whoever comes near their place", key: "Shift+KeyG" },
+    { id: "stanceReturnFire", group: "orders", label: "Return fire: shoot only after being shot at", key: "Shift+KeyR" },
     { id: "unpack", group: "orders", label: "Unpack or pack up", key: "KeyU" },
     { id: "refuel", group: "orders", label: "Refuel", key: "KeyF" },
     { id: "hunt", group: "orders", label: "Hunt", key: "KeyJ" },
@@ -117,7 +120,7 @@ export const KEY_SETS = Object.freeze({
         keys: Object.freeze({
             ...standard,
             scrollUp: "KeyW", scrollLeft: "KeyA", scrollDown: "KeyS", scrollRight: "KeyD",
-            cardDefence: "Shift+KeyQ", attackMove: "KeyC", stop: "KeyV",
+            cardDefence: "Shift+KeyQ", attackMove: "KeyC", stop: "KeyV", stanceAggressive: "Shift+KeyE",
             repair: "Shift+KeyC", sell: "Shift+KeyV", talks: "Shift+KeyT"
         })
     }),

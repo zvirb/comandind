@@ -13,11 +13,12 @@ import { getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
 import {
     BIOME_COLORS,
     FACTION_SKINS,
-    TEAM_COLORS,
     WORLD_COLORS,
     applyTheme,
+    getTeamColors,
     installTheme
 } from "../theme/index.js";
+import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import {
     AI_SLOT_TYPES,
@@ -525,7 +526,8 @@ export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex =
     for (const pt of startPoints) {
         const owner = ownerByStart.get(pt.startIndex);
         if (owner) {
-            const teamColor = TEAM_COLORS[owner.colorIndex % TEAM_COLORS.length];
+            const palette = getTeamColors();
+            const teamColor = palette[owner.colorIndex % palette.length];
             ctx.fillStyle = teamColor.base;
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
@@ -940,9 +942,11 @@ export class SkirmishSetupScreen {
         this.playerRowsBody.replaceChildren();
         const factionOptions = getFactionOptions(this.factions);
 
+        const palette = getTeamColors();
+        const showShapes = effectiveShapeCues(loadSettings());
         this.setup.slots.forEach((slot, index) => {
             const isOpen = slot.type === "open";
-            const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
+            const teamColor = palette[slot.colorIndex % palette.length];
 
             const colorBtn = el(
                 "button",
@@ -958,7 +962,7 @@ export class SkirmishSetupScreen {
                         this.notifyChange();
                     }
                 },
-                el("span", { class: "skirmish-color-shape", "data-shape": teamColor.shape, "aria-hidden": "true" }),
+                showShapes ? el("span", { class: "skirmish-color-shape", "data-shape": teamColor.shape, "aria-hidden": "true" }) : null,
                 String(index + 1)
             );
 

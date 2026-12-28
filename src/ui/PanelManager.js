@@ -389,6 +389,32 @@ export class PanelManager {
         this._persist();
     }
 
+    /** Update UI scale, rescaling default-sized panels (such as radar/top bar) immediately (UI29). */
+    setScale(scale) {
+        const nextScale = Number(scale);
+        if (!Number.isFinite(nextScale) || nextScale <= 0) return;
+        if (nextScale === this.scale) return;
+        const { vw, vh } = this.viewport();
+        this.scale = nextScale;
+        for (const [id] of this.panels) {
+            if (!this.saved[id]) {
+                this.rects[id] = defaultPanelRect(id, vw, vh, this.scale);
+            } else if (id === "map") {
+                const def = defaultPanelRect(id, vw, vh, this.scale);
+                this.rects[id] = clampRectToViewport({
+                    ...this.rects[id],
+                    width: def.width,
+                    height: def.height
+                }, vw, vh);
+                this.saved[id] = {
+                    ...this.saved[id],
+                    ...anchorFromRect(this.rects[id], vw, vh)
+                };
+            }
+        }
+        this.relayout(this.scale);
+    }
+
     relayout(scale = this.scale) {
         this.scale = scale;
         const { vw, vh } = this.viewport();
