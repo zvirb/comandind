@@ -9143,7 +9143,7 @@ _Queue position 820 · size L · area src/ecs/building, src/game, src/mapgen_
 
 **Do:**
 1. Move the plans and buildings of the data file into the game's data, by step, branch, need, cost, jobs and role. A picture for each region: desert towns get desert homes, Alpine ones chalets.
-2. Five steps: camp, village (8 buildings, 24 people), small town (12, 45), big town (20, 100), city (60, 300). A step also needs four of the seven plans of the step before, so the player chooses.
+2. Five steps: camp, village (8 buildings, 24 people), small town (12, 45), big town (20, 100), city (60, 300). A step also needs any four plans of the step before (each has seven or eight), so the player chooses.
 3. Learning points: one a minute from the hall, a quarter more from each school, clinic or library that has its people. One plan at a time, a second can wait in line. Changing keeps what was learned.
 4. What is known is never lost, also when people leave. A building that is not known yet is shown with what it needs.
 5. Towns of one player share plans. Computer towns learn by the same rule. Those placed by the map generator start with what their size has.

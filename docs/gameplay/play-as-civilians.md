@@ -124,7 +124,7 @@ An army digs with a mobile mine and big trucks. A town does it with hands, carts
 | **Big town** | 20 | 100 | Three crews, trained people, trade with the whole country |
 | **City** | 60 | 300 | Five crews, great landmarks |
 
-A step needs the buildings, the people, and **four of the seven plans** of the step you are in. So no two towns learn the same first. A town never falls back a step in what it knows, only in people.
+A step needs the buildings, the people, and **four of the seven or eight plans** of the step you are in. So no two towns learn the same first. A town never falls back a step in what it knows, only in people.
 
 ## Technology tree
 
