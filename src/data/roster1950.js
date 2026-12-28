@@ -139,7 +139,9 @@ export const ROSTER_1950 = {
             "foam-tender": { "name": "Foam Tender", "like": "light-tank", "covers": null },
             "computing-truck": { "name": "Computing Truck", "like": "apc", "covers": null },
             "sales-representative": { "name": "Sales Representative", "like": "engineer", "covers": null },
-            "alloy-reclaimer": { "name": "Alloy Reclaimer", "like": "apc", "covers": null }
+            "alloy-reclaimer": { "name": "Alloy Reclaimer", "like": "apc", "covers": null },
+            "light-helicopter": { "name": "Light Mountain Helicopter", "like": "air", "covers": null },
+            "four-rotor-lifter": { "name": "Four-Rotor Lifter", "like": "air", "covers": null }
         },
         "buildings": {
             "assay-institute": { "name": "Central Assay Institute", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
