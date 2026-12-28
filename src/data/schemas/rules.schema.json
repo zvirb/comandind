@@ -435,6 +435,17 @@
         "corrosionStopsAt": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of a building's health that smog never eats into." }
       }
     },
+    "dirtyPowerTrickle": {
+      "type": "object",
+      "required": ["secondsPerDirtyEnergy", "amount", "pollutionPerUnit"],
+      "additionalProperties": false,
+      "description": "Slow trickle of dirty-energy stored by each running dirty power plant (EC39).",
+      "properties": {
+        "secondsPerDirtyEnergy": { "type": "number", "exclusiveMinimum": 0 },
+        "amount": { "type": "integer", "minimum": 1 },
+        "pollutionPerUnit": { "type": "number", "minimum": 0 }
+      }
+    },
     "unitSpeedScale": {
       "type": "number",
       "exclusiveMinimum": 0,

@@ -53,6 +53,26 @@ export function isPoweredDefence(def) {
     return Boolean(def.weapon || def.category === "defence");
 }
 
+/** True iff a building generates dirty power and stores a slow dirty-energy trickle while running (EC39). */
+export function isDirtyPowerGenerator(def, building = null) {
+    const energyType = def?.energyType ?? building?.energyType;
+    const power = Math.max(0, Number(def?.power ?? building?.powerOutput) || 0);
+    return energyType === "dirty" && power > 0;
+}
+
+/** Player-facing tooltip sentence describing a dirty power plant's steady dirty-energy trickle (EC39). */
+export function dirtyPowerTrickleTooltip(def, rules = null) {
+    if (!isDirtyPowerGenerator(def)) return "";
+    const trickle = rules?.dirtyPowerTrickle;
+    if (!trickle) return "";
+    const seconds = Number(trickle.secondsPerDirtyEnergy);
+    const amount = Math.max(1, Math.floor(Number(trickle.amount) || 1));
+    if (!Number.isFinite(seconds) || seconds <= 0) return "";
+    const unitLabel = amount === 1 ? "1 dirty energy" : `${amount} dirty energy`;
+    const smogNote = Number(trickle.pollutionPerUnit ?? 0) > 0 ? " (makes smog)" : "";
+    return `Stores ${unitLabel} every ${seconds}s while running${smogNote}.`;
+}
+
 /**
  * Production speed multiplier under current power supply (Q16).
  * Returns `1.0` when supply meets or exceeds demand; otherwise scales linearly

@@ -56,6 +56,7 @@
     "powerRequired": 0,
     "energyType": "dirty",
     "pollutionRate": 2,
+    "description": "Supplies 100 dirty power and slowly stores 1 dirty energy every 75s while running (causes smog).",
     "terrain": [
       "clear"
     ],

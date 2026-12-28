@@ -4,11 +4,13 @@
  */
 
 import { FACTION_IDS } from "../../data/gameData.js";
+import { addFactionResource, addPollution } from "../../game/matchState.js";
 import { getSmogTier } from "../../game/resources.js";
 import { upgradeEffects } from "../../game/upgrades.js";
-import { BuildingComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
 import { System } from "../System.js";
 import { standingLinks } from "./NetworkLines.js";
+import { isDirtyPowerGenerator, lookupBuildingDef } from "./PowerGrid.js";
 import { buildingPowerStatus, computePowerNetworks } from "./PowerNetwork.js";
 
 /** World steps between two looks at the networks. A lost plant is noticed within this time. */
@@ -28,8 +30,12 @@ export class PowerSystem extends System {
         this.dirty = true;
     }
 
-    onEntityAdded() {
+    onEntityAdded(entity) {
         this.dirty = true;
+        const building = entity?.getComponent?.(BuildingComponent);
+        if (building && building.dirtyTrickleSimMs === null) {
+            building.dirtyTrickleSimMs = Math.trunc(this.world?.simTimeMs ?? 0);
+        }
     }
 
     onEntityRemoved() {
@@ -101,7 +107,60 @@ export class PowerSystem extends System {
         }
     }
 
-    update() {
+    /**
+     * Advance slow dirty-energy trickle on running dirty power plants (EC39) so
+     * a base with no diesel or trade can never get permanently deadlocked.
+     * Uses persisted fields on `BuildingComponent` so save/load is exact.
+     */
+    _tickDirtyEnergyTrickle(deltaTime = 0) {
+        const trickle = this.rules?.dirtyPowerTrickle;
+        if (!this.match || !trickle) return;
+        const intervalMs = Math.round(Number(trickle.secondsPerDirtyEnergy) * 1000);
+        const amount = Math.max(1, Math.floor(Number(trickle.amount) || 1));
+        const pollutionPerUnit = Math.max(0, Number(trickle.pollutionPerUnit) || 0);
+        if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
+
+        const nowMs = Math.trunc(this.world?.simTimeMs ?? 0);
+        const fallbackDtMs = Math.max(0, Math.round((Number(deltaTime) || 0) * 1000));
+        const sorted = [...this.entities].filter((e) => e && !e.destroyed).sort((a, b) => a.id - b.id);
+
+        for (const entity of sorted) {
+            const building = entity.getComponent(BuildingComponent);
+            if (!building) continue;
+            const def = lookupBuildingDef(this.buildingDefs, building.buildingType);
+            if (!isDirtyPowerGenerator(def, building)) continue;
+
+            const isRunning = entity.active
+                && !building.constructing
+                && !building.selling
+                && building.active !== false
+                && !entity.getComponent(HealthComponent)?.isDead;
+
+            const prevMs = Number.isFinite(building.dirtyTrickleSimMs) ? Math.trunc(building.dirtyTrickleSimMs) : null;
+            let dtMs = 0;
+            if (prevMs === null || nowMs < prevMs) {
+                dtMs = prevMs === null ? 0 : fallbackDtMs;
+            } else if (nowMs > prevMs) {
+                dtMs = nowMs - prevMs;
+            } else {
+                dtMs = fallbackDtMs;
+            }
+            building.dirtyTrickleSimMs = nowMs;
+
+            if (!isRunning || dtMs <= 0) continue;
+            building.dirtyEnergyCarryMs = (Number(building.dirtyEnergyCarryMs) || 0) + dtMs;
+            while (building.dirtyEnergyCarryMs >= intervalMs) {
+                building.dirtyEnergyCarryMs -= intervalMs;
+                addFactionResource(this.match, building.faction, "dirty-energy", amount);
+                if (pollutionPerUnit > 0) {
+                    addPollution(this.match, building.faction, pollutionPerUnit * amount);
+                }
+            }
+        }
+    }
+
+    update(deltaTime = 0) {
+        this._tickDirtyEnergyTrickle(deltaTime);
         const tierChanged = getSmogTier(this.match?.pollution ?? 0).id !== this.lastSmogTierId;
         if (this.dirty || tierChanged || this.world.tick % POWER_CHECK_STEPS === 0) this.refresh();
     }
