@@ -207,7 +207,32 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-roadside-tea-stall": Object.freeze({ name: "Roadside tea stall", width: 1, height: 1, headroomTiles: 1.5 }),
     "n-1950-petrol-drum-stand": Object.freeze({ name: "Petrol drum stand", width: 1, height: 1, headroomTiles: 1.4 }),
     "n-1950-goat-tent-open": Object.freeze({ name: "Goat-hair tent (open)", width: 2, height: 1, headroomTiles: 1.5 }),
-    "n-1950-goat-tent-closed": Object.freeze({ name: "Goat-hair tent with pen", width: 2, height: 2, headroomTiles: 1.5 })
+    "n-1950-goat-tent-closed": Object.freeze({ name: "Goat-hair tent with pen", width: 2, height: 2, headroomTiles: 1.5 }),
+    // CV37: 1950s industrial estate: small works, yards and loading docks
+    "n-1950-estate-workshop-row": Object.freeze({ name: "Estate workshop row", width: 4, height: 2, headroomTiles: 2.1 }),
+    "n-1950-brick-works-unit": Object.freeze({ name: "Brick works unit", width: 2, height: 2, headroomTiles: 2.1 }),
+    "n-1950-nissen-shed": Object.freeze({ name: "Corrugated round-roof shed", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-loading-storehouse": Object.freeze({ name: "Loading storehouse", width: 3, height: 2, headroomTiles: 2.1 }),
+    "n-1950-estate-cold-store": Object.freeze({ name: "Estate cold store", width: 2, height: 2, headroomTiles: 2.0 }),
+    "n-1950-bottling-plant": Object.freeze({ name: "Bottling plant", width: 3, height: 2, headroomTiles: 2.2 }),
+    "n-1950-builders-yard": Object.freeze({ name: "Builder's yard", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-coal-merchant": Object.freeze({ name: "Coal merchant", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-lorry-garage": Object.freeze({ name: "Lorry garage", width: 3, height: 2, headroomTiles: 2.0 }),
+    "n-1950-estate-gate": Object.freeze({ name: "Estate gate and porter's hut", width: 2, height: 1, headroomTiles: 1.8 }),
+    "n-1950-estate-weighbridge": Object.freeze({ name: "Estate weighbridge", width: 2, height: 1, headroomTiles: 1.6 }),
+    "n-1950-estate-boiler-house": Object.freeze({ name: "Estate boiler house", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-estate-water-tower": Object.freeze({ name: "Estate water tower", width: 1, height: 1, headroomTiles: 2.7 }),
+    "n-1950-estate-substation": Object.freeze({ name: "Estate substation", width: 1, height: 1, headroomTiles: 1.8 }),
+    "n-1950-estate-canteen": Object.freeze({ name: "Works canteen", width: 2, height: 1, headroomTiles: 1.8 }),
+    "n-1950-first-aid-hut": Object.freeze({ name: "First aid hut", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-bicycle-shed": Object.freeze({ name: "Bicycle shed", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-estate-siding": Object.freeze({
+        name: "Estate rail siding",
+        width: 3,
+        height: 1,
+        headroomTiles: 1.6,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
