@@ -308,10 +308,8 @@ export function clampPollution(value) {
 /** Return the active smog tier definition for a pollution level (`0..100`). */
 export function getSmogTier(pollution = 0) {
     const clamped = clampPollution(pollution);
-    for (const tier of SMOG_TIERS) {
-        if (clamped >= tier.min && clamped <= tier.max) return tier;
-    }
-    return SMOG_TIERS[SMOG_TIERS.length - 1];
+    // By where a tier begins: smog comes in fractions, and 29.5 lies between one tier's `max` and the next one's `min`
+    return SMOG_TIERS.findLast((tier) => clamped >= tier.min) ?? SMOG_TIERS[0];
 }
 
 /**
