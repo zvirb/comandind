@@ -181,6 +181,13 @@ describe("FuelSupplyController (AI30)", () => {
             type: COMMAND_TYPES.BUILD,
             payload: { itemId: "supply-truck", category: "unit" }
         });
+
+        // Two trucks are enough for 14 vehicles, and not for 15
+        for (let i = 0; i < 2; i++) makeVehicle(world, "factionA", "supply-truck", 16, 14 + i, { range: 500, supply: { capacity: 12, stock: 12 } });
+        for (let i = 0; i < 12; i++) makeVehicle(world, "factionA", "main-tank", 20 + i, 14);
+        expect(economist.nextCommand(yard, 4000, { seen: null, hasSeam: false }).payload.itemId).not.toBe("supply-truck");
+        makeVehicle(world, "factionA", "main-tank", 32, 14);
+        expect(economist.nextCommand(yard, 5000, { seen: null, hasSeam: false }).payload.itemId).toBe("supply-truck");
     });
 
     test("returns low-fuel combat vehicle to headquarters before running empty and marks it unavailable", () => {

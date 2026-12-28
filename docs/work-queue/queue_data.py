@@ -9764,11 +9764,11 @@ J("AI52", "Computer players are honest, and the setup says what they get", "AI o
 
 J("AI53", "Fault: the Hard computer player loses to Normal", "AI opponent", "src/ai", "M", ["AI07", "B10"],
   read=["src/ai/difficulty/AIDifficulty.js", "src/ai/economy/BaseEconomist.js", "src/ai/SkirmishMatchAI.js", "src/ai/difficulty/__tests__/AIDifficulty.test.js"],
-  goal="Whoever picks Hard gets a weaker opponent than with Normal. Measured on 28 Dec 2026 in matches of 14 minutes, sides swapped: Hard won 7 and Normal 12 of 24 on master 3bb10b81. Before B10 (d9079368) it was 5 to 3 of 16. The ladder test plays only four matches of this pair (seeds 23 and 37), so it passes or fails by luck.",
+  goal="Whoever picks Hard gets a weaker opponent than with Normal. Measured on 28 Dec 2026 in matches of 14 minutes, sides swapped: Hard won 7 and Normal 12 of 24 on master 3bb10b81. Before B10 (d9079368) it was 5 to 3 of 16. With AI42 and U64 it is 5 to 8 of 24. The ladder test played only four matches of this pair (seeds 23 and 37), so it passed or failed by luck. That check is paused until this row is done.",
   do=["Find out why Hard lost its lead with B10. Neither side gets tier 2 within 14 minutes, and a losing Hard builds as many units as Normal but deals a quarter of the damage.",
       "Already tried one at a time on 16 matches, none of them gave Hard more wins than Normal: first waves of 8 or 12, waves as small as Normal's, fewer trucks and harvesters, one factory, one unit in line, no early trades, 8, 14 or 22 units before research, no retreat, no kiting, no focus fire, thinking and building as slowly as Normal.",
       "Make every level beat the one below it by how it plays, not by extra goods (AI52).",
-      "The ladder test plays enough matches to tell luck from strength, within the time the tests have."],
+      "Put the paused check Hard > Normal back in AIDifficulty.test.js. The ladder test plays enough matches to tell luck from strength, within the time the tests have."],
   gate="Of 24 matches with sides swapped, each level wins at least twice as many as the one below it. The table is in the pull request.")
 
 J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
