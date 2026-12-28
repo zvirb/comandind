@@ -30,7 +30,7 @@ export const pageOf = (def, buildingDefs) => (isDefence(def, buildingDefs) ? "de
 /** The stances on the card of armed units, with their key in core/keyMap.js. What they do: ecs/combat/stances.js. */
 export const STANCE_WORDS = Object.freeze({
     aggressive: { label: "Aggressive", action: "stanceAggressive", text: "Aggressive: they go after every enemy they notice, and stay where the fight ends." },
-    guard: { label: "Guard", action: "stanceGuard", text: "On guard: they fight near their place, and go back to it afterwards." },
-    return_fire: { label: "Return fire", action: "stanceReturnFire", text: "Return fire: they shoot only after they or friends nearby are shot at." },
+    guard: { label: "Guard", action: "stanceGuard", text: "On guard: they fight whoever comes near their place, and leave the rest alone." },
+    return_fire: { label: "Return fire", action: "stanceReturnFire", text: "Return fire: they shoot only at those who shot at them." },
     hold: { label: "Hold", action: "hold", text: "Holding position until the next order." }
 });

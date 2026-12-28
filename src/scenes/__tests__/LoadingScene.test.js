@@ -44,7 +44,7 @@ test("a land map loads the art of the two sides, without ships and docks", async
     await scene.load();
     expect(loaded()).toEqual([["factionB,factionA", false]]);
     expect(manager.change).toHaveBeenCalledWith(SCENES.GAME, expect.objectContaining({ playerFaction: "factionB" }));
-    expect(document.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("100");
+    expect(document.querySelector("[role=\"progressbar\"]").getAttribute("aria-valuenow")).toBe("100");
     scene.exit();
 });
 

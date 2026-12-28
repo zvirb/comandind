@@ -477,7 +477,6 @@ export class CombatComponent extends Component {
         this.lastAttackTime = 0;
         this.target = null;
         this.nextChaseTime = 0; // when to look again where an ordered target went
-        this.alarmedUntil = 0; // simulation time until which it knows of a fight nearby (see combat/stances.js)
         this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
         this.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : false;
         this.ammo = -1; // -1 = unlimited
@@ -489,6 +488,9 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.lastAttackerId = null;
+        this.lastAttackedAtMs = 0;
+        this.provokedBy = [];
     }
 
     get turretRotation() {
@@ -533,11 +535,11 @@ export class AIComponent extends Component {
         this.isOnOrders = false; // sent somewhere: look for a fight again on arrival, and guard that place
         this.spawnX = 0;
         this.spawnY = 0;
-        // The enemy last seen, or who shot from out of sight, and where that was (see combat/stances.js)
+        // The enemy it goes after, and where it saw it last (see combat/stances.js)
         this.trailId = null;
         this.trailX = 0;
         this.trailY = 0;
-        this.trailUntil = 0; // later than this it is too old to set out for
+        this.trailUntil = 0; // later than this it doesn't set out for that place any more
     }
     
     /** Guard this place from now on, instead of going back to the old one. */
@@ -659,8 +661,8 @@ export class CommandComponent extends Component {
         this.commandQueue = []; // Queue of commands
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
-        this.stance = "guard"; // see combat/stances.js
-        this.stanceAfterHold = null; // what it goes back to when its hold ends
+        this.stance = "guard"; // aggressive, guard, hold, return_fire
+        this.stanceAfterHold = null; // hold ends with the next order, and this one comes back
         this.formation = null; // Formation when moving in group
     }
     

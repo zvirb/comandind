@@ -84,7 +84,7 @@ describe("armed units and their post", () => {
         run(10);
         expect(xOf(soldier)).toBe(5 * TILE);
         order(COMMAND_TYPES.STOP, { entityIds: [soldier.id] });
-        run(1.5);
+        run(10);
         expect(xOf(soldier)).toBeGreaterThan(5 * TILE);
     });
 

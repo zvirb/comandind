@@ -225,7 +225,7 @@ export class SelectionSystem extends System {
         if (isDoubleClick) {
             this.selectSameType(clickedEntity, event.shiftKey);
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
-        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
+            this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
             return;
         }
 
@@ -270,7 +270,7 @@ export class SelectionSystem extends System {
             const maxY = Math.max(worldStart.y, worldEnd.y);
             this.selectEntitiesInBox(minX, minY, maxX, maxY, Boolean(event.shiftKey));
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
-        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
+            this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
         }
 
         this.isBoxSelecting = false;

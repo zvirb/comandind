@@ -881,7 +881,7 @@ J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
-      "Add `hold_fire` to `STANCES` in `src/ecs/combat/stances.js`, where the other four stances live since U07, so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Add `hold_fire` to `STANCES` and `STANCE_LIST` in `src/ecs/combat/stances.js`, where the other four live since U07, and a button for it, so camouflaged ambush units (`U14`) hold fire until ordered.",
       "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
@@ -7277,28 +7277,22 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
-        "date": "2026-12-28", "job": "U07", "question": "What does each stance do when the player gives no order?",
-        "chose": "Aggressive notices enemies 12 tiles away, chases them without a limit and stays where the fight ends. Guard, which every unit starts with, fights enemies it can reach within 8 tiles of its post and then goes back. Return fire waits until it or a friend beside it is hit, and is then like guard. Hold shoots what is in range and never moves",
-        "instead_of": ["Leave guard as it was: it chased without a limit and never went back, so one scout could lure an army away", "Return fire that only shoots at the one who shot"],
-        "why": "The usual meaning in strategy games. An army stays where the player put it unless the player says otherwise.",
+        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
+        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
+        "instead_of": ["Keys only, which nobody would find"],
+        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
     },
     {
-        "date": "2026-12-28", "job": "U07", "question": "Who wakes up when a unit on return fire is hit, and for how long?",
-        "chose": "Every armed friend of the same side within 6 tiles, for 10 seconds after the last hit",
-        "instead_of": ["Only the unit that was hit, while its neighbours look on"],
-        "why": "A group defends itself together. A first guess, to be tuned in play.",
+        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves, also before they get their first stance?",
+        "chose": "Yes, by the same rules as the computer's: on guard from the start. Until now they were built without that part, so they stood still and an attack order on a place didn't make them fight on the way. Units in older saves learn it when the match is loaded",
+        "instead_of": ["Only after the player has set a stance once"],
+        "why": "Guard is the stance the card shows from the start, so it has to be true.",
     },
     {
-        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when its enemy drives out of sight, or shoots from out of sight?",
-        "chose": "It goes to where the enemy was last seen or where the shot came from, as far as its stance lets it go after enemies, and looks there. Finding nobody, a guard goes back to its post",
+        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when the enemy it goes after drives out of sight?",
+        "chose": "It drives to where it last saw the enemy, as far as its stance lets it, and goes on from there if it sees it again",
         "instead_of": ["Give up at once. Units see about as far as they shoot until C25, so nobody would ever chase"],
-        "why": "Aggressive would do nothing in a real match otherwise.",
-    },
-    {
-        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves too?",
-        "chose": "Yes, by the same rules as the computer's. Until now they were built without that part, so they stood still while an enemy shot them from beyond their reach. Units in older saves learn it when the match is loaded",
-        "instead_of": ["Only the computer's units, as before, which would leave the stances without use for the player"],
-        "why": "The row asks for stances that change whom a unit shoots and chases.",
+        "why": "Aggressive would do next to nothing in a real match otherwise. Who shoots from out of sight is U63.",
     },
     {
         "date": "2026-12-28", "job": "U07", "question": "Which stance does a unit have after hold ends?",
@@ -7307,10 +7301,22 @@ RUN_CHOICES = [
         "why": "Holding is a pause, the other three are a lasting choice.",
     },
     {
-        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
-        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
-        "instead_of": ["Keys only, which nobody would find"],
-        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
+        "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
+        "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",
+        "instead_of": ["Wait for as long as it takes, which leaves a site blocked behind a jam", "Refuse the site at once, so that you have to move your units by hand"],
+        "why": "One wait for both. Units with room to drive are gone in one to three seconds.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "What does a computer player do when a site was not cleared?",
+        "chose": "It leaves that spot alone for a minute and builds somewhere else",
+        "instead_of": ["Try the same spot again at once, and again, while somebody stands there"],
+        "why": "Whoever could not leave in 8 seconds rarely leaves in the next 8. The spot is not lost for good.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "When is a unit inside a building set down beside it?",
+        "chose": "When it reaches more than 6 pixels (an eighth of a tile) into it. The game looks twice a second. Unpacked mines and rigs, aircraft and units aboard others stay",
+        "instead_of": ["At the slightest touch, which would make units that brush a wall jump"],
+        "why": "Twice a second keeps the promise of one second and costs next to nothing.",
     },
     {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
@@ -9817,7 +9823,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
-    "U07": "the PR \"U07: Stances: aggressive, guard, hold and return fire\"",
+    "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",

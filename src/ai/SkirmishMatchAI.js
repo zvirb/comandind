@@ -19,7 +19,8 @@ import {
     UnitComponent,
     VelocityComponent
 } from "../ecs/Component.js";
-import { DEPLOY_REASONS, canDeployMcv, isMcvEntity, unitsOnSite } from "../ecs/deploy/McvDeploySystem.js";
+import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js";
+import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { NavMap } from "../pathfinding/NavMap.js";
@@ -93,46 +94,13 @@ function isTileBuildableForBase(tileMap, tx, ty, expectedElevation) {
     return tileMap.getElevation(tx, ty) === expectedElevation;
 }
 
+/** Who stands on the site: someone that rules it out, or only units that drive off when it unpacks? */
 function hasBlockingUnitOnSite(check, entity, { world = null, match = null, tileMap, ownerSide = null, blockedUnitIds = null }) {
-    const tileSize = tileMap.tileSize;
-    const seen = new Map();
-    if (world) {
-        for (const other of unitsOnSite(world, entity, check, tileSize)) {
-            seen.set(other.id, other);
-        }
-    }
-    for (let dy = 0; dy < check.height; dy++) {
-        for (let dx = 0; dx < check.width; dx++) {
-            const gx = check.tx + dx;
-            const gy = check.ty + dy;
-            if (!tileMap.inBounds(gx, gy)) continue;
-            for (const id of tileMap.getUnitsAt(gx, gy, "ground")) {
-                if (id === entity.id || seen.has(id)) continue;
-                seen.set(id, world ? world.getEntityById(id) : null);
-            }
-        }
-    }
-    if (seen.size === 0) return { blocked: false, hasMovableFriendly: false };
-
-    let hasMovableFriendly = false;
-    for (const [id, other] of seen.entries()) {
-        if (!other || !other.active || other.destroyed) return { blocked: true, hasMovableFriendly };
-        if (blockedUnitIds?.has(id)) return { blocked: true, hasMovableFriendly };
-        const move = other.getComponent(MovementComponent);
-        const unit = other.getComponent(UnitComponent);
-        if (!other.getComponent(VelocityComponent) || other.deployed || !move || move.speed <= 0 || unit?.canMove === false) {
-            return { blocked: true, hasMovableFriendly };
-        }
-        const otherSide = sideOf(other);
-        if (ownerSide && otherSide !== ownerSide) {
-            return { blocked: true, hasMovableFriendly };
-        }
-        if (ownerSide && otherSide && match && areSidesEnemies(ownerSide, otherSide, match)) {
-            return { blocked: true, hasMovableFriendly };
-        }
-        hasMovableFriendly = true;
-    }
-    return { blocked: false, hasMovableFriendly };
+    const units = world ? unitsOnSite(world.entities, entity, check, tileMap.tileSize) : [];
+    return {
+        blocked: units.some(({ id }) => blockedUnitIds?.has(id)) || unitsRefusingSite(units, ownerSide, { world, match }).length > 0,
+        hasMovableFriendly: units.length > 0
+    };
 }
 
 function measureBaseRoom(tileMap, cx, cy, expectedElevation) {
@@ -241,7 +209,7 @@ export function findMcvUnpackSpot(entity, tileMap, {
                 fakeTransform.x = (cx + 0.5) * tileSize;
                 fakeTransform.y = (cy + 0.5) * tileSize;
                 const check = canDeployMcv({ entity: fakeEntity, tileMap, tileSize });
-                if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) continue;
+                if (!check.valid) continue;
 
                 const unitStatus = hasBlockingUnitOnSite(check, entity, {
                     world,
@@ -480,7 +448,7 @@ export class SkirmishMatchAI {
                 getComponent: (Comp) => (Comp === TransformComponent ? failedTransform : entity.getComponent(Comp))
             };
             const failedCheck = canDeployMcv({ entity: failedEntity, tileMap: this.tileMap, tileSize });
-            for (const other of unitsOnSite(this.world, entity, failedCheck, tileSize)) {
+            for (const other of unitsOnSite(this.world.entities, entity, failedCheck, tileSize)) {
                 state.blockedUnitIds.add(other.id);
             }
             state.pendingDeploy = null;
@@ -502,7 +470,7 @@ export class SkirmishMatchAI {
                 getComponent: (Comp) => (Comp === TransformComponent ? fakeTransform : entity.getComponent(Comp))
             };
             const check = canDeployMcv({ entity: fakeEntity, tileMap: this.tileMap, tileSize });
-            if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) return false;
+            if (!check.valid) return false;
             const unitStatus = hasBlockingUnitOnSite(check, entity, {
                 world: this.world,
                 match: this.match,

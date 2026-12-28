@@ -152,11 +152,15 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const multi = Array.isArray(c.turrets) && c.turrets.length > 0
                 ? `,${c.turrets.map((tr) => tr.fRotation ?? 0).join(",")}`
                 : "";
-            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0}${multi}|`);
+            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0},${c.lastAttackerId ?? 0}${multi}|`);
         }
         const a = entity.getComponent?.("AIComponent");
         if (a) {
             mixStr(`A:${a.behaviorType},${a.state},${Math.trunc(a.lastThinkTime)}|`);
+        }
+        const cmd = entity.getComponent?.("CommandComponent");
+        if (cmd) {
+            mixStr(`S:${cmd.stance ?? "guard"}|`);
         }
         const em = entity.getComponent?.("EmotionComponent");
         if (em) {

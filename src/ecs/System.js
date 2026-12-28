@@ -14,12 +14,22 @@ import {
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
-import { AGGRESSIVE_NOTICE, markTrail, mayOpenFire, raiseAlarm } from "./combat/stances.js";
 import { buildWallLookup } from "./combat/lineOfFire.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
+import {
+    STANCES,
+    canAutoTargetInStance,
+    canChaseInStance,
+    isOrderedToAttack,
+    markTrail,
+    recordIncomingFire,
+    stanceAlertRadiusPx,
+    stanceChaseLimitPx,
+    stanceOf
+} from "./combat/stances.js";
 import { isUnitFleeingInPanic, isUnitPanicking } from "./emotion/panic.js";
 import {
     clampAngleToArc,
@@ -442,8 +452,6 @@ const CHASE_INTERVAL_MS = 500;
 const ATTACK_MOVE_ARRIVED_PX = 48;
 /** And this close when it can get no further, because the others stand there. */
 const ATTACK_MOVE_CROWD_PX = 192;
-/** After a fight, a guard who is this close to its post stays where it is. */
-const AT_POST_PX = 48;
 
 /**
  * Combat System - Handles attacking and damage
@@ -511,7 +519,7 @@ export class CombatSystem extends System {
                 continue;
             }
             const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
-            if (!ordered) combat.target = mayOpenFire(entity, combat, combat.simNow()) ? this.chooseTarget(entity, combat, speedThresholdPx) : null;
+            if (!ordered) combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
 
             this.aimAndAttack(entity, combat, ordered, deltaTime);
         }
@@ -651,6 +659,7 @@ export class CombatSystem extends System {
         const keeps = target?.active
             && areEnemies(entity, target)
             && canSee
+            && canAutoTargetInStance(entity, target, combat.simNow())
             && hitOn(combat, target) > 0
             && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)
             && this.canFireAt(entity, target);
@@ -663,8 +672,13 @@ export class CombatSystem extends System {
 
     /** The enemy in range that this entity should shoot first, or null (see `targetCost`). */
     findTarget(entity, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
+        const combat = entity.getComponent(CombatComponent);
+        const now = combat.simNow();
+        if (stanceOf(entity) === STANCES.RETURN_FIRE && !isOrderedToAttack(entity) && !(combat.provokedBy?.length > 0 || combat.lastAttackerId)) {
+            return null;
+        }
         const { x, y } = entity.getComponent(TransformComponent);
-        const { range } = entity.getComponent(CombatComponent);
+        const { range } = combat;
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
@@ -678,6 +692,7 @@ export class CombatSystem extends System {
         const totalMaxBonus = elevMaxBonus + statBonus;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
+            if (!canAutoTargetInStance(entity, target, now)) return Infinity;
             if (elevMaxBonus > 0 && distance > range + statBonus + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
                 return Infinity;
             }
@@ -701,6 +716,9 @@ export class CombatSystem extends System {
         const health = target.getComponent(HealthComponent);
         const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
         const damage = health.takeDamage(hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier), combat.damageType);
+        if (damage > 0) {
+            recordIncomingFire(target, attacker.id, sideOf(attacker), this.world?.simTimeMs ?? combat.simNow());
+        }
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
         this.world?.emotionSystem?.recordDamage({
@@ -711,7 +729,6 @@ export class CombatSystem extends System {
             maxHealth: health.maxHealth,
             killed: health.isDead
         });
-        if (damage > 0) raiseAlarm(this.world, target, sideOf(attacker), attacker.id, tileSize);
 
         if (health.isDead) {
             log.debug(`Entity ${target.id} was destroyed`);
@@ -749,9 +766,6 @@ export class AISystem extends System {
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
             if (this.attackMoves(entity, ai)) continue;
-            const orders = entity.getComponent(CommandComponent);
-            // CombatSystem drives after an ordered target, and shoots at whatever comes into range
-            if (orders?.stance === "hold" || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) continue;
             this.updateBehavior(entity);
         }
     }
@@ -763,10 +777,15 @@ export class AISystem extends System {
     followsOrders(entity, ai) {
         if (ai.isOnOrders && entity.getComponent(MovementComponent)?.isMoving) return true;
         const orders = entity.getComponent(CommandComponent);
-        if (ai.isOnOrders || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) {
+        if (orders?.currentCommand === "attack" && orders.commandTarget?.targetId) {
             ai.setPost(entity.getComponent(TransformComponent));
+            ai.isOnOrders = false;
             ai.trailId = null;
+            return true;
         }
+        if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving) return true;
+        if (ai.isOnOrders) ai.setPost(entity.getComponent(TransformComponent));
+        if (ai.isOnOrders) ai.trailId = null;
         ai.isOnOrders = false;
         return false;
     }
@@ -804,64 +823,131 @@ export class AISystem extends System {
         return true;
     }
 
-    /** What a unit without an order does, by its stance (see combat/stances.js). */
     updateBehavior(entity) {
         const ai = entity.getComponent(AIComponent);
-        const movement = entity.getComponent(MovementComponent);
-        if (!movement || !["idle", "guard", "patrol", "attack"].includes(ai.behaviorType)) return;
+        const stance = stanceOf(entity);
 
-        const at = entity.getComponent(TransformComponent);
-        const combat = entity.getComponent(CombatComponent);
-        const roams = entity.getComponent(CommandComponent)?.stance === "aggressive";
-        const isChasing = ai.behaviorType === "attack";
-        const toPost = Math.hypot(at.x - ai.spawnX, at.y - ai.spawnY);
-        // Pushed or lured far away: first back, then look for enemies again
-        if (!roams && !isChasing && toPost > ai.leashRadius) {
-            this.goBack(ai, movement);
+        if (!canChaseInStance(stance)) {
+            if (ai.behaviorType === "attack") {
+                entity.getComponent(MovementComponent)?.stop();
+                ai.behaviorType = "guard";
+            }
+            const transform = entity.getComponent(TransformComponent);
+            if (transform) ai.setPost(transform);
             return;
         }
 
-        const enemy = this.enemyToChase(entity, ai, combat, roams);
-        if (enemy) {
+        if (ai.behaviorType === "patrol") {
+            this.handlePatrolBehavior(entity, stance);
+            return;
+        }
+
+        if (stance === STANCES.AGGRESSIVE) {
+            this.handleAggressiveBehavior(entity);
+            return;
+        }
+
+        this.handleLeashedBehavior(entity, stance);
+    }
+
+    handleAggressiveBehavior(entity) {
+        const ai = entity.getComponent(AIComponent);
+        const alertRadius = stanceAlertRadiusPx(ai, STANCES.AGGRESSIVE);
+        const nearbyEnemy = this.findStanceEnemy(entity, alertRadius, Infinity, STANCES.AGGRESSIVE);
+        const movement = entity.getComponent(MovementComponent);
+        const combat = entity.getComponent(CombatComponent);
+
+        if (nearbyEnemy) {
             ai.behaviorType = "attack";
-            if (roams) ai.setPost(at); // it stays where the fight takes it
-            markTrail(ai, enemy, ai.simNow());
-            this.chase(movement, combat, enemy);
-        } else if (this.followsTrail(entity, ai, combat, roams)) {
+            markTrail(ai, nearbyEnemy, ai.simNow());
+            if (movement) {
+                if (combat?.target && isInRange(entity, combat.target, this.world?.tileMap)) {
+                    if (movement.isMoving) movement.stop();
+                } else if (!combat?.target) {
+                    const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
+                    movement.setTarget(enemyTransform.x, enemyTransform.y);
+                }
+            }
+        } else if (this.followsTrail(entity, Infinity)) {
             ai.behaviorType = "attack";
-        } else if (isChasing) {
-            ai.behaviorType = "guard";
-            if (roams) {
-                ai.setPost(at);
-                movement.stop();
-            } else if (toPost > AT_POST_PX) this.goBack(ai, movement);
+        } else if (ai.behaviorType === "attack") {
+            const transform = entity.getComponent(TransformComponent);
+            if (transform) ai.setPost(transform);
+            ai.behaviorType = "idle";
         }
     }
 
-    /** The nearest enemy worth going after, or null. A guard leaves alone whom it can't reach from near its post. */
-    enemyToChase(entity, ai, combat, roams) {
-        if (!combat || !mayOpenFire(entity, combat, ai.simNow())) return null;
-        if (roams) return this.findNearbyEnemy(entity, ai.alertRadius * AGGRESSIVE_NOTICE, combat);
-        const reach = ai.alertRadius + combat.range;
-        return this.findNearbyEnemy(entity, ai.alertRadius, combat, (enemy) => {
-            const { x, y } = enemy.getComponent(TransformComponent);
-            return distanceToEdge(ai.spawnX, ai.spawnY, { x, y, ...halfSize(enemy) }) <= reach;
-        });
+    handleLeashedBehavior(entity, stance = stanceOf(entity)) {
+        const ai = entity.getComponent(AIComponent);
+        const transform = entity.getComponent(TransformComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const combat = entity.getComponent(CombatComponent);
+        const alertRadius = stanceAlertRadiusPx(ai, stance);
+        const leash = stanceChaseLimitPx(ai, stance);
+        const hasPostLeash = stance === STANCES.RETURN_FIRE
+            || ai.behaviorType !== "idle"
+            || entity.hasComponent(CommandComponent);
+
+        const dx = transform.x - ai.spawnX;
+        const dy = transform.y - ai.spawnY;
+        const distanceFromPost = Math.sqrt(dx * dx + dy * dy);
+
+        if (hasPostLeash && distanceFromPost > leash) {
+            ai.behaviorType = "guard";
+            if (movement && (!movement.isMoving || movement.targetX !== ai.spawnX || movement.targetY !== ai.spawnY)) {
+                movement.setTarget(ai.spawnX, ai.spawnY);
+            }
+            return;
+        }
+
+        const nearbyEnemy = this.findStanceEnemy(entity, alertRadius, hasPostLeash ? leash : Infinity, stance);
+        if (nearbyEnemy) {
+            ai.behaviorType = "attack";
+            markTrail(ai, nearbyEnemy, ai.simNow());
+            if (movement && !(combat?.target)) {
+                const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
+                let tx = enemyTransform.x;
+                let ty = enemyTransform.y;
+                if (hasPostLeash && Number.isFinite(leash)) {
+                    const ex = tx - ai.spawnX;
+                    const ey = ty - ai.spawnY;
+                    const eDist = Math.sqrt(ex * ex + ey * ey);
+                    if (eDist > leash && eDist > 0) {
+                        tx = ai.spawnX + (ex / eDist) * leash;
+                        ty = ai.spawnY + (ey / eDist) * leash;
+                    }
+                }
+                movement.setTarget(tx, ty);
+            }
+        } else if (this.followsTrail(entity, hasPostLeash ? leash : Infinity)) {
+            ai.behaviorType = "attack";
+        } else {
+            if (ai.behaviorType === "attack") {
+                ai.behaviorType = "guard";
+            }
+            const strictPost = stance === STANCES.RETURN_FIRE
+                || entity.getComponent(CommandComponent)?.currentCommand === "guard";
+            if (strictPost && hasPostLeash && ai.behaviorType === "guard" && movement) {
+                const arrival = movement.arrivalDistance ?? 5;
+                if (distanceFromPost > arrival && (!movement.isMoving || movement.targetX !== ai.spawnX || movement.targetY !== ai.spawnY)) {
+                    movement.setTarget(ai.spawnX, ai.spawnY);
+                }
+            }
+        }
     }
 
-    /** Go and look where an enemy was last seen, or where a shot came from. False when there is no such place, or nobody there. */
-    followsTrail(entity, ai, combat, roams) {
-        if (ai.trailId === null) return false;
+    /** Go on to where the enemy was last seen, up to `leash` from the post. False when there is no such place, or it has been there. */
+    followsTrail(entity, leash) {
+        const ai = entity.getComponent(AIComponent);
         const movement = entity.getComponent(MovementComponent);
+        if (ai.trailId === null || !movement) return false;
         const { trailX: x, trailY: y } = ai;
         const at = entity.getComponent(TransformComponent);
-        const isOnTheWay = movement.targetX === x && movement.targetY === y;
-        if (!combat || !mayOpenFire(entity, combat, ai.simNow())
-            || !this.world.getEntityById(ai.trailId)?.active
+        const isOnTheWay = movement.isMoving && movement.targetX === x && movement.targetY === y;
+        if (!this.world.getEntityById(ai.trailId)?.active
             || (!isOnTheWay && ai.simNow() > ai.trailUntil)
-            || (isOnTheWay && !movement.isMoving)
-            || Math.hypot(x - at.x, y - at.y) <= AT_POST_PX
-            || (!roams && Math.hypot(x - ai.spawnX, y - ai.spawnY) > ai.alertRadius + combat.range)) {
+            || Math.hypot(x - at.x, y - at.y) <= ATTACK_MOVE_ARRIVED_PX
+            || Math.hypot(x - ai.spawnX, y - ai.spawnY) > leash) {
             ai.trailId = null;
             return false;
         }
@@ -869,24 +955,66 @@ export class AISystem extends System {
         return true;
     }
 
-    /** Close in until the weapon reaches, then stand and shoot. */
-    chase(movement, combat, enemy) {
-        if (combat.target?.active) {
-            if (movement.isMoving) movement.stop();
+    handleIdleBehavior(entity) {
+        this.handleLeashedBehavior(entity, stanceOf(entity));
+    }
+
+    handleGuardBehavior(entity) {
+        this.handleLeashedBehavior(entity, stanceOf(entity));
+    }
+
+    handlePatrolBehavior(entity, stance = stanceOf(entity)) {
+        // TODO: Implement patrol behavior
+        if (stance === STANCES.AGGRESSIVE) {
+            this.handleAggressiveBehavior(entity);
             return;
         }
-        const { x, y } = enemy.getComponent(TransformComponent);
-        if (combat.simNow() < combat.nextChaseTime || (movement.isMoving && movement.targetX === x && movement.targetY === y)) return;
-        combat.nextChaseTime = combat.simNow() + CHASE_INTERVAL_MS;
-        movement.setTarget(x, y);
+        this.handleLeashedBehavior(entity, stance);
     }
 
-    goBack({ spawnX, spawnY }, movement) {
-        if (!movement.isMoving || movement.targetX !== spawnX || movement.targetY !== spawnY) movement.setTarget(spawnX, spawnY);
+    handleAttackBehavior(entity) {
+        const stance = stanceOf(entity);
+        if (stance === STANCES.AGGRESSIVE) {
+            this.handleAggressiveBehavior(entity);
+            return;
+        }
+        this.handleLeashedBehavior(entity, stance);
     }
 
-    /** The nearest enemy within `radius` pixels, or null. With `combat`, only one that its weapons can hurt, and no wall. */
-    findNearbyEnemy(entity, radius, combat = null, accepts = null) {
+    /** The nearest eligible enemy within `radius` pixels honoring visibility, stance, walls, and leash. */
+    findStanceEnemy(entity, radius, maxLeash = Infinity, stance = stanceOf(entity)) {
+        if (radius <= 0) return null;
+        const ai = entity.getComponent(AIComponent);
+        const combat = entity.getComponent(CombatComponent);
+        const now = this.world?.simTimeMs ?? combat?.simNow?.() ?? 0;
+        if (stance === STANCES.RETURN_FIRE && !(combat?.provokedBy?.length > 0 || combat?.lastAttackerId)) {
+            return null;
+        }
+        const { x, y } = entity.getComponent(TransformComponent);
+        if (!this.targets) this.targets = new TargetGrid(this.world.entities);
+        const side = sideOf(entity);
+        const canSee = typeof this.world?.canSeeEntity === "function";
+        const weaponRange = combat?.range ?? 0;
+        return this.targets.bestEnemy(side, x, y, radius, (target, distance) => {
+            if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
+            if (!canAutoTargetInStance(entity, target, now)) return Infinity;
+            if (combat) {
+                const targetBuilding = target.getComponent(BuildingComponent);
+                if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
+                if (hitOn(combat, target) <= 0) return Infinity;
+            }
+            if (Number.isFinite(maxLeash) && ai) {
+                const tPos = target.getComponent(TransformComponent);
+                if (!tPos) return Infinity;
+                const postDist = distanceToEdge(ai.spawnX, ai.spawnY, { x: tPos.x, y: tPos.y, ...halfSize(target) });
+                if (postDist > maxLeash + weaponRange) return Infinity;
+            }
+            return distance;
+        });
+    }
+    
+    /** The nearest enemy within `radius` pixels, or null. With `combat`, only one that its weapons can hurt. */
+    findNearbyEnemy(entity, radius, combat = null) {
         const { x, y } = entity.getComponent(TransformComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
@@ -896,12 +1024,17 @@ export class AISystem extends System {
             x,
             y,
             radius,
-            (target, distance) => {
-                if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
-                // Walls are only shot on orders
-                if (combat && (target.getComponent(BuildingComponent)?.isWall || hitOn(combat, target) <= 0)) return Infinity;
-                return !accepts || accepts(target) ? distance : Infinity;
-            }
+            canSee || combat
+                ? (target, distance) => {
+                    if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
+                    if (combat) {
+                        const targetBuilding = target.getComponent(BuildingComponent);
+                        if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
+                        if (hitOn(combat, target) <= 0) return Infinity;
+                    }
+                    return distance;
+                }
+                : undefined
         );
     }
 }

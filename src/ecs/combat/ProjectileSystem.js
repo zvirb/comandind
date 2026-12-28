@@ -10,7 +10,6 @@ import {
 } from "../Component.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
 import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
-import { raiseAlarm } from "./stances.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -23,6 +22,7 @@ import {
     traceDirectFireObstacle
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
+import { recordIncomingFire } from "./stances.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -676,6 +676,9 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            if (applied > 0) {
+                recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
+            }
             const targetSide = sideOf(target);
             if (
                 applied > 0
@@ -695,7 +698,6 @@ export class ProjectileSystem extends System {
                 maxHealth: health.maxHealth,
                 killed: health.isDead
             });
-            if (applied > 0) raiseAlarm(this.world, target, shot.attackerSide, shot.attackerId, this.tileSize);
             if (health.isDead) {
                 health.killedBy = shot.attackerSide;
                 target.active = false; // the World removes it at the end of this step

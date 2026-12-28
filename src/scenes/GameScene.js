@@ -48,6 +48,7 @@ import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
@@ -150,6 +151,7 @@ export class GameScene {
         this.tradeButton = null;
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
+        this.panelManager = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
         this.emotionSystem = null;
@@ -485,6 +487,12 @@ export class GameScene {
             });
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
             this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
+            if (!this.panelManager && typeof document !== "undefined") {
+                this.panelManager = new PanelManager({
+                    faction: this.playerFaction,
+                    scale: loadSettings().display.uiScale
+                });
+            }
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
                 world: this.world,
@@ -493,7 +501,9 @@ export class GameScene {
                 isVisible: hasRadar,
                 contacts: this.contacts,
                 getSeeps,
-                reducedMotion
+                reducedMotion,
+                panelManager: this.panelManager,
+                faction: this.playerFaction
             });
         }
 
@@ -538,6 +548,12 @@ export class GameScene {
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
         if (this.base && typeof document !== "undefined") {
+            if (!this.panelManager) {
+                this.panelManager = new PanelManager({
+                    faction: this.playerFaction,
+                    scale: loadSettings().display.uiScale
+                });
+            }
             this.baseControls = new BaseControls({
                 application,
                 camera,
@@ -555,6 +571,7 @@ export class GameScene {
                 playerId: this.playerId,
                 textures: this.services.textureAtlasManager,
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
+                panelManager: this.panelManager,
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
@@ -1341,7 +1358,10 @@ export class GameScene {
                 onExitWithoutSaving: () => {
                     this.closeInGameMenu(false);
                     this.manager.change(SCENES.MENU).catch((err) => log.error("Exit to menu failed:", err));
-                }
+                },
+                getPanels: this.panelManager ? () => this.panelManager.listPanels() : null,
+                onTogglePanel: this.panelManager ? (id) => this.panelManager.togglePanel(id) : null,
+                onResetLayout: this.panelManager ? () => this.panelManager.resetAll() : null
             });
         }
         this.inGameMenu.open();
@@ -1849,7 +1869,8 @@ export class GameScene {
             onHunt: () => this.orderHunt(),
             onAirDrop: () => this.orderAirDrop(),
             onFocus: () => this.focusGame(),
-            keyMap: this.keyMap
+            keyMap: this.keyMap,
+            panelManager: this.panelManager
         });
 
         this.resourceHud = this.resourceBar.barEl;
@@ -2167,6 +2188,10 @@ export class GameScene {
         this.selectionSystem = null;
 
         this.removeResourceHud();
+        if (this.panelManager) {
+            this.panelManager.destroy();
+            this.panelManager = null;
+        }
         this.removeNotice();
         this.postDefeatOverlay?.destroy();
         this.postDefeatOverlay = null;

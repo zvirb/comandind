@@ -83,14 +83,14 @@ describe("ResultsScreen (UI11)", () => {
         expect(document.activeElement).toBe(playAgainBtn);
 
         // Switch to Materials tab
-        const materialsTab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Materials");
+        const materialsTab = [...document.querySelectorAll("[role=\"tab\"]")].find((t) => t.textContent === "Materials");
         materialsTab.click();
         expect(document.querySelector(".results-table").textContent).toContain("Blueglass");
         expect(document.querySelector(".results-table").textContent).toContain("185");
         expect(document.querySelector(".results-res-head svg")).not.toBeNull();
 
         // Switch to Graphs tab
-        const graphsTab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Graphs");
+        const graphsTab = [...document.querySelectorAll("[role=\"tab\"]")].find((t) => t.textContent === "Graphs");
         graphsTab.click();
         const polylines = document.querySelectorAll(".results-chart svg polyline");
         expect(polylines).toHaveLength(4); // 2 charts x 2 players
