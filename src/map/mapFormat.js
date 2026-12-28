@@ -10,9 +10,77 @@
  */
 
 import { DEFAULT_TILE_SIZE, TileMap } from "./TileMap.js";
+import {
+    DEFAULT_ERA,
+    DEFAULT_GAME_VERSION,
+    FORMAT_ERROR_CODES,
+    FormatDurabilityError,
+    buildEnvelope,
+    cloneSafeJson,
+    normalizeCampaignMeta,
+    normalizeEra,
+    runMigrations,
+    safeJsonParse,
+    verifyEnvelopeChecksum
+} from "../core/formatEnvelope.js";
 
-export const MAP_FORMAT_VERSION = 1;
+export const MAP_FORMAT_VERSION = 2;
 export const LAYER_ENCODING = "rle-v1";
+
+const MAP_MIGRATIONS = Object.freeze({
+    1: (legacy) => {
+        const era = normalizeEra(legacy.meta?.era ?? DEFAULT_ERA, { kind: "map" });
+        return {
+            ...legacy,
+            version: 2,
+            bolideCraters: Array.isArray(legacy.bolideCraters) ? legacy.bolideCraters : [],
+            envelope: buildEnvelope({
+                kind: "map",
+                formatVersion: 2,
+                gameVersion: legacy.meta?.gameVersion ?? DEFAULT_GAME_VERSION,
+                era,
+                campaign: normalizeCampaignMeta(legacy.meta?.campaign ?? null),
+                rulesHash: legacy.meta?.rulesHash ?? null,
+                customRulesPatch: legacy.meta?.customRulesPatch ?? null,
+                stateHash: null,
+                payload: undefined
+            })
+        };
+    }
+});
+
+function extractMapPayload(data) {
+    return {
+        width: data.width,
+        height: data.height,
+        tileSize: data.tileSize,
+        biome: data.biome,
+        layers: data.layers,
+        resources: data.resources ?? [],
+        stripMines: data.stripMines ?? [],
+        dieselSeeps: data.dieselSeeps ?? [],
+        marineOilSeeps: data.marineOilSeeps ?? [],
+        wildHerds: data.wildHerds ?? [],
+        blossomTrees: data.blossomTrees ?? [],
+        bolideCraters: data.bolideCraters ?? [],
+        startingPositions: data.startingPositions ?? [],
+        props: data.props ?? [],
+        neutralBuildings: data.neutralBuildings ?? [],
+        meta: data.meta ?? null
+    };
+}
+
+/**
+ * Step a parsed map object sequentially from v1..current to MAP_FORMAT_VERSION.
+ */
+export function migrateMap(rawMap) {
+    const parsed = typeof rawMap === "string" ? safeJsonParse(rawMap, { kind: "map" }) : rawMap;
+    return runMigrations(parsed, {
+        kind: "map",
+        targetVersion: MAP_FORMAT_VERSION,
+        migrations: MAP_MIGRATIONS
+    });
+}
 
 /**
  * Run-length encode a numeric array/TypedArray into flat `[value, count, ...]` pairs.
@@ -65,7 +133,7 @@ export function decodeRle(encoded, expectedLength, ArrayCtor = Uint8Array) {
 
 function cloneJsonValue(value, fallback) {
     if (value === undefined || value === null) return fallback;
-    return JSON.parse(JSON.stringify(value));
+    return cloneSafeJson(value);
 }
 
 /**
@@ -83,7 +151,12 @@ export function saveMapFile({
     startingPositions = [],
     props = [],
     neutralBuildings = [],
-    meta = null
+    meta = null,
+    gameVersion = DEFAULT_GAME_VERSION,
+    era = DEFAULT_ERA,
+    campaign = null,
+    rulesHash = null,
+    customRulesPatch = null
 } = {}) {
     if (!tileMap || !(tileMap.terrain instanceof Uint8Array)) {
         throw new Error("saveMapFile requires a TileMap instance");
@@ -122,26 +195,53 @@ export function saveMapFile({
         meta: cloneJsonValue(meta, null)
     };
 
+    payload.envelope = buildEnvelope({
+        kind: "map",
+        formatVersion: MAP_FORMAT_VERSION,
+        gameVersion,
+        era,
+        campaign,
+        rulesHash,
+        customRulesPatch,
+        stateHash: typeof tileMap.hash === "function" ? tileMap.hash() : null,
+        payload: extractMapPayload(payload)
+    });
+
     return JSON.stringify(payload);
 }
 
 /**
  * Parse, validate, and unpack a versioned JSON map file.
  */
-export function loadMapFile(json) {
+export function loadMapFile(json, { verifyChecksum = true } = {}) {
     if (typeof json !== "string") {
         throw new Error("loadMapFile expects a JSON string");
     }
-    const data = JSON.parse(json);
-    if (!data || typeof data !== "object" || data.version !== MAP_FORMAT_VERSION) {
-        throw new Error(`Unsupported map format version: ${String(data?.version)}`);
-    }
+    const data = migrateMap(json);
+    verifyEnvelopeChecksum(data.envelope, extractMapPayload(data), { kind: "map", verifyChecksum });
+
     const { width, height } = data;
     if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
-        throw new Error(`Invalid map dimensions: ${String(width)}x${String(height)}`);
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.INVALID_PAYLOAD,
+            `Invalid map dimensions: ${String(width)}x${String(height)}`,
+            {
+                kind: "map",
+                version: data.version,
+                userMessage: `This map file has invalid dimensions (${String(width)}x${String(height)}).`
+            }
+        );
     }
     if (!data.layers || data.layers.encoding !== LAYER_ENCODING) {
-        throw new Error(`Unsupported map layer encoding: ${String(data.layers?.encoding)}`);
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.UNSUPPORTED_ENCODING,
+            `Unsupported map layer encoding: ${String(data.layers?.encoding)}`,
+            {
+                kind: "map",
+                version: data.version,
+                userMessage: `This map file uses an unsupported layer encoding (${String(data.layers?.encoding)}).`
+            }
+        );
     }
 
     const total = width * height;
@@ -161,6 +261,11 @@ export function loadMapFile(json) {
 
     return {
         version: data.version,
+        envelope: data.envelope ? cloneSafeJson(data.envelope) : null,
+        era: data.envelope?.era ?? DEFAULT_ERA,
+        campaign: data.envelope?.campaign ? cloneSafeJson(data.envelope.campaign) : null,
+        rulesHash: data.envelope?.rulesHash ?? null,
+        customRulesPatch: data.envelope?.customRulesPatch ? cloneSafeJson(data.envelope.customRulesPatch) : null,
         tileMap,
         resources: Array.isArray(data.resources) ? data.resources : [],
         stripMines: Array.isArray(data.stripMines) ? data.stripMines : [],

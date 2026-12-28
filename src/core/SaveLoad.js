@@ -42,8 +42,116 @@ import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
+import {
+    DEFAULT_ERA,
+    DEFAULT_GAME_VERSION,
+    FORMAT_ERROR_CODES,
+    FormatDurabilityError,
+    buildEnvelope,
+    detectEraCrossContamination,
+    normalizeCampaignMeta,
+    normalizeEra,
+    runMigrations,
+    safeJsonParse,
+    verifyEnvelopeChecksum
+} from "./formatEnvelope.js";
 
-export const SAVE_FORMAT_VERSION = 1;
+export const SAVE_FORMAT_VERSION = 2;
+
+const SAVE_MIGRATIONS = Object.freeze({
+    1: (legacy) => {
+        const era = normalizeEra(legacy.meta?.era ?? DEFAULT_ERA, { kind: "save" });
+        const campaign = normalizeCampaignMeta(legacy.meta?.campaign ?? null);
+        const rulesHash = legacy.meta?.rulesHash ?? null;
+        const customRulesPatch = legacy.meta?.customRulesPatch ?? null;
+        const stateHash = legacy.meta?.stateHash ?? null;
+        return {
+            ...legacy,
+            version: 2,
+            envelope: buildEnvelope({
+                kind: "save",
+                formatVersion: 2,
+                gameVersion: legacy.meta?.gameVersion ?? DEFAULT_GAME_VERSION,
+                era,
+                campaign,
+                rulesHash,
+                customRulesPatch,
+                stateHash,
+                payload: undefined
+            })
+        };
+    }
+});
+
+function extractSavePayload(data) {
+    return {
+        seed: data.seed ?? null,
+        world: data.world,
+        match: data.match ?? null,
+        commandQueue: data.commandQueue ?? [],
+        tileMap: data.tileMap ?? null,
+        groundState: data.groundState ?? null,
+        stripMines: data.stripMines ?? [],
+        dieselSeeps: data.dieselSeeps ?? [],
+        marineOilSeeps: data.marineOilSeeps ?? [],
+        bolideCraters: data.bolideCraters ?? [],
+        meta: data.meta ?? null
+    };
+}
+
+function collectSaveUnitIds(data) {
+    const ids = [];
+    const entities = data?.world?.entities;
+    if (!Array.isArray(entities)) return ids;
+    for (const ent of entities) {
+        const unitType = ent?.components?.UnitComponent?.unitType;
+        if (typeof unitType === "string") ids.push(unitType);
+        const spriteId = ent?.components?.UnitComponent?.spriteId;
+        if (typeof spriteId === "string") ids.push(spriteId);
+        const buildingType = ent?.components?.BuildingComponent?.buildingType;
+        if (typeof buildingType === "string") ids.push(buildingType);
+    }
+    return ids;
+}
+
+/**
+ * Step a parsed save object sequentially from v1..current to SAVE_FORMAT_VERSION.
+ * Rejects unknown eras, future versions, or cross-era unit/sprite contamination.
+ */
+export function migrateSave(rawSave) {
+    const parsed = typeof rawSave === "string" ? safeJsonParse(rawSave, { kind: "save" }) : rawSave;
+    const migrated = runMigrations(parsed, {
+        kind: "save",
+        targetVersion: SAVE_FORMAT_VERSION,
+        migrations: SAVE_MIGRATIONS
+    });
+    if (!migrated.world || !Array.isArray(migrated.world.entities)) {
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.INVALID_PAYLOAD,
+            "Invalid save data: missing world.entities",
+            {
+                kind: "save",
+                version: migrated.version,
+                userMessage: "This save file is missing entity data and cannot be loaded."
+            }
+        );
+    }
+    const era = normalizeEra(migrated.envelope?.era ?? DEFAULT_ERA, { kind: "save" });
+    const badIds = detectEraCrossContamination(era, collectSaveUnitIds(migrated));
+    if (badIds.length > 0) {
+        throw new FormatDurabilityError(
+            FORMAT_ERROR_CODES.ERA_MISMATCH,
+            `Invalid save data: ${era} save contains cross-era definitions: ${badIds.join(", ")}`,
+            {
+                kind: "save",
+                version: migrated.version,
+                details: { era, badIds },
+                userMessage: `This ${era} save contains incompatible units or buildings from another era.`
+            }
+        );
+    }
+    return migrated;
+}
 
 const COMPONENT_CONSTRUCTORS = Object.freeze({
     TransformComponent,
@@ -179,7 +287,13 @@ export function serializeMatch({
     dieselSeeps = null,
     marineOilSeeps = null,
     bolideCraters = null,
-    meta = null
+    meta = null,
+    gameVersion = DEFAULT_GAME_VERSION,
+    era = DEFAULT_ERA,
+    campaign = null,
+    rulesHash = null,
+    customRulesPatch = null,
+    stateHash = null
 } = {}) {
     if (!world) {
         throw new Error("serializeMatch requires an ECS world");
@@ -213,6 +327,18 @@ export function serializeMatch({
         meta: meta ? clonePlain(meta) : null
     };
 
+    payload.envelope = buildEnvelope({
+        kind: "save",
+        formatVersion: SAVE_FORMAT_VERSION,
+        gameVersion,
+        era,
+        campaign,
+        rulesHash,
+        customRulesPatch,
+        stateHash,
+        payload: extractSavePayload(payload)
+    });
+
     return JSON.stringify(payload);
 }
 
@@ -220,7 +346,7 @@ export function serializeMatch({
  * Parse, validate, and restore a serialized match into the provided `world`
  * (keeping its registered systems intact) and optional `commandSystem`.
  */
-export function deserializeMatch(json, { world, commandSystem = null } = {}) {
+export function deserializeMatch(json, { world, commandSystem = null, verifyChecksum = true } = {}) {
     if (typeof json !== "string") {
         throw new Error("deserializeMatch expects a JSON string");
     }
@@ -228,13 +354,8 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
         throw new Error("deserializeMatch requires a target ECS world");
     }
 
-    const data = JSON.parse(json);
-    if (!data || typeof data !== "object" || data.version !== SAVE_FORMAT_VERSION) {
-        throw new Error(`Unsupported save format version: ${String(data?.version)}`);
-    }
-    if (!data.world || !Array.isArray(data.world.entities)) {
-        throw new Error("Invalid save data: missing world.entities");
-    }
+    const data = migrateSave(json);
+    verifyEnvelopeChecksum(data.envelope, extractSavePayload(data), { kind: "save", verifyChecksum });
 
     // Clear existing entities from systems & world while preserving systems themselves
     for (const entity of Array.from(world.entities)) {
@@ -327,6 +448,11 @@ export function deserializeMatch(json, { world, commandSystem = null } = {}) {
 
     return {
         version: data.version,
+        envelope: data.envelope ? clonePlain(data.envelope) : null,
+        era: data.envelope?.era ?? DEFAULT_ERA,
+        campaign: data.envelope?.campaign ? clonePlain(data.envelope.campaign) : null,
+        rulesHash: data.envelope?.rulesHash ?? null,
+        customRulesPatch: data.envelope?.customRulesPatch ? clonePlain(data.envelope.customRulesPatch) : null,
         seed: data.seed ?? null,
         world,
         match,
