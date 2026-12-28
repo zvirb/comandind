@@ -6,7 +6,7 @@ import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { barAlpha } from "../theme/art.js";
-import { STATUS_COLORS, toPixi } from "../theme/colors.js";
+import { SIGNAL_COLORS, STATUS_COLORS, toPixi } from "../theme/colors.js";
 import {
     DEFAULT_DOUBLE_CLICK_MS,
     DEFAULT_DOUBLE_CLICK_RADIUS_PX,
@@ -19,6 +19,10 @@ import {
     isOwnSelectable,
     selectSameTypeInViewport
 } from "./selectionMath.js";
+import {
+    FORMATION_DRAG_THRESHOLD_PX,
+    computeOrientedFormationSlots
+} from "./formationMath.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -53,11 +57,15 @@ export class SelectionSystem extends System {
         this.hoveredEntity = null;
         this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
 
-        // Box selection state
+        // Box selection & right-drag formation state (U04 / Q43)
         this.isBoxSelecting = false;
         this.boxSelectStart = { x: 0, y: 0 };
         this.boxSelectEnd = { x: 0, y: 0 };
         this.selectionBox = null;
+        this.isFormationDragging = false;
+        this.formationDragStart = { x: 0, y: 0 };
+        this.formationDragEnd = { x: 0, y: 0 };
+        this.formationShiftQueued = false;
         this.onPointPicked = null; // set while the player chooses a place on the map
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
@@ -114,6 +122,8 @@ export class SelectionSystem extends System {
         this.selectionBoxGraphic = new PIXI.Graphics();
         this.selectionBoxGraphic.visible = false;
         this.selectionGraphics.addChild(this.selectionBoxGraphic);
+        this.formationPreviewGraphic = new PIXI.Graphics();
+        this.formationPreviewGraphic.visible = false;
     }
     
     /**
@@ -147,6 +157,8 @@ export class SelectionSystem extends System {
             if (this.isDestroyed) return;
             if (event.button === 0) { // Left click release
                 this.handleLeftMouseUp(event);
+            } else if (event.button === 2) { // Right click / formation drag release
+                this.handleRightMouseUp(event);
             }
         };
         
@@ -250,7 +262,8 @@ export class SelectionSystem extends System {
     }
     
     /**
-     * Handle right mouse button down (issue commands)
+     * Handle right mouse button down: immediate attack/hunt on target, or begin
+     * click-move / right-drag oriented formation preview over ground (U04 / Q43).
      */
     handleRightMouseDown(event) {
         if (this.onPointPicked) {
@@ -258,7 +271,7 @@ export class SelectionSystem extends System {
             return;
         }
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
-        
+
         const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
         if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
             this.issueCommandToSelected("attack", { targetId: target.id }, event.shiftKey);
@@ -271,13 +284,112 @@ export class SelectionSystem extends System {
             return;
         }
 
-        // Issue move command to selected units
         if (this.selectedEntities.size > 0) {
-            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y }, event.shiftKey);
-            
-            // Show move marker effect
-            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            this.isFormationDragging = true;
+            this.formationDragStart = { x: event.clientX, y: event.clientY };
+            this.formationDragEnd = { x: event.clientX, y: event.clientY };
+            this.formationShiftQueued = Boolean(event.shiftKey);
         }
+    }
+
+    /** Commit either a single click-move or a dragged oriented line formation (U04 / Q43). */
+    handleRightMouseUp(event) {
+        if (!this.isFormationDragging) return;
+        const startScreen = this.formationDragStart;
+        const endScreen = { x: event.clientX, y: event.clientY };
+        const queued = Boolean(event.shiftKey || this.formationShiftQueued);
+        this.cancelFormationDrag();
+
+        if (this.selectedEntities.size === 0) return;
+        const startWorld = this.camera.screenToWorld(startScreen.x, startScreen.y, this.canvasElement);
+        const dragDist = Math.hypot(endScreen.x - startScreen.x, endScreen.y - startScreen.y);
+
+        if (dragDist >= FORMATION_DRAG_THRESHOLD_PX && this.selectedEntities.size > 1) {
+            const endWorld = this.camera.screenToWorld(endScreen.x, endScreen.y, this.canvasElement);
+            this.issueCommandToSelected(
+                "move",
+                { x: startWorld.x, y: startWorld.y, endX: endWorld.x, endY: endWorld.y, formation: "line" },
+                queued
+            );
+            this.showCommandMarker((startWorld.x + endWorld.x) / 2, (startWorld.y + endWorld.y) / 2, "move");
+        } else {
+            this.issueCommandToSelected("move", { x: startWorld.x, y: startWorld.y }, queued);
+            this.showCommandMarker(startWorld.x, startWorld.y, "move");
+        }
+    }
+
+    /** Cancel any active right-drag formation preview immediately (DS19 §1). */
+    cancelFormationDrag() {
+        this.isFormationDragging = false;
+        this.formationShiftQueued = false;
+        if (this.formationPreviewGraphic) {
+            this.formationPreviewGraphic.clear();
+            this.formationPreviewGraphic.visible = false;
+            if (this.formationPreviewGraphic.parent) {
+                this.formationPreviewGraphic.parent.removeChild(this.formationPreviewGraphic);
+            }
+        }
+    }
+
+    /** Render live DS12 preview rings & facing ticks during a right-drag formation. */
+    updateFormationPreview() {
+        if (!this.isFormationDragging || !this.formationPreviewGraphic) return;
+        const dragDist = Math.hypot(
+            this.formationDragEnd.x - this.formationDragStart.x,
+            this.formationDragEnd.y - this.formationDragStart.y
+        );
+        if (dragDist < FORMATION_DRAG_THRESHOLD_PX || this.selectedEntities.size <= 1) {
+            this.formationPreviewGraphic.clear();
+            this.formationPreviewGraphic.visible = false;
+            if (this.formationPreviewGraphic.parent) {
+                this.formationPreviewGraphic.parent.removeChild(this.formationPreviewGraphic);
+            }
+            return;
+        }
+        const startWorld = this.camera.screenToWorld(this.formationDragStart.x, this.formationDragStart.y, this.canvasElement);
+        const endWorld = this.camera.screenToWorld(this.formationDragEnd.x, this.formationDragEnd.y, this.canvasElement);
+        const pathfinding = this.world?.systems?.find((s) => s.constructor?.name === "PathfindingSystem") ?? null;
+        const units = [...this.selectedEntities].filter((e) => e.getComponent(MovementComponent)).map((entity) => {
+            const t = entity.getComponent(TransformComponent);
+            const m = entity.getComponent(MovementComponent);
+            return {
+                id: entity.id,
+                entity,
+                x: t ? t.x : 0,
+                y: t ? t.y : 0,
+                navWidth: pathfinding?.tileMap ? m.navWidth : 1,
+                movementClass: m.movementClass || "tracked"
+            };
+        });
+        if (units.length === 0) return;
+
+        const layout = computeOrientedFormationSlots({
+            units,
+            targetX: startWorld.x,
+            targetY: startWorld.y,
+            dragEndX: endWorld.x,
+            dragEndY: endWorld.y,
+            formation: "line",
+            defaultSpacing: pathfinding?.groupSpacing,
+            tileMap: pathfinding?.tileMap ?? null
+        });
+
+        const g = this.formationPreviewGraphic;
+        if (!g.parent && this.ringGraphics) {
+            this.ringGraphics.addChild(g);
+        }
+        g.clear();
+        const { color: ringColor } = toPixi(SIGNAL_COLORS["signal-move"]);
+        g.moveTo(startWorld.x, startWorld.y).lineTo(endWorld.x, endWorld.y).stroke({ width: 1.5, color: ringColor, alpha: 0.45 });
+        for (const slot of layout.slots) {
+            g.ellipse(slot.x, slot.y, 13, 8).stroke({ width: 2, color: ringColor, alpha: 0.85 });
+            if (slot.rank === 0) {
+                g.moveTo(slot.x, slot.y)
+                    .lineTo(slot.x + layout.forward.x * 16, slot.y + layout.forward.y * 16)
+                    .stroke({ width: 2, color: ringColor, alpha: 0.9 });
+            }
+        }
+        g.visible = true;
     }
     
     selectedHunters() {
@@ -296,10 +408,13 @@ export class SelectionSystem extends System {
     handleMouseMove(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
-        // Update box selection
+        // Update box selection or right-drag formation preview
         if (this.isBoxSelecting) {
             this.boxSelectEnd = { x: event.clientX, y: event.clientY };
             this.updateSelectionBox();
+        } else if (this.isFormationDragging) {
+            this.formationDragEnd = { x: event.clientX, y: event.clientY };
+            this.updateFormationPreview();
         } else {
             // Update hover state
             const hoveredEntity = this.getEntityAtPosition(worldPos.x, worldPos.y);
@@ -331,9 +446,10 @@ export class SelectionSystem extends System {
             }
         }
         
-        // Escape - Clear selection
+        // Escape - Cancel active drag/pick or clear selection
         if (event.key === "Escape") {
-            if (this.onPointPicked) this.onPointPicked = null;
+            if (this.isFormationDragging) this.cancelFormationDrag();
+            else if (this.onPointPicked) this.onPointPicked = null;
             else this.clearSelection();
         }
         
@@ -454,6 +570,7 @@ export class SelectionSystem extends System {
      * Clear all selections
      */
     clearSelection() {
+        this.cancelFormationDrag();
         for (const entity of this.selectedEntities) {
             const selectable = entity.getComponent(SelectableComponent);
             if (selectable) {
@@ -603,7 +720,13 @@ export class SelectionSystem extends System {
             const entityIds = Array.from(this.selectedEntities).map((entity) => entity.id);
             const tick = (this.world?.tick ?? 0) + 1;
             if (command === "move" && target) {
-                this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds, x: target.x, y: target.y, queued }, { tick });
+                const payload = { entityIds, x: target.x, y: target.y, queued };
+                if (Number.isFinite(target.endX) && Number.isFinite(target.endY)) {
+                    payload.endX = target.endX;
+                    payload.endY = target.endY;
+                }
+                if (target.formation) payload.formation = target.formation;
+                this.commandSystem.enqueue(COMMAND_TYPES.MOVE, payload, { tick });
                 return;
             }
             if (command === "attack" && target) {
@@ -633,7 +756,12 @@ export class SelectionSystem extends System {
             // Use group movement if available and multiple units selected
             if (pathfindingSystem && this.selectedEntities.size > 1) {
                 const entitiesArray = Array.from(this.selectedEntities);
-                pathfindingSystem.calculateGroupMovement(entitiesArray, target.x, target.y);
+                pathfindingSystem.calculateGroupMovement(entitiesArray, target.x, target.y, {
+                    endX: target.endX,
+                    endY: target.endY,
+                    formation: target.formation,
+                    queued
+                });
             } else {
                 // Individual movement for single unit or no pathfinding
                 for (const entity of this.selectedEntities) {
@@ -801,6 +929,11 @@ export class SelectionSystem extends System {
         this.clearSelection();
         
         // Clean up graphics
+        this.cancelFormationDrag();
+        if (this.formationPreviewGraphic) {
+            this.formationPreviewGraphic.destroy();
+            this.formationPreviewGraphic = null;
+        }
         if (this.ringGraphics !== this.selectionGraphics) this.ringGraphics.destroy({ children: true });
         this.ringGraphics = null;
         if (this.selectionGraphics) {

@@ -136,6 +136,10 @@ function sanitizePayload(type, rawPayload = {}) {
             queued: Boolean(p.queued)
         };
         if (isNonEmptyString(p.formation)) out.formation = p.formation;
+        if (isFiniteNum(p.endX) && isFiniteNum(p.endY)) {
+            out.endX = p.endX;
+            out.endY = p.endY;
+        }
         return out;
     }
     case COMMAND_TYPES.ATTACK: {
@@ -308,6 +312,11 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push(`${cmd.type} requires finite numeric x and y`);
+        }
+        if (cmd.type === COMMAND_TYPES.MOVE && (p.endX !== undefined || p.endY !== undefined)) {
+            if (!isFiniteNum(p.endX) || !isFiniteNum(p.endY)) {
+                errors.push("move endX and endY must both be finite numbers when provided");
+            }
         }
         break;
     case COMMAND_TYPES.ATTACK:
@@ -612,10 +621,24 @@ export function executeCommand(command, context = {}) {
             steadyEntities.push(entity);
         }
         if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && steadyEntities.length > 1) {
-            pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y);
+            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y, {
+                endX: payload.endX,
+                endY: payload.endY,
+                formation: payload.formation,
+                queued: payload.queued
+            });
+            const slotById = new Map((layout?.slots || []).map((s) => [s.id, s]));
             for (const entity of steadyEntities) {
                 const cmdComp = entity.getComponent(CommandComponent);
-                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                if (cmdComp) {
+                    const slot = slotById.get(entity.id);
+                    cmdComp.issueCommand("move", {
+                        x: slot?.x ?? payload.x,
+                        y: slot?.y ?? payload.y,
+                        ...(payload.endX !== undefined && { endX: payload.endX, endY: payload.endY }),
+                        ...(payload.formation && { formation: payload.formation })
+                    }, payload.queued);
+                }
                 affectedIds.push(entity.id);
             }
         } else {
@@ -623,7 +646,7 @@ export function executeCommand(command, context = {}) {
                 const movement = entity.getComponent(MovementComponent);
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (!movement && !cmdComp) continue;
-                if (movement) movement.setTarget(payload.x, payload.y);
+                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
                 affectedIds.push(entity.id);
             }
