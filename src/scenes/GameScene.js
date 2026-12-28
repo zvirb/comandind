@@ -392,6 +392,7 @@ export class GameScene {
                 tileMap: this.tileMap,
                 terrain: this.terrainRenderer,
                 entityFactory: this.entityFactory,
+                pathfinding: this.pathfindingSystem,
                 onRefused: (faction, message) => {
                     if (faction !== this.playerId) return;
                     this.services.audio?.play("ui-blocked");

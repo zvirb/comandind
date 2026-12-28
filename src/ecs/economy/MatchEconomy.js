@@ -23,7 +23,6 @@ import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./R
 export const REFUSAL_MESSAGES = Object.freeze({
     [MOBILE_MINE_REASONS.NOT_A_SEAM]: "Drive the mine onto a seam of steel, copper or concrete first.",
     [MOBILE_MINE_REASONS.SEAM_OCCUPIED]: "Another mine already works this patch.",
-    [MOBILE_MINE_REASONS.SEAM_DEPLETED]: "This seam is used up.",
     [MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN]: "A mine can't dig oil.",
     [MOBILE_MINE_REASONS.UNSUPPORTED_RESOURCE]: "A mine can't dig this.",
     [MOBILE_MINE_REASONS.ALREADY_UNPACKED]: "This mine is unpacked and stays here.",
@@ -46,10 +45,11 @@ export class MatchEconomy {
     /**
      * @param {object} options
      * @param {object} options.terrain - ChunkedTerrainRenderer; its grid holds the match's own mines and seeps
+     * @param {PathfindingSystem} [options.pathfinding] - tells which side of a drop-off vehicles can drive up to
      * @param {(faction: string, message: string) => void} [options.onRefused]
      * @param {(entityId: number) => void} [options.onDeployed] something has unpacked, or packed up
      */
-    constructor({ world, match, tileMap, terrain, entityFactory, onRefused = null, onDeployed = null }) {
+    constructor({ world, match, tileMap, terrain, entityFactory, pathfinding = null, onRefused = null, onDeployed = null }) {
         this.world = world;
         this.tileMap = tileMap;
         this.terrain = terrain;
@@ -61,11 +61,12 @@ export class MatchEconomy {
 
         this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, onEvent });
         this.mineSystem = new MobileMineSystem(world, { stripMines, dieselSeeps, tileSize, onEvent });
-        this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match });
+        this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match, pathfinding });
         this.herds = new HerdSystem(world, { match, tileMap, entityFactory, selfDeliver: false });
         this.foodHarvesterSystem = new FoodHarvesterSystem(world, {
             matchState: match,
             harvesterAISystem: this.harvesterSystem,
+            pathfinding,
             herds: this.herds,
             tileMap,
             tileSize,
@@ -74,6 +75,7 @@ export class MatchEconomy {
         this.truckSystem = new MetalTruckSystem(world, {
             matchState: match,
             harvesterAISystem: this.harvesterSystem,
+            pathfinding,
             tileSize
         });
         this.fieldSystem = new ResourceFieldSystem(world, {
@@ -213,10 +215,6 @@ export class MatchEconomy {
     }
 
     handleEvent(event) {
-        if (event.type === "mobile-mine:tile_depleted") {
-            this.terrain.invalidateTile(event.tx, event.ty);
-            return;
-        }
         if (event.type === "mobile-mine:unpacked") this.fieldSystem.groundTaken = true;
         if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId, event);
         const message = event.reason && REFUSAL_MESSAGES[event.reason];

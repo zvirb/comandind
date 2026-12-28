@@ -451,7 +451,8 @@ export function runHeadlessMatch({
         match,
         tileMap,
         terrain: { grid: tileGrid, invalidateTile() {} },
-        entityFactory
+        entityFactory,
+        pathfinding: pathfindingSystem
     });
     baseSystem.onFarmUpgraded = (farm) => economy.herds.stock(farm);
     economy.populate(mapData.resources, biome);
