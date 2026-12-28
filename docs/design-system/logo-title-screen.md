@@ -8,7 +8,7 @@
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Mid-century industrial nameplate, stamped brass/enamel lettering, bold poster composition. |
 | Q03 Factions | Three | Background diorama hints gently at all three faction silhouettes without favouring one. |
-| Q36 Platforms | Desktop browsers only | Framed cleanly for `1280×720`, `1920×1080` and ultrawide (`21:9`) desktop viewports. |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); phones in [DS30](phone-controls.md) | Framed cleanly for `1280×720`, `1920×1080` and ultrawide (`21:9`) desktop viewports. |
 | DS01 Pillars | Heavy machines, 1950s optimism, clear battlefield | Strong silhouette, riveted steel/brass craft, calm muted backdrop with glowing crystal focal point. |
 | DS02 Identities | Three distinct faction sheets | Subtle visual nods to heavy armour, a low camouflaged camp and Geneva's crystal power towers across the horizon. |
 | DS04 Typography | `Barlow Condensed`, `IBM Plex Sans`, `IBM Plex Mono` | Wordmark builds on `Barlow Condensed` 700 uppercase so title and HUD feel like one product. |

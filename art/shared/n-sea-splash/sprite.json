@@ -1,0 +1,46 @@
+{
+  "size": [
+    88,
+    88
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "small": {
+      "frames": 4,
+      "fps": 9,
+      "loop": false
+    },
+    "big": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "ring": {
+      "frames": 4,
+      "fps": 7,
+      "loop": false
+    },
+    "mist": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false
+    },
+    "wave": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

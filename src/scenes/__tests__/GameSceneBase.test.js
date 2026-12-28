@@ -63,7 +63,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     expect(barracks.getComponent(SpriteComponent).sprite.tint).not.toBe(0xffffff);
     const localPower = find("#power-bar [data-power-scope='local']");
     expect(localPower.dataset.state).toBe("none");
-    expect(localPower.title).toContain("Local power: none");
+    expect(localPower.getAttribute("aria-label")).toContain("This base power: none");
     expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("none");
 
     // Nothing stands open until a building is clicked, and then only what that one makes
@@ -92,7 +92,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     expect(barracks.getComponent(BuildingComponent).powered).toBe(true);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).toBe(0xffffff);
     expect(localPower.dataset.state).toBe("ok");
-    expect(localPower.title).toContain("Local power: 20 / 100");
+    expect(localPower.getAttribute("aria-label")).toContain("This base power: 20/100");
     expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("20/100");
     expect(scene.baseControls.rangeShown).toBe(false);
     emit("keydown", { key: "o" });

@@ -1,5 +1,14 @@
 /** Turns the tokens into CSS custom properties, so DOM and PixiJS read one source (DS24). */
-import { SHARED_COLORS, FACTION_SKINS, STATUS_COLORS, SIGNAL_COLORS, WORLD_COLORS } from "./colors.js";
+import {
+    COLOR_VISION_PALETTES,
+    FACTION_SKINS,
+    RESOURCE_COLORS,
+    SHARED_COLORS,
+    SIGNAL_COLORS,
+    STATUS_COLORS,
+    WORLD_COLORS,
+    setColorVisionMode
+} from "./colors.js";
 import { FONT_FAMILIES, FONT_FILES, TYPE_SCALE } from "./typography.js";
 import { SPACE, RADIUS, BORDER, SHADOW, LAYER, UI_SCALES } from "./layout.js";
 import { DURATION, EASING, PULSE } from "./motion.js";
@@ -25,6 +34,7 @@ export function themeCss({ assetBase = `${BASE_URL}assets` } = {}) {
         `@font-face {\n  font-family: "${family}";\n  font-weight: ${weight};\n  font-display: swap;\n  src: url("${assetBase}/fonts/${file}") format("woff2");\n}`);
     const shared = {
         ...SHARED_COLORS, ...STATUS_COLORS, ...SIGNAL_COLORS, ...WORLD_COLORS,
+        ...prefixed("resource", RESOURCE_COLORS),
         ...prefixed("font", FONT_FAMILIES),
         ...prefixed("space", SPACE, rem),
         ...prefixed("radius", RADIUS),
@@ -37,10 +47,18 @@ export function themeCss({ assetBase = `${BASE_URL}assets` } = {}) {
     };
     const [defaultFaction] = Object.keys(FACTION_SKINS);
     const still = Object.fromEntries(Object.keys(DURATION).map((name) => [`duration-${name}`, "0ms"]));
+    const visionBlocks = Object.entries(COLOR_VISION_PALETTES)
+        .filter(([mode]) => mode !== "off")
+        .map(([mode, pal]) => block(`[data-color-vision="${mode}"]`, {
+            ...pal.status,
+            ...pal.signal,
+            ...prefixed("resource", pal.resources)
+        }));
     return [
         ...fonts,
         block(":root", { ...shared, ...FACTION_SKINS[defaultFaction] }),
         ...Object.entries(FACTION_SKINS).map(([id, skin]) => block(`[data-faction="${id}"]`, skin)),
+        ...visionBlocks,
         block("[data-motion=\"reduced\"]", still),
         ...Object.entries(TYPE_SCALE).map(typeClass)
     ].join("\n\n") + "\n";
@@ -63,8 +81,8 @@ export function prefersReducedMotion(win = window) {
     return Boolean(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
-/** Switch faction skin, UI scale or motion; anything left out keeps its value. */
-export function applyTheme({ faction, scale, reducedMotion } = {}, root = document.documentElement) {
+/** Switch faction skin, UI scale, motion, or colour-vision palette; anything left out keeps its value. */
+export function applyTheme({ faction, scale, reducedMotion, colorVision } = {}, root = document.documentElement) {
     if (faction !== undefined) {
         if (!FACTION_SKINS[faction]) throw new Error(`Unknown faction skin: ${faction}`);
         root.dataset.faction = faction;
@@ -74,4 +92,8 @@ export function applyTheme({ faction, scale, reducedMotion } = {}, root = docume
         root.style.fontSize = `${ROOT_PX * scale}px`;
     }
     if (reducedMotion !== undefined) root.dataset.motion = reducedMotion ? "reduced" : "full";
+    if (colorVision !== undefined) {
+        const mode = setColorVisionMode(colorVision);
+        root.dataset.colorVision = mode;
+    }
 }

@@ -170,6 +170,20 @@ export {
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
 export {
+    STANCES,
+    DEFAULT_STANCE,
+    STANCE_LIST,
+    normalizeStance,
+    isValidStance,
+    stanceOf,
+    recordIncomingFire,
+    isProvokedBy,
+    canAutoTargetInStance,
+    canChaseInStance,
+    stanceAlertRadiusPx,
+    stanceChaseLimitPx
+} from "./combat/stances.js";
+export {
     EmotionComponent,
     EmotionSystem,
     DEFAULT_EMOTION_RULES,

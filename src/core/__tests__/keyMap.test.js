@@ -72,10 +72,10 @@ describe("the player's own keys", () => {
     test("only the changes are stored, and they win over the set's own keys", () => {
         const storage = store();
         const settings = createSettings();
-        expect(rebindHotkey(settings, "stop", "KeyM").ok).toBe(true); // free until the big map comes
+        expect(rebindHotkey(settings, "stop", "KeyD").ok).toBe(true); // free until talks (UI44) comes
         saveSettings(settings, storage);
-        expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)).hotkeys).toEqual({ stop: "KeyM" });
-        expect(loadSettings(storage).hotkeys).toMatchObject({ stop: "KeyM", bigMap: "", pause: "KeyP" });
+        expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)).hotkeys).toEqual({ stop: "KeyD" });
+        expect(loadSettings(storage).hotkeys).toMatchObject({ stop: "KeyD", bigMap: "KeyM", talks: "", pause: "KeyP" });
         // Saved by hand, or left over when a new version gives the key to something else
         const keys = resolveKeys("standard", { stop: "KeyP" });
         expect(keys).toMatchObject({ stop: "KeyP", pause: "" });

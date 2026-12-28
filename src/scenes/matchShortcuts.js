@@ -14,6 +14,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
+import { STANCE_WORDS } from "../ui/cardKinds.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
 /** Pressed twice within this time, a group key also goes to the group. */
@@ -63,13 +64,17 @@ export class MatchShortcuts {
             stop: () => this.orderStop(),
             guard: () => this.orderGuard(),
             hold: () => this.orderHold(),
+            stanceAggressive: () => this.orderStance("aggressive"),
+            stanceGuard: () => this.orderStance("guard"),
+            stanceReturnFire: () => this.orderStance("return_fire"),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
             airDrop: () => scene.orderAirDrop(),
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
-            keyList: () => scene.openKeyList()
+            keyList: () => scene.openKeyList(),
+            bigMap: () => scene.toggleBigMap?.()
         };
     }
 
@@ -258,23 +263,23 @@ export class MatchShortcuts {
     }
 
     /** The next click on the map says where. */
-    choosePlace(message, use) {
+    choosePlace(message, use, mode = null) {
         this.scene.baseControls?.endTool();
         this.say(`${message} Right-click to cancel.`);
         this.selection.pickPoint((point) => {
             use({ x: point.x, y: point.y });
             this.selection.showCommandMarker(point.x, point.y, "attack");
-        });
+        }, mode);
     }
 
     orderAttackMove() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }));
+        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }), "attack-move");
     }
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }));
+        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
     }
 
     orderStop() {
@@ -287,6 +292,18 @@ export class MatchShortcuts {
         if (!entityIds) return;
         this.send(COMMAND_TYPES.STOP, { entityIds });
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance: "hold" });
-        this.say("Holding position until the next order.");
+        this.say(STANCE_WORDS.hold.text);
+    }
+
+    /** How the picked units act by themselves from now on. Their orders go on, only holding a position begins with a stop. */
+    orderStance(stance) {
+        if (stance === "hold") {
+            this.orderHold();
+            return;
+        }
+        const entityIds = this.armed();
+        if (!entityIds) return;
+        this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
+        this.say(STANCE_WORDS[stance].text);
     }
 }

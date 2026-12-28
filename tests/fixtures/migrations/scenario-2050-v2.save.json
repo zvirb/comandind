@@ -1,0 +1,170 @@
+{
+  "version": 2,
+  "seed": 2050,
+  "world": {
+    "tick": 240,
+    "simTimeMs": 16000,
+    "creationTime": 0,
+    "nextEntityId": 4,
+    "entities": [
+      {
+        "id": 1,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 180,
+            "y": 180,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "a-2050-orca-gunship",
+            "faction": "factionA",
+            "cost": 500
+          }
+        }
+      },
+      {
+        "id": 2,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 320,
+            "y": 220,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "b-2050-raider",
+            "faction": "factionB",
+            "cost": 500
+          }
+        }
+      },
+      {
+        "id": 3,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 420,
+            "y": 260,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "c-2050-sabotage-team",
+            "faction": "factionC",
+            "cost": 500
+          }
+        }
+      }
+    ]
+  },
+  "match": {
+    "pollution": 22,
+    "emissions": {
+      "factionA": 10,
+      "factionB": 8,
+      "factionC": 4
+    }
+  },
+  "commandQueue": [],
+  "tileMap": null,
+  "groundState": null,
+  "stripMines": [
+    {
+      "id": "asteroid-seam-1",
+      "resourceType": "steel",
+      "x": 30,
+      "y": 30,
+      "width": 6,
+      "height": 6
+    }
+  ],
+  "dieselSeeps": [],
+  "marineOilSeeps": [],
+  "bolideCraters": [
+    {
+      "x": 30,
+      "y": 30,
+      "radius": 3
+    }
+  ],
+  "meta": {
+    "mode": "scenario",
+    "scenarioId": "primary-crater-convergence"
+  },
+  "envelope": {
+    "kind": "save",
+    "formatVersion": 2,
+    "gameVersion": "0.1.0",
+    "era": "2050",
+    "campaign": {
+      "asteroidSeams": [
+        {
+          "id": "asteroid-seam-1",
+          "resources": [
+            "steel",
+            "copper"
+          ],
+          "x": 30,
+          "y": 30
+        }
+      ],
+      "blockadeStates": [
+        {
+          "crystalDependent": true,
+          "seaLaneBlocked": true,
+          "townId": "harbour-south"
+        }
+      ],
+      "carrierDeckBindings": [
+        {
+          "carrierId": 10,
+          "embarkedIds": [
+            1
+          ]
+        }
+      ],
+      "chapter": "reclamation-war",
+      "codexUnlocks": [
+        "2050-A",
+        "empty-chair",
+        "white-coat"
+      ],
+      "erfChoice": "2050-A",
+      "mission": 4,
+      "sabotageStates": [
+        {
+          "buildingId": 20,
+          "bypassRigAttached": true,
+          "switchOffRemainingMs": 60000
+        }
+      ]
+    },
+    "rulesHash": "rules-sha-2050-custom-99",
+    "customRulesPatch": {
+      "supply": {
+        "baseRadius": 6
+      },
+      "unitSpeedScale": 3.1
+    },
+    "stateHash": "feedfacecafebeef",
+    "checksum": "c4d951f7ed8a8695"
+  }
+}

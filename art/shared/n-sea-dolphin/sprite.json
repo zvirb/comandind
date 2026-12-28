@@ -1,0 +1,51 @@
+{
+  "size": [
+    88,
+    88
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 16,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "swim": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "leap": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "circle": {
+      "frames": 4,
+      "fps": 9,
+      "loop": true
+    },
+    "tow": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "splash": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "frames": 3,
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

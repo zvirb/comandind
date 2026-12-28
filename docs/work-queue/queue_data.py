@@ -85,7 +85,7 @@ Q("Q32", "Multiplayer netcode model?", ["Deterministic lockstep", "Server-author
 Q("Q33", "How is multiplayer hosted?", ["Self-hosted Node/Colyseus server", "Managed cloud (e.g. Colyseus Cloud, Fly.io)", "Peer-to-peer WebRTC with a small signalling server"], 1)
 Q("Q34", "How do players find matches?", ["Lobby codes only", "Public lobby list", "Lobby list now, ranked matchmaking later"], 2)
 Q("Q35", "Do players need accounts?", ["No, guest names", "Optional sign-in (GitHub/Google)", "Required accounts"], 0)
-Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app"], 0)
+Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app", "Desktop, tablets and phones"], 0)
 Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
 Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
 Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
@@ -881,7 +881,7 @@ J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
-      "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Add `hold_fire` to `STANCES` and `STANCE_LIST` in `src/ecs/combat/stances.js`, where the other four live since U07, and a button for it, so camouflaged ambush units (`U14`) hold fire until ordered.",
       "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
@@ -1644,6 +1644,41 @@ J("M59", "Ramps of a pit: no stripes, no loose pieces, joined to the ground, the
       "It gets darker with depth like the walls beside it, and the shadow of the wall falls on it.",
       "The floor isn't one flat dark area: tracks from the ramps to the patches, puddles, loose rock, a few lighter areas, fixed by the seed. The wall shows light on the edges that face the sun."],
   gate="Tests: each step of a ramp gets the right picture for four directions and 2 to 8 steps, at borders of map chunks too. Screenshots before and after of the same pit in three climates, with a 2x truck on each ramp, at normal and half size.")
+# Markus, 28 Dec 2026, asked for tropical, temperate and arctic ground, trees and animals. Missing were a true arctic and peaceful jungle animals; on both: "Yes" (docs/gameplay/arctic-and-jungle.md).
+J('M62', 'An arctic region without trees', 'Map', 'src/mapgen, src/map, public/assets/data', 'M', ['M20', 'GV99'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/mapgen'],
+  goal="Today's winter is a snowy forest. The far north is a fifth region: open white land, rock, glaciers and a frozen coast, where nothing hides an army but the ground itself.",
+  do=['Ground and what it does to vehicles from the table of the page. Ridges, hollows and glaciers with cracks take the place of woods. Bases stand on rock and gravel, with ways between the starts that a 3x builder can use.',
+      'Fields, mines and oil as elsewhere, but farms only as greenhouses or as herds of reindeer. Start resources make up for it, so that no start and no side is worse off than in another region.',
+      'Weather: more wind, blowing snow that shortens sight for all, clear still days, and northern lights at night that light the land a little (M16). Soldiers who camp without a building, vehicle or fire nearby get tired sooner (U20).',
+      'It joins the climates of the map generator, the map setup, the editor and the towns: until houses of its own exist it uses the Alpine kit, in small settlements at the coast.',
+      'White cloth or paint helps here as it does in winter, and dark vehicles stand out.'],
+  gate='Tests: builder route between all starts on 5 seeds, speed on each ground, cracks, blowing snow for both sides alike, food for all starts, climate chosen in setup and editor, old maps unchanged. Screenshots by day, in blowing snow and under northern lights; a headless match on it.')
+J('M63', 'Sea ice that carries, cracks and drifts, and icebergs', 'Map', 'src/map, src/pathfinding, src/ecs, src/rendering', 'M', ['M62', 'M46', 'NV02'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'docs/gameplay/warming-and-disasters.md'],
+  goal='The frozen sea is a road for one army and a trap for the next.',
+  do=['Four steps of ice from the table of the page, one function that says what a tile carries, and ways that take it into account by weight. PL23 uses the same function for lakes.',
+      'It groans, cracks and darkens before it gives way, and warns whoever drives onto it. What breaks through is lost, and its crew swims (U42). Two heavy vehicles close together count as heavier.',
+      'Ships break middling and thin ice at a quarter of their speed and leave a channel that freezes over in about five minutes. Shells, bombs and blasts make holes.',
+      'Icebergs: 3 to 8 on a sea, small to 5 tiles wide. They drift slowly along a path that follows from the seed, block ships and shots, are seen on radar, and hurt a ship that runs into one, most likely at night or in fog. No start or quay is ever shut in.',
+      "Computer players know what carries their vehicles and don't park on ice."],
+  gate='Tests: each step by weight, warning first, two tanks, channel that closes, holes, ways around, icebergs the same on all computers, collision, quay stays free, saves and growing maps. 60 FPS with a frozen coast in view. GIF of a tank column on thinning ice and a ship that breaks through.')
+J('M64', 'Peaceful animals of the jungle', 'Map', 'src/game, src/mapgen, public/assets/data', 'S', ['M37', 'M34', 'GV101'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/game/livestock.js', 'docs/gameplay/farms-and-herds.md'],
+  goal='The jungle list had only animals that bite. Most of a jungle just shouts, flies off or looks on.',
+  do=['Build them on the creatures of `livestock.js`, with the table of the page as data: number, hours, places, what frightens them and where they go.',
+      'Monkeys shout when somebody walks below them, which is heard and seen from 6 tiles, as with birds (M34). They steal from a supply camp that nobody guards: a little food, once in five minutes at most, and never from a stock inside a base.',
+      'Water buffalo come wild and tame. Tame ones belong to farms and villages and work for them like the cattle of EC14.',
+      'Predators of M35 hunt tapir, capybara and buffalo before they think of soldiers. Kinds that belong together share a map.'],
+  gate='Tests: each kind, hours, fright, theft and its limits, tame herds, predators, equal for all starts, same seed same animals, saves and replays; 60 FPS with 150 animals. GIF of a patrol under a troop of monkeys.')
+J('M65', 'Animals of the arctic', 'Map', 'src/game, src/mapgen, public/assets/data', 'S', ['M62', 'M34', 'GV100'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'src/game/livestock.js', 'docs/gameplay/dangerous-animals.md'],
+  goal='Seals, musk oxen, foxes and seabirds live in the far north beside the polar bears and walruses of M36.',
+  do=["Build them on the creatures of `livestock.js`, with the table of the page as data. Seals and whales need water or a hole in the ice (M63); before that is built they keep to the water's edge.",
+      'Musk oxen form a ring with the calves inside when soldiers, wolves or engines come near, and break it only for tanks and shots. The ring blocks the way like a herd does.',
+      'Seals slip into the water at 4 tiles, foxes follow bears and camps, hares run in zigzags, seabirds leave the cliffs in clouds that both sides see.',
+      'Polar bears wait at seal holes and eat before they look for soldiers (M35). Reindeer use what the winter region has. No penguins.'],
+  gate='Tests: each kind, ring and its end, holes, birds by the rule of M34, predators, equal for all starts, same seed same animals, saves and replays; 60 FPS with 150 animals. GIF of a musk ox ring.')
 J("M61", "Abandoned pits: broken mining gear left behind by the unrest", "Map", "src/mapgen, src/map, src/rendering, public/assets/data", "M", ["RA04", "M51"],
   read=[CLIFFS, DISTRICTS, "docs/gameplay/war-and-life.md", "src/map/stripMines.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Markus, 28 Dec 2026: \"some pits should have signs of damaged mining equipment to indicate that unrest has left them abandoned\". A pit then tells what happened there before the player came. Today every pit is empty and looks the same.",
@@ -1802,6 +1837,20 @@ J('AU37', 'Sounds of the parade and of teams at work', 'Audio', 'src/audio, publ
       'Drill calls of a sergeant and short calls at work: cover me, moving, mine, back up, aircraft, smoke. Voices for three sides are made with Gemini through Antigravity, like the others.',
       'Quiet, and only near the camera. An alarm cuts the parade off in the middle of a beat. The same call at most once in 20 seconds. Captions for the calls.'],
   gate='Listening page with each sound; 60 people in step stay below the voice limit; loudness as VO06.')
+J('AU38', "Sounds of the arctic and of the jungle's peaceful animals", 'Audio', 'src/audio, public/assets/audio, public/assets/data', 'S', ['AU24', 'M64', 'M65'],
+  read=['docs/gameplay/arctic-and-jungle.md', 'docs/design-system/audio-language.md'],
+  goal='With eyes closed you know which of the two you are in.',
+  do=['Arctic: seals, musk oxen that snort and knock heads, fox bark, owl, thousands of seabirds on a cliff, the breath of whales; ice that groans, sings and cracks, a berg that rolls over, wind over an empty plain.',
+      'Jungle: monkeys near and far, macaws, frogs and cicadas that change with the hour, buffalo, a splash at the bank, rain on big leaves.',
+      'The rules of AU24 hold: never from under the fog, quiet after shots, at most five at a time. The warning of cracking ice (M63) stands out from all of it.'],
+  gate='The list test of AU24 passes with the new animals. A page plays them all; loudness as VO06; recordings of a morning in each region.')
+J('AU39', 'Sounds of soldiers and townspeople at rest', 'Audio', 'src/audio, public/assets/audio', 'S', ['U65', 'TW32', 'AU03'],
+  read=['docs/design-system/audio-language.md'],
+  goal='A camp and a square sound lived in when you come close.',
+  do=['Cards shuffled and slapped down, a cheer and a groan; spoons in mess tins, plates, a cork; a match, a drag, a cough; low talk and a giggle without words; fire that crackles, snoring, canvas in the wind, crickets.',
+      'A mouth organ or guitar by some camp fires, a different one for each side.',
+      'Quiet and only near the camera, by the limits of AU07. An alarm cuts it off.'],
+  gate='Listening page with each sound; a camp of 30 stays below the voice limit; loudness as VO06.')
 J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
   goal="You know by ear what is firing, and whether to run.",
   do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
@@ -1846,7 +1895,7 @@ J("UI02", "Click a building to build from it, and a strip of icons that opens it
       "A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).",
       "The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked."],
   gate="Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.")
-UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01), and so do the four stance buttons of the small card for armed units (U07, src/ui/BaseControls.js). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 # Markus, 28 Dec 2026, right after the idea above: "apply this logic further in the game"
 J("UI41", "A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon", "Interface", "src/ui", "M", ["UI02", "UI03"],
   read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md"],
@@ -1935,7 +1984,74 @@ J("UI14", "Tutorial skirmish and Main Menu onboarding entry", "Interface", "src/
       "Guide the player step by step with non-blocking callouts and objective checks through the real Q71 1950s multi-resource loop: camera pan/zoom, unpacking the builder into a Headquarters, deploying the starting mobile mine on a seam, building a power plant and power line, harvesting Cherenkovite, training soldiers and vehicles at a barracks/factory, and opening the Esc Pause/Save menu."],
   gate="Automated tutorial step progression test from boot to victory; play-through GIF.")
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
-UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
+# Markus, 28 Dec 2026: "We need to detect mobile phone players and give them different ways to navigate and move vehicles and place buildings"
+# and "Add those tasks to the queue". Design, measurements and mock-up: docs/design-system/phone-controls.md.
+PHONE = "docs/design-system/phone-controls.md"
+
+J("UI60", "Tell a phone, a tablet and a computer apart", "Interface", "src/core, src/ui/SettingsScreen.js, src/scenes/cameraScroll.js, index.html, public/locales", "S", ["UI09"],
+  read=[PHONE, "src/core/InputConfig.js", "src/ui/UIManager.js", "src/scenes/cameraScroll.js", "src/ui/settingsStore.js"],
+  goal="Markus, 28 Dec 2026: \"We need to detect mobile phone players\". Three places guess at it today by the browser's name (`UIManager`, `MLConfig`, `BrowserCompatibilityChecker`), and none changes how the match is played.",
+  do=["One small module answers two questions, by section 2 of the page: which controls (mouse or touch) and which layout (computer, tablet, phone). It uses the kind of pointer and the short side of the screen, never the browser's name. The three old guesses use it or go.",
+      "The controls follow what was used last, a finger or a mouse, and tell their listeners at once. The layout changes only when the screen does, such as turning the phone.",
+      "Settings: `Controls: Automatic, Touch, Mouse`, kept per device.",
+      "Fault to mend here, measured on 28 Dec 2026 on a phone screen: after `Start match` the view slides away to a corner until the battlefield is touched. Touch never scrolls at the edge: `cameraScroll` must ignore the mouse events that browsers make up after a tap.",
+      "The page itself holds still under a finger: no zoom of the page, no pull to reload, no text selection or long-press menu on the game; menus still scroll. `viewport-fit=cover`, with the safe edges as CSS values that the layout uses."],
+  gate="Tests for each kind of device, for changing from finger to mouse and back, turning, and the setting. Browser test on a phone screen with touch: after `Start match` the camera stands still on the base for 10 seconds. Nothing changes at 1280 x 720 with a mouse.")
+J("UI16", "Fingers: look around, pick units and give orders", "Interface", "src/core/InputHandler.js, src/core/Camera.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js", "M", ["U01", "UI60"], decisions=["Q36"],
+  read=[PHONE, "src/core/InputHandler.js", "src/ecs/SelectionSystem.js", "src/scenes/GameScene.js", "src/ui/Minimap.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to navigate and move vehicles\". Today a dragged finger does nothing (`touchpan` has no listener), and no touch gives a unit an order, since orders exist only on the right mouse button. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+  do=["All touches of section 3 of the page: drag, flick, two fingers, tap, tap twice, hold and drag for a box. One recogniser decides which it is, as a pure function of the touches and their times. It takes over from the touch parts of `InputHandler` and `InputBatcher`, and the mouse events that browsers make up after a tap are dropped, so nothing happens twice.",
+      "A tap with units picked asks `resolveRightClickOrder`, the same function as the right click, and gives the same command. A tap on empty ground never lets go of the units.",
+      "Targets are at least 44 px wide on the screen at every zoom, and the nearest wins. An enemy within that width counts as meant.",
+      "Zoom follows the fingers smoothly, not in steps, round the point between them. The view follows the finger one to one.",
+      "Every order that needs a place (`pickPoint`) works with card, then tap, and the card says so. Formation dragging has a button on the card in place of the right-button drag.",
+      "A second finger, a call, or leaving the page in the middle of a touch ends it without an order. The small map takes a tap and a drag."],
+  gate="Tests of the recogniser with recorded touches: shaky taps, slow taps, flicks, a second finger halfway, a cancelled touch. Browser test with real touch events on a phone screen: scroll, zoom, pick one, pick ten, move, attack, harvest, attack-move, stop. The same orders by mouse and by touch give the same match. GIF.")
+J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui/lineTool.js, src/ui/BuildingPlacementUI.js", "M", ["UI16", "UI02"],
+  read=[PHONE, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to ... place buildings\". A finger can't point without pressing and hides what is below it.",
+  do=["By section 4 of the page: the building appears at the nearest free place to the middle of the screen; drag it, or tap another place; **Build here**, **Turn** where it can be turned, **Cancel** on the card. Letting go never builds.",
+      "It keeps its distance to the finger; one a tile wide floats above it. Near the edge of the screen the view moves along. Dragging the ground still moves the view, two fingers still zoom.",
+      "Red carries a cross as well as the colour, and the card says why in words, from the same reasons as with a mouse. If no place is free near by, it says that and shows how far the base reaches.",
+      "Walls, power lines, cables, pipes and railways: tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
+      "The mouse way stays as it is. Both use the same check and the same command."],
+  gate="Tests: nearest free place, distance kept, refused places with their reason, lines with both ends moved, not enough material. Browser test with touch on a phone screen: a power plant, a gun turret, a wall of ten tiles, a power line, a sale. GIF.")
+J("UI62", "The match on a phone screen", "Interface", "src/ui, src/ui/kit, src/ui/panelLayout.js, src/scenes, public/locales", "M", ["UI60", "UI03"],
+  read=[PHONE, "docs/design-system/click-for-options.md", "src/ui/panelLayout.js", "src/ui/PanelManager.js", "src/ui/CardStrip.js"],
+  goal="On a phone held sideways (863 x 360) all 16 buttons of the match are too small for a finger, and the build panel sits in the middle of the right side.",
+  do=["The layout of section 5 of the page, sideways and upright: resources top left, small map top right, strip with `Army` and `Box` bottom left, card bottom right. Same strip, card and tables as on a computer, only placed and sized differently.",
+      "Buttons at least 48 x 48 px. Tiles and orders that don't fit scroll sideways inside the card. Prices as in UI54.",
+      "Resources: the four that matter now, a tap opens all with power and stocks. Alerts are one line that a tap follows. Pause, Report and Menu go behind one button.",
+      "What shows on hover today shows after holding a button for half a second. Keys are left out of all hints.",
+      "Android: full screen and sideways when a match starts, from the tap on `Start match`; a refusal is silent. The screen stays on during a match where the browser can do that. iPhone: everything works without either.",
+      "Leaving the browser pauses a match against the computer and saves it, through E13 and UI20 if they are in. Build that part here if they are not."],
+  gate="Browser test at 863 x 360, 740 x 360, 412 x 839, 360 x 640 and tablet 1024 x 768: nothing off the screen or overlapping, every button at least 48 px (44 on tablets), covered share at most 20% with nothing picked and 45% with a card open. Screenshots of each. Computer layout unchanged.")
+J("UI63", "Menus, setup and settings on a phone screen", "Interface", "src/ui, src/ui/kit/kit.css", "M", ["UI60"],
+  read=[PHONE, "docs/design-system/screen-flows.md", "src/ui/SkirmishSetupScreen.js", "src/ui/kit/kit.css"],
+  goal="A phone player must get into a match first. In the setup one player row is in sight and the rest scrolls in a slit; all 44 buttons there and all 7 of the main menu are too small for a finger.",
+  do=["Main menu, setup, settings, loading, in-game menu, saves, results, dialogs, trade and talks: one column with one scroll area on a phone, the main button always in sight.",
+      "Setup in three pages: players, map, rules. The preset and `Start match` are on every page, so a match needs two taps from the main menu.",
+      "Lists open as a sheet from below with rows of 48 px. Sliders can be dragged with a thumb without scrolling the page. Fields don't make the page zoom (text of 16 px).",
+      "The map editor says that it needs a larger screen and leads back."],
+  gate="Browser test with touch: from the main menu to a match and back, changing a side, a level, the map and the volume, at 863 x 360 and 412 x 839. All buttons at least 48 px, nothing cut off. Screenshots of every screen in both.")
+J("P11", "A match fits in a phone's memory", "Performance", "src/rendering, src/core, scripts/bench", "M", ["P06", "UI60"],
+  read=[PHONE, "src/rendering/TextureAtlasManager.js", "src/utils", "docs/gameplay/lessons-from-reviews.md"],
+  goal="A match between two sides needed 782 MB of graphics memory on 28 Dec 2026. Phone browsers reload a page that takes too much, and the match is gone.",
+  do=["Phones start with the Low set of P06, or Very low when the device says that it has 4 GB or less; the player can choose a larger one.",
+      "Goal: at most 200 MB of pictures for two sides, and drawing at no more than 2 picture points per point of the screen, 1.5 on weak phones. Print the numbers.",
+      "Fewer map pieces, smoke and marks are kept ready. The computer player's learning part doesn't load on a phone.",
+      "30 pictures a second are enough; the steps of the match stay the same. Slower for 10 seconds takes the next smaller level and says so once.",
+      "The setup offers up to 4 sides and maps up to 256 tiles on a phone, larger ones after a warning.",
+      "Lost graphics memory (`webglcontextlost`) brings the pictures back, or goes on from the last save with a word of explanation."],
+  gate="Table before and after: download, picture memory, whole page memory, pictures per second with 50 and 200 units in Chromium slowed down four times. A lost graphics context in a real match recovers. A 20-minute match on a real phone by Markus is wished for, but holds nothing up.")
+J("QA28", "Every change is tried with fingers on a phone screen", "Quality", "tests, .agents/skills/game-check, .github/workflows", "S", ["UI16", "UI61", "UI62", "UI63"],
+  read=[PHONE, ".agents/skills/game-check/SKILL.md"],
+  goal="Touch breaks unseen, since everybody who builds here checks with a mouse.",
+  do=["`game-check --phone` and `--tablet`: the screens of a Pixel and an iPhone, sideways and upright, with real touch events. `--check-touch` plays a short match by touch: scroll, zoom, build a power plant and a barracks, train three soldiers, send them, attack.",
+      "It fails when a button is smaller than the page allows, lies off the screen or under another, or when an action has no way by touch.",
+      "One run on a phone screen in CI, under two minutes, beside the others.",
+      "The playtest checklist (docs/playtesting.md) gets a part for a real Android phone and a real iPhone, and the problem report names device, layout and controls."],
+  gate="The check passes, and fails when a listener for touch is taken out. Time in CI before and after.")
 J("UI17", "Credits and open-source licences dialog", "Interface", "src/ui/MainMenu.js, src/ui/kit", "S", ["DS-OK", "UI06", "UI33"], decisions=["Q39"],
   read=["docs/design-system/screen-flows.md", "docs/design-system/accessibility.md", "src/ui/MainMenu.js", "package.json"],
   goal="Replace the inline placeholder credits overlay in `MainMenu` with a complete, keyboard-scrollable DS21 Credits and licences dialog built on the shared UI33 modal kit.",
@@ -2920,7 +3036,7 @@ J("PL22", "The sea creeps up the shore", "Map", "src/map, src/pathfinding", "S",
 J("PL23", "Snow line, lake ice and frozen ground give way", "Map", "src/map, src/pathfinding, src/ecs/building", "M", ["PL21", "GV79"], read=[WARM],
   goal="On winter maps the warmth is seen first: white turns to brown and the frozen roads of the war disappear.",
   do=["The snow draws back from low ground to the heights: tracks (M23) show for a shorter time, wheels get faster on bare ground, then slower in mud. White winter paint stands out on brown land, and light troops lose their hiding there.",
-      "Ice by step: carries all; carries people and light vehicles only; people near the edge only; open water. It cracks and groans first, darkens where it is thin, and warns whoever drives onto it. What breaks through is lost, its crew swims ashore (U42). Boats can use the lake afterwards.",
+      "Ice by step (the function and drawings of M63, if they are there): carries all; carries people and light vehicles only; people near the edge only; open water. It cracks and groans first, darkens where it is thin, and warns whoever drives onto it. What breaks through is lost, its crew swims ashore (U42). Boats can use the lake afterwards.",
       "Permanently frozen ground lies under parts of a winter map, marked in the build view. Thawed, it is soft: heavy vehicles sink in, roads and rails buckle and need repair, and buildings on it lean and lose health to 60% at most, once. Piles under a new building or a repair by an engineer stop it.",
       "Meltwater fills the streams at steps 1 and 2 (more floods, PL14), and later they run low (PL24)."],
   gate="Tests: each step for ice, snow and ground, by kind of vehicle, a tank column on thinning ice with the warning, buildings with and without piles, rails, no start cut off, saves. Time-lapse GIF of a frozen lake with a road over it.")
@@ -3589,7 +3705,7 @@ J("U35", "Crews do something: getting in, loading, digging in, and passing time"
   do=["Soldiers walk to the door or ramp and climb in one after another, and get out the same way. The door stays open that long.",
       "Units that carry few shots show it: rocket rails empty one by one, the crew loads new ones; howitzers drive their spade in before the first shot and pull it out before they leave; planes are rearmed on their pad. Use the times the rules already have.",
       "Soldiers who stay put for 30 seconds pile up a little cover: sandbags, a scrape, branches. It gives a small protection and is lost when they move.",
-      "With nothing to do for a minute, crews open hatches, sit on the hull, smoke, write, wipe the gun, kick a ball. An order, a shot or an enemy ends it at once. Pictures only, never the same ones side by side.",
+      "With nothing to do for a minute, crews open hatches, sit on the hull, smoke, write, wipe the gun, kick a ball. What several soldiers do together, such as cards, meals and camp, is U65. An order, a shot or an enemy ends it at once. Pictures only, never the same ones side by side.",
       "Nothing of it delays an order by more than the time that boarding already takes."],
   gate="Tests: boarding order, shots left, spade, cover comes and goes, idle scenes end within a quarter of a second, orders not delayed, saves and replays. GIF of a camp that is alarmed.")
 AS_AU = ["docs/gameplay/working-animations.md", "docs/design-system/audio-language.md", "src/audio/MatchSounds.js", "src/audio/synth/effects.js"]
@@ -3704,6 +3820,15 @@ J("TW20", "What towns live on: stock, work and trade", "Economy", "src/game, src
       "Trade with every side at the market: a truck that brings steel takes food home, at prices that follow what the town has. A town that distrusts a side doesn't trade with it.",
       "It earns less than a player's own economy: a town never becomes the best source of anything."],
   gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and the purse of a town in peace can pay for 4 to 8 new buildings in an hour.")
+J('TW32', 'Townspeople play cards, eat outside, smoke, flirt and camp', 'Map', 'src/game, src/rendering, public/assets/data', 'S', ['TW02', 'GV102'],
+  read=['docs/gameplay/life-in-towns.md', 'docs/gameplay/characters-and-civilians.md'],
+  goal='Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp".',
+  do=['Places and hours: old men at cards or dominoes outside the café in the afternoon; workers who eat on a wall at noon, families at a table in the garden, a picnic in the park, market stalls with something hot; smokers at doors, bus stops and in breaks; couples on benches, at the fountain and at a dance in the evening.',
+      'By region: tea and backgammon in the desert towns, a stove and soup in winter, hammocks in the jungle. Customs of each place are treated with respect.',
+      'Smoking and flirting are for grown-ups only. A flirt goes well or not. A pair that meets several times may be the couple of the next wedding (TW events).',
+      'Camping: hikers and scouts with tents in quiet times, herders by a fire, people whose houses were lost in the shelters of GV47, a night watchman asleep on his chair.',
+      'All of it ends when shots fall or tanks roll in: they leave the cards and hide, as TW02 and the events of towns have it. Numbers follow the setting for people shown.'],
+  gate='Tests: each scene at its place, hour, weather and region, children never smoke or flirt, end at an alarm, same seed same scenes, no effect on the match; 60 FPS in a city. GIF of one square at noon, in the evening and at an alarm.')
 J("TW31", "Towns never give up: they rebuild again and again, and grow at a measured pace", "Map", "src/game, public/assets/data", "M", ["TW19", "TW20"], read=[MAYOR, "public/assets/data/town-rules.json"],
   goal="Markus, 28 Dec 2026: \"make sure that the queued rows regarding the ai players that play as the towns also keeps trying to rebuild their town and make it expand when they have the funds, and without expanding too quickly.\"",
   do=["Rebuilding has no end. Every lost building stays on the town's list until it stands again: homes and water first, then food, clinic, power, work, joy. Destroyed again, it goes back on the list. The town waits 2 quiet minutes before the first try, then 4, 8 and at most 10, and 2 again after ten quiet minutes.",
@@ -3954,6 +4079,17 @@ J('U62', 'Cover a retreat: slow and wounded first, the rest hold and lay smoke',
       'Carriers wait for their soldiers up to 5 seconds (U48). Members at the end drive backwards (U54).',
       'A second click on the same place, or `Fast`, means run: everybody goes at once at full speed. Units in panic (EM) run by their own rules.'],
   gate='Tests: mixed speeds, wounded, carrier, smoke ready and not, way back blocked, chased, by aircraft, second click, one side cut off. More units come home in 20 staged retreats than before. GIF.')
+# Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp".
+J('U65', 'Soldiers off duty: cards, meals, a smoke, a flirt, and a camp for the night', 'Unit behaviour', 'src/ecs, src/rendering, public/assets/data', 'M', ['U35', 'U20', 'M16', 'GV102'],
+  read=['docs/gameplay/working-animations.md', 'docs/gameplay/unit-emotions.md', 'docs/gameplay/teams-and-parade.md'],
+  goal='Markus, 29 Dec 2026: "More civilian and soldier animations for the queue: card games, sit and eat, smoke cigarettes, flirt, sleep/camp". U35 lets single crews pass the time; here soldiers do it together, and it follows the hour.',
+  do=['After a minute with nothing to do, those who stand near each other come together. Two to four play cards on a crate or helmet, others look on. At morning, noon and evening they sit in a ring and eat from mess tins, or queue at a field kitchen if there is one. One or two smoke: light a cigarette, share a match, tread it out.',
+      'Flirting: a soldier in or beside a friendly town and a grown townsperson talk, laugh, give a flower or a cigarette, wave goodbye. Sometimes the answer is no, and the soldier walks off to laughter. Any pair of adults. Only where the town trusts that side, and only for show.',
+      '**Camp.** At night, or when tired, a group of three or more that is away from its base and has no order sets up camp in under a minute: bedrolls or small tents by climate, packs in a heap, a fire. Most sleep, one or two keep watch and take turns. Vehicles park around it and their crews sleep beside or on them. In a base they go to the barracks, if there is one.',
+      'Camp gives rest twice as fast as standing about (U20). The fire is a light that enemies can see (M16), so with enemies known to be near, or on `Hold position`, they camp without one. A switch `May camp` on the card.',
+      'Alarm, shot, order or enemy: cards fly, plates drop, sleepers are on their feet with a weapon within 2 seconds, those awake at once. Tents stay behind and fade. Nothing else delays an order.',
+      'Scenes follow the seed and step of the match. The same scene never stands twice within 10 tiles, and the breaks of the parade (U52) use them too. Not in rain without a roof, in gas, smog, or beside the fallen.'],
+  gate='Tests: hours, number of players and watchers, tired and rested, guard awake at every moment, fire and no fire, sight of the fire by night, alarm within 2 seconds, order during each scene, base with and without barracks, switch, saves and replays. 60 FPS with 100 soldiers off duty. GIF of an evening: meal, cards, a smoke, camp, then an alarm.')
 J("U27", "Vehicles that turn, speed up and brake", "Unit behaviour", "src/ecs, src/pathfinding, public/assets/data", "M", ["U03", "U06", "SZ05"],
   read=["docs/design-system/gameplay-feel.md", "src/ecs/PathfindingSystem.js", "src/ecs/Component.js"],
   goal="A tank looks heavy: it turns its hull, rolls off slowly and brakes. Today every vehicle turns half way round in one step of the game and is at full speed at once.",
@@ -4227,7 +4363,7 @@ J("AI41", "Computer players keep building: guns, radar, repair, more mines and a
   gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
 J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
   read=["src/ai/tactics/EnemyFinder.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/SkirmishMatchAI.js"],
-  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.",
+  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder. The four points below are built (PR #667). What is left is the first line of the gate in the real game: a building fell within 20 minutes on 1 of 6 seeds and within 30 on 4, because tanks now need 13 minutes of research and a side can rarely pay for one afterwards (AI41).",
   do=["Remember vehicles as well as buildings: where they were last seen, for a few minutes, fading. An army that sees nothing at the goal searches around it in a widening ring before it goes home.",
       "Attack with enough: today a wave leaves with 6 units and arrives one by one. Gather out of range of the enemy's guns, go in together, bring replacements up behind, and go for a building once inside, not only for what shoots.",
       "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
@@ -5386,6 +5522,10 @@ GSH = [
     ("GV96", "Broken mining gear of an abandoned pit", "For M61, about 1950 and in no side's colour: power shovel standing, tipped over and burnt out; tipper with flat tyres, burnt and half loaded; drill rig with a bent mast; conveyor whole, cut and buckled; stone crusher; small crane; site hut whole, with open doors and shot up; dead lamp mast; fuel drums, fence, chained gate, cut belts, tools, boots, bicycle, laid table, brazier, strike banners without readable words, sandbags, warning signs for crystal sickness. Faded yellow, green and red paint under rust and dust. Large pieces in 8 directions, with weeds and without, and as rubble once shot to pieces. Three climates by dust, sand or snow on top. Same sun, shadow and size as the vehicles. The metal trucks and mines of the three sides may not be mistaken for them.", []),
     ("GV97", "Teams: parade, hand signs, lane through a minefield and marks", "For U52, U58, U59, U62 and UI57 (docs/gameplay/teams-and-parade.md). Soldiers of the three sides in their 1950s uniforms, in 8 directions: at attention, at ease, turning left, right and about, marching in step with swinging arms, presenting arms, saluting, falling in, dismissed; a sergeant who walks along the row, looks, corrects and calls. Each side drills in its own way: the UN neat and calm, the Front lively with scarves and borrowed rifles, Geneva exact, in small numbers. Tank crews in front of their machine, a commander who salutes from the hatch, a gun that dips. Air crews beside a plane, sailors along a rail. For work: hand signs for stop, forward and down, a soldier who looks round a corner and waves, an engineer who sweeps with a detector and sets small flags, a flagged lane, a puff of smoke from a tank. No salute with a straight raised arm. Small stripe with a number for team members, five shape icons and ten icons for the behaviours, clear without colour.", []),
     ("GV98", "Fallen soldiers: at least sixteen ways to lie, with limbs at odd angles", "For C30. Markus, 28 Dec 2026: those who died \"lay flat which looks like they are hiding, not expired. Their limbs should look in odd angles and not all the same each time, like 16 variations or more\". At least sixteen different ways for a person to end on the ground: on the back with one arm over the head and a leg folded under; on the side with crossed legs; face down with an arm caught beneath the chest; hips and shoulders turned against each other; sitting slumped, then tipped over; knees up and fallen to one side; arms flung wide after a blast; curled up after fire or gas; over a pack; and so on. No two with the same outline, none straight and none on both elbows like a soldier in cover. Joints stay within what a body can do, the weight rests on the ground, nothing floats or sinks in, hands are open and the head has dropped. Weapon and helmet lie beside in different places. No blood, no wounds, no lost limbs. Write them once as lists of joint angles for the shared figure in scripts/art/hd, so that every soldier and townsperson, and the new figure of RA01, can use them. Each way falls differently in 4 to 6 pictures; one of four starts (backwards, forwards, spinning, sinking down) may be shared to save room. Four directions for each way are enough, since nobody sees where a fallen person was looking: that is 64 looks. The 1950s soldiers come first, then townspeople, then 2050. Stay inside the texture budget. Also a sheet with all ways beside the lying-in-cover pose, at game size.", []),
+    ("GV99", "Arctic ground, sea ice, icebergs and low plants", "For M62 and M63 (docs/gameplay/arctic-and-jungle.md). Ground that blends like the other climates: hard snow with wind ridges, bare rock and gravel, moss and lichen in rust, grey and dull green, dwarf willow no higher than a boot, frozen ground in large natural polygons, glacier ice with blue cracks, snowdrifts, meltwater. No trees. Sea ice in four steps: thick with piled ridges, grey with cracks, dark and glassy, open water with drifting pieces; the edge between them, a channel broken by a ship, a hole from a shell. Icebergs from 1 to 5 tiles in at least 8 shapes, with the pale green shimmer of the part under water. Small things: whale bones, driftwood, a trapper's hut, a weather station, seal holes, stone cairns. Northern lights as a soft moving glow. At least 6 versions of each ground, so that nothing repeats.", []),
+    ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
+    ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
+    ("GV102", "Animations: cards, meals, a smoke, flirting, sleeping and camping", "For U65 and TW32. Markus, 29 Dec 2026: \"card games, sit and eat, smoke cigarettes, flirt, sleep/camp\", for soldiers and townspeople. On the shared figures of soldiers and civilians, beside the resting poses of GV40, which stay. Cards: deal, hold, look, slap down, win, lose, throw them away; sitting on a crate, chair and the ground, two to four around one table, crate or helmet; dominoes and backgammon as well. Meals: mess tin, bread, soup from a field kitchen, a table with cloth, picnic, drinking, wiping the mouth. Smoking: strike a match behind the hand, light another's, draw, breathe out, flick, tread out; a thin wisp and a glowing dot at night; cigarette and pipe, no brand names, grown-ups only. Flirting, grown-ups only and harmless: lean on a wall, straighten the hair or cap, offer a flower, laugh, look away, link arms, dance slowly, be turned down. Sleeping: on the back, side, sitting against a wheel, under a blanket, in a hammock; waking slowly and with a start. Camp: bedroll, small tents of the three sides and of civilians in each climate, being put up and taken down, camp fire in three strengths and gone out, kettle, packs, a guard who stamps his feet. 1950s first. In 8 directions; several people around one table are one picture for each seat, so that they can be mixed. At least 3 versions of each scene.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -7211,7 +7351,7 @@ ANSWERS = {
     "Q33": "Self-hosted Node/Colyseus server",
     "Q34": "Lobby codes only",
     "Q35": "No, guest names",
-    "Q36": "Desktop browsers only",
+    "Q36": "Desktop, tablets and phones",  # Markus, 28 Dec 2026: "We need to detect mobile phone players"
     "Q37": "Procedural / adaptive",
     "Q38": "Text-to-speech generated lines",
     "Q39": "Free and open source",
@@ -7269,13 +7409,72 @@ NOT_NEEDED = {
     "EC07": "Q18: no cap and no upkeep (Markus, 28 Dec 2026).",
     "F03": "Q42: leave git history as is.",
     "UI15": "Q44: English only.",
-    "UI16": "Q36: desktop browsers only.",
 }
 
 # Choices agents made themselves because no answer above settled them (Markus, 24 Dec 2026). seed.py lists them in
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "UI16", "question": "What does one finger dragged over the battlefield do?",
+        "chose": "It moves the view. Holding first, or the Box button, draws the box that picks several",
+        "instead_of": ["It draws the box, and two fingers move the view"],
+        "why": "Looking around is done far more often. Reviews of Red Alert on phones and tablets praised it that way. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+    },
+    {
+        "date": "2026-12-28", "job": "UI61", "question": "How is a building placed by touch?",
+        "chose": "It appears near the middle, is dragged into place and is set with a button",
+        "instead_of": ["It is built where the finger is lifted"],
+        "why": "The finger hides the ground, and a slip would cost materials.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI62", "question": "May a phone be held upright in a match?",
+        "chose": "Yes, both ways work; sideways is preferred and set by itself where the browser allows it",
+        "instead_of": ["Sideways only, with a picture that asks to turn the phone"],
+        "why": "An iPhone's browser can't be turned by a page.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
+        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
+        "instead_of": ["Keys only, which nobody would find"],
+        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves, also before they get their first stance?",
+        "chose": "Yes, by the same rules as the computer's: on guard from the start. Until now they were built without that part, so they stood still and an attack order on a place didn't make them fight on the way. Units in older saves learn it when the match is loaded",
+        "instead_of": ["Only after the player has set a stance once"],
+        "why": "Guard is the stance the card shows from the start, so it has to be true.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when the enemy it goes after drives out of sight?",
+        "chose": "It drives to where it last saw the enemy, as far as its stance lets it, and goes on from there if it sees it again",
+        "instead_of": ["Give up at once. Units see about as far as they shoot until C25, so nobody would ever chase"],
+        "why": "Aggressive would do next to nothing in a real match otherwise. Who shoots from out of sight is U63.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Which stance does a unit have after hold ends?",
+        "chose": "The one it had before. Hold still ends with the next order, as since UI12",
+        "instead_of": ["Always guard, which would forget the player's choice"],
+        "why": "Holding is a pause, the other three are a lasting choice.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
+        "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",
+        "instead_of": ["Wait for as long as it takes, which leaves a site blocked behind a jam", "Refuse the site at once, so that you have to move your units by hand"],
+        "why": "One wait for both. Units with room to drive are gone in one to three seconds.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "What does a computer player do when a site was not cleared?",
+        "chose": "It leaves that spot alone for a minute and builds somewhere else",
+        "instead_of": ["Try the same spot again at once, and again, while somebody stands there"],
+        "why": "Whoever could not leave in 8 seconds rarely leaves in the next 8. The spot is not lost for good.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "When is a unit inside a building set down beside it?",
+        "chose": "When it reaches more than 6 pixels (an eighth of a tile) into it. The game looks twice a second. Unpacked mines and rigs, aircraft and units aboard others stay",
+        "instead_of": ["At the slightest touch, which would make units that brush a wall jump"],
+        "why": "Twice a second keeps the promise of one second and costs next to nothing.",
+    },
     {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
         "chose": "It has somewhere to go, but for 30 seconds it got no more than three tiles away and its load stayed the same. Close to a refinery that is unloading others, only after 90 seconds",
@@ -9544,6 +9743,42 @@ RUN_CHOICES = [
         "instead_of": ["Fades when a team doesn't drill", 'A whole match'],
         "why": 'A match lasts two hours or more. Fading would punish players who use their army',
     },
+    {
+        "date": "2026-12-28", "job": 'B10', "question": 'When a player cancels tier research manually, are already-paid instalments refunded?',
+        "chose": 'No. Cancelling stops further resource drain immediately, and instalments already spent stay paid',
+        "instead_of": ['Full refund on voluntary cancel'],
+        "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many units go on a computer player's first attack?",
+        "chose": "3 on easy, 8 on normal, 10 on hard and 12 on brutal. Each attack is a little larger, up to 5, 14, 24 and 30",
+        "instead_of": ["6 on normal, as before", "16 or 24 at once, which came later and broke through no more often"],
+        "why": "Six arrived one by one and fell one by one. More than eight gives the other side time to build as well.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many scouts does a computer player buy?",
+        "chose": "As many as it likes until tanks are researched. After that it saves for a tank once it has three, and buys another scout only when it can't save",
+        "instead_of": ["Three at most from the start, as the row says"],
+        "why": "The row was written when tanks came at once. Now they need 13 minutes of research, and scouts are the best vehicle until then: with three at most a building fell after 40 minutes, without that limit after 18 (typical of 12 maps).",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When has a side seen a building?",
+        "chose": "As soon as one of its tiles is in view, as for a person looking at the screen",
+        "instead_of": ["Only when the tile in its middle is in view"],
+        "why": "Armies stood beside the last factory and never found it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When does a tank leave an attack to refuel?",
+        "chose": "At a quarter of a tank it drives home, and at 15 percent it turns to the supply truck, which stays with the front of the army",
+        "instead_of": ["At half a tank, as on guard"],
+        "why": "Tanks turned round at the enemy's gate with fuel for minutes of fighting.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "What does Geneva buy before it has seen an enemy?",
+        "chose": "Light tanks in place of the anti-air vehicles in its first mix",
+        "instead_of": ["Keep a share of anti-air vehicles from the start"],
+        "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -9781,6 +10016,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",

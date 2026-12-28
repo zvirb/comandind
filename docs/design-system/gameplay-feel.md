@@ -10,7 +10,7 @@
 | Q11 Command interface | Classic right-hand sidebar with build tabs | Camera clamping and edge-scroll bounds reserve space for the right-hand sidebar. |
 | Q26 Game speed | Adjustable in setup, medium default | Deterministic simulation runs at preset tick rates; Medium (`1.0×`) is the default balance reference. |
 | Q32 Netcode | Deterministic lockstep | Local input feedback plays immediately while commands execute on the scheduled lockstep tick. |
-| Q36 Platforms | Desktop browsers only | Tuned for mouse + keyboard (wheel zoom, edge scroll, box select, hotkeys). |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); touch in [DS30](phone-controls.md) | Tuned for mouse + keyboard (wheel zoom, edge scroll, box select, hotkeys). |
 | Q43 Movement extras | Both (waypoints and formations) | Shift-queued paths and group formations feel responsive with clear visual feedback and loose arrival radii. |
 | Q52 Facings | 16 facing directions | Sprites snap cleanly into `22.5°` sectors with hysteresis so moving/turning units never flicker. |
 

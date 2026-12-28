@@ -1,6 +1,6 @@
 /**
  * Tile map model with terrain types, elevation/cliffs, passability layers per
- * movement class, and building/unit occupancy tracking (M01 / DS15).
+ * movement class, and the ground that buildings take (M01 / DS15).
  *
  * Pure deterministic data model: no DOM, PIXI, wall-clock timers, or
  * Math.random. Biomes (temperate, desert, winter) change visuals only and never
@@ -55,14 +55,6 @@ export const MOVEMENT_CLASSES = Object.freeze([
     "air",
     "naval"
 ]);
-
-export const OCCUPANCY_LAYERS = Object.freeze({
-    infantry: "ground",
-    wheeled: "ground",
-    tracked: "ground",
-    air: "air",
-    naval: "naval"
-});
 
 const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
 
@@ -188,12 +180,7 @@ export class TileMap {
         this.buildingGrid = new Int32Array(total);
         this.buildingFootprints = new Map();
 
-        this.unitOccupancy = {
-            ground: new Map(),
-            air: new Map(),
-            naval: new Map()
-        };
-        this.unitLocations = new Map();
+        this.reserved = new Map(); // owner -> Map of key -> site, see reserveSites()
         this.ground = new GroundState(this);
     }
 
@@ -311,77 +298,41 @@ export class TileMap {
         return this.buildingGrid[this.index(tx, ty)];
     }
 
-    setUnitOccupancy(entityId, tx, ty, movementClass = "tracked") {
-        assertMovementClass(movementClass);
-        this.clearUnitOccupancy(entityId);
-        if (!this.inBounds(tx, ty)) return false;
-
-        const layer = OCCUPANCY_LAYERS[movementClass];
-        const idx = this.index(tx, ty);
-        const bucketMap = this.unitOccupancy[layer];
-        let set = bucketMap.get(idx);
-        if (!set) {
-            set = new Set();
-            bucketMap.set(idx, set);
+    /**
+     * Set the ground that one `owner` keeps free for buildings that wait for units to leave it:
+     * `sites` maps a key to `{ tx, ty, width, height }`. Only for as long as a match runs, never saved.
+     * Returns the rectangles that opened or closed.
+     */
+    reserveSites(owner, sites) {
+        const old = this.reserved.get(owner) ?? new Map();
+        const same = (a, b) => a && b && a.tx === b.tx && a.ty === b.ty && a.width === b.width && a.height === b.height;
+        const changed = [];
+        for (const [key, site] of old) if (!same(site, sites.get(key))) changed.push(site);
+        for (const [key, site] of sites) if (!same(site, old.get(key))) changed.push(site);
+        if (sites.size > 0) {
+            this.reserved.set(owner, new Map([...sites].map(([key, { tx, ty, width, height }]) => [key, { tx, ty, width, height }])));
+        } else {
+            this.reserved.delete(owner);
         }
-        set.add(entityId);
-        this.unitLocations.set(entityId, { layer, idx, movementClass });
-        return true;
+        return changed;
     }
 
-    moveUnitOccupancy(entityId, newTx, newTy) {
-        const existing = this.unitLocations.get(entityId);
-        if (!existing) return false;
-        return this.setUnitOccupancy(entityId, newTx, newTy, existing.movementClass);
-    }
-
-    clearUnitOccupancy(entityId) {
-        const existing = this.unitLocations.get(entityId);
-        if (!existing) return false;
-        const bucketMap = this.unitOccupancy[existing.layer];
-        const set = bucketMap.get(existing.idx);
-        if (set) {
-            set.delete(entityId);
-            if (set.size === 0) bucketMap.delete(existing.idx);
-        }
-        this.unitLocations.delete(entityId);
-        return true;
-    }
-
-    getUnitsAt(tx, ty, layer = null) {
-        if (!this.inBounds(tx, ty)) return [];
-        const idx = this.index(tx, ty);
-        if (layer !== null) {
-            const set = this.unitOccupancy[layer]?.get(idx);
-            return set ? Array.from(set) : [];
-        }
-        const out = [];
-        for (const l of ["ground", "air", "naval"]) {
-            const set = this.unitOccupancy[l].get(idx);
-            if (set) out.push(...set);
-        }
-        return out;
-    }
-
-    isOccupied(tx, ty, movementClass, { ignoreEntityId = null } = {}) {
-        assertMovementClass(movementClass);
-        if (!this.inBounds(tx, ty)) return true;
-        const idx = this.index(tx, ty);
-
-        // Air units fly above buildings and ground/naval units.
-        if (movementClass !== "air") {
-            const bId = this.buildingGrid[idx];
-            if (bId !== 0 && bId !== ignoreEntityId) return true;
-        }
-
-        const layer = OCCUPANCY_LAYERS[movementClass];
-        const occupants = this.unitOccupancy[layer].get(idx);
-        if (!occupants || occupants.size === 0) return false;
-        if (ignoreEntityId === null) return true;
-        for (const id of occupants) {
-            if (id !== ignoreEntityId) return true;
+    /** Is this tile kept free for a building? Not counting the site with the key `except`. */
+    isReserved(tx, ty, except = null) {
+        for (const sites of this.reserved.values()) {
+            for (const [key, site] of sites) {
+                if (key !== except && tx >= site.tx && tx < site.tx + site.width && ty >= site.ty && ty < site.ty + site.height) return true;
+            }
         }
         return false;
+    }
+
+    /** Taken by a building, or kept free for one. Units are not asked: they come and go (see siteClearing.js). */
+    isOccupied(tx, ty, movementClass) {
+        assertMovementClass(movementClass);
+        if (!this.inBounds(tx, ty)) return true;
+        // Air units fly above buildings
+        return movementClass !== "air" && (this.buildingGrid[this.index(tx, ty)] !== 0 || this.isReserved(tx, ty));
     }
 
     getMovementCost(tx, ty, movementClass) {
@@ -395,11 +346,11 @@ export class TileMap {
         return TERRAIN_COST[movementClass][terrainId];
     }
 
-    isPassable(tx, ty, movementClass, { ignoreOccupancy = false, ignoreEntityId = null } = {}) {
+    isPassable(tx, ty, movementClass, { ignoreOccupancy = false } = {}) {
         const cost = this.getMovementCost(tx, ty, movementClass);
         if (!Number.isFinite(cost)) return false;
         if (ignoreOccupancy) return true;
-        return !this.isOccupied(tx, ty, movementClass, { ignoreEntityId });
+        return !this.isOccupied(tx, ty, movementClass);
     }
 
     canMoveBetween(fromX, fromY, toX, toY, movementClass, opts = {}) {
@@ -453,9 +404,7 @@ export class TileMap {
                 if (expectedElevation === null) expectedElevation = elev;
                 else if (elev !== expectedElevation) return false;
 
-                if (this.buildingGrid[idx] !== 0) return false;
-                const groundUnits = this.unitOccupancy.ground.get(idx);
-                if (groundUnits && groundUnits.size > 0) return false;
+                if (this.buildingGrid[idx] !== 0 || this.isReserved(cx, cy)) return false;
             }
         }
         return true;
@@ -513,10 +462,12 @@ export class TileMap {
                 cell.ty += shift.dy;
             }
         }
-        for (const [layer, buckets] of Object.entries(this.unitOccupancy)) {
-            this.unitOccupancy[layer] = new Map([...buckets].map(([idx, units]) => [shift.index(idx), units]));
+        for (const sites of this.reserved.values()) {
+            for (const site of sites.values()) {
+                site.tx += shift.dx;
+                site.ty += shift.dy;
+            }
         }
-        for (const location of this.unitLocations.values()) location.idx = shift.index(location.idx);
 
         this.width = shift.width;
         this.height = shift.height;
@@ -646,10 +597,6 @@ export class TileMap {
             mix(this.elevation[i]);
             mix(this.flags[i]);
             mix(this.buildingGrid[i]);
-        }
-        const sortedUnits = Array.from(this.unitLocations.entries()).sort((a, b) => a[0] - b[0]);
-        for (const [id, loc] of sortedUnits) {
-            mixStr(`${id}:${loc.layer}:${loc.idx};`);
         }
         if (this.ground && this.ground.blockCount > 0) {
             mixStr(`ground:${this.ground.hash()};`);

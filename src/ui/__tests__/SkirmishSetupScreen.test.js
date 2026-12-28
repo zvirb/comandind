@@ -245,6 +245,9 @@ describe("SkirmishSetupScreen DOM", () => {
         expect(startBtn.disabled).toBe(false);
         expect(document.activeElement).toBe(startBtn);
 
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", cancelable: true }));
+        expect(screen.root.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement).not.toBe(startBtn);
         startBtn.click();
         expect(onStart).toHaveBeenCalledTimes(1);
 
