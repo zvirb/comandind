@@ -3,7 +3,9 @@ import { System } from "./System.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
+import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
@@ -88,6 +90,7 @@ export class SelectionSystem extends System {
         this.healthBarMode = options.healthBarMode || "smart";
         this.shapeCues = options.shapeCues !== false;
         this.trackedHealthBars = new Set();
+        this.rankBadges = new Map();
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
         this.performanceStats = {
@@ -220,6 +223,36 @@ export class SelectionSystem extends System {
             selectable.healthBar = null;
         }
         this.trackedHealthBars.delete(entity);
+    }
+
+    _ensureRankBadge(entity, transform, spec, rank) {
+        let badge = this.rankBadges.get(entity);
+        if (!badge) {
+            badge = new PIXI.Graphics();
+            badge.label = "rank-pips";
+            this.rankBadges.set(entity, badge);
+            this.selectionGraphics.addChild(badge);
+        }
+        const rx = spec.rx || 18;
+        const ry = Math.round((spec.ry || 12) * 0.76);
+        if (badge.shownRank !== rank || badge.shownRx !== rx || badge.shownRy !== ry) {
+            badge.clear();
+            drawRankPips(badge, rx, ry, rank);
+            badge.shownRank = rank;
+            badge.shownRx = rx;
+            badge.shownRy = ry;
+        }
+        badge.position.set(transform.x, transform.y - liftOf(entity));
+        badge.visible = true;
+    }
+
+    _removeRankBadge(entity) {
+        const badge = this.rankBadges.get(entity);
+        if (!badge) return;
+        if (badge.parent) badge.parent.removeChild(badge);
+        else if (this.selectionGraphics) this.selectionGraphics.removeChild(badge);
+        badge.destroy?.();
+        this.rankBadges.delete(entity);
     }
 
     /** Re-paint all selection rings, health bars, and DS22 team-shape badges immediately. */
@@ -1090,6 +1123,7 @@ export class SelectionSystem extends System {
         } else {
             this._removeHealthBar(entity);
         }
+        this._removeRankBadge(entity);
     }
 
     /**
@@ -1115,15 +1149,17 @@ export class SelectionSystem extends System {
             }
         }
 
-        // Show/hide/update health bars across world entities per accessibility.healthBars
+        // Show/hide/update health bars and DS11 veterancy rank pips across world entities
         const entities = this.world?.entities || [];
         const seen = new Set();
+        const seenRanks = new Set();
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
             const health = entity.getComponent(HealthComponent);
             const transform = entity.getComponent(TransformComponent);
             const selectable = entity.getComponent(SelectableComponent);
             if (!health || !transform || !selectable) continue;
+            const spec = getSelectionShapeSpec(entity);
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
             const show = shouldShowHealthBar(this.healthBarMode, {
                 selected: this.selectedEntities.has(entity),
@@ -1132,13 +1168,29 @@ export class SelectionSystem extends System {
             });
             if (show) {
                 seen.add(entity);
-                this._ensureHealthBar(entity, selectable, transform, getSelectionShapeSpec(entity), pct);
+                this._ensureHealthBar(entity, selectable, transform, spec, pct);
             } else if (selectable.healthBar) {
                 this._removeHealthBar(entity);
+            }
+
+            if (!health.isDead && entity.hasComponent?.(UnitComponent)) {
+                const rank = getEntityVeterancyRank(entity);
+                const canSee = !this.playerFaction
+                    || typeof this.world?.canSeeEntity !== "function"
+                    || this.world.canSeeEntity(this.playerFaction, entity);
+                if (rank >= 1 && canSee) {
+                    seenRanks.add(entity);
+                    this._ensureRankBadge(entity, transform, spec, rank);
+                } else if (this.rankBadges.has(entity)) {
+                    this._removeRankBadge(entity);
+                }
             }
         }
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.rankBadges.keys()]) {
+            if (!seenRanks.has(entity)) this._removeRankBadge(entity);
         }
     }
     
@@ -1169,10 +1221,13 @@ export class SelectionSystem extends System {
         // Clear event handlers
         this.eventHandlers.clear();
         
-        // Clear all selections and any floating health bars
+        // Clear all selections and any floating health bars or rank badges
         this.clearSelection();
         for (const entity of [...this.trackedHealthBars]) {
             this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.rankBadges.keys()]) {
+            this._removeRankBadge(entity);
         }
         
         // Clean up graphics

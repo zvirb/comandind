@@ -15,6 +15,7 @@ import {
     UnitComponent,
     VelocityComponent
 } from "../Component.js";
+import { getUnitCombatModifiers } from "./veterancy.js";
 
 /** Vertical projection factor matching the 50° oblique HD render camera. */
 export const ISO_TURRET_Z_SCALE = Math.sin((50 * Math.PI) / 180);
@@ -186,11 +187,14 @@ export function isEntityMoving(entity, speedThresholdPx = DEFAULT_COMBAT_RULES.m
 export function effectiveCooldownMs(entity, combat, speedThresholdPx = DEFAULT_COMBAT_RULES.movingSpeedThresholdPx) {
     const baseMs = 1000 / Math.max(0.001, combat?.attackSpeed || 1);
     const sf = combat?.stationaryFire;
-    if (!sf) return baseMs;
-    const mult = isEntityMoving(entity, speedThresholdPx)
-        ? (sf.movingCooldownMultiplier ?? 1)
-        : (sf.reloadMultiplier ?? 1);
-    return Math.max(1, Math.round(baseMs * mult));
+    const { rofPermille } = getUnitCombatModifiers(entity, null);
+    if (!sf && rofPermille === 1000) return baseMs;
+    const sfMult = !sf
+        ? 1
+        : (isEntityMoving(entity, speedThresholdPx)
+            ? (sf.movingCooldownMultiplier ?? 1)
+            : (sf.reloadMultiplier ?? 1));
+    return Math.max(1, Math.round((baseMs * sfMult * 1000) / Math.max(100, rofPermille)));
 }
 
 /** Extra weapon range in pixels granted to a stationary unit with rangefinder optics. */

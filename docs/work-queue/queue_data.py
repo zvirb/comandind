@@ -10085,6 +10085,12 @@ RUN_CHOICES = [
         "instead_of": ["Everything from the start", "Only stations on lines that armies lay"],
         "why": "A camp of 20 people can't pay for or run a railway, and with a halt the first train still comes early.",
     },
+    {
+        "date": "2026-12-28", "job": "U15", "question": "How should veterancy XP split target value between damage dealt and the killing blow?",
+        "chose": "50% proportional to damage dealt against target max HP and 50% on the killing blow (1.0x target cost for a solo kill against [1.0, 2.5, 4.5, 7.0, 10.0]x own-cost rank thresholds)",
+        "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
+        "why": "U15 requires XP from both damage and kills while DS20 calibrates the five rank thresholds to 1.0x target cost per kill; a 50/50 split preserves exact solo-kill thresholds while rewarding units that deal heavy damage without landing the last shot.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
