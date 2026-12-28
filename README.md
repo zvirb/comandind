@@ -10,6 +10,7 @@ Needs Node 18 or newer.
 npm ci            # install dependencies
 npm run dev       # dev server (Vite), open the URL it prints
 npm run build     # production build into dist/
+npm run build:web # the version friends open from a web link, into dist-web/ (docs/playtesting.md)
 npm run atlas     # pack art/ into sprite atlases (dev and build do this first)
 npm run preview   # serve the production build
 npx jest          # unit tests

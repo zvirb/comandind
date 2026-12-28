@@ -3,6 +3,7 @@ import { SHARED_COLORS, FACTION_SKINS, STATUS_COLORS, SIGNAL_COLORS, WORLD_COLOR
 import { FONT_FAMILIES, FONT_FILES, TYPE_SCALE } from "./typography.js";
 import { SPACE, RADIUS, BORDER, SHADOW, LAYER, UI_SCALES } from "./layout.js";
 import { DURATION, EASING, PULSE } from "./motion.js";
+import { BASE_URL } from "../utils/buildInfo.js";
 
 const ROOT_PX = 16;
 const rem = (px) => `${px / ROOT_PX}rem`;
@@ -19,7 +20,7 @@ function typeClass([name, t]) {
 }
 
 /** The whole theme as one stylesheet. `assetBase` is where public/assets is served from. */
-export function themeCss({ assetBase = "/assets" } = {}) {
+export function themeCss({ assetBase = `${BASE_URL}assets` } = {}) {
     const fonts = FONT_FILES.map(([family, weight, file]) =>
         `@font-face {\n  font-family: "${family}";\n  font-weight: ${weight};\n  font-display: swap;\n  src: url("${assetBase}/fonts/${file}") format("woff2");\n}`);
     const shared = {

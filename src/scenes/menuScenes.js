@@ -93,6 +93,7 @@ export class MainMenuScene extends ScreenScene {
                 });
             },
             onMapEditor: () => this.go(SCENES.EDITOR),
+            onReport: this.services.reportProblem,
             onSettings: () => {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({
