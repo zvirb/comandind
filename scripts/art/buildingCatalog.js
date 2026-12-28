@@ -84,7 +84,24 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-courthouse": Object.freeze({ name: "Courthouse", width: 3, height: 2, headroomTiles: 2.7 }),
     "n-1950-library": Object.freeze({ name: "Public library", width: 2, height: 2, headroomTiles: 2.2 }),
     "n-1950-museum": Object.freeze({ name: "City museum", width: 3, height: 2, headroomTiles: 2.6 }),
-    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 })
+    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 }),
+    // CV12: 1950s city: main street with laundromat, pet shop and homes
+    "n-1950-laundromat": Object.freeze({ name: "Laundromat", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-pet-shop": Object.freeze({ name: "Pet shop", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-grocer": Object.freeze({ name: "Grocer", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-butcher": Object.freeze({ name: "Butcher", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-baker": Object.freeze({ name: "Baker", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-barber": Object.freeze({ name: "Barber", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-chemist": Object.freeze({ name: "Chemist", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-clothes-shop": Object.freeze({ name: "Clothes shop", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-toy-shop": Object.freeze({ name: "Toy shop", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-restaurant": Object.freeze({ name: "Cafe bistro", width: 1, height: 2, headroomTiles: 2.5 }),
+    "n-1950-news-kiosk": Object.freeze({ name: "News kiosk", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-flower-stall": Object.freeze({ name: "Flower stall", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-department-store": Object.freeze({ name: "Department store", width: 3, height: 3, headroomTiles: 3.2 }),
+    "n-1950-row-house": Object.freeze({ name: "Row house", width: 1, height: 2, headroomTiles: 2.3 }),
+    "n-1950-flats": Object.freeze({ name: "Block of flats", width: 2, height: 2, headroomTiles: 3.1 }),
+    "n-1950-suburban-house": Object.freeze({ name: "Suburban house", width: 2, height: 2, headroomTiles: 2.0 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
