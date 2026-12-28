@@ -9,7 +9,7 @@
 | Question / Row | Decision | What it means for the layout |
 |---|---|---|
 | Q11 Command interface | Sidebar on the right with build tabs | The minimap, tools and building all sit in one column. |
-| Q36 Platforms | Desktop browsers | The smallest window is 1280 × 720. |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); phones in [DS30](phone-controls.md) | The smallest window is 1280 × 720. |
 | DS05 Spacing | 4 px steps | All gaps come from the spacing tokens. |
 | DS19 Feel | The view matters most | The HUD covers as little ground as possible. |
 | DS22 Accessibility | Interface size 100% to 125% | Nothing is cut off at 1280 × 720 and 125%. |

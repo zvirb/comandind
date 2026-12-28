@@ -8,7 +8,7 @@
 |---|---|---|
 | Q01 Setting | Alternate-history dieselpunk (1950s tech gone wild) | Crisp bolted plates, recessed instrument wells and sharp mechanical bevels — never soft puffy cards. |
 | Q11 Interface | Classic right-hand sidebar with build tabs | Tight, predictable `4px`-grid spacing keeps 1280×720 sidebars dense yet legible. |
-| Q36 Platforms | Desktop browsers only | Compact desktop hit targets (`≥ 32px` standard buttons, `≥ 28px` dense tabs). |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); touch targets in [DS30](phone-controls.md) | Compact desktop hit targets (`≥ 32px` standard buttons, `≥ 28px` dense tabs). |
 | Q51 HUD theme | Faction-coloured HUD | Geometry and spacing stay constant; border/bezel styling expresses faction craft (`A` riveted, `B` chrome angled, `C` copper double-rule). |
 
 ---

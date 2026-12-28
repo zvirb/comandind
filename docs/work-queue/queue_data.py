@@ -85,7 +85,7 @@ Q("Q32", "Multiplayer netcode model?", ["Deterministic lockstep", "Server-author
 Q("Q33", "How is multiplayer hosted?", ["Self-hosted Node/Colyseus server", "Managed cloud (e.g. Colyseus Cloud, Fly.io)", "Peer-to-peer WebRTC with a small signalling server"], 1)
 Q("Q34", "How do players find matches?", ["Lobby codes only", "Public lobby list", "Lobby list now, ranked matchmaking later"], 2)
 Q("Q35", "Do players need accounts?", ["No, guest names", "Optional sign-in (GitHub/Google)", "Required accounts"], 0)
-Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app"], 0)
+Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app", "Desktop, tablets and phones"], 0)
 Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
 Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
 Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
@@ -1991,7 +1991,74 @@ J("UI14", "Tutorial skirmish and Main Menu onboarding entry", "Interface", "src/
       "Guide the player step by step with non-blocking callouts and objective checks through the real Q71 1950s multi-resource loop: camera pan/zoom, unpacking the builder into a Headquarters, deploying the starting mobile mine on a seam, building a power plant and power line, harvesting Cherenkovite, training soldiers and vehicles at a barracks/factory, and opening the Esc Pause/Save menu."],
   gate="Automated tutorial step progression test from boot to victory; play-through GIF.")
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
-UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
+# Markus, 28 Dec 2026: "We need to detect mobile phone players and give them different ways to navigate and move vehicles and place buildings"
+# and "Add those tasks to the queue". Design, measurements and mock-up: docs/design-system/phone-controls.md.
+PHONE = "docs/design-system/phone-controls.md"
+
+J("UI60", "Tell a phone, a tablet and a computer apart", "Interface", "src/core, src/ui/SettingsScreen.js, src/scenes/cameraScroll.js, index.html, public/locales", "S", ["UI09"],
+  read=[PHONE, "src/core/InputConfig.js", "src/ui/UIManager.js", "src/scenes/cameraScroll.js", "src/ui/settingsStore.js"],
+  goal="Markus, 28 Dec 2026: \"We need to detect mobile phone players\". Three places guess at it today by the browser's name (`UIManager`, `MLConfig`, `BrowserCompatibilityChecker`), and none changes how the match is played.",
+  do=["One small module answers two questions, by section 2 of the page: which controls (mouse or touch) and which layout (computer, tablet, phone). It uses the kind of pointer and the short side of the screen, never the browser's name. The three old guesses use it or go.",
+      "The controls follow what was used last, a finger or a mouse, and tell their listeners at once. The layout changes only when the screen does, such as turning the phone.",
+      "Settings: `Controls: Automatic, Touch, Mouse`, kept per device.",
+      "Fault to mend here, measured on 28 Dec 2026 on a phone screen: after `Start match` the view slides away to a corner until the battlefield is touched. Touch never scrolls at the edge: `cameraScroll` must ignore the mouse events that browsers make up after a tap.",
+      "The page itself holds still under a finger: no zoom of the page, no pull to reload, no text selection or long-press menu on the game; menus still scroll. `viewport-fit=cover`, with the safe edges as CSS values that the layout uses."],
+  gate="Tests for each kind of device, for changing from finger to mouse and back, turning, and the setting. Browser test on a phone screen with touch: after `Start match` the camera stands still on the base for 10 seconds. Nothing changes at 1280 x 720 with a mouse.")
+J("UI16", "Fingers: look around, pick units and give orders", "Interface", "src/core/InputHandler.js, src/core/Camera.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js", "M", ["U01", "UI60"], decisions=["Q36"],
+  read=[PHONE, "src/core/InputHandler.js", "src/ecs/SelectionSystem.js", "src/scenes/GameScene.js", "src/ui/Minimap.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to navigate and move vehicles\". Today a dragged finger does nothing (`touchpan` has no listener), and no touch gives a unit an order, since orders exist only on the right mouse button. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+  do=["All touches of section 3 of the page: drag, flick, two fingers, tap, tap twice, hold and drag for a box. One recogniser decides which it is, as a pure function of the touches and their times. It takes over from the touch parts of `InputHandler` and `InputBatcher`, and the mouse events that browsers make up after a tap are dropped, so nothing happens twice.",
+      "A tap with units picked asks `resolveRightClickOrder`, the same function as the right click, and gives the same command. A tap on empty ground never lets go of the units.",
+      "Targets are at least 44 px wide on the screen at every zoom, and the nearest wins. An enemy within that width counts as meant.",
+      "Zoom follows the fingers smoothly, not in steps, round the point between them. The view follows the finger one to one.",
+      "Every order that needs a place (`pickPoint`) works with card, then tap, and the card says so. Formation dragging has a button on the card in place of the right-button drag.",
+      "A second finger, a call, or leaving the page in the middle of a touch ends it without an order. The small map takes a tap and a drag."],
+  gate="Tests of the recogniser with recorded touches: shaky taps, slow taps, flicks, a second finger halfway, a cancelled touch. Browser test with real touch events on a phone screen: scroll, zoom, pick one, pick ten, move, attack, harvest, attack-move, stop. The same orders by mouse and by touch give the same match. GIF.")
+J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui/lineTool.js, src/ui/BuildingPlacementUI.js", "M", ["UI16", "UI02"],
+  read=[PHONE, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to ... place buildings\". A finger can't point without pressing and hides what is below it.",
+  do=["By section 4 of the page: the building appears at the nearest free place to the middle of the screen; drag it, or tap another place; **Build here**, **Turn** where it can be turned, **Cancel** on the card. Letting go never builds.",
+      "It keeps its distance to the finger; one a tile wide floats above it. Near the edge of the screen the view moves along. Dragging the ground still moves the view, two fingers still zoom.",
+      "Red carries a cross as well as the colour, and the card says why in words, from the same reasons as with a mouse. If no place is free near by, it says that and shows how far the base reaches.",
+      "Walls, power lines, cables, pipes and railways: tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
+      "The mouse way stays as it is. Both use the same check and the same command."],
+  gate="Tests: nearest free place, distance kept, refused places with their reason, lines with both ends moved, not enough material. Browser test with touch on a phone screen: a power plant, a gun turret, a wall of ten tiles, a power line, a sale. GIF.")
+J("UI62", "The match on a phone screen", "Interface", "src/ui, src/ui/kit, src/ui/panelLayout.js, src/scenes, public/locales", "M", ["UI60", "UI03"],
+  read=[PHONE, "docs/design-system/click-for-options.md", "src/ui/panelLayout.js", "src/ui/PanelManager.js", "src/ui/CardStrip.js"],
+  goal="On a phone held sideways (863 x 360) all 16 buttons of the match are too small for a finger, and the build panel sits in the middle of the right side.",
+  do=["The layout of section 5 of the page, sideways and upright: resources top left, small map top right, strip with `Army` and `Box` bottom left, card bottom right. Same strip, card and tables as on a computer, only placed and sized differently.",
+      "Buttons at least 48 x 48 px. Tiles and orders that don't fit scroll sideways inside the card. Prices as in UI54.",
+      "Resources: the four that matter now, a tap opens all with power and stocks. Alerts are one line that a tap follows. Pause, Report and Menu go behind one button.",
+      "What shows on hover today shows after holding a button for half a second. Keys are left out of all hints.",
+      "Android: full screen and sideways when a match starts, from the tap on `Start match`; a refusal is silent. The screen stays on during a match where the browser can do that. iPhone: everything works without either.",
+      "Leaving the browser pauses a match against the computer and saves it, through E13 and UI20 if they are in. Build that part here if they are not."],
+  gate="Browser test at 863 x 360, 740 x 360, 412 x 839, 360 x 640 and tablet 1024 x 768: nothing off the screen or overlapping, every button at least 48 px (44 on tablets), covered share at most 20% with nothing picked and 45% with a card open. Screenshots of each. Computer layout unchanged.")
+J("UI63", "Menus, setup and settings on a phone screen", "Interface", "src/ui, src/ui/kit/kit.css", "M", ["UI60"],
+  read=[PHONE, "docs/design-system/screen-flows.md", "src/ui/SkirmishSetupScreen.js", "src/ui/kit/kit.css"],
+  goal="A phone player must get into a match first. In the setup one player row is in sight and the rest scrolls in a slit; all 44 buttons there and all 7 of the main menu are too small for a finger.",
+  do=["Main menu, setup, settings, loading, in-game menu, saves, results, dialogs, trade and talks: one column with one scroll area on a phone, the main button always in sight.",
+      "Setup in three pages: players, map, rules. The preset and `Start match` are on every page, so a match needs two taps from the main menu.",
+      "Lists open as a sheet from below with rows of 48 px. Sliders can be dragged with a thumb without scrolling the page. Fields don't make the page zoom (text of 16 px).",
+      "The map editor says that it needs a larger screen and leads back."],
+  gate="Browser test with touch: from the main menu to a match and back, changing a side, a level, the map and the volume, at 863 x 360 and 412 x 839. All buttons at least 48 px, nothing cut off. Screenshots of every screen in both.")
+J("P11", "A match fits in a phone's memory", "Performance", "src/rendering, src/core, scripts/bench", "M", ["P06", "UI60"],
+  read=[PHONE, "src/rendering/TextureAtlasManager.js", "src/utils", "docs/gameplay/lessons-from-reviews.md"],
+  goal="A match between two sides needed 782 MB of graphics memory on 28 Dec 2026. Phone browsers reload a page that takes too much, and the match is gone.",
+  do=["Phones start with the Low set of P06, or Very low when the device says that it has 4 GB or less; the player can choose a larger one.",
+      "Goal: at most 200 MB of pictures for two sides, and drawing at no more than 2 picture points per point of the screen, 1.5 on weak phones. Print the numbers.",
+      "Fewer map pieces, smoke and marks are kept ready. The computer player's learning part doesn't load on a phone.",
+      "30 pictures a second are enough; the steps of the match stay the same. Slower for 10 seconds takes the next smaller level and says so once.",
+      "The setup offers up to 4 sides and maps up to 256 tiles on a phone, larger ones after a warning.",
+      "Lost graphics memory (`webglcontextlost`) brings the pictures back, or goes on from the last save with a word of explanation."],
+  gate="Table before and after: download, picture memory, whole page memory, pictures per second with 50 and 200 units in Chromium slowed down four times. A lost graphics context in a real match recovers. A 20-minute match on a real phone by Markus is wished for, but holds nothing up.")
+J("QA28", "Every change is tried with fingers on a phone screen", "Quality", "tests, .agents/skills/game-check, .github/workflows", "S", ["UI16", "UI61", "UI62", "UI63"],
+  read=[PHONE, ".agents/skills/game-check/SKILL.md"],
+  goal="Touch breaks unseen, since everybody who builds here checks with a mouse.",
+  do=["`game-check --phone` and `--tablet`: the screens of a Pixel and an iPhone, sideways and upright, with real touch events. `--check-touch` plays a short match by touch: scroll, zoom, build a power plant and a barracks, train three soldiers, send them, attack.",
+      "It fails when a button is smaller than the page allows, lies off the screen or under another, or when an action has no way by touch.",
+      "One run on a phone screen in CI, under two minutes, beside the others.",
+      "The playtest checklist (docs/playtesting.md) gets a part for a real Android phone and a real iPhone, and the problem report names device, layout and controls."],
+  gate="The check passes, and fails when a listener for touch is taken out. Time in CI before and after.")
 J("UI17", "Credits and open-source licences dialog", "Interface", "src/ui/MainMenu.js, src/ui/kit", "S", ["DS-OK", "UI06", "UI33"], decisions=["Q39"],
   read=["docs/design-system/screen-flows.md", "docs/design-system/accessibility.md", "src/ui/MainMenu.js", "package.json"],
   goal="Replace the inline placeholder credits overlay in `MainMenu` with a complete, keyboard-scrollable DS21 Credits and licences dialog built on the shared UI33 modal kit.",
@@ -7311,7 +7378,7 @@ ANSWERS = {
     "Q33": "Self-hosted Node/Colyseus server",
     "Q34": "Lobby codes only",
     "Q35": "No, guest names",
-    "Q36": "Desktop browsers only",
+    "Q36": "Desktop, tablets and phones",  # Markus, 28 Dec 2026: "We need to detect mobile phone players"
     "Q37": "Procedural / adaptive",
     "Q38": "Text-to-speech generated lines",
     "Q39": "Free and open source",
@@ -7369,13 +7436,30 @@ NOT_NEEDED = {
     "EC07": "Q18: no cap and no upkeep (Markus, 28 Dec 2026).",
     "F03": "Q42: leave git history as is.",
     "UI15": "Q44: English only.",
-    "UI16": "Q36: desktop browsers only.",
 }
 
 # Choices agents made themselves because no answer above settled them (Markus, 24 Dec 2026). seed.py lists them in
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "UI16", "question": "What does one finger dragged over the battlefield do?",
+        "chose": "It moves the view. Holding first, or the Box button, draws the box that picks several",
+        "instead_of": ["It draws the box, and two fingers move the view"],
+        "why": "Looking around is done far more often. Reviews of Red Alert on phones and tablets praised it that way. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+    },
+    {
+        "date": "2026-12-28", "job": "UI61", "question": "How is a building placed by touch?",
+        "chose": "It appears near the middle, is dragged into place and is set with a button",
+        "instead_of": ["It is built where the finger is lifted"],
+        "why": "The finger hides the ground, and a slip would cost materials.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI62", "question": "May a phone be held upright in a match?",
+        "chose": "Yes, both ways work; sideways is preferred and set by itself where the browser allows it",
+        "instead_of": ["Sideways only, with a picture that asks to turn the phone"],
+        "why": "An iPhone's browser can't be turned by a page.",
+    },
     {
         "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
         "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
