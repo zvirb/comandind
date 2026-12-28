@@ -533,6 +533,11 @@ export class AIComponent extends Component {
         this.isOnOrders = false; // sent somewhere: look for a fight again on arrival, and guard that place
         this.spawnX = 0;
         this.spawnY = 0;
+        // The enemy last seen, or who shot from out of sight, and where that was (see combat/stances.js)
+        this.trailId = null;
+        this.trailX = 0;
+        this.trailY = 0;
+        this.trailUntil = 0; // later than this it is too old to set out for
     }
     
     /** Guard this place from now on, instead of going back to the old one. */
@@ -544,6 +549,8 @@ export class AIComponent extends Component {
     shiftPosition(shift) {
         this.spawnX += shift.x;
         this.spawnY += shift.y;
+        this.trailX += shift.x;
+        this.trailY += shift.y;
     }
 
     /**

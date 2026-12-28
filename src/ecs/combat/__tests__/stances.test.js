@@ -1,5 +1,9 @@
 /** Gate test for U07: what armed units do by themselves in each stance. */
 
+import fs from "fs";
+import * as PIXI from "pixi.js";
+import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
+import { EntityFactory } from "../../EntityFactory.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../../Component.js";
 import { AISystem, CombatSystem, MovementSystem, UnitMovementSystem } from "../../System.js";
 import { PathfindingSystem } from "../../PathfindingSystem.js";
@@ -8,7 +12,7 @@ import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
 import { TileMap } from "../../../map/TileMap.js";
 import { ProjectileSystem } from "../ProjectileSystem.js";
-import { ALARM_MS } from "../stances.js";
+import { ALARM_MS, raiseAlarm } from "../stances.js";
 
 const TILE = 48;
 const Y = 480;
@@ -203,4 +207,84 @@ test("stance and alarm are saved with the match", () => {
     const copy = loaded.getEntityById(soldier.id);
     expect(copy.getComponent(CommandComponent)).toMatchObject({ stance: "hold", stanceAfterHold: "return_fire" });
     expect(copy.getComponent(CombatComponent).alarmedUntil).toBe(4000);
+});
+
+test("a unit the player builds goes after enemies too, and one from an older save learns it", async () => {
+    const data = await new GameDataLoader({ fetchFn: async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) }) }).loadGameData();
+    data.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
+    const { world, unit, order, run } = setup();
+    const tank = new EntityFactory(world, data).createPlayerUnit("main-tank", 20 * TILE, Y, "factionA");
+    const saved = JSON.parse(serializeMatch({ world }));
+    for (const entity of saved.world.entities) delete entity.components.AIComponent;
+    const loaded = new World();
+    deserializeMatch(JSON.stringify(saved), { world: loaded });
+    expect(loaded.getEntityById(tank.id).getComponent(AIComponent)).toEqual(expect.objectContaining({
+        behaviorType: "guard", spawnX: 20 * TILE, spawnY: Y, alertRadius: tank.getComponent(AIComponent).alertRadius
+    }));
+
+    order(COMMAND_TYPES.STANCE, { entityIds: [tank.id], stance: "aggressive" });
+    unit(31, "factionB", { stance: "hold" });
+    run(8);
+    expect(tileOf(tank)).toBeGreaterThan(24);
+});
+
+describe("enemies out of sight, as in a real match where soldiers see hardly farther than they shoot", () => {
+    /** Everyone sees `tiles` far. */
+    const seeOnly = (world, tiles) => {
+        world.canSeeEntity = (side, target) => Boolean(target) && [...world.entities].some((entity) => entity.active
+            && entity.getComponent(UnitComponent)?.faction === side && Math.abs(tileOf(entity) - tileOf(target)) <= tiles);
+    };
+    /** An enemy that drives off to the right at `speed` tiles a second, up to `end`. */
+    const flee = (enemy, speed, end) => () => {
+        const at = enemy.getComponent(TransformComponent);
+        at.x = Math.min(end * TILE, at.x + speed * TILE / 15);
+    };
+
+    test("aggressive goes on to where the enemy was last seen, and from there after it", () => {
+        const { world, unit, run } = setup();
+        seeOnly(world, 5);
+        const soldier = unit(20, "factionA", { stance: "aggressive" });
+        const enemy = unit(23, "factionB", { stance: "hold" });
+        run(1);
+        run(40, flee(enemy, 1.8, 50));
+        expect(tileOf(soldier)).toBeGreaterThan(44);
+    });
+
+    test("aggressive looks for whoever shoots from out of sight; hold and guard keep to their limits", () => {
+        const { world, unit, run } = setup();
+        seeOnly(world, 5);
+        const units = ["aggressive", "guard", "hold"].map((stance, i) => unit(20, "factionA", { stance, y: Y + (i - 1) * 3 * TILE }));
+        const gun = unit(36, "factionB", { stance: "hold" });
+        gun.getComponent(CombatComponent).range = 25 * TILE;
+        const { x, y } = units[2].getComponent(TransformComponent);
+        raiseAlarm(world, units[1], "factionB", gun.id);
+        run(12);
+        expect(tileOf(units[0])).toBeGreaterThan(30);
+        expect(Math.abs(tileOf(units[1]) - 20)).toBeLessThan(1); // 16 tiles are too far from its post
+        expect(units[2].getComponent(TransformComponent)).toMatchObject({ x, y });
+    });
+
+    test("guard goes to a shooter within its reach, finds nobody, and comes back", () => {
+        const { world, unit, run } = setup();
+        seeOnly(world, 5);
+        const soldier = unit(20);
+        const enemy = unit(28, "factionB", { stance: "hold" });
+        raiseAlarm(world, soldier, "factionB", enemy.id);
+        enemy.getComponent(TransformComponent).x = 80 * TILE;
+        let furthest = 0;
+        run(20, () => { furthest = Math.max(furthest, tileOf(soldier)); });
+        expect(furthest).toBeGreaterThan(26);
+        expect(Math.abs(tileOf(soldier) - 20)).toBeLessThan(1);
+    });
+
+    test("nobody walks to an enemy that is dead", () => {
+        const { world, unit, run } = setup();
+        seeOnly(world, 5);
+        const soldier = unit(20, "factionA", { stance: "aggressive" });
+        const enemy = unit(23, "factionB", { stance: "hold" });
+        run(1);
+        enemy.active = false;
+        run(5);
+        expect(Math.abs(tileOf(soldier) - 20)).toBeLessThan(1);
+    });
 });

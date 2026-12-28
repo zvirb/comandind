@@ -14,7 +14,7 @@ import {
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
-import { AGGRESSIVE_NOTICE, mayOpenFire, raiseAlarm } from "./combat/stances.js";
+import { AGGRESSIVE_NOTICE, markTrail, mayOpenFire, raiseAlarm } from "./combat/stances.js";
 import { buildWallLookup } from "./combat/lineOfFire.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
@@ -711,7 +711,7 @@ export class CombatSystem extends System {
             maxHealth: health.maxHealth,
             killed: health.isDead
         });
-        if (damage > 0) raiseAlarm(this.world, target, sideOf(attacker), tileSize);
+        if (damage > 0) raiseAlarm(this.world, target, sideOf(attacker), attacker.id, tileSize);
 
         if (health.isDead) {
             log.debug(`Entity ${target.id} was destroyed`);
@@ -763,7 +763,10 @@ export class AISystem extends System {
     followsOrders(entity, ai) {
         if (ai.isOnOrders && entity.getComponent(MovementComponent)?.isMoving) return true;
         const orders = entity.getComponent(CommandComponent);
-        if (ai.isOnOrders || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) ai.setPost(entity.getComponent(TransformComponent));
+        if (ai.isOnOrders || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) {
+            ai.setPost(entity.getComponent(TransformComponent));
+            ai.trailId = null;
+        }
         ai.isOnOrders = false;
         return false;
     }
@@ -822,7 +825,10 @@ export class AISystem extends System {
         if (enemy) {
             ai.behaviorType = "attack";
             if (roams) ai.setPost(at); // it stays where the fight takes it
+            markTrail(ai, enemy, ai.simNow());
             this.chase(movement, combat, enemy);
+        } else if (this.followsTrail(entity, ai, combat, roams)) {
+            ai.behaviorType = "attack";
         } else if (isChasing) {
             ai.behaviorType = "guard";
             if (roams) {
@@ -841,6 +847,26 @@ export class AISystem extends System {
             const { x, y } = enemy.getComponent(TransformComponent);
             return distanceToEdge(ai.spawnX, ai.spawnY, { x, y, ...halfSize(enemy) }) <= reach;
         });
+    }
+
+    /** Go and look where an enemy was last seen, or where a shot came from. False when there is no such place, or nobody there. */
+    followsTrail(entity, ai, combat, roams) {
+        if (ai.trailId === null) return false;
+        const movement = entity.getComponent(MovementComponent);
+        const { trailX: x, trailY: y } = ai;
+        const at = entity.getComponent(TransformComponent);
+        const isOnTheWay = movement.targetX === x && movement.targetY === y;
+        if (!combat || !mayOpenFire(entity, combat, ai.simNow())
+            || !this.world.getEntityById(ai.trailId)?.active
+            || (!isOnTheWay && ai.simNow() > ai.trailUntil)
+            || (isOnTheWay && !movement.isMoving)
+            || Math.hypot(x - at.x, y - at.y) <= AT_POST_PX
+            || (!roams && Math.hypot(x - ai.spawnX, y - ai.spawnY) > ai.alertRadius + combat.range)) {
+            ai.trailId = null;
+            return false;
+        }
+        if (!isOnTheWay) movement.setTarget(x, y);
+        return true;
     }
 
     /** Close in until the weapon reaches, then stand and shoot. */

@@ -695,7 +695,7 @@ export class ProjectileSystem extends System {
                 maxHealth: health.maxHealth,
                 killed: health.isDead
             });
-            if (applied > 0) raiseAlarm(this.world, target, shot.attackerSide, this.tileSize);
+            if (applied > 0) raiseAlarm(this.world, target, shot.attackerSide, shot.attackerId, this.tileSize);
             if (health.isDead) {
                 health.killedBy = shot.attackerSide;
                 target.active = false; // the World removes it at the end of this step
