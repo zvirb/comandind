@@ -365,7 +365,30 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-opera-house": Object.freeze({ name: "Opera house", width: 4, height: 3, headroomTiles: 3.2, facings: 2 }),
     "n-1950-stadium": Object.freeze({ name: "City stadium", width: 6, height: 4, headroomTiles: 2.6, facings: 2 }),
     "n-1950-botanical-garden": Object.freeze({ name: "Botanical garden", width: 3, height: 3, headroomTiles: 2.4, facings: 1 }),
-    "n-1950-grand-bazaar": Object.freeze({ name: "Grand bazaar", width: 4, height: 3, headroomTiles: 2.4, facings: 2 })
+    "n-1950-grand-bazaar": Object.freeze({ name: "Grand bazaar", width: 4, height: 3, headroomTiles: 2.4, facings: 2 }),
+    // CV30: 1950s Middle Eastern old town and new streets
+    "n-1950-mashrabiya-house-narrow": Object.freeze({ name: "Town house with carved bay (narrow)", width: 1, height: 2, headroomTiles: 2.6 }),
+    "n-1950-mashrabiya-house-wide": Object.freeze({ name: "Town house with carved bays (wide)", width: 2, height: 2, headroomTiles: 2.8, facings: 4 }),
+    "n-1950-souq-lane-straight": Object.freeze({ name: "Covered souq lane (straight)", width: 2, height: 1, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-souq-lane-corner": Object.freeze({ name: "Covered souq lane (corner)", width: 2, height: 2, headroomTiles: 1.8, facings: 4 }),
+    "n-1950-souq-lane-crossing": Object.freeze({ name: "Covered souq lane (crossing)", width: 2, height: 2, headroomTiles: 2.0, facings: 1 }),
+    "n-1950-souq-lane-gate": Object.freeze({ name: "Covered souq lane (gate)", width: 2, height: 1, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-hammam": Object.freeze({ name: "Old bath house (hammam)", width: 2, height: 2, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-madrasa": Object.freeze({ name: "Koran school (madrasa)", width: 2, height: 2, headroomTiles: 2.3, facings: 4 }),
+    "n-1950-sabil": Object.freeze({ name: "Public fountain house (sabil)", width: 1, height: 1, headroomTiles: 1.9 }),
+    "n-1950-old-town-gate": Object.freeze({ name: "Old town gate and wall", width: 3, height: 2, headroomTiles: 2.7, facings: 4 }),
+    "n-1950-coppersmith": Object.freeze({ name: "Coppersmith's workshop", width: 1, height: 2, headroomTiles: 2.1 }),
+    "n-1950-dyers-workshop": Object.freeze({ name: "Dyer's workshop", width: 2, height: 2, headroomTiles: 2.1, facings: 4 }),
+    "n-1950-wind-tower-house": Object.freeze({ name: "Gulf wind-tower house", width: 2, height: 2, headroomTiles: 3.1, facings: 4 }),
+    "n-1950-southern-tower-house": Object.freeze({ name: "Southern brick tower house", width: 2, height: 2, headroomTiles: 3.6, facings: 4 }),
+    "n-1950-levant-flats": Object.freeze({ name: "1950s curved-balcony flats", width: 2, height: 2, headroomTiles: 3.3, facings: 4 }),
+    "n-1950-arcaded-shops": Object.freeze({ name: "Arcaded shop street", width: 3, height: 2, headroomTiles: 2.5, facings: 4 }),
+    "n-1950-desert-cinema": Object.freeze({ name: "Desert town cinema", width: 2, height: 2, headroomTiles: 2.5, facings: 2 }),
+    "n-1950-colonial-station": Object.freeze({ name: "Colonial railway station", width: 3, height: 2, headroomTiles: 2.4, facings: 4 }),
+    "n-1950-palm-villa": Object.freeze({ name: "Garden villa with palms", width: 2, height: 2, headroomTiles: 2.4, facings: 4 }),
+    "n-1950-neighbourhood-mosque": Object.freeze({ name: "Neighbourhood mosque (square minaret)", width: 2, height: 2, headroomTiles: 3.2, facings: 2 }),
+    "n-1950-eastern-church": Object.freeze({ name: "Eastern stone church", width: 2, height: 2, headroomTiles: 2.8, facings: 2 }),
+    "n-1950-small-synagogue": Object.freeze({ name: "Small neighbourhood synagogue", width: 2, height: 2, headroomTiles: 2.5, facings: 2 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
