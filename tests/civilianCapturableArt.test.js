@@ -22,13 +22,18 @@ const CV08_IDS = [
     "n-1950-trade-depot"
 ];
 
+const TEAM_FLAG_CIVILIAN_IDS = new Set([
+    ...CV08_IDS,
+    "n-1950-checkpoint-booth" // CV21: checkpoint booth may carry a side's flag
+]);
+
 describe("CV08 1950s capturable civilian buildings", () => {
-    test("CAPTURABLE_CIVILIAN_SPRITES_1950 maps M13 roles to CV08 ids and only CV08 has team: true", () => {
+    test("CAPTURABLE_CIVILIAN_SPRITES_1950 maps M13 roles to CV08 ids and only allow-listed flag buildings have team: true", () => {
         expect(Object.values(CAPTURABLE_CIVILIAN_SPRITES_1950).sort()).toEqual([...CV08_IDS].sort());
         for (const id of CIVILIAN_BUILDING_IDS_1950) {
             const sj = spriteJsonForBuilding(id);
             expect(sj.nightMask).toBe(true);
-            expect(sj.team).toBe(CV08_IDS.includes(id));
+            expect(sj.team).toBe(TEAM_FLAG_CIVILIAN_IDS.has(id));
         }
     });
 

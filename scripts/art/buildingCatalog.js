@@ -167,7 +167,29 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-university-lab": Object.freeze({ name: "University laboratory", width: 2, height: 2, headroomTiles: 2.5, team: true }),
     "n-1950-oil-derrick": Object.freeze({ name: "Oil derrick", width: 1, height: 1, headroomTiles: 3.1, team: true }),
     "n-1950-grain-silo": Object.freeze({ name: "Grain silo", width: 1, height: 1, headroomTiles: 2.5, team: true }),
-    "n-1950-trade-depot": Object.freeze({ name: "Trade depot", width: 2, height: 2, headroomTiles: 2.2, team: true })
+    "n-1950-trade-depot": Object.freeze({ name: "Trade depot", width: 2, height: 2, headroomTiles: 2.2, team: true }),
+    // CV21: 1950s villages: small trades, faith, water and the edge of the village
+    "n-1950-smithy": Object.freeze({ name: "Village smithy", width: 2, height: 1, headroomTiles: 1.8 }),
+    "n-1950-village-grocer": Object.freeze({ name: "Village grocer", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-village-butcher": Object.freeze({ name: "Village butcher", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-tea-house": Object.freeze({ name: "Tea house", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-fuel-kiosk": Object.freeze({ name: "Fuel pump and kiosk", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-cold-store": Object.freeze({ name: "Cold store", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-village-barn": Object.freeze({ name: "Village barn", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-windmill": Object.freeze({ name: "Windmill", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-pump-house": Object.freeze({ name: "Pump house", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-wooden-jetty": Object.freeze({ name: "Short wooden jetty", width: 2, height: 1, headroomTiles: 1.2 }),
+    "n-1950-duplex": Object.freeze({ name: "Village duplex", width: 2, height: 1, headroomTiles: 2.0 }),
+    "n-1950-one-room-school": Object.freeze({ name: "One-room school", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-tiny-post-office": Object.freeze({ name: "Tiny post office", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-roadside-shrine": Object.freeze({ name: "Roadside shrine", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-chapel": Object.freeze({ name: "Village chapel", width: 2, height: 1, headroomTiles: 2.4 }),
+    "n-1950-cistern": Object.freeze({ name: "Square cistern", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-cemetery-wall": Object.freeze({ name: "Cemetery with wall", width: 2, height: 2, headroomTiles: 1.4 }),
+    "n-1950-utility-poles": Object.freeze({ name: "Telegraph and power poles", width: 1, height: 1, headroomTiles: 2.4 }),
+    "n-1950-stone-bridge": Object.freeze({ name: "Small stone bridge", width: 2, height: 1, headroomTiles: 1.3 }),
+    "n-1950-culvert": Object.freeze({ name: "Stone culvert", width: 1, height: 1, headroomTiles: 1.1 }),
+    "n-1950-checkpoint-booth": Object.freeze({ name: "Checkpoint booth", width: 2, height: 1, headroomTiles: 1.9, team: true })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
