@@ -7,6 +7,7 @@
  * keyboard-only focus starting on Skirmish, and clean Escape handling.
  */
 
+import { formatContinueMeta } from "../core/saveStore.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
 import { loadSettings } from "./settingsStore.js";
@@ -72,6 +73,16 @@ const MAIN_MENU_CSS = `
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+}
+.mainmenu-continue-btn {
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+.mainmenu-continue-meta {
+    font: 500 0.6875rem/1.2 var(--font-mono);
+    opacity: 0.88;
 }
 .mainmenu-version {
     font: 500 0.75rem/1 var(--font-mono);
@@ -226,6 +237,8 @@ function drawTitleBackdrop(canvas) {
 export class MainMenu {
     constructor(_app, _uiLayer, onStartGame, {
         campaignEnabled = false,
+        continueMeta = null,
+        onContinue = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
@@ -236,6 +249,8 @@ export class MainMenu {
     } = {}) {
         this.doc = doc;
         this.onStartGame = onStartGame;
+        this.continueMeta = continueMeta;
+        this.onContinue = onContinue;
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
@@ -245,6 +260,8 @@ export class MainMenu {
         this.onReport = onReport;
 
         this.root = null;
+        this.stackEl = null;
+        this.continueBtn = null;
         this.primaryBtn = null;
         this.creditsOverlay = null;
         this.handleKeyDown = (event) => {
@@ -333,7 +350,11 @@ export class MainMenu {
             })
         );
 
-        const card = panel(null, el("div", { class: "mainmenu-stack" }, ...stackChildren));
+        this.stackEl = el("div", { class: "mainmenu-stack" }, ...stackChildren);
+        if (this.continueMeta && typeof this.onContinue === "function") {
+            this.setContinueSave(this.continueMeta);
+        }
+        const card = panel(null, this.stackEl);
         card.classList.add("mainmenu-panel");
 
         const content = el(
@@ -357,6 +378,29 @@ export class MainMenu {
             content
         );
         this.doc.body.appendChild(this.root);
+    }
+
+    setContinueSave(meta) {
+        this.continueMeta = meta || null;
+        if (this.continueBtn?.parentNode) {
+            this.continueBtn.parentNode.removeChild(this.continueBtn);
+            this.continueBtn = null;
+        }
+        if (!this.continueMeta || !this.stackEl || typeof this.onContinue !== "function") return;
+        const metaText = formatContinueMeta(this.continueMeta);
+        const btn = el(
+            "button",
+            {
+                id: "mainmenu-continue-btn",
+                type: "button",
+                class: "ui-button ui-button--wide mainmenu-continue-btn",
+                onclick: () => this.onContinue?.()
+            },
+            el("span", {}, "Continue"),
+            metaText ? el("span", { class: "mainmenu-continue-meta" }, metaText) : null
+        );
+        this.continueBtn = btn;
+        this.stackEl.insertBefore(btn, this.stackEl.firstChild);
     }
 
     openCredits() {
