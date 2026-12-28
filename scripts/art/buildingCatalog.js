@@ -355,7 +355,8 @@ export const BUILDING_SPECS = Object.freeze({
     "naval-yard": Object.freeze({ name: "Naval yard", width: 6, height: 4, headroomTiles: 2.2, facings: 4 }),
     pier: Object.freeze({ name: "Pier", width: 2, height: 6, headroomTiles: 1.6, facings: 4 }),
     "rail-station": Object.freeze({ name: "Freight siding", width: 3, height: 2, headroomTiles: 1.8 }),
-    pylon: Object.freeze({ name: "High-voltage pylon", width: 1, height: 1, headroomTiles: 1.8 })
+    pylon: Object.freeze({ name: "High-voltage pylon", width: 1, height: 1, headroomTiles: 1.8 }),
+    substation: Object.freeze({ name: "Power substation", width: 2, height: 2, headroomTiles: 1.8 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
