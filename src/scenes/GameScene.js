@@ -543,7 +543,8 @@ export class GameScene {
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
-                onTrade: () => this.resourceBar?.openDrawer()
+                onTrade: () => this.resourceBar?.openDrawer(),
+                isRadarShown: () => Boolean(this.minimap?.isVisible())
             });
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
@@ -1304,7 +1305,7 @@ export class GameScene {
         if (this.baseControls) {
             this.baseControls.endTool?.();
             this.baseControls.pickLine?.(null);
-            if (this.baseControls.panel) this.baseControls.panel.hidden = true;
+            this.baseControls.lock?.();
         }
     }
 

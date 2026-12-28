@@ -480,6 +480,15 @@ BUILDINGS_1950 = {
           "Reaches high bombers, jets and airships from far away with guided missiles. Useless against low helicopters and anything on the ground, so it needs flak beside it. Needs power.",
           "Three slim white missiles with fins on rails that tilt up from flat concrete, an earth bank round them, a radar on a short tower and a control van.",
           "Nike Ajax sites round American cities, from 1954"),
+        # Markus, the same day: "ok, but what about 2 more for each faction?" One for the coast, one for the land.
+        B("battleship-turret", "Battleship Turret", 3, 3, 3, 1.6, None,
+          "The gun turret of a sunken battleship, set in concrete. Three huge guns that reach ships far out at sea, and anything heavy on land. Turns slowly, needs somebody who sees the target, and can't hit what is close by.",
+          "A wide armoured warship turret with three very long grey barrels on a round drum of raw concrete, half sunk in the ground, a steel door in the drum, a shell hoist beside it and old ship's paint under the olive drab.",
+          "Batteries Arizona and Pennsylvania on Oahu, with the 14-inch turrets of the sunken USS Arizona"),
+        B("dragons-teeth", "Dragon's Teeth", 1, 1, 1, 0.5, None,
+          "Rows of concrete pyramids that no tank or truck gets over. Soldiers walk through and guns fire over them. They kill nothing: they send tanks round to where your guns wait.",
+          "Staggered low pyramids of raw concrete on a flat concrete slab, chipped edges, a little weed between them; joins its neighbours into a belt.",
+          "The anti-tank belts of the Second World War"),
     ],
     "B": [
         B("command-trailer", "Mobile Command Trailers", 1, 5, 5, 1.8, "hq",
@@ -596,13 +605,21 @@ BUILDINGS_1950 = {
           "A low mound of earth and brushwood over a roof of tree trunks, one long dark slit at ground level and a crawl trench behind.",
           "Field bunkers of Korea and Indochina"),
         B("crate-rockets", "Crate Rockets", 2, 1, 1, 0.6, None,
-          "Four heavy rockets that fly straight out of their own packing crates. One salvo, very strong, not at all exact. Then new crates have to be brought by lorry.",
+          "Four heavy rockets that fly straight out of their own packing crates. One salvo that can level a factory, not at all exact, for next to no money. Then only splinters are left, and new crates go in the same place. Hit while full, they blow up with everything beside them.",
           "Four long wooden crates with painted-over markings, propped up on an earth bank with stakes, rocket noses showing, a wire running off to a hole in the ground.",
           "Soviet M-30 heavy rockets, fired from frames on the ground"),
         B("fuel-drum-trap", "Fuel Drum Trap", 2, 1, 1, 0.2, None,
-          "Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil. Works once, then has to be filled again with diesel.",
+          "Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil that destroys a tank. Works once and costs almost nothing.",
           "Three rusty drum ends just showing in an earth bank, dry grass over them, a thin wire; its owner also sees small flags.",
           "Flame fougasses, Britain 1940, Greece and Korea"),
+        B("torpedo-boathouse", "Torpedo Boathouse", 2, 2, 3, 1.3, None,
+          "Looks like a fisherman's boathouse. Two torpedoes slide into the water: one sinks a frigate, both a cruiser. Very cheap, and so are new torpedoes, but they only run straight ahead.",
+          "A weathered plank boathouse half on the shore and half on piles, nets and floats on its wall, a patched tin roof; doors at the water side that open on two torpedoes on greased rails.",
+          "The hidden torpedo battery of Oscarsborg in Norway, which sank the cruiser Bluecher in 1940"),
+        B("buried-tank", "Buried Tank", 2, 2, 2, 0.8, None,
+          "A tank that will never drive again, dug in up to its turret. Any wreck will do, the enemy's too, and it keeps the gun it came with. Hard to hit from the front, cheap, and it can't get away.",
+          "Only a patched tank turret with its long gun shows above a bank of earth and sandbags, a net over the back, the hull's outline just visible, spare tracks as extra armour.",
+          "Tank turrets on buried bunkers, Italy and Germany 1944 to 1945"),
     ],
     "C": [
         B("assay-institute", "Central Assay Institute", 1, 5, 5, 3.0, "hq",
@@ -722,6 +739,14 @@ BUILDINGS_1950 = {
           "Four missiles stand upright in their tubes. One lifts off, leans over high above, and comes down on a target that a spotter of the same side sees. Far, exact, over every wall. No spotter, no shot. Dear to fire, one at a time, can't hit anything close by, and needs power.",
           "Four round steel lids in a clean slab of pale concrete, one open with the ivory nose of a missile in it, a low computer hut with a lit window and one thin cable.",
           "Markus's idea of 28 December; started almost upright like the Nike Ajax of 1954, guided by Geneva's computers"),
+        B("harbour-mine-station", "Harbour Mine Station", 2, 2, 2, 1.2, None,
+          "Mines on the sea bed that one man fires from the shore. A cable loop feels every ship that passes over it, so the enemy's is blown up and your own sails through. Does nothing without power.",
+          "A small ivory concrete house at the water with a wide lookout window and a rail track into the sea, black round mines on trolleys, a thick cable running down the beach.",
+          "Controlled minefields and indicator loops of the Second World War, Moreton Bay in Australia"),
+        B("rising-turret", "Rising Turret", 3, 2, 2, 0.8, None,
+          "A steel dome that lies flat in the ground. It rises, fires two exact shots and sinks again. While it is down, shells and bombs hardly hurt it. Without power it stays down.",
+          "A smooth steel dome in a ring of pale concrete flush with the ground; raised, it shows a drum with two short slim barrels. Beside it a small stair hatch and an air vent.",
+          "Retracting turrets of the Maginot Line, back in service from 1951"),
     ],
 }
 
@@ -838,10 +863,11 @@ SHARED_1950 = {
 # What each side answers a threat or a task with, for the table in units-1950.md. "" means: on purpose, nothing.
 ANSWERS_1950 = [
     ("Aircraft", "Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit, Air Defence Missile Site", "Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit", "Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post"),
-    ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun, Fuel Drum Trap", "Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post"),
+    ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery, Dragon's Teeth", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun, Fuel Drum Trap, Buried Tank", "Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post, Rising Turret"),
     ("Soldiers", "Containment Rifleman, Crystal Burner, Pillbox, Garrison Blockhouse, Rocket Barrage Battery", "Militia Fighter, Mortar Gunner, Wedge Raider Car, Mortar Nest, Log and Earth Bunker, Crate Rockets", "Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman"),
     ("Buildings", "Siege Howitzer, Breaching Tank, Four-Engine Bomber", "Rocket Truck, Saboteur, Armed Trainer", "Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber"),
     ("Enemy artillery", "Counter-Battery Post", "Saboteur, Wedge Raider Car", "Upright Missile Battery"),
+    ("Ships, from the shore", "Battleship Turret", "Torpedo Boathouse", "Harbour Mine Station, Upright Missile Battery"),
     ("Finding hidden things", "Searchlight Tower, Field Engineer (mines)", "Radio Listening Post", "Rangefinder Recon Car, Chemical Survey Engineer"),
     ("Seeing far", "Spotter Plane, Radar Station", "Sidecar Motorcycle, Radio Listening Post", "Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Telephone Observation Post, Rangefinder Recon Car"),
     ("Taking buildings", "Field Engineer", "Salvage Mechanic", "Chemical Survey Engineer"),
@@ -924,7 +950,7 @@ def game_module():
     size = {k: (b["width"], b["height"]) for k, b in data.items() if isinstance(b, dict) and "width" in b}
     out = {f.lower(): {"units": {u["id"]: {"name": u["name"], "like": u["like"], "covers": u["covers"]} for u in UNITS_1950[f] if u},
                        "buildings": {b["id"]: {"name": b["name"], "width": b["w"], "height": b["h"], "headroomTiles": b["headroom"],
-                                           "facings": 4 if b["covers"] in ("naval-yard", "pier") else 1,
+                                           "facings": 4 if b["covers"] in ("naval-yard", "pier") or b["id"] == "torpedo-boathouse" else 1,
                                            "covers": b["covers"] if size.get(b["covers"]) == (b["w"], b["h"]) else None}
                                      for b in BUILDINGS_1950[f] if b}} for f in "ABC"}
     lines = json.dumps(out, indent=4, ensure_ascii=False)
