@@ -32,6 +32,7 @@ import {
 import { AnimalComponent, FarmComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { isUnitPanicking } from "../emotion/panic.js";
+import { sideOf } from "../combat/targeting.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
 import { chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
 import {
@@ -303,12 +304,12 @@ export class FoodHarvesterSystem extends System {
         if (!isEntityAlive(refineryEntity)) return false;
         const harvester = harvesterEntity.getComponent(FoodHarvesterComponent);
         const building = refineryEntity.getComponent(BuildingComponent);
-        if (!harvester || !building || building.constructing) return false;
+        if (!harvester || !building || building.constructing || building.empty) return false;
         if (!harvester.acceptsDropoff(building)) return false;
 
-        const hFaction = this._getFaction(harvesterEntity);
-        const rFaction = this._getFaction(refineryEntity);
-        if (hFaction && rFaction && hFaction !== rFaction) return false;
+        const hFaction = sideOf(harvesterEntity);
+        const rFaction = sideOf(refineryEntity);
+        if (!hFaction || !rFaction || hFaction !== rFaction) return false;
         return true;
     }
 
@@ -893,6 +894,11 @@ export class FoodHarvesterSystem extends System {
             .filter((e) => isEntityAlive(e) && e.hasComponent(FoodHarvesterComponent))
             .sort(byId);
         for (const entity of harvesters) {
+            if (!sideOf(entity) || entity.getComponent(UnitComponent)?.commanderless) {
+                this._releaseHarvesterFromQueues(entity.id, now);
+                entity.getComponent(MovementComponent)?.stop();
+                continue;
+            }
             this._stepHarvester(entity, now);
         }
     }
