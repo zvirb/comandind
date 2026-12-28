@@ -84,9 +84,20 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     rim.position.set(12, 9, 14);
     scene.add(rim);
 
+    const maxHeadroom = Math.max(0, ...items.map((it) => it.headroomTiles || 2));
+    const row0H = Math.max(1, ...items.filter((_, idx) => idx % 2 === 0).map((it) => it.height || 2));
+    const row1H = Math.max(1, ...items.filter((_, idx) => idx % 2 === 1).map((it) => it.height || 2));
+    const hasRow1 = items.length > 1;
+    const isTallCity = maxHeadroom >= 3.5 || items.length >= 9 || row0H >= 3 || row1H >= 3;
+    const rowGap = isTallCity ? 1.0 : 0.65;
+    const row0Z = hasRow1 ? -(row1H * 0.5 + rowGap + row0H * 0.5) : -0.6;
+    const row1Z = hasRow1 ? 0.0 : 0.0;
+    const roadZ = (hasRow1 ? row1H * 0.5 : row0H * 0.5) + 1.8;
+    const groundZSpan = Math.max(48, (roadZ - row0Z + maxHeadroom + 12) * Math.SQRT2);
+
     // Quiet ground plane matching biome (sized generously for large city sets CV12–CV16)
     const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(56, 48),
+        new THREE.PlaneGeometry(72, groundZSpan),
         new THREE.MeshStandardMaterial({ color: groundHex || "#B8A074", roughness: 0.96, metalness: 0.0 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -94,16 +105,9 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const maxHeadroom = Math.max(0, ...items.map((it) => it.headroomTiles || 2));
-    const maxRowH = Math.max(2, ...items.map((it) => it.height || 2));
-    const isTallCity = maxHeadroom >= 3.5 || items.length >= 9;
-    const row0Z = isTallCity ? -(maxRowH * 0.72 + 1.0) : -1.6;
-    const row1Z = isTallCity ? 1.0 : 0.65;
-    const roadZ = isTallCity ? 3.55 : 2.75;
-
     // Simple paved road strip separating civilian town from UNCC barracks/tank
     const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(48, 1.8),
+        new THREE.PlaneGeometry(64, 1.8),
         new THREE.MeshStandardMaterial({ color: "#7B7468", roughness: 0.94 })
     );
     road.rotation.x = -Math.PI / 2;
@@ -200,15 +204,16 @@ window.renderTownSheet = async ({ title, items, groundHex }) => {
     glCanvas.height = viewH;
     renderer.setSize(viewW, viewH, false);
 
-    const spanW = (townRight + 4.4) - (-6.8);
-    const centerX = (townRight + 4.2 - 6.2) * 0.5;
-    const tilePx = isTallCity ? Math.min(40, Math.floor(viewW / spanW)) : 46;
+    const spanW = (townRight + 4.8) - (-6.8);
+    const spanH = (roadZ + 1.6) - (row0Z - row0H * 0.5 - maxHeadroom * 0.65 - 0.8);
+    const centerX = (townRight + 4.4 - 6.2) * 0.5;
+    const tilePx = isTallCity ? Math.max(24, Math.min(40, Math.floor(Math.min(viewW / spanW, viewH / spanH)))) : 46;
     const halfW = viewW / (2 * tilePx);
     const halfH = viewH / (2 * tilePx);
     const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 120);
     const pitch = Math.PI / 4;
     const dist = 42;
-    const lookZ = isTallCity ? -0.9 : 0.3;
+    const lookZ = isTallCity ? ((row0Z - row0H * 0.5 - 1.0) + (roadZ + 1.2)) * 0.5 : 0.3;
     cam.position.set(centerX, dist * Math.sin(pitch), dist * Math.cos(pitch) + lookZ);
     cam.lookAt(centerX, 0, lookZ);
     cam.updateProjectionMatrix();
