@@ -23,6 +23,7 @@ import {
     computeStripMineFairness,
     createStripMineSite,
     getVisibleStripMineSites,
+    harvestSeamTile,
     isPitFloorTile,
     isStripMineReachable,
     placeStripMineSites,
@@ -141,21 +142,49 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         }
     });
 
-    test("EC13 queryFreeSeamTile and depletion turn exhausted seam into bare rock", () => {
-        const site = createStripMineSite({ id: "steel-test", x: 10, y: 10, resourceType: "steel", amount: 120 });
-        const seam = site.seamTiles[0];
+    test("EC13/EC23 queryFreeSeamTile, endless harvest, finite scripted depletion, and yield fairness", () => {
+        const endless = createStripMineSite({ id: "steel-endless", x: 10, y: 10, resourceType: "steel", amount: 120 });
+        const seam = endless.seamTiles[0];
 
-        expect(queryFreeSeamTile([site], 0, 0)).toMatchObject({ free: false, reason: "not-a-seam" });
-        expect(queryFreeSeamTile([site], seam.x, seam.y)).toMatchObject({
+        expect(queryFreeSeamTile([endless], 0, 0)).toMatchObject({ free: false, reason: "not-a-seam" });
+        expect(queryFreeSeamTile([endless], seam.x, seam.y)).toMatchObject({
             free: true,
             resourceType: "steel",
-            amount: seam.amount
+            amount: seam.amount,
+            finite: false
         });
-        expect(queryFreeSeamTile([site], seam.x, seam.y, () => true)).toMatchObject({
+        expect(queryFreeSeamTile([endless], seam.x, seam.y, () => true)).toMatchObject({
             free: false,
             resourceType: "steel",
             reason: "occupied"
         });
+        // Endless harvest takes nothing away and heals legacy depletion flags
+        const endlessRes = harvestSeamTile(endless, seam.x, seam.y, 999);
+        expect(endlessRes.depleted).toBe(false);
+        expect(seam.amount).toBe(seam.maxAmount);
+        expect(seam.surface).toBe("steel");
+        expect(endless.amount).toBe(120);
+
+        seam.amount = 0;
+        seam.depleted = true;
+        seam.surface = "rock";
+        expect(queryFreeSeamTile([endless], seam.x, seam.y).free).toBe(true);
+        expect(harvestSeamTile(endless, seam.x, seam.y, 10).depleted).toBe(false);
+        expect(seam.surface).toBe("steel");
+
+        // Scripted finite site still depletes to bare rock
+        const finite = createStripMineSite({ id: "steel-finite", x: 40, y: 10, resourceType: "steel", amount: 120, finite: true });
+        const fSeam = finite.seamTiles[0];
+        const fRes = harvestSeamTile(finite, fSeam.x, fSeam.y, 999);
+        expect(fRes.depleted).toBe(true);
+        expect(fSeam.amount).toBe(0);
+        expect(fSeam.surface).toBe("rock");
+        expect(queryFreeSeamTile([finite], fSeam.x, fSeam.y)).toMatchObject({
+            free: false,
+            resourceType: "steel",
+            reason: "depleted"
+        });
+        expect(finite.amount).toBe(120 - fSeam.maxAmount);
     });
 
     test("placeStripMineSites gives 2 players 6 sites on both 48x36 and 256x256 maps, and grows above 256", () => {
@@ -184,7 +213,8 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
     });
 
     test("seams survive SaveLoad, mapFormat (without minePad), and growMap shift", () => {
-        const site = createStripMineSite({ id: "copper-save", x: 6, y: 5, resourceType: "copper", rampDirection: "east" });
+        const site = createStripMineSite({ id: "copper-save", x: 6, y: 5, resourceType: "copper", rampDirection: "east", finite: true });
+        harvestSeamTile(site, site.seamTiles[0].x, site.seamTiles[0].y, 999);
 
         const tileMap = new TileMap({ width: 32, height: 32 });
         const world = new World();
@@ -202,7 +232,7 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         const shifted = shiftStripMineSite(site, shift);
         expect(shifted.seamTiles[0].x).toBe(site.seamTiles[0].x);
         expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 32);
-        expect(shifted.seamTiles[0].surface).toBe("copper");
+        expect(shifted.seamTiles[0].surface).toBe("rock");
     });
 
     test("minimap helper reveals strip mines only after explored", async () => {

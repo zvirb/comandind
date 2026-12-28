@@ -85,32 +85,55 @@ describe("what it has", () => {
 });
 
 describe("mines", () => {
-    test("orders a new mine once the ones it has are lost", () => {
+    test("orders a new mine once the ones it has are lost or exhausted on finite sites, not while endless mines work", () => {
         ["hq", "power", "barracks", "refinery", "factory"].forEach((type) => addBuilding(type));
         addUnit("mine-truck", new MetalTruckComponent());
-        const mines = [addMine("mining"), addMine("mining")];
+        const mines = [addMine("unpacked"), addMine("unpacked")];
         economist.executor.isComplete = () => true;
         economist.executor.getNextStep = () => null;
         expect(order()?.itemId).not.toBe("mobile-mine");
-        mines.forEach((mine) => { mine.active = false; });
+        // Legacy `seam_depleted` state is no longer spent for endless mines (EC23)
+        mines.forEach((mine) => { mine.getComponent(MobileMineComponent).state = "seam_depleted"; });
+        expect(order()?.itemId).not.toBe("mobile-mine");
+        // Explicitly exhausted finite mines trigger a replacement
+        mines.forEach((mine) => {
+            const mc = mine.getComponent(MobileMineComponent);
+            mc.exhausted = true;
+            mc.storedAmount = 0;
+        });
+        expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
+        // Lost mines also trigger a replacement
+        mines.forEach((mine) => {
+            const mc = mine.getComponent(MobileMineComponent);
+            mc.exhausted = false;
+            mine.active = false;
+        });
         expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
         expect(order({}, 0, { hasSeam: false })?.itemId).not.toBe("mobile-mine");
     });
 
-    const site = (resourceType, x) => ({
-        id: `${resourceType}${x}`, resourceType, seamTiles: [{ x, y: 0, amount: 250, depleted: false, pocketId: `p${resourceType}${x}` }]
+    const site = (resourceType, x, extra = {}) => ({
+        id: `${resourceType}${x}`,
+        resourceType,
+        finite: Boolean(extra.finite),
+        seamTiles: [{ x, y: 0, amount: 250, maxAmount: 250, depleted: false, pocketId: `p${resourceType}${x}`, ...extra }]
     });
-    const choose = (sites, stock, taken) => chooseSeam(world, sites, stock, 0, 0, 48, taken)?.siteId ?? null;
+    const choose = (sites, stock, taken, options) => chooseSeam(world, sites, stock, 0, 0, 48, taken, options)?.siteId ?? null;
 
     test("digs what the base lacks, even when something else lies nearer", () => {
         expect(choose([site("concrete", 5), site("steel", 18)], { steel: 4, concrete: 30 })).toBe("steel18");
     });
 
-    test("leaves out seams that another mine drives to", () => {
-        const sites = [site("steel", 9), site("steel", 20)];
+    test("leaves out exhausted finite seams and taken seams, while preferring higher yield/min and shorter refinery way", () => {
+        const sites = [site("steel", 5, { finite: true, depleted: true, amount: 0 }), site("steel", 9), site("steel", 20)];
         expect(choose(sites, {})).toBe("steel9");
         expect(choose(sites, {}, new Set(["psteel9"]))).toBe("steel20");
-        expect(choose([sites[0]], {}, new Set(["psteel9"]))).toBeNull();
+        expect(choose([sites[0]], {})).toBeNull();
+
+        // Richer patch beats a poor patch at the same distance
+        const poor = { id: "steel-poor", resourceType: "steel", seamTiles: [{ x: 10, y: 0, amount: 60, maxAmount: 60, pocketId: "pp" }] };
+        const rich = { id: "steel-rich", resourceType: "steel", seamTiles: [{ x: 12, y: 0, amount: 220, maxAmount: 220, pocketId: "pr" }] };
+        expect(choose([poor, rich], {})).toBe("steel-rich");
     });
 });
 
