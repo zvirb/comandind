@@ -22,7 +22,7 @@ import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./mini
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, panelManager = null, faction = "factionA" } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, onOpenBigMap = null, panelManager = null, faction = "factionA" } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -32,11 +32,14 @@ export class Minimap {
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
         this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
         this.reducedMotion = reducedMotion;
+        this.onOpenBigMap = onOpenBigMap;
         this.panelManager = panelManager;
         this.faction = faction;
         this.alertPings = [];
         this.destroyed = false;
         this.dragging = false;
+        this.dragStart = null;
+        this.dragMoved = false;
 
         this.canvas = document.createElement("canvas");
         this.canvas.id = "game-minimap";
@@ -165,7 +168,7 @@ export class Minimap {
     }
 
     rebuildTerrainCache() {
-        if (!this.grid || !this.terrainCtx) return;
+        if (!this.grid || !this.terrainCtx || typeof ImageData === "undefined") return;
         this.fit = computeMinimapFit(this.grid.width, this.grid.height, this.boxSize, this.boxSize);
         if (this.fit.drawWidth <= 0 || this.fit.drawHeight <= 0) return;
 
@@ -204,17 +207,33 @@ export class Minimap {
         }
         if (event.button === 0) {
             this.dragging = true;
-            this._moveCameraToPoint(pt);
+            this.dragStart = { x: event.clientX, y: event.clientY };
+            this.dragMoved = false;
+            if (!this.onOpenBigMap) {
+                this._moveCameraToPoint(pt);
+            }
         }
     }
 
     _handlePointerMove(event) {
         if (!this.dragging) return;
-        this._moveCameraToPoint(this._localPoint(event));
+        if (this.dragStart && !this.dragMoved) {
+            const dist = Math.hypot(event.clientX - this.dragStart.x, event.clientY - this.dragStart.y);
+            if (dist >= 5) this.dragMoved = true;
+        }
+        if (this.dragMoved || !this.onOpenBigMap) {
+            this._moveCameraToPoint(this._localPoint(event));
+        }
     }
 
     _handlePointerUp() {
+        const wasClick = this.dragging && !this.dragMoved;
         this.dragging = false;
+        this.dragStart = null;
+        this.dragMoved = false;
+        if (wasClick && this.onOpenBigMap) {
+            this.onOpenBigMap();
+        }
     }
 
     _handleContextMenu(event) {

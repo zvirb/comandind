@@ -69,7 +69,8 @@ export class MatchShortcuts {
             airDrop: () => scene.orderAirDrop(),
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
-            keyList: () => scene.openKeyList()
+            keyList: () => scene.openKeyList(),
+            bigMap: () => scene.toggleBigMap?.()
         };
     }
 
