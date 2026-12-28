@@ -7,7 +7,7 @@
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { FACTION_IDS } from "../data/gameData.js";
 import { teamColorEntryOfSide } from "../game/players.js";
-import { FONT_FAMILIES, NEUTRAL_COLOR, SIGNAL_COLORS, TEAM_COLORS } from "../theme/index.js";
+import { FONT_FAMILIES, NEUTRAL_COLOR, getSignalColors, getTeamColors } from "../theme/index.js";
 import { getUnitMinimapColor } from "./minimapMath.js";
 
 const OUTLINE = "#0B0D10";
@@ -103,7 +103,8 @@ function house(ctx, x, y) {
     ctx.closePath();
 }
 
-export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null }, x, y, matchOrWorld = null) {
+export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null }, x, y, matchOrWorld = null, { shapeCues = true } = {}) {
+    const palette = getTeamColors();
     const colorEntry = Number.isInteger(colorIndex) || matchOrWorld
         ? teamColorEntryOfSide(matchOrWorld, side, colorIndex)
         : null;
@@ -123,7 +124,9 @@ export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null
         ctx.stroke();
         ctx.strokeStyle = "#FFFFFF";
     } else {
-        const shape = colorEntry?.shape ?? (TEAM_COLORS[FACTION_IDS.indexOf(faction)] ?? NEUTRAL_COLOR).shape;
+        const shape = shapeCues
+            ? (colorEntry?.shape ?? (palette[FACTION_IDS.indexOf(faction)] ?? NEUTRAL_COLOR).shape)
+            : "circle";
         pip(ctx, shape, x, y, 2.4);
     }
     ctx.lineWidth = 1.5;
@@ -134,7 +137,7 @@ export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null
 /** A ring that closes in on the place, again and again; it stands still with reduced motion. */
 export function drawPing(ctx, x, y, age, reducedMotion = false) {
     const t = reducedMotion ? 0.6 : (age * RINGS_PER_SECOND) % 1;
-    for (const [color, width] of [[OUTLINE, 4], [SIGNAL_COLORS["signal-attack"], 2]]) {
+    for (const [color, width] of [[OUTLINE, 4], [getSignalColors()["signal-attack"], 2]]) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -145,7 +148,7 @@ export function drawPing(ctx, x, y, age, reducedMotion = false) {
 
 /** An oil seep a selected rig can go to: a dark drop in a bright ring. */
 export function drawSeep(ctx, x, y) {
-    for (const [color, width] of [[OUTLINE, 5], [SIGNAL_COLORS["signal-move"], 2.5]]) {
+    for (const [color, width] of [[OUTLINE, 5], [getSignalColors()["signal-move"], 2.5]]) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -158,7 +161,7 @@ export function drawSeep(ctx, x, y) {
 export function drawSpottedLabel(ctx, size) {
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
     ctx.fillRect(0, size - 20, size, 20);
-    ctx.fillStyle = SIGNAL_COLORS["signal-attack"];
+    ctx.fillStyle = getSignalColors()["signal-attack"];
     ctx.font = `600 12px ${FONT_FAMILIES.ui}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

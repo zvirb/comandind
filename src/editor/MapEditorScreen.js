@@ -6,8 +6,9 @@
  * load M09 JSON map files; and launch straight into a playable match.
  */
 
-import { installTheme } from "../theme/index.js";
-import { TEAM_COLORS } from "../theme/colors.js";
+import { applyTheme, installTheme } from "../theme/index.js";
+import { getTeamColors } from "../theme/colors.js";
+import { loadSettings, subscribeSettings } from "../ui/settingsStore.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { ATLAS_BASE_PATH } from "../rendering/atlasManifest.js";
@@ -39,37 +40,37 @@ const EDITOR_CSS = `
 .maped-topbar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
     background: var(--hud-surface, #1f2420);
     border-bottom: 1px solid var(--hud-border, #525c50);
     flex-shrink: 0;
     overflow-x: auto;
 }
 .maped-title {
-    font: 700 15px/1 var(--font-display, "Barlow Condensed", sans-serif);
+    font: 700 0.9375rem/1 var(--font-display, "Barlow Condensed", sans-serif);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--hud-accent, #e89d24);
     white-space: nowrap;
-    margin-right: 4px;
+    margin-right: 0.25rem;
 }
 .maped-input, .maped-select {
-    height: 30px;
-    padding: 0 8px;
+    height: 1.875rem;
+    padding: 0 0.5rem;
     background: var(--hud-surface-sunken, #151916);
     color: var(--hud-ink-primary, #f2efe6);
     border: 1px solid var(--hud-border, #525c50);
     border-radius: 3px;
-    font: 500 12px/1 var(--font-sans, system-ui, sans-serif);
+    font: 500 0.75rem/1 var(--font-sans, system-ui, sans-serif);
 }
-.maped-input { width: 150px; }
+.maped-input { width: 9.375rem; }
 .maped-spacer { flex: 1 1 auto; }
 .maped-topbar button {
     white-space: nowrap;
     flex-shrink: 0;
-    padding: 5px 10px !important;
-    font-size: 12px !important;
+    padding: 0.3125rem 0.625rem !important;
+    font-size: 0.75rem !important;
 }
 .maped-body {
     flex: 1 1 auto;
@@ -78,38 +79,38 @@ const EDITOR_CSS = `
     overflow: hidden;
 }
 .maped-sidebar {
-    width: 232px;
+    width: 14.5rem;
     flex-shrink: 0;
     background: var(--hud-surface, #1f2420);
     border-right: 1px solid var(--hud-border, #525c50);
-    padding: 10px;
+    padding: 0.625rem;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0.625rem;
     overflow-y: auto;
 }
 .maped-group-label {
-    font: 600 10px/1.2 var(--font-mono, monospace);
+    font: 600 0.625rem/1.2 var(--font-mono, monospace);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--hud-ink-secondary, #b7b8aa);
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
 }
 .maped-tool-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    gap: 0.25rem;
 }
 .maped-tool-btn {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 7px;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.4375rem;
     background: var(--hud-surface-sunken, #151916);
     color: var(--hud-ink-primary, #f2efe6);
     border: 1px solid var(--hud-border, #525c50);
     border-radius: 3px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     cursor: pointer;
     text-align: left;
 }
@@ -132,13 +133,13 @@ const EDITOR_CSS = `
 }
 .maped-chip {
     flex: 1 1 0;
-    min-width: 34px;
-    padding: 4px 6px;
+    min-width: 2.125rem;
+    padding: 0.25rem 0.375rem;
     background: var(--hud-surface-sunken, #151916);
     color: var(--hud-ink-primary, #f2efe6);
     border: 1px solid var(--hud-border, #525c50);
     border-radius: 3px;
-    font: 600 11px/1 var(--font-mono, monospace);
+    font: 600 0.6875rem/1 var(--font-mono, monospace);
     cursor: pointer;
 }
 .maped-chip.active {
@@ -169,11 +170,11 @@ const EDITOR_CSS = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 12px;
+    gap: 0.75rem;
+    padding: 0.375rem 0.75rem;
     background: var(--hud-surface-sunken, #151916);
     border-top: 1px solid var(--hud-border, #525c50);
-    font: 500 11px/1.2 var(--font-mono, monospace);
+    font: 500 0.6875rem/1.2 var(--font-mono, monospace);
     color: var(--hud-ink-secondary, #b7b8aa);
     flex-shrink: 0;
 }
@@ -247,7 +248,25 @@ export class MapEditorScreen {
         };
 
         this.build();
+        this.applySettings(loadSettings());
+        this.unsubscribeSettings = subscribeSettings((settings) => this.applySettings(settings));
         this.loadAtlasAsync();
+    }
+
+    applySettings(settings) {
+        if (!this.doc?.documentElement || !settings) return;
+        applyTheme({
+            scale: settings.display?.uiScale,
+            reducedMotion: settings.accessibility?.reducedMotion,
+            colorVision: settings.accessibility?.colorVision
+        }, this.doc.documentElement);
+        const palette = getTeamColors();
+        for (const [slot, btn] of this.slotButtons.entries()) {
+            const team = palette[(slot - 1) % palette.length];
+            if (team) btn.style.borderBottom = `3px solid ${team.base}`;
+        }
+        this.fitZoom();
+        this.draw();
     }
 
     build() {
@@ -360,11 +379,12 @@ export class MapEditorScreen {
 
         const slotRow = el("div", { class: "maped-row" },
             ...[1, 2, 3, 4].map((slot) => {
+                const palette = getTeamColors();
                 const btn = el("button", {
                     type: "button",
                     class: "maped-chip",
                     "data-slot": String(slot),
-                    style: `border-bottom:3px solid ${TEAM_COLORS[slot - 1].base}`
+                    style: `border-bottom:3px solid ${palette[slot - 1].base}`
                 }, `P${slot}`);
                 btn.addEventListener("click", () => {
                     this.playerSlot = slot;
@@ -847,7 +867,8 @@ export class MapEditorScreen {
 
         // 7. Player starting positions
         for (const start of this.model.startingPositions) {
-            const team = TEAM_COLORS[(start.player - 1) % TEAM_COLORS.length];
+            const palette = getTeamColors();
+            const team = palette[(start.player - 1) % palette.length];
             const cx = (start.x + 0.5) * s;
             const cy = (start.y + 0.5) * s;
             ctx.fillStyle = team.base;
@@ -887,6 +908,7 @@ export class MapEditorScreen {
     show() {
         if (!this.root) return;
         this.root.hidden = false;
+        this.applySettings(loadSettings());
         this.updateStatus();
         this.fitZoom();
         this.draw();
@@ -905,6 +927,8 @@ export class MapEditorScreen {
 
     destroy() {
         this.destroyed = true;
+        this.unsubscribeSettings?.();
+        this.unsubscribeSettings = null;
         window.removeEventListener("keydown", this._onKeyDown);
         if (this.root && this.root.parentNode) {
             this.root.parentNode.removeChild(this.root);

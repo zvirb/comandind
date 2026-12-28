@@ -277,7 +277,8 @@ export class MainMenu {
         const saved = loadSettings();
         applyTheme({
             scale: saved.display.uiScale,
-            reducedMotion: saved.accessibility.reducedMotion
+            reducedMotion: saved.accessibility.reducedMotion,
+            colorVision: saved.accessibility.colorVision
         }, this.doc.documentElement);
         this.build();
     }
