@@ -64,11 +64,12 @@ export class PollutionSystem extends System {
             const entity = buildings[i];
             const building = entity.getComponent(BuildingComponent);
             const def = lookupBuildingDef(this.buildingDefs, building.buildingType);
-            const rate = Number(def?.pollutionRate ?? building.pollutionRate ?? 0);
+            const coal = building.burnsDirtyCoal ? Number(def?.dirtyCoal?.pollutionRate) || 0 : 0;
+            const rate = Number(def?.pollutionRate ?? building.pollutionRate ?? 0) + coal;
             if (!rate) continue;
             const needsPower = (Number(def?.powerRequired) || 0) > 0;
             if (needsPower && building.powered === false) continue;
-            addPollution(this.match, building.faction, rate);
+            addPollution(this.match, building.playerId ?? building.faction, rate);
         }
 
         this.match.pollution = (this.match.pollution || 0) * (1 - this.clearShare);

@@ -2,8 +2,9 @@
  * Pure helpers for reading the manifest written by `npm run atlas`
  * (scripts/atlas/buildAtlases.js). No PIXI, so they can be unit tested.
  */
+import { BASE_URL } from "../utils/buildInfo.js";
 
-export const ATLAS_BASE_PATH = "/assets/atlases";
+export const ATLAS_BASE_PATH = `${BASE_URL}assets/atlases`;
 export const ATLAS_MANIFEST_VERSION = 1;
 
 /**
@@ -41,4 +42,21 @@ export function spriteFrameIndexes(sprite) {
 /** Indexes of the atlas pages a sprite needs. */
 export function spritePages(manifest, sprite) {
     return [...new Set(spriteFrameIndexes(sprite).map((index) => manifest.frames[index][0]))];
+}
+
+/**
+ * Indexes of the atlas pages a sprite needs for a subset of facing indices
+ * (0..sprite.facings-1). Used by CV34 so matches load only the facings their towns use.
+ */
+export function spritePagesForFacings(manifest, sprite, facings) {
+    if (!facings || facings.length === 0) return spritePages(manifest, sprite);
+    const wanted = new Set(facings);
+    const used = new Set();
+    for (const { frames, team = [] } of Object.values(sprite.animations)) {
+        for (const f of wanted) {
+            if (frames[f]) frames[f].forEach((index) => used.add(index));
+            if (team[f]) team[f].forEach((index) => used.add(index));
+        }
+    }
+    return [...new Set([...used].map((index) => manifest.frames[index][0]))];
 }

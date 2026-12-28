@@ -3,6 +3,8 @@
  * does, `match.upgrades[faction]` which ones a faction has.
  */
 
+import { attachUniqueFactionAliases, resolveSideId } from "./players.js";
+
 export const NO_EFFECTS = Object.freeze({
     speed: 1,
     length: 1,
@@ -14,12 +16,15 @@ export const NO_EFFECTS = Object.freeze({
 });
 
 export function hasUpgrade(match, faction, id) {
-    return match.upgrades?.[faction]?.includes(id) ?? false;
+    const side = resolveSideId(match, faction);
+    return match.upgrades?.[side]?.includes(id) ?? false;
 }
 
 export function addUpgrade(match, faction, id) {
-    if (hasUpgrade(match, faction, id)) return;
-    match.upgrades = { ...match.upgrades, [faction]: [...(match.upgrades?.[faction] ?? []), id] };
+    const side = resolveSideId(match, faction);
+    if (hasUpgrade(match, side, id)) return;
+    match.upgrades = { ...match.upgrades, [side]: [...(match.upgrades?.[side] ?? []), id] };
+    if (match.players) attachUniqueFactionAliases(match.upgrades, match.players);
 }
 
 /** Upgrades the faction can ever have, as items for the tech tree. */
@@ -31,8 +36,9 @@ export function upgradesFor(rules, faction) {
 
 /** Everything a faction's upgrades do together: factors multiply, the rest adds up. */
 export function upgradeEffects(match, faction, rules) {
+    const side = resolveSideId(match, faction);
     const sum = { ...NO_EFFECTS };
-    for (const id of match?.upgrades?.[faction] ?? []) {
+    for (const id of match?.upgrades?.[side] ?? []) {
         const {
             speed = 1,
             length = 1,

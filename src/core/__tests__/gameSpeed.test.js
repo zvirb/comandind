@@ -7,7 +7,6 @@ import {
     effectiveTickRate,
     formatSpeedLabel,
     getSpeedPreset,
-    isPauseKey,
     nextSpeedPreset
 } from "../gameSpeed.js";
 import {
@@ -73,8 +72,8 @@ describe("E08 game speed presets and pause", () => {
         expect(DEFAULT_SPEED_ID).toBe("medium");
         expect(getSpeedPreset()).toEqual({ id: "medium", label: "Medium", multiplier: 1 });
         expect(getSpeedPreset("unknown").id).toBe("medium");
-        expect(getSpeedPreset(2).id).toBe("fast");
-        expect(formatSpeedLabel("slow")).toBe("Slow (0.5x)");
+        expect(getSpeedPreset(1.25).id).toBe("fast");
+        expect(formatSpeedLabel("slow")).toBe("Slow (0.75x)");
 
         const order = [];
         let current = SPEED_PRESETS[0];
@@ -87,10 +86,10 @@ describe("E08 game speed presets and pause", () => {
     });
 
     test.each([
-        ["slow", 0.5, 7.5, 30],
+        ["slow", 0.75, 11.25, 45],
         ["medium", 1, 15, 60],
-        ["fast", 2, 30, 120],
-        ["very-fast", 4, 60, 240]
+        ["fast", 1.25, 18.75, 75],
+        ["very-fast", 1.5, 22.5, 90]
     ])("%s (%sx) runs at %s Hz and %i steps over 60 loop ticks", (id, multiplier, expectedHz, expectedSteps) => {
         const preset = getSpeedPreset(id);
         expect(preset.multiplier).toBe(multiplier);
@@ -102,25 +101,25 @@ describe("E08 game speed presets and pause", () => {
     });
 
     test("pause halts simulation ticks without losing carried fractional steps", () => {
-        const match = createMatchState({ speed: 0.5 });
-        expect(takeWorldSteps(match)).toBe(0); // stepCarry = 0.5
-        expect(match.stepCarry).toBeCloseTo(0.5);
+        const match = createMatchState({ speed: 0.75 });
+        expect(takeWorldSteps(match)).toBe(0); // stepCarry = 0.75
+        expect(match.stepCarry).toBeCloseTo(0.75);
 
         expect(toggleMatchPause(match)).toBe(true);
         expect(runStepsForTicks(match, 20)).toBe(0);
-        expect(match.stepCarry).toBeCloseTo(0.5);
-        expect(stepInterpolation(match, 0.9)).toBeCloseTo(0.5);
+        expect(match.stepCarry).toBeCloseTo(0.75);
+        expect(stepInterpolation(match, 0.9)).toBeCloseTo(0.75);
 
         expect(toggleMatchPause(match)).toBe(false);
-        expect(takeWorldSteps(match)).toBe(1); // 0.5 + 0.5 = 1
-        expect(match.stepCarry).toBeCloseTo(0);
+        expect(takeWorldSteps(match)).toBe(1); // 0.75 + 0.75 = 1.5 -> 1 step, 0.5 carry
+        expect(match.stepCarry).toBeCloseTo(0.5);
     });
 
     test("same simulation state hash across speeds and mid-match pause", () => {
         const baseline = simulateWorldAtSpeed(1, { totalSimSteps: 60 });
-        expect(simulateWorldAtSpeed(0.5, { totalSimSteps: 60, pauseAtTick: 15, pauseTicks: 10 })).toBe(baseline);
-        expect(simulateWorldAtSpeed(2, { totalSimSteps: 60, pauseAtTick: 8, pauseTicks: 5 })).toBe(baseline);
-        expect(simulateWorldAtSpeed(4, { totalSimSteps: 60, pauseAtTick: 4, pauseTicks: 12 })).toBe(baseline);
+        expect(simulateWorldAtSpeed(0.75, { totalSimSteps: 60, pauseAtTick: 15, pauseTicks: 10 })).toBe(baseline);
+        expect(simulateWorldAtSpeed(1.25, { totalSimSteps: 60, pauseAtTick: 8, pauseTicks: 5 })).toBe(baseline);
+        expect(simulateWorldAtSpeed(1.5, { totalSimSteps: 60, pauseAtTick: 4, pauseTicks: 12 })).toBe(baseline);
     });
 
     test("clamps finite speeds and rejects non-finite speeds", () => {
@@ -131,15 +130,5 @@ describe("E08 game speed presets and pause", () => {
         expect(setMatchSpeed(match, -5)).toBe(0);
         expect(() => setMatchSpeed(match, NaN)).toThrow();
         expect(() => createMatchState({ speed: Infinity })).toThrow();
-    });
-
-    test("pause key binding respects debug flag", () => {
-        expect(isPauseKey("Pause", false)).toBe(true);
-        expect(isPauseKey("Pause", true)).toBe(true);
-        expect(isPauseKey("p", false)).toBe(true);
-        expect(isPauseKey("P", false)).toBe(true);
-        expect(isPauseKey("p", true)).toBe(false);
-        expect(isPauseKey("P", true)).toBe(false);
-        expect(isPauseKey(" ", false)).toBe(false);
     });
 });

@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js";
 import { World } from "../World.js";
 import { EntityFactory } from "../EntityFactory.js";
-import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent, AIComponent, MovementComponent } from "../Component.js";
+import { SpriteComponent, UnitComponent, BuildingComponent, CombatComponent, AIComponent, MovementComponent, SelectableComponent } from "../Component.js";
 import { System } from "../System.js";
 
 function stubGameData() {
@@ -37,6 +37,18 @@ describe("EntityFactory speeds", () => {
         delete data.rules;
         expect(speedOf(40)).toBeGreaterThan(speedOf(14));
         expect(speedOf(undefined)).toBe(50);
+    });
+});
+
+describe("EntityFactory airships", () => {
+    test("only the side whose bomber is an airship gets the large one", () => {
+        const data = stubGameData();
+        data.getUnitInfo = () => ({ id: "bomber", class: "air", speed: 30, airship: { factions: ["factionC"], length: 5, width: 2 } });
+        const make = (faction) => new EntityFactory(new World(), data).createUnit("bomber", 0, 0, faction);
+        const airship = make("factionC");
+        expect(airship.getComponent(UnitComponent).isAirship).toBe(true);
+        expect(airship.getComponent(SelectableComponent)).toMatchObject({ length: 240, width: 96 });
+        expect(make("factionA").getComponent(UnitComponent).isAirship).toBeFalsy();
     });
 });
 

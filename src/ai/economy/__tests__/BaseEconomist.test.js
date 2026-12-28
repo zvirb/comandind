@@ -5,7 +5,8 @@ import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
-import { BaseEconomist, SKIP_AFTER_MS, chooseSeam, takeCensus } from "../BaseEconomist.js";
+import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
+import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const FACTION = "factionB";
@@ -85,32 +86,112 @@ describe("what it has", () => {
 });
 
 describe("mines", () => {
-    test("orders a new mine once the ones it has are spent", () => {
+    test("orders a new mine once the ones it has are lost or exhausted on finite sites, not while endless mines work", () => {
         ["hq", "power", "barracks", "refinery", "factory"].forEach((type) => addBuilding(type));
         addUnit("mine-truck", new MetalTruckComponent());
-        const mines = [addMine("mining"), addMine("mining")];
+        const mines = [addMine("unpacked"), addMine("unpacked")];
         economist.executor.isComplete = () => true;
         economist.executor.getNextStep = () => null;
         expect(order()?.itemId).not.toBe("mobile-mine");
+        // Legacy `seam_depleted` state is no longer spent for endless mines (EC23)
         mines.forEach((mine) => { mine.getComponent(MobileMineComponent).state = "seam_depleted"; });
+        expect(order()?.itemId).not.toBe("mobile-mine");
+        // Explicitly exhausted finite mines trigger a replacement
+        mines.forEach((mine) => {
+            const mc = mine.getComponent(MobileMineComponent);
+            mc.exhausted = true;
+            mc.storedAmount = 0;
+        });
+        expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
+        // Lost mines also trigger a replacement
+        mines.forEach((mine) => {
+            const mc = mine.getComponent(MobileMineComponent);
+            mc.exhausted = false;
+            mine.active = false;
+        });
         expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
         expect(order({}, 0, { hasSeam: false })?.itemId).not.toBe("mobile-mine");
     });
 
     const site = (resourceType, x, extra = {}) => ({
-        id: `${resourceType}${x}`, resourceType, seamTiles: [{ x, y: 0, amount: 250, depleted: false, pocketId: `p${resourceType}${x}`, ...extra }]
+        id: `${resourceType}${x}`,
+        resourceType,
+        finite: Boolean(extra.finite),
+        seamTiles: [{ x, y: 0, amount: 250, maxAmount: 250, depleted: false, pocketId: `p${resourceType}${x}`, ...extra }]
     });
-    const choose = (sites, stock, taken) => chooseSeam(world, sites, stock, 0, 0, 48, taken)?.siteId ?? null;
+    const choose = (sites, stock, taken, options) => chooseSeam(world, sites, stock, 0, 0, 48, taken, options)?.siteId ?? null;
 
     test("digs what the base lacks, even when something else lies nearer", () => {
         expect(choose([site("concrete", 5), site("steel", 18)], { steel: 4, concrete: 30 })).toBe("steel18");
     });
 
-    test("leaves out spent seams and seams that another mine drives to", () => {
-        const sites = [site("steel", 5, { depleted: true, amount: 0 }), site("steel", 9), site("steel", 20)];
+    test("leaves out exhausted finite seams and taken seams, while preferring higher yield/min and shorter refinery way", () => {
+        const sites = [site("steel", 5, { finite: true, depleted: true, amount: 0 }), site("steel", 9), site("steel", 20)];
         expect(choose(sites, {})).toBe("steel9");
         expect(choose(sites, {}, new Set(["psteel9"]))).toBe("steel20");
         expect(choose([sites[0]], {})).toBeNull();
+
+        // Richer patch beats a poor patch at the same distance
+        const poor = { id: "steel-poor", resourceType: "steel", seamTiles: [{ x: 10, y: 0, amount: 60, maxAmount: 60, pocketId: "pp" }] };
+        const rich = { id: "steel-rich", resourceType: "steel", seamTiles: [{ x: 12, y: 0, amount: 220, maxAmount: 220, pocketId: "pr" }] };
+        expect(choose([poor, rich], {})).toBe("steel-rich");
+    });
+});
+
+describe("oil (EC51)", () => {
+    const addRig = (unpacked = true) => {
+        const rig = new MobileMineComponent({ unitType: "oil-rig", unpacked, state: unpacked ? "unpacked" : "mobile" });
+        if (unpacked) rig.stripMineId = "near";
+        return addUnit("oil-rig", rig);
+    };
+    const addTanker = () => addUnit("oil-tanker", new MetalTruckComponent({ unitType: "oil-tanker" }));
+    const oil = (diesel = 0, hasSeep = true) => {
+        economist.unlocked = new Set(unitDefs.keys());
+        return economist.oilOrder(takeCensus(world, economist.baseSystem, FACTION), { ...PLENTY, diesel }, hasSeep)?.itemId ?? null;
+    };
+
+    test("the easy level: a rig first, then a tanker, then more of both only while diesel runs short", () => {
+        economist.profile = ECONOMY_BY_DIFFICULTY.easy;
+        expect(oil(0, false)).toBeNull();
+        expect(oil(50)).toBe("oil-rig");
+        addRig(false);
+        expect(oil(50)).toBe("oil-tanker");
+        addTanker();
+        expect(oil(50)).toBeNull();
+        expect(oil(0)).toBe("oil-tanker");
+        addTanker();
+        expect(oil(0)).toBeNull(); // the first rig is still on its way
+        world.entities.forEach((entity) => { if (entity.getComponent(MobileMineComponent)) entity.getComponent(MobileMineComponent).unpacked = true; });
+        expect(oil(0)).toBe("oil-rig");
+        expect(oil(0, false)).toBeNull();
+    });
+
+    test("who lays pipes orders tankers only for a rig that stands without one", () => {
+        addRig(false);
+        expect(oil(0)).toBeNull();
+        const [rig] = [...world.entities].filter((entity) => entity.getComponent(MobileMineComponent));
+        rig.getComponent(MobileMineComponent).unpacked = true;
+        expect(oil(50)).toBe("oil-tanker");
+        const post = world.createEntity();
+        post.addComponent(new BuildingComponent("pipe", FACTION));
+        post.addComponent(new LinePostComponent("pipeline", rig.id, 999, 0, [[1, 1]]));
+        expect(oil(50)).toBeNull();
+        expect(oil(0)).toBe("oil-rig");
+    });
+
+    test("rigs count neither as mines nor their tankers as metal trucks", () => {
+        addRig();
+        addTanker();
+        expect(takeCensus(world, economist.baseSystem, FACTION)).toMatchObject({ mines: [], trucks: 0, rigs: 1, pumping: 1, tankers: 1 });
+    });
+
+    test("goes to the nearest free seep in reach", () => {
+        const seeps = [["far", 200], ["near", 10], ["next", 30]].map(([id, x]) => ({ id, x, y: 0, amount: 400 }));
+        const pick = (taken) => chooseSeep(world, seeps, 0, 0, 48, { side: FACTION, taken })?.siteId ?? null;
+        expect(pick()).toBe("near");
+        expect(pick(new Set(["near"]))).toBe("next");
+        addRig();
+        expect(pick(new Set(["next"]))).toBeNull();
     });
 });
 
@@ -155,4 +236,43 @@ describe("trade", () => {
         });
         expect(trade({ steel: 90, diesel: 4, copper: 3 })).toBeNull();
     });
+});
+
+test("orders one food-harvester once a completed farm and factory stand", () => {
+    ["hq", "power", "barracks", "refinery", "factory", "farm"].forEach((type) => addBuilding(type));
+    addMine("mining");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    economist.executor.isComplete = () => true;
+    economist.executor.getNextStep = () => null;
+    expect(order()).toEqual({ itemId: "food-harvester", category: "unit" });
+});
+
+test("no level has a largest army; the easier two add to theirs more slowly", () => {
+    ["hq", "power", "refinery", "barracks", "factory"].forEach((type) => addBuilding(type));
+    const armed = [...unitDefs.values()].find(({ weapon }) => weapon).id;
+    for (let i = 0; i < 200; i++) addUnit(armed);
+    economist.unlocked = new Set(unitDefs.keys());
+    const rich = { ...PLENTY, food: 900, steel: 900 };
+    const armyOrder = (difficulty, minutes) => {
+        economist.profile = ECONOMY_BY_DIFFICULTY[difficulty];
+        return economist.armyOrder(takeCensus(world, economist.baseSystem, FACTION), rich, {}, {}, minutes * 60000);
+    };
+    expect(armyOrder("hard", 0)).not.toBeNull();
+    expect(armyOrder("brutal", 0)).not.toBeNull();
+    expect(armyOrder("normal", 10)).toBeNull();
+    expect(armyOrder("normal", 125)).not.toBeNull();
+});
+
+test("burns dirty coal while energy is short, and stops once there is plenty", () => {
+    expect(economist.coalOrder({ "dirty-energy": 0 })).toBeNull(); // no plant
+    const plant = addBuilding("power");
+    expect(economist.coalOrder({ "dirty-energy": 5 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 3 })).toEqual({ type: "burn_coal", payload: { entityId: plant.id, enabled: true } });
+    plant.getComponent(BuildingComponent).burnsDirtyCoal = true;
+    expect(economist.coalOrder({ "dirty-energy": 3 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 12 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 16 })?.payload.enabled).toBe(false);
 });

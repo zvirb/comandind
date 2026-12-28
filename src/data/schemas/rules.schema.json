@@ -110,6 +110,7 @@
             "name": { "type": "string", "minLength": 1 },
             "kind": { "enum": ["commodity", "energy"] },
             "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
             "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
             "valuePerLoad": { "type": "integer", "minimum": 1 },
             "fieldAmount": { "type": "integer", "minimum": 1 },
@@ -127,6 +128,7 @@
             "name": { "type": "string", "minLength": 1 },
             "kind": { "enum": ["commodity", "energy"] },
             "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
             "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
             "valuePerLoad": { "type": "integer", "minimum": 1 },
             "fieldAmount": { "type": "integer", "minimum": 1 },
@@ -144,6 +146,7 @@
             "name": { "type": "string", "minLength": 1 },
             "kind": { "enum": ["commodity", "energy"] },
             "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
             "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
             "valuePerLoad": { "type": "integer", "minimum": 1 },
             "fieldAmount": { "type": "integer", "minimum": 1 },
@@ -279,6 +282,18 @@
           "ground": { "enum": ["land", "water"], "description": "What its posts stand on." },
           "carries": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Resources it moves between bases. Without it, the line carries power." },
           "perSecond": { "type": "number", "exclusiveMinimum": 0, "description": "Units a pipe moves in a second." },
+          "rigs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "x-ref": "units" },
+            "description": "Unpacked rigs that can stand at one end. Their pipe runs from the rig's own store to the base at the other end."
+          },
+          "rigPerSecond": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Units a pipe takes from a rig in a second."
+          },
           "train": {
             "type": "object",
             "required": ["unit", "capacity", "tilesPerSecond", "loadSeconds", "replaceSeconds"],
@@ -433,6 +448,66 @@
         "smogPerDirt": { "type": "number", "exclusiveMinimum": 0, "description": "Where smog settles for each point of pollutionRate that runs all the time, on a map of airTiles." },
         "airTiles": { "type": "integer", "minimum": 1, "description": "Map size in tiles for which smogPerDirt holds. Four times the map takes four times the dirt." },
         "corrosionStopsAt": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of a building's health that smog never eats into." }
+      }
+    },
+    "dirtyPowerTrickle": {
+      "type": "object",
+      "required": ["secondsPerDirtyEnergy", "amount", "pollutionPerUnit"],
+      "additionalProperties": false,
+      "description": "Slow trickle of dirty-energy stored by each running dirty power plant (EC39).",
+      "properties": {
+        "secondsPerDirtyEnergy": { "type": "number", "exclusiveMinimum": 0 },
+        "amount": { "type": "integer", "minimum": 1 },
+        "pollutionPerUnit": { "type": "number", "minimum": 0 }
+      }
+    },
+    "cleanPowerTrickle": {
+      "type": "object",
+      "required": ["secondsPerCleanEnergy", "slowestShare"],
+      "additionalProperties": false,
+      "description": "Clean energy that each running clean power plant stores by itself. It is slower by the share of dirty power that its side still makes.",
+      "properties": {
+        "secondsPerCleanEnergy": { "type": "number", "exclusiveMinimum": 0 },
+        "slowestShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "The share of full speed that is left however much dirty power there is." }
+      }
+    },
+    "mining": {
+      "type": "object",
+      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "crystalFieldUnits", "minRichness", "maxRichness", "truck", "rigFire"],
+      "additionalProperties": false,
+      "description": "Endless mining and oil-seep yield-per-minute tuning (EC23).",
+      "properties": {
+        "digRate": { "type": "number", "exclusiveMinimum": 0, "description": "Standard units dug per minute on a reference patch." },
+        "digIntervalMs": { "type": "number", "exclusiveMinimum": 0 },
+        "storeCapacity": { "type": "integer", "minimum": 1 },
+        "referencePatchAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "referenceSeepAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "crystalFieldUnits": { "type": "number", "exclusiveMinimum": 0, "description": "How much of a crystal field makes one crystal in the stock: a harvester carries 700, prices are 1 to 8 crystals." },
+        "minRichness": { "type": "number", "exclusiveMinimum": 0 },
+        "maxRichness": { "type": "number", "exclusiveMinimum": 0 },
+        "truck": {
+          "type": "object",
+          "required": ["capacity", "loadRate", "loadIntervalMs", "unloadMs"],
+          "additionalProperties": false,
+          "properties": {
+            "capacity": { "type": "integer", "minimum": 1 },
+            "loadRate": { "type": "integer", "minimum": 1 },
+            "loadIntervalMs": { "type": "number", "minimum": 0 },
+            "unloadMs": { "type": "number", "minimum": 0 }
+          }
+        },
+        "rigFire": {
+          "type": "object",
+          "required": ["seconds", "radius", "damagePerSecond", "edgeDamage"],
+          "additionalProperties": false,
+          "description": "The fire a destroyed oil rig leaves (EC51): how long, how many tiles around, and what it does to things in the middle and at the edge.",
+          "properties": {
+            "seconds": { "type": "number", "exclusiveMinimum": 0 },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "damagePerSecond": { "type": "number", "minimum": 0 },
+            "edgeDamage": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
       }
     },
     "unitSpeedScale": {

@@ -68,6 +68,21 @@ describe("winConditions (GM02 / Q24)", () => {
         expect(normalizeWinCondition("bogus")).toBe(WIN_CONDITION_IDS.DESTROY_BUILDINGS);
     });
 
+    test("a side with nothing left but farms is beaten, also in destroy-all", () => {
+        const world = new World();
+        const match = createMatchState({ factions: ["factionA", "factionB"] });
+        addBuilding(world, "factionA", "hq");
+        const barracks = addBuilding(world, "factionB", "barracks");
+        addBuilding(world, "factionB", "farm");
+        const knownSides = new Set(["factionA", "factionB"]);
+        const verdict = (winCondition) => evaluateMatchOutcome({
+            world, match, winCondition, knownSides, playerFaction: "factionA", buildingDefs, unitDefs
+        });
+        expect(verdict("destroy-buildings").over).toBe(false);
+        killEntity(barracks);
+        for (const mode of ["destroy-buildings", "destroy-all"]) expect(verdict(mode).defeatedSides).toEqual(["factionB"]);
+    });
+
     test("starting loadout (MCV + mine + truck, 0 buildings) is alive in all 3 modes", () => {
         const world = new World();
         const match = createMatchState({ factions: ["factionA", "factionB"] });
@@ -260,7 +275,7 @@ describe("winConditions (GM02 / Q24)", () => {
         expect(verdict.over).toBe(false);
     });
 
-    test("COMMAND_TYPES.SURRENDER destroys faction forces, rejects duplicates, and round-trips through SaveLoad", () => {
+    test("COMMAND_TYPES.SURRENDER retires faction leftovers (empty buildings, stopped units), rejects duplicates, and round-trips through SaveLoad", () => {
         const world = new World();
         const match = createMatchState({ factions: ["factionA", "factionB"] });
         const cmdSys = new CommandSystem({ defaultPlayerId: "factionA" });
@@ -275,15 +290,23 @@ describe("winConditions (GM02 / Q24)", () => {
         expect(first.ok).toBe(true);
         expect(first.affectedIds).toEqual([aHq.id, aTank.id]);
         expect(hasFactionSurrendered(match, "factionA")).toBe(true);
-        expect(aHq.getComponent(HealthComponent).isDead).toBe(true);
-        expect(aTank.active).toBe(false);
+        // GM28 Do #4 & #5: buildings stand empty, units stop, nobody is destroyed outright.
+        expect(aHq.active).toBe(true);
+        expect(aHq.getComponent(HealthComponent).isDead).toBe(false);
+        expect(aHq.getComponent(BuildingComponent).empty).toBe(true);
+        expect(aHq.getComponent(BuildingComponent).faction).toBe("neutral");
+        expect(aTank.active).toBe(true);
+        expect(aTank.getComponent(UnitComponent).commanderless).toBe(true);
+        expect(aTank.getComponent(UnitComponent).faction).toBe("neutral");
         expect(bHq.active).toBe(true);
+        expect(bHq.getComponent(BuildingComponent).faction).toBe("factionB");
 
         // Duplicate surrender fails cleanly.
         expect(surrenderSide("factionA", { match, world })).toEqual({
             ok: false,
             reason: "already_surrendered",
-            destroyedIds: []
+            destroyedIds: [],
+            retiredIds: []
         });
 
         // Verify surrender state persists through SaveLoad.

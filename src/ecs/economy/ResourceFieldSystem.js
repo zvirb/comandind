@@ -1,8 +1,9 @@
 import { Component } from "../Component.js";
 import { System } from "../System.js";
-import { TransformComponent } from "../Component.js";
+import { BuildingComponent, TransformComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { builtTiles, tileUnder } from "./builtTiles.js";
 
 /** 12 visual density stages (matching GT05), plus 0 when depleted. */
 export const RESOURCE_STAGE_COUNT = 12;
@@ -91,14 +92,21 @@ export class ResourceFieldSystem extends System {
         tileSize = DEFAULT_TILE_SIZE,
         getRegrowthMultiplier = null,
         onSeedCrystal = null,
-        onDepletedChange = null
+        onClearCrystal = null,
+        onDepletedChange = null,
+        startingPositions = [],
+        startClearRadiusTiles = 10
     } = {}) {
         super(world);
         this.tileMap = tileMap;
         this.tileSize = tileSize;
         this.getRegrowthMultiplier = getRegrowthMultiplier;
         this.onSeedCrystal = onSeedCrystal;
+        this.onClearCrystal = onClearCrystal;
+        this.groundTaken = false; // something was built since the last step
         this.onDepletedChange = onDepletedChange;
+        this.startingPositions = Array.isArray(startingPositions) ? startingPositions.map((p) => ({ x: p.x, y: p.y })) : [];
+        this.startClearRadiusTiles = Number.isFinite(startClearRadiusTiles) ? Math.max(0, startClearRadiusTiles) : 10;
         this.knownDepleted = new Set();
         this.nodeEntries = new Map();
         this.treeEntries = new Map();
@@ -107,12 +115,14 @@ export class ResourceFieldSystem extends System {
 
     matchesEntity(entity) {
         return entity.hasComponent(TransformComponent)
-            && (entity.hasComponent(ResourceNodeComponent) || entity.hasComponent(BlossomTreeComponent));
+            && (entity.hasComponent(ResourceNodeComponent) || entity.hasComponent(BlossomTreeComponent)
+                || entity.hasComponent(BuildingComponent));
     }
 
     onEntityAdded(entity) {
         const pos = entity.getComponent(TransformComponent);
         if (!pos) return;
+        if (entity.hasComponent(BuildingComponent)) this.groundTaken = true;
         const node = entity.getComponent(ResourceNodeComponent);
         if (node) this.nodeEntries.set(entity.id, { entity, node, pos });
         const tree = entity.getComponent(BlossomTreeComponent);
@@ -125,8 +135,28 @@ export class ResourceFieldSystem extends System {
     }
 
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
-    shiftPosition() {
+    shiftPosition(shift) {
         this.knownDepleted.clear();
+        if (shift && this.startingPositions.length > 0) {
+            this.startingPositions = this.startingPositions.map((pos) => (
+                typeof shift.tile === "function"
+                    ? shift.tile(pos)
+                    : { x: pos.x + (shift.dx || 0), y: pos.y + (shift.dy || 0) }
+            ));
+        }
+    }
+
+    /** Crystals under a building, a track or an unpacked mine are gone for good. */
+    clearTakenGround() {
+        this.groundTaken = false;
+        const taken = builtTiles(this.world, this.tileMap);
+        for (const { entity, node, pos } of [...this.nodeEntries.values()]) {
+            if (!entity.active || node.resourceType !== "crystal" || !taken.has(tileUnder(this.tileMap, pos))) continue;
+            this.knownDepleted.delete(node);
+            this.nodeEntries.delete(entity.id);
+            entity.active = false;
+            this.onClearCrystal?.(pos);
+        }
     }
 
     /** Tell the renderer which nodes ran out or came back since the last step. */
@@ -142,6 +172,7 @@ export class ResourceFieldSystem extends System {
 
     update(deltaTime) {
         if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
+        if (this.groundTaken && this.tileMap) this.clearTakenGround();
 
         const multiplier = this.getRegrowthMultiplier ? Math.max(0, this.getRegrowthMultiplier()) : 1;
         const nodeEntries = this.nodeEntries.values();
@@ -235,6 +266,7 @@ export class ResourceFieldSystem extends System {
 
         const baseTx = Math.floor(treePos.x / effectiveTileSize);
         const baseTy = Math.floor(treePos.y / effectiveTileSize);
+        const taken = this.tileMap ? builtTiles(this.world, this.tileMap) : null;
         const occupiedTiles = new Set();
         for (const entry of nodeEntries) {
             if (!entry.pos || entry.node.resourceType !== "crystal") continue;
@@ -248,10 +280,16 @@ export class ResourceFieldSystem extends System {
             const ty = baseTy + dy;
             const key = `${tx},${ty}`;
             if (occupiedTiles.has(key)) continue;
+            if (
+                this.startClearRadiusTiles > 0
+                && this.startingPositions.some((pos) => Math.hypot(tx - pos.x, ty - pos.y) < this.startClearRadiusTiles)
+            ) {
+                continue;
+            }
 
             if (this.tileMap) {
                 if (!this.tileMap.inBounds(tx, ty)) continue;
-                if (!this.tileMap.isBuildable(tx, ty, 1, 1)) continue;
+                if (!this.tileMap.isBuildable(tx, ty, 1, 1) || taken.has(this.tileMap.index(tx, ty))) continue;
             }
 
             this.onSeedCrystal({

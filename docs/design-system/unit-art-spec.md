@@ -81,7 +81,19 @@ Every sprite in the game shares **one fixed light rig** (`DS01` Pillar 3) so sha
 | **Sky Fill** | Cool hemisphere light `#9AB4D6`, intensity `0.32` | Keeps shadow sides legible without crushing to pure black |
 | **Ground Bounce** | Subtle warm bottom bounce `#C8BFA8`, intensity `0.12` | Seats heavy underbellies and raised track pods naturally |
 | **Silhouette Outline** | **`1 px`** dark tinted outline (`#14181D` @ `85%` alpha) | Guarantees sharp separation against temperate grass, desert sand and winter snow (`DS03`) |
-| **Contact Shadow** | Projected softly toward bottom-right (**`135°`**), `rgba(8, 10, 14, 0.45)` | Grounds vehicles/infantry; aircraft cast offset soft shadow `(+16, +26) px` scaled down slightly |
+| **Contact Shadow** | Projected softly toward bottom-right (**`135°`**), `rgba(8, 10, 14, 0.45)` | Grounds vehicles/infantry; aircraft have none in their sheet: the game draws it on the ground below them |
+
+### How high aircraft are shown
+
+Markus, 28 December 2026: "the blimp bombers need to be much larger, and all aircraft need to be more obviously higher in the air". The game moves the picture of an aircraft up and lays a dark copy of it on the ground as its shadow (`src/rendering/AircraftLookSystem.js`; the numbers are in `src/ecs/air/flightHeight.js`). The match itself stays flat: an aircraft is where its shadow is.
+
+| Aircraft | Height in the air | On its airfield |
+|---|---|---|
+| Planes and helicopters | `110 px` (2.3 tiles) | `0 px` |
+| Bombers | `140 px` (2.9 tiles) | `0 px` |
+| Airships | `170 px` (3.5 tiles) | `48 px`, moored |
+
+Airships are drawn four times as large as other bombers, about 5 tiles long (`UNIT_SIZE_FACTORS` in `scripts/art/unitCatalog.js`).
 
 ---
 

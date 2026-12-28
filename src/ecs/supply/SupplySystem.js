@@ -10,6 +10,7 @@
 
 import { atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { spendFactionResources, canFactionAfford } from "../../game/matchState.js";
+import { factionOfSide, resolveSideId } from "../../game/players.js";
 import { upgradeEffects } from "../../game/upgrades.js";
 import {
     BuildingComponent,
@@ -25,6 +26,7 @@ import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent, AirUnitSystem } from "../air/AirUnits.js";
 import { distanceToEdge, halfSize, sideOf } from "../combat/targeting.js";
 import { MetalTruckComponent } from "../economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
@@ -166,19 +168,23 @@ export class SupplySystem extends System {
     }
 
     resourceFor(faction) {
-        return this.rules.fuel[faction] ?? "diesel";
+        const realFaction = factionOfSide(this.match, faction);
+        return this.rules.fuel[realFaction] ?? "diesel";
     }
 
-    /** Active fuel burn multiplier for a faction (< 1 means longer range per tank). */
+    /** Active fuel burn multiplier for a side (< 1 means longer range per tank). */
     burnMultiplierFor(faction) {
-        const efficiency = this.rules.fuelEfficiency?.[faction] ?? 1;
-        const rangeBoost = upgradeEffects(this.match, faction, { upgrades: this.upgrades }).fuelRange;
+        const side = resolveSideId(this.match, faction);
+        const realFaction = factionOfSide(this.match, side);
+        const efficiency = this.rules.fuelEfficiency?.[realFaction] ?? 1;
+        const rangeBoost = upgradeEffects(this.match, side, { upgrades: this.upgrades }).fuelRange;
         return 1 / Math.max(0.1, efficiency * rangeBoost);
     }
 
-    /** Whether a faction's bases may fall back to clean-energy when its primary fuel is empty. */
+    /** Whether a side's bases may fall back to clean-energy when its primary fuel is empty. */
     hasCleanFuelFallback(faction) {
-        return upgradeEffects(this.match, faction, { upgrades: this.upgrades }).cleanFuelFallback;
+        const side = resolveSideId(this.match, faction);
+        return upgradeEffects(this.match, side, { upgrades: this.upgrades }).cleanFuelFallback;
     }
 
     /**
@@ -293,8 +299,10 @@ export class SupplySystem extends System {
             this.findWork(entity, load, fuel, orders);
             return;
         }
-        // Harvesters and mining trucks work without orders, and always keep enough for the way home
-        const works = entity.hasComponent(HarvesterComponent) || entity.hasComponent(MetalTruckComponent);
+        // Harvesters, food harvesters, and mining trucks work without orders, and always keep enough for the way home
+        const works = entity.hasComponent(HarvesterComponent)
+            || entity.hasComponent(MetalTruckComponent)
+            || entity.hasComponent(FoodHarvesterComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
         if (!mayGo) return;
         const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));
@@ -428,17 +436,18 @@ export class SupplySystem extends System {
     // ------------------------------------------------------------ air drops
     /** What an air drop needs right now: `{ base, waitMs, cost }`. */
     airDropStatus(faction) {
+        const side = resolveSideId(this.match, faction);
         const { from, cost, waitSeconds } = this.rules.airDrop;
         const owned = new Set();
         for (const entity of this.world.entities) {
             const building = entity.active && entity.getComponent(BuildingComponent);
-            if (!building || building.faction !== faction || building.constructing || building.powered === false) continue;
+            if (!building || (building.playerId ?? building.faction) !== side || building.constructing || building.powered === false) continue;
             owned.add(building.buildingType);
             if (building.isHeadquarters) owned.add("hq");
             if (building.isAirDrop) owned.add("airfield");
         }
         const waits = from.filter((id) => owned.has(id)).map((id) => waitSeconds[id]);
-        const readyAt = this.match?.airDropReadyAt?.[faction] ?? 0;
+        const readyAt = this.match?.airDropReadyAt?.[side] ?? 0;
         return {
             base: waits.length > 0,
             nextWaitSeconds: waits.length > 0 ? Math.min(...waits) : 0,
@@ -449,9 +458,10 @@ export class SupplySystem extends System {
 
     /** Send a plane that drops a crate of fuel at (x, y). */
     requestAirDrop(faction, x, y) {
-        const { base, waitMs, cost, nextWaitSeconds } = this.airDropStatus(faction);
+        const side = resolveSideId(this.match, faction);
+        const { base, waitMs, cost, nextWaitSeconds } = this.airDropStatus(side);
         const refuse = (reason) => {
-            this.onEvent?.({ type: "air_drop:refused", faction, reason });
+            this.onEvent?.({ type: "air_drop:refused", faction: side, reason });
             return { ok: false, reason };
         };
         if (!base) return refuse(AIR_DROP_REASONS.NO_BASE);
@@ -461,11 +471,11 @@ export class SupplySystem extends System {
             return refuse(AIR_DROP_REASONS.BAD_GROUND);
         }
         // One base pays for all of it: the oldest that can. Before the first base stands, the total does
-        const bases = basesOf(this.match, faction);
-        const paid = (bases.length > 0 ? bases : [null]).some((payer) => atBase(this.match, faction, payer,
-            (stock) => canFactionAfford(stock, faction, cost) && spendFactionResources(stock, faction, cost)));
+        const bases = basesOf(this.match, side);
+        const paid = (bases.length > 0 ? bases : [null]).some((payer) => atBase(this.match, side, payer,
+            (stock) => canFactionAfford(stock, side, cost) && spendFactionResources(stock, side, cost)));
         if (!paid) return refuse(AIR_DROP_REASONS.TOO_EXPENSIVE);
-        this.match.airDropReadyAt = { ...this.match.airDropReadyAt, [faction]: this.world.simTimeMs + nextWaitSeconds * 1000 };
+        this.match.airDropReadyAt = { ...this.match.airDropReadyAt, [side]: this.world.simTimeMs + nextWaitSeconds * 1000 };
 
         // In from the nearer side of the map, and out on the other
         const width = (this.tileMap?.width ?? 0) * this.tileSize;
@@ -473,7 +483,7 @@ export class SupplySystem extends System {
         const margin = 4 * this.tileSize;
         const plane = this.air.launchSupportPass({
             aircraftId: "c17-cargo",
-            faction,
+            faction: side,
             entryX: fromLeft ? -margin : width + margin,
             entryY: y,
             targetX: x,
@@ -483,7 +493,7 @@ export class SupplySystem extends System {
             payload: "fuel"
         });
         this.world.refreshEntity(plane);
-        this.onEvent?.({ type: "air_drop:sent", faction, x, y });
+        this.onEvent?.({ type: "air_drop:sent", faction: side, x, y });
         return { ok: true, plane };
     }
 

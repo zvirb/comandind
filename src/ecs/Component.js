@@ -218,6 +218,7 @@ export class SpriteComponent extends Component {
         this.visible = true;
         this.alpha = 1.0;
         this.tint = 0xffffff;
+        this.baseTint = 0xffffff; // in full daylight, before NightLookSystem darkens it
     }
     
     destroy() {
@@ -307,10 +308,13 @@ export class HealthComponent extends Component {
  * Unit Component - per-unit game data
  */
 export class UnitComponent extends Component {
-    constructor(unitType, faction, cost = 0) {
+    constructor(unitType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
@@ -326,10 +330,13 @@ export class UnitComponent extends Component {
  * Building Component - per-building game data
  */
 export class BuildingComponent extends Component {
-    constructor(buildingType, faction, cost = 0) {
+    constructor(buildingType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.buildingType = buildingType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.powerOutput = 0;
         this.powerRequired = 0;
@@ -342,6 +349,11 @@ export class BuildingComponent extends Component {
         this.powered = true;
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
+        this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
+        this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
+        this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
+        this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
+        this.burnsDirtyCoal = false; // the player's switch on a coal power plant: more energy, more smoke
     }
 }
 
@@ -362,6 +374,8 @@ export class MovementComponent extends Component {
         this.accelTime = 0;
         this.brakeTime = 0;
         this.pace = 0; // px a second it has now, below 0 when it backs up
+        this.braking = false; // slowing to a stop after a Stop order (U36)
+        this.arrivalHeading = null; // heading to align to once a group move finishes (U36)
         this.hullX = 1; // where the hull points
         this.hullY = 0;
         this.hullRotation = null; // the transform's angle that belongs to it
@@ -373,6 +387,9 @@ export class MovementComponent extends Component {
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
+        this.pathPlanned = false;
+        this.planRank = 0;
+        this.avoid = []; // places [{ x, y, r, until }] that its routes go round until that time, where they can
     }
     
     /**
@@ -384,16 +401,20 @@ export class MovementComponent extends Component {
         this.path = [{ x, y }]; // Simple direct path for now
         this.pathIndex = 0;
         this.isMoving = true;
+        this.braking = false;
+        this.arrivalHeading = null;
+        this.pathPlanned = false;
     }
     
     shiftPosition(shift) {
         if (this.targetX !== null) this.targetX += shift.x;
         if (this.targetY !== null) this.targetY += shift.y;
         this.path = shift.path(this.path);
+        this.avoid = shift.path(this.avoid);
     }
 
     /**
-     * Clear movement target
+     * Clear movement target immediately (natural arrival, deploy, docking).
      */
     stop() {
         this.targetX = null;
@@ -401,6 +422,39 @@ export class MovementComponent extends Component {
         this.path = [];
         this.pathIndex = 0;
         this.isMoving = false;
+        this.braking = false;
+        this.pathPlanned = false;
+    }
+
+    /**
+     * Clear movement target and let heavy vehicles decelerate along their heading (U36).
+     */
+    brake(velocity = null, transform = null) {
+        this.targetX = null;
+        this.targetY = null;
+        this.path = [];
+        this.pathIndex = 0;
+        this.isMoving = false;
+        this.pathPlanned = false;
+        this.arrivalHeading = null;
+        const velMag = velocity ? Math.hypot(velocity.vx || 0, velocity.vy || 0) : 0;
+        if (this.turnRate > 0 && this.brakeTime > 0 && (Math.abs(this.pace) > 1 || velMag > 1)) {
+            if (Math.abs(this.pace) <= 1) {
+                const rot = transform?.rotation || 0;
+                const dot = (velocity?.vx || 0) * Math.cos(rot) + (velocity?.vy || 0) * Math.sin(rot);
+                this.pace = dot < 0 ? -velMag : velMag;
+            }
+            this.braking = true;
+            this.aimX = 0;
+            this.aimY = 0;
+            return;
+        }
+        this.pace = 0;
+        this.braking = false;
+        if (velocity) {
+            velocity.vx = 0;
+            velocity.vy = 0;
+        }
     }
 }
 

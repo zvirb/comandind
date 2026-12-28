@@ -29,6 +29,90 @@ export const STRIP_MINE_DEFAULTS = Object.freeze({
     copper: Object.freeze({ amount: 180, value: 1440, color: 0xd97b4f, label: "Copper Strip Mine" })
 });
 
+/** How far the nearest copper lies from a start on large maps, and at which angle from the way outwards. */
+export const NEAR_COPPER_TILES = 40;
+const NEAR_COPPER_TURN = (2 * Math.PI) / 3;
+
+export const DEFAULT_MINING_RULES = Object.freeze({
+    digRate: 90,
+    referencePatchAmount: 110,
+    minRichness: 0.45,
+    maxRichness: 2.5
+});
+
+/** True iff a site or seam/pocket is explicitly marked finite (e.g. scripted mission deposit). */
+export function isFiniteStripMineSite(site, seamOrPocket = null) {
+    return Boolean(site?.finite === true || seamOrPocket?.finite === true);
+}
+
+/** Total richness amount of a pocket, preferring `maxAmount` (unless externally boosted). */
+export function pocketAmountOf(site, pocketId) {
+    if (!site || !Array.isArray(site.seamTiles)) return 0;
+    let total = 0;
+    for (const seam of site.seamTiles) {
+        if (!seam || seam.pocketId !== pocketId) continue;
+        const maxAmt = Number(seam.maxAmount);
+        const curAmt = Number(seam.amount);
+        if (Number.isFinite(maxAmt) && maxAmt > 0) {
+            total += Number.isFinite(curAmt) && curAmt > maxAmt ? curAmt : maxAmt;
+        } else if (Number.isFinite(curAmt) && curAmt > 0) {
+            total += curAmt;
+        }
+    }
+    return total;
+}
+
+/** Convert a patch's richness amount into output per minute around `rules.digRate` (90). */
+export function computePatchYieldPerMinute(patchAmount, rules = DEFAULT_MINING_RULES) {
+    const base = Number(rules?.digRate) > 0 ? Number(rules.digRate) : DEFAULT_MINING_RULES.digRate;
+    const ref = Number(rules?.referencePatchAmount) > 0 ? Number(rules.referencePatchAmount) : DEFAULT_MINING_RULES.referencePatchAmount;
+    const minR = Number.isFinite(rules?.minRichness) ? rules.minRichness : DEFAULT_MINING_RULES.minRichness;
+    const maxR = Number.isFinite(rules?.maxRichness) ? rules.maxRichness : DEFAULT_MINING_RULES.maxRichness;
+    const richness = Math.max(minR, Math.min(maxR, Math.max(0, Number(patchAmount) || 0) / ref));
+    return Math.max(1, Math.round(base * richness));
+}
+
+/** Effective yield per minute for one pocket (`pocketId`) inside `site`. */
+export function getPocketYieldPerMinute(site, pocketId, rules = DEFAULT_MINING_RULES) {
+    const base = Number(rules?.digRate) > 0 ? Number(rules.digRate) : DEFAULT_MINING_RULES.digRate;
+    if (!site) return base;
+    const pocket = Array.isArray(site.seamPockets)
+        ? site.seamPockets.find((p) => p && p.id === pocketId)
+        : null;
+    if (Number.isFinite(pocket?.yieldPerMinute) && pocket.yieldPerMinute > 0 && rules === DEFAULT_MINING_RULES) {
+        return Math.max(1, Math.round(pocket.yieldPerMinute));
+    }
+    if (isFiniteStripMineSite(site, pocket)) {
+        if (Number.isFinite(pocket?.yieldPerMinute) && pocket.yieldPerMinute > 0) {
+            return Math.max(1, Math.round(pocket.yieldPerMinute));
+        }
+        return Math.max(1, Math.round(site.yieldPerMinutePerPocket ?? (site.rich ? base * 1.6 : base)));
+    }
+    const amt = pocketAmountOf(site, pocketId);
+    if (amt <= 0) {
+        if (Number.isFinite(pocket?.yieldPerMinute) && pocket.yieldPerMinute > 0) {
+            return Math.max(1, Math.round(pocket.yieldPerMinute));
+        }
+        return base;
+    }
+    return computePatchYieldPerMinute(amt, rules);
+}
+
+/** Total yield per minute summed across all seam pockets of `site`. */
+export function getSiteYieldPerMinute(site, rules = DEFAULT_MINING_RULES) {
+    if (!site) return 0;
+    if (Array.isArray(site.seamPockets) && site.seamPockets.length > 0) {
+        return site.seamPockets.reduce((sum, p) => sum + getPocketYieldPerMinute(site, p.id, rules), 0);
+    }
+    if (Array.isArray(site.seamTiles) && site.seamTiles.length > 0) {
+        const pocketIds = new Set(site.seamTiles.map((s) => s.pocketId));
+        let sum = 0;
+        for (const pid of pocketIds) sum += getPocketYieldPerMinute(site, pid, rules);
+        return sum;
+    }
+    return computePatchYieldPerMinute(site.maxAmount ?? site.amount ?? 0, rules);
+}
+
 const CARDINAL_DIRS = Object.freeze(["north", "south", "east", "west"]);
 const OPPOSITE_DIR = Object.freeze({
     north: "south",
@@ -93,6 +177,7 @@ function pickShapeSpec(roleKey, seed, compact = false) {
         const variants = {
             steel: { shapeId: "compact-lobed-steel", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
             concrete: { shapeId: "compact-lobed-concrete", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
+            "copper-near": { shapeId: "compact-near-copper", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
             "copper-exp": { shapeId: "compact-basin-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "cross" },
             "copper-outer": { shapeId: "compact-canyon-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "canyon" }
         };
@@ -114,6 +199,9 @@ function pickShapeSpec(roleKey, seed, compact = false) {
         };
     }
     const rng = createSeededRng(hashRoleSeed(seed, roleKey));
+    if (roleKey === "copper-near") {
+        return { shapeId: "copper-near-14x14", width: 14, height: 14, rampCount: 1, pocketCount: 2, lobeMode: "wings" };
+    }
     if (roleKey === "copper-outer") {
         const width = rng.nextInt(20, 27);
         const height = rng.nextInt(18, 22);
@@ -310,7 +398,17 @@ function buildWideRamps(tx, ty, width, height, primaryDir, rampCount, coreBounds
  * Partition pit bench & floor tiles (excluding ramps) into 2 to 4 distinct
  * multi-tile seam pockets so multiple mobile mines can unpack in one pit.
  */
-function buildSeamPockets(siteId, pitTiles, rampTiles, centerX, centerY, resourceType, maxAmount, desiredPockets = 2) {
+function buildSeamPockets(
+    siteId,
+    pitTiles,
+    rampTiles,
+    centerX,
+    centerY,
+    resourceType,
+    maxAmount,
+    desiredPockets = 2,
+    { finite = false, yieldPerMinute = null, rich = false } = {}
+) {
     const rampSet = new Set(rampTiles.map((t) => keyOf(t.x, t.y)));
     const candidates = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
     if (candidates.length === 0) return { seamPockets: [], seamTiles: [] };
@@ -357,9 +455,11 @@ function buildSeamPockets(siteId, pitTiles, rampTiles, centerX, centerY, resourc
     chosenGroups.forEach((group, index) => {
         const pocketId = `${siteId}-pocket-${index}`;
         const band = group.some((t) => t.depth === 1) ? "bench" : "floor";
+        let pocketAmount = 0;
         const tiles = group.map((pos) => {
             const tileAmount = base + (rem > 0 ? 1 : 0);
             if (rem > 0) rem--;
+            pocketAmount += tileAmount;
             const seam = {
                 x: pos.x,
                 y: pos.y,
@@ -369,21 +469,37 @@ function buildSeamPockets(siteId, pitTiles, rampTiles, centerX, centerY, resourc
                 amount: tileAmount,
                 maxAmount: tileAmount,
                 depleted: tileAmount <= 0,
-                surface: tileAmount <= 0 ? "rock" : resourceType
+                surface: tileAmount <= 0 ? "rock" : resourceType,
+                finite: Boolean(finite)
             };
             seamTiles.push(seam);
             return seam;
         });
-        seamPockets.push({ id: pocketId, index, resourceType, band, tiles });
+        const pocketYield = Number.isFinite(yieldPerMinute) && yieldPerMinute > 0
+            ? Math.max(1, Math.round(yieldPerMinute))
+            : (finite
+                ? Math.max(1, Math.round(DEFAULT_MINING_RULES.digRate * (rich ? 1.6 : 1)))
+                : computePatchYieldPerMinute(pocketAmount));
+        seamPockets.push({
+            id: pocketId,
+            index,
+            resourceType,
+            band,
+            amount: pocketAmount,
+            finite: Boolean(finite),
+            yieldPerMinute: pocketYield,
+            tiles
+        });
     });
 
     return { seamPockets, seamTiles };
 }
 
 /**
- * Create a canonical organic, variable-shape strip mine or quarry site (HM07).
+ * Create a canonical organic, variable-shape strip mine or quarry site (HM07, EC23).
  * Guarantees bounding size >= 12x12, wide haul ramps (>= 4 tiles), and 2 to 4
- * distinct seam pockets with exact integer amount splits.
+ * distinct seam pockets whose `amount` expresses richness (`yieldPerMinute`).
+ * Sites are endless by default; pass `finite: true` for scripted mission sites.
  */
 export function createStripMineSite({
     id,
@@ -402,7 +518,9 @@ export function createStripMineSite({
     lobeMode = "wings",
     rampCount = 1,
     pocketCount = 2,
-    mirrorSecondary = false
+    mirrorSecondary = false,
+    finite = false,
+    yieldPerMinute = null
 }) {
     const type = STRIP_MINE_RESOURCES.includes(resourceType) ? resourceType : "steel";
     const def = STRIP_MINE_DEFAULTS[type];
@@ -425,8 +543,10 @@ export function createStripMineSite({
         tx, ty, w, h, dir, rampCount, coreBounds, RAMP_WIDTH_TILES, mirrorSecondary
     );
     const { seamPockets, seamTiles } = buildSeamPockets(
-        siteId, pitTiles, rampTiles, centerX, centerY, type, maxAmount, pocketCount
+        siteId, pitTiles, rampTiles, centerX, centerY, type, maxAmount, pocketCount,
+        { finite: Boolean(finite), yieldPerMinute, rich: Boolean(rich) }
     );
+    const siteYield = seamPockets.reduce((sum, p) => sum + (p.yieldPerMinute || 0), 0);
 
     return {
         id: siteId,
@@ -450,8 +570,10 @@ export function createStripMineSite({
         seamTiles,
         amount: maxAmount,
         maxAmount,
+        yieldPerMinute: siteYield,
         value,
         rich: Boolean(rich),
+        finite: Boolean(finite),
         depleted: false,
         ownerPlayerId,
         expansion: Boolean(expansion),
@@ -526,8 +648,8 @@ export function getSeamAtTile(siteOrSites, tx, ty) {
 }
 
 /**
- * EC13 query: check whether world tile `(tx, ty)` is a free (undepleted and
- * unoccupied) seam tile for a mobile mine to unpack on.
+ * EC13 / EC23 query: check whether world tile `(tx, ty)` is a free
+ * (unoccupied, and not exhausted if `finite: true`) seam tile for a mobile mine.
  */
 export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
     const hit = getSeamAtTile(siteOrSites, tx, ty);
@@ -535,7 +657,8 @@ export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
         return { free: false, resourceType: null, site: null, seam: null, reason: "not-a-seam" };
     }
     const { site, seam } = hit;
-    if (seam.depleted || seam.amount <= 0) {
+    const finite = isFiniteStripMineSite(site, seam);
+    if (finite && (seam.depleted || seam.amount <= 0)) {
         return { free: false, resourceType: seam.resourceType, site, seam, reason: "depleted" };
     }
     if (typeof isOccupied === "function" && isOccupied(tx, ty, site, seam)) {
@@ -548,20 +671,48 @@ export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
         seam,
         amount: seam.amount,
         maxAmount: seam.maxAmount,
+        yieldPerMinute: getPocketYieldPerMinute(site, seam.pocketId),
+        finite,
         reason: null
     };
 }
 
 /**
  * Harvest up to `requestedAmount` from the seam tile at `(tx, ty)`.
- * Exhausted seam tiles stay as bare rock (`surface = "rock"`).
+ * Endless sites (EC23 default) take nothing away and heal legacy depletion flags.
+ * Scripted `finite: true` sites deduct down to 0 and turn to bare rock.
  */
 export function harvestSeamTile(site, tx, ty, requestedAmount) {
     if (!site || !Array.isArray(site.seamTiles) || requestedAmount <= 0) {
-        return { harvested: 0, remaining: 0, depleted: true, siteDepleted: Boolean(site?.depleted) };
+        return { harvested: 0, remaining: 0, depleted: false, siteDepleted: false };
     }
     const seam = site.seamTiles.find((s) => s.x === tx && s.y === ty);
-    if (!seam || seam.depleted || seam.amount <= 0) {
+    if (!seam) {
+        return { harvested: 0, remaining: 0, depleted: true, siteDepleted: Boolean(site.depleted) };
+    }
+    if (!isFiniteStripMineSite(site, seam)) {
+        seam.depleted = false;
+        if (seam.surface === "rock") seam.surface = seam.resourceType;
+        if (!(seam.amount > 0)) seam.amount = Math.max(1, seam.maxAmount || 1);
+        site.depleted = false;
+        if (Array.isArray(site.seamPockets)) {
+            for (const pocket of site.seamPockets) {
+                const pTile = pocket.tiles?.find((t) => t.x === tx && t.y === ty);
+                if (pTile && pTile !== seam) {
+                    pTile.amount = seam.amount;
+                    pTile.depleted = false;
+                    pTile.surface = seam.surface;
+                }
+            }
+        }
+        return {
+            harvested: requestedAmount,
+            remaining: seam.amount,
+            depleted: false,
+            siteDepleted: false
+        };
+    }
+    if (seam.depleted || seam.amount <= 0) {
         return { harvested: 0, remaining: seam?.amount ?? 0, depleted: true, siteDepleted: Boolean(site.depleted) };
     }
     const harvested = Math.min(seam.amount, requestedAmount);
@@ -662,7 +813,8 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     const centerX = Math.floor(width / 2);
     const centerY = Math.floor(height / 2);
     const minDim = Math.min(width, height);
-    const compact = minDim < 120;
+    const denseSmallEight = minDim <= 160 && startingPositions.length >= 8;
+    const compact = minDim < 120 || denseSmallEight;
     const sites = [];
 
     const overlapsResource = (rect) => {
@@ -680,21 +832,24 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         return false;
     };
 
+    const startPad = minDim < 56 ? 2 : (minDim < 96 ? 4 : 6);
     const overlapsStart = (rect) => {
         for (const pos of startingPositions) {
-            if (
-                pos.x >= rect.x - 1 && pos.x < rect.x + rect.width + 1 &&
-                pos.y >= rect.y - 1 && pos.y < rect.y + rect.height + 1
-            ) {
+            if (rectsOverlap(rect, {
+                x: pos.x - startPad,
+                y: pos.y - startPad,
+                width: startPad * 2 + 1,
+                height: startPad * 2 + 1
+            }, 1)) {
                 return true;
             }
         }
         return false;
     };
 
-    const distFromStart = compact
-        ? Math.max(8, Math.floor(minDim * 0.28))
-        : Math.max(12, Math.min(18, Math.floor(minDim * 0.24)));
+    const distFromStart = minDim < 120
+        ? Math.max(8, Math.min(14, Math.floor(minDim * 0.2)))
+        : (denseSmallEight ? 14 : Math.max(15, Math.min(16, Math.floor(minDim * 0.24))));
 
     const tryPlace = (idealCenterX, idealCenterY, resourceType, roleKey, meta) => {
         const spec = pickShapeSpec(roleKey, seed, compact);
@@ -723,6 +878,10 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
                     found = true;
                 }
             }
+        }
+
+        if (!found && overlapsStart({ x: bestX, y: bestY, width: siteW, height: siteH })) {
+            return null;
         }
 
         const dir = pickRampDirection(
@@ -784,7 +943,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     // 2. Further-out copper expansion basins equidistant around center
     if (startingPositions.length >= 2) {
         const expCount = startingPositions.length === 8 ? 4 : startingPositions.length;
-        const expRadius = Math.floor(minDim * 0.28);
+        const expRadius = Math.floor(minDim * (minDim < 192 ? 0.21 : 0.28));
         const phaseOffset = Math.PI / startingPositions.length;
         for (let i = 0; i < expCount; i++) {
             const angle = (i * 2 * Math.PI) / expCount + phaseOffset;
@@ -798,12 +957,30 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             });
         }
 
+        // One copper pit near every start where the ring above is a long way off: past the steel, towards the centre
+        if (minDim >= 192) {
+            startingPositions.forEach((pos, i) => {
+                const away = (site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y);
+                if (sites.some((site) => site.resourceType === "copper" && away(site) <= NEAR_COPPER_TILES * 1.25)) return;
+                const outwards = Math.atan2(pos.y - centerY, pos.x - centerX);
+                const angle = outwards + NEAR_COPPER_TURN;
+                tryPlace(
+                    pos.x + symRound(Math.cos(angle) * NEAR_COPPER_TILES),
+                    pos.y + symRound(Math.sin(angle) * NEAR_COPPER_TILES),
+                    "copper",
+                    "copper-near",
+                    { id: `copper-near-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }
+                );
+            });
+        }
+
         // Extra symmetric outer copper canyon quarries on maps larger than 256x256
         if (minDim > 256) {
             const outerCount = 4;
             const outerRadius = Math.floor(minDim * 0.36);
+            const outerAngleOffset = startingPositions.length === 8 ? Math.PI / 8 : Math.PI / 4;
             for (let i = 0; i < outerCount; i++) {
-                const angle = (i * 2 * Math.PI) / outerCount + Math.PI / 4;
+                const angle = (i * 2 * Math.PI) / outerCount + outerAngleOffset;
                 const ex = centerX + symRound(Math.cos(angle) * outerRadius);
                 const ey = centerY + symRound(Math.sin(angle) * outerRadius);
                 tryPlace(ex, ey, "copper", "copper-outer", {
@@ -863,24 +1040,34 @@ export function isStripMineReachable(terrain, startPos, site) {
 }
 
 /**
- * Evaluate strip mine fairness across all player starting positions (<= 5%).
+ * Evaluate strip mine fairness across all player starting positions by reachable
+ * yield per minute (EC23 / HM06, <= tolerancePct).
  */
-export function computeStripMineFairness(sites = [], startingPositions = [], tolerancePct = 5) {
+export function computeStripMineFairness(sites = [], startingPositions = [], tolerancePct = 5, options = {}) {
+    const terrain = options?.terrain ?? null;
+    const miningRules = options?.miningRules ?? DEFAULT_MINING_RULES;
     const perPlayer = startingPositions.map((pos) => {
         const pid = pos.playerId ?? pos.id ?? 0;
-        const owned = sites.filter((s) => s.ownerPlayerId === pid);
+        const owned = sites.filter((s) => (
+            s.ownerPlayerId === pid && (!terrain || isStripMineReachable(terrain, pos, s))
+        ));
         const steel = owned.filter((s) => s.resourceType === "steel");
         const concrete = owned.filter((s) => s.resourceType === "concrete");
-        const value = owned.reduce((sum, s) => sum + (s.value || 0), 0);
+        const steelYieldPerMinute = steel.reduce((sum, s) => sum + getSiteYieldPerMinute(s, miningRules), 0);
+        const concreteYieldPerMinute = concrete.reduce((sum, s) => sum + getSiteYieldPerMinute(s, miningRules), 0);
+        const totalYieldPerMinute = owned.reduce((sum, s) => sum + getSiteYieldPerMinute(s, miningRules), 0);
         return {
             playerId: pid,
             steelCount: steel.length,
             concreteCount: concrete.length,
-            totalValue: value
+            steelYieldPerMinute,
+            concreteYieldPerMinute,
+            totalYieldPerMinute,
+            totalValue: totalYieldPerMinute
         };
     });
 
-    const values = perPlayer.map((p) => p.totalValue);
+    const values = perPlayer.map((p) => p.totalYieldPerMinute);
     const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
     const minValue = values.length > 0 ? Math.min(...values) : 0;
     const maxValue = values.length > 0 ? Math.max(...values) : 0;

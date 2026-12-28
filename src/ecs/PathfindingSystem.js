@@ -1,10 +1,12 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
+import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
-import { hasHandling, steer, turnHull } from "../pathfinding/Handling.js";
+import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
+import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
+import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -31,8 +33,10 @@ export class PathfindingSystem extends System {
         this.stepsPerTick = STEPS_PER_TICK;
         this.crowd = new Crowd(this.nav);
 
-        this.plans = new Map(); // entity id -> { targetX, targetY, group, rank, path, index }
-        this.groupOrders = new Map(); // entity id -> { id, x, y }, until the next update
+        this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
+        this.groups = new Map(); // group id -> active march group metadata (U36)
+        this.groupOrders = new Map(); // entity id -> { group, slot }, until the next update
+        this.maxGroupLength = null; // optional override in pixels (U36)
         this.nextGroupId = 1;
         this.nextRank = 1; // orders are numbered: when two units block each other, the later one gives way
         this.footprints = new Map(); // building id -> tile rectangle
@@ -40,11 +44,13 @@ export class PathfindingSystem extends System {
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
             onReroute: (entity, points) => this.reroute(entity, points),
-            speedOf: (entity, movement, transform) => (
-                typeof this.world?.getSpeedMultiplier === "function"
+            speedOf: (entity, movement, transform) => {
+                const base = typeof this.world?.getSpeedMultiplier === "function"
                     ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                    : movement.speed
-            )
+                    : movement.speed;
+                const cap = this.plans.get(entity.id)?.speedCap;
+                return cap !== null && cap !== undefined ? Math.min(base, cap) : base;
+            }
         };
 
         // Group movement
@@ -153,13 +159,15 @@ export class PathfindingSystem extends System {
     reroute(entity, points) {
         const plan = this.plans.get(entity.id);
         if (!plan) return;
+        const movement = entity.getComponent(MovementComponent);
         if (!points) {
+            if (movement) movement.pathPlanned = false;
             plan.stale = true;
             return;
         }
-        const movement = entity.getComponent(MovementComponent);
         plan.path = movement.path = points;
         movement.pathIndex = 0;
+        movement.pathPlanned = true;
     }
 
     /**
@@ -183,7 +191,15 @@ export class PathfindingSystem extends System {
         let bestFar = far(end);
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
+            if (plan.marchRole && other.marchRole && plan.marchRole !== other.marchRole) continue;
             const theirs = other.path[other.path.length - 1];
+            if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
+                const dSlotX = theirs.x - end.x;
+                const dSlotY = theirs.y - end.y;
+                const alongForward = dSlotX * plan.group.forward.x + dSlotY * plan.group.forward.y;
+                const alongRight = Math.abs(dSlotX * plan.group.right.x + dSlotY * plan.group.right.y);
+                if (alongRight > tileSize * 0.35 || alongForward <= tileSize * 0.35) continue;
+            }
             if (far(theirs) <= bestFar || !this.canDrive(movement, at, theirs)) continue;
             const owner = this.world.getEntityById(id);
             const wheels = owner?.getComponent(MovementComponent);
@@ -192,18 +208,22 @@ export class PathfindingSystem extends System {
             const before = wheels.pathIndex < other.path.length - 1
                 ? other.path[other.path.length - 2] : owner.getComponent(TransformComponent);
             if (!this.canDrive(movement, before, end)) continue;
-            best = { other, wheels, theirs };
+            best = { other, owner, wheels, theirs };
             bestFar = far(theirs);
         }
         if (!best) return;
-        const { other, wheels, theirs } = best;
+        const { other, owner, wheels, theirs } = best;
         other.path[other.path.length - 1] = end;
         plan.path.splice(movement.pathIndex, plan.path.length, theirs);
         [plan.targetX, other.targetX] = [other.targetX, plan.targetX];
         [plan.targetY, other.targetY] = [other.targetY, plan.targetY];
-        for (const [mover, { targetX, targetY }] of [[movement, plan], [wheels, other]]) {
+        for (const [unitEntity, mover, { targetX, targetY }] of [[entity, movement, plan], [owner, wheels, other]]) {
             mover.targetX = targetX;
             mover.targetY = targetY;
+            const cmd = unitEntity.getComponent(CommandComponent);
+            if (cmd?.currentCommand === "move" && cmd.commandTarget) {
+                cmd.commandTarget = { ...cmd.commandTarget, x: targetX, y: targetY };
+            }
         }
     }
 
@@ -219,9 +239,37 @@ export class PathfindingSystem extends System {
             this.collectOrders();
             this.planner.update(this.stepsPerTick);
         }
+        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
-            if (!movement || !movement.isMoving || movement.path.length === 0) continue;
+            if (!movement) continue;
+            if (!movement.isMoving || movement.path.length === 0) {
+                const transform = entity.getComponent(TransformComponent);
+                const velocity = entity.getComponent(VelocityComponent);
+                if (movement.braking) {
+                    stepBraking(movement, transform, velocity, deltaTime, (dx, dy) => (
+                        !this.nav || movement.movementClass === "air"
+                        || this.canDrive(movement, transform, { x: transform.x + dx, y: transform.y + dy })
+                    ));
+                    continue;
+                }
+                if (velocity) velocity.vx = velocity.vy = 0;
+                if (
+                    Number.isFinite(movement.arrivalHeading)
+                    && !entity.getComponent(CombatComponent)?.target?.active
+                    && (this.crowd.bodies.get(entity.id)?.yieldTime ?? 0) <= 0
+                ) {
+                    if (velocity && hasHandling(movement)) {
+                        movement.aimX = Math.cos(movement.arrivalHeading);
+                        movement.aimY = Math.sin(movement.arrivalHeading);
+                    } else {
+                        const unit = entity.getComponent(UnitComponent);
+                        if (unit) unit.facing = movement.arrivalHeading;
+                        if (transform) transform.rotation = movement.arrivalHeading;
+                    }
+                }
+                continue;
+            }
             this.claimPlace(entity, movement);
             this.followPath(entity, deltaTime);
         }
@@ -238,22 +286,63 @@ export class PathfindingSystem extends System {
         if (this.debugMode) this.drawDebug();
     }
 
+    applyGroupFacing(entity, movement, transform) {
+        const plan = this.plans.get(entity.id);
+        if (!plan?.group?.forward) return;
+        const velocity = entity.getComponent(VelocityComponent);
+        if (velocity && hasHandling(movement)) {
+            movement.aimX = plan.group.forward.x;
+            movement.aimY = plan.group.forward.y;
+        } else if (Number.isFinite(plan.group.headingAngle)) {
+            const unit = entity.getComponent(UnitComponent);
+            if (unit) {
+                unit.facing = plan.group.headingAngle;
+                transform.rotation = plan.group.headingAngle;
+            }
+        }
+    }
+
     /** Find units with a new target and send their orders to the planner, one request per goal. */
     collectOrders() {
         const requests = new Map();
-        const ranks = new Map(); // one number for all units of a group order
+        const ranks = new Map(); // one base rank per group order (5 slots for combined-arms echelons)
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
             if (!movement.isMoving || movement.targetX === null || movement.targetY === null) {
+                const old = this.plans.get(entity.id);
+                if (old?.group?.forward) {
+                    this.applyGroupFacing(entity, movement, entity.getComponent(TransformComponent));
+                }
                 this.plans.delete(entity.id);
                 continue;
             }
             const old = this.plans.get(entity.id);
+            if (!old && movement.pathPlanned && Array.isArray(movement.path) && movement.path.length > 0) {
+                const restoredRank = Number.isInteger(movement.planRank) && movement.planRank > 0
+                    ? movement.planRank
+                    : this.nextRank++;
+                if (restoredRank >= this.nextRank) this.nextRank = restoredRank + 1;
+                this.plans.set(entity.id, {
+                    targetX: movement.targetX,
+                    targetY: movement.targetY,
+                    group: null,
+                    slot: null,
+                    marchRole: null,
+                    speedCap: null,
+                    rank: restoredRank,
+                    path: movement.path,
+                    index: movement.pathIndex,
+                    stale: false
+                });
+                continue;
+            }
             // setTarget() swaps in a new path array, which is how an order shows
             const ordered = !old || movement.path !== old.path;
             if (!ordered && !old.stale) continue;
-            const group = ordered ? this.groupOrders.get(entity.id) : old.group;
+            const order = ordered ? this.groupOrders.get(entity.id) : null;
+            const group = ordered ? (order?.group ?? order ?? null) : old.group;
+            const slot = ordered ? (order?.slot ?? null) : old.slot;
             const sameTarget = old && old.targetX === movement.targetX && old.targetY === movement.targetY;
             if (ordered && sameTarget && !old.stale && !group) {
                 // The same order again, as units chasing a standing target give: keep going
@@ -261,20 +350,36 @@ export class PathfindingSystem extends System {
                 movement.pathIndex = old.index;
                 continue;
             }
-            let rank = ordered ? ranks.get(group?.id) : old.rank;
-            if (rank === undefined) {
-                rank = this.nextRank++;
-                if (group) ranks.set(group.id, rank);
+            let baseRank = ordered ? ranks.get(group?.id) : old.rank;
+            if (baseRank === undefined) {
+                if (group && (group.hasEchelons || group.formation === "column")) {
+                    baseRank = this.nextRank;
+                    this.nextRank += 50;
+                } else {
+                    baseRank = this.nextRank++;
+                }
+                if (group) ranks.set(group.id, baseRank);
+            }
+            let rank = baseRank;
+            if (ordered && group && (group.hasEchelons || group.formation === "column") && slot) {
+                const roleBase = baseRank + (MARCH_ROLE_ORDER[slot.marchRole] ?? 1) * 10;
+                rank = slot.navWidth >= 2 && slot.wideIndex !== null && slot.wideIndex !== undefined
+                    ? roleBase + Math.min(8, slot.wideIndex)
+                    : roleBase + 9;
             }
             const plan = {
                 targetX: movement.targetX,
                 targetY: movement.targetY,
                 group,
+                slot,
+                marchRole: slot?.marchRole ?? null,
+                speedCap: null,
                 rank,
                 path: movement.path,
                 index: 0,
                 stale: false
             };
+            movement.planRank = rank;
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
         }
@@ -286,7 +391,9 @@ export class PathfindingSystem extends System {
         // Stand still until the route is there, normally within this same tick
         plan.path = movement.path = [];
         movement.pathIndex = 0;
+        movement.pathPlanned = false;
         movement.arrivalDistance = WAYPOINT_DISTANCE;
+        movement.groupArrivalDistance = plan.group?.arrivalRadius ?? 0;
         const velocity = entity.getComponent(VelocityComponent);
         if (velocity) velocity.vx = velocity.vy = 0;
 
@@ -296,8 +403,10 @@ export class PathfindingSystem extends System {
         const { movementClass, navWidth } = movement;
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
-        const key = `${movementClass}:${navWidth}:${goal}`;
-        if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, units: [] });
+        const now = this.world.simTimeMs ?? 0;
+        const avoid = movement.avoid.filter(({ until }) => now < until);
+        const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
+        if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
         const { x, y } = entity.getComponent(TransformComponent);
         requests.get(key).units.push({
@@ -311,8 +420,18 @@ export class PathfindingSystem extends System {
                     movement.stop();
                     return;
                 }
-                plan.path = movement.path = points;
+                const shaped = (
+                    plan.group
+                    && !plan.group.released
+                    && this.tileMap
+                    && plan.slot
+                    && (plan.group.hasEchelons || plan.group.formation === "column")
+                )
+                    ? shapeMarchRoute(points, plan.slot, plan.group, this.tileMap, (a, b) => this.canDrive(movement, a, b))
+                    : points;
+                plan.path = movement.path = shaped;
                 movement.pathIndex = 0;
+                movement.pathPlanned = true;
             }
         });
     }
@@ -334,20 +453,38 @@ export class PathfindingSystem extends System {
                 dx = waypoint.x - transform.x;
                 dy = waypoint.y - transform.y;
                 distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance > movement.arrivalDistance && !this.canCutCorner(entity, movement, distance)) break;
+                const isFinalLeg = movement.pathIndex === movement.path.length - 1;
+                const isGuide = Boolean(waypoint.guide) && !isFinalLeg;
+                const body = isFinalLeg ? this.crowd?.bodies?.get(entity.id) : null;
+                const crowded = Boolean(
+                    body && (
+                        body.circling >= 1.2
+                        || (body.slow >= 0.7 && body.tries >= 1)
+                    )
+                );
+                const reach = isGuide
+                    ? Math.max(12, (this.tileMap?.tileSize || 48) * 0.45)
+                    : (isFinalLeg && crowded)
+                        ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
+                        : movement.arrivalDistance;
+                if (distance > reach && !this.canCutCorner(entity, movement, distance)) break;
                 movement.pathIndex++;
             }
             if (movement.pathIndex >= movement.path.length) {
                 movement.stop();
                 if (velocity) velocity.vx = velocity.vy = 0;
+                this.applyGroupFacing(entity, movement, transform);
+                this.plans.delete(entity.id);
                 return;
             }
         }
 
         // Never overshoot the waypoint: past it could be a wall
-        const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+        const baseSpeed = typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed;
+        const speedCap = this.plans.get(entity.id)?.speedCap;
+        const effectiveSpeed = speedCap !== null && speedCap !== undefined ? Math.min(baseSpeed, speedCap) : baseSpeed;
         if (velocity && hasHandling(movement)) {
             const next = movement.path[movement.pathIndex + 1];
             const point = movement.path[movement.pathIndex];
@@ -394,37 +531,129 @@ export class PathfindingSystem extends System {
     }
 
     /**
-     * Send a group to one place: the units share a route and spread out at the end.
+     * Send a group to one place (or stretched along a right-dragged line):
+     * units share a route, march without crossing, orient to the approach or
+     * drag line, clamp slots onto passable tiles, and settle inside DS19's
+     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
      */
-    calculateGroupMovement(entities, targetX, targetY) {
+    calculateGroupMovement(entities, targetX, targetY, options = {}) {
         const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
-        if (movers.length === 0) return;
-        const group = { id: this.nextGroupId++, x: targetX, y: targetY, size: movers.length };
+        if (movers.length === 0) return null;
 
-        // Each width parks in a block of its own, narrow vehicles in front
-        const blocks = new Map();
-        for (const entity of movers) {
-            const width = this.tileMap ? entity.getComponent(MovementComponent).navWidth : 1;
-            if (!blocks.has(width)) blocks.set(width, []);
-            blocks.get(width).push(entity);
-        }
-        const rows = [...blocks].sort(([a], [b]) => a - b).map(([width, units]) => {
-            const spacing = width > 1 ? Math.max(this.groupSpacing, width * this.tileMap.tileSize) : this.groupSpacing;
-            const slots = this.getFormationPositions(units.length, 0, 0, this.groupMoveFormation, spacing);
-            const top = Math.min(...slots.map(({ y }) => y)) - spacing / 2;
-            const bottom = Math.max(...slots.map(({ y }) => y)) + spacing / 2;
-            return { units, slots, top, height: bottom - top };
+        const units = movers.map((entity) => {
+            const t = entity.getComponent(TransformComponent);
+            const m = entity.getComponent(MovementComponent);
+            return {
+                id: entity.id,
+                entity,
+                x: t ? t.x : 0,
+                y: t ? t.y : 0,
+                navWidth: this.tileMap ? m.navWidth : 1,
+                movementClass: m.movementClass || "tracked"
+            };
         });
-        const single = rows.length === 1;
-        let y = targetY - rows.reduce((sum, { height }) => sum + height, 0) / 2;
-        for (const { units, slots, top, height } of rows) {
-            const offset = single ? targetY : y - top;
-            units.forEach((entity, i) => {
-                entity.getComponent(MovementComponent).setTarget(targetX + slots[i].x, offset + slots[i].y);
-                this.groupOrders.set(entity.id, group);
-            });
-            y += height;
+
+        const layout = computeOrientedFormationSlots({
+            units,
+            targetX,
+            targetY,
+            dragEndX: options.endX,
+            dragEndY: options.endY,
+            formation: options.formation ?? this.groupMoveFormation,
+            defaultSpacing: this.groupSpacing,
+            tileMap: this.tileMap
+        });
+
+        const unitRadius = Math.max(
+            12,
+            ...movers.map((entity) => {
+                const m = entity.getComponent(MovementComponent);
+                return this.tileMap ? (m.navWidth || 1) * this.tileMap.tileSize * 0.35 : 18;
+            })
+        );
+        const arrivalRadius = computeGroupArrivalRadius(WAYPOINT_DISTANCE, unitRadius, movers.length);
+        const ts = this.tileMap?.tileSize || 48;
+        let originX = 0;
+        let originY = 0;
+        for (const u of units) {
+            originX += u.x;
+            originY += u.y;
         }
+        originX /= units.length;
+        originY /= units.length;
+        const mdx = layout.centerX - originX;
+        const mdy = layout.centerY - originY;
+        const mdLen = Math.hypot(mdx, mdy);
+        const marchDir = mdLen > 1 ? { x: mdx / mdLen, y: mdy / mdLen } : layout.forward;
+
+        let minStartProj = Infinity;
+        let maxStartProj = -Infinity;
+        for (const u of units) {
+            const p = (u.x - originX) * marchDir.x + (u.y - originY) * marchDir.y;
+            if (p < minStartProj) minStartProj = p;
+            if (p > maxStartProj) maxStartProj = p;
+        }
+        const initialProjSpan = Math.max(0, maxStartProj - minStartProj);
+        const maxLengthPx = options.maxLength
+            ?? (Number.isFinite(options.maxLengthTiles) ? options.maxLengthTiles * ts : null)
+            ?? this.maxGroupLength
+            ?? Math.max(defaultMaxMarchLengthPx(units, ts), initialProjSpan + 2.5 * ts);
+
+        const group = {
+            id: this.nextGroupId++,
+            x: layout.centerX,
+            y: layout.centerY,
+            size: movers.length,
+            arrivalRadius,
+            headingAngle: layout.headingAngle,
+            forward: layout.forward,
+            right: layout.right,
+            isDrag: layout.isDrag,
+            hasEchelons: Boolean(layout.hasEchelons),
+            formation: layout.formation || "box",
+            released: Boolean(options.fast),
+            maxLengthPx,
+            originX,
+            originY,
+            marchDirX: marchDir.x,
+            marchDirY: marchDir.y,
+            memberIds: layout.slots.map((s) => s.id)
+        };
+        if (group.hasEchelons || group.formation === "column" || group.size <= 12) {
+            this.groups.set(group.id, group);
+        }
+
+        const wideCounts = new Map();
+        const orderedSlots = [...layout.slots].sort((a, b) => (a.columnIndex ?? 0) - (b.columnIndex ?? 0));
+        for (const slot of orderedSlots) {
+            const movement = slot.entity.getComponent(MovementComponent);
+            if (options.queued && movement.isMoving) {
+                continue;
+            }
+            const navWidth = this.tileMap ? (movement.navWidth || 1) : 1;
+            const roleKey = slot.marchRole || "tank";
+            let wideIndex = null;
+            if (navWidth >= 2) {
+                wideIndex = wideCounts.get(roleKey) ?? 0;
+                wideCounts.set(roleKey, wideIndex + 1);
+            }
+            movement.setTarget(slot.x, slot.y);
+            movement.arrivalHeading = layout.headingAngle;
+            movement.groupArrivalDistance = arrivalRadius;
+            this.groupOrders.set(slot.id, {
+                group,
+                slot: {
+                    marchRole: roleKey,
+                    localRight: slot.localRight || 0,
+                    localBack: slot.localBack || 0,
+                    columnIndex: slot.columnIndex ?? 0,
+                    wideIndex,
+                    movementClass: movement.movementClass || "tracked",
+                    navWidth
+                }
+            });
+        }
+        return layout;
     }
 
     /**
@@ -516,6 +745,71 @@ export class PathfindingSystem extends System {
                 g.stroke({ width, color, alpha });
             }
             for (const point of rest) g.circle(point.x, point.y, 4).fill({ color: 0xffff00, alpha: 0.9 });
+        }
+    }
+
+    toJSON() {
+        return {
+            nextRank: this.nextRank,
+            nextGroupId: this.nextGroupId,
+            groups: [...this.groups.values()].map((g) => ({ ...g })),
+            plans: [...this.plans.entries()].map(([id, p]) => ({
+                id,
+                targetX: p.targetX,
+                targetY: p.targetY,
+                groupId: p.group?.id ?? null,
+                groupSnapshot: p.group && !this.groups.has(p.group.id) ? { ...p.group } : null,
+                slot: p.slot ? { ...p.slot } : null,
+                marchRole: p.marchRole ?? null,
+                speedCap: p.speedCap ?? null,
+                rank: p.rank,
+                index: p.index ?? 0,
+                stale: Boolean(p.stale),
+                parking: Boolean(p.parking),
+                hasPath: Array.isArray(p.path) && p.path.length > 0
+            })),
+            crowd: this.crowd ? this.crowd.toJSON() : null
+        };
+    }
+
+    restoreFromJSON(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return;
+        this.nextRank = Number.isInteger(snapshot.nextRank) ? snapshot.nextRank : 1;
+        this.nextGroupId = Number.isInteger(snapshot.nextGroupId) ? snapshot.nextGroupId : 1;
+        this.groups.clear();
+        for (const group of Array.isArray(snapshot.groups) ? snapshot.groups : []) {
+            if (group && group.id !== undefined) {
+                this.groups.set(group.id, { ...group });
+            }
+        }
+        this.plans.clear();
+        this.groupOrders.clear();
+        for (const entry of Array.isArray(snapshot.plans) ? snapshot.plans : []) {
+            const entity = this.world?.getEntityById(entry.id);
+            const movement = entity?.getComponent(MovementComponent);
+            if (!entity || !movement) continue;
+            const group = entry.groupId !== null && entry.groupId !== undefined
+                ? (this.groups.get(entry.groupId) || (entry.groupSnapshot ? { ...entry.groupSnapshot } : null))
+                : null;
+            const hasRestoredPath = Boolean(entry.hasPath) && Array.isArray(movement.path) && movement.path.length > 0;
+            movement.pathPlanned = hasRestoredPath;
+            movement.planRank = entry.rank ?? 0;
+            this.plans.set(entry.id, {
+                targetX: entry.targetX,
+                targetY: entry.targetY,
+                group,
+                slot: entry.slot ? { ...entry.slot } : null,
+                marchRole: entry.marchRole ?? null,
+                speedCap: entry.speedCap ?? null,
+                rank: entry.rank,
+                path: hasRestoredPath ? movement.path : [],
+                index: entry.index ?? movement.pathIndex ?? 0,
+                stale: hasRestoredPath ? Boolean(entry.stale) : true,
+                parking: Boolean(entry.parking)
+            });
+        }
+        if (this.crowd && snapshot.crowd) {
+            this.crowd.restoreFromJSON(snapshot.crowd, this.world);
         }
     }
 

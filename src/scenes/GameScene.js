@@ -1,3 +1,4 @@
+import * as PIXI from "pixi.js";
 import {
     World,
     EntityFactory,
@@ -27,11 +28,13 @@ import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
-import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
+import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
@@ -43,12 +46,15 @@ import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
-import { formatCountdown } from "../game/dayNight.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
-import { BaseControls } from "../ui/BaseControls.js";
+import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { ResourceBar } from "../ui/ResourceBar.js";
+import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
+import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
@@ -58,24 +64,41 @@ import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
-import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
-import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
+import { cameraScroll } from "./cameraScroll.js";
+import { SCROLL_AXES, resolveEscapeAction } from "./gameInput.js";
+import { MatchShortcuts } from "./matchShortcuts.js";
+import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
+import { openKeyList } from "../ui/KeyList.js";
+import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveStore.js";
+import { InGameMenu } from "../ui/InGameMenu.js";
+import { SettingsScreen } from "../ui/SettingsScreen.js";
+import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
+import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
     getFactionResources,
-    getMatchSmogTier,
     setMatchPaused,
     toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
 } from "../game/matchState.js";
-import { STORED_IDS } from "../game/baseStocks.js";
-import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
+import {
+    attachUniqueFactionAliases,
+    colorOfSide,
+    migrateSavedMatchToPlayers,
+    normalizeMatchPlayers,
+    resolvePlayer,
+    sidesOfMatch
+} from "../game/players.js";
+import { basesOf } from "../game/baseStocks.js";
+import { collectSideAssets, evaluateMatchOutcome, getLivingAllies, isSideOut, labelOfSide, ordinalPlace } from "../game/winConditions.js";
+import { PostDefeatOverlay, remainingStoresTotal } from "../ui/PostDefeatOverlay.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
-import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
+import { SeepOverlay, seepsForSelection } from "../ui/SeepOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -85,8 +108,7 @@ import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
-/** Half a unit in one base and half in another read as one, not as 0.99999. */
-const ROUNDING = 1e-6;
+const ORE_HINT_MS = 10000;
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -132,24 +154,28 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
+        this.playerId = FACTION_IDS[0];
         this.playerFaction = FACTION_IDS[0];
+        this.localPlayer = null;
         this.winCondition = "destroy-buildings";
         this.superweaponsEnabled = true;
         this.matchPlayers = null;
+        this.resourceBar = null;
+        this.incomeTracker = new ResourceIncomeTracker();
         this.resourceHud = null;
-        this.resourceHudValues = {};
-        this.resourceHudLocal = {};
-        this.smogHudBadge = null;
-        this.clockHudBadge = null;
-        this.windHudBadge = null;
         this.pauseButton = null;
-        this.surrenderButton = null;
+        this.menuButton = null;
         this.surrenderDialog = null;
+        this.inGameMenu = null;
+        this.settingsOverlay = null;
         this.pauseBanner = null;
         this.notice = null;
         this.noticeTimer = null;
         this.sounds = null; // what the match sounds like, where the game has sound
         this.inputBindings = [];
+        this.keyMap = new KeyMap();
+        this.shortcuts = null; // what the keys do, and the places and alerts they go to
+        this.keyList = null;
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
@@ -158,6 +184,10 @@ export class GameScene {
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
+        this.postDefeatOverlay = null;
+        this.mapMarksGraphic = null;
+        this._sightRoleKey = null;
+        this._markArmed = false;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -171,34 +201,56 @@ export class GameScene {
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
+        this._sightRoleKey = null;
+        this._markArmed = false;
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
         if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
             application.setTextureAtlasManager(textureAtlasManager);
         }
         this.bindContextLifecycle();
+        this.keyMap.use(loadSettings().hotkeys);
+        this.shortcuts = new MatchShortcuts(this);
 
         camera.reset();
+
+        const norm = normalizeMatchPlayers(params.players, {
+            playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
+            playerId: params.playerId || null
+        });
+        const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
+        this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
+        this.matchStats = new MatchStatsTracker({ players: this.matchPlayers });
+        this.oresTold = new Set(); // materials whose pit the player was pointed to
+        const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
+        this.localPlayer = localPlayer;
+        this.playerId = localPlayer.id;
+        this.playerFaction = localPlayer.faction;
 
         const initialSpeed = Number.isFinite(params.speed)
             ? params.speed
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
             startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
-            startingResources: gameData.rules.startingResources,
+            startingResources: params.startingResources ?? gameData.rules.startingResources,
+            players: this.matchPlayers,
             speed: initialSpeed,
-            timeOfDay: params.timeOfDay || "cycle"
+            timeOfDay: params.timeOfDay || "cycle",
+            online: Boolean(params.online)
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
-        this.matchPlayers = Array.isArray(params.players) ? params.players : null;
-        this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
-        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
+        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         this.world = new World();
-        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
+        this.world.match = this.match;
+        this.world.players = this.matchPlayers;
+        this.world.getPlayer = (id) => resolvePlayer(this.match, id);
+        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager, {
+            getPlayer: (id) => resolvePlayer(this.match, id)
+        });
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
@@ -216,18 +268,25 @@ export class GameScene {
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
             }
+            const uiSettings = loadSettings();
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
                 debugGround: isGroundDebug(),
-                treesStand: true
+                treesStand: true,
+                quality: uiSettings.display?.quality,
+                reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
             });
             application.layers.terrain.addChild(this.terrainRenderer.container);
             const worldW = tileGrid.width * tileGrid.tileSize;
             const worldH = tileGrid.height * tileGrid.tileSize;
             camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
-            const start = this.mapData?.startingPositions?.[0];
+            const startList = this.mapData?.startingPositions || [];
+            const startIdx = Number.isInteger(localPlayer?.startIndex) && localPlayer.startIndex >= 0 && localPlayer.startIndex < startList.length
+                ? localPlayer.startIndex
+                : 0;
+            const start = startList[startIdx] ?? startList[0];
             const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
             if (view) {
                 camera.centerOn(view.x, view.y);
@@ -248,7 +307,8 @@ export class GameScene {
             match: this.match,
             tileMap: this.tileMap,
             rules: gameData.rules?.dayNight,
-            towns: this.mapData?.towns || []
+            towns: this.mapData?.towns || [],
+            factions: sidesOfMatch(this.match)
         });
         this.world.addSystem(this.dayNight);
         this.windSystem = new WindSystem(this.world, {
@@ -275,8 +335,9 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerFaction, unitsLayer: application.layers?.units }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units }
         );
+        this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {
             tileMap: this.tileMap,
@@ -306,10 +367,16 @@ export class GameScene {
         this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {
             const toPlayer = (message) => (faction, detail) => {
-                if (faction === this.playerFaction) this.showNotice(message(detail));
+                if (faction === this.playerId) this.showNotice(message(detail));
             };
             const { buildings: buildingDefs, rules } = gameData;
-            this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
+            this.power = new PowerSystem(this.world, {
+                buildingDefs,
+                tileSize: this.tileMap.tileSize,
+                factions: sidesOfMatch(this.match),
+                match: this.match,
+                rules
+            });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -318,7 +385,14 @@ export class GameScene {
             this.world.addSystem(this.pollutionSystem);
             this.progress = new BuildingProgressSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs });
             this.world.addSystem(this.progress);
-            this.repairs = new RepairSystem(this.world, { match: this.match, rules: rules.repair, tileSize: this.tileMap.tileSize });
+            this.repairs = new RepairSystem(this.world, {
+                match: this.match,
+                rules: rules.repair,
+                tileSize: this.tileMap.tileSize,
+                onCapture: ({ entity }) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
             this.world.addSystem(this.repairs);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
@@ -330,6 +404,7 @@ export class GameScene {
                 power: this.power,
                 progress: this.progress,
                 pathfinding: this.pathfindingSystem,
+                playerId: this.playerId,
                 playerFaction: this.playerFaction,
                 onRefused: toPlayer((message) => {
                     this.services.audio?.play("ui-blocked");
@@ -356,8 +431,9 @@ export class GameScene {
                 tileMap: this.tileMap,
                 terrain: this.terrainRenderer,
                 entityFactory: this.entityFactory,
+                pathfinding: this.pathfindingSystem,
                 onRefused: (faction, message) => {
-                    if (faction !== this.playerFaction) return;
+                    if (faction !== this.playerId) return;
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
@@ -377,7 +453,7 @@ export class GameScene {
             });
             this.world.addSystem(this.supply);
             this.supplyOverlay = new SupplyOverlay(application, {
-                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction
+                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
         }
         // Sprites go into the Application's layers for correct z-order
@@ -386,16 +462,29 @@ export class GameScene {
         this.startSounds(camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
-            const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerFaction);
+            const hasRadar = () => this.getLocalSightMode().wholeMap || hasWorkingRadar(this.power.entities, this.playerId);
             this.contacts = new RadarContacts({
                 world: this.world,
-                faction: this.playerFaction,
+                faction: this.playerId,
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
-                onSpotted: () => this.services.audio?.play("ui-radar"),
+                onSpotted: (ping) => {
+                    this.services.audio?.play("ui-radar");
+                    this.shortcuts?.alert(ping);
+                },
                 dayNight: this.dayNight,
-                anomalyRules: gameData.rules.bolideAnomaly
+                anomalyRules: gameData.rules.bolideAnomaly,
+                getViewerSides: () => this.getLocalSightMode().viewerSides,
+                seeWholeMap: () => this.getLocalSightMode().wholeMap
             });
+            const getSeeps = () => seepsForSelection({
+                selected: this.selectionSystem.selectedEntities,
+                seeps: this.terrainRenderer.grid.dieselSeeps,
+                entities: this.world.entities,
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+            });
+            const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
+            this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
                 world: this.world,
@@ -403,14 +492,15 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 isVisible: hasRadar,
                 contacts: this.contacts,
-                reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
+                getSeeps,
+                reducedMotion
             });
         }
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
         if (saved) {
-            this.restoreMatch(params.savedMatch);
+            this.restoreMatch(migratedSave?.migrated ? JSON.stringify(saved) : params.savedMatch);
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
@@ -462,8 +552,14 @@ export class GameScene {
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
+                playerId: this.playerId,
+                textures: this.services.textureAtlasManager,
+                teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 onNotice: (message) => this.showNotice(message),
-                onFocus: () => this.focusGame()
+                onFocus: () => this.focusGame(),
+                onTrade: () => this.resourceBar?.openDrawer(),
+                isRadarShown: () => Boolean(this.minimap?.isVisible()),
+                keyMap: this.keyMap
             });
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
@@ -477,11 +573,14 @@ export class GameScene {
                 supplySystem: this.supply,
                 tileMap: this.tileMap,
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
+                dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
+                humanPlayerId: this.playerId,
                 humanPlayerFaction: this.playerFaction,
                 seed: this.mapSeed ?? 1,
-                buildOrders: gameData.buildOrders || null
+                buildOrders: gameData.buildOrders || null,
+                applyStartingBonus: !saved
             });
             if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
         }
@@ -521,7 +620,7 @@ export class GameScene {
             repairs: this.repairs,
             buildingDefs: gameData.buildings,
             tileSize,
-            teamColor: (faction) => gameData.getFactionColor(faction),
+            teamColor: (side) => colorOfSide(this.match, side, gameData),
             getWind,
             reducedMotion
         }));
@@ -541,6 +640,9 @@ export class GameScene {
             wreckLooks
         });
         this.world.addSystem(this.vehicleLooks);
+        this.world.addSystem(new AircraftLookSystem(this.world, {
+            application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
+        }));
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
@@ -557,8 +659,8 @@ export class GameScene {
         this.world.addSystem(new StandingLayerSystem(this.world, {
             application, camera, tileSize,
             terrainRenderer: this.terrainRenderer,
-            teamColor: (faction) => gameData.getFactionColor(faction),
-            isSeen: (entity) => this.contacts?.shows(entity) ?? entity.getComponent(UnitComponent)?.faction === this.playerFaction
+            teamColor: (side) => colorOfSide(this.match, side, gameData),
+            isSeen: (entity) => this.contacts?.shows(entity) ?? ((entity.getComponent(UnitComponent)?.playerId ?? entity.getComponent(UnitComponent)?.faction) === this.playerId)
         }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
@@ -573,6 +675,7 @@ export class GameScene {
         this.projectileSystem.onImpact = (impact) => {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
+            this.shortcuts?.shotLanded(impact);
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
@@ -615,7 +718,7 @@ export class GameScene {
         this.sounds = new MatchSounds({
             audio,
             world: this.world,
-            faction: this.playerFaction,
+            faction: this.playerId,
             selection: this.selectionSystem,
             power: this.power,
             repairs: this.repairs,
@@ -627,7 +730,7 @@ export class GameScene {
     saveMatch() {
         const { camera } = this.services;
         const grid = this.terrainRenderer?.grid;
-        const { playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
         return serializeMatch({
             world: this.world,
             match: this.match,
@@ -640,13 +743,18 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    playerId,
                     playerFaction,
+                    biome: this.mapBiome,
+                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+                    mapId: this.params?.mapId || null,
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
                 features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -657,18 +765,40 @@ export class GameScene {
 
     /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
     restoreMatch(json) {
-        const { match } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
+        if (this.match.players) {
+            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
+                if (this.match[key] && typeof this.match[key] === "object") {
+                    attachUniqueFactionAliases(this.match[key], this.match.players);
+                }
+            }
+        }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
+        if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
         this.economy?.restore();
         this.dayNight?.refreshNow();
+        if (isSideOut(this.match, this.playerId)) {
+            this.eliminatedSides.add(this.playerId);
+            this.applyPostDefeatLock();
+            this.refreshPostDefeatUi();
+        }
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees }) {
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees, startingPositions }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees };
+        return {
+            ...grid,
+            tiles: grid.tiles.slice(),
+            stripMines,
+            dieselSeeps,
+            marineOilSeeps,
+            bolideCraters,
+            blossomTrees,
+            startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? []
+        };
     }
 
     /**
@@ -681,16 +811,32 @@ export class GameScene {
         const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
         const playerEntries = this.matchPlayers && this.matchPlayers.length > 0
             ? this.matchPlayers
-            : [{ faction: this.playerFaction }, { faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }];
+            : [
+                { id: this.playerId, faction: this.playerFaction },
+                { id: "player2", faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }
+            ];
         const spawned = [];
         for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
-            const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const player = playerEntries[i];
+            const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const sideId = player?.id || faction;
             const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
-            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize, loadout });
+            const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
+                ? player.startIndex
+                : i;
+            const specs = getStartingUnitSpecs({
+                startPosition: starts[startIdx],
+                faction,
+                playerId: sideId,
+                team: player?.team ?? null,
+                colorIndex: Number.isInteger(player?.colorIndex) ? player.colorIndex : null,
+                tileSize,
+                loadout
+            });
             for (const spec of specs) {
-                const entity = faction === this.playerFaction
-                    ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, faction)
-                    : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, faction);
+                const entity = sideId === this.playerId
+                    ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, sideId)
+                    : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
             }
         }
@@ -716,15 +862,17 @@ export class GameScene {
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
             bolideCraters: nextCraters,
-            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
+            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree)),
+            startingPositions: moved(old.startingPositions, (pos) => shift.tile(pos))
         }));
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
         this.skirmishAI?.shiftPosition(shift);
-        this.skirmishAI?.setStripMines(this.terrainRenderer.grid.stripMines || []);
+        this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
+        this.shortcuts?.shiftPosition(shift);
         return shift;
     }
 
@@ -747,58 +895,80 @@ export class GameScene {
             this.inputBindings.push([event, handler]);
         };
 
-        bind("mousemove", (event) => {
-            if (this.baseControls) this.baseControls.onMouseMove(event);
-            const playableWidth = Math.max(0, window.innerWidth - (camera.sidebarWidthPx || 0));
-            const speed = camera.getEffectiveEdgeSpeed();
-            const v = edgeScrollVelocity(
-                event.clientX,
-                event.clientY,
-                playableWidth,
-                window.innerHeight,
-                speed,
-                camera.edgeScrollMarginPx
-            );
-            camera.velocity.x = v.x;
-            camera.velocity.y = v.y;
-        });
+        this.scrollInput = cameraScroll(camera, this.services.application.view);
+        bind("mousemove", (event) => this.baseControls?.onMouseMove(event));
 
         bind("keydown", (event) => {
-            if (this.surrenderDialog && event.key === "Escape") {
-                this.closeSurrenderDialog();
+            if (event.key === "Escape") {
+                if (!this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && this.resourceBar?.isDrawerOpen()) {
+                    this.resourceBar.closeDrawer();
+                    return;
+                }
+                const action = resolveEscapeAction({
+                    settingsOpen: Boolean(this.settingsOverlay),
+                    confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
+                    menuOpen: Boolean(this.inGameMenu?.isOpen()),
+                    placing: this.baseControls?.tool === "place",
+                    activeTool: Boolean(this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
+                    bigMapOpen: Boolean(this.bigMap?.isOpen?.()),
+                    hasSelection: Boolean(this.selectionSystem?.selectedEntities?.size > 0)
+                });
+                if (action === "close-settings") {
+                    this.closeSettingsOverlay();
+                } else if (action === "close-confirm") {
+                    if (this.surrenderDialog) this.closeSurrenderDialog();
+                } else if (action === "close-menu") {
+                    this.closeInGameMenu();
+                } else if (action === "cancel-placing" || action === "cancel-tool") {
+                    if (this.baseControls?.tool) this.baseControls.endTool();
+                    else if (this.baseControls?.picked) this.baseControls.pickLine(null);
+                    else this.selectionSystem?.cancelActiveOperation();
+                } else if (action === "close-big-map") {
+                    this.bigMap?.close?.();
+                } else if (action === "clear-selection") {
+                    this.selectionSystem?.clearSelection();
+                } else if (action === "open-menu") {
+                    this.openInGameMenu();
+                }
                 return;
             }
-            if (this.christmas) this.christmas.onKeyDown(event);
-            if (this.baseControls?.onKeyDown(event)) return;
-            const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
-            if (scroll) {
-                camera.velocity[scroll.axis] = scroll.value;
+            if (this.inGameMenu?.isOpen() || this.settingsOverlay || hasOpenDialog()) {
                 return;
             }
-            if (isPauseKey(event.key, this.services.debug)) {
-                this.togglePause();
-                return;
-            }
-            if (this.services.debug && (event.key === "p" || event.key === "P")) {
+            if (this.services.debug && event.key?.toLowerCase() === "p" && !event.ctrlKey && !event.metaKey) {
                 // Toggle pathfinding debug visualisation (?debug=1 only)
                 this.pathfindingSystem.toggleDebugMode(this.services.application.stage);
-            } else if (isUnpackKey(event)) {
-                this.orderUnpack();
-            } else if (isRefuelKey(event)) {
-                this.orderRefuel();
-            } else if (isAirDropKey(event)) {
-                this.orderAirDrop();
-            } else if (isHuntKey(event)) {
-                this.orderHunt();
-            } else if (event.key === END_MATCH_KEY) {
-                this.endMatch("ended");
+                return;
             }
+            if (this.baseControls?.onKeyDown(event)) {
+                event.preventDefault?.();
+                return;
+            }
+            const helping = isSideOut(this.match, this.playerId) && this.match?.postDefeatRoles?.[this.playerId] === "helping";
+            const hit = this.keyMap.match(event, helping ? ["helping", "match"] : ["match"]);
+            if (!hit) return;
+            event.preventDefault?.(); // Space, Tab, F1 and others mean something to the browser too
+            if (hit.id === "mapMark") this.armHelperMark();
+            else if (hit.id === "mute") this.christmas?.toggleMute(); // GameAudio reads it itself, in the menus too
+            else this.shortcuts.run(hit, event);
         });
 
         bind("keyup", (event) => {
-            const scroll = keyScroll(event.key);
-            if (scroll) camera.velocity[scroll.axis] = 0;
+            const scroll = SCROLL_AXES[this.keyMap.match(event)?.id];
+            if (scroll) this.scrollInput.key(scroll.axis, 0);
         });
+
+        if (typeof window !== "undefined") {
+            // Ctrl and W closes the page, and it lies next to the keys for groups
+            const askBeforeLeaving = (event) => {
+                if (this.ending || isSideOut(this.match, this.playerId)) return;
+                event.preventDefault();
+                event.returnValue = "";
+            };
+            window.addEventListener("beforeunload", askBeforeLeaving);
+            this.stopAskingBeforeLeaving = () => window.removeEventListener("beforeunload", askBeforeLeaving);
+        }
+        readKeyboardLayout().then((known) => { if (known && this.world) this.showKeys(); });
 
         // Bound after the selection system's handler, so its orders are already given
         bind("mousedown", (event) => {
@@ -820,10 +990,36 @@ export class GameScene {
         });
     }
 
-    /** Tell the selected builder, headquarters or mobile mine to unpack (or, for the headquarters, to pack up). */
+    /** Write the player's keys on the buttons, also after they were changed in the settings. */
+    showKeys() {
+        this.resourceBar?.showKeys(this.keyMap);
+        this.baseControls?.showKeys();
+        this.refreshPostDefeatUi();
+        this.christmas?.showKeys(this.keyMap);
+    }
+
+    openKeyList() {
+        if (typeof document === "undefined" || !document.body || this.keyList) return;
+        this.stopScrolling();
+        this.keyList = openKeyList({
+            keyMap: this.keyMap,
+            onChangeKeys: () => this.openSettings("hotkeys"),
+            onClose: () => {
+                this.keyList = null;
+                this.focusGame();
+            }
+        });
+    }
+
+    stopScrolling() {
+        this.scrollInput?.key("x", 0);
+        this.scrollInput?.key("y", 0);
+    }
+
+    /** Tell the selected builder, headquarters, mobile mine or oil rig to unpack (or, for the headquarters, to pack up). */
     orderUnpack() {
         if (![...this.selectionSystem.selectedEntities].some(canTakeDeployOrder)) {
-            this.showNotice("Select a builder or a mobile mine to unpack.");
+            this.showNotice("Select a builder, a mobile mine or an oil rig to unpack.");
             return;
         }
         this.selectionSystem.issueCommandToSelected("deploy");
@@ -848,7 +1044,7 @@ export class GameScene {
             return;
         }
         const { x, y } = hunter.getComponent(TransformComponent);
-        const quarry = this.economy.herds.nearestQuarry(this.playerFaction, x, y, Infinity, ({ farmId }) => farmId === null);
+        const quarry = this.economy.herds.nearestQuarry(this.playerId, x, y, Infinity, ({ farmId }) => farmId === null);
         if (quarry) this.selectionSystem.orderHunt(quarry, true);
         else this.showNotice("There are no wild animals left on this map.");
     }
@@ -856,7 +1052,7 @@ export class GameScene {
     /** Let the player click where a plane drops fuel. */
     orderAirDrop() {
         if (!this.supply) return;
-        const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
+        const { base, waitMs } = this.supply.airDropStatus(this.playerId);
         if (!base || waitMs > 0) {
             this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
             return;
@@ -869,7 +1065,7 @@ export class GameScene {
     }
 
     airDropRefusal(reason) {
-        const { waitMs, cost } = this.supply.airDropStatus(this.playerFaction);
+        const { waitMs, cost } = this.supply.airDropStatus(this.playerId);
         const price = Object.entries(cost).map(([id, amount]) => `${amount} ${id}`).join(" and ");
         return {
             [AIR_DROP_REASONS.NO_BASE]: "An air drop needs a headquarters or an airfield.",
@@ -880,7 +1076,7 @@ export class GameScene {
     }
 
     onSupplyEvent({ type, faction, unitType, reason }) {
-        if (faction !== this.playerFaction) return;
+        if (faction !== this.playerId) return;
         const sound = { "fuel:empty": "ui-blocked", "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
         if (sound) this.services.audio?.play(sound);
         const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
@@ -896,8 +1092,25 @@ export class GameScene {
         if (message) this.showNotice(message);
     }
 
+    /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
+    tellWhereToDig() {
+        const yard = this.match.construction?.[this.playerId];
+        if (!yard) return;
+        const resourceType = oreWaitedFor([yard.queue, ...Object.values(yard.unitQueues || {})], this.oresTold);
+        if (!resourceType) return;
+        this.oresTold.add(resourceType);
+        const hint = oreHint({
+            world: this.world,
+            stripMines: this.terrainRenderer?.grid?.stripMines,
+            side: this.playerId,
+            resourceType,
+            tileSize: this.tileMap.tileSize
+        });
+        if (hint) this.showNotice(hint, ORE_HINT_MS);
+    }
+
     /** A short message to the player that goes away by itself. */
-    showNotice(message) {
+    showNotice(message, durationMs = NOTICE_MS) {
         if (typeof document === "undefined" || !document.body) return;
         this.removeNotice();
         const notice = document.createElement("div");
@@ -921,7 +1134,7 @@ export class GameScene {
         ].join(";");
         document.body.appendChild(notice);
         this.notice = notice;
-        this.noticeTimer = setTimeout(() => this.removeNotice(), NOTICE_MS);
+        this.noticeTimer = setTimeout(() => this.removeNotice(), durationMs);
     }
 
     removeNotice() {
@@ -987,9 +1200,9 @@ export class GameScene {
     }
 
     /** Submit a deterministic surrender command for `faction` (unpausing in single-player so it executes immediately). */
-    surrender(faction = this.playerFaction) {
+    surrender(faction = this.playerId) {
         if (!this.world || !this.commandSystem || !faction || this.ending) return false;
-        if (this.isSinglePlayerMatch() && faction === this.playerFaction && this.match?.paused) {
+        if (this.isSinglePlayerMatch() && faction === this.playerId && this.match?.paused) {
             setMatchPaused(this.match, false);
             this.updatePauseUi();
         }
@@ -1002,80 +1215,345 @@ export class GameScene {
 
     /** Close the surrender confirmation dialog if open. */
     closeSurrenderDialog() {
-        if (this.surrenderDialog?.parentNode) {
-            this.surrenderDialog.parentNode.removeChild(this.surrenderDialog);
+        if (this.surrenderDialog) {
+            const dlg = this.surrenderDialog;
+            this.surrenderDialog = null;
+            dlg.close("close");
         }
-        this.surrenderDialog = null;
     }
 
     /** Open the DS21 confirmation dialog before surrendering the current match. */
     promptSurrender() {
         if (typeof document === "undefined" || !document.body || this.ending) return;
         this.closeSurrenderDialog();
-
-        const backdrop = document.createElement("div");
-        backdrop.id = "surrender-confirm-dialog";
-        backdrop.setAttribute("role", "alertdialog");
-        backdrop.setAttribute("aria-modal", "true");
-        backdrop.setAttribute("aria-labelledby", "surrender-dialog-title");
-        backdrop.style.cssText = [
-            "position:fixed",
-            "inset:0",
-            "display:flex",
-            "align-items:center",
-            "justify-content:center",
-            "background:rgba(2,6,23,0.72)",
-            "z-index:950"
-        ].join(";");
-
-        const panel = document.createElement("div");
-        panel.style.cssText = [
-            "min-width:280px",
-            "padding:20px 24px",
-            "background:#0f172a",
-            "border:1px solid rgba(148,163,184,0.45)",
-            "border-radius:10px",
-            "color:#f8fafc",
-            "font-family:monospace",
-            "box-shadow:0 20px 40px rgba(0,0,0,0.5)"
-        ].join(";");
-
-        const title = document.createElement("div");
-        title.id = "surrender-dialog-title";
-        title.textContent = "Surrender this match?";
-        title.style.cssText = "font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;";
-
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:10px;justify-content:center;";
-
-        const cancelBtn = document.createElement("button");
-        cancelBtn.id = "surrender-cancel-btn";
-        cancelBtn.type = "button";
-        cancelBtn.textContent = "Keep playing";
-        cancelBtn.style.cssText = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
-        cancelBtn.addEventListener("click", () => {
-            this.closeSurrenderDialog();
-            this.focusGame();
+        this.surrenderDialog = confirmDialog({
+            id: "surrender-confirm-dialog",
+            title: "Surrender this match?",
+            confirmLabel: "Surrender",
+            cancelLabel: "Keep playing",
+            confirmId: "surrender-confirm-btn",
+            cancelId: "surrender-cancel-btn",
+            onConfirm: () => {
+                this.surrenderDialog = null;
+                this.surrender();
+            },
+            onCancel: () => {
+                this.surrenderDialog = null;
+                this.focusGame();
+            }
         });
+    }
 
-        const confirmBtn = document.createElement("button");
-        confirmBtn.id = "surrender-confirm-btn";
-        confirmBtn.type = "button";
-        confirmBtn.textContent = "Surrender";
-        confirmBtn.style.cssText = "background:#991b1b;color:#fef2f2;border:1px solid #ef4444;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
-        confirmBtn.addEventListener("click", () => {
-            this.closeSurrenderDialog();
-            this.surrender();
+    /** Save current match into IndexedDB single slot (UI10). */
+    async saveToSlot() {
+        const payload = this.saveMatch();
+        const meta = await saveMatchSlot({
+            payload,
+            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+            biome: this.mapBiome,
+            faction: this.playerFaction,
+            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
+            tick: this.world?.tick ?? 0
         });
+        return meta;
+    }
 
-        actions.appendChild(cancelBtn);
-        actions.appendChild(confirmBtn);
-        panel.appendChild(title);
-        panel.appendChild(actions);
-        backdrop.appendChild(panel);
-        document.body.appendChild(backdrop);
-        this.surrenderDialog = backdrop;
-        cancelBtn.focus?.();
+    /** Save without opening the menu. */
+    async quickSave() {
+        if (this.ending || this.christmas || isSideOut(this.match, this.playerId)) {
+            this.showNotice("This match can't be saved now.");
+            return;
+        }
+        try {
+            await this.saveToSlot();
+            this.showNotice("Match saved.");
+        } catch (error) {
+            log.error("Quick save failed:", error);
+            this.showNotice("The match could not be saved.");
+        }
+    }
+
+    openSettings(initialTab = "controls") {
+        if (this.settingsOverlay) return;
+        this.inGameMenu?.setVisible(false);
+        this.settingsOverlay = new SettingsScreen({
+            initialTab,
+            onChange: (settings) => {
+                this.services.audio?.applySettings(settings);
+                this.keyMap.use(settings.hotkeys);
+                this.showKeys();
+            },
+            onClose: () => this.closeSettingsOverlay()
+        });
+        this.settingsOverlay.show();
+    }
+
+    closeSettingsOverlay() {
+        if (!this.settingsOverlay) return;
+        this.settingsOverlay.destroy();
+        this.settingsOverlay = null;
+        if (this.inGameMenu?.isOpen()) this.inGameMenu.setVisible(true);
+        else this.focusGame();
+    }
+
+    openInGameMenu() {
+        if (typeof document === "undefined" || !document.body || this.ending) return;
+        if (this.inGameMenu?.isOpen()) return;
+        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
+            setMatchPaused(this.match, true);
+            this.updatePauseUi();
+        }
+        this.stopScrolling();
+        if (!this.inGameMenu) {
+            this.inGameMenu = new InGameMenu({
+                online: !this.isSinglePlayerMatch(),
+                christmas: Boolean(this.christmas),
+                hasSave: false,
+                onResume: () => this.closeInGameMenu(),
+                onSave: () => this.saveToSlot(),
+                onLoad: async () => {
+                    const record = await loadMatchSlot();
+                    if (!record?.payload) throw new Error("No saved match found.");
+                    this.closeInGameMenu(false);
+                    await this.manager.change(SCENES.LOADING, {
+                        savedMatch: record.payload,
+                        biome: record.biome,
+                        playerFaction: record.faction,
+                        mapName: record.mapName
+                    });
+                },
+                onSettings: () => this.openSettings(),
+                onRestart: () => {
+                    this.closeInGameMenu(false);
+                    const { savedMatch: _drop, ...restartParams } = this.params || {};
+                    this.manager.change(SCENES.LOADING, restartParams).catch((err) => log.error("Restart failed:", err));
+                },
+                onSurrender: () => {
+                    this.closeInGameMenu(false);
+                    this.surrender();
+                },
+                onSaveAndExit: async () => {
+                    await this.saveToSlot();
+                    this.closeInGameMenu(false);
+                    await this.manager.change(SCENES.MENU);
+                },
+                onExitWithoutSaving: () => {
+                    this.closeInGameMenu(false);
+                    this.manager.change(SCENES.MENU).catch((err) => log.error("Exit to menu failed:", err));
+                }
+            });
+        }
+        this.inGameMenu.open();
+        getLatestSaveMeta().then((meta) => {
+            this.inGameMenu?.setHasSave(Boolean(meta));
+        }).catch(() => {});
+    }
+
+    closeInGameMenu(resumeMatch = true) {
+        if (this.settingsOverlay) this.closeSettingsOverlay();
+        this.inGameMenu?.close(false);
+        if (resumeMatch && this.isSinglePlayerMatch() && this.match?.paused) {
+            setMatchPaused(this.match, false);
+            this.updatePauseUi();
+        }
+        this.focusGame();
+    }
+
+    /** Sight mode for the local player (handles living play, Watcher, and Helper rules from GM28). */
+    getLocalSightMode() {
+        if (!this.match || !isSideOut(this.match, this.playerId)) {
+            return { wholeMap: Boolean(this.match?.revealMap), viewerSides: [this.playerId] };
+        }
+        const livingAllies = getLivingAllies(this.match, this.world, this.playerId, {
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units
+        });
+        const role = this.match.postDefeatRoles?.[this.playerId] ?? null;
+        const isOnline = Boolean(this.match.online || this.params?.online);
+        if (role === "watching") {
+            if (!isOnline || livingAllies.length === 0) {
+                return { wholeMap: true, viewerSides: [] };
+            }
+            return { wholeMap: false, viewerSides: livingAllies };
+        }
+        return { wholeMap: false, viewerSides: livingAllies };
+    }
+
+    /** Disable local unit/build commands after defeat while allowing helper map marks. */
+    applyPostDefeatLock() {
+        if (this.selectionSystem) {
+            this.selectionSystem.commandsDisabled = true;
+            this.selectionSystem.clearSelection?.();
+        }
+        if (this.baseControls) {
+            this.baseControls.endTool?.();
+            this.baseControls.pickLine?.(null);
+            this.baseControls.lock?.();
+        }
+    }
+
+    ensurePostDefeatOverlay() {
+        if (typeof document === "undefined" || !document.body) return null;
+        if (!this.postDefeatOverlay) {
+            this.postDefeatOverlay = new PostDefeatOverlay({
+                doc: document,
+                keyMap: this.keyMap,
+                onWatch: () => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.POST_DEFEAT_CHOICE, { role: "watching" }, { tick: this.world.tick + 1, playerId: this.playerId });
+                    if (!this.match.postDefeatRoles) this.match.postDefeatRoles = {};
+                    this.match.postDefeatRoles[this.playerId] = "watching";
+                    this._sightRoleKey = "watching";
+                    this.contacts?.look?.();
+                    this.refreshPostDefeatUi();
+                },
+                onHelp: () => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.POST_DEFEAT_CHOICE, { role: "helping" }, { tick: this.world.tick + 1, playerId: this.playerId });
+                    if (!this.match.postDefeatRoles) this.match.postDefeatRoles = {};
+                    this.match.postDefeatRoles[this.playerId] = "helping";
+                    this._sightRoleKey = "helping";
+                    this.contacts?.look?.();
+                    this.refreshPostDefeatUi();
+                },
+                onLeave: () => {
+                    const entry = this.match?.eliminations?.[this.playerId];
+                    const totalSides = entry?.totalSides ?? this.participatingSides.size;
+                    this.endMatch("lost", {
+                        reason: entry?.reason ?? "surrender",
+                        place: entry?.place ?? null,
+                        totalSides,
+                        defeatedBy: entry?.defeatedBy ?? null,
+                        winCondition: this.winCondition
+                    });
+                },
+                onSpeed: (speed) => {
+                    if (!this.match || !this.isSinglePlayerMatch()) return;
+                    this.match.speed = speed;
+                    setMatchPaused(this.match, false);
+                    this.updatePauseUi?.();
+                    this.refreshPostDefeatUi();
+                },
+                onTogglePause: () => {
+                    if (!this.match || !this.isSinglePlayerMatch()) return;
+                    toggleMatchPause(this.match);
+                    this.updatePauseUi?.();
+                    this.refreshPostDefeatUi();
+                },
+                onArmMark: () => this.armHelperMark(),
+                onHandOverStores: (toSide) => {
+                    if (!this.commandSystem || !this.world) return;
+                    this.commandSystem.enqueue(COMMAND_TYPES.HAND_OVER_STORES, { ...(toSide ? { toSide } : {}) }, { tick: this.world.tick + 1, playerId: this.playerId });
+                }
+            });
+        }
+        return this.postDefeatOverlay;
+    }
+
+    armHelperMark() {
+        if (!this.selectionSystem || !this.commandSystem || !this.world) return;
+        if (this.match?.postDefeatRoles?.[this.playerId] !== "helping") return;
+        this._markArmed = true;
+        this.refreshPostDefeatUi();
+        this.selectionSystem.pickPoint((worldPos) => {
+            this._markArmed = false;
+            this.commandSystem?.enqueue(
+                COMMAND_TYPES.SET_MAP_MARK,
+                { x: worldPos.x, y: worldPos.y, label: "Mark" },
+                { tick: this.world.tick + 1, playerId: this.playerId }
+            );
+            this.refreshPostDefeatUi();
+        });
+    }
+
+    refreshPostDefeatUi() {
+        if (!this.match || !isSideOut(this.match, this.playerId)) {
+            this.postDefeatOverlay?.destroy();
+            this.postDefeatOverlay = null;
+            return;
+        }
+        const overlay = this.ensurePostDefeatOverlay();
+        if (!overlay) return;
+        const entry = this.match.eliminations?.[this.playerId] || {
+            side: this.playerId,
+            place: Math.max(1, this.participatingSides.size),
+            totalSides: Math.max(2, this.participatingSides.size),
+            reason: "surrender",
+            defeatedBy: null,
+            selfMessage: `You finished ${ordinalPlace(Math.max(1, this.participatingSides.size))} of ${Math.max(2, this.participatingSides.size)}.`
+        };
+        const livingAllies = getLivingAllies(this.match, this.world, this.playerId, {
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units
+        });
+        const isOnline = Boolean(this.match.online || this.params?.online);
+        const role = this.match.postDefeatRoles?.[this.playerId] ?? null;
+
+        if (!role) {
+            overlay.hideBar();
+            if (!overlay.isDialogOpen()) {
+                overlay.showChoice({ entry, livingAllies, online: isOnline });
+            }
+            return;
+        }
+
+        const sight = this.getLocalSightMode();
+        const allyLabels = {};
+        for (const side of livingAllies) {
+            allyLabels[side] = labelOfSide(this.match, side, this.services.gameData?.factions);
+        }
+        overlay.closeDialog();
+        overlay.showBar({
+            role,
+            entry,
+            canChangeSpeed: role === "watching" && !isOnline && this.isSinglePlayerMatch(),
+            speed: this.match.speed,
+            paused: Boolean(this.match.paused),
+            wholeMap: sight.wholeMap,
+            livingAllies,
+            allyLabels,
+            storesRemaining: remainingStoresTotal(this.match, this.playerId),
+            markArmed: this._markArmed
+        });
+    }
+
+    /** Active map marks visible to the local player or their team (GM28 Do #3). */
+    getVisibleMapMarks() {
+        const marks = this.match?.mapMarks;
+        if (!Array.isArray(marks) || marks.length === 0) return [];
+        const nowMs = this.world?.simTimeMs ?? 0;
+        const localTeam = this.localPlayer?.team ?? null;
+        return marks.filter((mark) => {
+            if (!mark || mark.expiresAtSimMs <= nowMs) return false;
+            if (mark.side === this.playerId) return true;
+            if (localTeam && localTeam !== "none" && mark.team && String(mark.team) === String(localTeam)) return true;
+            return this.getLocalSightMode().wholeMap;
+        });
+    }
+
+    renderMapMarks() {
+        const visible = this.getVisibleMapMarks();
+        if (this.minimap?.setMarks) this.minimap.setMarks(visible);
+        if (visible.length === 0) {
+            if (this.mapMarksGraphic) this.mapMarksGraphic.clear();
+            return;
+        }
+        if (!this.mapMarksGraphic && this.services?.application?.addToLayer) {
+            this.mapMarksGraphic = new PIXI.Graphics();
+            this.mapMarksGraphic.eventMode = "none";
+            this.services.application.addToLayer(this.mapMarksGraphic, "effects");
+        }
+        if (!this.mapMarksGraphic) return;
+        const g = this.mapMarksGraphic;
+        g.clear();
+        const nowMs = this.world?.simTimeMs ?? 0;
+        for (const mark of visible) {
+            const age = Math.max(0, (nowMs - mark.createdAtSimMs) / 1000);
+            const radius = 16 + Math.sin(age * 6) * 4;
+            g.circle(mark.x, mark.y, radius).stroke({ width: 2.5, color: 0xfbbf24, alpha: 0.95 });
+            g.moveTo(mark.x - 10, mark.y).lineTo(mark.x + 10, mark.y).stroke({ width: 2, color: 0xfef3c7, alpha: 0.9 });
+            g.moveTo(mark.x, mark.y - 10).lineTo(mark.x, mark.y + 10).stroke({ width: 2, color: 0xfef3c7, alpha: 0.9 });
+        }
     }
 
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
@@ -1086,27 +1564,67 @@ export class GameScene {
             match: this.match,
             winCondition: this.winCondition,
             players: this.matchPlayers,
+            playerId: this.playerId,
             playerFaction: this.playerFaction,
             knownSides: this.participatingSides,
             singlePlayer: this.isSinglePlayerMatch(),
             buildingDefs: this.services.gameData?.buildings,
-            unitDefs: this.services.gameData?.units
+            unitDefs: this.services.gameData?.units,
+            factions: this.services.gameData?.factions,
+            onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity)
         });
-        for (const side of verdict.defeatedSides) {
-            if (!this.eliminatedSides.has(side)) {
-                this.eliminatedSides.add(side);
-                if (!verdict.over && side !== this.playerFaction) {
-                    const name = this.services.gameData?.factions?.get?.(side)?.name || side;
-                    this.showNotice(`${name} defeated.`);
+        for (const entry of verdict.newEliminations || []) {
+            this.eliminatedSides.add(entry.side);
+            if (!verdict.over) {
+                if (entry.side === this.playerId) {
+                    this.closeInGameMenu?.(false);
+                    this.closeSurrenderDialog?.();
+                    this.applyPostDefeatLock();
+                    this.refreshPostDefeatUi();
+                } else {
+                    this.showNotice(entry.publicMessage, 5200);
                 }
             }
         }
+        // Fallback for any pre-recorded eliminated side not in newEliminations.
+        for (const side of verdict.defeatedSides) {
+            if (!this.eliminatedSides.has(side)) {
+                this.eliminatedSides.add(side);
+                if (!verdict.over && side !== this.playerId) {
+                    const entry = this.match?.eliminations?.[side];
+                    const msg = entry?.publicMessage || `${labelOfSide(this.match, side, this.services.gameData?.factions)} defeated.`;
+                    this.showNotice(msg, 5200);
+                }
+            }
+        }
+        // If our last living ally fell while we were helping, automatically switch to watching.
+        if (!verdict.over && isSideOut(this.match, this.playerId) && this.match.postDefeatRoles?.[this.playerId] === "helping") {
+            const allies = getLivingAllies(this.match, this.world, this.playerId, {
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units
+            });
+            if (allies.length === 0) {
+                this.match.postDefeatRoles[this.playerId] = "watching";
+                this.contacts?.look?.();
+                this.refreshPostDefeatUi();
+                this.showNotice("Your last ally has fallen — now watching the match.", 5200);
+            }
+        }
         if (verdict.over) {
+            this.postDefeatOverlay?.destroy();
+            this.postDefeatOverlay = null;
+            const localRecord = this.match?.eliminations?.[this.playerId] || null;
+            const totalSides = Math.max(2, this.participatingSides.size || verdict.standings?.length || 2);
+            const place = verdict.outcome === "won" ? 1 : (localRecord?.place ?? null);
             this.endMatch(verdict.outcome, {
                 winner: verdict.winner,
                 winningSides: verdict.winningSides,
                 reason: verdict.reason,
-                winCondition: verdict.winCondition
+                winCondition: verdict.winCondition,
+                place,
+                totalSides,
+                standings: verdict.standings,
+                defeatedBy: localRecord?.defeatedBy ?? null
             });
         }
         return verdict;
@@ -1119,7 +1637,40 @@ export class GameScene {
         const durationMs = Date.now() - this.startedAt;
         const summary = this.christmas ? this.christmas.results() : {};
         const seed = this.mapSeed !== null ? this.mapSeed : undefined;
-        const payload = { outcome, durationMs, seed, ...summary, ...details };
+        const mapName = this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome;
+        let battlefieldSnapshot = null;
+        try {
+            const view = this.services?.application?.view;
+            if (view && typeof view.toDataURL === "function") {
+                battlefieldSnapshot = view.toDataURL("image/png");
+            }
+        } catch {
+            battlefieldSnapshot = null;
+        }
+        const stats = this.matchStats?.summarize({
+            durationMs,
+            outcome,
+            reason: details.reason ?? null,
+            winner: details.winner ?? null,
+            seed,
+            mapName,
+            playerId: this.playerId,
+            playerFaction: this.playerFaction,
+            world: this.world,
+            match: this.match
+        }) || null;
+        const payload = {
+            outcome,
+            durationMs,
+            seed,
+            mapName,
+            playerId: this.playerId,
+            playerFaction: this.playerFaction,
+            stats,
+            battlefieldSnapshot,
+            ...summary,
+            ...details
+        };
         this.result = payload;
         if (typeof this.manager?.change === "function") {
             this.manager.change(SCENES.RESULTS, payload).catch((error) => {
@@ -1142,19 +1693,38 @@ export class GameScene {
                     world: this.world,
                     match: this.match,
                     buildingDefs: this.services.gameData?.buildings,
+                    unitDefs: this.services.gameData?.units,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
+                    onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
+                    onPostDefeatChoice: ({ side, role }) => {
+                        if (side === this.playerId) {
+                            this._sightRoleKey = role;
+                            this.contacts?.look?.();
+                            this.refreshPostDefeatUi();
+                        }
+                    },
+                    onStoresHandedOver: ({ fromSide, toSide, transferred, credits }) => {
+                        const targetLabel = labelOfSide(this.match, toSide, this.services.gameData?.factions);
+                        const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${k}`);
+                        if (credits > 0) parts.push(`${credits} credits`);
+                        if (fromSide === this.playerId) {
+                            this.showNotice(`Handed over ${parts.join(", ")} to ${targetLabel}.`);
+                            this.refreshPostDefeatUi();
+                        } else if (toSide === this.playerId) {
+                            const fromLabel = labelOfSide(this.match, fromSide, this.services.gameData?.factions);
+                            this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
+                        }
+                    },
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
                 for (const res of results) {
-                    if (!res.ok && res.playerId === this.playerFaction && res.reason === "insufficient_resources") {
+                    if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                         if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                             this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
                         } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
-                            this.showNotice(res.details.mode === "dirty"
-                                ? "Need 2 diesel to burn for dirty energy."
-                                : "Need 1 copper and 1 Cherenkovite for clean energy.");
+                            this.showNotice(`Need ${DIESEL_BURN.dieselCost} diesel in this base to burn for dirty energy.`);
                         }
                     }
                 }
@@ -1165,9 +1735,17 @@ export class GameScene {
         }
         if (!this.world) return;
         this.updateResourceHud();
+        this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
+        if (this.world && !this.ending && this.matchStats) {
+            this.matchStats.sample({
+                simTimeMs: this.world.simTimeMs,
+                world: this.world,
+                match: this.match
+            });
+        }
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -1178,6 +1756,9 @@ export class GameScene {
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
+            const waterAlpha = stepInterpolation(this.match, interpolation);
+            const waterTimeSec = (this.world.simTimeMs + waterAlpha * (1000 / 15)) / 1000;
+            this.terrainRenderer.setWaterTime(waterTimeSec);
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
@@ -1187,8 +1768,10 @@ export class GameScene {
             });
         }
         if (this.minimap) this.minimap.update();
+        this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
+        this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
     }
@@ -1229,300 +1812,57 @@ export class GameScene {
     createResourceHud() {
         if (typeof document === "undefined" || !document.body) return;
         this.removeResourceHud();
-
-        const bar = document.createElement("div");
-        bar.id = "resource-hud";
-        bar.style.cssText = [
-            "position:fixed",
-            "top:8px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "display:flex",
-            "flex-wrap:wrap",
-            "justify-content:center",
-            "align-items:center",
-            "gap:8px 12px",
-            "max-width:96vw",
-            "padding:6px 12px",
-            "background:rgba(15,23,42,0.9)",
-            "border:1px solid rgba(148,163,184,0.45)",
-            "border-radius:8px",
-            "color:#f8fafc",
-            "font-family:monospace",
-            "font-size:12px",
-            "z-index:900",
-            "user-select:none",
-            "backdrop-filter:blur(4px)"
-        ].join(";");
+        this.incomeTracker.reset();
 
         const resourceDefs = this.services.gameData?.rules?.resources || {};
-        this.resourceHudValues = {};
-        this.resourceHudLocal = {};
-        if (this.base) {
-            const legend = document.createElement("span");
-            legend.id = "stock-legend";
-            legend.title = "Local is the base in the middle of the screen, global is all your bases together. Energy is shared by all bases.";
-            const local = document.createElement("span");
-            local.style.color = "#fde68a";
-            local.textContent = "Local";
-            const all = document.createElement("strong");
-            all.textContent = "Global";
-            legend.append(local, " | ", all);
-            bar.appendChild(legend);
-        }
-        for (const id of RESOURCE_IDS) {
-            const def = resourceDefs[id] || { name: id, color: "#94a3b8" };
-            const item = document.createElement("span");
-            item.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
-
-            const swatch = document.createElement("span");
-            swatch.style.cssText = `width:9px;height:9px;border-radius:2px;background:${def.color};display:inline-block;border:1px solid rgba(255,255,255,0.35);`;
-
-            const label = document.createElement("span");
-            const shortName = def.name.replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
-            label.textContent = `${shortName}:`;
-            label.style.opacity = "0.85";
-
-            const val = document.createElement("strong");
-            val.dataset.resourceValue = id;
-            val.textContent = "0";
-            this.resourceHudValues[id] = val;
-
-            // Local, the base in view, before global
-            let local = null;
-            if (this.base && STORED_IDS.includes(id)) {
-                local = document.createElement("span");
-                local.dataset.localValue = id;
-                local.style.color = "#fde68a";
-                this.resourceHudLocal[id] = local;
-            }
-
-            item.appendChild(swatch);
-            item.appendChild(label);
-            if (local) item.append(local, " | ");
-            item.appendChild(val);
-            bar.appendChild(item);
-        }
-
-        const smogBadge = document.createElement("span");
-        smogBadge.id = "smog-badge";
-        smogBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;border:1px solid rgba(255,255,255,0.25);background:rgba(34,197,94,0.22);color:#86efac;";
-        smogBadge.textContent = "Smog: 0/100 (Clean Skies)";
-        this.smogHudBadge = smogBadge;
-        bar.appendChild(smogBadge);
-
-        const clockBadge = document.createElement("span");
-        clockBadge.id = "day-night-clock";
-        clockBadge.setAttribute("aria-label", "Match time and next light change");
-        clockBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(234,179,8,0.2);color:#fef08a;";
-        clockBadge.textContent = "05:00 Day · Dusk in 14:00";
-        this.clockHudBadge = clockBadge;
-        bar.appendChild(clockBadge);
-
-        const windBadge = document.createElement("span");
-        windBadge.id = "wind-hud";
-        windBadge.setAttribute("aria-label", "Wind direction, strength, and next turn");
-        windBadge.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(148,163,184,0.2);color:#e2e8f0;";
-        const svgNS = "http://www.w3.org/2000/svg";
-        const windSvg = document.createElementNS(svgNS, "svg");
-        windSvg.setAttribute("width", "18");
-        windSvg.setAttribute("height", "18");
-        windSvg.setAttribute("viewBox", "0 0 18 18");
-        windSvg.style.cssText = "flex:none;display:block;";
-        const nextGroup = document.createElementNS(svgNS, "g");
-        nextGroup.setAttribute("data-role", "wind-next");
-        nextGroup.style.display = "none";
-        const nextPath = document.createElementNS(svgNS, "path");
-        nextPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
-        nextPath.setAttribute("fill", "none");
-        nextPath.setAttribute("stroke", "#fbbf24");
-        nextPath.setAttribute("stroke-width", "1.6");
-        nextPath.setAttribute("stroke-dasharray", "2 1.5");
-        nextPath.setAttribute("stroke-linecap", "round");
-        nextPath.setAttribute("stroke-linejoin", "round");
-        nextGroup.appendChild(nextPath);
-        const nowGroup = document.createElementNS(svgNS, "g");
-        nowGroup.setAttribute("data-role", "wind-now");
-        const nowPath = document.createElementNS(svgNS, "path");
-        nowPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
-        nowPath.setAttribute("fill", "none");
-        nowPath.setAttribute("stroke", "currentColor");
-        nowPath.setAttribute("stroke-width", "2.1");
-        nowPath.setAttribute("stroke-linecap", "round");
-        nowPath.setAttribute("stroke-linejoin", "round");
-        nowGroup.appendChild(nowPath);
-        windSvg.appendChild(nextGroup);
-        windSvg.appendChild(nowGroup);
-        const windText = document.createElement("span");
-        windText.setAttribute("data-role", "wind-text");
-        windText.textContent = "E Breeze";
-        windBadge.appendChild(windSvg);
-        windBadge.appendChild(windText);
-        this.windHudBadge = windBadge;
-        bar.appendChild(windBadge);
-
-        const sep = document.createElement("span");
-        sep.style.cssText = "width:1px;height:14px;background:rgba(148,163,184,0.35);";
-        bar.appendChild(sep);
-
-        const giveSelect = document.createElement("select");
-        giveSelect.setAttribute("aria-label", "Commodity to give");
-        const receiveSelect = document.createElement("select");
-        receiveSelect.setAttribute("aria-label", "Commodity to receive");
-        const selectStyle = "background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:4px;font-family:monospace;font-size:11px;padding:1px 4px;";
-        giveSelect.style.cssText = selectStyle;
-        receiveSelect.style.cssText = selectStyle;
-        for (const id of COMMODITY_IDS) {
-            const name = (resourceDefs[id]?.name || id).replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
-            const optA = document.createElement("option");
-            optA.value = id;
-            optA.textContent = name;
-            giveSelect.appendChild(optA);
-
-            const optB = document.createElement("option");
-            optB.value = id;
-            optB.textContent = name;
-            receiveSelect.appendChild(optB);
-        }
-        receiveSelect.value = COMMODITY_IDS[1];
-
-        const btnStyle = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-family:monospace;font-size:11px;padding:2px 7px;cursor:pointer;";
-
-        const tradeBtn = document.createElement("button");
-        tradeBtn.id = "trade-btn";
-        tradeBtn.type = "button";
-        tradeBtn.textContent = `Trade ${DEFAULT_TRADE_RATIO}:1`;
-        tradeBtn.style.cssText = btnStyle;
-        tradeBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            if (giveSelect.value === receiveSelect.value) {
-                this.showNotice("Pick two different commodities to trade.");
-                return;
-            }
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.TRADE_RESOURCES, {
-                giveType: giveSelect.value,
-                receiveType: receiveSelect.value,
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-        this.tradeButton = tradeBtn;
-
-        const dirtyBtn = document.createElement("button");
-        dirtyBtn.id = "convert-dirty-btn";
-        dirtyBtn.type = "button";
-        dirtyBtn.textContent = "Diesel→Dirty⚡";
-        dirtyBtn.style.cssText = btnStyle;
-        dirtyBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
-                mode: "dirty",
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-
-        const cleanBtn = document.createElement("button");
-        cleanBtn.id = "convert-clean-btn";
-        cleanBtn.type = "button";
-        cleanBtn.textContent = "Cherenkovite→Clean⚡";
-        cleanBtn.style.cssText = btnStyle;
-        cleanBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
-                mode: "clean",
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-
-        const arrow = document.createElement("span");
-        arrow.textContent = "→";
-        arrow.style.opacity = "0.7";
-
-        const pauseBtn = document.createElement("button");
-        pauseBtn.id = "pause-toggle-btn";
-        pauseBtn.type = "button";
-        pauseBtn.textContent = "Pause";
-        pauseBtn.style.cssText = btnStyle;
-        pauseBtn.addEventListener("click", () => {
-            this.togglePause();
-        });
-        this.pauseButton = pauseBtn;
-
-        bar.appendChild(giveSelect);
-        bar.appendChild(arrow);
-        bar.appendChild(receiveSelect);
-        bar.appendChild(tradeBtn);
-        bar.appendChild(dirtyBtn);
-        bar.appendChild(cleanBtn);
-        if (this.economy) {
-            const unpackBtn = document.createElement("button");
-            unpackBtn.id = "unpack-btn";
-            unpackBtn.type = "button";
-            unpackBtn.textContent = "Unpack (U)";
-            unpackBtn.style.cssText = btnStyle;
-            unpackBtn.addEventListener("click", () => this.orderUnpack());
-            bar.appendChild(unpackBtn);
-
-            const refuelBtn = document.createElement("button");
-            refuelBtn.id = "refuel-btn";
-            refuelBtn.type = "button";
-            refuelBtn.textContent = "Refuel (F)";
-            refuelBtn.title = "Send the selected vehicles to the nearest fuel";
-            refuelBtn.style.cssText = btnStyle;
-            refuelBtn.addEventListener("click", () => this.orderRefuel());
-            bar.appendChild(refuelBtn);
-
-            const huntBtn = document.createElement("button");
-            huntBtn.id = "hunt-btn";
-            huntBtn.type = "button";
-            huntBtn.textContent = "Hunt (H)";
-            huntBtn.title = "Send the selected units with guns to the nearest wild herd. What they shoot is food.";
-            huntBtn.style.cssText = btnStyle;
-            huntBtn.addEventListener("click", () => this.orderHunt());
-            bar.appendChild(huntBtn);
-
-            this.airDropButton = document.createElement("button");
-            this.airDropButton.id = "air-drop-btn";
-            this.airDropButton.type = "button";
-            this.airDropButton.title = "A plane drops fuel where you click";
-            this.airDropButton.style.cssText = `${btnStyle}min-width:112px;`;
-            this.airDropButton.addEventListener("click", () => this.orderAirDrop());
-            bar.appendChild(this.airDropButton);
-        }
-        bar.appendChild(pauseBtn);
-        if (!this.christmas) {
-            const surrenderBtn = document.createElement("button");
-            surrenderBtn.id = "surrender-btn";
-            surrenderBtn.type = "button";
-            surrenderBtn.textContent = "Surrender";
-            surrenderBtn.style.cssText = `${btnStyle}background:#7f1d1d;border-color:#b91c1c;color:#fef2f2;`;
-            surrenderBtn.addEventListener("click", () => {
-                this.promptSurrender();
-            });
-            this.surrenderButton = surrenderBtn;
-            bar.appendChild(surrenderBtn);
-        }
-
-        if (this.params?.fromEditor) {
-            const editorBtn = document.createElement("button");
-            editorBtn.id = "back-to-editor-btn";
-            editorBtn.type = "button";
-            editorBtn.textContent = "Back to Editor";
-            editorBtn.style.cssText = `${btnStyle}background:#1e3a5f;border-color:#38bdf8;color:#e0f2fe;`;
-            editorBtn.addEventListener("click", () => {
+        this.resourceBar = new ResourceBar({
+            faction: this.playerFaction,
+            resources: resourceDefs,
+            hasBases: Boolean(this.base),
+            hasEconomy: Boolean(this.economy),
+            fromEditor: Boolean(this.params?.fromEditor),
+            onTrade: (giveType, receiveType) => {
+                if (!this.match || !this.commandSystem) return;
+                if (giveType === receiveType) {
+                    this.showNotice("Pick two different commodities to trade.");
+                    return;
+                }
+                const baseId = this.baseControls?.tradingBase()?.id;
+                this.commandSystem.enqueue(COMMAND_TYPES.TRADE_RESOURCES, {
+                    giveType,
+                    receiveType,
+                    ...(baseId ? { baseId } : {})
+                }, { tick: this.world.tick + 1 });
+            },
+            onTogglePause: () => this.togglePause(),
+            onOpenMenu: () => {
+                this.resourceBar?.closeDrawer();
+                this.openInGameMenu();
+            },
+            onReport: this.services.reportProblem ? () => this.services.reportProblem() : null,
+            onBackToEditor: () => {
                 this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
-            });
-            bar.appendChild(editorBtn);
-        }
+            },
+            onUnpack: () => this.orderUnpack(),
+            onRefuel: () => this.orderRefuel(),
+            onHunt: () => this.orderHunt(),
+            onAirDrop: () => this.orderAirDrop(),
+            onFocus: () => this.focusGame(),
+            keyMap: this.keyMap
+        });
+
+        this.resourceHud = this.resourceBar.barEl;
+        this.pauseButton = this.resourceBar.pauseBtn;
+        this.menuButton = this.resourceBar.menuBtn;
+        this.airDropButton = this.resourceBar.airDropBtn;
+        this.tradeButton = this.resourceBar.tradeBtn;
 
         const banner = document.createElement("div");
         banner.id = "pause-banner";
         banner.textContent = "PAUSED";
         banner.style.cssText = [
             "position:fixed",
-            "top:116px",
+            "top:48px",
             "left:50%",
             "transform:translateX(-50%)",
             "padding:6px 18px",
@@ -1540,105 +1880,64 @@ export class GameScene {
         document.body.appendChild(banner);
         this.pauseBanner = banner;
 
-        // Game keys are read from the canvas, so using the bar must not keep the focus
-        bar.addEventListener("mousedown", (event) => {
-            if (event.target.tagName === "BUTTON") event.preventDefault();
-        });
-        for (const select of [giveSelect, receiveSelect]) {
-            select.addEventListener("change", () => this.focusGame());
-        }
-
-        document.body.appendChild(bar);
-        this.resourceHud = bar;
         this.updateResourceHud();
         this.updatePauseUi();
     }
 
     updateResourceHud() {
-        if (!this.resourceHud || !this.match) return;
-        const pool = getFactionResources(this.match, this.playerFaction);
-        for (const id of RESOURCE_IDS) {
-            const el = this.resourceHudValues[id];
-            if (el) el.textContent = String(Math.floor((pool[id] ?? 0) + ROUNDING));
+        if (!this.resourceBar || !this.match) return;
+        const pool = getFactionResources(this.match, this.playerId);
+        const nowMs = this.world?.simTimeMs ?? 0;
+        this.incomeTracker.sample(pool, nowMs);
+        const incomePerMin = this.incomeTracker.incomePerMin(nowMs);
+        const activeSources = detectActiveIncomeSources({
+            world: this.world,
+            playerId: this.playerId,
+            transport: this.transport
+        });
+
+        const techTiers = this.services.gameData?.rules?.techTiers;
+        let techTier = 1;
+        if (techTiers && this.world?.entities) {
+            const owned = ownedBuildings(this.world.entities, this.playerId, this.services.gameData?.buildings);
+            techTier = currentTier(techTiers, owned);
         }
-        const base = this.baseControls?.localBase();
-        for (const [id, el] of Object.entries(this.resourceHudLocal)) {
-            el.textContent = base ? String(Math.floor(base.goods[id] + ROUNDING)) : "none";
-        }
-        if (this.tradeButton) {
-            const ratio = getFactionTradeRatio(this.world, this.playerFaction, {
+
+        const power = this.baseControls
+            ? this.baseControls.powerReadings()
+            : { local: powerReading(null), global: powerReading(null) };
+        const selected = this.selectionSystem?.selectedEntities;
+        const selectedList = selected ? [...selected] : [];
+        const hasFuelSelected = selectedList.some((entity) => entity.hasComponent?.(FuelComponent));
+        const airDropInfo = this.supply ? this.supply.airDropStatus(this.playerId) : { base: null, waitMs: 0 };
+
+        this.resourceBar.update({
+            pool,
+            localBase: this.baseControls?.localBase() ?? null,
+            tradeStock: this.baseControls?.tradingBase()?.goods ?? pool,
+            baseCount: this.base ? basesOf(this.match, this.playerId).length : 0,
+            techTier,
+            incomePerMin,
+            activeSources,
+            nowMs,
+            pollution: this.match.pollution || 0,
+            power,
+            armyCount: countPlayerArmy(this.world, this.playerId),
+            simTimeSeconds: nowMs / 1000,
+            clock: this.dayNight ? this.dayNight.getClock() : null,
+            wind: this.windSystem ? this.getWind() : null,
+            tradeRatio: getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
-            });
-            const text = `Trade ${ratio}:1`;
-            if (this.tradeButton.textContent !== text) this.tradeButton.textContent = text;
-        }
-        if (this.airDropButton) {
-            const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
-            const wait = Math.ceil(waitMs / 1000);
-            const text = wait > 0 ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "Air drop (G)";
-            if (this.airDropButton.textContent !== text) this.airDropButton.textContent = text;
-            this.airDropButton.style.opacity = base && wait === 0 ? "1" : "0.55";
-        }
-        if (this.smogHudBadge) {
-            const tier = getMatchSmogTier(this.match);
-            const p = Math.round(this.match.pollution || 0);
-            this.smogHudBadge.textContent = `Smog: ${p}/100 (${tier.label})`;
-            const colors = {
-                "clean-skies": ["rgba(34,197,94,0.22)", "#86efac"],
-                "industrial-haze": ["rgba(234,179,8,0.24)", "#fde047"],
-                "acid-smog": ["rgba(249,115,22,0.26)", "#fdba74"],
-                "blackout-crisis": ["rgba(239,68,68,0.3)", "#fca5a5"]
-            };
-            const [bg, fg] = colors[tier.id] || colors["clean-skies"];
-            this.smogHudBadge.style.background = bg;
-            this.smogHudBadge.style.color = fg;
-        }
-        if (this.clockHudBadge && this.dayNight) {
-            const clock = this.dayNight.getClock();
-            if (this.clockHudBadge.textContent !== clock.hudText) {
-                this.clockHudBadge.textContent = clock.hudText;
-            }
-            const phaseColors = {
-                day: ["rgba(234,179,8,0.22)", "#fef08a"],
-                dusk: ["rgba(192,132,252,0.24)", "#e9d5ff"],
-                dawn: ["rgba(251,146,60,0.24)", "#fed7aa"],
-                night: ["rgba(56,189,248,0.22)", "#bae6fd"]
-            };
-            const [bg, fg] = phaseColors[clock.phase] || phaseColors.day;
-            this.clockHudBadge.style.background = bg;
-            this.clockHudBadge.style.color = fg;
-        }
-        if (this.windHudBadge && this.windSystem) {
-            const wind = this.getWind();
-            const nowGroup = this.windHudBadge.querySelector("[data-role='wind-now']");
-            const nextGroup = this.windHudBadge.querySelector("[data-role='wind-next']");
-            const textEl = this.windHudBadge.querySelector("[data-role='wind-text']");
-            if (nowGroup) {
-                nowGroup.setAttribute("transform", `rotate(${wind.angleDeg}, 9, 9)`);
-                nowGroup.setAttribute("opacity", wind.strengthIndex === 0 ? "0.45" : "1");
-            }
-            if (nextGroup) {
-                nextGroup.style.display = wind.noticeActive ? "inline" : "none";
-                if (wind.noticeActive) {
-                    nextGroup.setAttribute("transform", `rotate(${wind.next.angleDeg}, 9, 9)`);
-                }
-            }
-            const nextText = wind.noticeActive
-                ? `${wind.direction} ${wind.strengthLabel} → ${wind.next.direction} ${wind.next.strengthLabel} (${formatCountdown(wind.secondsUntilChange)})`
-                : wind.hudText;
-            if (textEl && textEl.textContent !== nextText) {
-                textEl.textContent = nextText;
-            }
-            const windColors = {
-                calm: ["rgba(148,163,184,0.18)", "#cbd5e1"],
-                breeze: ["rgba(45,212,191,0.20)", "#99f6e4"],
-                strong: ["rgba(245,158,11,0.24)", "#fde68a"]
-            };
-            const [bg, fg] = windColors[wind.strength] || windColors.breeze;
-            this.windHudBadge.style.background = bg;
-            this.windHudBadge.style.color = fg;
-            this.windHudBadge.style.borderColor = wind.noticeActive ? "rgba(251,191,36,0.75)" : "rgba(255,255,255,0.28)";
-        }
+            }) || DEFAULT_TRADE_RATIO,
+            orders: this.economy ? {
+                canUnpack: selectedList.some(canTakeDeployOrder),
+                canRefuel: Boolean(this.supply) && hasFuelSelected,
+                canHunt: Boolean(this.selectionSystem?.selectedHunters?.().length > 0),
+                canAirDrop: Boolean(this.supply) && hasFuelSelected,
+                airDropReady: Boolean(airDropInfo.base),
+                airDropWaitMs: airDropInfo.waitMs || 0
+            } : null
+        });
     }
 
     /** Toggle match pause/resume and update the pause UI indicators. */
@@ -1742,11 +2041,7 @@ export class GameScene {
 
     updatePauseUi() {
         const paused = Boolean(this.match?.paused);
-        if (this.pauseButton) {
-            this.pauseButton.textContent = paused ? "Resume" : "Pause";
-            this.pauseButton.style.background = paused ? "#b45309" : "#334155";
-            this.pauseButton.style.borderColor = paused ? "#f59e0b" : "#64748b";
-        }
+        this.resourceBar?.setPaused(paused);
         if (this.pauseBanner) {
             if (paused && this.resourceHud && typeof this.resourceHud.getBoundingClientRect === "function") {
                 const bottom = Math.ceil(this.resourceHud.getBoundingClientRect().bottom);
@@ -1758,19 +2053,24 @@ export class GameScene {
 
     removeResourceHud() {
         this.closeSurrenderDialog();
-        if (this.resourceHud && this.resourceHud.parentNode) {
-            this.resourceHud.parentNode.removeChild(this.resourceHud);
+        if (this.settingsOverlay) {
+            this.settingsOverlay.destroy();
+            this.settingsOverlay = null;
+        }
+        if (this.inGameMenu) {
+            this.inGameMenu.destroy();
+            this.inGameMenu = null;
+        }
+        if (this.resourceBar) {
+            this.resourceBar.destroy();
+            this.resourceBar = null;
         }
         if (this.pauseBanner && this.pauseBanner.parentNode) {
             this.pauseBanner.parentNode.removeChild(this.pauseBanner);
         }
         this.resourceHud = null;
-        this.resourceHudValues = {};
-        this.smogHudBadge = null;
-        this.clockHudBadge = null;
-        this.windHudBadge = null;
         this.pauseButton = null;
-        this.surrenderButton = null;
+        this.menuButton = null;
         this.airDropButton = null;
         this.tradeButton = null;
         this.pauseBanner = null;
@@ -1789,10 +2089,17 @@ export class GameScene {
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
 
+        this.scrollInput?.destroy();
+        this.scrollInput = null;
         for (const [event, handler] of this.inputBindings) {
             inputHandler.off(event, handler);
         }
         this.inputBindings = [];
+        this.stopAskingBeforeLeaving?.();
+        this.stopAskingBeforeLeaving = null;
+        this.keyList?.close();
+        this.keyList = null;
+        this.shortcuts = null;
 
         // Pathfinding debug overlay lives on the stage, outside the world
         const debug = this.pathfindingSystem && this.pathfindingSystem.debugGraphics;
@@ -1819,6 +2126,8 @@ export class GameScene {
         this.supply = null;
         this.supplyOverlay?.destroy();
         this.supplyOverlay = null;
+        this.seepOverlay?.destroy();
+        this.seepOverlay = null;
         this.base = null;
         this.power = null;
         this.progress = null;
@@ -1858,6 +2167,13 @@ export class GameScene {
 
         this.removeResourceHud();
         this.removeNotice();
+        this.postDefeatOverlay?.destroy();
+        this.postDefeatOverlay = null;
+        if (this.mapMarksGraphic) {
+            if (this.mapMarksGraphic.parent) this.mapMarksGraphic.parent.removeChild(this.mapMarksGraphic);
+            this.mapMarksGraphic.destroy();
+            this.mapMarksGraphic = null;
+        }
 
         // The menus are drawn on the same stage, so a moved camera would shift them
         camera.reset();

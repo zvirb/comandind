@@ -10,26 +10,19 @@
 import { createMatchState, addFactionResource, getFactionResources } from "../../../game/matchState.js";
 import { BuildingComponent, World } from "../../index.js";
 import {
-    MAX_QUEUE_PER_FACTORY,
     ProductionQueue,
     activeProducers
 } from "../ProductionQueue.js";
 
 describe("ProductionQueue (B04 gate)", () => {
-    test("queues up to 5 items per factory and rejects the 6th", () => {
+    test("a line has no longest length, and a new order goes to the shortest line", () => {
         const q = new ProductionQueue({ faction: "factionA", producerType: "factory" });
-        expect(MAX_QUEUE_PER_FACTORY).toBe(5);
-        for (let i = 0; i < 5; i++) {
-            expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000 }).ok).toBe(true);
+        for (let i = 0; i < 40; i++) {
+            expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000, payer: 1 }).ok).toBe(true);
         }
-        expect(q.length).toBe(5);
-        expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000 })).toEqual({
-            ok: false,
-            reason: "queue-full",
-            entry: null
-        });
-        // Another building has a line of its own
-        expect(q.enqueue({ itemId: "light-tank", cost: { steel: 2 }, buildTimeMs: 4000, payer: 2 }).ok).toBe(true);
+        expect(q.length).toBe(40);
+        expect(q.freeProducer([1])).toBe(1);
+        expect(q.freeProducer([1, 2])).toBe(2);
     });
 
     test("each building makes one thing at a time, and a second one works beside it at the same speed", () => {

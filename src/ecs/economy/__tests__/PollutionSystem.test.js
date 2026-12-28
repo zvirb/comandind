@@ -72,10 +72,10 @@ describe("EC11 PollutionSystem and four smog tiers", () => {
 
     test("all four smog tiers scale farm yield, crystal regrowth, building corrosion, and dirty plant output", () => {
         const tierCases = [
-            { pollution: 10, id: "clean-skies", farmFood: [4, 7, 11], regrowDelta: 2, corrosion: 0, dirtyOut: 100, turretOnline: true },
-            { pollution: 45, id: "industrial-haze", farmFood: [4, 6, 10], regrowDelta: 1.5, corrosion: 0, dirtyOut: 100, turretOnline: true },
-            { pollution: 70, id: "acid-smog", farmFood: [3, 5, 8], regrowDelta: 1, corrosion: 1, dirtyOut: 100, turretOnline: true },
-            { pollution: 90, id: "blackout-crisis", farmFood: [2, 4, 6], regrowDelta: 0.5, corrosion: 2, dirtyOut: 60, turretOnline: false }
+            { pollution: 10, id: "clean-skies", farmFood: [14, 20, 28], regrowDelta: 2, corrosion: 0, dirtyOut: 100, turretOnline: true },
+            { pollution: 45, id: "industrial-haze", farmFood: [13, 18, 25], regrowDelta: 1.5, corrosion: 0, dirtyOut: 100, turretOnline: true },
+            { pollution: 70, id: "acid-smog", farmFood: [10, 14, 20], regrowDelta: 1, corrosion: 1, dirtyOut: 100, turretOnline: true },
+            { pollution: 90, id: "blackout-crisis", farmFood: [7, 10, 14], regrowDelta: 0.5, corrosion: 2, dirtyOut: 60, turretOnline: false }
         ];
 
         for (const tc of tierCases) {

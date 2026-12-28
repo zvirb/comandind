@@ -60,7 +60,7 @@ import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winCond
 import { placeMapFeatures } from "../../map/mapFeatures.js";
 import { placeStripMineSites } from "../../map/stripMines.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../../map/TileMap.js";
-import { PLAYER_COUNTS, ResourcePlacer, normalizeSeed } from "../../mapgen/index.js";
+import { DEFAULT_FAIRNESS_RADIUS, PLAYER_COUNTS, ResourcePlacer, normalizeSeed } from "../../mapgen/index.js";
 import { START_DISTANCE, expansionFields, skirmishTerrain } from "../../mapgen/SkirmishTerrain.js";
 import { baseTile, tileKind } from "../../mapgen/TileIds.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
@@ -131,10 +131,8 @@ function createHeadlessGameData(overrides = {}) {
     const defaults = loadDefaultRawData();
     const rawWeapons = overrides.weapons ?? defaults.weapons;
     const rawWarheads = overrides.warheads ?? defaults.warheads;
-    const weapons = resolveWarheads(
-        toNormalizedMap(rawWeapons, defaults.weapons),
-        toNormalizedMap(rawWarheads, defaults.warheads)
-    );
+    const normalWarheads = toNormalizedMap(rawWarheads, defaults.warheads);
+    const weapons = resolveWarheads(toNormalizedMap(rawWeapons, defaults.weapons), normalWarheads);
     const armour = toNormalizedMap(overrides.armour, defaults.armour);
     const factions = toNormalizedMap(overrides.factions, defaults.factions);
     const units = ensureWeaponsResolved(toNormalizedMap(overrides.unitDefs, defaults.units), weapons);
@@ -148,6 +146,7 @@ function createHeadlessGameData(overrides = {}) {
         units,
         buildings,
         weapons,
+        warheads: normalWarheads,
         armour,
         factions,
         rules,
@@ -189,7 +188,7 @@ function buildStartingPositions(width, height, playerCount) {
     return positions;
 }
 
-function clearStartingAreas(terrain, width, height, positions) {
+function clearStartingAreas(terrain, width, height, positions, resources = null) {
     for (const pos of positions) {
         for (let y = pos.y - STARTING_AREA_SIZE; y <= pos.y + STARTING_AREA_SIZE; y++) {
             for (let x = pos.x - STARTING_AREA_SIZE; x <= pos.x + STARTING_AREA_SIZE; x++) {
@@ -198,6 +197,17 @@ function clearStartingAreas(terrain, width, height, positions) {
                     terrain[y][x] = "sand-1";
                 }
             }
+        }
+    }
+    if (Array.isArray(resources) && positions.length > 0) {
+        for (let i = resources.length - 1; i >= 0; i--) {
+            const field = resources[i];
+            if (!Array.isArray(field)) continue;
+            const filtered = field.filter((node) => !node || !positions.some((pos) => (
+                Math.abs(Math.trunc(node.x) - pos.x) <= 2 && Math.abs(Math.trunc(node.y) - pos.y) <= 2
+            )));
+            if (filtered.length === 0) resources.splice(i, 1);
+            else if (filtered.length !== field.length) resources[i] = filtered;
         }
     }
 }
@@ -236,13 +246,13 @@ function generateHeadlessSkirmishMap({ seed, factionCount, width = DEFAULT_MAP_T
         playerPositions: startingPositions,
         resourceTypes: ["green", "blue"],
         expansionResources: true,
-        balanceRadius: STARTING_AREA_SIZE * 1.5,
+        balanceRadius: DEFAULT_FAIRNESS_RADIUS,
         symmetricStartingResources: true,
         expansionFields: expansionFields(width, height, playerCount),
         seed: normSeed + 7919
     });
     const resources = placer.placeResources(terrain, startingPositions);
-    clearStartingAreas(terrain, width, height, startingPositions);
+    clearStartingAreas(terrain, width, height, startingPositions, resources);
     const stripMines = placeStripMineSites(terrain, startingPositions, {
         width,
         height,
@@ -282,6 +292,10 @@ function createEmptyStats(openingId) {
         commandsIssued: 0,
         attacksIssued: 0,
         resourcesGathered: 0,
+        resourcesSpent: 0,
+        crystalGathered: 0,
+        refineryBuilt: false,
+        hasHeadquarters: false,
         tier2ReachedAtMs: null
     };
 }
@@ -326,7 +340,9 @@ export function runHeadlessMatch({
     enableMicro = true,
     biome = "temperate",
     timeOfDay = "cycle",
-    winCondition = "destroy-buildings"
+    winCondition = "destroy-buildings",
+    stopAfterTier2Minutes = null,
+    stopWhen = null
 } = {}) {
     Entity.nextId = 1;
 
@@ -352,6 +368,7 @@ export function runHeadlessMatch({
     });
     const tileGrid = mapDataToTileGrid(mapData, tileSize);
     tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
+    tileGrid.dieselSeeps = JSON.parse(JSON.stringify(tileGrid.dieselSeeps || []));
     const tileMap = TileMap.fromTileGrid(tileGrid);
 
     const world = new World();
@@ -451,7 +468,8 @@ export function runHeadlessMatch({
         match,
         tileMap,
         terrain: { grid: tileGrid, invalidateTile() {} },
-        entityFactory
+        entityFactory,
+        pathfinding: pathfindingSystem
     });
     baseSystem.onFarmUpgraded = (farm) => economy.herds.stock(farm);
     economy.populate(mapData.resources, biome);
@@ -498,6 +516,7 @@ export function runHeadlessMatch({
         supplySystem,
         tileMap,
         stripMines: tileGrid.stripMines,
+        dieselSeeps: tileGrid.dieselSeeps,
         startingPositions: mapData.startingPositions,
         players: playerEntries,
         humanPlayerFaction: null,
@@ -508,10 +527,12 @@ export function runHeadlessMatch({
     const statsByFaction = new Map();
     const executorByFaction = new Map();
     const lastStockByFaction = new Map();
+    const lastCrystalByFaction = new Map();
     for (const ctrl of skirmishAI.controllers) {
         statsByFaction.set(ctrl.faction, createEmptyStats(ctrl.executor.opening?.id || "default"));
         executorByFaction.set(ctrl.faction, ctrl.executor);
         lastStockByFaction.set(ctrl.faction, sumStock(match, ctrl.faction));
+        lastCrystalByFaction.set(ctrl.faction, Number(getFactionResources(match, ctrl.faction)?.crystal) || 0);
     }
     for (const f of factions) {
         if (!statsByFaction.has(f)) statsByFaction.set(f, createEmptyStats("default"));
@@ -631,10 +652,18 @@ export function runHeadlessMatch({
             const currStock = sumStock(match, f);
             const prevStock = lastStockByFaction.get(f) ?? currStock;
             if (currStock > prevStock) st.resourcesGathered += currStock - prevStock;
+            else if (currStock < prevStock) st.resourcesSpent += prevStock - currStock;
             lastStockByFaction.set(f, currStock);
+
+            const currCrystal = Number(getFactionResources(match, f)?.crystal) || 0;
+            const prevCrystal = lastCrystalByFaction.get(f) ?? currCrystal;
+            if (currCrystal > prevCrystal) st.crystalGathered += currCrystal - prevCrystal;
+            lastCrystalByFaction.set(f, currCrystal);
 
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
+            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
+            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }
@@ -658,6 +687,21 @@ export function runHeadlessMatch({
                 reason = evalRes.reason === "destroy-buildings" ? "buildings-destroyed" : evalRes.reason;
                 break;
             }
+            if (
+                Number.isFinite(stopAfterTier2Minutes)
+                && stopAfterTier2Minutes > 0
+                && world.simTimeMs >= stopAfterTier2Minutes * 60 * 1000
+                && factions.every((f) => statsByFaction.get(f)?.tier2ReachedAtMs !== null)
+            ) {
+                outcome = "milestone";
+                reason = "tier2-milestone";
+                break;
+            }
+            if (typeof stopWhen === "function" && stopWhen({ world, match, statsByFaction })) {
+                outcome = "milestone";
+                reason = "stop-when";
+                break;
+            }
         }
     }
 
@@ -667,7 +711,8 @@ export function runHeadlessMatch({
         stats[f] = {
             ...s,
             damageDealt: Math.round(s.damageDealt),
-            resourcesGathered: Math.round(s.resourcesGathered)
+            resourcesGathered: Math.round(s.resourcesGathered),
+            resourcesSpent: Math.round(s.resourcesSpent)
         };
     }
 

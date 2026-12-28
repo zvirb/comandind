@@ -183,7 +183,7 @@ export class NightLookSystem extends System {
             const spriteComp = entity.getComponent(SpriteComponent);
             const transform = entity.getComponent(TransformComponent);
             const building = entity.getComponent(BuildingComponent);
-            const baseTint = building?.powered === false ? UNPOWERED_TINT : 0xffffff;
+            const baseTint = building?.powered === false ? UNPOWERED_TINT : spriteComp.baseTint ?? 0xffffff;
 
             if (!isDark) {
                 spriteComp.tint = baseTint;

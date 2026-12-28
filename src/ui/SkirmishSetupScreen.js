@@ -1,5 +1,5 @@
 /**
- * Skirmish setup screen (UI08, DS21, DS22, DS23).
+ * Skirmish setup screen (UI08, UI32, DS19, DS21, DS22, DS23).
  *
  * Uses DS08 controls from `src/ui/kit/controls.js` and DS03 theme tokens from
  * `src/theme/index.js`. No CSS file import so Jest jsdom can import directly;
@@ -23,20 +23,27 @@ import {
     AI_SLOT_TYPES,
     DEFAULT_TIME_OF_DAY,
     RANDOM_FACTION_ID,
-    START_CREDIT_OPTIONS,
+    STARTING_MATERIALS_OPTIONS,
     TEAM_OPTIONS,
     TIME_OF_DAY_OPTIONS,
     WIN_CONDITIONS,
+    assignStartPosition,
+    clampStartPositions,
+    computePreviewSize,
     createDefaultSkirmishSetup,
     cyclePlayerColor,
     getActiveSlots,
+    getFactionCard,
     getFactionOptions,
+    getPreviewMapDimensions,
+    getPreviewStartPoints,
     validateSkirmishSetup
 } from "./skirmishSetupModel.js";
 
 const STYLE_ID = "skirmish-setup-styles";
-const PREVIEW_W = 260;
-const PREVIEW_H = 104;
+const PREVIEW_MAX_W = 260;
+const PREVIEW_MAX_H = 148;
+const START_HIT_RADIUS_PX = 14;
 
 const SETUP_CSS = `
 .skirmish-overlay {
@@ -91,7 +98,15 @@ const SETUP_CSS = `
     gap: var(--space-3);
     overflow: hidden;
 }
+.skirmish-left {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    overflow: hidden;
+}
 .skirmish-players-wrap {
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     padding-right: 0.25rem;
@@ -124,6 +139,9 @@ const SETUP_CSS = `
 .skirmish-table tr.is-open:not(:has([aria-expanded="true"])) td {
     opacity: 0.72;
 }
+.skirmish-table tr.is-selected-slot td {
+    background: color-mix(in srgb, var(--hud-accent) 12%, transparent);
+}
 .skirmish-table tr:has([aria-expanded="true"]),
 .skirmish-table td:has([aria-expanded="true"]) {
     position: relative;
@@ -146,6 +164,47 @@ const SETUP_CSS = `
     z-index: 50;
     max-height: 11rem;
     overflow-y: auto;
+}
+.skirmish-overlay .ui-dropdown__list.skirmish-drop-up {
+    top: auto;
+    bottom: calc(100% + 2px);
+}
+.skirmish-faction-card {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 0.25rem 1.75rem;
+    padding: var(--space-2) var(--space-3);
+    background: var(--hud-surface-sunken);
+    border: var(--border-hairline) solid var(--hud-border);
+    border-left: 3px solid var(--hud-accent);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+.skirmish-faction-card__title {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font: 600 0.875rem/1.1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hud-ink-primary);
+}
+.skirmish-faction-card__idea {
+    color: var(--hud-ink-primary);
+}
+.skirmish-faction-card__points {
+    margin: 0;
+    padding-left: 1.25rem;
+    color: var(--hud-ink-secondary);
+}
+.skirmish-faction-card__lacks {
+    grid-column: 1 / -1;
+    color: var(--status-power-warn);
+    font-weight: 500;
 }
 .skirmish-color-btn {
     display: inline-flex;
@@ -196,14 +255,39 @@ const SETUP_CSS = `
     gap: var(--space-2);
     padding-right: 0.25rem;
 }
+.skirmish-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
 .skirmish-preview {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
-    aspect-ratio: ${PREVIEW_W} / ${PREVIEW_H};
+    max-height: ${PREVIEW_MAX_H}px;
     display: block;
+    cursor: pointer;
     border: var(--border-hairline) solid var(--hud-border);
     border-radius: var(--radius-sm);
     background: var(--hud-surface-sunken);
+}
+.skirmish-start-hint {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    font-size: 0.6875rem;
+    color: var(--hud-ink-secondary);
+}
+.skirmish-start-hint .ui-button {
+    min-height: 1.375rem;
+    padding: 0 0.375rem;
+    font-size: 0.6875rem;
+}
+.skirmish-start-hint .ui-button[hidden] {
+    display: none;
 }
 .skirmish-fields {
     display: grid;
@@ -311,7 +395,6 @@ function drawBackdrop(canvas) {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle faction base silhouettes on the horizon
     ctx.fillStyle = "rgba(11, 13, 16, 0.72)";
     ctx.fillRect(90, 390, 120, 48);
     ctx.fillRect(118, 360, 40, 30);
@@ -319,7 +402,6 @@ function drawBackdrop(canvas) {
     ctx.fillRect(980, 386, 110, 52);
     ctx.fillRect(1022, 344, 24, 42);
 
-    // Crystal ridge hints
     ctx.fillStyle = "rgba(76, 184, 255, 0.25)";
     for (let i = 0; i < 8; i++) {
         const x = 110 + i * 38;
@@ -339,28 +421,33 @@ function drawBackdrop(canvas) {
     ctx.fillRect(0, 0, w, h);
 }
 
-/** Draw live map preview for either a hand-made pool map or seeded random map. */
-export function drawSkirmishPreview(canvas, setup, mapSizes) {
-    canvas.width = PREVIEW_W;
-    canvas.height = PREVIEW_H;
+/**
+ * Draw aspect-accurate live map preview for either a hand-made pool map or
+ * seeded random map, with clickable numbered start positions.
+ */
+export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex = 0) {
+    const dims = setup?.previewMapSize || getPreviewMapDimensions(setup, mapSizes);
+    const { width: pw, height: ph } = computePreviewSize(dims.width, dims.height, PREVIEW_MAX_W, PREVIEW_MAX_H);
+    canvas.width = pw;
+    canvas.height = ph;
+    canvas.style.aspectRatio = `${pw} / ${ph}`;
     const ctx = getSafeContext(canvas);
-    if (!ctx) return;
+    if (!ctx) return { width: pw, height: ph };
 
     const mapEntry = getMapPoolEntry(setup.mapId);
     const isHandmade = mapEntry.kind === "handmade";
     const activeBiome = isHandmade ? mapEntry.biome : setup.biome;
     const biomePalette = BIOME_COLORS[activeBiome] || BIOME_COLORS.temperate;
     ctx.fillStyle = setup.christmas ? "#344c3c" : biomePalette.ground;
-    ctx.fillRect(0, 0, PREVIEW_W, PREVIEW_H);
+    ctx.fillRect(0, 0, pw, ph);
 
     const active = getActiveSlots(setup);
     if (isHandmade && mapEntry.preview) {
-        // Draw real hand-made map terrain features (M11)
         const { water, cliffs, roads, crystals } = mapEntry.preview;
         ctx.fillStyle = biomePalette.water;
         for (const lake of water) {
             ctx.beginPath();
-            ctx.ellipse(lake.x * PREVIEW_W, lake.y * PREVIEW_H, lake.rx * PREVIEW_W, lake.ry * PREVIEW_H, 0, 0, Math.PI * 2);
+            ctx.ellipse(lake.x * pw, lake.y * ph, lake.rx * pw, lake.ry * ph, 0, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.fillStyle = biomePalette.road;
@@ -368,63 +455,33 @@ export function drawSkirmishPreview(canvas, setup, mapSizes) {
         ctx.strokeStyle = biomePalette.road;
         for (const road of roads) {
             ctx.beginPath();
-            ctx.moveTo(road.x0 * PREVIEW_W, road.y0 * PREVIEW_H);
-            ctx.lineTo(road.x1 * PREVIEW_W, road.y1 * PREVIEW_H);
+            ctx.moveTo(road.x0 * pw, road.y0 * ph);
+            ctx.lineTo(road.x1 * pw, road.y1 * ph);
             ctx.stroke();
         }
         ctx.fillStyle = biomePalette.cliff;
         for (const cliff of cliffs) {
             ctx.fillRect(
-                cliff.x0 * PREVIEW_W,
-                cliff.y0 * PREVIEW_H,
-                (cliff.x1 - cliff.x0) * PREVIEW_W,
-                (cliff.y1 - cliff.y0) * PREVIEW_H
+                cliff.x0 * pw,
+                cliff.y0 * ph,
+                (cliff.x1 - cliff.x0) * pw,
+                (cliff.y1 - cliff.y0) * ph
             );
         }
         for (const crystal of crystals) {
             ctx.fillStyle = crystal.rich ? WORLD_COLORS["resource-rich"] : WORLD_COLORS["resource-standard"];
             ctx.beginPath();
-            ctx.arc(crystal.x * PREVIEW_W, crystal.y * PREVIEW_H, Math.max(3, crystal.r * PREVIEW_W * 0.65), 0, Math.PI * 2);
+            ctx.arc(crystal.x * pw, crystal.y * ph, Math.max(3, crystal.r * Math.min(pw, ph) * 0.72), 0, Math.PI * 2);
             ctx.fill();
         }
-        const starts = mapEntry.startingPositions || [];
-        starts.forEach((p, i) => {
-            const sx = p.x * PREVIEW_W;
-            const sy = p.y * PREVIEW_H;
-            const slot = active[i];
-            if (slot) {
-                const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
-                ctx.fillStyle = teamColor.base;
-                ctx.beginPath();
-                ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.lineWidth = 1.5;
-                ctx.strokeStyle = "#0B0D10";
-                ctx.stroke();
-                ctx.fillStyle = "#0B0D10";
-                ctx.font = "600 10px monospace";
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(String(slot.index + 1), sx, sy + 0.5);
-            } else {
-                ctx.fillStyle = "rgba(11, 13, 16, 0.55)";
-                ctx.beginPath();
-                ctx.arc(sx, sy, 5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = "rgba(242, 239, 230, 0.65)";
-                ctx.lineWidth = 1;
-                ctx.stroke();
-            }
-        });
     } else {
-        // Subtle elevation/earth patches seeded deterministically
         const rng = createSeededRng(normalizeSeed(setup.seed));
         ctx.fillStyle = biomePalette.earth;
         for (let i = 0; i < 7; i++) {
-            const rx = rng.nextFloat(18, PREVIEW_W - 18);
-            const ry = rng.nextFloat(18, PREVIEW_H - 18);
-            const rw = rng.nextFloat(14, 34);
-            const rh = rng.nextFloat(10, 24);
+            const rx = rng.nextFloat(18, Math.max(20, pw - 18));
+            const ry = rng.nextFloat(18, Math.max(20, ph - 18));
+            const rw = rng.nextFloat(12, Math.max(14, pw * 0.14));
+            const rh = rng.nextFloat(10, Math.max(12, ph * 0.16));
             ctx.globalAlpha = 0.45;
             ctx.beginPath();
             ctx.ellipse(rx, ry, rw, rh, rng.nextFloat(0, Math.PI), 0, Math.PI * 2);
@@ -432,53 +489,74 @@ export function drawSkirmishPreview(canvas, setup, mapSizes) {
         }
         ctx.globalAlpha = 1;
 
-        // Road ring matching M06/LM01 symmetric skirmish layout
-        const cx = PREVIEW_W / 2;
-        const cy = PREVIEW_H / 2;
-        const ringRx = PREVIEW_W * 0.34;
-        const ringRy = PREVIEW_H * 0.33;
+        const cx = pw / 2;
+        const cy = ph / 2;
+        const ringRx = pw * 0.34;
+        const ringRy = ph * 0.34;
         ctx.strokeStyle = biomePalette.road;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(cx, cy, ringRx, ringRy, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Rich centre crystal cluster
         ctx.fillStyle = WORLD_COLORS["resource-rich"];
         ctx.beginPath();
         ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Standard crystal clusters + start ring markers
         const markerCount = Math.max(2, active.length);
         for (let i = 0; i < markerCount; i++) {
             const angle = (i / markerCount) * Math.PI * 2 - Math.PI * 0.75;
-            const sx = cx + Math.cos(angle) * ringRx;
-            const sy = cy + Math.sin(angle) * ringRy;
             const fx = cx + Math.cos(angle + 0.28) * (ringRx * 0.65);
             const fy = cy + Math.sin(angle + 0.28) * (ringRy * 0.65);
             ctx.fillStyle = setup.christmas ? "#f87171" : WORLD_COLORS["resource-standard"];
             ctx.beginPath();
             ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
             ctx.fill();
-
-            const slot = active[i];
-            if (!slot) continue;
-            const teamColor = TEAM_COLORS[slot.colorIndex % TEAM_COLORS.length];
-            ctx.fillStyle = teamColor.base;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.lineWidth = 1.5;
-            ctx.strokeStyle = "#0B0D10";
-            ctx.stroke();
-            ctx.fillStyle = "#0B0D10";
-            ctx.font = "600 10px monospace";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(String(slot.index + 1), sx, sy + 0.5);
         }
     }
+
+    const startPoints = getPreviewStartPoints(setup, pw, ph);
+    const ownerByStart = new Map();
+    for (const slot of active) {
+        if (Number.isInteger(slot.startIndex)) ownerByStart.set(slot.startIndex, slot);
+    }
+
+    for (const pt of startPoints) {
+        const owner = ownerByStart.get(pt.startIndex);
+        if (owner) {
+            const teamColor = TEAM_COLORS[owner.colorIndex % TEAM_COLORS.length];
+            ctx.fillStyle = teamColor.base;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = owner.index === selectedSlotIndex ? 2.5 : 1.5;
+            ctx.strokeStyle = owner.index === selectedSlotIndex ? "#ffffff" : "#0B0D10";
+            ctx.stroke();
+            ctx.fillStyle = "#0B0D10";
+            ctx.font = "700 10px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(owner.index + 1), pt.x, pt.y + 0.5);
+        } else {
+            ctx.fillStyle = "rgba(11, 13, 16, 0.7)";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.setLineDash([2, 2]);
+            ctx.strokeStyle = "rgba(242, 239, 230, 0.8)";
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#f2efe6";
+            ctx.font = "600 9px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(pt.startIndex + 1), pt.x, pt.y + 0.5);
+        }
+    }
+
+    return { width: pw, height: ph };
 }
 
 /**
@@ -504,6 +582,9 @@ export class SkirmishSetupScreen {
 
         this.root = null;
         this.previewCanvas = null;
+        this.startHintEl = null;
+        this.clearStartBtn = null;
+        this.factionCardEl = null;
         this.subtitleEl = null;
         this.errorEl = null;
         this.startBtn = null;
@@ -511,6 +592,7 @@ export class SkirmishSetupScreen {
         this.seedInput = null;
         this.rerollBtn = null;
         this.biomeWrap = null;
+        this.selectedSlotIndex = 0;
         this.lastConcreteFaction = "factionA";
 
         this.handleKeyDown = (event) => {
@@ -518,6 +600,10 @@ export class SkirmishSetupScreen {
                 event.preventDefault();
                 this.onBack();
             }
+        };
+
+        this.handleDropdownFlip = () => {
+            this.adjustOpenDropdowns();
         };
 
         installTheme(this.doc);
@@ -558,11 +644,29 @@ export class SkirmishSetupScreen {
             this.playerRowsBody
         );
         const playersWrap = el("div", { class: "skirmish-players-wrap" }, playersTable);
+        this.factionCardEl = el("aside", { class: "skirmish-faction-card", "aria-label": "Faction doctrine" });
+        const leftCol = el("div", { class: "skirmish-left" }, playersWrap, this.factionCardEl);
 
         this.previewCanvas = el("canvas", {
             class: "skirmish-preview",
-            "aria-label": "Map preview"
+            "aria-label": "Map preview",
+            title: "Click a numbered start position for the selected player",
+            onclick: (event) => this.handlePreviewClick(event)
         });
+        this.startHintEl = el("span", {});
+        this.clearStartBtn = button({
+            label: "Random",
+            onClick: () => {
+                assignStartPosition(this.setup, this.selectedSlotIndex, null);
+                this.notifyChange();
+            }
+        });
+        const previewWrap = el(
+            "div",
+            { class: "skirmish-preview-wrap" },
+            this.previewCanvas,
+            el("div", { class: "skirmish-start-hint" }, this.startHintEl, this.clearStartBtn)
+        );
 
         this.seedInput = el("input", {
             type: "text",
@@ -616,6 +720,10 @@ export class SkirmishSetupScreen {
                     if (mapEntry.kind === "handmade") {
                         this.setup.biome = mapEntry.biome;
                     }
+                    const totalStarts = mapEntry.kind === "handmade" && Array.isArray(mapEntry.startingPositions)
+                        ? mapEntry.startingPositions.length
+                        : Math.max(2, getActiveSlots(this.setup).length);
+                    clampStartPositions(this.setup, totalStarts);
                     this.renderBiomeDropdown();
                     this.notifyChange();
                 }
@@ -624,16 +732,13 @@ export class SkirmishSetupScreen {
             this.biomeWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
-            el("span", { class: "skirmish-field-label" }, "Credits"),
+            el("span", { class: "skirmish-field-label" }, "Materials"),
             dropdown({
-                label: "Start credits",
-                options: START_CREDIT_OPTIONS.map((amount) => ({
-                    id: String(amount),
-                    label: amount.toLocaleString("en-US")
-                })),
-                selected: String(this.setup.startingCredits),
+                label: "Starting materials",
+                options: STARTING_MATERIALS_OPTIONS.map((m) => ({ id: m.id, label: m.label })),
+                selected: this.setup.startingMaterials || "normal",
                 onSelect: (id) => {
-                    this.setup.startingCredits = Number(id);
+                    this.setup.startingMaterials = id;
                     this.notifyChange();
                 }
             }),
@@ -690,8 +795,9 @@ export class SkirmishSetupScreen {
             })
         );
 
-        const rulesCol = el("aside", { class: "skirmish-rules" }, this.previewCanvas, fields, toggles);
-        const body = el("div", { class: "skirmish-body" }, playersWrap, rulesCol);
+        // Room in `.skirmish-fields` / `.skirmish-toggles` for NV08 (sea), GM17 (win modes) and EX01 (era).
+        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, toggles);
+        const body = el("div", { class: "skirmish-body" }, leftCol, rulesCol);
 
         const backBtn = button({
             label: "Back",
@@ -727,7 +833,9 @@ export class SkirmishSetupScreen {
                 role: "dialog",
                 "aria-modal": "true",
                 "aria-label": "Skirmish setup",
-                hidden: true
+                hidden: true,
+                onclick: this.handleDropdownFlip,
+                onkeyup: this.handleDropdownFlip
             },
             backdrop,
             card
@@ -736,6 +844,96 @@ export class SkirmishSetupScreen {
         this.renderBiomeDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
+    }
+
+    adjustOpenDropdowns() {
+        if (!this.root) return;
+        const viewH = this.doc.defaultView?.innerHeight ?? 720;
+        const margin = 6;
+        const lists = this.root.querySelectorAll(".ui-dropdown__list:not([hidden])");
+        for (const list of lists) {
+            const trigger = list.previousElementSibling;
+            if (!trigger?.getBoundingClientRect) continue;
+            const rect = trigger.getBoundingClientRect();
+            const scroller = list.closest(".skirmish-rules, .skirmish-players-wrap");
+            const scrollerRect = scroller?.getBoundingClientRect ? scroller.getBoundingClientRect() : null;
+            const boundTop = scrollerRect ? Math.max(0, scrollerRect.top) : 0;
+            const boundBottom = scrollerRect ? Math.min(viewH, scrollerRect.bottom) : viewH;
+            const spaceBelow = Math.max(0, boundBottom - rect.bottom - margin);
+            const spaceAbove = Math.max(0, rect.top - boundTop - margin);
+            const desired = Math.min(176, Math.max(list.scrollHeight || 0, 120));
+            const openUp = desired > spaceBelow && spaceAbove > spaceBelow;
+            list.classList.toggle("skirmish-drop-up", openUp);
+            const avail = openUp ? spaceAbove : spaceBelow;
+            if (avail > 0) list.style.maxHeight = `${Math.floor(Math.min(176, avail))}px`;
+        }
+    }
+
+    handlePreviewClick(event) {
+        if (!this.previewCanvas) return;
+        const rect = this.previewCanvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? this.previewCanvas.width / rect.width : 1;
+        const scaleY = rect.height > 0 ? this.previewCanvas.height / rect.height : 1;
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
+
+        const points = getPreviewStartPoints(this.setup, this.previewCanvas.width, this.previewCanvas.height);
+        let best = null;
+        let bestDist = START_HIT_RADIUS_PX;
+        for (const pt of points) {
+            const d = Math.hypot(pt.x - x, pt.y - y);
+            if (d <= bestDist) {
+                bestDist = d;
+                best = pt;
+            }
+        }
+        if (!best) return;
+        const active = getActiveSlots(this.setup);
+        if (!active.some((s) => s.index === this.selectedSlotIndex)) {
+            this.selectedSlotIndex = active[0]?.index ?? 0;
+        }
+        assignStartPosition(this.setup, this.selectedSlotIndex, best.startIndex);
+        this.notifyChange();
+    }
+
+    selectSlot(slotIndex) {
+        const slot = this.setup.slots[slotIndex];
+        if (!slot || slot.type === "open") return;
+        this.selectedSlotIndex = slotIndex;
+        for (const row of this.playerRowsBody.querySelectorAll("tr")) {
+            row.classList.toggle("is-selected-slot", Number(row.dataset.slot) === slotIndex);
+        }
+        this.renderFactionCard();
+        this.refreshStartHint();
+    }
+
+    renderFactionCard() {
+        if (!this.factionCardEl) return;
+        const slot = this.setup.slots[this.selectedSlotIndex] || this.setup.slots[0];
+        const card = getFactionCard(slot?.faction);
+        const ownerLabel = slot?.index === 0 ? "You" : `Player ${(slot?.index ?? 0) + 1}`;
+        this.factionCardEl.replaceChildren(
+            el(
+                "div",
+                { class: "skirmish-faction-card__title" },
+                el("span", {}, card.name),
+                el("span", { class: "font-caption", style: "color:var(--hud-ink-secondary);text-transform:none" }, ownerLabel)
+            ),
+            el("p", { class: "skirmish-faction-card__idea" }, card.idea),
+            el("ul", { class: "skirmish-faction-card__points" }, ...card.strengths.map((s) => el("li", {}, s))),
+            el("p", { class: "skirmish-faction-card__lacks" }, `Lacks: ${card.lacks}`)
+        );
+    }
+
+    refreshStartHint() {
+        if (!this.startHintEl) return;
+        const slot = this.setup.slots[this.selectedSlotIndex] || this.setup.slots[0];
+        const label = slot?.index === 0 ? "You" : `P${(slot?.index ?? 0) + 1}`;
+        const picked = Number.isInteger(slot?.startIndex) ? `#${slot.startIndex + 1}` : "Random";
+        this.startHintEl.textContent = `Start (${label}): ${picked} — click map number`;
+        if (this.clearStartBtn) {
+            this.clearStartBtn.hidden = !Number.isInteger(slot?.startIndex);
+        }
     }
 
     renderPlayerRows() {
@@ -772,6 +970,12 @@ export class SkirmishSetupScreen {
                     selected: slot.type,
                     onSelect: (id) => {
                         slot.type = id;
+                        if (id === "open") {
+                            slot.startIndex = null;
+                            if (this.selectedSlotIndex === index) this.selectedSlotIndex = 0;
+                        } else {
+                            this.selectedSlotIndex = index;
+                        }
                         this.renderPlayerRows();
                         this.notifyChange();
                     }
@@ -784,6 +988,7 @@ export class SkirmishSetupScreen {
                 disabled: isOpen,
                 onSelect: (id) => {
                     slot.faction = id;
+                    this.selectedSlotIndex = index;
                     if (index === 0) this.applyCurrentSkin();
                     this.notifyChange();
                 }
@@ -796,13 +1001,25 @@ export class SkirmishSetupScreen {
                 disabled: isOpen,
                 onSelect: (id) => {
                     slot.team = id;
+                    this.selectedSlotIndex = index;
                     this.notifyChange();
                 }
             });
 
+            const rowClasses = [
+                isOpen ? "is-open" : "",
+                !isOpen && index === this.selectedSlotIndex ? "is-selected-slot" : ""
+            ].filter(Boolean).join(" ");
+
             const row = el(
                 "tr",
-                { class: isOpen ? "is-open" : "", "data-slot": String(index) },
+                {
+                    class: rowClasses,
+                    "data-slot": String(index),
+                    onclick: () => {
+                        if (!isOpen) this.selectSlot(index);
+                    }
+                },
                 el("td", {}, colorBtn),
                 el("td", {}, playerCell),
                 el("td", {}, factionCell),
@@ -847,7 +1064,9 @@ export class SkirmishSetupScreen {
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
             : `${mapEntry.name}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
-        drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes);
+        drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex);
+        this.renderFactionCard();
+        this.refreshStartHint();
         this.refreshValidation();
     }
 
@@ -874,8 +1093,9 @@ export class SkirmishSetupScreen {
 
     resize() {
         if (this.previewCanvas) {
-            drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes);
+            drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex);
         }
+        this.adjustOpenDropdowns();
     }
 
     destroy() {
@@ -885,6 +1105,9 @@ export class SkirmishSetupScreen {
         }
         this.root = null;
         this.previewCanvas = null;
+        this.startHintEl = null;
+        this.clearStartBtn = null;
+        this.factionCardEl = null;
         this.subtitleEl = null;
         this.errorEl = null;
         this.startBtn = null;

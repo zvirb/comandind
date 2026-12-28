@@ -310,13 +310,14 @@ export function collectLightSources(entities = [], {
         const tx = Math.floor(transform.x / tileSize);
         const ty = Math.floor(transform.y / tileSize);
 
+        const side = building?.playerId ?? building?.faction ?? unit?.playerId ?? unit?.faction ?? null;
         // Fire always burns brightly regardless of power or light switch.
         if (building?.burning === true || entity.burning === true) {
             sources.push({
                 key: `fire:${entity.id}`,
                 entityId: entity.id,
                 kind: "fire",
-                faction: building?.faction ?? unit?.faction ?? null,
+                faction: side,
                 x: transform.x,
                 y: transform.y,
                 tx,
@@ -340,7 +341,7 @@ export function collectLightSources(entities = [], {
                     key: `searchlight:${entity.id}`,
                     entityId: entity.id,
                     kind: "searchlight",
-                    faction: building.faction ?? null,
+                    faction: side,
                     x: transform.x,
                     y: transform.y,
                     tx,
@@ -358,7 +359,7 @@ export function collectLightSources(entities = [], {
                 key: `${isTown ? "town" : "base"}:${entity.id}`,
                 entityId: entity.id,
                 kind: isTown ? "town" : "base",
-                faction: building.faction ?? null,
+                faction: side,
                 x: transform.x,
                 y: transform.y,
                 tx,
@@ -376,7 +377,7 @@ export function collectLightSources(entities = [], {
                     key: `searchlight:${entity.id}`,
                     entityId: entity.id,
                     kind: "searchlight",
-                    faction: unit.faction ?? null,
+                    faction: side,
                     x: transform.x,
                     y: transform.y,
                     tx,
@@ -389,7 +390,7 @@ export function collectLightSources(entities = [], {
                     key: `base:${entity.id}`,
                     entityId: entity.id,
                     kind: "base",
-                    faction: unit.faction ?? null,
+                    faction: side,
                     x: transform.x,
                     y: transform.y,
                     tx,
@@ -633,7 +634,7 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
         if (!transform) continue;
         const unit = entity.getComponent(UnitComponent);
         const building = entity.getComponent(BuildingComponent);
-        const owner = unit?.faction ?? building?.faction ?? null;
+        const owner = unit?.playerId ?? unit?.faction ?? building?.playerId ?? building?.faction ?? null;
         if (!owner || owner === NEUTRAL_FACTION) continue;
 
         const tx = Math.floor(transform.x / tileSize);
@@ -741,7 +742,7 @@ export function canFactionSeeEntity({
 } = {}) {
     if (!target || !target.active || target.destroyed) return false;
     const owner = target.getComponent(UnitComponent) ?? target.getComponent(BuildingComponent);
-    if (owner?.faction === faction) return true;
+    if ((owner?.playerId ?? owner?.faction) === faction) return true;
     const building = target.getComponent(BuildingComponent);
     if (building?.buried) return false;
 
@@ -780,7 +781,7 @@ export function canFactionSeeEntity({
             const obs = observers[i];
             if (!obs || !obs.active || obs.destroyed) continue;
             const obsOwner = obs.getComponent(UnitComponent) ?? obs.getComponent(BuildingComponent);
-            if (obsOwner?.faction !== faction) continue;
+            if ((obsOwner?.playerId ?? obsOwner?.faction) !== faction) continue;
             const obsTr = obs.getComponent(TransformComponent);
             if (!obsTr) continue;
             const obsSight = effectiveSightOf(obs, tileSize, lighting.clock, cfg);

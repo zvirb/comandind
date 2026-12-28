@@ -63,6 +63,31 @@ describe("armed units and their post", () => {
         expect(Math.abs(xOf(soldier) - at)).toBeLessThan(TILE / 4);
     });
 
+    test("an attack-move fights what it meets, and then goes on to its place", () => {
+        const { unit, order, run, xOf } = setup();
+        const [soldier, enemy] = [unit(5 * TILE), unit(25 * TILE, "factionB")];
+        enemy.getComponent(CombatComponent).damage = 0;
+        order(COMMAND_TYPES.ATTACK, { entityIds: [soldier.id], x: 45 * TILE, y: 480 });
+        while (enemy.active && xOf(soldier) < 40 * TILE) run(1);
+        expect(enemy.active).toBe(false);
+        expect(xOf(soldier)).toBeLessThan(27 * TILE);
+        run(60);
+        expect(Math.abs(xOf(soldier) - 45 * TILE)).toBeLessThan(2 * TILE);
+        expect(soldier.getComponent(CommandComponent).currentCommand).toBeNull();
+    });
+
+    test("a unit that holds its position doesn't chase, until the next order", () => {
+        const { unit, order, run, xOf } = setup();
+        const [soldier, enemy] = [unit(5 * TILE), unit(11 * TILE, "factionB")];
+        enemy.getComponent(CombatComponent).damage = 0;
+        order(COMMAND_TYPES.STANCE, { entityIds: [soldier.id, enemy.id], stance: "hold" });
+        run(10);
+        expect(xOf(soldier)).toBe(5 * TILE);
+        order(COMMAND_TYPES.STOP, { entityIds: [soldier.id] });
+        run(10);
+        expect(xOf(soldier)).toBeGreaterThan(5 * TILE);
+    });
+
     test("after an ordered attack far away it stays where the fight ended", () => {
         const { unit, order, run, xOf } = setup();
         const [soldier, enemy] = [unit(5 * TILE), unit(35 * TILE, "factionB")];
