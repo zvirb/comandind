@@ -446,6 +446,32 @@
         "pollutionPerUnit": { "type": "number", "minimum": 0 }
       }
     },
+    "mining": {
+      "type": "object",
+      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "minRichness", "maxRichness", "truck"],
+      "additionalProperties": false,
+      "description": "Endless mining and oil-seep yield-per-minute tuning (EC23).",
+      "properties": {
+        "digRate": { "type": "number", "exclusiveMinimum": 0, "description": "Standard units dug per minute on a reference patch." },
+        "digIntervalMs": { "type": "number", "exclusiveMinimum": 0 },
+        "storeCapacity": { "type": "integer", "minimum": 1 },
+        "referencePatchAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "referenceSeepAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "minRichness": { "type": "number", "exclusiveMinimum": 0 },
+        "maxRichness": { "type": "number", "exclusiveMinimum": 0 },
+        "truck": {
+          "type": "object",
+          "required": ["capacity", "loadRate", "loadIntervalMs", "unloadMs"],
+          "additionalProperties": false,
+          "properties": {
+            "capacity": { "type": "integer", "minimum": 1 },
+            "loadRate": { "type": "integer", "minimum": 1 },
+            "loadIntervalMs": { "type": "number", "minimum": 0 },
+            "unloadMs": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
     "unitSpeedScale": {
       "type": "number",
       "exclusiveMinimum": 0,

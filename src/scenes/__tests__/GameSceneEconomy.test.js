@@ -176,11 +176,14 @@ test("mining goes on after the map grows to the west", () => {
     expect(moved.seamTiles.some((seam) => seam.x === mine.seamTileX && seam.y === mine.seamTileY)).toBe(true);
     expect(scene.world.getEntitiesWith(ResourceNodeComponent)).toHaveLength(crystals);
     const before = steel();
+    const left = () => moved.seamTiles.reduce((sum, seam) => sum + seam.amount, 0);
+    const leftBefore = left();
     run(180);
     expect(steel()).toBeGreaterThan(before);
+    expect(left()).toBe(leftBefore);
 });
 
-test("a saved match goes on like the one that kept running", () => {
+test("a saved match goes on exactly like the one that kept running", () => {
     start();
     openForBusiness();
     const { x, y } = find(BuildingComponent).getComponent(TransformComponent);
@@ -192,7 +195,8 @@ test("a saved match goes on like the one that kept running", () => {
         places: [...scene.world.entities].sort((a, b) => a.id - b.id).map((e) => {
             const at = e.getComponent(TransformComponent);
             return [e.id, at.x, at.y];
-        })
+        }),
+        seams: scene.terrainRenderer.grid.stripMines.map((s) => s.seamTiles.map((seam) => seam.amount))
     });
     run(60);
     const expected = JSON.parse(JSON.stringify(state()));
@@ -203,12 +207,7 @@ test("a saved match goes on like the one that kept running", () => {
     expect(find(MobileMineComponent).getComponent(MobileMineComponent).unpacked).toBe(true);
     expect(find(MobileMineComponent).hasComponent(SpriteComponent)).toBe(true);
     run(60);
-    const now = state();
-    expect(now.resources).toEqual(expected.resources);
-    expect(now.places.map(([id]) => id)).toEqual(expected.places.map(([id]) => id));
-    // A vehicle that was driving plans its route again from where it is, which can differ by a few pixels
-    const drift = now.places.map(([, x, y], i) => Math.hypot(x - expected.places[i][1], y - expected.places[i][2]));
-    expect(Math.max(...drift)).toBeLessThan(scene.tileMap.tileSize / 2);
+    expect(state()).toEqual(expected);
 });
 
 test("entering and leaving a match 10 times leaves no system behind", () => {
@@ -230,6 +229,11 @@ test("trucks and harvesters that share one headquarters keep each other moving",
     start();
     openForBusiness().digRate = 25; // enough for all of them
     const mine = unit("mobile-mine").getComponent(TransformComponent);
+    const secondPocket = site().seamPockets?.[1]?.tiles?.[0];
+    if (secondPocket) {
+        const extraMine = scene.entityFactory.createPlayerUnit("mobile-mine", (secondPocket.x + 0.5) * 48, (secondPocket.y + 0.5) * 48, "factionA");
+        order(extraMine);
+    }
     const hq = find(BuildingComponent).getComponent(TransformComponent);
     for (let i = 0; i < 4; i++) {
         scene.entityFactory.createPlayerUnit("mine-truck", mine.x + 150 + 100 * (i % 3), mine.y + 150 + 100 * Math.floor(i / 3), "factionA");
@@ -243,7 +247,7 @@ test("trucks and harvesters that share one headquarters keep each other moving",
     const { steel: before, crystal } = { ...getFactionResources(scene.match, "factionA") };
     run(90);
     const after = getFactionResources(scene.match, "factionA");
-    expect(after.steel - before).toBeGreaterThan(500);
+    expect(after.steel - before).toBeGreaterThan(150);
     expect(after.crystal - crystal).toBeGreaterThan(400);
 });
 
