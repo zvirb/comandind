@@ -34,6 +34,7 @@ export const BUILDING_CAPABILITIES = Object.freeze([
 export const UNIT_CAPABILITIES = Object.freeze([
     "builder",
     "harvester",
+    "food-harvester",
     "mobile-mine",
     "mine-truck",
     "supply",
@@ -60,6 +61,7 @@ export const DEFAULT_UNIT_CAPABILITIES = Object.freeze({
     mcv: Object.freeze(["builder", "heavy"]),
     "salvage-crawler": Object.freeze(["builder", "heavy"]),
     harvester: Object.freeze(["harvester"]),
+    "food-harvester": Object.freeze(["food-harvester"]),
     "mobile-mine": Object.freeze(["mobile-mine", "heavy"]),
     "mine-truck": Object.freeze(["mine-truck", "heavy"]),
     "metal-truck": Object.freeze(["mine-truck", "heavy"]),
@@ -240,6 +242,7 @@ export function canEndLine(buildingOrId, ends, buildingDefs = null, factionId = 
 /** Economy vehicle kind for attaching ECS economy components. */
 export function economyComponentKind(idOrDef, unitDefs = null) {
     if (hasUnitCapability(idOrDef, "harvester", unitDefs)) return "harvester";
+    if (hasUnitCapability(idOrDef, "food-harvester", unitDefs)) return "food-harvester";
     if (hasUnitCapability(idOrDef, "mobile-mine", unitDefs)) return "mobile-mine";
     if (hasUnitCapability(idOrDef, "mine-truck", unitDefs)) return "mine-truck";
     return null;

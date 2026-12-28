@@ -273,6 +273,7 @@
         "enum": [
           "builder",
           "harvester",
+          "food-harvester",
           "mobile-mine",
           "mine-truck",
           "supply",

@@ -67,10 +67,11 @@ export function isHunter(entity) {
 }
 
 export class HerdSystem extends System {
-    constructor(world, { match, tileMap, entityFactory }) {
+    constructor(world, { match, tileMap, entityFactory, selfDeliver = true }) {
         super(world);
         this.priority = 2.7; // after the buildings, before anyone shoots
         Object.assign(this, { match, tileMap, entityFactory });
+        this.selfDeliver = selfDeliver !== false;
         this.fences = new Fences();
         this.farms = new Map(); // farm id -> { entity, building, farm, working, wheat, pen }
     }
@@ -206,10 +207,14 @@ export class HerdSystem extends System {
 
     // ---- food and young -----------------------------------------------------
 
-    /** The fields give their harvest at once when it is ripe; smog cuts it. */
+    /** The fields give their harvest at once when selfDeliver is true, or stay ripe until a food-harvester reaps them. */
     growWheat(entity, farm, dt) {
         farm.ripe += dt / HARVEST_SECONDS;
         if (farm.ripe < 1) return;
+        if (!this.selfDeliver) {
+            farm.ripe = 1;
+            return;
+        }
         farm.ripe = 0;
         const { x, y } = placeOf(entity);
         deliverAt(this.match, entity.getComponent(BuildingComponent).faction, x, y, "food", farm.harvestFood(this.match.pollution || 0));
@@ -238,6 +243,10 @@ export class HerdSystem extends System {
         const herd = this.animalsOf(entity.id);
         const { room, birthSeconds } = FARM_TIERS[farm.tier].herd;
         if (herd.length === 0) return;
+        if (!this.selfDeliver && herd.length >= room) {
+            farm.sinceBirth = 0;
+            return;
+        }
         const mother = this.pickMother(herd, animalOf(herd[0]));
         if (!mother) {
             farm.sinceBirth = 0;
@@ -391,11 +400,19 @@ export class HerdSystem extends System {
         if (distance <= step) animal.path.shift();
     }
 
-    /** Where the units on the ground are. */
+    /** Where the units on the ground are (excluding unarmed food-harvesters so wild herds do not flee them). */
     dangers() {
         return [...this.world.entities]
-            .filter((entity) => entity.active && entity.hasComponent(UnitComponent)
-                && entity.getComponent(MovementComponent)?.movementClass !== "air")
+            .filter((entity) => {
+                if (!entity.active || !entity.hasComponent(UnitComponent)) return false;
+                if (entity.getComponent(MovementComponent)?.movementClass === "air") return false;
+                const unit = entity.getComponent(UnitComponent);
+                if (unit?.unitType === "food-harvester") return false;
+                for (const comp of entity.components.values()) {
+                    if (comp?.constructor?.name === "FoodHarvesterComponent") return false;
+                }
+                return true;
+            })
             .map(placeOf);
     }
 

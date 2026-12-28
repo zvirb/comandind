@@ -147,7 +147,7 @@ export class FarmLookSystem extends System {
             this.fields.set(id, this.drawFields(key, wheat, pen));
         }
         const field = this.fields.get(id);
-        const frame = farm.ripe < CUT_SHARE ? CUT : Math.floor(((farm.ripe - CUT_SHARE) / (1 - CUT_SHARE)) * CUT);
+        const frame = farm.ripe < CUT_SHARE ? CUT : Math.min(CUT - 1, Math.floor(((farm.ripe - CUT_SHARE) / (1 - CUT_SHARE)) * CUT));
         if (frame === field.frame) return;
         field.frame = frame;
         const texture = this.textures?.getFrameTexture("farm-resources", "wheat", frame);
