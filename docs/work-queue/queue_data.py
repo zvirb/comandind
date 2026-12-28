@@ -1241,14 +1241,37 @@ J("NV12", "A slipway's length decides how big a ship you can build", "Base build
       "The pier takes more berths, a crane and a warehouse.",
       "A ship on the slipway can be seen growing, and be hit there."],
   gate="Tests: every ship at every length, a hit slipway, dock, berths, coast shapes, saves. GIF of a cruiser from keel to launch.")
+# Markus, 28 Dec 2026: "are train stations extendable so that we can unload more than one carriage at a time? how are trains added to a train line?
+# are they purchased or automatic? how are the limits set up? do we have a way to build two way train lines?" EC42 to EC44 answer that.
 J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js"],
-  goal="A railway grows with the war.",
-  do=["Each platform piece lets the train carry one wagon more. The shorter of the two stations decides.",
+  goal="A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).",
+  do=["The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.",
+      "Loading and unloading take time per wagon (first number 6 seconds, in the data) instead of happening at once. Every wagon beside a platform is worked on at the same time. When a piece is lost, the train moves forward and the remaining wagons follow in turn. The engine's own tank fills meanwhile.",
+      "Until EC43 is in, trains get the wagons their platforms have room for by themselves.",
       "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
       "Every wagon can be shot by itself. What it carried is lost or burns."],
-  gate="Tests: lengths, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+  gate="Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+J("EC43", "Buy trains and wagons, and see how many a railway can take", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC42"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/game/lineOrders.js", "src/ui/BaseControls.js"],
+  goal="The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.",
+  do=["The first train with one wagon still comes free with the track, and comes back free 30 seconds after it is lost. More trains and wagons are bought in the panel of the line, and are paid for by the base of the station where they appear. The train's price is already in `units.json` but was never charged; add one for a wagon. Bought ones that are lost must be bought again.",
+      "The panel shows trains and wagons as `2 of 3` with a button to add and one to remove (half the price back, once unloaded), and why it is full: `Add a siding for another train`, `Station North needs a longer platform`.",
+      "Limits come only from what is built, and their numbers are in `rules.json`: a single track takes one train and one more for each siding; a double track (EC44) takes two and one more for each full 30 tiles; platforms limit the wagons. There is no limit on railways, stations or trains in all.",
+      "Trains on one track keep their distance and wait instead of running into each other. When a siding is lost, the train that no longer fits waits at a station and is not taken away.",
+      "Orders of the line (forward, back, off, materials) hold for all its trains; goods already on the way count, so that two trains don't bring the same thing.",
+      "Computer players buy a second train when goods pile up at a station."],
+  gate="Tests: price and paying base, free first train, lost bought train, each limit with its reason, siding lost with two trains out, refund, orders, no double deliveries, older saves with one train, replays. Goods moved in 10 minutes with one, two and three trains. Real browser: buy a train and a wagon; screenshot of the panel when full.")
+J("EC44", "Double track: trains in both directions at once", "Economy", "src/ecs/economy, src/ecs/building, src/ui, public/assets/data", "M", ["EC43"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js", "src/ecs/economy/TransportSystem.js", "src/ui/lineTool.js"],
+  goal="A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.",
+  do=["Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.",
+      "Each track has one direction, and trains change over at the stations. Nobody has to set signals.",
+      "It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.",
+      "Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.",
+      "Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders."],
+  gate="Tests: laying at once and later, no room, single stretch, both directions, each track cut and mended with trains out, cut at both, taking up, saves and replays, older saves. Goods moved in 10 minutes over 100 tiles: single, single with siding, double. GIF of two trains passing each other.")
 # Markus, 28 Dec 2026: "buildings have staff relevant to their function that automatically appear and walk around the base or do work around and
 # in their respective building" and "this includes civilian buildings as well". The page docs/gameplay/building-staff.md lists who works where.
 STAFF = "docs/gameplay/building-staff.md"
@@ -4598,6 +4621,7 @@ GSH = [
     ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
     ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
     ("GV51", "Roofs that soldiers can stand on", "For U39: the front edge of every flat roof that takes soldiers as a layer of its own, so that they stand behind it and not on the picture; marks for places and height in the building's data; a door or hatch and the last steps of a stair; sandbags, a net and a crate that appear while a roof is held. Soldiers of all three sides kneeling, lying at the edge, firing down, spotting with field glasses and falling back, in 16 directions. First for the houses of CV02, the headquarters, barracks and bunkers; later rows add their own roofs. Pictures of a house empty and held, by day and night.", ["CV02"]),
+    ("GV52", "Engines, wagons and double track, three sides", "For EC42 to EC44. The train is drawn as one picture with one wagon (the train rows of each side), so a longer train needs its parts: engine alone, closed wagon, open wagon, tank wagon and flat wagon for tanks, each about 1.5 tiles long, in 16 directions so that they follow a bend, empty and loaded, damaged, burning and as wreck. Track pieces for a second track beside the first, for the points at a station and a siding, and for one track cut beside one that is whole. Same look and size as the train that exists, which stays.", []),
     ("GV53", "Staff of base buildings, three sides", "For B26 to B28 (docs/gameplay/building-staff.md), on the infantry rig, in the clothes and manner of each side: general or leader, staff officer, signaller, messenger, guards at the door (stand, salute, relieve, challenge, fire), drill sergeant, recruit, cook, fitter, welder, mechanic, foreman, dock hand, furnace worker, person in protective clothing, stoker, electrician, radar operator, scientist, ground crew, marshaller, armourer, shipwright, docker, storeman, station master, stretcher bearer, sweeper, bomb crew, winch man, launch director, gun loader, printer, interpreter, sales manager, hostess, digger, driller, shift foreman. Share bodies and movements and change clothes, headgear and tools. Movements: walk, carry, push a trolley, kneel and work, lie under a vehicle, work overhead, shovel, wave in, write, point, telephone, sit, eat, sleep, run, crouch, fall. Smaller and plainer than soldiers who fight, no weapon except the guards, and told apart from units at a glance. No red cross.", []),
     ("GV54", "Open gates, windows and work places", "For B27 and TW24: places where work can be seen, as layers that fit the buildings: open factory gate with a hull on the crane, repair bay with a pit, map table with a lamp and awning, plotting table, dock with hose and flap, bench, tool chest, blackboard, field kitchen, trolley with bombs, ladder and scaffold, sentry box, trench and cellar door. For towns: open shop front with a counter, baker's oven, barber's chair, anvil, tailor's machine, market scales, shutters up and down, ticket window, teacher's yard. By day, by lamp and in the dark. A list in the building's data says where each place, door and window is.", ["CV32"]),
     ("GV55", "Clothes and tools for the trades of a town", "For TW24 (docs/gameplay/building-staff.md): on the rig of GV30, so that only clothes, hats and things in the hand are new. Baker, cook, waiter, barber, tailor, smith, dyer, laundry and bath attendant, butcher, hotel porter, maid, doorman, bank clerk, broker, typist, judge, usher, teacher, librarian, curator, postman, telegraphist, printer, newsboy, station master, conductor, ticket seller, docker, net mender, harbour master, lighthouse keeper, pump attendant, foundry worker, stoker, meter reader, dustman, gardener, zoo keeper, lifeguard, projectionist, ride operator, mason, hod carrier, camp warden. Desert, green and winter clothes. Two or three movements of their trade each. Only those who are not in GV43, GV44, GV45 or TW07 already: compare the lists first.", ["GV30", "GV45"]),
@@ -6362,6 +6386,24 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "EC43", "question": "Are trains bought or do they come by themselves?",
+        "chose": "The first train with one wagon comes free with the track, further trains and wagons are bought in the panel of the line",
+        "instead_of": ["Every train is bought, also the first", "All trains come free, as many as the track takes"],
+        "why": "A new railway works at once, as it does now, and a busy one is a decision with a price.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC43", "question": "What limits the number of trains on a railway?",
+        "chose": "What is built: one on a single track and one more for each siding, two on a double track and one more for each full 30 tiles; platforms limit the wagons",
+        "instead_of": ["A fixed number for every railway", "No limit, and trains block each other"],
+        "why": "The player can see each limit on the map and remove it by building. There is no limit in all, as Markus asked on 28 Dec 2026.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC44", "question": "How does a two-way railway work?",
+        "chose": "A second track beside the first in one line, each with its own direction, in tier 2, for the price of the first",
+        "instead_of": ["Two separate railways between the same stations", "Signals that the player sets"],
+        "why": "Trains pass each other without any work for the player, and a line cut on one side goes on slowly on the other.",
+    },
     {
         "date": "2026-12-28", "job": "QA03", "question": "How should the 50-match balance gate account for starting position?",
         "chose": "Play 25 fixed seeds twice with swapped starts, measuring each faction over its own games.",
