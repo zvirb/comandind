@@ -1045,7 +1045,17 @@ export class SkirmishSetupScreen {
     refreshValidation() {
         const check = validateSkirmishSetup(this.setup);
         this.startBtn.disabled = !check.canStart;
-        this.errorEl.textContent = check.canStart ? "" : check.reason;
+        if (check.canStart) {
+            this.startBtn.removeAttribute("aria-disabled");
+            this.startBtn.removeAttribute("data-disabled-reason");
+            this.startBtn.removeAttribute("title");
+            this.errorEl.textContent = "";
+        } else {
+            this.startBtn.setAttribute("aria-disabled", "true");
+            this.startBtn.setAttribute("data-disabled-reason", check.reason);
+            this.startBtn.title = check.reason;
+            this.errorEl.textContent = check.reason;
+        }
     }
 
     refreshDynamic() {
