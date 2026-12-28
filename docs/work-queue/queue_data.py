@@ -9233,6 +9233,24 @@ RUN_CHOICES = [
         "instead_of": ["Leave power lines out", "Batteries that are filled ahead of time"],
         "why": "Power crosses a network at once, so there is no delay to remove. What can go wrong is that one base drains the other.",
     },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Which finished buildings may a headquarters put in another base?",
+        "chose": "Substations and railway stations, which join bases, and whatever a lost headquarters left ready. Farms go up to 40 tiles from their own base. An outpost without a headquarters belongs to the nearest base with one",
+        "instead_of": ["Nothing at all outside its own base"],
+        "why": "Markus: a headquarters at base 1 should not build in base 2. A new base has no materials until a line reaches it, so the line must be able to come from the old base",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "What does the letter W do until the camera keys change (UI12)?",
+        "chose": "It opens the headquarters at its defences. A, S, D and the arrow keys still scroll",
+        "instead_of": ["Keep W for scrolling and leave defences without a key"],
+        "why": "The keys Q, W, E, R and T belong together, and the arrow keys and the screen edge scroll up as well",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Does the strip show a Ships icon before there is a naval yard?",
+        "chose": "No, it appears as soon as a side can build one",
+        "instead_of": ["A grey icon that can never work"],
+        "why": "A button that cannot do anything yet only takes room",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -9356,5 +9374,6 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }

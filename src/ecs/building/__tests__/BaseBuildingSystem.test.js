@@ -329,3 +329,41 @@ test("a far farm needs a way for harvesters to the base", () => {
     expect(across).toMatchObject({ valid: false, reason: "no-way-from-base" });
     expect(across.cells.flat()).not.toContain(true);
 });
+
+test("a headquarters builds in its own base only, except for what stands out in the fields or joins bases", () => {
+    const game = setUp();
+    game.world.addSystem(new BaseStockSystem(game.world, { match: game.match, tileSize: T, buildingDefs }));
+    const first = game.put("hq", 2, 10);
+    game.run(0.2);
+    for (const itemId of ["power", "power"]) game.order(COMMAND_TYPES.BUILD, { itemId, category: "building", buildingId: first.id });
+    game.run(10);
+    const second = game.put("hq", 50, 10);
+    const outpost = game.put("refinery", 25, 20); // without a headquarters it is part of the nearest base with one
+    outpost.getComponent(BuildingComponent).unitToBring = null;
+    game.run(0.2);
+    const reason = (type, yard, tx, ty = 10) => game.base.evaluate("factionA", type, tx, ty, yard.id).reason;
+    expect(reason("power", first, 9)).toBe("ok");
+    expect(reason("power", first, 57)).toBe("other-base");
+    expect(reason("power", first, 38)).toBe("too-far-from-base");
+    expect(reason("power", second, 57)).toBe("ok");
+    expect(reason("power", second, 9)).toBe("other-base");
+    expect(reason("power", first, 30, 20)).toBe("ok");
+    expect(reason("farm", first, 36)).toBe("ok");
+    for (const type of ["substation", "rail-station"]) expect(reason(type, first, 57)).toBe("ok");
+
+    const place = (tileX, buildingId) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY: 10, ...(buildingId && { buildingId }) });
+    place(57, first.id);
+    place(57);
+    expect(game.refused).toEqual(Array(2).fill("This was built at another base. Place it there, or order one at the headquarters of this base."));
+    place(9, second.id); // that one has nothing ready
+    expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
+    place(9, first.id);
+    expect(game.tileMap.getBuildingAt(9, 10)).toBeGreaterThan(0);
+
+    // What a lost headquarters had ready is not lost with it
+    first.getComponent(HealthComponent).takeDamage(Infinity);
+    first.active = false;
+    game.run(0.2);
+    place(57);
+    expect(game.tileMap.getBuildingAt(57, 10)).toBeGreaterThan(0);
+});

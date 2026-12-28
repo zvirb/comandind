@@ -119,7 +119,8 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     towardPoint = null,
     anchorPoint = null,
     maxRadius = 10,
-    directFacing = false
+    directFacing = false,
+    yardId = null // the headquarters that built it
 } = {}) {
     if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return null;
     const def = baseSystem.buildingDefs.get(buildingType);
@@ -149,7 +150,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (checked.has(key)) continue;
                     checked.add(key);
 
-                    const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty);
+                    const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty, yardId);
                     if (!evalRes || !evalRes.valid) continue;
 
                     const px = (tx + w / 2) * tileSize;
@@ -199,7 +200,8 @@ function canBaseAfford(match, faction, base, costs) {
     return atBase(match, faction, base, (stock) => canFactionAfford(stock, faction, costs));
 }
 
-function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase = null) {
+/** With `onlyThere` no other base will do, since a headquarters builds in its own base. */
+function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase = null, onlyThere = false) {
     const yards = baseSystem.yardsOf(faction).filter(isAlive);
     if (yards.length === 0) return null;
 
@@ -211,6 +213,7 @@ function pickPayingYard(world, match, baseSystem, faction, costs, preferredBase 
         if (local && canBaseAfford(match, faction, preferredBase, costs)) {
             return local;
         }
+        if (onlyThere) return null;
     }
 
     for (const yard of yards) {
@@ -720,26 +723,31 @@ export class LineNetworkController {
 
     _ensureBuildingForBase({ baseSystem, match, itemId, targetBase, towardPoint, anchorPoint, simTimeMs, commands }) {
         const yard = baseSystem.yardOf(this.faction);
-        const readyIdx = yard.ready.indexOf(itemId);
+        // What joins bases may come from any headquarters, the rest only from the one of the target base
+        const anywhere = !baseSystem.joinsBases || baseSystem.joinsBases(itemId);
+        const madeThere = ({ payer = null }) => anywhere || payer === null || (targetBase?.depots ?? []).some(({ id }) => id === payer);
+        const readyIdx = yard.ready.findIndex((id, index) => id === itemId && madeThere(yard.readyEntries?.[index] ?? {}));
         if (readyIdx >= 0) {
+            const payer = yard.readyEntries?.[readyIdx]?.payer ?? null;
             const placeKey = `place:${itemId}`;
             if (!this._canAct(placeKey, simTimeMs)) return false;
             const spot = findBuildingPlacementNearBase(baseSystem, this.faction, itemId, targetBase, {
                 towardPoint,
-                anchorPoint
+                anchorPoint,
+                yardId: payer
             });
             if (spot) {
                 this._markAct(placeKey, simTimeMs);
                 commands.push({
                     type: COMMAND_TYPES.PLACE_BUILDING,
-                    payload: { buildingType: itemId, x: spot.x, y: spot.y, tileX: spot.tx, tileY: spot.ty }
+                    payload: { buildingType: itemId, x: spot.x, y: spot.y, tileX: spot.tx, tileY: spot.ty, ...(payer !== null && { buildingId: payer }) }
                 });
                 return true;
             }
             return false;
         }
 
-        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId);
+        const alreadyQueued = yard.queue.items.some((item) => item.itemId === itemId && madeThere(item));
         if (alreadyQueued) return false;
 
         const option = baseSystem.optionsOf(this.faction).find((opt) => opt.id === itemId);
@@ -747,7 +755,7 @@ export class LineNetworkController {
 
         const def = baseSystem.buildingDefs.get(itemId);
         if (!def) return false;
-        const payingYard = pickPayingYard(baseSystem.world, match, baseSystem, this.faction, def.costs, targetBase);
+        const payingYard = pickPayingYard(baseSystem.world, match, baseSystem, this.faction, def.costs, targetBase, !anywhere);
         if (!payingYard) return false;
 
         const buildKey = `build:${itemId}`;

@@ -53,7 +53,11 @@ function createHarness(startingResources = { food: 20, concrete: 50, steel: 50, 
         screenHeight: 600,
         screenToWorld: () => ({ ...viewCenter })
     };
-    const selectionSystem = { selectedEntities: new Set(), toolActive: false };
+    const selectionSystem = {
+        selectedEntities: new Set(), toolActive: false,
+        clearSelection() { this.selectedEntities.clear(); },
+        selectEntity(entity) { this.selectedEntities.add(entity); }
+    };
     const controls = new BaseControls({
         application: { addToLayer: jest.fn(), view: null },
         camera,
@@ -97,6 +101,7 @@ test("shows × cancel button on active, waiting, and ready items, hides it on id
     harness = createHarness();
     const hq = harness.put("hq", 2, 10);
     harness.run(0.2);
+    harness.controls.select(hq);
 
     expect(document.querySelector("[data-cancel=power]")).toBeNull();
     expect(document.querySelector("[data-cancel=farm]")).toBeNull();
@@ -142,8 +147,9 @@ test("shows × cancel button on active, waiting, and ready items, hides it on id
 
 test("cancelling a building leaves placing mode via × button, right-click, or CANCEL_BUILD command", () => {
     harness = createHarness();
-    harness.put("hq", 2, 10);
+    const hq = harness.put("hq", 2, 10);
     harness.run(0.2);
+    harness.controls.select(hq);
 
     // Ready -> enter placing mode -> cancel via × button
     document.querySelector("[data-building=power]").click();
@@ -181,10 +187,10 @@ test("cancelling a building leaves placing mode via × button, right-click, or C
     expect(harness.selectionSystem.toolActive).toBe(false);
 });
 
-test("two headquarters: cancelling ready building while viewing second HQ refunds the paying first HQ", () => {
+test("two headquarters: a ready building is on the card of the one that made it, and cancelling it there pays its base back", () => {
     harness = createHarness();
     const hq1 = harness.put("hq", 2, 10);
-    harness.put("hq", 70, 10);
+    const hq2 = harness.put("hq", 70, 10);
     harness.run(0.3);
     expect(basesOf(harness.match, "factionA")).toHaveLength(2);
 
@@ -193,7 +199,10 @@ test("two headquarters: cancelling ready building while viewing second HQ refund
     harness.run(5);
     expect(basesOf(harness.match, "factionA").map((b) => b.goods.steel)).toEqual([46, 0]);
 
-    // Pan to HQ2 and press × on ready power
+    // Looking at the other headquarters changes nothing, the card says whose it is
+    harness.controls.select(hq2);
+    expect(document.querySelector("[data-cancel=power]")).toBeNull();
+    harness.controls.select(hq1);
     harness.setView(72, 12);
     document.querySelector("[data-cancel=power]").click();
     harness.run(0.2);

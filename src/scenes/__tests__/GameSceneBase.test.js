@@ -66,6 +66,19 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     expect(localPower.title).toContain("Local power: none");
     expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("none");
 
+    // Nothing stands open until a building is clicked, and then only what that one makes
+    expect(find("#base-panel").hidden).toBe(true);
+    emit("mousedown", at(base.x + 7, base.y + 1));
+    emit("mouseup", at(base.x + 7, base.y + 1));
+    expect(find("#base-panel h2").textContent).toBe("Barracks");
+    expect(find("#card-status").textContent).toBe("No power");
+    expect(find("[data-unit=rifle]")).not.toBeNull();
+    expect(find("[data-building=power]")).toBeNull();
+    emit("mousedown", at(base.x + 2.5, base.y + 2.5));
+    emit("mouseup", at(base.x + 2.5, base.y + 2.5));
+    expect(find("#base-panel h2").textContent).toBe("Headquarters");
+    expect(find("[data-unit]")).toBeNull();
+
     find("[data-building=power]").click();
     run(90);
     find("[data-building=power]").click();
@@ -89,6 +102,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     const health = barracks.getComponent(HealthComponent);
     const concrete = scene.match.resources.factionA.concrete;
     health.takeDamage(health.maxHealth * 0.9);
+    scene.selectionSystem.clearSelection();
     scene.selectionSystem.selectedEntities.add(barracks);
     run(10);
     find("#repair-btn").click();
