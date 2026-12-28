@@ -103,11 +103,18 @@ export function stepResourceFields(fields, dtSeconds) {
     return total;
 }
 
+/** Default crystal clearance radius around every player start (M55). */
+export const START_CRYSTAL_CLEAR_RADIUS = 10;
+/** Target center-to-center distance for each player's first crystal field (M55). */
+export const STARTER_FIELD_STEP = 14;
+/** Default fairness check radius capturing the entire starter field (M55). */
+export const DEFAULT_FAIRNESS_RADIUS = 22;
+
 /**
  * Compute per-player resource fairness within `radius` tiles of each start.
  * `maxDiffPct` is `(max - min) / average * 100`; `fair` requires `<= tolerancePct`.
  */
-export function computePlayerResourceFairness(fields, startingPositions, radius = 15, tolerancePct = 5) {
+export function computePlayerResourceFairness(fields, startingPositions, radius = DEFAULT_FAIRNESS_RADIUS, tolerancePct = 5) {
     const playerValues = startingPositions.map((pos) => {
         let rawValue = 0;
         let weightedValue = 0;
@@ -272,16 +279,29 @@ class ResourcePlacer {
         const centerY = Math.floor(this.height / 2);
         const greenTiles = this.resourceTypes.green.tiles;
         const blueTiles = this.resourceTypes.blue.tiles;
-        // 4-fold rotationally symmetric diamond for fair player starts (<= 5% variance)
-        const startingOffsets = [
-            [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
-            [1, 1], [-1, 1], [1, -1], [-1, -1],
-            [2, 0], [-2, 0], [0, 2], [0, -2]
-        ];
+        // 25-tile Manhattan-radius-3 diamond (row-major so index 12 is [0, 0])
+        const startingOffsets = [];
+        for (let oy = -3; oy <= 3; oy++) {
+            const reach = 3 - Math.abs(oy);
+            for (let ox = -reach; ox <= reach; ox++) {
+                startingOffsets.push([ox, oy]);
+            }
+        }
         const centerOffsets = [
             [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
             [1, 1], [-1, -1], [1, -1], [-1, 1]
         ];
+
+        const minDim = Math.min(this.width, this.height);
+        const targetStep = minDim >= 96
+            ? STARTER_FIELD_STEP
+            : Math.min(STARTER_FIELD_STEP, Math.max(8, Math.floor(minDim * 0.155)));
+        const clearRadius = minDim >= 96
+            ? START_CRYSTAL_CLEAR_RADIUS
+            : Math.min(START_CRYSTAL_CLEAR_RADIUS, Math.max(4, Math.floor(minDim * 0.1)));
+        const isInsideClearRing = (tx, ty) => playerPositions.some((pos) => (
+            Math.hypot(tx - pos.x, ty - pos.y) < clearRadius
+        ));
 
         const padClear = (x, y) => {
             if (this.isInBounds(x, y) && terrainMap[y]) {
@@ -292,9 +312,7 @@ class ResourcePlacer {
             }
         };
 
-        // 1. One identical regrowing crystal field near each player's start (towards center)
-        // Distance 5 has exact integer Pythagorean lattice points: (+-5,0), (0,+-5), (+-4,+-3), (+-3,+-4).
-        const targetStep = 5;
+        // 1. One identical 25-tile regrowing crystal field near each player's start (towards center)
         for (const pos of playerPositions) {
             const dx = centerX - pos.x;
             const dy = centerY - pos.y;
@@ -303,14 +321,14 @@ class ResourcePlacer {
             const vy = (dy / dist) * targetStep;
             const baseFx = pos.x + Math.sign(vx) * Math.round(Math.abs(vx));
             const baseFy = pos.y + Math.sign(vy) * Math.round(Math.abs(vy));
-            let fx = Math.max(3, Math.min(this.width - 4, baseFx));
-            let fy = Math.max(3, Math.min(this.height - 4, baseFy));
+            let fx = Math.max(4, Math.min(this.width - 5, baseFx));
+            let fy = Math.max(4, Math.min(this.height - 5, baseFy));
             let bestErr = Infinity;
             let bestCenterDist = Infinity;
             for (let oy = -1; oy <= 1; oy++) {
                 for (let ox = -1; ox <= 1; ox++) {
-                    const cx = Math.max(3, Math.min(this.width - 4, baseFx + ox));
-                    const cy = Math.max(3, Math.min(this.height - 4, baseFy + oy));
+                    const cx = Math.max(4, Math.min(this.width - 5, baseFx + ox));
+                    const cy = Math.max(4, Math.min(this.height - 5, baseFy + oy));
                     const d = Math.hypot(cx - pos.x, cy - pos.y);
                     const err = Math.abs(d - targetStep);
                     const centerDist = Math.hypot(cx - centerX, cy - centerY);
@@ -343,7 +361,7 @@ class ResourcePlacer {
             for (const [ox, oy] of centerOffsets) {
                 const tx = centerX + ox;
                 const ty = centerY + oy;
-                if (!this.isInBounds(tx, ty)) continue;
+                if (!this.isInBounds(tx, ty) || isInsideClearRing(tx, ty)) continue;
                 padClear(tx, ty);
                 const tileId = blueTiles[Math.floor(this.rng() * blueTiles.length)];
                 centerCluster.push(createResourceTile(tx, ty, 'blue', tileId, 1.0));
@@ -361,14 +379,18 @@ class ResourcePlacer {
             for (let oy = -radius; oy <= radius; oy++) {
                 const reach = radius - Math.abs(oy);
                 for (let ox = -reach; ox <= reach; ox++) {
-                    if (!this.isInBounds(x + ox, y + oy)) continue;
-                    padClear(x + ox, y + oy);
+                    const tx = x + ox;
+                    const ty = y + oy;
+                    if (!this.isInBounds(tx, ty) || isInsideClearRing(tx, ty)) continue;
+                    padClear(tx, ty);
                     const tileId = tiles[Math.floor(this.rng() * tiles.length)];
-                    field.push(createResourceTile(x + ox, y + oy, type, tileId, 1.0));
+                    field.push(createResourceTile(tx, ty, type, tileId, 1.0));
                 }
             }
-            this.resourceFields.push(field);
-            this.placedClusters.push({ x, y, type, size: field.length, regrows });
+            if (field.length > 0) {
+                this.resourceFields.push(field);
+                this.placedClusters.push({ x, y, type, size: field.length, regrows });
+            }
         }
 
         return this.resourceFields;
@@ -575,12 +597,13 @@ class ResourcePlacer {
      */
     addBalancingResources(terrainMap, playerX, playerY, valueDeficit) {
         const searchRadius = this.options.balanceRadius;
+        const minDistance = Math.min(this.width, this.height) >= 96 ? START_CRYSTAL_CLEAR_RADIUS + 2 : 6;
         const attempts = 20;
         
         for (let attempt = 0; attempt < attempts && valueDeficit > 0; attempt++) {
-            // Find position within balance radius
+            // Find position within balance radius, outside start clearance ring
             const angle = this.rng() * 2 * Math.PI;
-            const distance = 3 + this.rng() * (searchRadius - 3);
+            const distance = minDistance + this.rng() * Math.max(1, searchRadius - minDistance);
             const x = Math.round(playerX + Math.cos(angle) * distance);
             const y = Math.round(playerY + Math.sin(angle) * distance);
             
@@ -666,7 +689,7 @@ class ResourcePlacer {
     isGoodDistanceFromPlayers(x, y) {
         if (this.options.playerPositions.length === 0) return true;
         
-        const minDistanceFromPlayer = 6; // Not too close to starting position
+        const minDistanceFromPlayer = Math.min(this.width, this.height) >= 96 ? START_CRYSTAL_CLEAR_RADIUS + 2 : 6; // Leave room for base
         const maxDistanceFromPlayer = Math.min(this.width, this.height) * 0.4; // Not too far
         
         for (const player of this.options.playerPositions) {

@@ -728,10 +728,19 @@ export class GameScene {
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees }) {
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees, startingPositions }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees };
+        return {
+            ...grid,
+            tiles: grid.tiles.slice(),
+            stripMines,
+            dieselSeeps,
+            marineOilSeeps,
+            bolideCraters,
+            blossomTrees,
+            startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? []
+        };
     }
 
     /**
@@ -795,7 +804,8 @@ export class GameScene {
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
             bolideCraters: nextCraters,
-            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
+            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree)),
+            startingPositions: moved(old.startingPositions, (pos) => shift.tile(pos))
         }));
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);

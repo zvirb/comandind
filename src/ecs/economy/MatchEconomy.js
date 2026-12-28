@@ -88,9 +88,15 @@ export class MatchEconomy {
             rules: miningRules,
             defaultUnloadDurationMs: miningRules?.truck?.unloadMs
         });
+        const minDim = Math.min(tileMap.width || 0, tileMap.height || 0);
+        const startClearRadiusTiles = minDim >= 96
+            ? 10
+            : Math.min(10, Math.max(4, Math.floor(minDim * 0.1)));
         this.fieldSystem = new ResourceFieldSystem(world, {
             tileMap,
             tileSize,
+            startingPositions: terrain.grid.startingPositions || [],
+            startClearRadiusTiles,
             getRegrowthMultiplier: () => getSmogTier(match.pollution || 0).regrowthMultiplier,
             onSeedCrystal: ({ tx, ty, amount }) => {
                 this.addCrystal(tx, ty, { amount });
