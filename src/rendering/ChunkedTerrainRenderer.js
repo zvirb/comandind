@@ -197,7 +197,7 @@ export class ChunkedTerrainRenderer {
             this.biome = normalizeBiome(grid.biome ?? this.biome);
             this.stats.totalChunks = this._getGridDims().totalChunks;
             this.waterSurface?.setBiome(this.biome);
-            const cornerGrid = this.tileAtlas?.hasBiome(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
+            const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(grid, cornerGrid);
         } else {
             this.stats.totalChunks = 0;
@@ -220,7 +220,7 @@ export class ChunkedTerrainRenderer {
             this.biome = normalizeBiome(nextGrid.biome ?? this.biome);
             this.stats.totalChunks = this._getGridDims().totalChunks;
             this.waterSurface?.setBiome(this.biome);
-            const cornerGrid = this.tileAtlas?.hasBiome(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
+            const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(nextGrid, cornerGrid);
         } else {
             this.stats.totalChunks = 0;
@@ -307,7 +307,7 @@ export class ChunkedTerrainRenderer {
 
     /** Resolve drawn tile metadata and sprite at (tx, ty), or null where the biome has no art. */
     _resolveTileEntry(tx, ty) {
-        if (!this.tileAtlas?.hasBiome(this.biome)) return null;
+        if (!this.tileAtlas?.hasBiome?.(this.biome)) return null;
         const autotileGrid = this._ensureAutotileGrid();
         const tile = resolveAutotileTileAt(autotileGrid, tx, ty);
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
@@ -448,7 +448,7 @@ export class ChunkedTerrainRenderer {
         const waterCutouts = [];
         const cliffSprites = [];
         const drawnOver = [];
-        const has3dCliffs = this.tileAtlas?.hasSprite("n-cliffs", this.biome);
+        const has3dCliffs = this.tileAtlas?.hasSprite?.("n-cliffs", this.biome);
         const cliffMeta = has3dCliffs ? this.tileAtlas.getSpriteMeta("n-cliffs", this.biome) : null;
         const mapH = this.grid.height;
         const flags = this.grid.flags;
@@ -642,7 +642,7 @@ export class ChunkedTerrainRenderer {
         }
         this._stamp(entry.texture, plants);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
-            if (this.tileAtlas?.hasSprite("n-quarry", this.biome)) {
+            if (this.tileAtlas?.hasSprite?.("n-quarry", this.biome)) {
                 this._stamp(entry.texture, this._createStripMineSprites(rect));
             } else {
                 this._drawStripMinesOverlay(g, rect, tileSize);
@@ -1154,7 +1154,7 @@ export class ChunkedTerrainRenderer {
         }
         if (this._shoreFieldDirty) {
             this._shoreFieldDirty = false;
-            const cornerGrid = this.tileAtlas?.hasBiome(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
+            const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.updateShoreField(cornerGrid);
         }
         this.waterSurface?.updateViewport(viewport);
