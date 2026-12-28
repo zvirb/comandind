@@ -4849,7 +4849,7 @@ _Queue position 354 · size M · area src/ecs/combat, src/ecs/building, src/fog,
 
 **Do:**
 1. UNCC Battleship Turret, tier 3: three shells in one salvo every 25 seconds, 18 tiles, nothing nearer than 5. Fires at what its own side sees: big ships first, then heavy vehicles and buildings on land, never by itself at soldiers or small boats. A half turn takes 15 seconds. It needs power to turn; without it it still fires where it points.
-2. NALF Torpedo Boathouse, tier 2, on the shore like NV03, turned to the water. Other sides see a neutral boathouse until it fires, a soldier stands beside it, or a detector is near (U14). Two torpedoes, one after the other, 10 tiles straight ahead in a lane 2 tiles wide. Heavy damage to frigates and larger, a gunboat may turn out of the way since the wake shows. A supply truck brings new ones for a third of the price.
+2. NALF Torpedo Boathouse, tier 2, on the shore like NV03, turned to the water. Other sides see a neutral boathouse until it fires, a soldier stands beside it, or a detector is near (U14). Two torpedoes, one after the other, 10 tiles straight ahead in a lane 2 tiles wide. Very cheap and deadly once (Markus, 28 Dec 2026: "make the leberation front ones that only last the one turn to be incredibly effective and very cheap to keep them ballanced"): the first number is 200 with both torpedoes, one sinks anything up to a frigate, two a cruiser, and a carrier is left crippled. A gunboat may turn out of the way since the wake shows, and by itself the boathouse waits for a frigate or larger. The hut stays, two new torpedoes cost 100 and take 60 seconds. Hit with torpedoes inside, it blows up.
 3. GEC Harbour Mine Station, tier 2, within 4 tiles of the shore, needs power. The player draws a field of up to 6 mines on water within 12 tiles, joined to the station by cable. A ship over the loop is reported even if nobody sees it. By itself (standard) the station fires the nearest mine at an enemy ship and lets own, allied and civilian ships pass; or only on order. A used mine is laid again for its price in 40 seconds.
 4. Against them: aircraft and landings from the side for the turret, scouts and coming in from an angle for the boathouse, a power cut, or a saboteur on the cable for the mines.
 5. The boathouse and the mine station can only be placed where a sea or lake is open to ships, and are greyed out with the reason on maps without one. The turret can stand anywhere.
@@ -5223,17 +5223,18 @@ _Queue position 461 · size S · area src/ecs/economy, src/ecs_
 
 ## AB25 | One-shot defences: Crate Rockets and Fuel Drum Trap
 
-**Goal:** Cheap things of the NALF that hit very hard once.
+**Goal:** Markus, 28 Dec 2026: "make the leberation front ones that only last the one turn to be incredibly effective and very cheap to keep them ballanced". They work once, cost next to nothing and wreck what they catch.
 
 **Read first:** `docs/gameplay/base-defences.md`; `docs/gameplay/buildings-1950.md`; `docs/gameplay/fuel-and-supply.md`
 
 **Do:**
-1. Crate Rockets: four heavy rockets, 10 tiles, wide spread, strong against buildings and parked vehicles. The player gives the order. By themselves they fire only when an enemy comes within 6 tiles, or when they are about to be lost.
-2. Fuel Drum Trap: hidden like a mine (U14). It fires when a vehicle or three soldiers pass within 2.5 tiles in front of it, or on order. A fan of burning oil 3 tiles long burns for 8 seconds and sets grass, trees and houses alight (C20). Turn it before placing.
-3. Both stay in place when used, and are filled again: the rockets for a third of the price by a supply truck, the drums with 2 diesel by any mechanic. A button does it for all used ones in the base.
-4. Those who clear mines find and clear the trap. Hit while full, both burst and hurt whoever stands beside them, friend or foe.
+1. First numbers, on today's scale where a main tank has 450 health and costs 900: Crate Rockets cost 150 (3 steel, 1 diesel), four rockets of 400 damage each in a circle of 2.5 tiles. Three that land on a factory level it. Fuel Drum Trap costs 50 (1 steel, 1 diesel), 500 damage over 3 seconds to everything in the fan: a main tank that drives into it is lost, the heaviest tank loses more than half. DS20 keeps them out of its cost for damage limits.
+2. Crate Rockets: 10 tiles, wide spread, nothing nearer than 4. The player gives the order. By themselves (standard) they fire at a group of three vehicles or more within 7 tiles, at a siege unit, or when they are about to be lost.
+3. Fuel Drum Trap: hidden like a mine (U14). A fan of burning oil 3 tiles long burns for 8 seconds and sets grass, trees and houses alight (C20). By itself (standard) it lets scouts and single soldiers pass and waits for a tank, a truck or three soldiers within 2.5 tiles, so that one car can't waste it; or it takes anything, or only on order. Turn it before placing.
+4. One use, then only splintered crates or burnt drums are left, which block nothing. One click on them, or one button for all used ones in the base, sets new ones in the same place for the same price. Rockets take 20 seconds to set up, drums 8.
+5. What holds them back is not the price: one use, a place chosen beforehand, and danger to their owner. Hit while full, both burst with all their force and set off others within 3 tiles, so a stack of them is a bomb in one's own base. The fire doesn't ask who is in it. Those who clear mines find and clear the trap. They stand only where the base can build.
 
-**Gate:** Tests: order and by itself, direction, once only, refilling and no stock, hidden and found, fire that spreads, burst when hit, saves and replays; GIF of each.
+**Gate:** Tests: order and by itself, a scout doesn't set them off, damage to each class of vehicle and to a factory, direction, once only, set again with and without stock, hidden and found, fire that spreads, one hit that sets off its neighbours, own units in the fire, saves and replays. In 20 matches between equal computer players the Front wins between 40 and 60 percent. GIF of each.
 
 **Starts after:** C29, U14, C20
 
@@ -10997,8 +10998,8 @@ _Queue position 515 · size S · area src/ai_
 
 **Do:**
 1. UN: blockhouses at the gates with rifles and bazookas, rocket batteries behind the wall, a Counter-Battery Post after it was shelled, missiles once it has seen bombers, always with flak. Front: mortar pits behind hills and houses, hidden bunkers on the approaches, traps on roads. Geneva: observation posts in front first, batteries far back, no battery without at least two spotters.
-2. Attacking: hunt spotters before driving at Geneva, move guns after two shots against the UN radar, send flame or shells against bunkers, come in low where missiles stand, come close to what can't hit near.
-3. On maps with a sea each side guards the water in front of its base and yard with its own building (AB29) once it has seen an enemy ship or yard, and none on land maps. UN: Dragon's Teeth across open ground, with a gap in front of its guns. Front: digs in tank wrecks near its base. Geneva: Rising Turrets where shells fall often. Attacking: engineers clear teeth, ships don't sail twice into a lane where one was sunk.
+2. Attacking: hunt spotters before driving at Geneva, move guns after two shots against the UN radar, send flame or shells against bunkers, come in low where missiles stand, come close to what can't hit near. Against the Front: a scout or engineers ahead, vehicles well apart so that one trap doesn't take three, shells on crates that have been seen.
+3. On maps with a sea each side guards the water in front of its base and yard with its own building (AB29) once it has seen an enemy ship or yard, and none on land maps. UN: Dragon's Teeth across open ground, with a gap in front of its guns. Front: digs in tank wrecks near its base and sets used traps, crates and torpedoes again before anything else, since they cost so little. Geneva: Rising Turrets where shells fall often. Attacking: engineers clear teeth, ships don't sail twice into a lane where one was sunk.
 4. By what it has seen, never by what is hidden. The styles of AI45 set how much goes into defence. Easy builds mostly pillboxes and mortar pits, Hard and Brutal use all of it.
 
 **Gate:** Tests per rule. In 20 minutes on 3 seeds each side builds at least three kinds, and no Upright Missile Battery stands without a spotter. In 10 matches with these defences attackers still win some, and none ends in a standstill. Pictures of one base per side.
@@ -18625,7 +18626,7 @@ _Queue position 1008 · size M · area art/buildings/b-1950-log-bunker_
 
 ## GB-W29 | Faction B 1950s graphics: NALF Crate Rockets
 
-**Goal:** The NALF Crate Rockets of the 1950s base game (1x1 tiles, tier 2), graphics only. Four heavy rockets that fly straight out of their own packing crates. One salvo, very strong, not at all exact. Then new crates have to be brought by lorry. Look: Four long wooden crates with painted-over markings, propped up on an earth bank with stakes, rocket noses showing, a wire running off to a hole in the ground. Real model: Soviet M-30 heavy rockets, fired from frames on the ground.
+**Goal:** The NALF Crate Rockets of the 1950s base game (1x1 tiles, tier 2), graphics only. Four heavy rockets that fly straight out of their own packing crates. One salvo that can level a factory, not at all exact, for next to no money. Then only splinters are left, and new crates go in the same place. Hit while full, they blow up with everything beside them. Look: Four long wooden crates with painted-over markings, propped up on an earth bank with stakes, rocket noses showing, a wire running off to a hole in the ground. Real model: Soviet M-30 heavy rockets, fired from frames on the ground.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -18645,7 +18646,7 @@ _Queue position 1009 · size M · area art/buildings/b-1950-crate-rockets_
 
 ## GB-W30 | Faction B 1950s graphics: NALF Fuel Drum Trap
 
-**Goal:** The NALF Fuel Drum Trap of the 1950s base game (1x1 tiles, tier 2), graphics only. Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil. Works once, then has to be filled again with diesel. Look: Three rusty drum ends just showing in an earth bank, dry grass over them, a thin wire; its owner also sees small flags. Real model: Flame fougasses, Britain 1940, Greece and Korea.
+**Goal:** The NALF Fuel Drum Trap of the 1950s base game (1x1 tiles, tier 2), graphics only. Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil that destroys a tank. Works once and costs almost nothing. Look: Three rusty drum ends just showing in an earth bank, dry grass over them, a thin wire; its owner also sees small flags. Real model: Flame fougasses, Britain 1940, Greece and Korea.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -18665,7 +18666,7 @@ _Queue position 1010 · size M · area art/buildings/b-1950-fuel-drum-trap_
 
 ## GB-W31 | Faction B 1950s graphics: NALF Torpedo Boathouse
 
-**Goal:** The NALF Torpedo Boathouse of the 1950s base game (2x3 tiles, tier 2), graphics only. Looks like a fisherman's boathouse. Two torpedoes slide into the water and can sink a big ship. Then new ones have to be brought by lorry, and they only run straight ahead. Look: A weathered plank boathouse half on the shore and half on piles, nets and floats on its wall, a patched tin roof; doors at the water side that open on two torpedoes on greased rails. Real model: The hidden torpedo battery of Oscarsborg in Norway, which sank the cruiser Bluecher in 1940.
+**Goal:** The NALF Torpedo Boathouse of the 1950s base game (2x3 tiles, tier 2), graphics only. Looks like a fisherman's boathouse. Two torpedoes slide into the water: one sinks a frigate, both a cruiser. Very cheap, and so are new torpedoes, but they only run straight ahead. Look: A weathered plank boathouse half on the shore and half on piles, nets and floats on its wall, a patched tin roof; doors at the water side that open on two torpedoes on greased rails. Real model: The hidden torpedo battery of Oscarsborg in Norway, which sank the cruiser Bluecher in 1940.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -25324,7 +25325,7 @@ _Queue position 1361 · size S · area public/assets/data/buildings.json_
 
 ## SB-W29 | Faction B stats and config: NALF Crate Rockets
 
-**Goal:** Data entry for the NALF Crate Rockets (`crate-rockets`, 1x1 tiles, tier 2): no art. Four heavy rockets that fly straight out of their own packing crates. One salvo, very strong, not at all exact. Then new crates have to be brought by lorry.
+**Goal:** Data entry for the NALF Crate Rockets (`crate-rockets`, 1x1 tiles, tier 2): no art. Four heavy rockets that fly straight out of their own packing crates. One salvo that can level a factory, not at all exact, for next to no money. Then only splinters are left, and new crates go in the same place. Hit while full, they blow up with everything beside them.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -25348,7 +25349,7 @@ _Queue position 1362 · size S · area public/assets/data/buildings.json_
 
 ## SB-W30 | Faction B stats and config: NALF Fuel Drum Trap
 
-**Goal:** Data entry for the NALF Fuel Drum Trap (`fuel-drum-trap`, 1x1 tiles, tier 2): no art. Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil. Works once, then has to be filled again with diesel.
+**Goal:** Data entry for the NALF Fuel Drum Trap (`fuel-drum-trap`, 1x1 tiles, tier 2): no art. Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil that destroys a tank. Works once and costs almost nothing.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -25372,7 +25373,7 @@ _Queue position 1363 · size S · area public/assets/data/buildings.json_
 
 ## SB-W31 | Faction B stats and config: NALF Torpedo Boathouse
 
-**Goal:** Data entry for the NALF Torpedo Boathouse (`torpedo-boathouse`, 2x3 tiles, tier 2): no art. Looks like a fisherman's boathouse. Two torpedoes slide into the water and can sink a big ship. Then new ones have to be brought by lorry, and they only run straight ahead.
+**Goal:** Data entry for the NALF Torpedo Boathouse (`torpedo-boathouse`, 2x3 tiles, tier 2): no art. Looks like a fisherman's boathouse. Two torpedoes slide into the water: one sinks a frigate, both a cruiser. Very cheap, and so are new torpedoes, but they only run straight ahead.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
