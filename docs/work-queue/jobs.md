@@ -3986,7 +3986,7 @@ _Queue position 339 · size M · area src/ecs, src/pathfinding, public/assets/da
 
 **Goal:** Forty units on the way look like an army. Today each drives for itself: riflemen run ahead, tanks are stuck behind them, and at the end all stand in a heap and face every way. The formation in the move order is stored and read by nothing.
 
-**Read first:** `src/ecs/UnitMovementSystem.js`; `src/pathfinding`; `src/game/commands.js`
+**Read first:** `src/ecs/System.js`; `src/pathfinding`; `src/core/CommandSystem.js`
 
 **Do:**
 1. A group sent off together keeps the pace of its slowest member until it meets an enemy. A double click on the target lets each go as fast as it can.
@@ -5339,7 +5339,7 @@ _Queue position 243 · size M · area src/ecs/supply_
 
 **Goal:** Trade is something that happens on the map. Today a button turns 4 of one material into 1 of another at once, at any distance and under siege.
 
-**Read first:** `docs/gameplay/power-and-transport.md`; `docs/design-system/resources-economy.md`; `src/game/commands.js`
+**Read first:** `docs/gameplay/power-and-transport.md`; `docs/design-system/resources-economy.md`; `src/core/CommandSystem.js`
 
 **Do:**
 1. What you give leaves the stock at once. What you get arrives about a minute later: by truck from the edge of the map, by train where a line reaches the edge, by air drop when no road leads to the base.
@@ -5902,7 +5902,7 @@ _Queue position 260 · size S · area src/ecs/building, src/ui_
 
 **Goal:** A base grows before your eyes and a lost tank hurts. A power plant stands after 4 seconds today, a factory after 11 and a tank rolls out after 9. That rule is older than the decision that a match lasts two hours or more.
 
-**Read first:** `docs/design-system/resources-economy.md`; `src/game/buildTime.js`
+**Read first:** `docs/design-system/resources-economy.md`; `src/ecs/building/BaseBuildingSystem.js`
 
 **Do:**
 1. Set the times by hand per kind instead of only by price: about 25 to 40 seconds for small buildings, 60 to 120 for a factory or refinery, 10 to 15 for a soldier, 30 to 60 for a tank, minutes for tier 4.

@@ -3749,7 +3749,8 @@ RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT
    ["Terraces that step down with real shadow, a haul road with wheel tracks, loose rubble at the foot of each step, and a pit floor that is darker the deeper it is.",
     "Seams that lie in the rock wall and floor, not on top of it: steel ore in rust red and grey bands, copper in green and orange, limestone for concrete in pale layers. Each has a full, half-dug and empty state.",
     "The same rock shapes for the cliffs of all three climates.",
-    "Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp."],
+    "Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp.",
+    "The crater in the middle of the map gets the same treatment: today it is four flat blue rings with grey blocks around them (`src/map/mapFeatures.js`). A torn rim, earth thrown outwards and glowing crystal at the bottom."],
    read=("docs/design-system/terrain-art-spec.md",))
 RA("RA05", "Redraw wrecks, rubble, fields, crates and the supply plane in 3D", "M", ["GV05", "GV07", "GT07"],
    "What lies on the ground after a battle and around a farm still belongs to the old flat set.",
