@@ -23,6 +23,7 @@ import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
 import { FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
+import { dirtyPowerTrickleTooltip, isDirtyPowerGenerator } from "../ecs/economy/PowerGrid.js";
 import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
@@ -192,6 +193,20 @@ export class BaseControls {
         }
     }
 
+    /** Build button tooltip combining authored description and live rules (e.g. EC39 trickle). */
+    itemTooltip(id) {
+        const item = this.base.itemOf(id);
+        if (!item) return "";
+        const baseText = item.text || item.description || "";
+        if (!isDirtyPowerGenerator(item)) return baseText;
+        const trickle = dirtyPowerTrickleTooltip(item, this.base.rules);
+        if (!trickle) return baseText;
+        if (baseText.includes(trickle)) return baseText;
+        const seconds = Number(this.base.rules?.dirtyPowerTrickle?.secondsPerDirtyEnergy);
+        if (Number.isFinite(seconds) && baseText.includes(`${seconds}s`)) return baseText;
+        return baseText ? `${baseText} ${trickle}` : trickle;
+    }
+
     updateList() {
         const { queue, ready } = this.base.yardOf(this.faction);
         if (this.tool === "place" && !ready.includes(this.ghost.buildingType)) {
@@ -255,7 +270,7 @@ export class BaseControls {
                 disabled: elsewhere || (!unlocked && !isReady),
                 [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
-                title: canCancel ? "Right-click or press × to cancel" : this.base.itemOf(id).text,
+                title: canCancel ? "Right-click or press × to cancel" : this.itemTooltip(id),
                 onclick: () => (isReady ? this.beginPlacing(id) : this.order(id, category)),
                 oncontextmenu: (event) => {
                     event.preventDefault();
