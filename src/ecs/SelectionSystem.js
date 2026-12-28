@@ -451,7 +451,7 @@ export class SelectionSystem extends System {
         if (this.commandsDisabled) return;
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
 
-        const order = this.resolveRightClickOrder({ worldPos, shiftKey: Boolean(event.shiftKey) });
+        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey) });
         if (order?.kind === "capture") {
             this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
