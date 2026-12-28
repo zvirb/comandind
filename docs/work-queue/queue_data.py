@@ -3444,14 +3444,14 @@ J("TW18", "The civilian side: a player of its own that leads the towns", "Game m
   do=["Add the side to a match beside the players: it owns the towns and their people, has a white and pale grey colour, no headquarters, no army and no part in winning, losing, scores or the count of players.",
       "Each town has a mayor: purse, stock, needs, promises and a temper from the match seed (careful, busy, proud, stubborn). Every 10 seconds it goes through the decisions of the page in their order and picks one thing to do. Towns take turns, so that the work is spread.",
       "Its orders are commands like those of any player, so replays, saves and online matches hold them and a person can take the seat later (GM18). Online it runs in step on every computer.",
-      "Setup choice: civilians grow, only repair, or stay as they are. Matches meant for under an hour start with 'only repair'.",
+      "Setup choice: civilians rebuild and grow (the default in every match), only rebuild, or stay as they are. The pace of TW31 keeps short matches calm.",
       "Keep a short diary per town: what it decided and why, for tests and for the panel (UI39)."],
   gate="Tests: order of needs, tempers, setup choices, no effect on winning and losing, same seed giving the same decisions, saves, replays, two clients in step; under 0.2 ms per game step on average with 7 towns and a city. Diary of a headless match of an hour in the PR.")
 J("TW19", "Towns build new buildings", "Base building", "src/ecs/building, src/game, src/mapgen", "L", ["TW18", "TW20", "TW01", "CV01", "GV47"], read=[MAYOR, "src/mapgen/townRules.js", "docs/gameplay/civilian-buildings.md"],
   goal="Towns grow, heal and change while the war goes on.",
   do=["Choose what the town lacks most by the table of the page and the ratios of town-rules.json, and a place by its layout rules, checked with `checkTown`. New streets join old ones and keep their width.",
       "Never within 12 tiles of a player's base, on seams, seeps, crystal fields or main roads, and never where the way of a 3x builder would close. If a player builds near, the player's site comes first.",
-      "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used.",
+      "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used. When and how often it tries, and how fast it grows, is TW31.",
       "Tents become homes, a village becomes a small town and a town a big one, up to the size limits of TW01. Refugees may found a new village at a fair place, at most two in a match.",
       "At most one site per town and three on the map. What was built counts for supply, trust and the panel like the rest, and units find their way around it at once."],
   gate="Tests: right choice for each need, layout rules hold after 20 buildings on 5 seeds, every distance and closed way, danger, no materials, ruins, growth, a new village, saves and replays. Headless match of two hours: towns at start and end as pictures. GIF of a house from cart to roof.")
@@ -3461,7 +3461,18 @@ J("TW20", "What towns live on: stock, work and trade", "Economy", "src/game, src
       "Towns send each other carts with what the other lacks. Carts go by road, can be guarded, held up or robbed, which costs trust.",
       "Trade with every side at the market: a truck that brings steel takes food home, at prices that follow what the town has. A town that distrusts a side doesn't trade with it.",
       "It earns less than a player's own economy: a town never becomes the best source of anything."],
-  gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and a town in peace grows by 4 to 8 buildings in an hour.")
+  gate="Tests: income and use, carts, robbery, prices, distrust, empty stock, saves; 5 headless matches: trade gives at most 10% of a side's income, and the purse of a town in peace can pay for 4 to 8 new buildings in an hour.")
+J("TW31", "Towns never give up: they rebuild again and again, and grow at a measured pace", "Map", "src/game, public/assets/data", "M", ["TW19", "TW20"], read=[MAYOR, "public/assets/data/town-rules.json"],
+  goal="Markus, 28 Dec 2026: \"make sure that the queued rows regarding the ai players that play as the towns also keeps trying to rebuild their town and make it expand when they have the funds, and without expanding too quickly.\"",
+  do=["Rebuilding has no end. Every lost building stays on the town's list until it stands again: homes and water first, then food, clinic, power, work, joy. Destroyed again, it goes back on the list. The town waits 2 quiet minutes before the first try, then 4, 8 and at most 10, and 2 again after ten quiet minutes.",
+      "It learns a little: a plot that was hit three times is built last, or its building goes on a safer plot of the same town, away from the front. A shelter comes first where bombs keep falling.",
+      "Without money it doesn't stop trying. It begins with the cheapest thing on the list, puts up tents, clears rubble, reuses a quarter of the materials from the ruin, and saves. A site that ran out keeps its scaffold and goes on with the next cart. It asks other towns and players for help (TW22), each at most once in ten minutes.",
+      "Growing is the last thing it does, and only if all of this is true: nothing on the list, nobody without a roof, food for five minutes, no danger for three minutes, and enough in the purse to pay for the new building and still keep the reserve. The reserve is what two homes cost, plus five minutes of food. Rebuilding may use the reserve, growing never.",
+      "Not too fast: after a new building the town waits 8 minutes, a busy mayor 6, a careful one 12, longer with size. Never more than a quarter larger than half an hour ago, and never above the size limits of TW01. A rich town saves or gives feasts, but builds no faster. Gifts from players speed up rebuilding, not growing.",
+      "Each new home needs people to live in it: births don't count in a match, only arrivals and refugees. After every three homes the town adds what the table says is missing for them, so it doesn't become a field of houses.",
+      "A town that is wiped out isn't over: if people of it are alive, some come back after ten quiet minutes with tents and a well, and start again, at most twice in a match.",
+      "The panel (UI39) says what the town is doing and why it waits: `Rebuilds the bakery, third try`, `Saving for a school: 14 of 20 concrete`. All numbers in `town-rules.json`."],
+  gate="Tests: one house destroyed six times is rebuilt six times with the right waits; purse at nothing and back; reserve used for rebuilding and never for growing; no growth with one ruin, one homeless family or danger; pause and quarter limit with a purse of a million; tempers; gifts; services follow homes; wiped-out town returns twice and not a third time; saves and replays. Headless matches of 30 minutes, 1 and 3 hours, in peace and under shelling: buildings per town over time as a chart, no town ever idle with a ruin and the means to mend it, growth between 4 and 8 an hour in peace.")
 J("TW21", "The mayor gives orders: shelter, leave, return, curfew, all hands", "Map", "src/game", "M", ["TW18", "TW02", "TW03", "TW09"], read=[MAYOR, "docs/gameplay/life-in-towns.md"],
   goal="People in a town act together instead of each for himself.",
   do=["The orders of the page, each with a cause, a sign for the player (bell, siren, flag, crowd at the hall) and an end. While it lasts it changes the daily routine of TW02 and the hiding of TW03, then the day goes on.",
@@ -5096,7 +5107,7 @@ CV("CV11", "2050 civilian buildings: the crystal harbour town and southern villa
 GFX_IDS += [f"CV{i:02d}" for i in range(1, 9)]
 # Markus, 27 Dec 2026: "I also want things like a car yard, office building, laundrymat, zoo, pet shop, amusement park, waste management
 # building and grounds, fishing village, industrial port, ferry port, and all other similar buildings commonly found as "Lego city" buildings"
-CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design."
+CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design. Model all four sides, with a back door, side windows and drainpipes, so that it can be turned to its street (CV34)."
 CV("CV12", "1950s city: main street with laundromat, pet shop and homes", "L", ["CV01", "CV32"],
    "A shopping street of the early 1950s and the homes behind it.",
    ["Build shops as fronts for one shared street block (1x2 tiles, two or three floors, flats above), so that all these shops need one model and different windows, awnings and signs: laundromat, pet shop, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, restaurant and news kiosk, plus a flower stall and a department store (3x3) of their own.",
@@ -5112,12 +5123,12 @@ CV("CV14", "1950s city: car yard, petrol station, buses, trains and planes", "M"
     "Its runway, `n-1950-gravel-runway` (about 16x3, tiles that join): packed gravel, white edge stones, a windsock and oil lamps at night.",
     "Parked cars, a bus and a lorry are single props too, to stand along streets. Tanks can drive over cars.",
     "The petrol station has a `burning` state.", CITY_LOOK, ERA_1950])
-CV("CV15", "1950s city: zoo, amusement park, cinema and other days out", "L", ["CV01"],
+CV("CV15", "1950s city: zoo, park, cinema and other days out", "L", ["CV01"],
    "The places people miss first when a war comes.",
    ["Draw `n-1950-zoo` as parts for an area of about 6x5 tiles: gate, elephant house, aviary, seal pool, monkey rock and fences, with calm animals. Draw an `empty` version for a zoo whose animals have been led away.",
-    "Draw `n-1950-amusement-park` as parts for about 6x5: big wheel, carousel, wooden roller coaster, swing boats, ticket stall and strings of lamps. The rides turn when it is lit and stand still when it is dark.",
+    "The amusement park is a row of its own, made of single rides that can be put together in many ways: CV36, laid out by TW29.",
     "Draw `n-1950-cinema` (2x2, lit canopy), `n-1950-theatre` (3x2), `n-1950-hotel` (3x3), `n-1950-sports-ground` (5x3, one stand and floodlights), `n-1950-swimming-pool` (3x2), `n-1950-park` (3x3, pond, bandstand and playground) and `n-1950-camp-site` (2x2).", CITY_LOOK, ERA_1950],
-   gate="Every building and part in all its states previews in `?debug=roster` with 0 clipped cells; a GIF of the amusement park lit and dark at 60 FPS; a picture of zoo and park beside a main tank at 100% and 50% zoom.")
+   gate="Every building and part in all its states previews in `?debug=roster` with 0 clipped cells; a GIF of the cinema and sports ground lit and dark at 60 FPS; a picture of zoo and park beside a main tank at 100% and 50% zoom.")
 CV("CV16", "1950s city: waste management and its grounds, factories and building site", "M", ["CV01"],
    "The working edge of a city.",
    ["Draw `n-1950-waste-works` as parts for about 5x5: brick incinerator hall with a tall stack, sorting shed, weighbridge, tip with gulls, and rubbish lorries.",
@@ -5145,7 +5156,7 @@ CV("CV19", "2050 city: streets, services and transport", "L", ["QA11", "CV10", "
     "Much of the 1950s city still stands between the new parts. Repairs, solar panels, cables and water tanks show a world that is short of power.", CITY_LOOK], read=(WAR2,))
 CV("CV20", "2050 city: days out, waste, work and ports", "L", ["QA11", "CV10", "CV11"],
    "The districts of CV15 to CV17, ninety-four years later.",
-   ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane.",
+   ["Draw as `n-2050-...`: zoo that shelters animals from the crystal zones; amusement park from the pieces of CV36, half of it closed; cinema; hotel; sports hall; indoor farm; waste grounds that sort old machines and batteries, with a sealed hall for crystal waste; wind-powered factory; building site with a robot crane; an industrial estate of 2050 with automatic storehouses, battery lorries at the docks and small workshops in old containers (TW30).",
     "On the water: fishing village on floats, industrial port with container cranes, and ferry port with an electric ferry.", CITY_LOOK], read=(WAR2,))
 GFX_IDS += [f"CV{i}" for i in range(12, 18)]
 # Markus, 27 Dec 2026, on the art page: "Many of those are still terrible, not generated properly". Each picture was then looked at large, on its own
@@ -5352,6 +5363,99 @@ CV("CV33", "1950s terrace houses in whole rows", "M", ["CV32"],
     "A bombed house leaves a gap with wallpaper and fireplaces on its neighbours' walls.", CITY_LOOK, ERA_1950],
    gate="A street of 24 houses from each family, flat and on a slope: no seams, no two equal neighbours, all four states and snow, at 100% and 50% zoom. Table with drawing time and atlas space. Screenshots in the PR.")
 GFX_IDS += ["CV29", "CV30", "CV31", "CV32", "CV33"]
+# Parks, plots and buildings that face their street (Markus, 28 Dec 2026). The plan is docs/gameplay/parks-and-plots.md.
+PLOTS = "docs/gameplay/parks-and-plots.md"
+CV("CV34", "Civilian buildings drawn from every side, straight and on diagonals", "L", ["CV32"],
+   "Markus, 28 Dec 2026: \"most of the town and city buildings seem to face in the same direction, do we have queued rows for buildings that face away or to the left and right? or even on diaganals?\" Every model so far is drawn from its front only.",
+   ["`render-hd-buildings.mjs` gets a list of facings: 0 to the player, then 45 degrees on, up to 7. It turns the model, never the picture, so sun and shadow stay right (no mirroring). The models are stretched in depth by the square root of 2 (`Z_DEPTH_SCALE`): undo that before the turn and put it back after, or a turned house comes out too long. The picture in the plan was made that way from the models that exist.",
+    "Homes, shops, workshops and small public buildings get all eight. Large places (3x3 and up) get the four straight ones. Landmarks that stand once in a city, such as a cathedral, opera or town hall, get two that suit them; round and open things such as a well or a tower keep one.",
+    "Backs and sides are bare walls today. Give the finished models of CV02 to CV06 and CV13 a back door, side and back windows, drainpipes, a coal hatch, a bin, washing; loading doors where goods come in. All of them in all states, with snow where they have it. A recipe house (CV32) gets them from its recipe.",
+    "Signs, awnings, lamps, smoke and the masks for paint and night turn along. The sign can be read from the front only. The turned picture says where its door is, for people and staff.",
+    "Pictures cost memory, so each facing is packed by itself and a match loads only those that its towns use. Write a table of size per building and per facing."],
+   gate="The village of the plan drawn again from game pictures: main street, side street and diagonal, by day and night, plain and damaged. Tests: every building has the facings that its data promise, a door for each, 0 clipped cells, shadows fall the same way in all. Graphics memory of a match with 7 towns before and after.", read=(PLOTS, "scripts/art/hd/render-hd-buildings.mjs"))
+CV("CV35", "Pieces for parks, playgrounds, avenues and paddocks", "L", ["GV56", "GV57"],
+   "Enough pieces that no two parks look the same, and that a street can have trees and somewhere to sit.",
+   ["Playground, 1950s: swings, steel slide, seesaw, sandpit, climbing frame, merry-go-round pushed by hand, a hopscotch chalked on the ground. Swings and seesaw move with a child on them or in the wind.",
+    "Park: paths that join in tiles, straight and curved, flower beds that change with the season, pond with ducks and a small bridge, fountain, bandstand, statue, drinking tap, tea kiosk, chess table, boat hire hut, park gate and railings, park keeper's hut. Desert: palm garden with water channels and a shaded arcade. Winter: the pond as an ice rink, benches with snow.",
+    "Street trees: four kinds a climate in three sizes, in an iron guard or a square of earth, with a bench round some trunks. They break, burn and lose leaves as every tree does (M25, U34).",
+    "Plots and paddocks: post and rail, wire, hedge and dry stone in one-tile pieces with corners and gates; stable, open shelter, trough, hay rack, jumps, chicken run, dog kennel, beehives, greenhouse, vegetable rows, garden shed, garage with a drive, garden path, washing line, paddling pool.",
+    "Small places: allotment gardens, football field with two goals, tennis court, bowls, bus stop with a shelter, taxi rank, public toilet, war memorial, street market pitch, lake jetty.",
+    "2050 versions of the common ones from the same models.", CITY_LOOK],
+   gate="Contact sheet of all pieces in three climates, whole and broken; three parks made from them that share no layout; a playground GIF. Joins without a seam. Memory table.", read=(PLOTS, WAR1, "docs/gameplay/small-things.md"))
+CV("CV36", "Rides and stalls: an amusement park made of many buildings", "L", ["CV01"],
+   "Markus, 28 Dec 2026: \"Do we have other features like those needed for an amusement park to be built of multiple buildings?\" Each ride is a building of its own, so parks differ in size and layout.",
+   ["Rides: big wheel (3x2, tallest thing in the town), carousel with horses (2x2), wooden roller coaster in track pieces that join to a loop of any shape, dodgems (3x2), swing boats (2x1), chair swing (2x2), ghost train (3x2), slide tower (1x1), children's roundabout (1x1), boat flume (4x2).",
+    "Round them: gate with a lit arch, ticket office, shooting gallery, hoopla, tin throwing, hall of mirrors, toffee apple and sausage stalls, beer tent, dance floor, fortune teller, photo booth, toilets, generator lorry, fence and strings of lamps between posts.",
+    "Each ride has a moving loop, a slow start and stop, `lit`, `dark`, `damaged` and `ruined`. The wheel can stand still with empty cars in the wind; ruined it leans, then lies.",
+    "A travelling fair from the same pieces: lorries and caravans that carry folded rides, and a ride half put up.",
+    "Rides look the same from most sides, so two facings are enough; stalls get four (CV34).",
+    "2050: the same rides rusted and overgrown, and three new ones with thin light lines.", CITY_LOOK, ERA_1950],
+   gate="Every ride in all states previews in `?debug=roster` with 0 clipped cells; three parks of 6, 12 and 20 pieces; GIF of the coaster and the wheel, lit and dark, at 60 FPS.")
+CV("CV37", "1950s industrial estate: small works, yards and loading docks", "L", ["CV01", "CV16"],
+   "Markus, 28 Dec 2026: \"do we have industrial estate style buildings in the queue as well?\" The big works are in CV16, CV22 and CV25. What is missing is the ordinary estate between them: many small units on one road.",
+   ["Units: a row of 3 to 8 small workshops under one saw-tooth roof with a door and a sign each (joiner, printer, tyre fitter, plating works, radio maker), a single brick works with an office in front, a corrugated iron shed with a round roof, a storehouse with 2 to 5 loading docks, a cold store, a bottling plant, a builder's yard, a coal merchant, a lorry garage.",
+    "Shared things: estate gate with a porter's hut and a name board, weighbridge, boiler house with a chimney, water tower on legs, small substation, canteen, first aid hut (pale blue flag), bicycle shed, lorry park, siding with a ramp, cable drums, pallets, barrels, coal and scrap heaps, chain-link fence and a hole in it.",
+    "Each unit has a front with an office and a back with a dock, so it needs all four straight facings (CV34). A lorry fits the dock to the pixel.",
+    "At work it smokes, hums and lets light fall out of the doors; closed on Sundays and in a war without orders: shutters down, weeds. Barrels, paint and gas bottles burn when hit.", CITY_LOOK, ERA_1950],
+   gate="Every building in all four states previews in `?debug=roster` with 0 clipped cells, and an estate of 12 units with road, fence and siding beside a main tank and a side's own factory, so that nobody takes one for the other.")
+GFX_IDS += ["CV34", "CV35", "CV36", "CV37"]
+J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, src/ecs/building, src/rendering, public/assets/data", "M", ["CV34", "CV09"],
+  read=[PLOTS, "src/mapgen/townRules.js", "docs/gameplay/life-in-towns.md"],
+  goal="Houses on both sides of a street look at each other across it, and a town no longer looks like an audience.",
+  do=["Every building of the map has a facing from 0 to 7 in its data, saved with it. Turned a quarter, its footprint swaps width and depth. On a diagonal it covers the tiles that its walls touch, and people, vehicles, shots and the mouse go by those.",
+      "The town layout picks it: the door looks at the street the plot belongs to. On a square all buildings look inwards, by the sea at the quay, on a corner at the larger street. Church and mosque may keep their own direction, east and towards Mecca, as in real towns.",
+      "Side streets run up and down as well as across, and some run on a diagonal: one or two in a small town, a star of streets round one square in a city. Diagonal streets are as wide as straight ones for a 3x builder. Plots there are wedge-shaped, and the wedge becomes garden.",
+      "From behind you see no door, so the player must still know what a building is: name and picture on the card, and at the helpers of CV04 a sign or flag that shows above the roof from every side.",
+      "Buildings hide less if the lower ones stand in front. The layout keeps doors and goals out from behind tall blocks, and units behind them show as in M28.",
+      "Work by facing: staff come out of the real door (TW24), soldiers shoot from the windows of all sides (U25), lorries back up to the dock, fire and light come out where the windows are.",
+      "Mission files and the map editor can turn a building with a key. Old maps and saves get facing 0. A building that lacks a picture for its facing takes the nearest one it has.",
+      "`checkTown` learns it: every door on a street or square, and no more than half of a town looking the same way."],
+  gate="Tests: footprints for eight facings and four sizes, doors on streets on 20 seeds, routes for foot, tank and builder past diagonal houses, clicking and hitting a diagonal house, nearest picture, editor, old saves, replays. 60 FPS with 7 towns and one city. Pictures of a village, a big town and a square with a star of streets.")
+J("TW27", "Plots with fences: gardens, farmyards and paddocks", "Map", "src/mapgen, src/game, public/assets/data", "M", ["M58", "CV35", "M44"],
+  read=[PLOTS, "docs/gameplay/farms-and-herds.md", "docs/gameplay/small-things.md"],
+  goal="Markus, 28 Dec 2026: \"do we have fenced houses and paddocks and other features like it?\" A house belongs to a piece of land, and you can see where it ends.",
+  do=["The layout gives each house in a village, a suburb or a small town a plot with a front to the street: path, gate, front garden, house, garden behind. The fence follows the kind of place: wood or hedge in green land, mud wall in the desert, rail in the mountains, brick in the town. Neighbours share one.",
+      "What lies in a garden comes from a table with chances: vegetables, fruit trees, shed, washing, chicken run, kennel, garage with a car, swing, greenhouse, beehives. Two neighbours never get the same mix.",
+      "Paddocks at the edge and between farms: 4x4 to 12x8 tiles with rail or wire, gate, trough, shelter, and horses, cows or sheep that graze inside, by the herd rules of EC14. Grass is short inside and long outside.",
+      "When a fence breaks (M44), animals wander out within a minute; somebody brings them back when it is quiet. Dogs bark at strangers in a garden.",
+      "Vehicles cross all of it, soldiers use walls and hedges as cover. Fields and paddocks keep off roads, seams, streams and a player's start.",
+      "Rows of terraces (TW23) keep their backyards; flats get a shared green with washing lines."],
+  gate="Tests: every plot has a gate on a street, shared fences, no two neighbours alike on 10 seeds, animals stay in, get out and come back, nobody walled in, builder crosses, saves. 60 FPS with 7 towns. Pictures in three climates.")
+J("TW28", "Parks, playgrounds, benches and streets with trees", "Map", "src/mapgen, src/game, public/assets/data", "M", ["M58", "CV35", "TW02"],
+  read=[PLOTS, "docs/gameplay/life-in-towns.md", "public/assets/data/town-rules.json"],
+  goal="Markus, 28 Dec 2026: \"do we have park benches, streets with trees and playgrounds for children?\" Until now only one park is planned, with one playground in it.",
+  do=["Green places by size, in `town-rules.json`: a village gets a green with a tree, a bench and a pond; a small town a small park and a playground by the school; a big town two parks, playgrounds in the quarters with homes, a sports field and allotments; a city also a large park with a lake and an avenue.",
+      "A park is put together from pieces by rules: gates where streets meet it, paths that join them, one thing in the middle, benches beside paths and facing something worth seeing. The seed makes each one different.",
+      "Avenue trees every 3 tiles on main roads, as the table of TW01 says, in every second side street of a big town, and never in front of a door, a dock or a lamp. A bench stands about every 12 tiles, in the shade.",
+      "The other small features have places too: bus stop, taxi rank, toilet, memorial, kiosk, fountain, market pitch, jetty.",
+      "People use them: children on the swings after school, old men at chess, prams, couples at dusk, a band on Sundays, ducks being fed, skating on ice. They follow the hours and weather of TW02. Children go home before anything dangerous comes near, and can never be hit, as TW03 has it.",
+      "What it means in the match: a town with a green place left in it gets its good mood back a little sooner and its air a little cleaner (PL02). Tanks on the flower beds and trenches in the playground cost some trust. Shade and hedges give cover, and an open park is where a helicopter can land with help."],
+  gate="Tests: amounts for four sizes, no two parks alike on 10 seeds, trees off doors and docks, people by hour and weather, children gone before the first shot, trust, mood and air, saves. 60 FPS over a city park. GIF of an afternoon.")
+J("TW29", "Amusement parks and travelling fairs, laid out from single rides", "Map", "src/mapgen, src/game", "M", ["CV36", "TW17", "M58"],
+  read=[PLOTS, "docs/gameplay/life-in-towns.md"],
+  goal="A place with an entrance, a way round and a skyline, and a strange place for a battle.",
+  do=["Three sizes: a fair of 5 to 7 pieces on the green of a town, a park of 10 to 14 at the edge of a big town, and one of 16 to 22 for a city or a mission. The gate stands on a road, a loop path passes every ride, the wheel stands where it is seen from the town, stalls line the path. The coaster runs round the outside. No two alike.",
+      "It is alive by day and brightest in the evening: queues, screams, organ music, lamps. It needs the town's power, and stops dark when that is gone. A travelling fair arrives with its lorries for three days of the match and leaves again, or flees.",
+      "Rides are single buildings with their own health. The wheel leans and falls when its foot is shot away, and crushes what lies there. The coaster loses pieces. Lamps lit at night show soldiers who stand in them.",
+      "Empty of people as soon as danger is near. Soldiers can hide in the ghost train, and from the top of the wheel a lookout sees far (U25).",
+      "It stands once in a town, away from hospital, school and cemetery. A closed park, overgrown, is a place for a mission in 2050."],
+  gate="Tests: three sizes on 10 seeds, every ride reached by the path, power, falling wheel by direction, arrival and flight of a fair, lookout, nobody in danger on a ride, saves. 60 FPS at night with all lamps. GIF of dusk over the park.")
+J("TW30", "Industrial estates: units, yards and docks on a road of their own", "Map", "src/mapgen, src/game, public/assets/data", "M", ["CV37", "CV22", "M58", "TW20"],
+  read=[PLOTS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/civilian-side.md"],
+  goal="Big towns and cities get a place where things are made and stored, with wide roads and long walls, which fights like nowhere else.",
+  do=["A big town gets one estate of 6 to 10 units, a city one or two of 12 to 20, from CV37 with a large work of CV16, CV22 or CV25 beside it. Downwind, by the railway or a main road, 8 tiles from homes, as the rules of TW01 say for dirty work.",
+      "A loop road of 3 tiles with a gate at each end, so that a builder and long lorries get round without turning. Offices look at the road, docks at the yard behind. Each unit has a fenced yard with room for two lorries. A siding serves the storehouses.",
+      "It works by shifts: lorries in and out, a siren, bicycles in the morning, night lights at two or three units. When the town is cut off, one unit after another closes.",
+      "What it gives: goods for the town (TW20). A side that the town trusts can have the lorry garage repair two vehicles at a time and buy from the storehouses at the town's price (EC65, where built). Taking it by force gives what lies there once, and costs trust.",
+      "In a fight: long walls stop shots, yards are courts with two ways in, roofs hold soldiers, barrels and gas bottles go up. Goods left in the yard are cover.",
+      "The civilian side builds units as a town grows (TW19), and workers walk there from homes."],
+  gate="Tests: sizes and distances on 10 seeds, builder and longest lorry round the loop, docks reachable, two ways into each yard, shifts, cut off, repairs and trade by trust, taking it, saves. 60 FPS. Pictures by day and night.")
+J("AU33", "Sounds of parks, fairs and industrial estates", "Audio", "src/audio", "S", ["AU14", "TW28", "TW29", "TW30"], read=[PLOTS, "docs/design-system/audio-language.md"],
+  goal="You can tell with closed eyes which part of town you look at.",
+  do=["Playground: swing chains, children far off, a ball. Park: fountain, ducks, leaves, a brass band. Fair: a steam organ with tunes of our own, coaster on its chain and down the slope, screams, dodgem sparks, a barker without clear words; the organ runs down when the power goes.",
+      "Estate: siren for the shift, presses, a saw, compressed air, lorry backing up, roller doors, a radio in a workshop. Paddock: hooves, a gate, a snort.",
+      "Quiet, near the view only, and silent as soon as danger clears the place."],
+  gate="Listening page with each sound; a city with all of them stays below the voice limit; loudness as VO06.")
 J("M43", "The game paints houses in different colours", "Map", "src/rendering, public/assets/data", "S", ["CV32"],
   read=["src/rendering/AtlasSprite.js", "src/rendering/BuildingLookSystem.js"],
   goal="One picture of a house serves for ten houses of other colours, without more download or memory for pictures.",
@@ -8731,6 +8835,24 @@ RUN_CHOICES = [
         "chose": "What it notices, how often it looks and how far it plans, with the same prices and rules as a person",
         "instead_of": ["Better rates for higher levels"],
         "why": "Markus asked that each level knows how to use it. A hidden bonus would hide a planner that doesn't work.",
+    },
+    {
+        "date": "2026-12-28", "job": "CV34", "question": "From how many sides is each civilian building drawn?",
+        "chose": "Eight for homes, shops and workshops, four for large places, two for landmarks; a match loads only the ones its towns use",
+        "instead_of": ["Eight for all", "Four for all, no diagonals", "Mirrored pictures"],
+        "why": "Markus asked for left, right, away and diagonals. Each side costs memory, and a mirrored picture would have its shadow on the wrong side.",
+    },
+    {
+        "date": "2026-12-28", "job": "CV36", "question": "Is the amusement park one drawing or many buildings?",
+        "chose": "Single rides and stalls, laid out by rules in three sizes, and a travelling fair from the same pieces",
+        "instead_of": ["One area of 6x5 drawn as a whole (CV15)"],
+        "why": "Markus asked for a park built of multiple buildings.",
+    },
+    {
+        "date": "2026-12-28", "job": "TW31", "question": "Do towns grow in short matches too?",
+        "chose": "Yes, in every match, at the same slow pace: at most one new building in about 8 minutes, and only from what is left above a reserve",
+        "instead_of": ["Only rebuild in matches under an hour, as TW18 had it"],
+        "why": "Markus asked that towns keep rebuilding and grow when they can pay for it, but not too quickly. The pause already keeps short matches calm.",
     },
 ]
 

@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1980 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1991 rows.
 
 | File | What it is |
 |---|---|
@@ -67,6 +67,8 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Difficulty in every mode (GM19, M42, CM13, MP13):** two players with one faction, an opponent in matches from the map editor, and levels for campaigns and for computer players online. Offered after Markus asked about it, 28 Dec 2026.
 - **Middle Eastern buildings, rooftops and cursors (CV29, CV30, U39, GV51, UI13, UI40):** the desert countryside and old towns, soldiers on flat roofs, and order cursors in the match. Asked for by Markus, 28 December 2026.
 - **Bazaar streets (CV31, TW23, U40):** old quarters where houses share walls, stack up and climb over narrow lanes, and how to move, see and fight in them. Asked for by Markus, 28 December 2026.
+- **Towns that rebuild and grow (TW31):** the civilian side never stops rebuilding, and expands only above a reserve and with pauses (docs/gameplay/civilian-side.md). Asked for by Markus, 28 December 2026.
+- **Parks, plots and buildings that face their street (CV34-CV37, M58, TW27-TW30, AU33):** town buildings drawn from up to eight sides, fenced gardens and paddocks, parks, playgrounds, avenues, amusement parks of single rides, and industrial estates (docs/gameplay/parks-and-plots.md). Asked for by Markus, 28 December 2026.
 - **Terrace houses from recipes (CV32, CV33, M43):** one house model gives many houses with other roofs, fronts and colours. Asked for by Markus, 28 December 2026.
 - **People at work in every building (B26-B28, TW24, GV53-GV55, VO09):** mechanics, generals, guards, dock hands and shopkeepers who come with their building and show what it is doing (docs/gameplay/building-staff.md). Asked for by Markus, 28 December 2026.
 - **Small things that give way (M44, M45, GV56, GV57, AU21):** fences, lamp posts, stalls, shrubs, flowers and crops that bend, break and come back (docs/gameplay/small-things.md). Asked for by Markus, 28 December 2026.
