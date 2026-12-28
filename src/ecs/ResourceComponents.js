@@ -1,5 +1,6 @@
 import { Component } from "./Component.js";
 import { DEFAULT_DROPOFF_RADIUS, DEFAULT_DROPOFF_TYPES, dropoffRank } from "./economy/haulage.js";
+import { noTrouble, shiftTrouble } from "./economy/stuckHaulers.js";
 import {
     createResourcePool,
     addResource as addPoolResource,
@@ -199,6 +200,7 @@ export class HarvesterComponent extends Component {
 
         // Movement & dock queue state
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
+        Object.assign(this, noTrouble());
         this.moveToResourceTime = 0;
         this.isAtResource = false;
         this.unloadStartTime = 0;
@@ -211,6 +213,7 @@ export class HarvesterComponent extends Component {
     /** The map grew: the last drive order points at the same ground. */
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
+        shiftTrouble(this, shift);
     }
 
     /** True iff this harvester is allowed to gather `resourceType`. */

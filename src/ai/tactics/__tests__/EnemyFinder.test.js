@@ -42,3 +42,26 @@ test("moves along when the map grows", () => {
     expect(finder.targets([])[0]).toMatchObject({ x: 960, y: 480 });
     expect(finder.starts).toEqual([{ x: 11, y: 1 }]);
 });
+
+test("the army goes to the start a scout did not come back from, until it has seen the place", () => {
+    const finder = new EnemyFinder({ starts: [{ x: 80, y: 80 }] });
+    const look = { isExplored: never, size };
+    const passerby = { id: 5, type: "unit", x: 0, y: 0 };
+    finder.scout({ ...look, units: [unit(1)], simTimeMs: 0 });
+    expect(finder.targets([], never)).toEqual([]);
+    finder.scout({ ...look, units: [unit(2)], simTimeMs: 60000, isLost: (id) => id === 1 });
+    expect(finder.targets([passerby], never)).toMatchObject([{ id: 5 }, { id: "start-80,80", type: "hq", x: 80.5 * 48, y: 80.5 * 48 }]);
+    expect(finder.targets([], () => true)).toEqual([]);
+    finder.remember([hq], never);
+    expect(finder.targets([], never)).toMatchObject([{ id: 9 }]);
+});
+
+test("a scout that is busy elsewhere is not lost, but no news for eight minutes counts as well", () => {
+    const finder = new EnemyFinder({ starts: [{ x: 80, y: 80 }] });
+    const look = { isExplored: never, size };
+    finder.scout({ ...look, units: [unit(1)], simTimeMs: 0 });
+    finder.scout({ ...look, units: [unit(2)], simTimeMs: 60000 });
+    expect(finder.targets([], never)).toEqual([]);
+    finder.scout({ ...look, units: [unit(2)], simTimeMs: 480000 });
+    expect(finder.targets([], never)).toHaveLength(1);
+});

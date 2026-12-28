@@ -1,155 +1,284 @@
 /**
- * Deterministic headless AI vs AI match harness (AI08).
+ * Deterministic headless AI vs AI match harness (AI08, AI31).
  *
- * Runs full skirmish matches at maximum CPU speed using the real ECS World,
- * CommandSystem (E03), ProductionQueue (B04), match resource pools (EC04),
- * AIOpponent behaviour trees (AI01), and faction build orders (AI02).
+ * Runs full skirmish matches without DOM or PIXI using the real match ECS
+ * systems: competitive skirmish map generation, `BaseBuildingSystem`,
+ * `MatchEconomy`, `PowerSystem`, `SupplySystem`, `PathfindingSystem`,
+ * `CombatSystem`, `ProjectileSystem`, `EmotionSystem`, `SkirmishMatchAI`,
+ * and `evaluateMatchOutcome` (GM02).
  *
- * Uses pure simulation time (`simTickMs = 1000 / DEFAULT_SIM_TICK_HZ`) — never
+ * Pure deterministic simulation time (`1 / DEFAULT_SIM_TICK_HZ`) — never
  * DOM, PIXI, Date.now(), performance.now(), or Math.random().
  */
 
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createNoise2D } from "simplex-noise";
 import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../../core/GameLoop.js";
-import { createSeededRng } from "../../core/seededRandom.js";
-import { ProductionQueue } from "../../ecs/building/ProductionQueue.js";
+import { createRngFn } from "../../core/seededRandom.js";
+import { roleOf } from "../../data/capabilities.js";
 import {
-    BuildingComponent,
-    HealthComponent,
-    TransformComponent,
-    UnitComponent,
-    World
-} from "../../ecs/index.js";
-import { hasBuildingCapability, headquartersIdForFaction, resolveForFaction, roleOf } from "../../data/capabilities.js";
-import { addFactionResource, createMatchState } from "../../game/matchState.js";
-import { getProducerForUnit } from "../army/ArmyComposer.js";
-import { applyDifficultyStartingBonus, getDifficultyProfile } from "../difficulty/AIDifficulty.js";
-import { createMicroControllerForDifficulty } from "../tactics/UnitMicroController.js";
-import {
-    AIOpponent,
-    BuildOrderExecutor,
-    CommandActionNode,
-    ConditionNode,
-    ContextSelector,
-    ContextSequence,
-    createBuildOrderNode,
-    selectBuildOrder
-} from "../behaviorTree/index.js";
+    NEUTRAL_FACTION,
+    RESOURCE_IDS,
+    movementClassOf,
+    navWidthOf,
+    normalizeDefinitions,
+    parseColor,
+    rosterForFaction,
+    startingLoadoutForFaction
+} from "../../data/gameData.js";
+import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
+import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
+import { Entity } from "../../ecs/Entity.js";
+import { EntityFactory } from "../../ecs/EntityFactory.js";
+import { SupplySystem } from "../../ecs/supply/SupplySystem.js";
+import { AISystem, CombatSystem, MovementSystem, System, UnitMovementSystem } from "../../ecs/System.js";
+import { World } from "../../ecs/World.js";
+import { AIR_STATES, AircraftComponent } from "../../ecs/air/AirUnits.js";
+import { BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
+import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
+import { resolveWarheads } from "../../ecs/combat/damage.js";
+import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
+import { sideOf } from "../../ecs/combat/targeting.js";
+import { resolveWeapons } from "../../ecs/combat/weapons.js";
+import { DayNightSystem } from "../../ecs/DayNightSystem.js";
+import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
+import { MatchEconomy } from "../../ecs/economy/MatchEconomy.js";
+import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
+import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
+import { TransportSystem } from "../../ecs/economy/TransportSystem.js";
+import { GroundSystem } from "../../ecs/GroundSystem.js";
+import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
+import { WindSystem } from "../../ecs/WindSystem.js";
+import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
+import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winConditions.js";
+import { placeMapFeatures } from "../../map/mapFeatures.js";
+import { placeStripMineSites } from "../../map/stripMines.js";
+import { DEFAULT_TILE_SIZE, TileMap } from "../../map/TileMap.js";
+import { DEFAULT_FAIRNESS_RADIUS, PLAYER_COUNTS, ResourcePlacer, normalizeSeed } from "../../mapgen/index.js";
+import { START_DISTANCE, expansionFields, skirmishTerrain } from "../../mapgen/SkirmishTerrain.js";
+import { baseTile, tileKind } from "../../mapgen/TileIds.js";
+import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
+import { SkirmishMatchAI } from "../SkirmishMatchAI.js";
 
-const SIM_TICK_MS = 1000 / DEFAULT_SIM_TICK_HZ;
 const SIM_DT_SEC = 1 / DEFAULT_SIM_TICK_HZ;
+const DEFAULT_MAP_TILES = 72;
+const STARTING_AREA_SIZE = 8;
+const STARTING_EDGE_MARGIN = 14;
+const MINE_CLEAR_MARGIN = 4;
+const NON_VITAL_SET = new Set(NON_VITAL_BUILDING_IDS);
 
-const DEFAULT_STARTING_RESOURCES = Object.freeze({
-    food: 25,
-    concrete: 40,
-    steel: 35,
-    diesel: 0,
-    copper: 0,
-    crystal: 0,
-    plastics: 0,
-    helium: 0,
-    "dirty-energy": 12,
-    "clean-energy": 0
-});
+class ActorTrackerSystem extends System {
+    matchesEntity(entity) {
+        return entity.hasComponent(BuildingComponent) || entity.hasComponent(UnitComponent);
+    }
+}
 
-const DEFAULT_BUILDINGS = Object.freeze({
-    hq: { health: 1000, costs: { food: 3, concrete: 10, steel: 9, "dirty-energy": 4 }, buildTimeMs: 16000, prerequisites: [] },
-    power: { health: 400, costs: { concrete: 4, steel: 4 }, buildTimeMs: 8000, prerequisites: ["hq"] },
-    refinery: { health: 900, costs: { food: 2, concrete: 6, steel: 7, "dirty-energy": 4 }, buildTimeMs: 12000, prerequisites: ["power"] },
-    barracks: { health: 500, costs: { food: 2, concrete: 3, steel: 3, "dirty-energy": 1 }, buildTimeMs: 8000, prerequisites: ["power"] },
-    factory: { health: 1000, costs: { food: 2, concrete: 6, steel: 8, "dirty-energy": 5 }, buildTimeMs: 14000, prerequisites: ["refinery"] }
-});
+let cachedRawData = null;
 
-const DEFAULT_UNITS = Object.freeze({
-    rifle: { class: "infantry", health: 80, speed: 48, damage: 14, range: 115, cooldownMs: 650, costs: { food: 2, steel: 1 }, buildTimeMs: 4500, prerequisites: ["barracks"] },
-    scout: { class: "vehicle", health: 150, speed: 78, damage: 24, range: 135, cooldownMs: 750, costs: { food: 1, steel: 3, "dirty-energy": 3 }, buildTimeMs: 6000, prerequisites: ["factory"] }
-});
+function loadDefaultRawData() {
+    if (cachedRawData) return cachedRawData;
+    const dataDir = path.resolve(process.cwd(), "public/assets/data");
+    const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dataDir, name), "utf8"));
+    cachedRawData = {
+        units: readJson("units.json"),
+        buildings: readJson("buildings.json"),
+        weapons: readJson("weapons.json"),
+        warheads: readJson("warheads.json"),
+        armour: readJson("armour.json"),
+        factions: readJson("factions.json"),
+        rules: readJson("rules.json"),
+        emotions: readJson("emotions.json"),
+        buildOrders: readJson("buildOrders.json")
+    };
+    return cachedRawData;
+}
 
-const DEFAULT_TECH_TIERS = Object.freeze({
-    2: ["refinery", "factory"],
-    3: ["radar"],
-    4: ["tech", "repair"]
-});
+function toNormalizedMap(input, fallbackRaw) {
+    if (input instanceof Map) {
+        const copy = new Map();
+        for (const [id, def] of input.entries()) {
+            copy.set(id, { ...def, id: def.id ?? id });
+        }
+        return copy;
+    }
+    return normalizeDefinitions(input || fallbackRaw);
+}
 
-function resolveBuildingDef(buildingDefs, id) {
-    const custom = buildingDefs instanceof Map ? buildingDefs.get(id) : buildingDefs?.[id];
-    const fallback = DEFAULT_BUILDINGS[id] || DEFAULT_BUILDINGS.power;
+function ensureWeaponsResolved(defs, weaponsMap) {
+    const needsResolve = new Map();
+    const out = new Map();
+    for (const [id, def] of defs.entries()) {
+        if (def.weapon && def.weaponInfo === undefined) {
+            needsResolve.set(id, def);
+        } else {
+            out.set(id, def);
+        }
+    }
+    if (needsResolve.size > 0) {
+        const resolved = resolveWeapons(needsResolve, weaponsMap);
+        for (const [id, def] of resolved.entries()) out.set(id, def);
+    }
+    return out;
+}
+
+function createHeadlessGameData(overrides = {}) {
+    const defaults = loadDefaultRawData();
+    const rawWeapons = overrides.weapons ?? defaults.weapons;
+    const rawWarheads = overrides.warheads ?? defaults.warheads;
+    const normalWarheads = toNormalizedMap(rawWarheads, defaults.warheads);
+    const weapons = resolveWarheads(toNormalizedMap(rawWeapons, defaults.weapons), normalWarheads);
+    const armour = toNormalizedMap(overrides.armour, defaults.armour);
+    const factions = toNormalizedMap(overrides.factions, defaults.factions);
+    const units = ensureWeaponsResolved(toNormalizedMap(overrides.unitDefs, defaults.units), weapons);
+    const buildings = ensureWeaponsResolved(toNormalizedMap(overrides.buildingDefs, defaults.buildings), weapons);
+    const rules = overrides.rules || defaults.rules;
+    const emotions = overrides.emotions || defaults.emotions;
+    const buildOrders = overrides.buildOrders || defaults.buildOrders;
+    const tileSize = Math.max(rules.tileSize || DEFAULT_TILE_SIZE, DEFAULT_TILE_SIZE);
+
     return {
-        health: Number(custom?.health) || fallback.health,
-        costs: custom?.costs || fallback.costs,
-        buildTimeMs: Number(custom?.buildTimeMs) || fallback.buildTimeMs,
-        prerequisites: Array.isArray(custom?.prerequisites) ? custom.prerequisites : fallback.prerequisites
+        units,
+        buildings,
+        weapons,
+        warheads: normalWarheads,
+        armour,
+        factions,
+        rules,
+        emotions,
+        buildOrders,
+        getWeaponInfo: (id) => weapons.get(id) || null,
+        getArmourInfo: (id) => armour.get(id) || null,
+        getUnitInfo: (id) => units.get(id) || null,
+        getBuildingInfo: (id) => buildings.get(id) || null,
+        getResourceInfo: (id) => rules.resources?.[id] || { id: id || "crystal" },
+        getAvailableUnits: () => [...units.values()],
+        getAvailableBuildings: () => [...buildings.values()],
+        getUnitsByFaction: (factionId) => rosterForFaction(units, factionId, "units"),
+        getBuildingsByFaction: (factionId) => rosterForFaction(buildings, factionId, "buildings"),
+        getFactionColor: (factionId) => parseColor((factions.get(factionId) || factions.get(NEUTRAL_FACTION))?.color),
+        getTileSize: () => tileSize
     };
 }
 
-function resolveUnitDef(unitDefs, id) {
-    const custom = unitDefs instanceof Map ? unitDefs.get(id) : unitDefs?.[id];
-    const fallback = DEFAULT_UNITS[id] || DEFAULT_UNITS.rifle;
-    const rawSpeed = Number(custom?.speed);
-    const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? Math.max(36, rawSpeed * 2.2) : fallback.speed;
-    return {
-        class: custom?.class || fallback.class,
-        health: Number(custom?.health) || fallback.health,
-        speed,
-        damage: fallback.damage,
-        range: fallback.range,
-        cooldownMs: fallback.cooldownMs,
-        costs: custom?.costs || fallback.costs,
-        buildTimeMs: Number(custom?.buildTimeMs) || fallback.buildTimeMs,
-        prerequisites: Array.isArray(custom?.prerequisites) ? custom.prerequisites : fallback.prerequisites
+function buildStartingPositions(width, height, playerCount) {
+    const positions = [];
+    const centerX = Math.floor(width / 2);
+    const centerY = Math.floor(height / 2);
+    const radius = Math.floor(Math.min(width, height) * START_DISTANCE);
+    const margin = Math.min(STARTING_EDGE_MARGIN, Math.floor(Math.min(width, height) / 4));
+    for (let i = 0; i < playerCount; i++) {
+        const angle = (i * 2 * Math.PI) / playerCount;
+        const offsetX = Math.cos(angle) * radius;
+        const offsetY = Math.sin(angle) * radius;
+        const x = centerX + Math.sign(offsetX) * Math.round(Math.abs(offsetX));
+        const y = centerY + Math.sign(offsetY) * Math.round(Math.abs(offsetY));
+        positions.push({
+            playerId: i,
+            x: Math.max(margin, Math.min(width - margin, x)),
+            y: Math.max(margin, Math.min(height - margin, y)),
+            team: i % 2
+        });
+    }
+    return positions;
+}
+
+function clearStartingAreas(terrain, width, height, positions, resources = null) {
+    for (const pos of positions) {
+        for (let y = pos.y - STARTING_AREA_SIZE; y <= pos.y + STARTING_AREA_SIZE; y++) {
+            for (let x = pos.x - STARTING_AREA_SIZE; x <= pos.x + STARTING_AREA_SIZE; x++) {
+                if (x < 0 || x >= width || y < 0 || y >= height) continue;
+                if (Math.hypot(x - pos.x, y - pos.y) <= STARTING_AREA_SIZE) {
+                    terrain[y][x] = "sand-1";
+                }
+            }
+        }
+    }
+    if (Array.isArray(resources) && positions.length > 0) {
+        for (let i = resources.length - 1; i >= 0; i--) {
+            const field = resources[i];
+            if (!Array.isArray(field)) continue;
+            const filtered = field.filter((node) => !node || !positions.some((pos) => (
+                Math.abs(Math.trunc(node.x) - pos.x) <= 2 && Math.abs(Math.trunc(node.y) - pos.y) <= 2
+            )));
+            if (filtered.length === 0) resources.splice(i, 1);
+            else if (filtered.length !== field.length) resources[i] = filtered;
+        }
+    }
+}
+
+function clearAroundMines(terrain, stripMines) {
+    const inPit = (x, y) => stripMines.some((site) => (
+        x >= site.x - 1 && x <= site.x + site.width && y >= site.y - 1 && y <= site.y + site.height
+    ));
+    for (const site of stripMines) {
+        for (let y = site.y - MINE_CLEAR_MARGIN; y < site.y + site.height + MINE_CLEAR_MARGIN; y++) {
+            for (let x = site.x - MINE_CLEAR_MARGIN; x < site.x + site.width + MINE_CLEAR_MARGIN; x++) {
+                const kind = tileKind(terrain[y]?.[x]);
+                if ((kind === "water" || kind === "rock" || kind === "tree") && !inPit(x, y)) {
+                    terrain[y][x] = baseTile("dirt");
+                }
+            }
+        }
+    }
+}
+
+/** Generate a competitive skirmish map synchronously without logging or wall-clock timestamps. */
+function generateHeadlessSkirmishMap({ seed, factionCount, width = DEFAULT_MAP_TILES, height = DEFAULT_MAP_TILES, biome = "temperate" }) {
+    const normSeed = normalizeSeed(seed);
+    const playerCount = PLAYER_COUNTS.find((n) => n >= factionCount) || 8;
+    const climate = biome === "winter" ? "arctic" : biome;
+    const noise = {
+        elevation: createNoise2D(createRngFn(normSeed)),
+        moisture: createNoise2D(createRngFn(normSeed + 1000)),
+        temperature: createNoise2D(createRngFn(normSeed + 2000)),
+        detail: createNoise2D(createRngFn(normSeed + 3000))
     };
-}
-
-function distance(ax, ay, bx, by) {
-    return Math.hypot(bx - ax, by - ay);
-}
-
-/** Build a deterministic AI tree combining defend, build order, steady army, and squad attack. */
-function createHeadlessAITree(executor, attackThreshold) {
-    return new ContextSelector("HeadlessSkirmishAI", [
-        new ContextSequence("DefendBase", [
-            new ConditionNode((ctx) => {
-                const threat = ctx.blackboard.get("baseThreat");
-                const defenders = ctx.blackboard.get("idleCombatIds", []);
-                return Boolean(threat && defenders.length > 0);
-            }, "HasBaseThreat"),
-            new CommandActionNode((ctx) => {
-                const threat = ctx.blackboard.get("baseThreat");
-                const defenders = ctx.blackboard.get("idleCombatIds", []);
-                return {
-                    type: COMMAND_TYPES.ATTACK,
-                    payload: { entityIds: defenders, targetId: threat.targetId }
-                };
-            }, "IssueDefend")
-        ]),
-        createBuildOrderNode(executor),
-        new ContextSequence("TrainArmy", [
-            new ConditionNode((ctx) => Boolean(ctx.blackboard.get("nextArmyUnit")), "CanTrainArmy"),
-            new CommandActionNode((ctx) => {
-                const itemId = ctx.blackboard.get("nextArmyUnit");
-                ctx.blackboard.set("nextArmyUnit", null);
-                return {
-                    type: COMMAND_TYPES.BUILD,
-                    payload: { itemId, category: "unit" }
-                };
-            }, "IssueArmyBuild")
-        ]),
-        new ContextSequence("LaunchAttack", [
-            new ConditionNode((ctx) => {
-                const squad = ctx.blackboard.get("attackSquadIds", []);
-                const target = ctx.blackboard.get("enemyTarget");
-                return Boolean(target && squad.length >= ctx.blackboard.get("attackThreshold", attackThreshold));
-            }, "SquadReady"),
-            new CommandActionNode((ctx) => {
-                const squad = ctx.blackboard.get("attackSquadIds", []);
-                const target = ctx.blackboard.get("enemyTarget");
-                return {
-                    type: COMMAND_TYPES.ATTACK,
-                    payload: { entityIds: squad, targetId: target.targetId }
-                };
-            }, "IssueAttack")
-        ])
-    ]);
+    const terrain = skirmishTerrain({ width, height, playerCount, climate, noise });
+    const startingPositions = buildStartingPositions(width, height, playerCount);
+    const placer = new ResourcePlacer(width, height, {
+        resourceDensity: 0.08,
+        playerPositions: startingPositions,
+        resourceTypes: ["green", "blue"],
+        expansionResources: true,
+        balanceRadius: DEFAULT_FAIRNESS_RADIUS,
+        symmetricStartingResources: true,
+        expansionFields: expansionFields(width, height, playerCount),
+        seed: normSeed + 7919
+    });
+    const resources = placer.placeResources(terrain, startingPositions);
+    clearStartingAreas(terrain, width, height, startingPositions, resources);
+    const stripMines = placeStripMineSites(terrain, startingPositions, {
+        width,
+        height,
+        seed: normSeed,
+        resources
+    });
+    clearAroundMines(terrain, stripMines);
+    const features = placeMapFeatures(terrain, startingPositions, {
+        width,
+        height,
+        climate,
+        resources,
+        stripMines
+    });
+    return {
+        terrain,
+        resources,
+        startingPositions,
+        stripMines,
+        dieselSeeps: features.dieselSeeps,
+        wildHerds: features.wildHerds,
+        blossomTrees: features.blossomTrees,
+        marineOilSeeps: features.marineOilSeeps || [],
+        bolideCraters: features.bolideCraters || [],
+        metadata: { width, height, algorithm: "skirmish", climate, playerCount, seed: normSeed }
+    };
 }
 
 function createEmptyStats(openingId) {
@@ -161,556 +290,437 @@ function createEmptyStats(openingId) {
         unitsLost: 0,
         damageDealt: 0,
         commandsIssued: 0,
+        attacksIssued: 0,
         resourcesGathered: 0,
+        resourcesSpent: 0,
+        crystalGathered: 0,
+        refineryBuilt: false,
+        hasHeadquarters: false,
         tier2ReachedAtMs: null
     };
 }
 
+function isCountedBuilding(building, buildingDefs) {
+    if (!building || NON_VITAL_SET.has(building.buildingType)) return false;
+    const def = buildingDefs.get(building.buildingType);
+    if (def?.isWall || def?.linePost) return false;
+    const role = roleOf(building.buildingType, buildingDefs, building.faction, "buildings");
+    return !NON_VITAL_SET.has(role);
+}
+
+function sumStock(match, faction) {
+    const pool = getFactionResources(match, faction);
+    let total = 0;
+    for (const id of RESOURCE_IDS) {
+        total += Number(pool[id]) || 0;
+    }
+    return total;
+}
+
 /**
- * Run a single deterministic headless AI vs AI skirmish match at max speed.
+ * Run a single deterministic headless AI vs AI skirmish match using the real
+ * game ECS systems, without drawing.
  */
 export function runHeadlessMatch({
     seed = 1,
     factions = ["factionA", "factionB"],
     maxGameMinutes = 20,
-    mapSize = 900,
-    attackThreshold = 3,
+    mapTiles = DEFAULT_MAP_TILES,
+    attackThreshold,
     openingIds = null,
     buildOrders = null,
     buildingDefs = null,
     unitDefs = null,
+    weapons = null,
+    warheads = null,
+    armour = null,
+    emotions = null,
     rules = null,
     difficulties = null,
-    enableMicro = true
+    enableMicro = true,
+    biome = "temperate",
+    timeOfDay = "cycle",
+    winCondition = "destroy-buildings",
+    stopAfterTier2Minutes = null,
+    stopWhen = null
 } = {}) {
-    const rng = createSeededRng(seed);
+    Entity.nextId = 1;
+
     const maxMs = Math.max(1, Number(maxGameMinutes) || 20) * 60 * 1000;
-    const startingResources = rules?.startingResources || DEFAULT_STARTING_RESOURCES;
-    const techTiers = rules?.techTiers || DEFAULT_TECH_TIERS;
+    const tiles = Number.isInteger(mapTiles) && mapTiles >= 48 ? mapTiles : DEFAULT_MAP_TILES;
+    const gameData = createHeadlessGameData({
+        buildingDefs,
+        unitDefs,
+        weapons,
+        warheads,
+        armour,
+        emotions,
+        rules,
+        buildOrders
+    });
+    const tileSize = gameData.getTileSize();
+    const mapData = generateHeadlessSkirmishMap({
+        seed,
+        factionCount: factions.length,
+        width: tiles,
+        height: tiles,
+        biome
+    });
+    const tileGrid = mapDataToTileGrid(mapData, tileSize);
+    tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
+    tileGrid.dieselSeeps = JSON.parse(JSON.stringify(tileGrid.dieselSeeps || []));
+    const tileMap = TileMap.fromTileGrid(tileGrid);
 
     const world = new World();
+    const actorTracker = new ActorTrackerSystem(world);
+    world.addSystem(actorTracker);
     const match = createMatchState({
-        startingCredits: rules?.startingCredits ?? 5000,
-        startingResources,
-        factions
+        startingCredits: gameData.rules.startingCredits,
+        startingResources: gameData.rules.startingResources,
+        factions,
+        timeOfDay
     });
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });
+    const entityFactory = new EntityFactory(world, gameData, null, { headless: true });
 
-    const states = new Map();
-    const entityById = new Map();
-    const orders = new Map(); // entityId -> { targetId, moveTarget, cooldownMs, damage, range, speed, fireCooldownMs }
+    // Real match systems in GameScene.enter() order (zero rendering systems).
+    world.addSystem(new DayNightSystem(world, {
+        match,
+        tileMap,
+        rules: gameData.rules?.dayNight,
+        towns: [],
+        factions
+    }));
+    world.addSystem(new WindSystem(world, {
+        getSeed: () => mapData.metadata.seed,
+        match,
+        rules: gameData.rules?.wind
+    }));
+    world.addSystem(new GroundSystem(world, tileMap.ground));
+    world.addSystem(new MovementSystem(world));
+    const pathfindingSystem = new PathfindingSystem(world, tileMap);
+    pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
+        movementClass: movementClassOf(unit),
+        navWidth: navWidthOf(unit)
+    })));
+    world.addSystem(pathfindingSystem);
+    world.addSystem(new UnitMovementSystem(world));
+    world.addSystem(new CombatSystem(world, null, {
+        tileMap,
+        rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1
+    }));
+    const projectileSystem = new ProjectileSystem(world, {
+        tileSize,
+        friendlyFire: gameData.rules.friendlyFire,
+        tileMap,
+        getCraters: () => tileGrid.bolideCraters || tileMap.bolideCraters || [],
+        anomalyRules: gameData.rules.bolideAnomaly
+    });
+    world.addSystem(projectileSystem);
+    const buildingDamageSystem = new BuildingDamageSystem(world);
+    world.addSystem(buildingDamageSystem);
+    world.addSystem(new AISystem(world));
+    world.addSystem(new EmotionSystem(world, {
+        rules: gameData.emotions,
+        tileSize,
+        tileMap,
+        matchState: match
+    }));
 
-    const spawnBuilding = (faction, buildingType, x, y) => {
-        const def = resolveBuildingDef(buildingDefs, buildingType);
-        const entity = world.createEntity();
-        entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new HealthComponent(def.health));
-        entity.addComponent(new BuildingComponent(buildingType, faction));
-        entityById.set(entity.id, entity);
-        return entity;
-    };
+    const powerSystem = new PowerSystem(world, {
+        buildingDefs: gameData.buildings,
+        tileSize,
+        match,
+        rules: gameData.rules
+    });
+    world.addSystem(new BaseStockSystem(world, { match, tileSize, buildingDefs: gameData.buildings }));
+    world.addSystem(powerSystem);
+    world.addSystem(new PollutionSystem(world, { match, buildingDefs: gameData.buildings }));
+    const progressSystem = new BuildingProgressSystem(world, {
+        match,
+        tileSize,
+        buildingDefs: gameData.buildings
+    });
+    world.addSystem(progressSystem);
+    world.addSystem(new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize }));
+    const baseSystem = new BaseBuildingSystem(world, {
+        match,
+        tileMap,
+        entityFactory,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
+        rules: gameData.rules,
+        power: powerSystem,
+        progress: progressSystem,
+        pathfinding: pathfindingSystem
+    });
+    world.addSystem(baseSystem);
+    const transportSystem = new TransportSystem(world, {
+        match,
+        rules: gameData.rules,
+        base: baseSystem,
+        entityFactory,
+        tileSize
+    });
+    world.addSystem(transportSystem);
+    const economy = new MatchEconomy({
+        world,
+        match,
+        tileMap,
+        terrain: { grid: tileGrid, invalidateTile() {} },
+        entityFactory,
+        pathfinding: pathfindingSystem
+    });
+    baseSystem.onFarmUpgraded = (farm) => economy.herds.stock(farm);
+    economy.populate(mapData.resources, biome);
+    const supplySystem = new SupplySystem(world, {
+        match,
+        rules: gameData.rules.supply,
+        upgrades: gameData.rules.upgrades,
+        tileMap
+    });
+    world.addSystem(supplySystem);
 
-    const spawnUnit = (faction, unitType, x, y) => {
-        const def = resolveUnitDef(unitDefs, unitType);
-        const entity = world.createEntity();
-        entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new HealthComponent(def.health));
-        entity.addComponent(new UnitComponent(unitType, faction));
-        entityById.set(entity.id, entity);
-        orders.set(entity.id, {
-            targetId: null,
-            moveTarget: null,
-            damage: def.damage,
-            range: def.range,
-            speed: def.speed,
-            fireCooldownMs: def.cooldownMs,
-            cooldownMs: 0
-        });
-        return entity;
-    };
-
-    const center = mapSize / 2;
-    const radius = mapSize * 0.36;
-
-    factions.forEach((faction, idx) => {
-        const angle = (idx / factions.length) * Math.PI * 2 - Math.PI * 0.75;
-        const jitterX = rng.nextFloat(-28, 28);
-        const jitterY = rng.nextFloat(-28, 28);
-        const baseX = Math.max(80, Math.min(mapSize - 80, center + Math.cos(angle) * radius + jitterX));
-        const baseY = Math.max(80, Math.min(mapSize - 80, center + Math.sin(angle) * radius + jitterY));
-
-        const openingOpts = { seed: Math.trunc(seed) + idx * 31 };
-        if (buildOrders) openingOpts.buildOrders = buildOrders;
-        if (openingIds?.[faction]) openingOpts.openingId = openingIds[faction];
-        const opening = selectBuildOrder(faction, openingOpts);
-
-        const executor = new BuildOrderExecutor({
+    // Spawn starting loadout for every faction (builder/MCV + mobile-mine + mine-truck).
+    const startingUnitIds = new Set();
+    for (let i = 0; i < factions.length; i++) {
+        const faction = factions[i];
+        const loadout = startingLoadoutForFaction(gameData.units, faction);
+        const specs = getStartingUnitSpecs({
+            startPosition: mapData.startingPositions[i],
             faction,
-            opening,
-            buildingDefs,
-            unitDefs,
-            techTiers
+            tileSize,
+            loadout
         });
+        for (const spec of specs) {
+            const entity = entityFactory.createUnit(spec.unitId, spec.x, spec.y, faction);
+            if (entity) startingUnitIds.add(entity.id);
+        }
+    }
 
-        // Apply AI difficulty profile when provided (AI07 / Q25)
-        const difficulty = difficulties ? getDifficultyProfile(difficulties[faction]) : null;
-        if (difficulty) applyDifficultyStartingBonus(match, faction, difficulty.id);
-
-        // Deterministic slight tempo variation per faction/seed keeps matches lively and decisive.
-        const baseIncomeMult = rng.nextFloat(0.92, 1.18);
-        const incomeMultiplier = difficulty
-            ? baseIncomeMult * difficulty.incomeMultiplier
-            : baseIncomeMult;
-        const effectiveAttackThreshold = difficulty ? difficulty.attackThreshold : attackThreshold;
-        const decisionIntervalMs = difficulty ? difficulty.decisionIntervalMs : 300;
-        const productionSpeedMultiplier = difficulty ? difficulty.productionSpeedMultiplier : 1.0;
-
-        const ai = new AIOpponent({
-            playerId: faction,
-            faction,
-            root: createHeadlessAITree(executor, effectiveAttackThreshold),
-            decisionIntervalMs,
-            seed: Math.trunc(seed) + idx * 97
-        });
-        ai.blackboard.set("attackThreshold", effectiveAttackThreshold);
-
-        const hqId = buildingDefs ? headquartersIdForFaction(buildingDefs, faction) : "hq";
-        spawnBuilding(faction, hqId, baseX, baseY);
-
-        const queues = {
-            hq: new ProductionQueue({ faction, producerType: hqId }),
-            barracks: new ProductionQueue({ faction, producerType: buildingDefs ? (resolveForFaction("barracks", "buildings", faction, buildingDefs) || "barracks") : "barracks" }),
-            factory: new ProductionQueue({ faction, producerType: buildingDefs ? (resolveForFaction("factory", "buildings", faction, buildingDefs) || "factory") : "factory" })
-        };
-        if (hqId !== "hq") queues[hqId] = queues.hq;
-        if (queues.barracks.producerType !== "barracks") queues[queues.barracks.producerType] = queues.barracks;
-        if (queues.factory.producerType !== "factory") queues[queues.factory.producerType] = queues.factory;
-
-        states.set(faction, {
-            faction,
-            hqId,
-            baseX,
-            baseY,
-            opening,
-            executor,
-            ai,
-            micro: enableMicro
-                ? createMicroControllerForDifficulty(difficulty?.id || "normal", { enableKiting: false })
-                : null,
-            difficulty,
-            productionSpeedMultiplier,
-            incomeMultiplier,
-            queues,
-            queuedCounts: {},
-            stats: createEmptyStats(opening?.id || "default")
-        });
+    const playerEntries = factions.map((faction) => ({
+        faction,
+        isHuman: false,
+        aiDifficulty: difficulties?.[faction] || "normal",
+        ...(openingIds?.[faction] ? { openingId: openingIds[faction] } : {}),
+        ...(Number.isFinite(attackThreshold) && attackThreshold > 0 ? { attackThreshold } : {}),
+        enableMicro
+    }));
+    const skirmishAI = new SkirmishMatchAI({
+        world,
+        match,
+        commandSystem,
+        baseSystem,
+        powerSystem,
+        transportSystem,
+        supplySystem,
+        tileMap,
+        stripMines: tileGrid.stripMines,
+        dieselSeeps: tileGrid.dieselSeeps,
+        startingPositions: mapData.startingPositions,
+        players: playerEntries,
+        humanPlayerFaction: null,
+        seed: mapData.metadata.seed,
+        buildOrders: gameData.buildOrders
     });
 
-    const getQueue = (st, faction, producerId) => {
-        if (!st.queues[producerId]) {
-            st.queues[producerId] = new ProductionQueue({ faction, producerType: producerId });
-        }
-        return st.queues[producerId];
-    };
+    const statsByFaction = new Map();
+    const executorByFaction = new Map();
+    const lastStockByFaction = new Map();
+    const lastCrystalByFaction = new Map();
+    for (const ctrl of skirmishAI.controllers) {
+        statsByFaction.set(ctrl.faction, createEmptyStats(ctrl.executor.opening?.id || "default"));
+        executorByFaction.set(ctrl.faction, ctrl.executor);
+        lastStockByFaction.set(ctrl.faction, sumStock(match, ctrl.faction));
+        lastCrystalByFaction.set(ctrl.faction, Number(getFactionResources(match, ctrl.faction)?.crystal) || 0);
+    }
+    for (const f of factions) {
+        if (!statsByFaction.has(f)) statsByFaction.set(f, createEmptyStats("default"));
+    }
 
-    const producerIdsOf = (list, faction, producerType) => {
-        if (!producerType) return [];
-        const targetRole = buildingDefs ? roleOf(producerType, buildingDefs, faction, "buildings") : producerType;
-        return list
-            .filter((e) => {
-                if (!e || !e.active || e.destroyed) return false;
-                const b = e.getComponent(BuildingComponent);
-                if (!b || b.faction !== faction || b.constructing) return false;
-                if (b.buildingType === producerType) return true;
-                if (!buildingDefs) return false;
-                return roleOf(b.buildingType, buildingDefs, faction, "buildings") === targetRole;
-            })
-            .map((e) => e.id)
-            .sort((a, b) => a - b);
-    };
+    const seenBuildings = new Set();
+    const deadBuildings = new Set();
+    const seenUnits = new Set(startingUnitIds);
+    const deadUnits = new Set();
+    const knownSides = new Set(factions);
 
-    const getActiveEntitiesByFaction = () => {
-        const buildings = new Map(factions.map((f) => [f, []]));
-        const units = new Map(factions.map((f) => [f, []]));
-        for (const entity of world.entities.values()) {
-            if (!entity.active || entity.destroyed) continue;
-            const health = entity.getComponent(HealthComponent);
-            if (!health || health.isDead) continue;
-            const b = entity.getComponent(BuildingComponent);
-            if (b && buildings.has(b.faction)) {
-                buildings.get(b.faction).push(entity);
+    let lossThisTick = false;
+    commandSystem.onOrder = (cmd) => {
+        const st = statsByFaction.get(cmd.playerId);
+        if (!st) return;
+        st.commandsIssued++;
+        if (cmd.type === COMMAND_TYPES.ATTACK) st.attacksIssued++;
+    };
+    const recordBuildingLost = (entity, building) => {
+        if (!entity || !building || building.selling || !statsByFaction.has(building.faction)) return;
+        if (!isCountedBuilding(building, gameData.buildings) || deadBuildings.has(entity.id)) return;
+        deadBuildings.add(entity.id);
+        statsByFaction.get(building.faction).buildingsLost++;
+        lossThisTick = true;
+    };
+    projectileSystem.onImpact = (impact) => {
+        const attackerSide = impact.attackerSide;
+        const attackerStats = attackerSide ? statsByFaction.get(attackerSide) : null;
+        for (const hit of impact.hits || []) {
+            if (!hit || !hit.target) continue;
+            if (attackerStats && hit.damage > 0) {
+                const targetSide = sideOf(hit.target);
+                if (targetSide && targetSide !== attackerSide && targetSide !== NEUTRAL_FACTION) {
+                    attackerStats.damageDealt += hit.damage;
+                }
+            }
+            if (!hit.killed) continue;
+            lossThisTick = true;
+            const b = hit.target.getComponent(BuildingComponent);
+            if (b) {
+                recordBuildingLost(hit.target, b);
                 continue;
             }
-            const u = entity.getComponent(UnitComponent);
-            if (u && units.has(u.faction)) {
-                units.get(u.faction).push(entity);
+            const u = hit.target.getComponent(UnitComponent);
+            if (u && statsByFaction.has(u.faction) && !deadUnits.has(hit.target.id)) {
+                deadUnits.add(hit.target.id);
+                statsByFaction.get(u.faction).unitsLost++;
             }
         }
-        return { buildings, units };
+    };
+    buildingDamageSystem.onDestroy = ({ entity }) => {
+        if (entity) recordBuildingLost(entity, entity.getComponent(BuildingComponent));
     };
 
-    const pickNearestEntity = (fromX, fromY, candidates) => {
-        let best = null;
-        let bestDist = Infinity;
-        for (const c of candidates) {
-            const t = c.getComponent(TransformComponent);
-            const d = distance(fromX, fromY, t.x, t.y);
-            if (d < bestDist || (d === bestDist && (!best || c.id < best.id))) {
-                bestDist = d;
-                best = c;
-            }
-        }
-        return { entity: best, dist: bestDist };
-    };
-
-    let elapsedMs = 0;
-    let tick = 0;
-    let incomeAccumMs = 0;
     let outcome = "timeout";
     let reason = "max-game-time";
     let winner = null;
 
-    while (elapsedMs < maxMs) {
-        elapsedMs += SIM_TICK_MS;
-        incomeAccumMs += SIM_TICK_MS;
-        tick++;
+    while (world.simTimeMs < maxMs) {
+        lossThisTick = false;
+        skirmishAI.update(SIM_DT_SEC, { tick: world.tick });
+        commandSystem.processTick(world.tick + 1, {
+            world,
+            match,
+            buildingDefs: gameData.buildings,
+            pathfindingSystem,
+            supplySystem,
+            sellBuilding: (entity) => progressSystem.sell(entity),
+            onEvent: (event) => baseSystem.handleCommand(event)
+        });
+        world.update(SIM_DT_SEC);
 
-        const { buildings, units } = getActiveEntitiesByFaction();
-
-        // Check victory condition (destroy all enemy buildings)
-        const survivingFactions = factions.filter((f) => (buildings.get(f)?.length || 0) > 0);
-        if (survivingFactions.length === 1) {
-            winner = survivingFactions[0];
-            outcome = "victory";
-            reason = "buildings-destroyed";
-            break;
-        }
-        if (survivingFactions.length === 0) {
-            outcome = "draw";
-            reason = "mutual-destruction";
-            break;
-        }
-
-        // Economy drip once per simulated second (base harvester + refinery bonus)
-        if (incomeAccumMs >= 1000) {
-            incomeAccumMs -= 1000;
-            for (const f of survivingFactions) {
-                const st = states.get(f);
-                const refCount = buildings.get(f).filter((e) => {
-                    const bt = e.getComponent(BuildingComponent).buildingType;
-                    return buildingDefs
-                        ? (hasBuildingCapability(bt, "dropoff", buildingDefs) && !hasBuildingCapability(bt, "headquarters", buildingDefs))
-                        : bt === "refinery";
-                }).length;
-                const m = st.incomeMultiplier;
-                const cheatBonus = st.difficulty?.cheats ? (st.difficulty.bonusResourcesPerSecond || 0) : 0;
-                const foodGain = (1.2 + refCount * 1.4) * m + cheatBonus;
-                const concreteGain = (1.2 + refCount * 1.4) * m + cheatBonus;
-                const steelGain = (1.4 + refCount * 2.1) * m + cheatBonus;
-                const energyGain = (0.7 + refCount * 1.2) * m + cheatBonus * 0.5;
-                addFactionResource(match, f, "food", foodGain);
-                addFactionResource(match, f, "concrete", concreteGain);
-                addFactionResource(match, f, "steel", steelGain);
-                addFactionResource(match, f, "dirty-energy", energyGain);
-                st.stats.resourcesGathered += foodGain + concreteGain + steelGain + energyGain;
-            }
-        }
-
-        // Update AI blackboards & run deterministic decision trees
-        for (const f of survivingFactions) {
-            const st = states.get(f);
-            const myBuildings = buildings.get(f);
-            const myUnits = units.get(f);
-            const completedBuildings = new Set();
-            const ownedCounts = {};
-            for (const e of myBuildings) {
-                const bt = e.getComponent(BuildingComponent).buildingType;
-                completedBuildings.add(bt);
-                if (buildingDefs) completedBuildings.add(roleOf(bt, buildingDefs, f, "buildings"));
-                ownedCounts[bt] = (ownedCounts[bt] || 0) + 1;
-            }
-            for (const e of myUnits) {
-                const ut = e.getComponent(UnitComponent).unitType;
-                ownedCounts[ut] = (ownedCounts[ut] || 0) + 1;
-            }
-
-            const enemyBuildings = [];
-            const enemyUnits = [];
-            for (const other of factions) {
-                if (other === f) continue;
-                enemyBuildings.push(...(buildings.get(other) || []));
-                enemyUnits.push(...(units.get(other) || []));
-            }
-
-            // Detect base threat within 220px of own HQ/base
-            const { entity: threatEntity, dist: threatDist } = pickNearestEntity(st.baseX, st.baseY, enemyUnits);
-            st.ai.blackboard.set("baseThreat", threatEntity && threatDist <= 220 ? { targetId: threatEntity.id } : null);
-
-            const idleCombatIds = myUnits
-                .filter((u) => {
-                    const ord = orders.get(u.id);
-                    return !ord?.targetId;
-                })
-                .map((u) => u.id);
-            st.ai.blackboard.set("idleCombatIds", idleCombatIds);
-            st.ai.blackboard.set("attackSquadIds", idleCombatIds);
-
-            const { entity: targetBuilding } = pickNearestEntity(st.baseX, st.baseY, enemyBuildings);
-            st.ai.blackboard.set("enemyTarget", targetBuilding ? { targetId: targetBuilding.id } : null);
-
-            const hasRoom = (producer) => {
-                const q = getQueue(st, f, producer);
-                return Boolean(q && q.freeProducer(producerIdsOf(myBuildings, f, producer)) !== null);
-            };
-            st.ai.blackboard.set("ownedCounts", ownedCounts);
-            st.ai.blackboard.set("queuedCounts", { ...st.queuedCounts });
-            st.ai.blackboard.set("completedBuildings", completedBuildings);
-            st.ai.blackboard.set("canEnqueue", hasRoom);
-
-            // Continuous post-opening army training
-            const scoutId = unitDefs ? resolveForFaction("scout", "units", f, unitDefs) : "scout";
-            const rifleId = unitDefs ? resolveForFaction("rifle", "units", f, unitDefs) : "rifle";
-            const factoryProd = buildingDefs ? (resolveForFaction("factory", "buildings", f, buildingDefs) || "factory") : "factory";
-            const barracksProd = buildingDefs ? (resolveForFaction("barracks", "buildings", f, buildingDefs) || "barracks") : "barracks";
-            let nextArmyUnit = null;
-            if (scoutId && hasRoom(factoryProd)) {
-                nextArmyUnit = scoutId;
-            } else if (rifleId && hasRoom(barracksProd)) {
-                nextArmyUnit = rifleId;
-            }
-            st.ai.blackboard.set("nextArmyUnit", nextArmyUnit);
-
-            const res = st.ai.update(SIM_TICK_MS, { world, match, commandSystem, tick });
-            if (res?.commands?.length) {
-                st.stats.commandsIssued += res.commands.length;
-            }
-
-            if (st.micro && myUnits.length > 0 && (enemyUnits.length > 0 || enemyBuildings.length > 0)) {
-                const toSnap = (e, isBuilding) => {
-                    const tr = e.getComponent(TransformComponent);
-                    const hp = e.getComponent(HealthComponent);
-                    const ord = !isBuilding ? orders.get(e.id) : null;
-                    return {
-                        id: e.id,
-                        itemId: isBuilding
-                            ? e.getComponent(BuildingComponent).buildingType
-                            : e.getComponent(UnitComponent).unitType,
-                        isBuilding,
-                        x: tr.x,
-                        y: tr.y,
-                        health: hp.currentHealth,
-                        maxHealth: hp.maxHealth,
-                        speed: ord?.speed || 0,
-                        range: ord?.range || 0,
-                        minRange: 0,
-                        damage: ord?.damage || 0,
-                        canAttack: !isBuilding,
-                        weaponReady: (ord?.cooldownMs || 0) <= 0,
-                        cooldownRemainingMs: ord?.cooldownMs || 0,
-                        currentTargetId: ord?.targetId ?? null,
-                        currentCommand: ord?.moveTarget ? "move" : (ord?.targetId ? "attack" : null)
-                    };
-                };
-                const microRes = st.micro.update({
-                    simTimeMs: elapsedMs,
-                    friendlyUnits: myUnits.map((e) => toSnap(e, false)),
-                    enemyUnits: enemyUnits.map((e) => toSnap(e, false)),
-                    enemyTargets: [
-                        ...enemyUnits.map((e) => toSnap(e, false)),
-                        ...enemyBuildings.map((e) => toSnap(e, true))
-                    ],
-                    retreatPoint: { x: st.baseX, y: st.baseY },
-                    mapBounds: { minX: 16, minY: 16, maxX: mapSize - 16, maxY: mapSize - 16 }
-                });
-                for (const cmd of microRes.commands) {
-                    commandSystem.enqueue(cmd.type, cmd.payload, { tick, playerId: f });
-                    st.stats.commandsIssued++;
+        const completedByFaction = new Map();
+        for (const entity of actorTracker.entities) {
+            const building = entity.getComponent(BuildingComponent);
+            if (building && statsByFaction.has(building.faction)) {
+                const st = statsByFaction.get(building.faction);
+                const counted = isCountedBuilding(building, gameData.buildings);
+                if (counted && !seenBuildings.has(entity.id)) {
+                    seenBuildings.add(entity.id);
+                    st.buildingsBuilt++;
                 }
-            }
-        }
-
-        // Execute drained player-identical commands
-        const due = commandSystem.queue.drainForTick(tick);
-        for (const cmd of due) {
-            const st = states.get(cmd.playerId);
-            if (!st) continue;
-            if (cmd.type === COMMAND_TYPES.BUILD) {
-                const { itemId, category } = cmd.payload;
-                const isBuilding = category === "building";
-                const def = isBuilding ? resolveBuildingDef(buildingDefs, itemId) : resolveUnitDef(unitDefs, itemId);
-                const producer = isBuilding
-                    ? st.hqId
-                    : getProducerForUnit(itemId, unitDefs || DEFAULT_UNITS, buildingDefs, cmd.playerId);
-                const queue = getQueue(st, cmd.playerId, producer);
-                const payer = queue?.freeProducer(producerIdsOf(buildings.get(cmd.playerId) || [], cmd.playerId, producer)) ?? null;
-                if (payer !== null) {
-                    const enq = queue.enqueue({
-                        payer,
-                        itemId,
-                        category,
-                        costs: def.costs,
-                        buildTimeMs: def.buildTimeMs
-                    });
-                    if (enq.ok) {
-                        st.queuedCounts[itemId] = (st.queuedCounts[itemId] || 0) + 1;
-                    }
+                const hp = entity.getComponent(HealthComponent);
+                if (counted && hp?.isDead && !deadBuildings.has(entity.id)) {
+                    deadBuildings.add(entity.id);
+                    st.buildingsLost++;
+                    lossThisTick = true;
                 }
-            } else if (cmd.type === COMMAND_TYPES.ATTACK) {
-                for (const entityId of cmd.payload.entityIds || []) {
-                    const ord = orders.get(entityId);
-                    if (ord && cmd.payload.targetId) {
-                        ord.targetId = cmd.payload.targetId;
-                        ord.moveTarget = null;
-                    }
+                if (entity.active && !entity.destroyed && !building.constructing && !hp?.isDead) {
+                    if (!completedByFaction.has(building.faction)) completedByFaction.set(building.faction, new Set());
+                    const set = completedByFaction.get(building.faction);
+                    set.add(building.buildingType);
+                    set.add(roleOf(building.buildingType, gameData.buildings, building.faction, "buildings"));
                 }
-            } else if (cmd.type === COMMAND_TYPES.MOVE) {
-                for (const entityId of cmd.payload.entityIds || []) {
-                    const ord = orders.get(entityId);
-                    if (ord && Number.isFinite(cmd.payload.x) && Number.isFinite(cmd.payload.y)) {
-                        ord.moveTarget = { x: cmd.payload.x, y: cmd.payload.y };
-                        ord.targetId = null;
-                    }
-                }
+                continue;
             }
-        }
-
-        // Advance production queues and spawn completed buildings/units (dedupe aliases)
-        for (const f of survivingFactions) {
-            const st = states.get(f);
-            const myBuildings = buildings.get(f);
-            const completedTypes = new Set();
-            for (const e of myBuildings) {
-                const bt = e.getComponent(BuildingComponent).buildingType;
-                completedTypes.add(bt);
-                if (buildingDefs) completedTypes.add(roleOf(bt, buildingDefs, f, "buildings"));
-            }
-
-            const seenQueues = new Set();
-            for (const [producer, queue] of Object.entries(st.queues)) {
-                if (seenQueues.has(queue)) continue;
-                seenQueues.add(queue);
-                const producerType = queue.producerType || producer;
-                const ids = producerIdsOf(myBuildings, f, producerType);
-                if (ids.length === 0) continue;
-                const update = queue.update(SIM_TICK_MS * (st.productionSpeedMultiplier || 1), match, ids);
-                for (const done of update.completed) {
-                    st.queuedCounts[done.itemId] = Math.max(0, (st.queuedCounts[done.itemId] || 1) - 1);
-                    const ox = rng.nextFloat(-65, 65);
-                    const oy = rng.nextFloat(-65, 65);
-                    const sx = Math.max(30, Math.min(mapSize - 30, st.baseX + ox));
-                    const sy = Math.max(30, Math.min(mapSize - 30, st.baseY + oy));
-                    if (done.category === "building") {
-                        spawnBuilding(f, done.itemId, sx, sy);
-                        completedTypes.add(done.itemId);
-                        if (buildingDefs) completedTypes.add(roleOf(done.itemId, buildingDefs, f, "buildings"));
-                        st.stats.buildingsBuilt++;
-                        if (st.stats.tier2ReachedAtMs === null && st.executor.hasReachedTier2(completedTypes)) {
-                            st.stats.tier2ReachedAtMs = Math.round(elapsedMs);
-                        }
-                    } else {
-                        spawnUnit(f, done.itemId, sx, sy);
-                        st.stats.unitsBuilt++;
-                    }
-                }
-            }
-        }
-
-        // Advance unit movement and simulation-clock combat
-        const deadEntities = [];
-        for (const entity of world.entities.values()) {
-            if (!entity.active || entity.destroyed) continue;
             const unit = entity.getComponent(UnitComponent);
-            const health = entity.getComponent(HealthComponent);
-            if (!unit || !health || health.isDead) continue;
-
-            const ord = orders.get(entity.id);
-            if (!ord) continue;
-            ord.cooldownMs = Math.max(0, ord.cooldownMs - SIM_TICK_MS);
-
-            const transform = entity.getComponent(TransformComponent);
-            if (ord.moveTarget) {
-                const md = distance(transform.x, transform.y, ord.moveTarget.x, ord.moveTarget.y);
-                if (md <= 12) {
-                    ord.moveTarget = null;
-                } else {
-                    const step = Math.min(md, ord.speed * SIM_DT_SEC);
-                    transform.x += ((ord.moveTarget.x - transform.x) / md) * step;
-                    transform.y += ((ord.moveTarget.y - transform.y) / md) * step;
-                    continue;
+            if (unit && statsByFaction.has(unit.faction)) {
+                const air = entity.getComponent(AircraftComponent);
+                if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) continue;
+                const st = statsByFaction.get(unit.faction);
+                if (!seenUnits.has(entity.id)) {
+                    seenUnits.add(entity.id);
+                    st.unitsBuilt++;
                 }
-            }
-
-            let target = ord.targetId ? (entityById.get(ord.targetId) || null) : null;
-            if (!target || !target.active || target.destroyed || target.getComponent(HealthComponent)?.isDead) {
-                ord.targetId = null;
-                target = null;
-            }
-
-            // Opportunistic target acquisition against nearest live enemy
-            if (!target) {
-                const enemies = [];
-                for (const other of factions) {
-                    if (other === unit.faction) continue;
-                    enemies.push(...(units.get(other) || []), ...(buildings.get(other) || []));
-                }
-                const nearest = pickNearestEntity(transform.x, transform.y, enemies);
-                if (nearest.entity && nearest.dist <= ord.range * 1.6) {
-                    target = nearest.entity;
-                    ord.targetId = target.id;
-                }
-            }
-            if (!target) continue;
-
-            const targetTransform = target.getComponent(TransformComponent);
-            const dist = distance(transform.x, transform.y, targetTransform.x, targetTransform.y);
-            if (dist > ord.range) {
-                const step = Math.min(dist - ord.range * 0.85, ord.speed * SIM_DT_SEC);
-                if (step > 0 && dist > 0) {
-                    transform.x += ((targetTransform.x - transform.x) / dist) * step;
-                    transform.y += ((targetTransform.y - transform.y) / dist) * step;
-                }
-            } else if (ord.cooldownMs <= 0) {
-                ord.cooldownMs = ord.fireCooldownMs;
-                const tHealth = target.getComponent(HealthComponent);
-                if (tHealth && !tHealth.isDead) {
-                    const dmg = tHealth.takeDamage(ord.damage);
-                    states.get(unit.faction).stats.damageDealt += dmg;
-                    if (tHealth.isDead) {
-                        deadEntities.push(target);
-                        ord.targetId = null;
-                    }
+                const hp = entity.getComponent(HealthComponent);
+                if (hp?.isDead && !deadUnits.has(entity.id)) {
+                    deadUnits.add(entity.id);
+                    st.unitsLost++;
+                    lossThisTick = true;
                 }
             }
         }
 
-        // Destroy dead entities and record losses
-        for (const dead of deadEntities) {
-            if (!dead.active || dead.destroyed) continue;
-            const b = dead.getComponent(BuildingComponent);
-            const u = dead.getComponent(UnitComponent);
-            if (b && states.has(b.faction)) {
-                states.get(b.faction).stats.buildingsLost++;
-            } else if (u && states.has(u.faction)) {
-                states.get(u.faction).stats.unitsLost++;
-                orders.delete(dead.id);
+        for (const f of factions) {
+            const st = statsByFaction.get(f);
+            const currStock = sumStock(match, f);
+            const prevStock = lastStockByFaction.get(f) ?? currStock;
+            if (currStock > prevStock) st.resourcesGathered += currStock - prevStock;
+            else if (currStock < prevStock) st.resourcesSpent += prevStock - currStock;
+            lastStockByFaction.set(f, currStock);
+
+            const currCrystal = Number(getFactionResources(match, f)?.crystal) || 0;
+            const prevCrystal = lastCrystalByFaction.get(f) ?? currCrystal;
+            if (currCrystal > prevCrystal) st.crystalGathered += currCrystal - prevCrystal;
+            lastCrystalByFaction.set(f, currCrystal);
+
+            const executor = executorByFaction.get(f);
+            const completed = completedByFaction.get(f);
+            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
+            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
+            if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
+                st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }
-            entityById.delete(dead.id);
-            world.removeEntity(dead);
         }
-        world.cleanupEntities();
+
+        if (lossThisTick || world.tick % 5 === 0 || world.simTimeMs >= maxMs) {
+            const evalRes = evaluateMatchOutcome({
+                world,
+                match,
+                winCondition,
+                players: playerEntries,
+                playerFaction: null,
+                knownSides,
+                singlePlayer: false,
+                buildingDefs: gameData.buildings,
+                unitDefs: gameData.units
+            });
+            if (evalRes.over) {
+                winner = evalRes.winner;
+                outcome = evalRes.outcome;
+                reason = evalRes.reason === "destroy-buildings" ? "buildings-destroyed" : evalRes.reason;
+                break;
+            }
+            if (
+                Number.isFinite(stopAfterTier2Minutes)
+                && stopAfterTier2Minutes > 0
+                && world.simTimeMs >= stopAfterTier2Minutes * 60 * 1000
+                && factions.every((f) => statsByFaction.get(f)?.tier2ReachedAtMs !== null)
+            ) {
+                outcome = "milestone";
+                reason = "tier2-milestone";
+                break;
+            }
+            if (typeof stopWhen === "function" && stopWhen({ world, match, statsByFaction })) {
+                outcome = "milestone";
+                reason = "stop-when";
+                break;
+            }
+        }
     }
 
     const stats = {};
     for (const f of factions) {
-        const s = states.get(f).stats;
+        const s = statsByFaction.get(f);
         stats[f] = {
             ...s,
             damageDealt: Math.round(s.damageDealt),
-            resourcesGathered: Math.round(s.resourcesGathered)
+            resourcesGathered: Math.round(s.resourcesGathered),
+            resourcesSpent: Math.round(s.resourcesSpent)
         };
     }
 
-    const durationMs = Math.round(elapsedMs);
+    const durationMs = Math.round(world.simTimeMs);
+    const ticks = world.tick;
+    skirmishAI.destroy();
+    world.destroy();
+
     return {
         seed,
         winner,
@@ -718,15 +728,14 @@ export function runHeadlessMatch({
         reason,
         durationMs,
         durationSeconds: Number((durationMs / 1000).toFixed(1)),
-        ticks: tick,
+        ticks,
         factions: [...factions],
         stats
     };
 }
 
-/** Run a batch of headless matches across multiple seeds and summarize outcomes. */
-export function runHeadlessBatch(seeds, options = {}) {
-    const matches = seeds.map((seed) => runHeadlessMatch({ ...options, seed }));
+/** Summarize a list of completed headless match results. */
+export function summarizeHeadlessMatches(matches) {
     const winsByFaction = {};
     let completedCount = 0;
     let totalDurationMs = 0;
@@ -749,4 +758,116 @@ export function runHeadlessBatch(seeds, options = {}) {
         averageDurationMs: matches.length ? Math.round(totalDurationMs / matches.length) : 0,
         maxDurationMs
     };
+}
+
+/** Run a batch of headless matches across multiple seeds synchronously and summarize outcomes. */
+export function runHeadlessBatch(seeds, options = {}) {
+    const matches = seeds.map((seed) => runHeadlessMatch({ ...options, seed }));
+    return summarizeHeadlessMatches(matches);
+}
+
+const MAP_OVERRIDE_KEYS = ["buildingDefs", "unitDefs", "weapons", "warheads", "armour", "factions"];
+
+function serializeWorkerJob(job = {}) {
+    const out = { ...job };
+    for (const key of MAP_OVERRIDE_KEYS) {
+        if (out[key] instanceof Map) out[key] = Object.fromEntries(out[key]);
+    }
+    return out;
+}
+
+/**
+ * Run headless matches across a bounded pool of native Node ESM worker processes
+ * to avoid `babel-jest` VM slowdown while executing full real match ECS systems.
+ */
+export async function runHeadlessMatchesParallel(jobs, { concurrency } = {}) {
+    if (!Array.isArray(jobs) || jobs.length === 0) return [];
+    const defaultWorkers = process.env.JEST_WORKER_ID ? 2 : Math.min(4, os.cpus()?.length || 2);
+    const workerCount = Math.max(1, Math.min(jobs.length, Number(concurrency) || defaultWorkers));
+    const workerPath = path.resolve(process.cwd(), "src/ai/headless/headlessWorker.js");
+
+    return new Promise((resolve, reject) => {
+        const results = new Array(jobs.length);
+        const procs = [];
+        let next = 0;
+        let done = 0;
+        let settled = false;
+
+        const cleanup = () => {
+            for (const p of procs) {
+                if (!p.killed && p.exitCode === null) p.kill();
+            }
+        };
+        const fail = (err) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(err);
+        };
+        const dispatch = (proc) => {
+            if (next < jobs.length) {
+                const idx = next++;
+                proc.stdin.write(`${JSON.stringify({ idx, opts: serializeWorkerJob(jobs[idx]) })}\n`);
+            } else {
+                proc.stdin.end();
+            }
+        };
+
+        for (let i = 0; i < workerCount; i++) {
+            const proc = spawn(process.execPath, [workerPath], {
+                cwd: process.cwd(),
+                stdio: ["pipe", "pipe", "pipe"]
+            });
+            procs.push(proc);
+            let buf = "";
+            let stderr = "";
+
+            proc.stderr.on("data", (chunk) => {
+                stderr += chunk.toString();
+            });
+            proc.stdout.on("data", (chunk) => {
+                if (settled) return;
+                buf += chunk.toString();
+                let nl;
+                while ((nl = buf.indexOf("\n")) >= 0) {
+                    const line = buf.slice(0, nl);
+                    buf = buf.slice(nl + 1);
+                    if (!line.trim()) continue;
+                    let msg;
+                    try {
+                        msg = JSON.parse(line);
+                    } catch (err) {
+                        fail(new Error(`Invalid worker output: ${err.message}\n${line}`));
+                        return;
+                    }
+                    results[msg.idx] = msg.res;
+                    done++;
+                    if (done === jobs.length) {
+                        settled = true;
+                        cleanup();
+                        resolve(results);
+                        return;
+                    }
+                    dispatch(proc);
+                }
+            });
+            proc.on("error", fail);
+            proc.on("exit", (code) => {
+                if (!settled && done < jobs.length && code !== 0) {
+                    fail(new Error(`Headless worker exited with code ${code}${stderr ? `: ${stderr.trim()}` : ""}`));
+                }
+            });
+            dispatch(proc);
+        }
+    });
+}
+
+/** Run a batch of headless matches in parallel native Node workers and summarize outcomes. */
+export async function runHeadlessBatchParallel(seeds, options = {}) {
+    const { concurrency, ...matchOptions } = options;
+    const matches = await runHeadlessMatchesParallel(
+        seeds.map((seed) => ({ ...matchOptions, seed })),
+        { concurrency }
+    );
+    return summarizeHeadlessMatches(matches);
 }

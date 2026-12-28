@@ -9,9 +9,9 @@
     ],
     "cost": 1500,
     "costs": {
-      "food": 2,
-      "concrete": 4,
-      "steel": 8,
+      "food": 6,
+      "concrete": 16,
+      "steel": 28,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
@@ -46,13 +46,13 @@
     ],
     "cost": 1000,
     "costs": {
-      "food": 2,
-      "concrete": 1,
-      "steel": 4,
-      "diesel": 3,
-      "copper": 1,
+      "food": 5,
+      "concrete": 6,
+      "steel": 16,
+      "diesel": 12,
+      "copper": 6,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "health": 700,
@@ -73,6 +73,43 @@
       "tank": 2
     }
   },
+  "food-harvester": {
+    "name": "Food harvester",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 500,
+    "speed": 22,
+    "size": {
+      "length": 1.4,
+      "width": 1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 450,
+      "tank": 2
+    }
+  },
   "mobile-mine": {
     "name": "Mobile mine",
     "class": "vehicle",
@@ -82,13 +119,13 @@
     ],
     "cost": 1200,
     "costs": {
-      "food": 2,
-      "concrete": 3,
-      "steel": 6,
+      "food": 4,
+      "concrete": 8,
+      "steel": 20,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 3,
+      "dirty-energy": 4,
       "clean-energy": 0
     },
     "health": 650,
@@ -119,13 +156,13 @@
     ],
     "cost": 700,
     "costs": {
-      "food": 1,
-      "concrete": 1,
-      "steel": 4,
+      "food": 3,
+      "concrete": 4,
+      "steel": 14,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 2,
+      "dirty-energy": 1,
       "clean-energy": 0
     },
     "health": 450,
@@ -148,6 +185,89 @@
       "tank": 2
     }
   },
+  "oil-rig": {
+    "name": "Oil rig",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1500,
+    "costs": {
+      "food": 5,
+      "concrete": 8,
+      "steel": 26,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "health": 650,
+    "speed": 14,
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 400,
+      "tank": 2
+    },
+    "standIn": {
+      "unit": "mobile-mine",
+      "tint": "#d08a5c"
+    }
+  },
+  "oil-tanker": {
+    "name": "Oil tanker",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 800,
+    "costs": {
+      "food": 3,
+      "concrete": 5,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 400,
+    "speed": 25,
+    "weight": "light",
+    "size": {
+      "length": 2.7,
+      "width": 1.7
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 500,
+      "tank": 2
+    },
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#c9774a"
+    }
+  },
   "supply-truck": {
     "name": "Supply truck",
     "class": "vehicle",
@@ -157,13 +277,13 @@
     ],
     "cost": 500,
     "costs": {
-      "food": 1,
-      "concrete": 1,
-      "steel": 3,
+      "food": 3,
+      "concrete": 4,
+      "steel": 12,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 2,
+      "dirty-energy": 1,
       "clean-energy": 0
     },
     "health": 300,
@@ -195,9 +315,9 @@
     ],
     "cost": 100,
     "costs": {
-      "food": 2,
+      "food": 4,
       "concrete": 0,
-      "steel": 1,
+      "steel": 4,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
@@ -224,9 +344,9 @@
     ],
     "cost": 250,
     "costs": {
-      "food": 2,
+      "food": 4,
       "concrete": 0,
-      "steel": 3,
+      "steel": 8,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
@@ -252,9 +372,9 @@
     ],
     "cost": 400,
     "costs": {
-      "food": 3,
-      "concrete": 1,
-      "steel": 3,
+      "food": 5,
+      "concrete": 3,
+      "steel": 8,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
@@ -280,13 +400,13 @@
     ],
     "cost": 350,
     "costs": {
-      "food": 1,
-      "concrete": 0,
-      "steel": 3,
+      "food": 3,
+      "concrete": 3,
+      "steel": 12,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 3,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "canHunt": true,
@@ -318,14 +438,14 @@
     ],
     "cost": 600,
     "costs": {
-      "food": 2,
-      "concrete": 0,
-      "steel": 3,
-      "diesel": 2,
-      "copper": 1,
+      "food": 5,
+      "concrete": 4,
+      "steel": 16,
+      "diesel": 12,
+      "copper": 8,
       "crystal": 0,
       "dirty-energy": 1,
-      "clean-energy": 0
+      "clean-energy": 1
     },
     "health": 300,
     "speed": 30,
@@ -353,13 +473,13 @@
     ],
     "cost": 600,
     "costs": {
-      "food": 1,
-      "concrete": 0,
-      "steel": 4,
-      "diesel": 2,
-      "copper": 1,
+      "food": 4,
+      "concrete": 5,
+      "steel": 18,
+      "diesel": 14,
+      "copper": 8,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "health": 300,
@@ -409,13 +529,13 @@
     ],
     "cost": 900,
     "costs": {
-      "food": 2,
-      "concrete": 1,
-      "steel": 6,
-      "diesel": 3,
-      "copper": 2,
-      "crystal": 0,
-      "dirty-energy": 2,
+      "food": 6,
+      "concrete": 8,
+      "steel": 26,
+      "diesel": 18,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 3,
       "clean-energy": 0
     },
     "health": 450,
@@ -471,14 +591,14 @@
     ],
     "cost": 800,
     "costs": {
-      "food": 2,
-      "concrete": 1,
-      "steel": 4,
-      "diesel": 3,
-      "copper": 2,
-      "crystal": 1,
-      "dirty-energy": 2,
-      "clean-energy": 0
+      "food": 6,
+      "concrete": 8,
+      "steel": 22,
+      "diesel": 18,
+      "copper": 16,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 2
     },
     "health": 120,
     "speed": 14,
@@ -522,12 +642,12 @@
     ],
     "cost": 700,
     "costs": {
-      "food": 1,
-      "concrete": 0,
-      "steel": 4,
-      "diesel": 2,
-      "copper": 3,
-      "crystal": 0,
+      "food": 4,
+      "concrete": 4,
+      "steel": 16,
+      "diesel": 12,
+      "copper": 12,
+      "crystal": 2,
       "dirty-energy": 2,
       "clean-energy": 0
     },
@@ -566,12 +686,12 @@
     ],
     "cost": 1200,
     "costs": {
-      "food": 2,
-      "concrete": 1,
-      "steel": 5,
-      "diesel": 2,
-      "copper": 3,
-      "crystal": 3,
+      "food": 6,
+      "concrete": 8,
+      "steel": 26,
+      "diesel": 20,
+      "copper": 16,
+      "crystal": 5,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -620,12 +740,12 @@
     ],
     "cost": 1100,
     "costs": {
-      "food": 2,
-      "concrete": 0,
-      "steel": 4,
-      "diesel": 2,
-      "copper": 4,
-      "crystal": 3,
+      "food": 6,
+      "concrete": 6,
+      "steel": 22,
+      "diesel": 20,
+      "copper": 18,
+      "crystal": 5,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -665,12 +785,12 @@
     ],
     "cost": 1200,
     "costs": {
-      "food": 1,
-      "concrete": 0,
-      "steel": 4,
-      "diesel": 4,
-      "copper": 3,
-      "crystal": 2,
+      "food": 4,
+      "concrete": 4,
+      "steel": 20,
+      "diesel": 24,
+      "copper": 16,
+      "crystal": 5,
       "dirty-energy": 0,
       "clean-energy": 2
     },
@@ -693,14 +813,14 @@
     ],
     "cost": 1700,
     "costs": {
-      "food": 3,
-      "concrete": 2,
-      "steel": 7,
-      "diesel": 4,
-      "copper": 3,
-      "crystal": 3,
-      "dirty-energy": 3,
-      "clean-energy": 1
+      "food": 8,
+      "concrete": 12,
+      "steel": 36,
+      "diesel": 28,
+      "copper": 22,
+      "crystal": 7,
+      "dirty-energy": 2,
+      "clean-energy": 2
     },
     "health": 850,
     "speed": 14,
@@ -746,19 +866,26 @@
     ],
     "cost": 2000,
     "costs": {
-      "food": 2,
-      "concrete": 0,
-      "steel": 6,
-      "diesel": 6,
-      "copper": 4,
-      "crystal": 3,
-      "dirty-energy": 2,
-      "clean-energy": 2
+      "food": 6,
+      "concrete": 6,
+      "steel": 30,
+      "diesel": 36,
+      "copper": 24,
+      "crystal": 8,
+      "dirty-energy": 1,
+      "clean-energy": 3
     },
     "health": 320,
     "speed": 40,
     "armour": "aircraft",
     "weapon": "bomb",
+    "airship": {
+      "factions": [
+        "factionC"
+      ],
+      "length": 5,
+      "width": 2
+    },
     "factions": [
       "factionA",
       "factionB",
@@ -775,12 +902,12 @@
     "cost": 500,
     "costs": {
       "food": 0,
-      "concrete": 0,
-      "steel": 4,
+      "concrete": 4,
+      "steel": 18,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
-      "dirty-energy": 1,
+      "dirty-energy": 2,
       "clean-energy": 0
     },
     "health": 500,
@@ -802,5 +929,33 @@
       "radius": 3,
       "fillSeconds": 10
     }
+  },
+  "civilian": {
+    "name": "Civilian",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 40,
+    "speed": 12,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "buildMenu": false,
+    "spriteId": "n-civilian",
+    "description": "Unarmed villagers and technicians around neutral towns and buildings. Cannot be trained and flee nearby combat.",
+    "factions": [
+      "neutral"
+    ]
   }
 }

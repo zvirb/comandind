@@ -14,7 +14,7 @@ import { FACTION_IDS, normalizeDefinitions } from "../../../data/gameData.js";
 import { basesOf } from "../../../game/baseStocks.js";
 import { addFactionResource, createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { TERRAIN, TileMap } from "../../../map/TileMap.js";
-import { HealthComponent, TransformComponent, UnitComponent } from "../../Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../Component.js";
 import { HarvesterComponent } from "../../ResourceComponents.js";
 import { Entity } from "../../Entity.js";
 import { EntityFactory } from "../../EntityFactory.js";
@@ -51,16 +51,16 @@ function makeGameData(buildingDefs = baseBuildings, unitDefs = baseUnits) {
 }
 
 const RICH_STOCK = {
-    food: 100,
-    concrete: 100,
-    steel: 100,
-    diesel: 100,
-    copper: 100,
-    crystal: 100,
-    plastics: 100,
-    helium: 100,
-    "dirty-energy": 100,
-    "clean-energy": 100
+    food: 500,
+    concrete: 500,
+    steel: 500,
+    diesel: 500,
+    copper: 500,
+    crystal: 500,
+    plastics: 500,
+    helium: 500,
+    "dirty-energy": 500,
+    "clean-energy": 500
 };
 
 function createGame({
@@ -105,7 +105,7 @@ function createGame({
     if (withControls) {
         controls = new BaseControls({
             application: { addToLayer: jest.fn(), view: null },
-            camera: { screenWidth: 800, screenHeight: 600, screenToWorld: () => ({ ...viewCenter }) },
+            camera: { screenWidth: 800, screenHeight: 600, screenToWorld: () => ({ ...viewCenter }), centerOn: (x, y) => { viewCenter = { x, y }; } },
             world,
             tileMap,
             base,
@@ -113,7 +113,12 @@ function createGame({
             progress,
             transport: { lines: new Map(), flows: new Map() },
             commandSystem: commands,
-            selectionSystem: { selectedEntities: new Set(), toolActive: false },
+            selectionSystem: {
+                selectedEntities: new Set(),
+                toolActive: false,
+                clearSelection() { this.selectedEntities.clear(); },
+                selectEntity(entity) { this.selectedEntities.add(entity); }
+            },
             faction
         });
     }
@@ -155,6 +160,98 @@ afterEach(() => {
     game = null;
 });
 
+describe("EC31: a new refinery comes with a harvester", () => {
+    const refineryAt = [20, 10]; // 4 x 4 tiles
+    const ring = (ground) => {
+        for (let i = 19; i <= 24; i++) {
+            for (const [x, y] of [[i, 9], [i, 14], [19, i - 10], [24, i - 10]]) game.tileMap.setTerrain(x, y, ground);
+        }
+        game.pathfinding.nav.refresh(19, 9, 24, 14);
+    };
+
+    test.each(FACTION_IDS)("one per refinery, once it stands complete, for nothing: %s", (faction) => {
+        game = createGame({ faction });
+        game.put("hq", 2, 10);
+        game.put("power", 8, 10);
+        const before = { ...getFactionResources(game.match, faction) };
+        const refinery = game.put("refinery", ...refineryAt);
+        game.progress.start(refinery);
+        game.run(0.2);
+        expect(refinery.getComponent(BuildingComponent).constructing).toBe(true);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(0);
+        game.run(10);
+        const [harvester, ...more] = game.unitsOf(faction, "harvester");
+        expect(more).toHaveLength(0);
+        expect(harvester.hasComponent(HarvesterComponent)).toBe(true);
+        expect(harvester.getComponent(TransformComponent).y).toBeGreaterThan(14 * T); // at the dock, on the south side
+        for (const type of ["food", "steel", "crystal"]) expect(getFactionResources(game.match, faction)[type]).toBe(before[type]);
+
+        harvester.active = false;
+        const building = refinery.getComponent(BuildingComponent);
+        building.powered = false;
+        game.run(3);
+        building.powered = true;
+        game.run(3);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(0);
+        game.put("refinery", 30, 10);
+        game.run(3);
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(1);
+    });
+
+    test("a mine that is built comes alone", () => {
+        game = createGame();
+        game.put("hq", 2, 10);
+        game.put("power", 8, 10);
+        game.put("refinery", 11, 10);
+        game.put("factory", 11, 15);
+        game.run(0.5);
+        game.order(COMMAND_TYPES.BUILD, { itemId: "mobile-mine", category: "unit" });
+        game.run(30);
+        expect(game.unitsOf("factionA", "mobile-mine")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "mine-truck")).toHaveLength(0);
+    });
+
+    test("a refinery that is lost or sold while it goes up brings none", () => {
+        game = createGame();
+        const refineries = [game.put("refinery", 20, 10), game.put("refinery", 30, 10)];
+        refineries.forEach((refinery) => game.progress.start(refinery));
+        game.run(0.2);
+        refineries[0].getComponent(HealthComponent).takeDamage(1e6);
+        expect(game.progress.sell(refineries[1])).toBe(true);
+        game.run(10);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+    });
+
+    test("without room it waits, also in a saved match, and then comes once for whoever owns the refinery", () => {
+        game = createGame();
+        ring(TERRAIN.CLIFF);
+        game.put("refinery", ...refineryAt);
+        game.run(5);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+
+        const load = (from) => {
+            const saved = serializeMatch({ world: from.world, match: from.match, commandSystem: from.commands });
+            game = createGame();
+            ring(TERRAIN.CLIFF);
+            Object.assign(game.match, deserializeMatch(saved, { world: game.world, commandSystem: game.commands }).match);
+        };
+        load(game);
+        game.run(3);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+        const building = [...game.world.entities][0].getComponent(BuildingComponent);
+        building.faction = building.playerId = "factionB";
+        ring(TERRAIN.GROUND);
+        game.run(3);
+        expect(game.unitsOf("factionA", "harvester")).toHaveLength(0);
+        expect(game.unitsOf("factionB", "harvester")).toHaveLength(1);
+
+        load(game);
+        ring(TERRAIN.GROUND);
+        game.run(3);
+        expect(game.unitsOf("factionB", "harvester")).toHaveLength(1);
+    });
+});
+
 describe("B16: unit production in a match", () => {
     test.each(FACTION_IDS)("trains infantry, builds vehicles (including economy units), and parks aircraft on airfield for %s", (faction) => {
         game = createGame({ faction });
@@ -183,7 +280,8 @@ describe("B16: unit production in a match", () => {
 
         game.run(70);
 
-        for (const id of ["rifle", "rocket", "engineer", "scout", "mine-truck", "mobile-mine", "harvester", "main-tank"]) {
+        expect(game.unitsOf(faction, "harvester")).toHaveLength(2); // one came with the refinery
+        for (const id of ["rifle", "rocket", "engineer", "scout", "mine-truck", "mobile-mine", "main-tank"]) {
             expect(game.unitsOf(faction, id)).toHaveLength(1);
         }
         expect(game.unitsOf(faction, "harvester")[0].hasComponent(HarvesterComponent)).toBe(true);
@@ -204,7 +302,7 @@ describe("B16: unit production in a match", () => {
         expect(Math.hypot(positions[0].x - positions[1].x, positions[0].y - positions[1].y)).toBeGreaterThan(T * 0.45);
     });
 
-    test("two factories run independent queues of 5 at normal speed, pay from their own bases, and follow camera centre", () => {
+    test("two factories run independent queues of any length at normal speed, pay and pay from their own bases", () => {
         game = createGame({ faction: "factionA", withControls: true });
         game.put("hq", 2, 10);
         game.put("power", 8, 10);
@@ -220,38 +318,128 @@ describe("B16: unit production in a match", () => {
         // Give base 2 enough steel/food/concrete for one scout
         const [, base2] = basesOf(game.match, "factionA");
         base2.goods.food = 10;
+        base2.goods.concrete = 10;
         base2.goods.steel = 20;
         game.match.resources.factionA.food += 10;
+        game.match.resources.factionA.concrete += 10;
         game.match.resources.factionA.steel += 20;
 
-        // Queue 5 on fac1; 6th explicitly on fac1 is refused
-        for (let i = 0; i < 5; i++) {
+        // Ten in the line of fac1: there is no longest line
+        for (let i = 0; i < 10; i++) {
             game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
         }
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
-        expect(game.refused.map((r) => r.msg)).toContain("That factory already has five units waiting.");
+        expect(game.refused).toHaveLength(0);
 
-        // Pan camera near fac2 and order one scout through BaseControls
-        game.setView(73, 17);
+        // Order one scout on the card of fac2, while the map shows the other base
+        game.setView(13, 17);
+        game.controls.select(fac2);
         document.querySelector("[data-unit=scout]").click();
         game.run(0.2);
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(5);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(10);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(1);
 
         // After one scout build time, both factories finish exactly 1 scout each (parallel, normal speed)
         const scoutSec = buildTimeMs(baseUnits.get("scout")) / 1000;
         game.run(scoutSec + 0.5);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(2);
-        expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(17); // base 2 paid its own 3 steel
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(4);
+        expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(8); // base 2 paid its own 12 steel
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(9);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(0);
 
-        // Pan back near fac1 and cancel via visible × button
-        game.setView(13, 17);
+        // Cancel on the card of fac1 via the visible × button
+        game.controls.select(fac1);
         expect(document.querySelector("[data-cancel=scout]")).not.toBeNull();
         document.querySelector("[data-cancel=scout]").click();
         game.run(0.2);
-        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(3);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(8);
+    });
+
+    test("one press makes one thing, in the building on the card, and every building works at once", () => {
+        game = createGame({ faction: "factionA", withControls: true });
+        const bases = [0, 60].map((x) => ({
+            hq: game.put("hq", 2 + x, 10), power: game.put("power-adv", 8 + x, 10), refinery: game.put("refinery", 11 + x, 10),
+            barracks: game.put("barracks", 16 + x, 10), factory: game.put("factory", 11 + x, 15)
+        }));
+        game.run(0.5);
+        const [first, second] = basesOf(game.match, "factionA");
+        for (const type of ["food", "concrete", "steel"]) [first.goods[type], second.goods[type]] = [50, 50];
+        const linesIn = ({ hq, barracks, factory }) => [
+            game.base.lineOf("factionA", hq.id),
+            game.base.unitLineOf("factionA", "build-infantry", barracks.id),
+            game.base.unitLineOf("factionA", "build-vehicles", factory.id)
+        ];
+        const press = ({ hq, barracks, factory }) => {
+            for (const [building, tile] of [[barracks, "[data-unit=rifle]"], [factory, "[data-unit=scout]"], [hq, "[data-building=power]"]]) {
+                game.controls.select(building);
+                document.querySelector(tile).click();
+            }
+            game.run(0.5);
+        };
+
+        // The map shows the first base all the time: where the player looks changes nothing
+        game.setView(13, 12);
+        press(bases[1]);
+        expect(bases.map((base) => linesIn(base).map((line) => line.length))).toEqual([[0, 0, 0], [1, 1, 1]]);
+        press(bases[0]);
+        for (const base of bases) {
+            expect(linesIn(base).map((line) => line.map(({ itemId }) => itemId))).toEqual([["power"], ["rifle"], ["scout"]]);
+            for (const [entry] of linesIn(base)) expect(entry.progressMs).toBeGreaterThan(0);
+        }
+        expect(document.querySelector("[data-unit]")).toBeNull(); // the headquarters makes no units
+
+        game.controls.select(bases[1].barracks);
+        document.querySelector("[data-unit=rocket]").dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+        game.run(0.2);
+        expect(bases.map(({ barracks }) => game.base.unitLineOf("factionA", "build-infantry", barracks.id).length)).toEqual([1, 6]);
+    });
+
+    test("numbers on the card change to another building of the kind, and a double click goes there", () => {
+        game = createGame({ faction: "factionA", withControls: true });
+        // Both headquarters belong to one base
+        const hqs = [game.put("hq", 2, 10), game.put("hq", 2, 20)];
+        game.put("power-adv", 8, 10);
+        game.put("refinery", 11, 10);
+        const near = game.put("factory", 11, 15);
+        const far = game.put("factory", 60, 15);
+        game.run(0.5);
+        const numbers = () => [...document.querySelectorAll("[data-producer]")]
+            .map((node) => `${node.getAttribute("aria-pressed") === "true" ? "> " : ""}${[...node.children].map(({ textContent }) => textContent.replace(/\d+%/, "%")).filter(Boolean).join(" ")}`);
+        const status = () => document.querySelector("#card-status").textContent;
+        const number = (entity) => document.querySelector(`[data-producer="${entity.id}"]`);
+
+        game.controls.select(hqs[1]);
+        document.querySelector("[data-building=power]").click();
+        game.run(0.5);
+        expect(hqs.map(({ id }) => game.base.lineOf("factionA", id).length)).toEqual([0, 1]);
+        expect(numbers()).toEqual(["1", "> 2 %"]);
+
+        game.controls.select(near);
+        expect(numbers()).toEqual(["> 1", "2 !"]);
+        expect(number(far).title).toContain("No power");
+        number(far).click();
+        expect(numbers()).toEqual(["1", "> 2 !"]);
+        expect(game.controls.centre().x).toBe(10 * T); // the map stays
+        document.querySelector("[data-unit=scout]").click();
+        game.run(0.2);
+        expect(game.base.unitLineOf("factionA", "build-vehicles", far.id)).toHaveLength(1);
+        expect(status()).toBe(`${baseUnits.get("scout").name}: Paused: no power`);
+        number(far).click();
+        number(far).click();
+        expect(game.controls.centre().x).toBe(62.5 * T);
+    });
+
+    test("a building that waits to be placed doesn't stop the next one of its kind", () => {
+        game = createGame({ faction: "factionA", withControls: true });
+        const hq = game.put("hq", 2, 10);
+        game.run(0.5);
+        game.controls.select(hq);
+        document.querySelector("[data-building=power]").click();
+        game.run(6);
+        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
+        document.querySelector("[data-another=power]").click();
+        game.run(0.2);
+        expect(game.base.lineOf("factionA", hq.id).map(({ itemId }) => itemId)).toEqual(["power"]);
+        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
     });
 
     test("unpowered factory pauses mid-build without losing progress or spending, and resumes when power returns", () => {
@@ -262,6 +450,7 @@ describe("B16: unit production in a match", () => {
         const fac = game.put("factory", 11, 15);
         game.run(0.5);
 
+        game.controls.select(fac);
         game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac.id });
         game.run(2);
         const [entry] = game.base.unitLineOf("factionA", "build-vehicles", fac.id);
@@ -293,7 +482,7 @@ describe("B16: unit production in a match", () => {
     test("missing materials pause only the short factory until resupplied", () => {
         game = createGame({
             faction: "factionA",
-            startingResources: { food: 10, concrete: 0, steel: 1, "dirty-energy": 10 }
+            startingResources: { food: 10, concrete: 10, steel: 2, "dirty-energy": 10 }
         });
         game.put("hq", 2, 10);
         game.put("power", 8, 10);
@@ -307,7 +496,7 @@ describe("B16: unit production in a match", () => {
         expect(entry.paused).toBe(true);
         expect(entry.pausedMessage).toContain("Paused: waiting for Steel");
 
-        addFactionResource(game.match, "factionA", "steel", 5);
+        addFactionResource(game.match, "factionA", "steel", 12);
         game.run(6);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
     });
@@ -389,7 +578,7 @@ describe("B16: unit production in a match", () => {
         // fac2 still finishes its own scout
         game.run(5);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
-        expect(getFactionResources(game.match, "factionA").steel).toBe(startSteel - 3);
+        expect(getFactionResources(game.match, "factionA").steel).toBe(startSteel - 12);
 
         // Now sell fac3 while it is training -> refund cancels immediately
         const fac3 = game.put("factory", 11, 22);
@@ -403,7 +592,7 @@ describe("B16: unit production in a match", () => {
         expect(getFactionResources(game.match, "factionA").steel).toBe(steelBeforeFac3);
     });
 
-    test("BaseControls lists units under Infantry and Vehicles headings with faction names and locked reasons", () => {
+    test("a card lists only what its building makes, with faction names and locked reasons", () => {
         const buildings = new Map(baseBuildings);
         const units = new Map(baseUnits);
         buildings.set("hut-camp", { ...buildings.get("barracks"), id: "hut-camp", name: "Hut camp", factions: ["factionA"], covers: "barracks" });
@@ -415,16 +604,21 @@ describe("B16: unit production in a match", () => {
         game.put("hq", 2, 10);
         game.put("power", 8, 10);
         game.put("refinery", 11, 10);
-        game.put("hut-camp", 16, 10);
+        const camp = game.put("hut-camp", 16, 10);
+        const works = game.put("tank-works", 20, 10);
         game.run(0.4);
 
-        const headings = [...document.querySelectorAll("#build-list h3")].map((h) => h.textContent);
-        expect(headings).toContain("Infantry");
-        expect(headings).toContain("Vehicles");
-        expect(document.querySelector("[data-unit=containment-rifleman]")).not.toBeNull();
-        expect(document.querySelector("[data-unit=line-tank]").disabled).toBe(true);
-        expect(document.querySelector("[data-unit=line-tank]").textContent).toContain("Needs");
-        expect(document.querySelector("[data-unit=line-tank]").textContent).toContain("tank works");
+        const listed = () => [...document.querySelectorAll("[data-unit]")].map((node) => node.dataset.unit);
+        game.controls.select(camp);
+        expect(document.querySelector("#base-panel h2").textContent).toBe("Hut camp");
+        expect(listed()).toContain("containment-rifleman");
+        expect(listed()).not.toContain("line-tank");
+        game.controls.select(works);
+        expect(listed()).toContain("scout");
+        expect(listed()).not.toContain("containment-rifleman");
+        const locked = document.querySelector("[data-unit=heavy-tank]");
+        expect(locked.disabled).toBe(true);
+        expect(locked.textContent).toContain("Needs");
     });
 
     test("training, cancelling, and ordering units replays deterministically", () => {

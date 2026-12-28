@@ -8,12 +8,12 @@ export const RADAR_BUILDINGS = new Set(["radar", ...Object.values(ROSTER_1950).f
     .filter(([, { covers }]) => covers === "radar")
     .map(([id]) => id))]);
 
-/** Whether the faction has a radar that stands finished, isn't being sold and has power. */
+/** Whether the side has a radar that stands finished, isn't being sold and has power. */
 export function hasWorkingRadar(entities, faction) {
     for (const entity of entities) {
         if (!entity.active || entity.destroyed) continue;
         const building = entity.getComponent(BuildingComponent);
-        if (building?.faction === faction && (building.isRadar ?? RADAR_BUILDINGS.has(building.buildingType)) && !building.constructing && building.powered !== false) return true;
+        if ((building?.playerId ?? building?.faction) === faction && (building.isRadar ?? RADAR_BUILDINGS.has(building.buildingType)) && !building.constructing && building.powered !== false) return true;
     }
     return false;
 }

@@ -15,7 +15,6 @@ import {
     getTradeRatio,
     tradeResources,
     burnDieselForDirtyEnergy,
-    synthesizeCleanEnergy,
     getSmogTier,
     calculateGridStatus,
     requiresMineForResource,
@@ -108,16 +107,11 @@ describe("10-resource dieselpunk + New Energies core (EC15)", () => {
         expect(() => tradeResources(pool, "steel", "steel")).toThrow("Cannot trade steel for itself");
     });
 
-    test("burning diesel adds dirty-energy & pollution; synthesizing clean-energy scrubs pollution", () => {
-        const pool = createResourcePool({ diesel: 2, copper: 1, crystal: 1 });
+    test("burning diesel adds dirty-energy & pollution", () => {
+        const pool = createResourcePool({ diesel: 2 });
         expect(burnDieselForDirtyEnergy(pool)).toEqual({ ok: true, pollutionDelta: 3 });
         expect(pool.diesel).toBe(0);
         expect(pool["dirty-energy"]).toBe(3);
-
-        expect(synthesizeCleanEnergy(pool)).toEqual({ ok: true, pollutionDelta: -2 });
-        expect(pool.copper).toBe(0);
-        expect(pool.crystal).toBe(0);
-        expect(pool["clean-energy"]).toBe(3);
     });
 
     test("smog tiers and grid crisis throttling / clean grid bonus", () => {
@@ -174,7 +168,7 @@ describe("farms, grain fields, and pasture upgrades", () => {
         expect(farm.fieldType).toBe("grain-field");
         expect(farm.fields.every((f) => f.fieldType === "grain-field")).toBe(true);
 
-        const pool = createResourcePool({ food: 20, concrete: 20, steel: 20, copper: 10, "clean-energy": 10 });
+        const pool = createResourcePool({ food: 40, concrete: 40, steel: 40, copper: 20, "clean-energy": 10 });
         expect(upgradeFarmState(farm, pool).ok).toBe(true);
         expect(farm.tier).toBe(2);
         expect(farm.fieldType).toBe("green-pasture");
@@ -190,8 +184,8 @@ describe("farms, grain fields, and pasture upgrades", () => {
 
     test("FarmComponent and smog yield blight", () => {
         const farmComp = new FarmComponent(0, 0);
-        expect(farmComp.harvestFood(0)).toBe(4);
-        expect(farmComp.harvestFood(90)).toBe(2);
+        expect(farmComp.harvestFood(0)).toBe(14);
+        expect(farmComp.harvestFood(90)).toBe(7);
 
         const fields = generateFarmFieldRing(0, 0, 1, 3, 3);
         expect(fields.length).toBeGreaterThan(0);

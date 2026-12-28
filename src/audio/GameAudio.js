@@ -5,6 +5,7 @@
  */
 
 import { Howler } from "howler";
+import { chordOf } from "../core/keyMap.js";
 import { loadSettings, saveSettings } from "../ui/settingsStore.js";
 import { AUDIO_BUSES, MIN_WEAPON_RETRIGGER_MS } from "./audioSettings.js";
 import { AudioEngine } from "./AudioEngine.js";
@@ -108,10 +109,10 @@ export class GameAudio {
         });
     }
 
-    onKeyDown({ code, repeat, ctrlKey, metaKey, altKey, target }) {
-        if (repeat || ctrlKey || metaKey || altKey || isTyping(target) || this.muteKeyTaken()) return;
+    onKeyDown(event) {
+        if (event.repeat || isTyping(event.target) || this.muteKeyTaken()) return;
         const settings = loadSettings(this.storage);
-        if (code !== settings.hotkeys.mute) return;
+        if (chordOf(event) !== settings.hotkeys.mute) return;
         settings.sound.muted = !this.engine.isMuted();
         saveSettings(settings, this.storage);
         this.applySettings(settings);

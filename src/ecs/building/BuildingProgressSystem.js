@@ -76,7 +76,9 @@ export class BuildingProgressSystem extends System {
         }
     }
 
-    finishSale(entity, { faction, costs }) {
+    finishSale(entity, building) {
+        const faction = building.playerId ?? building.faction;
+        const { costs } = building;
         const { x, y } = entity.getComponent(TransformComponent);
         atBase(this.match, faction, baseAt(this.match, faction, x, y), (stock) => {
             for (const [type, amount] of Object.entries(refundOf(costs))) addFactionResource(stock, faction, type, amount);

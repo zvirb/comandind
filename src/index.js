@@ -15,6 +15,7 @@ import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.j
 import { MainMenuScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
+import { openProblemReport } from "./ui/problemReport.js";
 import { isChristmasLink } from "./christmas/ChristmasMode.js";
 import { log, isDebugMode } from "./utils/logger.js";
 
@@ -110,6 +111,7 @@ class CommandAndIndependentThought {
             this.updateLoadingProgress(95, "Finalizing...");
             
             this.eventManager.addEventListener(window, "resize", this.handleResize.bind(this));
+            this.handleResize(); // the window may have changed size while the game loaded
             
             // Hide loading screen and show main menu
             setTimeout(() => {
@@ -180,6 +182,10 @@ class CommandAndIndependentThought {
             performanceMonitor: this.performanceMonitor,
             uiUpdateManager: this.uiUpdateManager,
             audio: this.audio,
+            reportProblem: () => openProblemReport({
+                application: this.application,
+                getScene: () => ({ name: this.sceneManager.currentName, scene: this.sceneManager.current })
+            }),
             debug: isDebugMode(),
             christmas: isChristmasLink() // the Skirmish Setup screen can switch it
         };

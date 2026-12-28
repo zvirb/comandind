@@ -249,7 +249,7 @@ function findNearestFriendlyRefinery(entity, side, tr, world, harvesterSys) {
         if (!other || !other.active || other.destroyed) continue;
         const b = other.getComponent(BuildingComponent);
         const bt = other.getComponent(TransformComponent);
-        if (!b || !bt || b.constructing || b.faction !== side) continue;
+        if (!b || !bt || b.constructing || (b.playerId ?? b.faction) !== side) continue;
         if (!b.isDropoff && b.buildingType !== "refinery" && b.buildingType !== "hq") continue;
         const d = Math.hypot(bt.x - tr.x, bt.y - tr.y);
         if (d < bestDist || (d === bestDist && (!best || other.id < best.id))) {
@@ -350,7 +350,7 @@ export function choosePanicDestination(entity, {
         if (!other || !other.active || other.destroyed) continue;
         const b = other.getComponent(BuildingComponent);
         const bt = other.getComponent(TransformComponent);
-        if (!b || !bt || b.constructing || b.buried || b.buildingType === "wall" || b.faction !== side) continue;
+        if (!b || !bt || b.constructing || b.buried || b.buildingType === "wall" || (b.playerId ?? b.faction) !== side) continue;
         const buildingDist = Math.hypot(bt.x - tr.x, bt.y - tr.y);
         if (buildingDist > coverPx + Math.max(b.footprintWidth || 0, b.footprintHeight || 0)) continue;
         const spot = nearestPassableAroundBuilding(other, tr, enemyPos, curEnemyDist, tileMap, ts, movementClass, Boolean(enemyPos));

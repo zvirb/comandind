@@ -12,25 +12,33 @@
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import {
     BuildingComponent,
+    CommandComponent,
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent
+    UnitComponent,
+    VelocityComponent
 } from "../ecs/Component.js";
-import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
+import { DEPLOY_REASONS, canDeployMcv, isMcvEntity, unitsOnSite } from "../ecs/deploy/McvDeploySystem.js";
+import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { NavMap } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
     isMobileMineEntity,
+    isOilRigEntity,
     isSeamPocketOccupied
 } from "../ecs/economy/MobileMineSystem.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { isFiniteStripMineSite } from "../map/stripMines.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
-import { roleOf } from "../data/capabilities.js";
+import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
-import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
+import { BaseEconomist, chooseSeam, chooseSeep } from "./economy/BaseEconomist.js";
+import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
@@ -43,9 +51,19 @@ import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tact
 /** How far from the headquarters new units gather, and how close is close enough for a crowd. */
 const RALLY_TILES = 9;
 const GATHERED_TILES = 6;
-/** Every wave is this much larger than the one before, up to a limit. */
-const WAVE_GROWTH = 2;
-const MAX_WAVE = 14;
+/** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
+const CADENCE_BY_DIFFICULTY = Object.freeze({
+    easy: Object.freeze({
+        buildMs: 9000,
+        placeMs: 5000,
+        waveGrowth: 0,
+        maxWave: 2,
+        microOverrides: Object.freeze({ enableFocusFire: false, enableRetreat: false, enableKiting: false })
+    }),
+    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, waveGrowth: 1, maxWave: 6, microOverrides: Object.freeze({}) }),
+    hard: Object.freeze({ buildMs: 400, placeMs: 350, waveGrowth: 2, maxWave: 11, microOverrides: Object.freeze({}) }),
+    brutal: Object.freeze({ buildMs: 150, placeMs: 200, waveGrowth: 2, maxWave: 14, microOverrides: Object.freeze({}) })
+});
 
 function dist(ax, ay, bx, by) {
     return Math.hypot((Number(bx) || 0) - (Number(ax) || 0), (Number(by) || 0) - (Number(ay) || 0));
@@ -57,39 +75,215 @@ function isAlive(entity) {
     return !hp || !hp.isDead;
 }
 
-function findNearestValidMcvSpot(entity, tileMap) {
-    const t = entity.getComponent(TransformComponent);
+const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
+const PAD_3X3_OFFSETS = Object.freeze([
+    [-5, -2], [3, -2], [-2, -5], [-2, 3],
+    [-5, 1], [3, 1], [1, -5], [1, 3]
+]);
+const PAD_4X4_OFFSETS = Object.freeze([
+    [-6, -2], [3, -2], [-2, -6], [-2, 3]
+]);
+
+function isTileBuildableForBase(tileMap, tx, ty, expectedElevation) {
+    if (!tileMap.inBounds(tx, ty)) return false;
+    if (!BUILDABLE_TERRAINS.has(tileMap.getTerrain(tx, ty))) return false;
+    if (tileMap.hasFlag(tx, ty, BLOCKING_FLAGS)) return false;
+    if (tileMap.getBuildingAt(tx, ty) !== 0) return false;
+    return tileMap.getElevation(tx, ty) === expectedElevation;
+}
+
+function hasBlockingUnitOnSite(check, entity, { world = null, match = null, tileMap, ownerSide = null, blockedUnitIds = null }) {
+    const tileSize = tileMap.tileSize;
+    const seen = new Map();
+    if (world) {
+        for (const other of unitsOnSite(world, entity, check, tileSize)) {
+            seen.set(other.id, other);
+        }
+    }
+    for (let dy = 0; dy < check.height; dy++) {
+        for (let dx = 0; dx < check.width; dx++) {
+            const gx = check.tx + dx;
+            const gy = check.ty + dy;
+            if (!tileMap.inBounds(gx, gy)) continue;
+            for (const id of tileMap.getUnitsAt(gx, gy, "ground")) {
+                if (id === entity.id || seen.has(id)) continue;
+                seen.set(id, world ? world.getEntityById(id) : null);
+            }
+        }
+    }
+    if (seen.size === 0) return { blocked: false, hasMovableFriendly: false };
+
+    let hasMovableFriendly = false;
+    for (const [id, other] of seen.entries()) {
+        if (!other || !other.active || other.destroyed) return { blocked: true, hasMovableFriendly };
+        if (blockedUnitIds?.has(id)) return { blocked: true, hasMovableFriendly };
+        const move = other.getComponent(MovementComponent);
+        const unit = other.getComponent(UnitComponent);
+        if (!other.getComponent(VelocityComponent) || other.deployed || !move || move.speed <= 0 || unit?.canMove === false) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        const otherSide = sideOf(other);
+        if (ownerSide && otherSide !== ownerSide) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        if (ownerSide && otherSide && match && areSidesEnemies(ownerSide, otherSide, match)) {
+            return { blocked: true, hasMovableFriendly };
+        }
+        hasMovableFriendly = true;
+    }
+    return { blocked: false, hasMovableFriendly };
+}
+
+function measureBaseRoom(tileMap, cx, cy, expectedElevation) {
+    let ringBuildable = 0;
+    let exitTiles = 0;
+    for (let dy = -7; dy <= 7; dy++) {
+        for (let dx = -7; dx <= 7; dx++) {
+            if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue;
+            const gx = cx + dx;
+            const gy = cy + dy;
+            if (isTileBuildableForBase(tileMap, gx, gy, expectedElevation)) {
+                ringBuildable++;
+            }
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && tileMap.isPassable(gx, gy, "tracked")) {
+                exitTiles++;
+            }
+        }
+    }
+    const padFits = (ox, oy, size) => {
+        for (let dy = 0; dy < size; dy++) {
+            for (let dx = 0; dx < size; dx++) {
+                if (!isTileBuildableForBase(tileMap, cx + ox + dx, cy + oy + dy, expectedElevation)) return false;
+            }
+        }
+        return true;
+    };
+    let pads3x3 = 0;
+    for (const [ox, oy] of PAD_3X3_OFFSETS) {
+        if (padFits(ox, oy, 3)) pads3x3++;
+    }
+    let pads4x4 = 0;
+    for (const [ox, oy] of PAD_4X4_OFFSETS) {
+        if (padFits(ox, oy, 4)) pads4x4++;
+    }
+    const hasBuildingRoom = pads3x3 >= 2 && pads4x4 >= 1 && ringBuildable >= 28 && exitTiles >= 3;
+    return { ringBuildable, exitTiles, pads3x3, pads4x4, hasBuildingRoom };
+}
+
+/**
+ * Find the nearest reachable level 5x5 tile where an MCV/builder can unpack,
+ * preferring sites with room for surrounding base buildings (AI34).
+ */
+export function findMcvUnpackSpot(entity, tileMap, {
+    world = null,
+    match = null,
+    playerId = null,
+    nav = null,
+    excludedSites = null,
+    blockedUnitIds = null,
+    maxRadius = 64
+} = {}) {
+    const t = entity?.getComponent(TransformComponent);
     if (!t || !tileMap) return null;
-    const { tileSize } = tileMap;
+    const { tileSize, width, height } = tileMap;
     const startTx = Math.floor(t.x / tileSize);
     const startTy = Math.floor(t.y / tileSize);
+    const move = entity.getComponent(MovementComponent);
+    const movementClass = move?.movementClass || "tracked";
+    const navWidth = move?.navWidth || 3;
+    const ownerSide = playerId ?? sideOf(entity);
+
+    const navMap = nav || new NavMap(tileMap);
+    const layer = navMap.layer(movementClass, navWidth);
+    const ax = Math.round(t.x / tileSize - layer.width / 2);
+    const ay = Math.round(t.y / tileSize - layer.width / 2);
+    const startAnchor = layer.nearestFit(ax, ay, -1, 1);
+    if (startAnchor < 0) return null;
+    const startComp = layer.componentOf(startAnchor);
+    if (startComp < 0) return null;
+
     const fakeTransform = { x: t.x, y: t.y };
     const fakeEntity = {
         id: entity.id,
         destroyed: false,
-        getComponent: (Comp) => {
-            if (Comp === TransformComponent) return fakeTransform;
-            return entity.getComponent(Comp);
-        }
+        getComponent: (Comp) => (Comp === TransformComponent ? fakeTransform : entity.getComponent(Comp))
     };
 
-    for (let r = 1; r <= 12; r++) {
+    const limit = Math.min(maxRadius, Math.max(width, height));
+    let bestTierA = null;
+    let bestTierB = null;
+
+    const better = (cand, cur) => {
+        if (!cur) return true;
+        if (cand.d2 !== cur.d2) return cand.d2 < cur.d2;
+        if (cand.hasMovableFriendly !== cur.hasMovableFriendly) return !cand.hasMovableFriendly;
+        if (cand.pads4x4 !== cur.pads4x4) return cand.pads4x4 > cur.pads4x4;
+        if (cand.ringBuildable !== cur.ringBuildable) return cand.ringBuildable > cur.ringBuildable;
+        if (cand.cy !== cur.cy) return cand.cy < cur.cy;
+        return cand.cx < cur.cx;
+    };
+
+    for (let r = 0; r <= limit; r++) {
+        if (bestTierA && r * r > bestTierA.d2) break;
         for (let dy = -r; dy <= r; dy++) {
             for (let dx = -r; dx <= r; dx++) {
                 if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
                 const cx = startTx + dx;
                 const cy = startTy + dy;
                 if (!tileMap.inBounds(cx, cy)) continue;
+                if (excludedSites?.has(`${cx},${cy}`)) continue;
+
+                const gx = Math.round(cx + 0.5 - layer.width / 2);
+                const gy = Math.round(cy + 0.5 - layer.width / 2);
+                if (!layer.fits(gx, gy) || layer.componentOf(gy * width + gx) !== startComp) continue;
+
                 fakeTransform.x = (cx + 0.5) * tileSize;
                 fakeTransform.y = (cy + 0.5) * tileSize;
                 const check = canDeployMcv({ entity: fakeEntity, tileMap, tileSize });
-                if (check.valid || check.reason === "occupied-unit") {
-                    return { x: fakeTransform.x, y: fakeTransform.y };
+                if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) continue;
+
+                const unitStatus = hasBlockingUnitOnSite(check, entity, {
+                    world,
+                    match,
+                    tileMap,
+                    ownerSide,
+                    blockedUnitIds
+                });
+                if (unitStatus.blocked) continue;
+
+                const room = measureBaseRoom(tileMap, cx, cy, tileMap.getElevation(cx, cy));
+                if (room.exitTiles < 1) continue;
+
+                const cand = {
+                    cx,
+                    cy,
+                    x: fakeTransform.x,
+                    y: fakeTransform.y,
+                    d2: dx * dx + dy * dy,
+                    hasMovableFriendly: unitStatus.hasMovableFriendly,
+                    pads4x4: room.pads4x4,
+                    ringBuildable: room.ringBuildable,
+                    hasBuildingRoom: room.hasBuildingRoom
+                };
+                if (room.hasBuildingRoom) {
+                    if (better(cand, bestTierA)) bestTierA = cand;
+                } else if (!bestTierA && better(cand, bestTierB)) {
+                    bestTierB = cand;
                 }
             }
         }
     }
-    return null;
+
+    const chosen = bestTierA || bestTierB;
+    return chosen ? {
+        cx: chosen.cx,
+        cy: chosen.cy,
+        x: chosen.x,
+        y: chosen.y,
+        hasBuildingRoom: chosen.hasBuildingRoom,
+        ringBuildable: chosen.ringBuildable
+    } : null;
 }
 
 /** Where new units wait: open ground in front of the headquarters, on the side of the middle of the map. */
@@ -105,18 +299,20 @@ function findRallyPoint(yard, tileMap) {
     return { x: t.x, y: t.y };
 }
 
-function resolveAiSlots(players, humanPlayerFaction) {
+function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null) {
     if (!Array.isArray(players) || players.length === 0) return [];
-    const hasHuman = players.some((p) => p && p.isHuman === true);
-    const seenFactions = new Set();
+    const hasHuman = Boolean(humanPlayerId) || players.some((p) => p && p.isHuman === true);
+    const seenIds = new Set();
     const out = [];
     for (const p of players) {
-        if (!p || !p.faction) continue;
-        const isComputer = Boolean(p.aiDifficulty || p.isHuman === false);
+        if (!p || !p.faction || p.type === "open") continue;
+        const sideId = p.id ? String(p.id) : p.faction;
+        const isComputer = Boolean(p.aiDifficulty || (p.type && p.type !== "human" && p.type !== "open") || p.isHuman === false);
         if (!isComputer) continue;
-        if (hasHuman && p.faction === humanPlayerFaction) continue;
-        if (seenFactions.has(p.faction)) continue;
-        seenFactions.add(p.faction);
+        if (humanPlayerId && sideId === humanPlayerId) continue;
+        if (!humanPlayerId && hasHuman && !p.id && p.faction === humanPlayerFaction) continue;
+        if (seenIds.has(sideId)) continue;
+        seenIds.add(sideId);
         out.push(p);
     }
     return out;
@@ -136,11 +332,14 @@ export class SkirmishMatchAI {
         supplySystem = null,
         tileMap,
         stripMines = [],
+        dieselSeeps = [],
         startingPositions = [],
         players = [],
+        humanPlayerId = null,
         humanPlayerFaction = null,
         seed = 1,
-        buildOrders = null
+        buildOrders = null,
+        applyStartingBonus = true
     }) {
         this.world = world;
         this.match = match;
@@ -151,17 +350,23 @@ export class SkirmishMatchAI {
         this.supplySystem = supplySystem;
         this.tileMap = tileMap;
         this.stripMines = stripMines;
+        this.dieselSeeps = dieselSeeps;
         this.controllers = [];
 
-        const aiSlots = resolveAiSlots(players, humanPlayerFaction);
+        const aiSlots = resolveAiSlots(players, humanPlayerId, humanPlayerFaction);
         aiSlots.forEach((slot, idx) => {
             const faction = slot.faction;
+            const playerId = slot.id ? String(slot.id) : faction;
             const difficulty = getDifficultyProfile(slot.aiDifficulty || "normal");
-            applyDifficultyStartingBonus(match, faction, difficulty.id);
+            const cadence = CADENCE_BY_DIFFICULTY[difficulty.id] || CADENCE_BY_DIFFICULTY.normal;
+            if (applyStartingBonus) {
+                applyDifficultyStartingBonus(match, playerId, difficulty.id);
+            }
 
             const opening = selectBuildOrder(faction, {
                 seed: Math.trunc(Number(seed) || 1) + idx * 31,
-                ...(buildOrders ? { buildOrders } : {})
+                ...(buildOrders ? { buildOrders } : {}),
+                ...(slot.openingId ? { openingId: slot.openingId } : {})
             });
             const executor = new BuildOrderExecutor({
                 faction,
@@ -170,34 +375,45 @@ export class SkirmishMatchAI {
                 unitDefs: baseSystem?.unitDefs || null,
                 techTiers: baseSystem?.rules?.techTiers
             });
+            const minWaveSize = Number.isFinite(slot.attackThreshold) && slot.attackThreshold > 0
+                ? Math.trunc(slot.attackThreshold)
+                : difficulty.attackThreshold;
+            const microOverrides = slot.enableMicro === false
+                ? { enableFocusFire: false, enableRetreat: false, enableKiting: false }
+                : cadence.microOverrides;
 
             this.controllers.push({
+                playerId,
                 faction,
                 difficulty,
+                cadence,
                 executor,
                 scoutIntel: new ScoutIntel(),
                 visibilityGrid: null,
-                logistics: new LineNetworkController({ faction, playerId: faction }),
-                fuelSupply: new FuelSupplyController({ faction }),
+                ownVisibilityGrid: null,
+                logistics: new LineNetworkController({ faction: playerId, playerId }),
+                fuelSupply: new FuelSupplyController({ faction: playerId, playerId }),
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
-                    minWaveSize: difficulty.attackThreshold,
+                    minWaveSize,
                     retreatArrivalDist: GATHERED_TILES * tileMap.tileSize
                 }),
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
-                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, executor }),
+                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, playerId, executor, difficulty }),
                 finder: new EnemyFinder({
                     starts: startingPositions,
                     tileSize: tileMap.tileSize,
                     typeOf: (id) => roleOf(id, baseSystem?.buildingDefs, null, "buildings") ?? id
                 }),
                 seamOf: new Map(), // mobile mine -> the seam it drives to
-                micro: createMicroControllerForDifficulty(difficulty.id),
+                mcvSites: new Map(), // builder id -> unpack refusal/target tracking (AI34)
+                micro: createMicroControllerForDifficulty(difficulty.id, microOverrides),
                 elapsedMs: difficulty.decisionIntervalMs,
                 lastCheatTick: 0,
                 lastDeployOrderMs: new Map(),
                 lastBuildOrderMs: -Infinity,
-                lastPlaceOrderMs: -Infinity
+                lastPlaceOrderMs: -Infinity,
+                lastLogisticsMs: -Infinity
             });
         });
     }
@@ -206,8 +422,9 @@ export class SkirmishMatchAI {
         return this.controllers.length;
     }
 
-    setStripMines(stripMines) {
-        this.stripMines = Array.isArray(stripMines) ? stripMines : [];
+    setSites({ stripMines, dieselSeeps }) {
+        this.stripMines = stripMines ?? [];
+        this.dieselSeeps = dieselSeeps ?? [];
     }
 
     /** The map grew: everything lies `shift` further. */
@@ -215,16 +432,178 @@ export class SkirmishMatchAI {
         for (const ctrl of this.controllers) {
             ctrl.finder.shiftPosition(shift);
             ctrl.seamOf.clear();
+            ctrl.mcvSites.clear();
         }
+        this._cachedNav = null;
+        this._cachedNavMap = null;
     }
 
-    /** The seam this mine drives to; it keeps its choice until someone else takes it. */
+    _getNav() {
+        if (this.baseSystem?.pathfinding?.nav) return this.baseSystem.pathfinding.nav;
+        if (!this._cachedNav || this._cachedNavMap !== this.tileMap) {
+            this._cachedNavMap = this.tileMap;
+            this._cachedNav = this.tileMap ? new NavMap(this.tileMap) : null;
+        }
+        return this._cachedNav;
+    }
+
+    _stepMcv(ctrl, entity, simTimeMs, tick) {
+        const { tileSize } = this.tileMap;
+        let state = ctrl.mcvSites.get(entity.id);
+        if (!state) {
+            state = {
+                excludedSites: new Set(),
+                blockedUnitIds: new Set(),
+                targetSite: null,
+                pendingDeploy: null,
+                moveAttempts: 0,
+                noSpotUntilMs: -Infinity,
+                refusals: 0
+            };
+            ctrl.mcvSites.set(entity.id, state);
+        }
+
+        const cmdComp = entity.getComponent(CommandComponent);
+        const move = entity.getComponent(MovementComponent);
+        // Never interrupt an active deploy/clearing order (McvDeploySystem runs SITE_CLEAR_TIME = 8s).
+        if (cmdComp?.currentCommand === "deploy") return;
+
+        // Detect a deploy order that McvDeploySystem processed and refused.
+        if (state.pendingDeploy && tick > state.pendingDeploy.atTick + 1) {
+            const failed = state.pendingDeploy;
+            state.refusals += 1;
+            state.excludedSites.add(`${failed.cx},${failed.cy}`);
+            const failedTransform = { x: (failed.cx + 0.5) * tileSize, y: (failed.cy + 0.5) * tileSize };
+            const failedEntity = {
+                id: entity.id,
+                destroyed: false,
+                getComponent: (Comp) => (Comp === TransformComponent ? failedTransform : entity.getComponent(Comp))
+            };
+            const failedCheck = canDeployMcv({ entity: failedEntity, tileMap: this.tileMap, tileSize });
+            for (const other of unitsOnSite(this.world, entity, failedCheck, tileSize)) {
+                state.blockedUnitIds.add(other.id);
+            }
+            state.pendingDeploy = null;
+            state.targetSite = null;
+            state.moveAttempts = 0;
+        }
+
+        const t = entity.getComponent(TransformComponent);
+        const curTx = Math.floor(t.x / tileSize);
+        const curTy = Math.floor(t.y / tileSize);
+        const ownerSide = ctrl.playerId;
+
+        const isSiteUsable = (cx, cy) => {
+            if (state.excludedSites.has(`${cx},${cy}`)) return false;
+            const fakeTransform = { x: (cx + 0.5) * tileSize, y: (cy + 0.5) * tileSize };
+            const fakeEntity = {
+                id: entity.id,
+                destroyed: false,
+                getComponent: (Comp) => (Comp === TransformComponent ? fakeTransform : entity.getComponent(Comp))
+            };
+            const check = canDeployMcv({ entity: fakeEntity, tileMap: this.tileMap, tileSize });
+            if (!check.valid && check.reason !== DEPLOY_REASONS.OCCUPIED_UNIT) return false;
+            const unitStatus = hasBlockingUnitOnSite(check, entity, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                ownerSide,
+                blockedUnitIds: state.blockedUnitIds
+            });
+            return !unitStatus.blocked;
+        };
+
+        // Deploy right away when starting on a valid open site or upon arriving at the chosen target.
+        const atTarget = state.targetSite
+            && curTx === state.targetSite.cx
+            && curTy === state.targetSite.cy
+            && dist(t.x, t.y, state.targetSite.x, state.targetSite.y) <= tileSize * 0.48;
+        if (!state.targetSite && state.refusals === 0) {
+            if (isSiteUsable(curTx, curTy)) {
+                ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                state.pendingDeploy = { cx: curTx, cy: curTy, atTick: tick };
+                this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
+                return;
+            }
+            state.excludedSites.add(`${curTx},${curTy}`);
+            state.refusals = 1;
+        } else if (atTarget) {
+            const { cx, cy } = state.targetSite;
+            if (isSiteUsable(cx, cy)) {
+                ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                state.pendingDeploy = { cx, cy, atTick: tick };
+                this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
+                return;
+            }
+            state.refusals += 1;
+            state.excludedSites.add(`${cx},${cy}`);
+            state.targetSite = null;
+            state.moveAttempts = 0;
+        }
+
+        // If already assigned a target site, verify it's still usable and keep driving there.
+        if (state.targetSite) {
+            const { cx, cy, x, y } = state.targetSite;
+            if (!isSiteUsable(cx, cy)) {
+                state.refusals += 1;
+                state.excludedSites.add(`${cx},${cy}`);
+                state.targetSite = null;
+                state.moveAttempts = 0;
+            } else if (move?.isMoving) {
+                return;
+            } else {
+                const prev = ctrl.lastDeployOrderMs.get(entity.id) ?? -Infinity;
+                if (simTimeMs - prev < 1500) return;
+                if (state.moveAttempts >= 2) {
+                    state.excludedSites.add(`${cx},${cy}`);
+                    state.targetSite = null;
+                    state.moveAttempts = 0;
+                } else {
+                    state.moveAttempts += 1;
+                    ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+                    this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x, y }, tick);
+                    return;
+                }
+            }
+        }
+
+        // Pick the nearest reachable, level 5x5 site with room for base buildings.
+        if (simTimeMs < state.noSpotUntilMs) return;
+        const spot = findMcvUnpackSpot(entity, this.tileMap, {
+            world: this.world,
+            match: this.match,
+            playerId: ctrl.playerId,
+            nav: this._getNav(),
+            excludedSites: state.excludedSites,
+            blockedUnitIds: state.blockedUnitIds
+        });
+        if (!spot) {
+            state.noSpotUntilMs = simTimeMs + 10000;
+            return;
+        }
+        state.targetSite = spot;
+        state.moveAttempts = 1;
+        ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
+        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x: spot.x, y: spot.y }, tick);
+    }
+
+    /** The seam this mine, or the seep this oil rig, drives to; it keeps its choice until someone else takes it. */
     _seamFor(ctrl, entity) {
         const chosen = ctrl.seamOf.get(entity.id);
-        if (chosen && !chosen.seam.depleted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
+        const site = chosen && this.stripMines.find((s) => s.id === chosen.siteId);
+        const chosenExhausted = chosen && site && isFiniteStripMineSite(site, chosen.seam) && chosen.seam.depleted;
+        if (chosen && !chosenExhausted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
+        const activeTypes = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { type }]) => type).filter(Boolean));
         const { x, y } = entity.getComponent(TransformComponent);
-        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.faction), x, y, this.tileMap.tileSize, taken);
+        const seam = isOilRigEntity(entity) ? chooseSeep(this.world, this.dieselSeeps, x, y, this.tileMap.tileSize, {
+            side: ctrl.playerId, taken, rules: this.baseSystem?.rules?.mining
+        }) : chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
+            side: ctrl.playerId,
+            tileMap: this.tileMap,
+            miningRules: this.baseSystem?.rules?.mining,
+            activeTypes
+        });
         if (seam) ctrl.seamOf.set(entity.id, seam);
         else ctrl.seamOf.delete(entity.id);
         return seam;
@@ -233,29 +612,44 @@ export class SkirmishMatchAI {
     _enqueue(ctrl, type, payload, tick) {
         this.commandSystem.enqueue(type, payload, {
             tick: tick + 1,
-            playerId: ctrl.faction
+            playerId: ctrl.playerId
         });
     }
 
     _syncIntel(ctrl, simTimeMs) {
         const { width, height, tileSize } = this.tileMap;
-        if (!ctrl.visibilityGrid || ctrl.visibilityGrid.width !== width || ctrl.visibilityGrid.height !== height) {
-            ctrl.visibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
-        } else if (ctrl.visibilityGrid.tileMap !== this.tileMap) {
-            ctrl.visibilityGrid.setTileMap(this.tileMap);
-        }
-        const own = [];
+        const sharedGrid = this.world.dayNight?.visibilityGrid && this.world.tick > 0
+            ? this.world.dayNight.visibilityGrid
+            : null;
         const candidates = [];
+        const own = sharedGrid ? null : [];
         for (const entity of this.world.entities) {
+            const u = entity.getComponent(UnitComponent);
+            const b = u ? null : entity.getComponent(BuildingComponent);
+            if (!u && !b) continue;
             if (!isAlive(entity) || !entity.hasComponent(TransformComponent)) continue;
             const owner = sideOf(entity);
-            if (owner === ctrl.faction) own.push(entity);
-            else if (owner !== null) candidates.push(entity);
+            if (owner === ctrl.playerId) {
+                if (own) own.push(entity);
+            } else if (owner !== null && areSidesEnemies(ctrl.playerId, owner, this.match)) {
+                candidates.push(entity);
+            }
         }
-        ctrl.visibilityGrid.syncEntities(own, {
-            tileSize,
-            getSightRadius: (entity) => sightOf(entity, tileSize)
-        });
+        if (sharedGrid) {
+            if (sharedGrid.tileMap !== this.tileMap) sharedGrid.setTileMap?.(this.tileMap);
+            ctrl.visibilityGrid = sharedGrid;
+        } else {
+            if (!ctrl.ownVisibilityGrid || ctrl.ownVisibilityGrid.width !== width || ctrl.ownVisibilityGrid.height !== height) {
+                ctrl.ownVisibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
+            } else if (ctrl.ownVisibilityGrid.tileMap !== this.tileMap) {
+                ctrl.ownVisibilityGrid.setTileMap(this.tileMap);
+            }
+            ctrl.ownVisibilityGrid.syncEntities(own, {
+                tileSize,
+                getSightRadius: (entity) => sightOf(entity, tileSize)
+            });
+            ctrl.visibilityGrid = ctrl.ownVisibilityGrid;
+        }
 
         const visibleEnemyIds = new Set();
         for (const entity of candidates) {
@@ -264,7 +658,7 @@ export class SkirmishMatchAI {
             const t = entity.getComponent(TransformComponent);
             const tx = Math.floor(t.x / tileSize);
             const ty = Math.floor(t.y / tileSize);
-            if (!ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty)) continue;
+            if (!ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty)) continue;
             visibleEnemyIds.add(entity.id);
             const u = entity.getComponent(UnitComponent);
             const itemId = u?.unitType || b?.buildingType;
@@ -276,32 +670,20 @@ export class SkirmishMatchAI {
 
     _stepOpeningUnits(ctrl, simTimeMs, tick) {
         const { tileSize } = this.tileMap;
-        const yards = this.baseSystem.yardsOf(ctrl.faction).filter(isAlive);
+        const yards = this.baseSystem.yardsOf(ctrl.playerId).filter(isAlive);
 
         for (const entity of this.world.entities) {
             if (!isAlive(entity)) continue;
             const u = entity.getComponent(UnitComponent);
-            if (!u || u.faction !== ctrl.faction) continue;
+            if (!u || sideOf(entity) !== ctrl.playerId) continue;
 
-            // Unpack starting MCV into an HQ.
+            // Unpack starting MCV into an HQ, driving to a reachable free site if refused (AI34).
             if (yards.length === 0 && isMcvEntity(entity)) {
-                const prev = ctrl.lastDeployOrderMs.get(entity.id) ?? -Infinity;
-                if (simTimeMs - prev < 2000) continue;
-                const check = canDeployMcv({ entity, tileMap: this.tileMap, tileSize });
-                if (check.valid || check.reason === "occupied-unit") {
-                    ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
-                    this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
-                } else {
-                    const spot = findNearestValidMcvSpot(entity, this.tileMap);
-                    if (spot) {
-                        ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
-                        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [entity.id], x: spot.x, y: spot.y }, tick);
-                    }
-                }
+                this._stepMcv(ctrl, entity, simTimeMs, tick);
                 continue;
             }
 
-            // Drive and unpack starting mobile mines onto nearest free solid seam.
+            // Drive and unpack mobile mines onto the nearest free solid seam, and oil rigs onto a seep.
             if (isMobileMineEntity(entity)) {
                 const mine = entity.getComponent(MobileMineComponent);
                 if (!mine || mine.unpacked) continue;
@@ -327,17 +709,58 @@ export class SkirmishMatchAI {
     }
 
     _stepBaseBuilding(ctrl, simTimeMs, tick) {
-        const yards = this.baseSystem.yardsOf(ctrl.faction).filter(isAlive);
+        const yards = this.baseSystem.yardsOf(ctrl.playerId).filter(isAlive);
         if (yards.length === 0) return;
         const yard = yards[0];
         const yardPos = yard.getComponent(TransformComponent);
-        const yardBase = baseAt(this.match, ctrl.faction, yardPos.x, yardPos.y) || basesOf(this.match, ctrl.faction)[0];
-        const yardState = this.baseSystem.yardOf(ctrl.faction);
+        const yardState = this.baseSystem.yardOf(ctrl.playerId);
 
-        // Place any finished building waiting in the ready slot.
-        if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= 800) {
+        // Place any finished building waiting in the ready slot, in the base of the headquarters that built it.
+        if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
-            const spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.faction, buildingType, yardBase);
+            const payer = yardState.readyEntries?.[0]?.payer ?? null;
+            const homePos = (yards.find(({ id }) => id === payer) ?? yard).getComponent(TransformComponent);
+            const homeBase = baseAt(this.match, ctrl.playerId, homePos.x, homePos.y) || basesOf(this.match, ctrl.playerId)[0];
+            const isFarm = Boolean(this.baseSystem.buildingDefs.get(buildingType)?.buildDistance);
+            const isRefinery = hasBuildingCapability(buildingType, "dropoff", this.baseSystem.buildingDefs)
+                && !hasBuildingCapability(buildingType, "headquarters", this.baseSystem.buildingDefs);
+            let refineryOpts = null;
+            if (isRefinery) {
+                let nearestCrystal = null;
+                let nearestDist = Infinity;
+                for (const candidate of this.world.entities || []) {
+                    if (!candidate?.active || candidate.destroyed) continue;
+                    const node = candidate.getComponent(ResourceNodeComponent);
+                    if (!node || node.resourceType !== "crystal" || node.depleted) continue;
+                    const pos = candidate.getComponent(TransformComponent);
+                    if (!pos) continue;
+                    const d = dist(pos.x, pos.y, homePos.x, homePos.y);
+                    if (d < nearestDist) {
+                        nearestDist = d;
+                        nearestCrystal = pos;
+                    }
+                }
+                if (nearestCrystal) {
+                    const clusterRadius = 6 * this.tileMap.tileSize;
+                    let sx = 0;
+                    let sy = 0;
+                    let count = 0;
+                    for (const candidate of this.world.entities || []) {
+                        if (!candidate?.active || candidate.destroyed) continue;
+                        const node = candidate.getComponent(ResourceNodeComponent);
+                        if (!node || node.resourceType !== "crystal" || node.depleted) continue;
+                        const pos = candidate.getComponent(TransformComponent);
+                        if (!pos || dist(pos.x, pos.y, nearestCrystal.x, nearestCrystal.y) > clusterRadius) continue;
+                        sx += pos.x;
+                        sy += pos.y;
+                        count++;
+                    }
+                    refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
+                }
+            }
+            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer }))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer });
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {
@@ -345,17 +768,23 @@ export class SkirmishMatchAI {
                     x: spot.x,
                     y: spot.y,
                     tileX: spot.tx,
-                    tileY: spot.ty
+                    tileY: spot.ty,
+                    ...(payer !== null && { buildingId: payer })
                 }, tick);
                 return;
             }
         }
 
-        if (simTimeMs - ctrl.lastBuildOrderMs < 1000) return;
-        const stock = getFactionResources(this.match, ctrl.faction);
+        if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
+        const stock = getFactionResources(this.match, ctrl.playerId);
         const command = ctrl.economist.nextCommand(yard, simTimeMs, {
             seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
-            hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize) !== null
+            hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize, new Set(), {
+                side: ctrl.playerId,
+                tileMap: this.tileMap,
+                miningRules: this.baseSystem?.rules?.mining
+            }) !== null,
+            hasSeep: chooseSeep(this.world, this.dieselSeeps, yardPos.x, yardPos.y, this.tileMap.tileSize, { side: ctrl.playerId }) !== null
         });
         if (!command) return;
         ctrl.lastBuildOrderMs = simTimeMs;
@@ -363,7 +792,7 @@ export class SkirmishMatchAI {
     }
 
     _stepTactics(ctrl, visibleEnemyIds, simTimeMs, tick) {
-        const snap = extractMicroSnapshot(this.world, ctrl.faction, {
+        const snap = extractMicroSnapshot(this.world, ctrl.playerId, {
             visibleEnemyIds,
             tileSize: this.tileMap.tileSize
         });
@@ -372,14 +801,14 @@ export class SkirmishMatchAI {
             if (!isAlive(entity)) continue;
             const b = entity.getComponent(BuildingComponent);
             const t = entity.getComponent(TransformComponent);
-            if (b && t && b.faction === ctrl.faction) {
+            if (b && t && sideOf(entity) === ctrl.playerId) {
                 friendlyBuildings.push({ id: entity.id, type: b.buildingType, x: t.x, y: t.y });
             }
         }
-        const yard = this.baseSystem.yardsOf(ctrl.faction)[0];
+        const yard = this.baseSystem.yardsOf(ctrl.playerId)[0];
         const home = friendlyBuildings[0] ?? snap.friendlyUnits[0] ?? { x: 0, y: 0 };
         const rallyPoint = yard ? findRallyPoint(yard, this.tileMap) : { x: home.x, y: home.y };
-        const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty);
+        const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty);
         ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
         // Fuel & supply logistics (AI30): keep attack waves escorted, return before empty, rescue safe wrecks.
@@ -417,17 +846,21 @@ export class SkirmishMatchAI {
         }
 
         // Multi-base power/pipeline/rail logistics + fog-honest rival raids (AI10)
-        const logRes = ctrl.logistics.update({
-            world: this.world,
-            match: this.match,
-            baseSystem: this.baseSystem,
-            powerSystem: this.powerSystem,
-            transportSystem: this.transportSystem,
-            simTimeMs,
-            busyDefenderIds
-        });
-        for (const cmd of logRes.commands) {
-            this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+        if (simTimeMs - ctrl.lastLogisticsMs >= 1500) {
+            ctrl.lastLogisticsMs = simTimeMs;
+            const logRes = ctrl.logistics.update({
+                world: this.world,
+                match: this.match,
+                baseSystem: this.baseSystem,
+                powerSystem: this.powerSystem,
+                transportSystem: this.transportSystem,
+                visibilityGrid: ctrl.visibilityGrid,
+                simTimeMs,
+                busyDefenderIds
+            });
+            for (const cmd of logRes.commands) {
+                this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+            }
         }
 
         // Unit-level micro tactics (AI09) on active non-retreating combat units
@@ -452,10 +885,12 @@ export class SkirmishMatchAI {
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
         const free = activeUnits.filter(({ id }) => !busyDefenderIds.has(id));
+        const hasSeenTile = (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty);
         const scout = ctrl.finder.scout({
             units: free,
             simTimeMs,
-            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.faction, tx, ty),
+            isExplored: hasSeenTile,
+            isLost: (id) => !isAlive(this.world.getEntityById(id)),
             size: this.tileMap
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
@@ -464,7 +899,7 @@ export class SkirmishMatchAI {
         const { waves } = ctrl;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
         if (available.length === 0 && waves.waveIds.size === 0) return;
-        const targets = ctrl.finder.targets(snap.enemyTargets);
+        const targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile);
         const { state, action, target, unitIds, command } = waves.update({
             simTimeMs,
             availableUnits: available,
@@ -473,7 +908,7 @@ export class SkirmishMatchAI {
             rallyPoint,
             retreatPoint: rallyPoint
         });
-        if (action === "attack") waves.minWaveSize = Math.min(MAX_WAVE, waves.minWaveSize + WAVE_GROWTH);
+        if (action === "attack") waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
         if (state !== WAVE_STATES.ATTACKING || !target) {
             ctrl.waveAim = null;
             if (command) this._enqueue(ctrl, command.type, command.payload, tick);
@@ -499,10 +934,14 @@ export class SkirmishMatchAI {
             // Brutal-only economy cheat drip (Q25 / AI07).
             if (ctrl.difficulty.cheats && ctrl.difficulty.bonusResourcesPerSecond > 0) {
                 const gain = ctrl.difficulty.bonusResourcesPerSecond * Math.max(0, Number(dtSec) || 0);
-                addFactionResource(this.match, ctrl.faction, "food", gain);
-                addFactionResource(this.match, ctrl.faction, "concrete", gain);
-                addFactionResource(this.match, ctrl.faction, "steel", gain);
-                addFactionResource(this.match, ctrl.faction, "dirty-energy", gain * 0.5);
+                addFactionResource(this.match, ctrl.playerId, "food", gain);
+                addFactionResource(this.match, ctrl.playerId, "concrete", gain);
+                addFactionResource(this.match, ctrl.playerId, "steel", gain);
+                addFactionResource(this.match, ctrl.playerId, "dirty-energy", gain * 0.5);
+                if (this.baseSystem?.producersOf(ctrl.playerId, "build-vehicles").length > 0) {
+                    addFactionResource(this.match, ctrl.playerId, "diesel", gain * 0.35);
+                    addFactionResource(this.match, ctrl.playerId, "copper", gain * 0.25);
+                }
             }
 
             ctrl.elapsedMs += dtMs;

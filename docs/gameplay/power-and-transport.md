@@ -8,6 +8,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 - Sources that stand in each other's range form one **network**. So do sources joined by a standing power line. A network lives on its own power plants only.
 - A building that needs power and gets none **stands dark**: no production, no radar, no powered guns. It starts by itself when power reaches it.
 - A substation makes no power. It hands on what its network has.
+- Which plants give clean power, for each side and time, and where they can stand: [clean power](clean-power.md).
 
 ## Power lines
 
@@ -29,7 +30,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 ## Every base has its own stock
 
 - A headquarters or refinery and everything within 20 tiles is one **base**. What trucks and harvesters bring goes into the stock of that base, and only that base can spend it.
-- A headquarters builds one thing at a time and pays from its own base. A second one has its own line of up to five and builds at the same time.
+- A headquarters builds one thing at a time and pays from its own base. A second one has its own line, as long as you like, and builds at the same time.
 - **Global** is all bases added up. Goods on a train count in no stock.
 - Energy is one pool for all bases, since no line carries it.
 - When a base is destroyed, its goods are gone. The goods of the last base wait for the next one.
@@ -38,13 +39,17 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 
 | Line | From and to | Carries | Lies on |
 |---|---|---|---|
-| Oil pipeline | headquarters or refinery | diesel | land, gaps up to 8 tiles |
-| Undersea oil pipe | headquarters or refinery | diesel | water |
+| Oil pipeline | headquarters, refinery, or from an unpacked oil rig to one of them | diesel | land, gaps up to 8 tiles |
+| Undersea oil pipe | the same | diesel | water |
 | Undersea power cable | substation | power | water |
-| Railway | railway station | steel, copper, concrete, food, crystal | land, gaps up to 4 tiles |
+| Railway | railway station | steel, copper, concrete, food, crystal; diesel in tank wagons once `EC56` is built | land, gaps up to 4 tiles |
 
+- Planned: goods trucks by road (`EC57`), trains that load at a mine or oil field (`EC58`) and container ships between quays (`NV16`, `NV17`). Which vehicle carries what is in [where resources come from](where-resources-come-from.md).
+- Planned (`EC68`, Markus, 28 Dec 2026): the player sets what a line brings, from which base to which, and how much to keep ready there. Goods then travel before a build runs short. Lines that nobody has set keep a small stock ready at each base.
+- Planned (`EC70`): trains drive into the station along the platform, and go back without turning round.
 - They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them.
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
+- **A pipe from an oil rig** (`EC67`) brings what the rig pumps to the base at its other end, up to 90 a minute, and that base pays for it. No tanker comes to that rig while the pipe works. When it is stopped or torn, tankers come again. The pipe is lost with the rig.
 - **Click a line** to send goods one way only, stop it, or keep a material off the train.
 - **Trains also carry fuel** for vehicles beside the track, see [fuel-and-supply.md](fuel-and-supply.md).
 - Every part can be shot. The train can be shot too: its cargo is lost, and a new train comes after half a minute.
@@ -62,3 +67,22 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 All numbers are in `rules.json` under `lines` and `upgrades`.
 
 In code: `PowerNetwork.js` works out the networks, `NetworkLines.js` the lines, `PowerSystem.js` keeps them up to date, `BaseBuildingSystem.js` carries out the orders `baseStocks.js` keeps the stocks, `TransportSystem.js` moves the goods, and `BaseControls.js` draws it all.
+
+## Geneva's street lights
+
+Markus, 28 Dec 2026: "are street lights something that the geneva faction can offer towns". Yes: the lamps themselves are `TW25`, the offer is `EC45`, the pictures are `GV58`.
+
+```mermaid
+flowchart LR
+  A[Offer in the town panel] --> B{Does the town<br>trust Geneva a little?}
+  B -->|no| C[It says why not]
+  B -->|yes| D[Fitters put up lamps]
+  D --> E[Free light,<br>trust grows each night]
+  E --> F[The bill comes]
+  F -->|paid| E
+  F -->|not paid, or Geneva wants to| G[Lights go out,<br>trust falls fast]
+  G --> H[The UN or the Front<br>lights the town instead]
+```
+
+- One contract covers power and lamps (`EC24`). Geneva can switch off the lamps alone, or everything.
+- Lit streets show enemies who pass at night. They also show the town to bombers (`C12`), so its lamps go out in a blackout (`B12`).

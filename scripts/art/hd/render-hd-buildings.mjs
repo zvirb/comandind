@@ -17,6 +17,7 @@ import {
     BUILDING_ROLES,
     BUILDING_SPECS_1950,
     CAMEO_SPEC,
+    CIVILIAN_BUILDING_IDS_1950,
     FACTION_PREFIXES,
     TILE,
     buildingSpec,
@@ -48,12 +49,14 @@ const buildingsOf = (prefix) => [
     ...Object.keys(BUILDING_SPECS_1950).filter((id) => id.startsWith(`${prefix}-`)).map((id) => ({ id, role: id }))
 ].map((target) => ({ ...target, prefix, faction: FACTION_PREFIXES[prefix] }));
 
-/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`) or a building (`a-hq`, `a-1950-command-post`). */
+/** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), neutral civilian buildings (`n-1950`), or a building (`a-hq`, `n-1950-desert-house-1`). */
 function resolveTargets(args) {
-    const all = Object.keys(FACTION_PREFIXES).flatMap(buildingsOf);
+    const civilianTargets = CIVILIAN_BUILDING_IDS_1950.map((id) => ({ id, role: id, prefix: "n", faction: "neutral" }));
+    const all = [...Object.keys(FACTION_PREFIXES).flatMap(buildingsOf), ...civilianTargets];
     const drawn = all.filter(({ id }) => fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`)));
     if (args.length === 0 || args[0] === "all") return drawn;
     return args.flatMap((arg) => {
+        if (arg === "n") return drawn.filter(({ prefix }) => prefix === "n");
         if (arg in FACTION_PREFIXES) return drawn.filter(({ prefix }) => prefix === arg);
         if (arg.endsWith("-1950")) return drawn.filter(({ id }) => id.startsWith(`${arg}-`));
         const target = all.find(({ id }) => id === arg);
@@ -94,7 +97,7 @@ renderer.toneMappingExposure = 1.12;
 function createSceneAndLights() {
     const scene = new THREE.Scene();
 
-    const hemiLight = new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 0.96);
+    const hemiLight = new THREE.HemisphereLight(0xc2d0df, 0x625a4e, 1.12);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.25);
@@ -112,8 +115,8 @@ function createSceneAndLights() {
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x88b4e8, 0.65);
-    rimLight.position.set(10, 6, 10);
+    const rimLight = new THREE.DirectionalLight(0xbad0eb, 0.85);
+    rimLight.position.set(10, 7, 12);
     scene.add(rimLight);
 
     return scene;
@@ -157,7 +160,21 @@ window.renderHdBuilding = async (cfg) => {
         obj.castShadow = true;
         obj.receiveShadow = true;
     });
-    scene.add(root);
+
+    // CV34: unstretch Z_DEPTH_SCALE -> rotate around Y -> restretch Z_DEPTH_SCALE
+    // while lights remain fixed in world space so shadows never mirror.
+    let facingPivot = null;
+    if (cfg.rotateInHarness && Array.isArray(cfg.facingAngles) && cfg.facingAngles.length > 1) {
+        const zStretch = new THREE.Group();
+        zStretch.scale.set(1, 1, Math.SQRT2);
+        facingPivot = new THREE.Group();
+        root.scale.set(1, 1, 1 / Math.SQRT2);
+        facingPivot.add(root);
+        zStretch.add(facingPivot);
+        scene.add(zStretch);
+    } else {
+        scene.add(root);
+    }
 
     const meshStates = [];
     root.traverse((obj) => {
@@ -168,8 +185,9 @@ window.renderHdBuilding = async (cfg) => {
         meshStates.push({ mesh: obj, isTeam, origMat, teamMat });
     });
 
+    const planeSpan = Math.max(cfg.widthTiles, cfg.heightTiles) * 1.6 + 10;
     const shadowPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.max(cfg.widthTiles, cfg.heightTiles) + 10, Math.max(cfg.widthTiles, cfg.heightTiles) * Math.SQRT2 + 10),
+        new THREE.PlaneGeometry(planeSpan, planeSpan * Math.SQRT2),
         shadowOnlyMat
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -217,6 +235,9 @@ window.renderHdBuilding = async (cfg) => {
     const tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
+        if (facingPivot && Array.isArray(cfg.facingAngles)) {
+            facingPivot.rotation.y = cfg.facingAngles[r] || 0;
+        }
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames, r);
@@ -293,8 +314,375 @@ window.renderHdBuilding = async (cfg) => {
 </html>`;
 }
 
-function startServer() {
-    const harnessHtml = buildHarnessHtml();
+function parseFlag(rawArgs, flag) {
+    const idx = rawArgs.indexOf(flag);
+    if (idx === -1) return null;
+    return rawArgs[idx + 1] ?? null;
+}
+
+function buildRecipeHarnessHtml() {
+    return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /><title>CV32 Civilian Recipe Batch Harness</title></head>
+<body style="margin:0;background:transparent;overflow:hidden;">
+<canvas id="gl"></canvas>
+<script type="module">
+import * as THREE from "/three.module.js";
+import { createMaterials } from "/hd/materials.mjs";
+import { buildCivilianHouse } from "/hd/civilian-house.mjs";
+import {
+    HOUSE_RECIPES,
+    KIT_PAINT_PALETTES,
+    compareSilhouetteMasks,
+    generateHouseSpec,
+    specSignatureDistance
+} from "/hd/civilian-recipes.mjs";
+
+const materials = createMaterials(THREE);
+const glCanvas = document.getElementById("gl");
+
+const renderer = new THREE.WebGLRenderer({
+    canvas: glCanvas,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true
+});
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000, 0);
+if (THREE.SRGBColorSpace) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+}
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+const blackMaskMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const paintWallMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+const paintTrimMat = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+const silhouetteMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const shadowOnlyMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+
+function createScene() {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xc2d0df, 0x625a4e, 1.18));
+    const sun = new THREE.DirectionalLight(0xfff5e4, 2.25);
+    sun.position.set(-10, 14, -8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 512;
+    sun.shadow.mapSize.height = 512;
+    const d = 4;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xbad0eb, 0.92);
+    rim.position.set(8, 7, 12);
+    scene.add(rim);
+
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), shadowOnlyMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = -0.005;
+    plane.receiveShadow = true;
+    scene.add(plane);
+    return scene;
+}
+
+function makeCam(fw, fh, anchorY, tilePx = 48) {
+    const halfW = fw / (2 * tilePx);
+    const top = (anchorY * fh) / tilePx;
+    const bottom = -((1 - anchorY) * fh) / tilePx;
+    const cam = new THREE.OrthographicCamera(-halfW, halfW, top, bottom, 0.1, 120);
+    const pitch = Math.PI / 4;
+    const dist = 36;
+    cam.position.set(0, dist * Math.sin(pitch), dist * Math.cos(pitch));
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    return cam;
+}
+
+function renderPass(scene, cam, root, pass, w, h) {
+    glCanvas.width = w;
+    glCanvas.height = h;
+    renderer.setSize(w, h, false);
+
+    const saved = [];
+    root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.castShadow = pass === "color";
+        obj.receiveShadow = pass === "color";
+        saved.push([obj, obj.material]);
+        if (pass === "silhouette") {
+            obj.material = silhouetteMat;
+        } else if (pass === "paint") {
+            const ch = obj.userData?.paintChannel;
+            if (ch === "wall") obj.material = paintWallMat;
+            else if (ch === "trim") obj.material = paintTrimMat;
+            else obj.material = blackMaskMat;
+        } else if (pass === "nightMask") {
+            if (obj.userData?.nightGlow && obj.visible) {
+                obj.material = new THREE.MeshBasicMaterial({ color: obj.userData.nightGlowColor || "#FFCA7A" });
+            } else {
+                obj.material = occluderMat;
+            }
+        }
+    });
+
+    renderer.setClearColor(0x000000, pass === "paint" ? 1 : 0);
+    renderer.clear();
+    renderer.render(scene, cam);
+
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    out.getContext("2d").drawImage(glCanvas, 0, 0);
+    for (const [obj, mat] of saved) obj.material = mat;
+    renderer.setClearColor(0x000000, 0);
+    return out;
+}
+
+function hexToRgb(hex) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function applyPaintTint(baseCanvas, maskCanvas, wallHex, trimHex) {
+    const w = baseCanvas.width;
+    const h = baseCanvas.height;
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(baseCanvas, 0, 0);
+    const img = ctx.getImageData(0, 0, w, h);
+    const mData = maskCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+    const d = img.data;
+    const wr = hexToRgb(wallHex);
+    const tr = hexToRgb(trimHex);
+
+    for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 20) continue;
+        const mr = mData[i];
+        const mg = mData[i + 1];
+        if (mr > 140 && mg < 80) {
+            const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 165;
+            d[i] = Math.min(255, Math.round(wr[0] * lum));
+            d[i + 1] = Math.min(255, Math.round(wr[1] * lum));
+            d[i + 2] = Math.min(255, Math.round(wr[2] * lum));
+        } else if (mg > 140 && mr < 80) {
+            const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 110;
+            d[i] = Math.min(255, Math.round(tr[0] * lum));
+            d[i + 1] = Math.min(255, Math.round(tr[1] * lum));
+            d[i + 2] = Math.min(255, Math.round(tr[2] * lum));
+        }
+    }
+    ctx.putImageData(img, 0, 0);
+    return out;
+}
+
+function measureTrimmedArea(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 20) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+    if (maxX < minX) return { w: 0, h: 0, area: 0 };
+    return { w: maxX - minX + 1, h: maxY - minY + 1, area: (maxX - minX + 1) * (maxY - minY + 1) };
+}
+
+window.renderRecipeBatch = ({ recipeId, count, startSeed }) => {
+    const t0 = performance.now();
+    const recipe = HOUSE_RECIPES[recipeId];
+    const fw = 64;
+    const fh = recipe.kitId === "european-brick" ? 164 : 128;
+    const anchorY = (fh - 32) / fh;
+    const cam = makeCam(fw, fh, anchorY, 48);
+
+    const silW = 48;
+    const silH = Math.round((fh / fw) * silW);
+    const silCam = makeCam(fw, fh, anchorY, 48);
+
+    const kept = [];
+    const keptSilhouettes = [];
+    let dropped = 0;
+    let attempts = 0;
+    const maxAttempts = Math.max(count * 16, 180);
+
+    while (kept.length < count && attempts < maxAttempts) {
+        const seed = startSeed + attempts * 19;
+        attempts++;
+        const spec = generateHouseSpec(recipeId, seed);
+        if (kept.some((k) => specSignatureDistance(k.spec, spec) < 0.16)) {
+            dropped++;
+            continue;
+        }
+
+        const scene = createScene();
+        const built = buildCivilianHouse(THREE, materials, spec);
+        built.applyPose("lit", 0, 4);
+        scene.add(built.root);
+
+        const silCanvas = renderPass(scene, silCam, built.root, "silhouette", silW, silH);
+        const silPx = silCanvas.getContext("2d").getImageData(0, 0, silW, silH).data;
+        const alpha = new Uint8Array(silW * silH);
+        for (let i = 0; i < alpha.length; i++) alpha[i] = silPx[i * 4 + 3];
+
+        const tooAlike = keptSilhouettes.some((prev) =>
+            compareSilhouetteMasks(prev, alpha, { minDiffRatio: 0.008, maxIou: 0.975 }).tooAlike
+        );
+        if (tooAlike) {
+            dropped++;
+            continue;
+        }
+
+        const states = {};
+        let houseTrimArea = 0;
+        let estBytes = 0;
+        for (const st of ["lit", "dark", "damaged", "ruined"]) {
+            built.applyPose(st, 0, 4);
+            const c = renderPass(scene, cam, built.root, "color", fw, fh);
+            states[st] = c;
+            const trim = measureTrimmedArea(c);
+            houseTrimArea += trim.area;
+            estBytes += Math.round(c.toDataURL("image/png").length * 0.75);
+        }
+        built.applyPose("lit", 0, 4);
+        const paintMask = renderPass(scene, cam, built.root, "paint", fw, fh);
+
+        keptSilhouettes.push(alpha);
+        kept.push({ spec, states, paintMask, houseTrimArea, estBytes });
+    }
+
+    // Contact sheet layout: 2 columns of house blocks (each block = 4 states side-by-side)
+    const stateList = ["lit", "dark", "damaged", "ruined"];
+    const cols = 2;
+    const rows = Math.ceil(kept.length / cols);
+    const pad = 16;
+    const headerH = 66;
+    const cardW = fw * 4 + 28;
+    const cardH = fh + 32;
+    const paintStripH = fh + 92;
+
+    const sheet = document.createElement("canvas");
+    sheet.width = cols * cardW + (cols + 1) * pad;
+    sheet.height = headerH + rows * (cardH + pad) + paintStripH + pad;
+    const ctx = sheet.getContext("2d");
+
+    ctx.fillStyle = "#1E2228";
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+
+    const totalMs = Math.round(performance.now() - t0);
+    const avgTrimPx = Math.round(kept.reduce((s, k) => s + k.houseTrimArea, 0) / Math.max(1, kept.length));
+    const avgBytes = Math.round(kept.reduce((s, k) => s + k.estBytes, 0) / Math.max(1, kept.length));
+
+    ctx.fillStyle = "#EFEAE0";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText(
+        \`CV32 — \${recipe.label} (\${kept.length} distinct, \${dropped} dropped too-alike)\`,
+        pad, 28
+    );
+    ctx.fillStyle = "#B4BCC6";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(
+        \`Render: \${totalMs} ms (\${Math.round(totalMs / Math.max(1, kept.length))} ms/house)  •  Avg 4-state atlas: \${avgTrimPx} px² (\${(avgBytes / 1024).toFixed(1)} KB/house)\`,
+        pad, 50
+    );
+
+    kept.forEach((item, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x0 = pad + col * (cardW + pad);
+        const y0 = headerH + row * (cardH + pad);
+
+        ctx.fillStyle = "#5B634E";
+        ctx.fillRect(x0, y0, cardW, cardH - 26);
+
+        stateList.forEach((st, si) => {
+            ctx.drawImage(item.states[st], x0 + 6 + si * (fw + 4), y0);
+        });
+
+        ctx.fillStyle = "#2A2F37";
+        ctx.fillRect(x0, y0 + cardH - 26, cardW, 26);
+        ctx.fillStyle = "#E6E1D6";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(
+            \`#\${idx + 1} (seed \${item.spec.seed}): \${item.spec.floors}F \${item.spec.roof} / \${item.spec.front} / \${item.spec.roofExtra}\`,
+            x0 + 8, y0 + cardH - 9
+        );
+    });
+
+    // Bottom strip: House #1 plain + 5 M43 shaded colours via 2-channel paint mask
+    const stripY = headerH + rows * (cardH + pad) + 6;
+    ctx.fillStyle = "#262B33";
+    ctx.fillRect(pad, stripY, sheet.width - pad * 2, paintStripH - 12);
+    ctx.fillStyle = "#EFEAE0";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText("2-Channel Paint Mask (M43): Plain + 5 Period Colours + Mask (R=Wall, G=Trim)", pad + 12, stripY + 22);
+
+    const palette = KIT_PAINT_PALETTES[recipe.kitId];
+    const sample = kept[0];
+    const tileY = stripY + 34;
+    const labels = ["PLAIN", "PAINT 1", "PAINT 2", "PAINT 3", "PAINT 4", "PAINT 5", "MASK"];
+    const stepX = Math.floor((sheet.width - pad * 2 - 24) / labels.length);
+    labels.forEach((lbl, i) => {
+        const tx = pad + 12 + i * stepX;
+        ctx.fillStyle = i === 6 ? "#111317" : "#5B634E";
+        ctx.fillRect(tx, tileY, fw + 8, fh);
+        let drawCanvas = sample.states.lit;
+        if (i >= 1 && i <= 5) {
+            drawCanvas = applyPaintTint(
+                sample.states.lit,
+                sample.paintMask,
+                palette.walls[i % palette.walls.length],
+                palette.trim[i % palette.trim.length]
+            );
+        } else if (i === 6) {
+            drawCanvas = sample.paintMask;
+        }
+        ctx.drawImage(drawCanvas, tx + 4, tileY);
+        ctx.fillStyle = "#D4D8DE";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(lbl, tx + (fw + 8) * 0.5, tileY + fh + 14);
+        ctx.textAlign = "left";
+    });
+
+    return {
+        dataUrl: sheet.toDataURL("image/png"),
+        metrics: {
+            recipeId,
+            kitId: recipe.kitId,
+            requested: count,
+            kept: kept.length,
+            dropped,
+            attempts,
+            totalMs,
+            msPerHouse: Math.round(totalMs / Math.max(1, kept.length)),
+            frameSize: [fw, fh],
+            avgTrimmedPixels4States: avgTrimPx,
+            avgPngBytes4States: avgBytes
+        }
+    };
+};
+</script>
+</body>
+</html>`;
+}
+
+function startServer(htmlOverride = null) {
+    const harnessHtml = htmlOverride || buildHarnessHtml();
     return new Promise((resolve, reject) => {
         const server = http.createServer((req, res) => {
             const reqPath = (req.url || "/").split("?")[0];
@@ -339,8 +727,52 @@ function saveDataUrl(dataUrl, destPath) {
     fs.writeFileSync(destPath, Buffer.from(base64, "base64"));
 }
 
+async function runRecipeMode(rawArgs) {
+    const recipeId = parseFlag(rawArgs, "--recipe");
+    const count = Math.max(1, Math.min(24, Number(parseFlag(rawArgs, "--count") || 12)));
+    const startSeed = Number(parseFlag(rawArgs, "--seed") || 101);
+    const outDir = parseFlag(rawArgs, "--out")
+        ? path.resolve(parseFlag(rawArgs, "--out"))
+        : fs.mkdtempSync(path.join(os.tmpdir(), `cmdind-recipe-${recipeId}-`));
+    fs.mkdirSync(outDir, { recursive: true });
+
+    const { server, url } = await startServer(buildRecipeHarnessHtml());
+    const browser = await chromium.launch({
+        headless: true,
+        executablePath: findChromiumExecutable(),
+        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    });
+    try {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 1200 } });
+        page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
+        page.on("console", (msg) => {
+            if (msg.type() === "error") console.error("[CONSOLE]", msg.text());
+        });
+        await page.goto(url, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => typeof window.renderRecipeBatch === "function");
+
+        const result = await page.evaluate(
+            (cfg) => window.renderRecipeBatch(cfg),
+            { recipeId, count, startSeed }
+        );
+        const sheetPath = path.join(outDir, `${recipeId}-contact-sheet.png`);
+        const metricsPath = path.join(outDir, `${recipeId}-metrics.json`);
+        saveDataUrl(result.dataUrl, sheetPath);
+        fs.writeFileSync(metricsPath, JSON.stringify(result.metrics, null, 2) + "\n");
+        console.log(`Saved ${sheetPath}`);
+        console.log(JSON.stringify(result.metrics, null, 2));
+    } finally {
+        await browser.close();
+        server.close();
+    }
+}
+
 async function main() {
     const rawArgs = process.argv.slice(2);
+    if (rawArgs.includes("--recipe")) {
+        await runRecipeMode(rawArgs);
+        return;
+    }
     const args = rawArgs.filter((a) => !a.startsWith("--"));
     const targets = resolveTargets(args);
     if (targets.length === 0) {
@@ -357,6 +789,7 @@ async function main() {
     });
 
     const manifest = [];
+    const outBuildingDirs = [];
     try {
         const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
         page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
@@ -369,10 +802,15 @@ async function main() {
             const t0 = Date.now();
             const spec = buildingSpec(t.role);
             const spriteJson = spriteJsonForBuilding(t.role);
+            const isNeutral = t.faction === "neutral" || spriteJson.team === false;
             const layout = getBuildingSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
             const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
+
+            const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
+            const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
+            const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-");
 
             const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
                 id: t.id,
@@ -388,7 +826,9 @@ async function main() {
                 cameoWidth: cw,
                 cameoHeight: ch,
                 columns: layout.columns,
-                rows: layout.rows
+                rows: layout.rows,
+                facingAngles,
+                rotateInHarness: isCivilian
             });
 
             const bTmp = path.join(tmpDir, t.id);
@@ -403,14 +843,16 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
-            saveDataUrl(result.cameoColor, cameoColor);
-            saveDataUrl(result.cameoShadow, cameoShadow);
-            saveDataUrl(result.cameoTeam, cameoTeam);
+            if (!isNeutral) {
+                saveDataUrl(result.cameoColor, cameoColor);
+                saveDataUrl(result.cameoShadow, cameoShadow);
+                saveDataUrl(result.cameoTeam, cameoTeam);
+            }
 
             const outBuildingDir = path.join(ROOT, "art/buildings", t.id);
             const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
             fs.mkdirSync(outBuildingDir, { recursive: true });
-            fs.mkdirSync(outCameoDir, { recursive: true });
+            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outBuildingDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             fs.writeFileSync(
@@ -419,7 +861,11 @@ async function main() {
                 `import { spriteJsonForBuilding } from "../../../scripts/art/buildingCatalog.js";\n\n` +
                 `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForBuilding("${t.role}"), "buildings");\n`
             );
-            fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            if (!isNeutral) {
+                fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+            } else if (spriteJson.team === false) {
+                outBuildingDirs.push(outBuildingDir);
+            }
 
             manifest.push({
                 id: t.id,
@@ -435,11 +881,9 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
-                cameoColor,
-                cameoShadow,
-                cameoTeam,
+                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir: outBuildingDir,
-                outCameoDir
+                skipCameo: isNeutral
             });
 
             console.log(`Rendered building ${t.id} (${layout.cols}x${layout.rows}, ${spriteJson.size[0]}x${spriteJson.size[1]}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
@@ -456,6 +900,10 @@ async function main() {
         stdio: "inherit"
     });
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    for (const dir of outBuildingDirs) {
+        const unusedTeam = path.join(dir, "sheet.team.png");
+        if (fs.existsSync(unusedTeam)) fs.unlinkSync(unusedTeam);
+    }
     if (py.status !== 0) {
         process.exit(py.status || 1);
     }

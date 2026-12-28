@@ -1,4 +1,5 @@
 import { FACTION_IDS } from "../data/gameData.js";
+import { attachUniqueFactionAliases, resolveSideId } from "./players.js";
 import {
     createResourcePool,
     addResource,
@@ -6,7 +7,6 @@ import {
     spendResourcesDetailed,
     tradeResources,
     burnDieselForDirtyEnergy,
-    synthesizeCleanEnergy,
     clampPollution,
     getSmogTier,
     DEFAULT_TRADE_RATIO
@@ -35,6 +35,9 @@ export const STARTING_UNIT_LOADOUT = Object.freeze(["builder", "mobile-mine", "m
 export function getStartingUnitSpecs({
     startPosition = { x: 0, y: 0 },
     faction = FACTION_IDS[0],
+    playerId = faction,
+    team = null,
+    colorIndex = null,
     tileSize = 48,
     loadout = STARTING_UNIT_LOADOUT
 } = {}) {
@@ -50,6 +53,9 @@ export function getStartingUnitSpecs({
         return {
             unitId,
             faction,
+            playerId,
+            team,
+            colorIndex,
             x: cx + ox * tileSize,
             y: cy + oy * tileSize,
             free: true
@@ -61,21 +67,33 @@ export function createMatchState({
     startingCredits = 0,
     startingResources = null,
     factions = FACTION_IDS,
+    players = null,
     speed = 1,
     paused = false,
     timeOfDay = "cycle",
-    timeOffsetSteps = 0
+    timeOffsetSteps = 0,
+    online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
         throw new Error(`Invalid match speed: ${String(speed)}`);
     }
-    return {
-        credits: Object.fromEntries(factions.map((id) => [id, startingCredits])),
-        resources: Object.fromEntries(factions.map((id) => [id, createResourcePool(startingResources || {})])),
+    const sideIds = Array.isArray(players) && players.length > 0
+        ? players.map((p) => p.id)
+        : factions;
+    const match = {
+        credits: Object.fromEntries(sideIds.map((id) => [id, startingCredits])),
+        resources: Object.fromEntries(sideIds.map((id) => [id, createResourcePool(startingResources || {})])),
         pollution: 0,
-        emissions: Object.fromEntries(factions.map((id) => [id, 0])),
-        surrendered: Object.fromEntries(factions.map((id) => [id, false])),
-        startingUnits: Object.fromEntries(factions.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
+        emissions: Object.fromEntries(sideIds.map((id) => [id, 0])),
+        surrendered: Object.fromEntries(sideIds.map((id) => [id, false])),
+        eliminations: {},
+        lastAttackerBySide: {},
+        postDefeatRoles: {},
+        mapMarks: [],
+        nextMapMarkId: 1,
+        online: Boolean(online),
+        startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
+        players: Array.isArray(players) && players.length > 0 ? players.map((p) => ({ ...p })) : null,
         instantBuild: false,
         revealMap: false,
         timeOfDay: timeOfDay === "day" || timeOfDay === "night" ? timeOfDay : "cycle",
@@ -86,36 +104,46 @@ export function createMatchState({
         paused: Boolean(paused),
         stepCarry: 0
     };
+    if (match.players) {
+        for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits"]) {
+            attachUniqueFactionAliases(match[key], match.players);
+        }
+    }
+    return match;
 }
 
 function assertFactionPool(match, faction) {
-    if (!match?.resources || !(faction in match.resources)) {
+    const side = resolveSideId(match, faction);
+    if (!match?.resources || !(side in match.resources)) {
         throw new Error(`Unknown faction: ${faction}`);
     }
-    return match.resources[faction];
+    return match.resources[side];
 }
 
 /** Return true iff `faction` has surrendered this match. */
 export function hasFactionSurrendered(match, faction) {
-    return Boolean(match?.surrendered?.[faction]);
+    const side = resolveSideId(match, faction);
+    return Boolean(match?.surrendered?.[side]);
 }
 
 /** Mark `faction` as surrendered in `match`. Returns false if already surrendered. */
 export function markFactionSurrendered(match, faction) {
     if (!match || !faction) return false;
+    const side = resolveSideId(match, faction);
     if (!match.surrendered || typeof match.surrendered !== "object") {
         match.surrendered = {};
     }
-    if (match.surrendered[faction]) return false;
-    match.surrendered[faction] = true;
+    if (match.surrendered[side]) return false;
+    match.surrendered[side] = true;
     return true;
 }
 
 /** Add (or with a negative amount, take) credits; never below zero. Returns the new balance. */
 export function addCredits(match, faction, amount) {
-    if (!(faction in match.credits)) throw new Error(`Unknown faction: ${faction}`);
-    match.credits[faction] = Math.max(0, match.credits[faction] + amount);
-    return match.credits[faction];
+    const side = resolveSideId(match, faction);
+    if (!(side in match.credits)) throw new Error(`Unknown faction: ${faction}`);
+    match.credits[side] = Math.max(0, match.credits[side] + amount);
+    return match.credits[side];
 }
 
 /** Get the resource pool for a faction. */
@@ -133,11 +161,15 @@ export function canFactionAfford(match, faction, cost) {
     return canAfford(assertFactionPool(match, faction), cost);
 }
 
-/** Adjust global pollution (0..100) and optionally the faction's cumulative emissions (>=0). */
-export function addPollution(match, faction, amount) {
-    match.pollution = clampPollution((match.pollution || 0) + Number(amount || 0));
-    if (faction && match.emissions && faction in match.emissions) {
-        match.emissions[faction] = Math.max(0, (match.emissions[faction] || 0) + Number(amount || 0));
+/**
+ * Adjust global pollution (0..100) and optionally the faction's cumulative emissions (>=0).
+ * `match.airShare` is how much of it one unit of dirt fills: little on a big map (see PollutionSystem).
+ */
+export function addPollution(match, faction, amount, airShare = match.airShare ?? 1) {
+    match.pollution = clampPollution((match.pollution || 0) + Number(amount || 0) * airShare);
+    const side = faction ? resolveSideId(match, faction) : null;
+    if (side && match.emissions && side in match.emissions) {
+        match.emissions[side] = Math.max(0, (match.emissions[side] || 0) + Number(amount || 0));
     }
     return match.pollution;
 }
@@ -163,15 +195,6 @@ export function spendFactionResources(match, faction, cost) {
 /** Burn diesel for dirty-energy, increasing global pollution and faction emissions. */
 export function burnFactionDiesel(match, faction, options) {
     const result = burnDieselForDirtyEnergy(assertFactionPool(match, faction), options);
-    if (result.ok && result.pollutionDelta !== 0) {
-        addPollution(match, faction, result.pollutionDelta);
-    }
-    return result.ok;
-}
-
-/** Synthesize clean-energy from copper and crystal, scrubbing global pollution. */
-export function synthesizeFactionCleanEnergy(match, faction, options) {
-    const result = synthesizeCleanEnergy(assertFactionPool(match, faction), options);
     if (result.ok && result.pollutionDelta !== 0) {
         addPollution(match, faction, result.pollutionDelta);
     }

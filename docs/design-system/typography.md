@@ -92,10 +92,10 @@ The game renders HUD panels in DOM/CSS and world-space labels (control-group num
 ### 1. Top resource bar (`1280px` wide)
 
 ```text
-[CREDITS] 4,250    [POWER] +140 / -90    [UPKEEP] 92%    [TIME] 08:42
+[CREDITS] 4,250    [POWER] +140 / -90    [ARMY] 132    [TIME] 08:42
 ```
 
-- Labels (`CREDITS`, `POWER`, `UPKEEP`, `TIME`): `font-micro`, muted secondary ink.
+- Labels (`CREDITS`, `POWER`, `ARMY`, `TIME`): `font-micro`, muted secondary ink.
 - Values (`4,250`, `+140 / -90`, `92%`, `08:42`): `font-counter-lg`, tabular lining monospace.
 
 ### 2. Build cameo tile (`DS10` handoff)

@@ -1,4 +1,4 @@
-import { distanceToEdge, hitOn, sideOf } from "./targeting.js";
+import { areSidesEnemies, distanceToEdge, hitOn, sideOf } from "./targeting.js";
 
 /**
  * Area damage: what an explosion does to everything around it.
@@ -40,7 +40,8 @@ export function splashHits(shot, grid, { tileSize, friendlyFire }) {
     for (const { entity, x, y, halfW, halfH } of grid.within(shot.x, shot.y, splash.radius)) {
         // The id too: a dead shooter's object may already be something else (ObjectPool)
         if (entity === shot.attacker && entity.id === shot.attackerId) continue;
-        if (!friendlyFire && shot.attackerSide !== null && sideOf(entity) === shot.attackerSide) continue;
+        const targetSide = sideOf(entity);
+        if (!friendlyFire && shot.attackerSide !== null && targetSide !== null && !areSidesEnemies(targetSide, shot.attackerSide, shot.attacker?.world)) continue;
         const distance = distanceToEdge(shot.x, shot.y, { x, y, halfW, halfH });
         const damage = hitOn(shot, entity, splashShare(splash, distance));
         if (damage > 0) hits.push({ target: entity, damage });

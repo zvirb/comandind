@@ -29,6 +29,7 @@ import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import { AnimalComponent, FarmComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
@@ -36,6 +37,7 @@ import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
+import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
@@ -58,6 +60,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     TrainComponent,
     MobileMineComponent,
     MetalTruckComponent,
+    FoodHarvesterComponent,
     HarvesterComponent,
     FarmComponent,
     AnimalComponent,
@@ -69,6 +72,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     SupplySourceComponent,
     AircraftComponent,
     VolatileComponent,
+    OilFireComponent,
     EmotionComponent
 });
 

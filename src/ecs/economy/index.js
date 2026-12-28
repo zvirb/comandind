@@ -49,7 +49,6 @@ export {
     MobileMineComponent,
     isMobileMineEntity,
     isSeamPocketOccupied,
-    nextSeamTile,
     findUnpackTile,
     canUnpackMobileMine,
     unpackMobileMine,
@@ -58,8 +57,7 @@ export {
 export {
     METAL_TRUCK_UNIT_ID,
     METAL_TRUCK_SOLID_RESOURCES,
-    METAL_TRUCK_OIL_RESOURCES,
-    METAL_TRUCK_RESOURCES,
+    OIL_TANKER_RESOURCES,
     DEFAULT_METAL_TRUCK_CAPACITY,
     DEFAULT_METAL_TRUCK_LOAD_RATE,
     DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS,
@@ -72,4 +70,17 @@ export {
     transferFromExtractorToTruck,
     MetalTruckSystem
 } from "./MetalTruckSystem.js";
+export {
+    FOOD_HARVESTER_UNIT_ID,
+    MIN_HERD_BREEDING_ANIMALS,
+    DEFAULT_FOOD_HARVESTER_CAPACITY,
+    DEFAULT_FOOD_HARVESTER_REAP_MS,
+    DEFAULT_FOOD_HARVESTER_COLLECT_MS,
+    DEFAULT_FOOD_HARVESTER_UNLOAD_MS,
+    DEFAULT_FOOD_PICKUP_RADIUS,
+    FoodHarvesterComponent,
+    herdKeyOfAnimal,
+    selectCollectableFromHerd,
+    FoodHarvesterSystem
+} from "./FoodHarvesterSystem.js";
 export { DEFAULT_POLLUTION_CYCLE_MS, PollutionSystem } from "./PollutionSystem.js";

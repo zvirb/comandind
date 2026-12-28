@@ -17,7 +17,7 @@
 | Q15 Crushing | Vehicles can crush infantry | Tracked medium/heavy armour, harvesters, builders and heavy raised-track `factionC` chassis crush `infantry`. |
 | Q16 Power system | Low power slows production and disables defences | Power is a live tactical resource and raid target (especially acute for Faction C). |
 | Q17 Tech tree | Four tiers | Clear pacing from Tier 1 skirmishes to Tier 4 siege units and superweapons. |
-| Q18 Unit cap | Soft cap: upkeep reduces income | Discourages infinite turtling while never blocking emergency reinforcement. |
+| Q18 Unit cap | No cap | An army is as large as food, steel, fuel and factories allow. (Markus, 28 Dec 2026: "It is too limiting and is removing our ability to build a realistic game.") |
 | Q27 Veterancy | Five ranks | Gradual combat reward capped so base unit counters stay valid. |
 | Q46 / Q47 Repairs & capture | Button, engineer, repair bay; engineers capture | Engineers create high-leverage tactical plays; repair bays sustain heavy pushes. |
 | Q49 Roster size | About 16 units and 14 buildings per faction | Defines the complete slot table below (`builder`..`bomber`, `hq`..`superweapon`). |
@@ -132,22 +132,15 @@ Apply these relative offsets against the neutral baseline envelopes above so fac
 
 ---
 
-## 6. Economy, power (`Q16`), upkeep (`Q18`) and veterancy (`Q27`)
+## 6. Economy, power (`Q16`), army size (`Q18`) and veterancy (`Q27`)
 
 ### Power rules (`Q16`)
 - `powerRatio = totalSupply / max(1, totalDemand)`.
 - When `powerRatio >= 1.0`: `100%` production speed; all defences & radar online.
 - When `powerRatio < 1.0`: production speed scales linearly down to a **`50%` floor** (`max(0.5, powerRatio)`); `turret`, `aa-site`, `radar` and `superweapon` shut down after a **`2.0 s` brownout grace delay**.
 
-### Soft population cap / upkeep (`Q18`)
-Supply points per unit: Infantry = `1`, Scout/APC/Light = `2`, Main/Artillery/AA/Special/Air = `3`, Heavy/Bomber = `5`. Harvesters/Builders = `0`.
-
-| Total army supply | Harvest income multiplier | HUD status (`DS03`) |
-|---|---|---|
-| `0 – 25` | **`100%`** | Normal |
-| `26 – 50` | **`85%`** | Amber warning |
-| `51 – 80` | **`70%`** | Amber warning |
-| `81+` | **`55%`** *(hard floor)* | Red warning |
+### Army size (`Q18`)
+No cap and no upkeep: a large army never lowers income. What limits it is what limits a real one: food and steel to raise it, fuel and shells to keep it moving ([fuel and supply](../gameplay/fuel-and-supply.md)), and places to build, park and repair it. Unit numbers in performance gates, such as 300, are loads to measure with and never a limit on play.
 
 ### Five-rank veterancy (`Q27`)
 XP earned by dealing killing blows weighted by target credit cost (`1.0×` cost). Cumulative bonuses are capped so base role counters remain intact:

@@ -16,6 +16,7 @@
 | Standard civilian archetypes and visual/vocal variations | `TW13`, `GV30`, `VO07` |
 | Pictures and animations | `TW07`, `GV21`, `GV22`, `GV23`, `GV30` |
 | Ambulances, police, civil flights and people at work ([page](civil-services-and-flights.md)) | `TW14` to `TW17` |
+| The civilian side, which builds and gives orders ([page](civilian-side.md)) | `TW18` to `TW22` |
 | Sounds | `AU14` |
 
 The buildings themselves are in [civilian-buildings.md](civilian-buildings.md), and the 24 civilian archetypes, per-resident variations, and 57 campaign characters are in [characters-and-civilians.md](characters-and-civilians.md).
@@ -44,7 +45,9 @@ All base ratios for `TW01` come from four real post-war benchmarks spanning our 
 
 - **How streets grow:** Villages and small towns grow along one main road or crossroads around a central square (`organic-radial`). Big towns and major cities keep an older core square and add a `planned-grid` extension toward the railway or harbour (`hybrid-core-and-grid`).
 - **Street widths:** Main roads are at least **`3` tiles wide** (fits 3-tile builder rigs and two-way lorries). Side streets are at least **`2` tiles wide** (fits tanks and fire engines). Footpaths and shaded souk alleys are **`1` tile wide** (people on foot only; never the sole access to a block).
+- **Old quarters (planned, `TW23`):** in desert towns, blocks of 6 to 20 houses share walls along crooked lanes of 1 tile, some of them covered, and may climb a hill. A street of 2 or 3 tiles runs around each block of lanes, so vehicles never need a lane.
 - **Parking, gardens and street furniture:** Kerbside bays (`1` tile long) carry `55%` of parked cars in towns and cities (at most `4` parked cars on a square edge); city car parks carry `45%`. Rear gardens sit behind `80%` of village homes, `65%` in small towns, `40%` in big towns and `15%` in major cities. Street lamps stand every `4` tiles along main roads and `6` tiles along side streets, avenue trees every `3` tiles, and benches at roughly one per `6` square tiles.
+- **Facing (planned, `M58`):** every door looks at the street or square its plot belongs to, and at most half of a town looks the same way. Fenced plots, parks and estates: [parks and plots](parks-and-plots.md).
 - **Unique large landmarks:** No town or city repeats the same large landmark (`town-hall`, `cathedral`, `grand-mosque`, `hospital`, `university`, `stadium`, `opera`, `parliament`, `zoo`, `amusement-park`, `airport`, `main-station`).
 
 ## Three example town plans

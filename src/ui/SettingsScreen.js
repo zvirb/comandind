@@ -8,17 +8,16 @@
  */
 
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
+import { KEY_GROUPS, KEY_SETS, actionOf, canChangeKey, chordLabel, chordOf, workingActions } from "../core/keyMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
 import {
     COLOR_VISION_MODES,
-    DEFAULT_HOTKEYS,
     HEALTH_BAR_MODES,
-    HOTKEY_LABELS,
     QUALITY_LEVELS,
     SETTINGS_TABS,
-    formatKeyLabel,
+    chooseKeySet,
     loadSettings,
     rebindHotkey,
     resetSettingsSection,
@@ -89,6 +88,14 @@ const SETTINGS_CSS = `
 .settings-hotkey-row.is-conflict {
     background: rgba(245, 158, 11, 0.14);
 }
+.settings-hotkey-group {
+    margin: var(--space-2) 0 0;
+    font: 600 0.8125rem/1.2 var(--font-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hud-ink-secondary);
+}
+.settings-hotkey-row .ui-button { flex: 0 0 auto; min-width: 5rem; }
 .settings-conflict-bar {
     display: flex;
     align-items: center;
@@ -145,6 +152,7 @@ export class SettingsScreen {
 
         this.listeningAction = null;
         this.pendingConflict = null; // { action, otherAction, keyCode }
+        this.keyNote = ""; // why the last key could not be used
 
         this.root = null;
         this.bodyEl = null;
@@ -159,7 +167,8 @@ export class SettingsScreen {
                     this.renderTab();
                     return;
                 }
-                const code = event.code || event.key;
+                const code = chordOf(event);
+                if (!code) return; // Shift or Ctrl alone: the key itself still comes
                 const result = rebindHotkey(this.settings, this.listeningAction, code);
                 if (result.ok) {
                     this.pendingConflict = null;
@@ -172,6 +181,10 @@ export class SettingsScreen {
                         keyCode: code
                     };
                     this.listeningAction = null;
+                } else {
+                    this.keyNote = result.reason === "browser"
+                        ? `The browser keeps ${chordLabel(code)} for itself. Press another key.`
+                        : `${chordLabel(code)} always means "${actionOf(result.owner).label}". Press another key.`;
                 }
                 this.renderTab();
                 return;
@@ -293,51 +306,7 @@ export class SettingsScreen {
             );
             this.bodyEl.appendChild(fields);
         } else if (this.activeTab === "hotkeys") {
-            if (this.pendingConflict) {
-                const { action, otherAction, keyCode } = this.pendingConflict;
-                this.bodyEl.appendChild(el(
-                    "div",
-                    { class: "settings-conflict-bar", role: "alert" },
-                    el("span", {}, `${formatKeyLabel(keyCode)} is already bound to "${HOTKEY_LABELS[otherAction]}".`),
-                    button({
-                        label: "Swap",
-                        kind: "primary",
-                        onClick: () => {
-                            swapHotkeys(this.settings, action, otherAction);
-                            this.pendingConflict = null;
-                            this.persistAndNotify();
-                            this.renderTab();
-                        }
-                    }),
-                    button({
-                        label: "Cancel",
-                        onClick: () => {
-                            this.pendingConflict = null;
-                            this.renderTab();
-                        }
-                    })
-                ));
-            }
-            for (const action of Object.keys(DEFAULT_HOTKEYS)) {
-                const isConflict = this.pendingConflict
-                    && (this.pendingConflict.action === action || this.pendingConflict.otherAction === action);
-                const isListening = this.listeningAction === action;
-                const row = el(
-                    "div",
-                    { class: `settings-hotkey-row${isConflict ? " is-conflict" : ""}`, "data-action": action },
-                    el("span", {}, HOTKEY_LABELS[action]),
-                    button({
-                        label: isListening ? "Press key..." : formatKeyLabel(this.settings.hotkeys[action]),
-                        pressed: isListening,
-                        onClick: () => {
-                            this.listeningAction = action;
-                            this.pendingConflict = null;
-                            this.renderTab();
-                        }
-                    })
-                );
-                this.bodyEl.appendChild(row);
-            }
+            this.renderHotkeys();
         } else if (this.activeTab === "sound") {
             this.bodyEl.appendChild(toggle({
                 label: "Mute all audio",
@@ -465,6 +434,76 @@ export class SettingsScreen {
                 el("span", {}, "Ollama endpoint"),
                 endpointInput
             ));
+        }
+    }
+
+    renderHotkeys() {
+        this.bodyEl.appendChild(el(
+            "div",
+            { class: "settings-fields" },
+            el("span", {}, "Ready-made set"),
+            dropdown({
+                label: "Ready-made set of keys",
+                options: Object.entries(KEY_SETS).map(([id, { label }]) => ({ id, label })),
+                selected: this.settings.keySet,
+                onSelect: (id) => {
+                    chooseKeySet(this.settings, id);
+                    this.listeningAction = null;
+                    this.pendingConflict = null;
+                    this.persistAndNotify();
+                    this.renderTab();
+                }
+            })
+        ));
+        if (this.pendingConflict) {
+            const { action, otherAction, keyCode } = this.pendingConflict;
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-conflict-bar", role: "alert" },
+                el("span", {}, `${chordLabel(keyCode)} is already bound to "${actionOf(otherAction).label}".`),
+                button({
+                    label: "Swap",
+                    kind: "primary",
+                    onClick: () => {
+                        swapHotkeys(this.settings, action, otherAction);
+                        this.pendingConflict = null;
+                        this.persistAndNotify();
+                        this.renderTab();
+                    }
+                }),
+                button({
+                    label: "Cancel",
+                    onClick: () => {
+                        this.pendingConflict = null;
+                        this.renderTab();
+                    }
+                })
+            ));
+        }
+        if (this.keyNote) {
+            this.bodyEl.appendChild(el("div", { class: "settings-conflict-bar", role: "alert" }, el("span", {}, this.keyNote)));
+            this.keyNote = "";
+        }
+        for (const [group, heading] of Object.entries(KEY_GROUPS)) {
+            this.bodyEl.appendChild(el("h3", { class: "settings-hotkey-group" }, heading));
+            for (const { id, label } of workingActions().filter((action) => action.group === group && canChangeKey(action.id))) {
+                const isConflict = this.pendingConflict?.action === id || this.pendingConflict?.otherAction === id;
+                const isListening = this.listeningAction === id;
+                this.bodyEl.appendChild(el(
+                    "div",
+                    { class: `settings-hotkey-row${isConflict ? " is-conflict" : ""}`, "data-action": id },
+                    el("span", {}, label),
+                    button({
+                        label: isListening ? "Press key..." : chordLabel(this.settings.hotkeys[id]) || "None",
+                        pressed: isListening,
+                        onClick: () => {
+                            this.listeningAction = id;
+                            this.pendingConflict = null;
+                            this.renderTab();
+                        }
+                    })
+                ));
+            }
         }
     }
 

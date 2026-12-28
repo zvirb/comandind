@@ -569,7 +569,7 @@ class AdvancedMapGenerator {
      */
     finalizeMap(terrain, resources, config) {
         // Ensure starting areas are clear and buildable
-        this.clearStartingAreas(terrain, config);
+        this.clearStartingAreas(terrain, config, resources);
         
         // Apply final terrain smoothing
         if (!config.optimizeForPerformance) {
@@ -693,7 +693,7 @@ class AdvancedMapGenerator {
     /**
      * Clear starting areas to ensure they're buildable
      */
-    clearStartingAreas(terrain, config) {
+    clearStartingAreas(terrain, config, resources = null) {
         const positions = this.generateStartingPositions(config, terrain);
         
         for (const pos of positions) {
@@ -708,6 +708,17 @@ class AdvancedMapGenerator {
                         }
                     }
                 }
+            }
+        }
+        if (Array.isArray(resources) && positions.length > 0) {
+            for (let i = resources.length - 1; i >= 0; i--) {
+                const field = resources[i];
+                if (!Array.isArray(field)) continue;
+                const filtered = field.filter((node) => !node || !positions.some((pos) => (
+                    Math.abs(Math.trunc(node.x) - pos.x) <= 2 && Math.abs(Math.trunc(node.y) - pos.y) <= 2
+                )));
+                if (filtered.length === 0) resources.splice(i, 1);
+                else if (filtered.length !== field.length) resources[i] = filtered;
             }
         }
     }

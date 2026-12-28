@@ -16,7 +16,7 @@ import emotionsSchema from "./schemas/emotions.schema.json";
 import townRulesSchema from "./schemas/town-rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
 import { lockedCostErrors } from "../ecs/building/techTree.js";
-import { fireRate, formatCombatItemTooltip, weaponAccurateRange, weaponFieldErrors } from "../ecs/combat/weapons.js";
+import { weaponFieldErrors } from "../ecs/combat/weapons.js";
 import { missingArmourErrors } from "../ecs/combat/damage.js";
 
 /** Ids: lower-case words joined by `-` (`main-tank`), or camelCase faction ids (`factionA`). */
@@ -207,31 +207,4 @@ export class DataValidationError extends Error {
     }
 }
 
-/**
- * Copy combat stats from a definition's weapon onto the definition so the rest
- * of the game can read `damage`, `range` (tiles) and `attackSpeed` (shots per
- * second) directly, and the whole weapon as `weaponInfo`. Unarmed definitions
- * get `damage: 0` and `weaponInfo: null`.
- *
- * @param {Map<string, object>} defs - normalized unit or building definitions
- * @param {Map<string, object>} weapons - normalized weapon definitions
- * @returns {Map<string, object>} new map; inputs are not changed
- */
-export function resolveWeapons(defs, weapons) {
-    const out = new Map();
-    for (const [id, def] of defs) {
-        const weapon = def.weapon ? weapons.get(def.weapon) : null;
-        out.set(id, weapon
-            ? {
-                ...def,
-                damage: weapon.damage,
-                range: weapon.range,
-                accurateRange: weaponAccurateRange(weapon),
-                attackSpeed: fireRate(weapon),
-                weaponInfo: weapon,
-                text: def.text ?? formatCombatItemTooltip({ ...def, weaponInfo: weapon })
-            }
-            : { ...def, damage: 0, range: 0, attackSpeed: 0, weaponInfo: null });
-    }
-    return out;
-}
+export { resolveWeapons } from "../ecs/combat/weapons.js";

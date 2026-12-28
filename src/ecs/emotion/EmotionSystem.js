@@ -22,7 +22,7 @@ import {
     computePanicLine,
     doesUnitFeel,
     stepEmotionState
-} from "./emotionRules.js";
+} from "./emotionDefaults.js";
 import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
 
 /**
@@ -353,11 +353,12 @@ export class EmotionSystem extends System {
                     const bt = other.getComponent(TransformComponent);
                     if (!b || !bt || b.constructing || b.selling) continue;
                     if (!b.isHeadquarters && b.buildingType !== "hq") continue;
-                    if (!b.faction) continue;
-                    let list = hqsByFaction.get(b.faction);
+                    const bSide = b.playerId ?? b.faction;
+                    if (!bSide) continue;
+                    let list = hqsByFaction.get(bSide);
                     if (!list) {
                         list = [];
-                        hqsByFaction.set(b.faction, list);
+                        hqsByFaction.set(bSide, list);
                     }
                     list.push({ x: bt.x, y: bt.y });
                 }

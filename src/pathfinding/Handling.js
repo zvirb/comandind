@@ -78,8 +78,9 @@ export function steer(movement, transform, { dx, dy, distance, speed, next, isCl
         }
     }
 
-    const braking = speed / Math.max(movement.brakeTime || 0, deltaTime);
-    const rolling = speed / Math.max(movement.accelTime || 0, deltaTime);
+    const brakeBase = Math.max(movement.speed || 0, speed, Math.abs(movement.pace));
+    const braking = brakeBase / Math.max(movement.brakeTime || 0, deltaTime);
+    const rolling = (movement.speed || speed) / Math.max(movement.accelTime || 0, deltaTime);
     let wanted = speed * share;
     if (share > 0) {
         const through = next ? speed * cornerShare(ux, uy, next, isTracked) : 0;
@@ -154,6 +155,36 @@ export function turnHull(movement, transform, velocity, deltaTime) {
     }
     transform.rotation = Math.atan2(movement.hullY, movement.hullX);
     movement.hullRotation = transform.fRotation;
+}
+
+/**
+ * Decelerate a vehicle smoothly to a halt after a Stop order (U36).
+ * Returns true while still rolling, false once stopped.
+ */
+export function stepBraking(movement, transform, velocity, deltaTime, isClear = null) {
+    const { hullX, hullY } = hullOf(movement, transform);
+    const dt = Math.max(deltaTime, 1e-4);
+    const decel = Math.max(movement.speed || 1, Math.abs(movement.pace)) / Math.max(movement.brakeTime || dt, dt);
+    const sign = movement.pace < 0 ? -1 : 1;
+    const nextPace = Math.max(0, Math.abs(movement.pace) - decel * deltaTime);
+    if (
+        nextPace <= 0.5
+        || (typeof isClear === "function" && !isClear(hullX * sign * nextPace * deltaTime, hullY * sign * nextPace * deltaTime))
+    ) {
+        movement.pace = 0;
+        movement.braking = false;
+        if (velocity) {
+            velocity.vx = 0;
+            velocity.vy = 0;
+        }
+        return false;
+    }
+    movement.pace = sign * nextPace;
+    if (velocity) {
+        velocity.vx = hullX * movement.pace;
+        velocity.vy = hullY * movement.pace;
+    }
+    return true;
 }
 
 /** Cosine and sine by plain arithmetic, exact enough below half a turn. */

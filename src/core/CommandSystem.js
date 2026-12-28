@@ -19,22 +19,32 @@ import {
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent
+    UnitComponent,
+    VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
+import { lookupBuildingDef, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { COMMODITY_IDS } from "../data/gameData.js";
-import { atBase, basesOf } from "../game/baseStocks.js";
+import { atBase, basesOf, STORED_IDS } from "../game/baseStocks.js";
 import {
     addCredits,
+    addFactionResource,
     burnFactionDiesel,
     getFactionResources,
-    synthesizeFactionCleanEnergy,
     tradeFactionResources
 } from "../game/matchState.js";
-import { surrenderSide } from "../game/winConditions.js";
+import {
+    getLivingAllies,
+    isEmptyCapturableBuilding,
+    isEngineerEntity,
+    isSideOut,
+    surrenderSide
+} from "../game/winConditions.js";
+import { resolveSideId } from "../game/players.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -60,13 +70,25 @@ export const COMMAND_TYPES = Object.freeze({
     AIR_DROP: "air_drop",
     TRADE_RESOURCES: "trade_resources",
     CONVERT_ENERGY: "convert_energy",
-    SURRENDER: "surrender"
+    BURN_COAL: "burn_coal",
+    SURRENDER: "surrender",
+    CAPTURE: "capture",
+    POST_DEFEAT_CHOICE: "post_defeat_choice",
+    SET_MAP_MARK: "set_map_mark",
+    HAND_OVER_STORES: "hand_over_stores"
 });
 
-const VALID_ENERGY_MODES = Object.freeze(["dirty", "clean"]);
+export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
+export const MAP_MARK_DURATION_MS = 20000;
+export const MAX_MAP_MARKS = 8;
+
+/** Clean energy is never converted: only running clean power plants make it (PowerSystem). */
+const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
+/** Orders after which a unit no longer holds its position. */
+const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
@@ -136,6 +158,11 @@ function sanitizePayload(type, rawPayload = {}) {
             queued: Boolean(p.queued)
         };
         if (isNonEmptyString(p.formation)) out.formation = p.formation;
+        if (isFiniteNum(p.endX) && isFiniteNum(p.endY)) {
+            out.endX = p.endX;
+            out.endY = p.endY;
+        }
+        if (p.fast === true) out.fast = true;
         return out;
     }
     case COMMAND_TYPES.ATTACK: {
@@ -197,6 +224,7 @@ function sanitizePayload(type, rawPayload = {}) {
         };
         if (p.tileX !== undefined) out.tileX = p.tileX;
         if (p.tileY !== undefined) out.tileY = p.tileY;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         if (p.cost !== undefined) out.cost = p.cost;
         return out;
     }
@@ -219,6 +247,8 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
+    case COMMAND_TYPES.BURN_COAL:
+        return { entityId: p.entityId, enabled: Boolean(p.enabled) };
     case COMMAND_TYPES.REPAIR: {
         const out = { entityId: p.entityId };
         if (p.enabled !== undefined) out.enabled = Boolean(p.enabled);
@@ -269,6 +299,24 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.SURRENDER:
         return {};
+    case COMMAND_TYPES.CAPTURE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            targetId: p.targetId,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.POST_DEFEAT_CHOICE:
+        return { role: p.role };
+    case COMMAND_TYPES.SET_MAP_MARK: {
+        const out = { x: p.x, y: p.y };
+        if (typeof p.label === "string" && p.label.length > 0) out.label = p.label.slice(0, 32);
+        return out;
+    }
+    case COMMAND_TYPES.HAND_OVER_STORES: {
+        const out = {};
+        if (typeof p.toSide === "string" && p.toSide.length > 0) out.toSide = p.toSide;
+        return out;
+    }
     default:
         return { ...p };
     }
@@ -308,6 +356,14 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push(`${cmd.type} requires finite numeric x and y`);
+        }
+        if (cmd.type === COMMAND_TYPES.MOVE && (p.endX !== undefined || p.endY !== undefined)) {
+            if (!isFiniteNum(p.endX) || !isFiniteNum(p.endY)) {
+                errors.push("move endX and endY must both be finite numbers when provided");
+            }
+        }
+        if (cmd.type === COMMAND_TYPES.MOVE && p.fast !== undefined && typeof p.fast !== "boolean") {
+            errors.push("move fast must be a boolean");
         }
         break;
     case COMMAND_TYPES.ATTACK:
@@ -362,6 +418,9 @@ export function validateCommand(cmd) {
         }
         if (p.tileX !== undefined && !Number.isInteger(p.tileX)) errors.push("tileX must be an integer");
         if (p.tileY !== undefined && !Number.isInteger(p.tileY)) errors.push("tileY must be an integer");
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
         if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
             errors.push("place_building cost must be a non-negative finite number");
         }
@@ -385,12 +444,32 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
     case COMMAND_TYPES.REPAIR:
+    case COMMAND_TYPES.BURN_COAL:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
         break;
     case COMMAND_TYPES.DEPLOY:
         validateEntityIds(p, errors);
         break;
     case COMMAND_TYPES.SURRENDER:
+        break;
+    case COMMAND_TYPES.CAPTURE:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.targetId)) errors.push("capture requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.POST_DEFEAT_CHOICE:
+        if (!VALID_POST_DEFEAT_ROLES.includes(p.role)) {
+            errors.push(`post_defeat_choice role must be one of: ${VALID_POST_DEFEAT_ROLES.join(", ")}`);
+        }
+        break;
+    case COMMAND_TYPES.SET_MAP_MARK:
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
+            errors.push("set_map_mark requires finite numeric x and y");
+        }
+        break;
+    case COMMAND_TYPES.HAND_OVER_STORES:
+        if (p.toSide !== undefined && p.toSide !== null && !isNonEmptyString(p.toSide)) {
+            errors.push("hand_over_stores toSide must be a non-empty string when provided");
+        }
         break;
     case COMMAND_TYPES.SUPERWEAPON:
         if (!isNonEmptyString(p.weaponId)) errors.push("superweapon requires non-empty weaponId");
@@ -518,9 +597,9 @@ export function deserializeCommandBatch(json) {
 
 function getEntityOwner(entity) {
     const unit = entity.getComponent(UnitComponent);
-    if (unit && unit.faction) return unit.faction;
+    if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
     const building = entity.getComponent(BuildingComponent);
-    if (building && building.faction) return building.faction;
+    if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
     return null;
 }
 
@@ -596,6 +675,28 @@ export function executeCommand(command, context = {}) {
 
     const { type, tick, playerId, seq, payload } = command;
     const base = { type, tick, playerId, seq };
+    const commandSide = match ? resolveSideId(match, playerId) : playerId;
+
+    // Strict command lock for eliminated / surrendered sides (GM28 Do #2 & #3):
+    // a beaten player can only choose their post-defeat role, or (while helping
+    // living allies) place map marks and hand over remaining stores.
+    if (match && isSideOut(match, commandSide)) {
+        const role = match.postDefeatRoles?.[commandSide] ?? null;
+        const canHelp = role === "helping" && getLivingAllies(match, world, commandSide, { buildingDefs: context.buildingDefs, unitDefs: context.unitDefs }).length > 0;
+        const allowed = type === COMMAND_TYPES.POST_DEFEAT_CHOICE
+            || (canHelp && (type === COMMAND_TYPES.SET_MAP_MARK || type === COMMAND_TYPES.HAND_OVER_STORES));
+        if (!allowed) {
+            return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
+        }
+    }
+
+    // Units that hold their position do so until the next order
+    if (ENDS_HOLD.has(type)) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const orders = entity.getComponent(CommandComponent);
+            if (orders?.stance === "hold") orders.stance = "guard";
+        }
+    }
 
     switch (type) {
     case COMMAND_TYPES.MOVE: {
@@ -612,10 +713,27 @@ export function executeCommand(command, context = {}) {
             steadyEntities.push(entity);
         }
         if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && steadyEntities.length > 1) {
-            pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y);
+            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y, {
+                endX: payload.endX,
+                endY: payload.endY,
+                formation: payload.formation,
+                queued: payload.queued,
+                fast: Boolean(payload.fast)
+            });
+            const slotById = new Map((layout?.slots || []).map((s) => [s.id, s]));
             for (const entity of steadyEntities) {
                 const cmdComp = entity.getComponent(CommandComponent);
-                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                if (cmdComp) {
+                    const slot = slotById.get(entity.id);
+                    cmdComp.formation = layout?.formation ?? payload.formation ?? null;
+                    cmdComp.issueCommand("move", {
+                        x: slot?.x ?? payload.x,
+                        y: slot?.y ?? payload.y,
+                        ...(payload.endX !== undefined && { endX: payload.endX, endY: payload.endY }),
+                        ...(payload.formation && { formation: payload.formation }),
+                        ...(payload.fast && { fast: true })
+                    }, payload.queued);
+                }
                 affectedIds.push(entity.id);
             }
         } else {
@@ -623,7 +741,7 @@ export function executeCommand(command, context = {}) {
                 const movement = entity.getComponent(MovementComponent);
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (!movement && !cmdComp) continue;
-                if (movement) movement.setTarget(payload.x, payload.y);
+                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
                 affectedIds.push(entity.id);
             }
@@ -680,7 +798,7 @@ export function executeCommand(command, context = {}) {
             const cmdComp = entity.getComponent(CommandComponent);
             const combat = entity.getComponent(CombatComponent);
             const ai = entity.getComponent(AIComponent);
-            if (movement) movement.stop();
+            if (movement) movement.brake(entity.getComponent(VelocityComponent), entity.getComponent(TransformComponent));
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
             if (ai) {
@@ -842,6 +960,7 @@ export function executeCommand(command, context = {}) {
             y: payload.y,
             tileX: payload.tileX ?? null,
             tileY: payload.tileY ?? null,
+            ...(payload.buildingId !== undefined && { buildingId: payload.buildingId }),
             cost: payload.cost ?? 0
         };
         emit(event);
@@ -874,9 +993,10 @@ export function executeCommand(command, context = {}) {
             emit({ type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id });
             return { ...base, ok: true, affectedIds: [entity.id], details: {} };
         }
+        const owner = getEntityOwner(entity);
         const refund = Math.floor((building.cost || 0) * sellRefundRate);
-        if (match && match.credits && building.faction in match.credits && refund > 0) {
-            addCredits(match, building.faction, refund);
+        if (match && match.credits && owner && owner in match.credits && refund > 0) {
+            addCredits(match, owner, refund);
         }
         entity.active = false;
         const event = { type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id, refund };
@@ -904,6 +1024,23 @@ export function executeCommand(command, context = {}) {
         const event = { type: COMMAND_TYPES.REPAIR, tick, playerId, entityId: entity.id, enabled };
         emit(event);
         return { ...base, ok: true, affectedIds: [entity.id], details: { enabled } };
+    }
+
+    case COMMAND_TYPES.BURN_COAL: {
+        const entity = world.getEntityById(payload.entityId);
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || !entity.active || entity.destroyed) {
+            return { ...base, ok: false, affectedIds: [], reason: "entity_not_found" };
+        }
+        if (!checkOwnership(entity, playerId, enforceOwnership)) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        if (!lookupBuildingDef(context.buildingDefs, building.buildingType)?.dirtyCoal) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_dirty_coal" };
+        }
+        building.burnsDirtyCoal = payload.enabled;
+        emit({ type: COMMAND_TYPES.BURN_COAL, tick, playerId, entityId: entity.id, enabled: payload.enabled });
+        return { ...base, ok: true, affectedIds: [entity.id], details: { enabled: payload.enabled } };
     }
 
     case COMMAND_TYPES.SET_RALLY: {
@@ -1025,15 +1162,15 @@ export function executeCommand(command, context = {}) {
         }
         const bases = basesOf(match, playerId);
         const targetBase = (payload.baseId ? bases.find((b) => b.id === payload.baseId) : null) ?? bases[0] ?? null;
-        const ok = atBase(match, playerId, targetBase, (stock) => (
-            payload.mode === "dirty"
-                ? burnFactionDiesel(stock, playerId)
-                : synthesizeFactionCleanEnergy(stock, playerId)
-        ));
         const details = {
             mode: payload.mode,
             ...(targetBase ? { baseId: targetBase.id } : {})
         };
+        // Diesel burns in a power plant, so one has to run
+        if (!world || runningPowerOf(world.entities, playerId, context.buildingDefs).dirty <= 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_dirty_plant", details };
+        }
+        const ok = atBase(match, playerId, targetBase, (stock) => burnFactionDiesel(stock, playerId));
         if (!ok) {
             return { ...base, ok: false, affectedIds: [], reason: "insufficient_resources", details };
         }
@@ -1045,13 +1182,129 @@ export function executeCommand(command, context = {}) {
         if (!match && !world) {
             return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
         }
-        const res = surrenderSide(playerId, { match, world });
+        const res = surrenderSide(commandSide, { match, world, buildingDefs: context.buildingDefs, onVisualChange: context.onVisualChange });
         if (!res.ok) {
             return { ...base, ok: false, affectedIds: [], reason: res.reason };
         }
-        const details = { faction: playerId, destroyedIds: res.destroyedIds };
-        emit({ type: COMMAND_TYPES.SURRENDER, tick, playerId, ...details });
-        return { ...base, ok: true, affectedIds: res.destroyedIds, details };
+        const details = { faction: commandSide, destroyedIds: res.destroyedIds, retiredIds: res.retiredIds };
+        emit({ type: COMMAND_TYPES.SURRENDER, tick, playerId: commandSide, ...details });
+        return { ...base, ok: true, affectedIds: res.retiredIds, details };
+    }
+
+    case COMMAND_TYPES.CAPTURE: {
+        const target = world.getEntityById(payload.targetId);
+        if (!isEmptyCapturableBuilding(target)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
+        }
+        const engineers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => isEngineerEntity(entity, context.unitDefs) && (!enforceOwnership || sideOf(entity) === commandSide));
+        if (engineers.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_engineers" };
+        }
+        const tPos = target.getComponent(TransformComponent);
+        const affectedIds = [];
+        for (const eng of engineers) {
+            const cmdComp = eng.getComponent(CommandComponent);
+            const move = eng.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.CAPTURE, { targetId: target.id, x: tPos?.x ?? 0, y: tPos?.y ?? 0 }, Boolean(payload.queued));
+            if (move && tPos) move.setTarget(tPos.x, tPos.y);
+            affectedIds.push(eng.id);
+        }
+        emit({ type: COMMAND_TYPES.CAPTURE, tick, playerId: commandSide, targetId: target.id, affectedIds });
+        return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
+    }
+
+    case COMMAND_TYPES.POST_DEFEAT_CHOICE: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        if (payload.role === "helping") {
+            const allies = getLivingAllies(match, world, commandSide, { buildingDefs: context.buildingDefs, unitDefs: context.unitDefs });
+            if (allies.length === 0) {
+                return { ...base, ok: false, affectedIds: [], reason: "no_living_allies" };
+            }
+        }
+        if (!match.postDefeatRoles) match.postDefeatRoles = {};
+        match.postDefeatRoles[commandSide] = payload.role;
+        const details = { side: commandSide, role: payload.role };
+        if (typeof context.onPostDefeatChoice === "function") context.onPostDefeatChoice(details);
+        emit({ type: COMMAND_TYPES.POST_DEFEAT_CHOICE, tick, playerId: commandSide, ...details });
+        return { ...base, ok: true, affectedIds: [], details };
+    }
+
+    case COMMAND_TYPES.SET_MAP_MARK: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const playerObj = match.players?.find((p) => p && (p.id === commandSide || (!p.id && p.faction === commandSide))) || null;
+        const nowMs = Math.trunc(world?.simTimeMs ?? 0);
+        if (!Array.isArray(match.mapMarks)) match.mapMarks = [];
+        const id = Math.trunc(match.nextMapMarkId || 1);
+        match.nextMapMarkId = id + 1;
+        const mark = {
+            id,
+            side: commandSide,
+            team: playerObj?.team ?? null,
+            x: Math.round(payload.x),
+            y: Math.round(payload.y),
+            label: payload.label ? String(payload.label).slice(0, 32) : "Mark",
+            createdAtSimMs: nowMs,
+            expiresAtSimMs: nowMs + MAP_MARK_DURATION_MS
+        };
+        match.mapMarks.push(mark);
+        if (match.mapMarks.length > MAX_MAP_MARKS) {
+            match.mapMarks.splice(0, match.mapMarks.length - MAX_MAP_MARKS);
+        }
+        if (typeof context.onMapMark === "function") context.onMapMark(mark);
+        emit({ type: COMMAND_TYPES.SET_MAP_MARK, tick, playerId: commandSide, mark });
+        return { ...base, ok: true, affectedIds: [], details: { mark } };
+    }
+
+    case COMMAND_TYPES.HAND_OVER_STORES: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        if (match.postDefeatRoles?.[commandSide] !== "helping") {
+            return { ...base, ok: false, affectedIds: [], reason: "not_helping" };
+        }
+        const allies = getLivingAllies(match, world, commandSide, { buildingDefs: context.buildingDefs, unitDefs: context.unitDefs });
+        if (allies.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_living_allies" };
+        }
+        const targetSide = payload.toSide && allies.includes(payload.toSide) ? payload.toSide : allies[0];
+        const fromPool = match.resources?.[commandSide];
+        const transferred = {};
+        let totalGoods = 0;
+        if (fromPool) {
+            const targetBase = basesOf(match, targetSide)[0] ?? null;
+            for (const resId of STORED_IDS) {
+                const amount = Math.max(0, Number(fromPool[resId]) || 0);
+                if (amount <= 0) continue;
+                atBase(match, targetSide, targetBase, (stock) => addFactionResource(stock, targetSide, resId, amount));
+                fromPool[resId] = 0;
+                transferred[resId] = amount;
+                totalGoods += amount;
+            }
+            if (Array.isArray(match.bases?.[commandSide])) {
+                for (const b of match.bases[commandSide]) {
+                    if (b?.goods) {
+                        for (const resId of STORED_IDS) b.goods[resId] = 0;
+                    }
+                }
+            }
+        }
+        const credits = Math.max(0, Number(match.credits?.[commandSide]) || 0);
+        if (credits > 0) {
+            addCredits(match, targetSide, credits);
+            addCredits(match, commandSide, -credits);
+        }
+        if (totalGoods <= 0 && credits <= 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "stores_empty" };
+        }
+        const details = { fromSide: commandSide, toSide: targetSide, transferred, credits };
+        if (typeof context.onStoresHandedOver === "function") context.onStoresHandedOver(details);
+        emit({ type: COMMAND_TYPES.HAND_OVER_STORES, tick, playerId: commandSide, ...details });
+        return { ...base, ok: true, affectedIds: [], details };
     }
 
     default:

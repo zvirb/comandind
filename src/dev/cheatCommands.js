@@ -3,8 +3,10 @@ import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
+import { resolveSideId } from "../game/players.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { addUpgrade } from "../game/upgrades.js";
+import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
 /**
@@ -27,13 +29,17 @@ function parseNumber(text, { name, min, max, integer = false }) {
     return value;
 }
 
-/** `a`, `b`, `c` or a full faction id; the default is the first faction. */
-function parseFaction(text) {
-    if (text === undefined) return FACTION_IDS[0];
+/** `a`, `b`, `c`, `player1`..`player8`, or a full faction id; the default is the first faction. */
+function parseFaction(text, match = null) {
+    if (text === undefined) return match ? resolveSideId(match, FACTION_IDS[0]) : FACTION_IDS[0];
     const wanted = text.toLowerCase();
+    if (match?.players) {
+        const byPlayer = match.players.find((p) => p.id.toLowerCase() === wanted);
+        if (byPlayer) return byPlayer.id;
+    }
     const id = FACTION_IDS.find((f) => f.toLowerCase() === wanted || f.toLowerCase() === `faction${wanted}`);
     if (!id) throw new CheatError(`Unknown faction "${text}". Use one of: ${FACTION_IDS.join(", ")}`);
-    return id;
+    return match ? resolveSideId(match, id) : id;
 }
 
 /** `on` / `off`, or flip the current value when left out. */
@@ -55,7 +61,7 @@ export const COMMANDS = {
                 throw new CheatError(`${unitId ? `Unknown unit "${unitId}"` : "Which unit?"}. Units: ${ids.join(", ")}`);
             }
             const n = parseNumber(count, { name: "count", min: 1, max: MAX_SPAWN, integer: true });
-            const side = parseFaction(faction);
+            const side = parseFaction(faction, scene.match);
             const spawned = scene.spawnUnits(unitId, n, side);
             return `Spawned ${spawned.length} x ${unitId} for ${side}`;
         }
@@ -78,7 +84,7 @@ export const COMMANDS = {
         help: "Add credits (a negative amount takes them away)",
         run(scene, [amount, faction]) {
             const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
-            const side = parseFaction(faction);
+            const side = parseFaction(faction, scene.match);
             return `${side} now has ${addCredits(scene.match, side, value)} credits`;
         }
     },
@@ -91,7 +97,7 @@ export const COMMANDS = {
                 throw new CheatError(`${resourceType ? `Unknown resource "${resourceType}"` : "Which resource?"}. Resources: ${RESOURCE_IDS.join(", ")}`);
             }
             const value = parseNumber(amount, { name: "amount", min: -MAX_CREDITS, max: MAX_CREDITS, integer: true });
-            const side = parseFaction(faction);
+            const side = parseFaction(faction, scene.match);
             return `${side} now has ${addFactionResource(scene.match, side, type, value)} ${type}`;
         }
     },
@@ -100,11 +106,12 @@ export const COMMANDS = {
         help: "Fill the tanks of a side's vehicles to this level, 0 is empty",
         run(scene, [percent, faction]) {
             const value = parseNumber(percent, { name: "percent", min: 0, max: 100 });
-            const side = parseFaction(faction);
+            const side = parseFaction(faction, scene.match);
             let count = 0;
             for (const entity of scene.world.entities) {
                 const fuel = entity.getComponent(FuelComponent);
-                if (!fuel || entity.getComponent(UnitComponent)?.faction !== side) continue;
+                const unit = entity.getComponent(UnitComponent);
+                if (!fuel || (unit?.playerId ?? unit?.faction) !== side) continue;
                 fuel.amount = (fuel.capacity * value) / 100;
                 count++;
             }
@@ -117,7 +124,7 @@ export const COMMANDS = {
         run(scene, [amount, faction]) {
             const value = parseNumber(amount, { name: "amount", min: -100, max: 100, integer: true });
             const side = parseFaction(faction);
-            const next = addPollution(scene.match, side, value);
+            const next = addPollution(scene.match, side, value, 1);
             const tier = getMatchSmogTier(scene.match);
             return `Pollution is now ${next}/100 (${tier.label})`;
         }
@@ -340,6 +347,56 @@ export const COMMANDS = {
         run(scene) {
             scene.endMatch("lost");
             return "Match lost";
+        }
+    },
+    surrender: {
+        usage: "surrender [side]",
+        help: "Surrender a side (defaults to the human player) and keep the match going if 2+ rival teams remain",
+        run(scene, [faction]) {
+            const side = faction ? parseFaction(faction, scene.match) : scene.playerId;
+            const res = surrenderSide(side, {
+                match: scene.match,
+                world: scene.world,
+                buildingDefs: scene.services?.gameData?.buildings,
+                onVisualChange: (entity) => scene.entityFactory?.refreshEntityOwnerVisual(entity)
+            });
+            if (!res.ok) throw new CheatError(`Could not surrender ${side}: ${res.reason}`);
+            scene.checkMatchOutcome?.();
+            return `${side} surrendered (${res.retiredIds.length} entities retired)`;
+        }
+    },
+    defeat: {
+        usage: "defeat [side] [attacker]",
+        help: "Destroy a side's vital assets (optionally attributing the defeat to attacker) and evaluate match outcome",
+        run(scene, [faction, attacker]) {
+            const side = faction ? parseFaction(faction, scene.match) : scene.playerId;
+            const killer = attacker ? parseFaction(attacker, scene.match) : null;
+            if (killer && scene.match?.lastAttackerBySide) {
+                scene.match.lastAttackerBySide[side] = killer;
+            }
+            let count = 0;
+            for (const entity of [...scene.world.entities]) {
+                const b = entity.getComponent(BuildingComponent);
+                const u = entity.getComponent(UnitComponent);
+                const owner = b?.playerId ?? u?.playerId ?? b?.faction ?? u?.faction;
+                if (owner !== side) continue;
+                const isHq = Boolean(b?.isHeadquarters || b?.buildingType === "hq");
+                const isBuilder = Boolean(u?.isBuilder);
+                const killIt = scene.winCondition === "destroy-hq"
+                    ? (isHq || isBuilder)
+                    : (scene.winCondition === "destroy-all" ? true : (Boolean(b) || isBuilder));
+                if (!killIt) continue;
+                const hp = entity.getComponent(HealthComponent);
+                if (hp) {
+                    hp.currentHealth = 0;
+                    hp.isDead = true;
+                    if (killer) hp.killedBy = killer;
+                }
+                entity.active = false;
+                count++;
+            }
+            scene.checkMatchOutcome?.();
+            return `Defeated ${side}${killer ? ` by ${killer}` : ""} (${count} assets lost)`;
         }
     }
 };

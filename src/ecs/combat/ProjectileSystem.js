@@ -2,6 +2,7 @@ import { System } from "../System.js";
 import { ObjectPool } from "../ObjectPool.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { createSeededRng } from "../../core/seededRandom.js";
+import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import {
     TransformComponent,
     HealthComponent,
@@ -9,7 +10,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
+import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf, teamKeyForSide } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -196,20 +197,21 @@ export class ProjectileSystem extends System {
     _blockerHitTarget(obs, attackerSide) {
         if (!obs?.blocker || !isTargetAlive(obs.blocker, obs.blocker.id)) return null;
         if (obs.kind === "building") return obs.blocker;
-        if (obs.kind === "wall") return sideOf(obs.blocker) !== attackerSide ? obs.blocker : null;
+        if (obs.kind === "wall") return areSidesEnemies(sideOf(obs.blocker), attackerSide, this.world) ? obs.blocker : null;
         return null;
     }
 
     _findStrayTarget(shot, { excludeFriendly = false, excludeTarget = null, excludeTargetId = null, radiusPx = 16 } = {}) {
         if (!this.world?.entities || !(radiusPx > 0)) return null;
         const grid = this._targetGrid();
+        const friendlyTeamKey = excludeFriendly ? teamKeyForSide(shot.attackerSide, this.world) : null;
         let best = null;
         let bestDist = Infinity;
         for (const { entity, x, y, halfW, halfH } of grid.within(shot.x, shot.y, radiusPx)) {
             if (!entity.active) continue;
             if (entity === shot.attacker && entity.id === shot.attackerId) continue;
             if (excludeTarget && entity === excludeTarget && entity.id === excludeTargetId) continue;
-            if (excludeFriendly && shot.attackerSide !== null && sideOf(entity) === shot.attackerSide) continue;
+            if (friendlyTeamKey !== null && teamKeyForSide(sideOf(entity), this.world) === friendlyTeamKey) continue;
             const health = entity.getComponent(HealthComponent);
             if (!health || health.isDead) continue;
             const dist = distanceToEdge(shot.x, shot.y, { x, y, halfW, halfH });
@@ -334,7 +336,7 @@ export class ProjectileSystem extends System {
                 })
                 : null;
             if (obs) {
-                this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
+                this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
                 const attackerSide = sideOf(attacker);
                 const snapshot = {
                     id: projectileId,
@@ -371,7 +373,7 @@ export class ProjectileSystem extends System {
                 };
             }
 
-            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: aimX, targetY: aimY });
+            this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: aimX, targetY: aimY });
             const snapshot = {
                 id: projectileId,
                 type: PROJECTILES.INSTANT,
@@ -417,7 +419,7 @@ export class ProjectileSystem extends System {
             return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, missed: missScatter.missed, hitChance, impact };
         }
 
-        this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+        this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
         const scatter = computeGuidanceScatter({
             attacker,
@@ -793,6 +795,17 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            const targetSide = sideOf(target);
+            if (
+                applied > 0
+                && shot.attackerSide
+                && targetSide
+                && shot.attackerSide !== targetSide
+                && shot.attackerSide !== NEUTRAL_FACTION
+                && this.world?.match?.lastAttackerBySide
+            ) {
+                this.world.match.lastAttackerBySide[targetSide] = shot.attackerSide;
+            }
             this.world?.emotionSystem?.recordDamage({
                 attackerId: shot.attackerId,
                 attackerSide: shot.attackerSide,

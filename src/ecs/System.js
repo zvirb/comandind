@@ -13,7 +13,7 @@ import {
     BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
 import {
     buildWallLookup,
     getWorldObstacleLookup,
@@ -37,6 +37,7 @@ import {
     turnStationaryHullToward,
     wrapAngleRad
 } from "./combat/turretAndFlank.js";
+import { stepBraking } from "../pathfinding/Handling.js";
 
 /**
  * Base System class
@@ -393,6 +394,11 @@ export class UnitMovementSystem extends System {
             const velocity = entity.getComponent(VelocityComponent);
             
             if (!movement.isMoving || movement.path.length === 0) {
+                if (movement.braking) {
+                    if (this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem")) continue;
+                    stepBraking(movement, transform, velocity, deltaTime);
+                    continue;
+                }
                 velocity.vx = 0;
                 velocity.vy = 0;
                 continue;
@@ -451,6 +457,10 @@ const REPOSITION_OFFSETS = (() => {
     offsets.sort((a, b) => (a.dist - b.dist) || (Math.abs(a.dy) - Math.abs(b.dy)) || (a.dx - b.dx) || (a.dy - b.dy));
     return offsets;
 })();
+/** This close to the place of an attack-move, a unit has arrived. */
+const ATTACK_MOVE_ARRIVED_PX = 48;
+/** And this close when it can get no further, because the others stand there. */
+const ATTACK_MOVE_CROWD_PX = 192;
 
 /**
  * Combat System - Handles attacking and damage
@@ -741,6 +751,7 @@ export class CombatSystem extends System {
 
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
+        const myTeamKey = teamKeyForSide(side, this.world);
         const canSee = typeof this.world?.canSeeEntity === "function";
         const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
         const searchRadius = combat.range + statBonus + tileSize * 1.5;
@@ -765,7 +776,7 @@ export class CombatSystem extends System {
                 tileSize
             });
             if (!obs) return Infinity;
-            if (obs.kind === "wall" && obs.blocker && side !== null && sideOf(obs.blocker) === side) return Infinity;
+            if (obs.kind === "wall" && obs.blocker && myTeamKey !== null && teamKeyForSide(sideOf(obs.blocker), this.world) === myTeamKey) return Infinity;
             return cost;
         });
 
@@ -912,6 +923,9 @@ export class AISystem extends System {
             
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
+            if (this.attackMoves(entity, ai)) continue;
+            // CombatSystem still shoots at whatever comes into range
+            if (entity.getComponent(CommandComponent)?.stance === "hold") continue;
             this.updateBehavior(entity);
         }
     }
@@ -926,6 +940,39 @@ export class AISystem extends System {
         if (ai.isOnOrders || (orders?.currentCommand === "attack" && orders.commandTarget?.targetId)) ai.setPost(entity.getComponent(TransformComponent));
         ai.isOnOrders = false;
         return false;
+    }
+
+    /**
+     * An attack order on a place: fight whatever shows up on the way, then go on.
+     * On arrival the unit guards that place.
+     */
+    attackMoves(entity, ai) {
+        const orders = entity.getComponent(CommandComponent);
+        const place = orders?.currentCommand === "attack" ? orders.commandTarget : null;
+        const movement = entity.getComponent(MovementComponent);
+        if (!movement || !place || place.targetId !== undefined || !Number.isFinite(place.x)) return false;
+
+        const { x, y } = entity.getComponent(TransformComponent);
+        const combat = entity.getComponent(CombatComponent);
+        const enemy = combat && (combat.target?.active ? combat.target : this.findNearbyEnemy(entity, ai.alertRadius, combat));
+        const distance = Math.hypot(place.x - x, place.y - y);
+        if (!enemy && (distance <= ATTACK_MOVE_ARRIVED_PX || (!movement.isMoving && distance <= ATTACK_MOVE_CROWD_PX))) {
+            ai.behaviorType = "guard";
+            ai.setPost(place);
+            if (!orders.nextCommand()) orders.clearCommands();
+            return false;
+        }
+        if (combat?.target?.active) {
+            if (movement.isMoving) movement.stop();
+            return true;
+        }
+        const goal = enemy ? enemy.getComponent(TransformComponent) : place;
+        if (movement.isMoving && movement.targetX === goal.x && movement.targetY === goal.y) return true;
+        const now = ai.simNow();
+        if (combat && now < combat.nextChaseTime) return true;
+        if (combat) combat.nextChaseTime = now + CHASE_INTERVAL_MS;
+        movement.setTarget(goal.x, goal.y);
+        return true;
     }
 
     updateBehavior(entity) {
@@ -1015,8 +1062,8 @@ export class AISystem extends System {
         }
     }
     
-    /** The nearest enemy within `radius` pixels, or null. */
-    findNearbyEnemy(entity, radius) {
+    /** The nearest enemy within `radius` pixels, or null. With `combat`, only one that its weapons can hurt. */
+    findNearbyEnemy(entity, radius, combat = null) {
         const { x, y } = entity.getComponent(TransformComponent);
         if (!this.targets) this.targets = new TargetGrid(this.world.entities);
         const side = sideOf(entity);
@@ -1026,7 +1073,9 @@ export class AISystem extends System {
             x,
             y,
             radius,
-            canSee ? (target, distance) => (this.world.canSeeEntity(side, target) ? distance : Infinity) : undefined
+            canSee || combat
+                ? (target, distance) => ((canSee && !this.world.canSeeEntity(side, target)) || (combat && hitOn(combat, target) <= 0) ? Infinity : distance)
+                : undefined
         );
     }
 }

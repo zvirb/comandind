@@ -24,11 +24,15 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    standInTint,
     handlingOf,
     turretHandlingOf,
     movementClassOf,
+    airshipSizeOf,
     navWidthOf
 } from "../data/gameData.js";
+import { colorOfSide, factionOfSide, resolvePlayer } from "../game/players.js";
+import { sideOf } from "./combat/targeting.js";
 import { toFixed } from "../core/fixedPoint.js";
 import {
     ResourceNodeComponent,
@@ -38,9 +42,11 @@ import {
 } from "./ResourceComponents.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
-import { EmotionComponent, doesUnitFeel } from "./emotion/index.js";
+import { EmotionComponent } from "./emotion/EmotionComponent.js";
+import { doesUnitFeel } from "./emotion/emotionDefaults.js";
 import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -55,8 +61,11 @@ const DEFAULT_SPEED_SCALE = 2.8;
 /** What makes an economy vehicle do its work, wherever it is made. */
 const ECONOMY_COMPONENTS = {
     "harvester": HarvesterComponent,
+    "food-harvester": FoodHarvesterComponent,
     "mobile-mine": MobileMineComponent,
-    "mine-truck": MetalTruckComponent
+    "mine-truck": MetalTruckComponent,
+    "oil-rig": MobileMineComponent,
+    "oil-tanker": MetalTruckComponent
 };
 
 /**
@@ -66,25 +75,43 @@ const ECONOMY_COMPONENTS = {
  * shape labelled with their id until their graphics row lands.
  */
 export class EntityFactory {
-    constructor(world, gameData, textureAtlasManager = null) {
+    constructor(world, gameData, textureAtlasManager = null, options = {}) {
         this.world = world;
         this.gameData = gameData;
         this.textureAtlasManager = textureAtlasManager;
+        this.options = options;
+        this.headless = Boolean(options.headless || (!textureAtlasManager && typeof gameData?.getPlaceholderTexture !== "function"));
     }
 
-    createDisplayObject(kind, id, faction) {
+    /** Resolve a player id or faction id into `{ playerId, faction, team, colorIndex, teamColor }`. */
+    resolveOwner(sideOrFaction) {
+        const player = this.options?.getPlayer?.(sideOrFaction) ?? resolvePlayer(this.world, sideOrFaction);
+        const playerId = player?.id ?? sideOrFaction ?? FACTION_IDS[0];
+        const faction = player?.faction ?? factionOfSide(this.world, sideOrFaction);
+        const team = player?.team ?? null;
+        const colorIndex = Number.isInteger(player?.colorIndex) ? player.colorIndex : null;
+        const teamColor = colorIndex !== null
+            ? colorOfSide(this.world, playerId, this.gameData, colorIndex)
+            : this.gameData.getFactionColor(faction);
+        return { playerId, faction, team, colorIndex, teamColor };
+    }
+
+    createDisplayObject(kind, id, faction, teamColorOverride = null) {
         // The 1950s drawing if there is one, else the drawing that was made first, which belongs to 2050.
         const def = kind === "unit" ? this.gameData.getUnitInfo?.(id) : this.gameData.getBuildingInfo?.(id);
         const spriteId = matchSpriteIds(faction, id, def)
             .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
+        const teamColor = Number.isFinite(teamColorOverride)
+            ? teamColorOverride
+            : this.gameData.getFactionColor(faction);
         if (spriteId) {
-            const teamColor = this.gameData.getFactionColor(faction);
             const animated = this.textureAtlasManager.createAnimatedSprite(
                 spriteId,
                 "idle",
                 { teamColor }
             );
             if (animated) {
+                animated.borrowedTint = standInTint(faction, def, spriteId);
                 if (animated instanceof AtlasSprite) animated.gotoAndStop(0);
                 if (kind === "unit" && animated instanceof AtlasSprite) {
                     const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
@@ -115,12 +142,18 @@ export class EntityFactory {
                 return animated;
             }
         }
-        return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction), roundPixels: true });
+        return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction, teamColor), roundPixels: true });
     }
 
     /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
     anchorFor(sprite) {
         return sprite instanceof AtlasSprite ? { x: sprite.anchor.x, y: sprite.anchor.y } : { x: 0.5, y: 0.5 };
+    }
+
+    spriteComponentOf(sprite, layer) {
+        const component = new SpriteComponent(sprite, this.anchorFor(sprite), layer);
+        component.tint = component.baseTint = sprite.borrowedTint ?? 0xffffff;
+        return component;
     }
 
     /** Combat component for a unit or building definition. Data ranges are in tiles, the component's in pixels. */
@@ -173,6 +206,7 @@ export class EntityFactory {
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);
+        if (this.headless) return this.world.refreshEntity(entity);
         const animal = entity.getComponent(AnimalComponent);
         if (animal && !entity.hasComponent(SpriteComponent)) {
             const picture = this.createAnimalSprite(animal.species);
@@ -182,22 +216,75 @@ export class EntityFactory {
         const unit = entity.getComponent(UnitComponent);
         const owner = unit || entity.getComponent(BuildingComponent);
         if (!owner || entity.hasComponent(SpriteComponent)) return entity;
-        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, owner.faction);
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
+        const ownerSide = sideOf(entity);
+        const artFaction = owner.formerFaction || owner.faction;
+        const ownerColor = ownerSide
+            ? colorOfSide(
+                this.world,
+                ownerSide,
+                this.gameData,
+                Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
+            )
+            : 0x8d959e;
+        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+        entity.addComponent(this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
+    }
+
+    /** Rebuild an entity's sprite/tint after ownership changes (e.g. beaten leftovers or engineer capture). */
+    refreshEntityOwnerVisual(entity) {
+        if (this.headless || !entity) return entity;
+        const unit = entity.getComponent(UnitComponent);
+        const owner = unit || entity.getComponent(BuildingComponent);
+        const spriteComp = entity.getComponent(SpriteComponent);
+        if (!owner || !spriteComp) return entity;
+        const oldSprite = spriteComp.sprite;
+        const parent = oldSprite?.parent || null;
+        const idx = parent ? parent.children.indexOf(oldSprite) : -1;
+        const ownerSide = sideOf(entity);
+        const artFaction = owner.formerFaction || owner.faction;
+        const ownerColor = ownerSide
+            ? colorOfSide(
+                this.world,
+                ownerSide,
+                this.gameData,
+                Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
+            )
+            : 0x8d959e;
+        const nextSprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+        if (oldSprite) {
+            nextSprite.x = oldSprite.x;
+            nextSprite.y = oldSprite.y;
+            nextSprite.rotation = oldSprite.rotation;
+            nextSprite.scale?.set?.(oldSprite.scale?.x ?? 1, oldSprite.scale?.y ?? 1);
+            nextSprite.visible = oldSprite.visible;
+            nextSprite.alpha = oldSprite.alpha;
+            if (parent) {
+                parent.removeChild(oldSprite);
+                if (idx >= 0) parent.addChildAt(nextSprite, idx);
+                else parent.addChild(nextSprite);
+            }
+            oldSprite.destroy?.({ children: true });
+        }
+        spriteComp.sprite = nextSprite;
+        const anchor = this.anchorFor(nextSprite);
+        spriteComp.anchorX = anchor.x;
+        spriteComp.anchorY = anchor.y;
+        return entity;
     }
 
     /**
      * Create a unit entity from its role id (e.g. `main-tank`).
      */
-    createUnit(unitId, x = 0, y = 0, faction = FACTION_IDS[0]) {
+    createUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
         const unitInfo = this.gameData.getUnitInfo(unitId);
         if (!unitInfo) {
             log.warn(`Unit type '${unitId}' not found`);
             return null;
         }
+        const { playerId, faction, team, colorIndex, teamColor } = this.resolveOwner(sideOrFaction);
 
-        const sprite = this.createDisplayObject("unit", unitId, faction);
+        const sprite = this.headless ? null : this.createDisplayObject("unit", unitId, faction, teamColor);
         const entity = this.world.createEntity();
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
@@ -208,9 +295,9 @@ export class EntityFactory {
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new VelocityComponent(0, 0, movement.speed));
         // Units render above terrain but below UI.
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
+        if (sprite) entity.addComponent(this.spriteComponentOf(sprite, "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
-        const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
+        const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0, playerId, team, colorIndex);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         unitComp.unitClass = unitInfo.class;
         unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
@@ -223,6 +310,12 @@ export class EntityFactory {
         entity.addComponent(movement);
         const selectable = new SelectableComponent(10); // Units have higher selection priority
         if (unitInfo.size) selectable.setSize(unitInfo.size.length * DEFAULT_TILE_SIZE, unitInfo.size.width * DEFAULT_TILE_SIZE);
+        const airship = airshipSizeOf(unitInfo, faction);
+        if (airship) {
+            unitComp.isAirship = true;
+            selectable.setSize(airship.length * DEFAULT_TILE_SIZE, airship.width * DEFAULT_TILE_SIZE);
+            movement.bodyRadius = airship.width * DEFAULT_TILE_SIZE * 0.75; // they keep apart in the air
+        }
         entity.addComponent(selectable);
         entity.addComponent(new CommandComponent());
 
@@ -234,10 +327,12 @@ export class EntityFactory {
                 : undefined;
             if (economyKind === "harvester" || (!economyKind && Economy === HarvesterComponent)) {
                 entity.addComponent(new HarvesterComponent(undefined, undefined, dropoffTypes ? { dropoffTypes } : {}));
-            } else if (economyKind === "mine-truck" || (!economyKind && Economy === MetalTruckComponent)) {
-                entity.addComponent(new MetalTruckComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
+            } else if (economyKind === "food-harvester" || (!economyKind && Economy === FoodHarvesterComponent)) {
+                entity.addComponent(new FoodHarvesterComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
+            } else if (Economy === MetalTruckComponent) {
+                entity.addComponent(new MetalTruckComponent({ unitType: economyKind ?? unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
             } else {
-                entity.addComponent(new Economy({ unitType: unitId }));
+                entity.addComponent(new Economy({ unitType: economyKind ?? unitId }));
             }
         }
         if (unitInfo.fuel) {
@@ -301,20 +396,21 @@ export class EntityFactory {
     /**
      * Create a building entity from its role id (e.g. `hq`).
      */
-    createBuilding(buildingId, x = 0, y = 0, faction = FACTION_IDS[0]) {
+    createBuilding(buildingId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
         const buildingInfo = this.gameData.getBuildingInfo(buildingId);
         if (!buildingInfo) {
             log.warn(`Building type '${buildingId}' not found`);
             return null;
         }
+        const { playerId, faction, team, colorIndex, teamColor } = this.resolveOwner(sideOrFaction);
 
-        const sprite = this.createDisplayObject("building", buildingId, faction);
+        const sprite = this.headless ? null : this.createDisplayObject("building", buildingId, faction, teamColor);
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
+        if (sprite) entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
-        const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
+        const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0, playerId, team, colorIndex);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
         buildingComp.isHeadquarters = hasBuildingCapability(buildingInfo, "headquarters");
         buildingComp.isDropoff = hasBuildingCapability(buildingInfo, "dropoff");
@@ -363,8 +459,8 @@ export class EntityFactory {
     /**
      * Create a player-controlled unit (no AI)
      */
-    createPlayerUnit(unitId, x = 0, y = 0, faction = FACTION_IDS[0]) {
-        const entity = this.createUnit(unitId, x, y, faction);
+    createPlayerUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
+        const entity = this.createUnit(unitId, x, y, sideOrFaction);
         if (entity) {
             entity.removeComponent(AIComponent);
             const unitComp = entity.getComponent(UnitComponent);
@@ -382,11 +478,11 @@ export class EntityFactory {
     createResource(x = 0, y = 0, resourceType = "crystal") {
         const type = RESOURCE_IDS.includes(resourceType) ? resourceType : "crystal";
         const info = this.gameData.getResourceInfo ? this.gameData.getResourceInfo(type) : {};
-        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
+        const sprite = this.headless ? null : new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
+        if (sprite) entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
         entity.addComponent(new HealthComponent(1)); // Can be depleted
         entity.addComponent(new ResourceNodeComponent(type, info.fieldAmount || 200, info.valuePerLoad || 5));
         return this.world.refreshEntity(entity);
