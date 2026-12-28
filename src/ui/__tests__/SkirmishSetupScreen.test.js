@@ -1,15 +1,24 @@
 /**
- * Tests for UI08: Skirmish setup model and DOM screen.
+ * Tests for UI08 & UI32: Skirmish setup model, doctrine cards, starting
+ * materials, DS19 speeds, clickable aspect-accurate preview, and DOM screen.
  */
 
 import {
+    DEFAULT_BASE_STARTING_RESOURCES,
+    FACTION_CARDS,
     MAX_SKIRMISH_PLAYERS,
     RANDOM_FACTION_ID,
+    assignStartPosition,
     buildMatchLaunchParams,
     cloneSkirmishSetup,
+    computePreviewSize,
     createDefaultSkirmishSetup,
     cyclePlayerColor,
+    getFactionCard,
+    getPreviewStartPoints,
+    getStartingResourcesForMaterials,
     mapPlayerCountForGenerator,
+    resolvePlayerStartIndices,
     setPlayerColor,
     validateSkirmishSetup
 } from "../skirmishSetupModel.js";
@@ -34,11 +43,12 @@ describe("skirmishSetupModel", () => {
         expect(setup.slots[0].type).toBe("human");
         expect(setup.slots[1].type).toBe("normal");
         expect(setup.slots.slice(2).every((s) => s.type === "open")).toBe(true);
-        expect(setup.startingCredits).toBe(5000);
+        expect(setup.startingMaterials).toBe("normal");
         expect(setup.speedId).toBe("medium");
         expect(setup.winCondition).toBe("destroy-buildings");
         expect(setup.timeOfDay).toBe("cycle");
         expect(setup.superweapons).toBe(true);
+        expect(setup.slots.every((s) => s.startIndex === null)).toBe(true);
 
         const colors = new Set(setup.slots.map((s) => s.colorIndex));
         expect(colors.size).toBe(MAX_SKIRMISH_PLAYERS);
@@ -48,6 +58,39 @@ describe("skirmishSetupModel", () => {
             activePlayers: 2,
             reason: ""
         });
+    });
+
+    test("scales Few / Normal / Plenty starting materials while keeping Tier 2-4 resources locked at 0", () => {
+        const few = getStartingResourcesForMaterials("few", DEFAULT_BASE_STARTING_RESOURCES);
+        const normal = getStartingResourcesForMaterials("normal", DEFAULT_BASE_STARTING_RESOURCES);
+        const plenty = getStartingResourcesForMaterials("plenty", DEFAULT_BASE_STARTING_RESOURCES);
+
+        expect(few.steel).toBe(Math.round(35 * 0.6));
+        expect(few.concrete).toBe(Math.round(40 * 0.6));
+        expect(few.food).toBe(Math.round(25 * 0.6));
+        expect(normal).toEqual(DEFAULT_BASE_STARTING_RESOURCES);
+        expect(plenty.steel).toBe(70);
+        expect(plenty.concrete).toBe(80);
+        expect(plenty.food).toBe(50);
+
+        for (const pool of [few, normal, plenty]) {
+            expect(pool.diesel).toBe(0);
+            expect(pool.copper).toBe(0);
+            expect(pool.crystal).toBe(0);
+            expect(pool.plastics).toBe(0);
+            expect(pool.helium).toBe(0);
+            expect(pool["clean-energy"]).toBe(0);
+        }
+    });
+
+    test("provides short doctrine cards for each faction and Random", () => {
+        for (const id of ["factionA", "factionB", "factionC", RANDOM_FACTION_ID]) {
+            const card = getFactionCard(id);
+            expect(card).toBe(FACTION_CARDS[id]);
+            expect(card.idea.length).toBeGreaterThan(10);
+            expect(card.strengths).toHaveLength(2);
+            expect(card.lacks.length).toBeGreaterThan(5);
+        }
     });
 
     test("swaps player colours instead of creating collisions", () => {
@@ -62,6 +105,38 @@ describe("skirmishSetupModel", () => {
 
         const colors = new Set(setup.slots.map((s) => s.colorIndex));
         expect(colors.size).toBe(MAX_SKIRMISH_PLAYERS);
+    });
+
+    test("assigns, swaps, toggles, and deterministically resolves start positions", () => {
+        const setup = createDefaultSkirmishSetup({ mapId: "four-corners", seed: 42 });
+        assignStartPosition(setup, 0, 2);
+        expect(setup.slots[0].startIndex).toBe(2);
+
+        assignStartPosition(setup, 1, 2);
+        expect(setup.slots[1].startIndex).toBe(2);
+        expect(setup.slots[0].startIndex).toBeNull();
+
+        assignStartPosition(setup, 1, 2);
+        expect(setup.slots[1].startIndex).toBeNull();
+
+        const resolvedA = resolvePlayerStartIndices(setup.slots.slice(0, 2), 4, 42);
+        const resolvedB = resolvePlayerStartIndices(setup.slots.slice(0, 2), 4, 42);
+        expect(resolvedA).toEqual(resolvedB);
+        expect(new Set(resolvedA).size).toBe(2);
+    });
+
+    test("preserves aspect ratio for square and long maps in preview geometry", () => {
+        const square = computePreviewSize(256, 256, 260, 148);
+        expect(square.width).toBe(148);
+        expect(square.height).toBe(148);
+
+        const wide = computePreviewSize(512, 256, 260, 148);
+        expect(wide.width).toBe(260);
+        expect(wide.height).toBe(130);
+
+        const tall = computePreviewSize(128, 256, 260, 148);
+        expect(tall.width).toBe(74);
+        expect(tall.height).toBe(148);
     });
 
     test("validates player count, opposing teams, and FFA", () => {
@@ -98,32 +173,37 @@ describe("skirmishSetupModel", () => {
         expect(mapPlayerCountForGenerator(8)).toBe(8);
     });
 
-    test("builds deterministic match launch params including random factions", () => {
+    test("builds deterministic match launch params with materials, start picks, and DS19 speeds", () => {
         const setup = createDefaultSkirmishSetup({
+            mapId: "four-corners",
             seed: 98765,
-            biome: "desert",
             speedId: "fast",
-            startingCredits: 10000,
+            startingMaterials: "plenty",
             winCondition: "destroy-hq",
             timeOfDay: "day",
             superweapons: false
         });
         setup.slots[0].faction = RANDOM_FACTION_ID;
+        setup.slots[0].startIndex = 3;
         setup.slots[1].faction = RANDOM_FACTION_ID;
         setup.slots[2].type = "brutal";
         setup.slots[2].faction = "factionC";
         setup.slots[2].team = "2";
+        setup.slots[2].startIndex = 1;
 
         const launchA = buildMatchLaunchParams(cloneSkirmishSetup(setup), { mapSizes: SAMPLE_MAP_SIZES });
         const launchB = buildMatchLaunchParams(cloneSkirmishSetup(setup), { mapSizes: SAMPLE_MAP_SIZES });
         expect(launchA).toEqual(launchB);
         expect(launchA.playerCount).toBe(3);
-        expect(launchA.mapPlayerCount).toBe(4);
-        expect(launchA.mapSize).toEqual({ width: 384, height: 384 });
-        expect(launchA.biome).toBe("desert");
         expect(launchA.speedId).toBe("fast");
-        expect(launchA.speed).toBe(2);
-        expect(launchA.startingCredits).toBe(10000);
+        expect(launchA.speed).toBe(1.25);
+        expect(launchA.startingMaterials).toBe("plenty");
+        expect(launchA.startingResources.steel).toBe(70);
+        expect(launchA.startingResources.concrete).toBe(80);
+        expect(launchA.startingResources.diesel).toBe(0);
+        expect(launchA.players[0].startIndex).toBe(3);
+        expect(launchA.players[2].startIndex).toBe(1);
+        expect(new Set(launchA.players.map((p) => p.startIndex)).size).toBe(3);
         expect(launchA.winCondition).toBe("destroy-hq");
         expect(launchA.timeOfDay).toBe("day");
         expect(launchA.superweapons).toBe(false);
@@ -138,7 +218,7 @@ describe("SkirmishSetupScreen DOM", () => {
         delete document.documentElement.dataset.faction;
     });
 
-    test("renders 8 rows, focuses Start match on show, and handles Escape", () => {
+    test("renders 8 rows, faction doctrine card, Materials selector, focuses Start match, and handles Escape", () => {
         const setup = createDefaultSkirmishSetup({ seed: 555 });
         const onBack = jest.fn();
         const onStart = jest.fn();
@@ -150,9 +230,15 @@ describe("SkirmishSetupScreen DOM", () => {
         });
         screen.show();
 
-        const rows = document.querySelectorAll(".skirmish-table tbody tr");
-        expect(rows).toHaveLength(8);
+        expect(document.querySelectorAll(".skirmish-table tbody tr")).toHaveLength(8);
         expect(document.querySelector(".skirmish-preview")).not.toBeNull();
+        expect(document.querySelector(".skirmish-faction-card").textContent).toContain("UN Containment Command");
+        expect(document.body.textContent).toContain("Materials");
+        expect(document.body.textContent).not.toContain("Start credits");
+
+        // Selecting player 2 row updates the faction doctrine card.
+        document.querySelectorAll(".skirmish-table tbody tr")[1].click();
+        expect(document.querySelector(".skirmish-faction-card").textContent).toContain("Non-Aligned Liberation Front");
 
         const startBtn = [...document.querySelectorAll("button")].find((b) => b.textContent === "Start match");
         expect(startBtn).not.toBeUndefined();
@@ -166,9 +252,41 @@ describe("SkirmishSetupScreen DOM", () => {
         expect(onBack).toHaveBeenCalledTimes(1);
 
         screen.destroy();
-        // After destroy, Escape listener is detached.
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
         expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    test("clicking a numbered start marker on the preview assigns it to the selected player", () => {
+        const setup = createDefaultSkirmishSetup({ mapId: "four-corners", seed: 10 });
+        const screen = new SkirmishSetupScreen(setup, {
+            factions: SAMPLE_FACTIONS,
+            mapSizes: SAMPLE_MAP_SIZES
+        });
+        screen.show();
+
+        const canvas = document.querySelector(".skirmish-preview");
+        expect(canvas.width).toBe(148);
+        expect(canvas.height).toBe(148);
+
+        jest.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+            left: 0, top: 0, width: canvas.width, height: canvas.height, right: canvas.width, bottom: canvas.height
+        });
+        const points = getPreviewStartPoints(setup, canvas.width, canvas.height);
+        canvas.dispatchEvent(new MouseEvent("click", {
+            clientX: points[2].x,
+            clientY: points[2].y,
+            bubbles: true
+        }));
+        expect(setup.slots[0].startIndex).toBe(2);
+        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("#3");
+
+        // Clicking Random button clears it back to null.
+        const randomBtn = [...document.querySelectorAll(".skirmish-start-hint button")].find((b) => b.textContent === "Random");
+        expect(randomBtn.hidden).toBe(false);
+        randomBtn.click();
+        expect(setup.slots[0].startIndex).toBeNull();
+        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("Random");
+        screen.destroy();
     });
 
     test("blocks Start match on single team and preserves state across reopen", () => {
@@ -189,7 +307,6 @@ describe("SkirmishSetupScreen DOM", () => {
         startBtn.click();
         expect(onStart).not.toHaveBeenCalled();
 
-        // Click colour swatch on row 0 -> swaps with row 1
         const colorBtns = document.querySelectorAll(".skirmish-color-btn");
         colorBtns[0].click();
         expect(setup.slots[0].colorIndex).toBe(1);
