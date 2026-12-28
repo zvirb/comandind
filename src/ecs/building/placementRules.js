@@ -24,6 +24,7 @@ export const PLACEMENT_REASONS = Object.freeze({
     BLOCKED_TERRAIN: "blocked-terrain",
     ELEVATION_MISMATCH: "elevation-mismatch",
     OCCUPIED_BUILDING: "occupied-building",
+    OCCUPIED_DOCK: "occupied-dock",
     OCCUPIED_UNIT: "occupied-unit",
     OCCUPIED_SITE: "occupied-site",
     TOO_FAR_FROM_BASE: "too-far-from-base",

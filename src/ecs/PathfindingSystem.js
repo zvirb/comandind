@@ -43,6 +43,7 @@ export class PathfindingSystem extends System {
 
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
+            groupOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
             onReroute: (entity, points) => this.reroute(entity, points),
             speedOf: (entity, movement, transform) => {
                 const base = typeof this.world?.getSpeedMultiplier === "function"
@@ -96,10 +97,11 @@ export class PathfindingSystem extends System {
         }
     }
 
-    /** Buildings are tracked too: they block the ground they stand on. */
+    /** Buildings and ground wrecks are tracked too: they block movement. */
     matchesEntity(entity) {
         return super.matchesEntity(entity)
-            || (entity.hasComponent(BuildingComponent) && entity.hasComponent(TransformComponent));
+            || ((entity.hasComponent(BuildingComponent) || entity.hasComponent("WreckComponent"))
+                && entity.hasComponent(TransformComponent));
     }
 
     onEntityAdded(entity) {

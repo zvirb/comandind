@@ -40,6 +40,7 @@ import { buildOptions, ownedBuildings } from "./techTree.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { overlappingRefineryDock } from "../keepClearZones.js";
 
 export const BUILDER_TYPE = "hq";
 /** DS20: about one second of building for every 80 credits, never under 3 seconds. */
@@ -58,6 +59,7 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
     [PLACEMENT_REASONS.ELEVATION_MISMATCH]: "The ground is not level here.",
     [PLACEMENT_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
+    [PLACEMENT_REASONS.OCCUPIED_DOCK]: "Leave the refinery dock clear for harvesters and trucks.",
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
@@ -411,11 +413,23 @@ export class BaseBuildingSystem extends System {
         return isNearFriendlyBuilding({ ...check.footprint, friendlyBuildings }) ? { ...check, reason: PLACEMENT_REASONS.OTHER_BASE } : check;
     }
 
-    /** What the ground itself doesn't tell: tracks and pipes in the way, or a far farm that no harvester can reach. */
+    /** What the ground itself doesn't tell: tracks and pipes in the way, a refinery dock, or a far farm that no harvester can reach. */
     refine(buildingType, friendlyBuildings, check) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
+        if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
+            const dock = overlappingRefineryDock(check.footprint, this.world?.entities, this.tileMap.tileSize);
+            if (dock) {
+                const { tx, ty } = check.footprint;
+                const cells = check.cells.map((row, dy) => row.map((free, dx) => {
+                    const gx = tx + dx;
+                    const gy = ty + dy;
+                    return free && !(gx >= dock.tx && gx < dock.tx + dock.width && gy >= dock.ty && gy < dock.ty + dock.height);
+                }));
+                return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_DOCK, cells };
+            }
+        }
         if (this.buildingDefs.get(buildingType).buildDistance && !this.canDriveTo(check.footprint, friendlyBuildings)) {
             return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
         }
@@ -788,9 +802,13 @@ export class BaseBuildingSystem extends System {
         const unit = localSide === faction && this.entityFactory.createPlayerUnit
             ? this.entityFactory.createPlayerUnit(itemId, spot.x, spot.y, faction)
             : this.entityFactory.createUnit(itemId, spot.x, spot.y, faction);
-        if (unit && isAir && producer) {
+        if (unit && producer) {
             const unitComp = unit.getComponent("UnitComponent");
-            if (unitComp) unitComp.parkedAirfieldId = producer.id;
+            if (isAir && unitComp) {
+                unitComp.parkedAirfieldId = producer.id;
+            } else if (!isAir && unitComp) {
+                unitComp.justBuiltAtMs = this.world?.simTimeMs ?? 0;
+            }
         }
         return unit;
     }

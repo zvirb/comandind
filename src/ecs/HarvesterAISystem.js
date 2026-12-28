@@ -7,7 +7,7 @@ import {
 } from "./Component.js";
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
-import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
+import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./economy/dockAccess.js";
 import { createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
 import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
@@ -346,6 +346,7 @@ export class HarvesterAISystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const now = this.world?.simTimeMs ?? 0;
 
+        if (stepDockExit(entity, harvester, this.tileSize, now)) return;
         if (!harvester.canSearch(now)) return;
 
         const resourceEntity = this.findNearestResourceNode(entity);
@@ -367,7 +368,10 @@ export class HarvesterAISystem extends System {
             const base = this.findNearestRefinery(entity);
             if (base) {
                 const dock = this.findDock(entity, base) ?? this.dockQueues.get(base.id).geometry;
-                waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
+                waitBesideDock(entity, harvester, base, dock, this.tileSize, now, {
+                    nav: this.pathfinding?.nav,
+                    tileMap: this.pathfinding?.tileMap
+                });
             }
         }
 
@@ -698,6 +702,9 @@ export class HarvesterAISystem extends System {
         }
 
         if (queue) {
+            const nextNode = this.findNearestResourceNode(entity);
+            const nextGoal = this.findEntityByResourceComponent(nextNode)?.getComponent(TransformComponent) ?? null;
+            beginDockExit(entity, harvester, refinery, queue, this.pathfinding?.nav, this.tileSize, now, nextGoal);
             queue.release(entity.id, now);
         }
         harvester.unloadProgress = 0;
@@ -712,6 +719,7 @@ export class HarvesterAISystem extends System {
         harvester.targetResourceNode = null;
         harvester.isAtResource = false;
         harvester.driveOrder = null;
+        harvester.leavingDock = null;
         harvester.progress = null;
         for (const queue of this.dockQueues.values()) queue.release(entity.id, this.world.simTimeMs);
         harvester.dockQueueSlot = -1;

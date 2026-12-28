@@ -323,6 +323,26 @@ export class UnitComponent extends Component {
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range
+        this.justBuiltAtMs = null; // ground vehicle freshly spawned from a producer (U45)
+        this.idleInKeepClearSinceMs = null;
+        this.assignedPost = null; // { x, y } explicit stand/guard post inside a keep-clear zone
+        this.yieldReturnPost = null; // { x, y } post to return to after making room
+        this.yieldClearAtMs = 0;
+        this.resumeMoveAfterClear = null; // { x, y } move destination paused to clear an enemy
+        this.jamCheck = null; // { x, y, sinceMs, targetX, targetY, rerouted, notified }
+    }
+
+    shiftPosition(shift) {
+        if (this.assignedPost) this.assignedPost = shift.point(this.assignedPost);
+        if (this.yieldReturnPost) this.yieldReturnPost = shift.point(this.yieldReturnPost);
+        if (this.resumeMoveAfterClear) this.resumeMoveAfterClear = shift.point(this.resumeMoveAfterClear);
+        if (this.jamCheck) {
+            const p = shift.point({ x: this.jamCheck.x, y: this.jamCheck.y });
+            const t = this.jamCheck.targetX !== null && this.jamCheck.targetY !== null
+                ? shift.point({ x: this.jamCheck.targetX, y: this.jamCheck.targetY })
+                : { x: null, y: null };
+            this.jamCheck = { ...this.jamCheck, x: p.x, y: p.y, targetX: t.x, targetY: t.y };
+        }
     }
 }
 

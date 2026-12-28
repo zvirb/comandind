@@ -1,0 +1,623 @@
+/**
+ * Keep-clear zones and parking search for docks, waiting lines, doors, gates,
+ * ramps, bridges, and mine loading spots (U45).
+ *
+ * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
+ */
+
+import { DEFAULT_TILE_SIZE, TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { bodyRadius } from "../pathfinding/Crowd.js";
+import {
+    BuildingComponent,
+    HealthComponent,
+    MovementComponent,
+    TransformComponent,
+    UnitComponent
+} from "./Component.js";
+import { HarvesterComponent } from "./ResourceComponents.js";
+import { placesAround } from "./building/unitExit.js";
+import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
+import { DEFAULT_PICKUP_RADIUS, MetalTruckComponent } from "./economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "./economy/MobileMineSystem.js";
+import {
+    DOCK_BAY_LENGTH_TILES,
+    DOCK_BAY_WIDTH_TILES,
+    QUEUE_SLOT_SPACING_TILES,
+    computeDockGeometry
+} from "./economy/RefineryDockQueue.js";
+import { resolveDockApproachDir } from "./economy/haulage.js";
+
+const ZONE_PRIORITY = Object.freeze({
+    dock: 7,
+    "factory-door": 6,
+    gate: 5,
+    bridge: 5,
+    ramp: 5,
+    "repair-door": 4,
+    "waiting-line": 3,
+    "mine-loading": 2
+});
+
+const DEFAULT_PARKING_RADIUS_TILES = 14;
+const PARKING_GAP_PX = 6;
+const MIN_WAIT_LINE_LENGTH_TILES = 4.5;
+const WAIT_LINE_HALF_WIDTH_TILES = 1.6;
+
+/** True for dedicated dock drop-off buildings (refineries and non-HQ drop-offs). */
+export function isDedicatedDockBuilding(building) {
+    return Boolean(
+        building
+        && !building.selling
+        && (building.buildingType === "refinery"
+            || (building.isDropoff && !building.isHeadquarters && building.buildingType !== "hq"))
+    );
+}
+
+/** True for a building that produces ground vehicles (factory). */
+function isVehicleProducerBuilding(building) {
+    return Boolean(
+        building
+        && !building.selling
+        && !building.constructing
+        && (building.buildingType === "factory" || building.isVehicleFactory)
+    );
+}
+
+function isRepairBayBuilding(building) {
+    return Boolean(
+        building
+        && !building.selling
+        && !building.constructing
+        && (building.buildingType === "repair" || building.isRepairBay)
+    );
+}
+
+function isGateBuilding(building) {
+    return Boolean(
+        building
+        && !building.selling
+        && (building.isGate || (typeof building.buildingType === "string" && /gate/.test(building.buildingType)))
+    );
+}
+
+function footprintTilesOfBuilding(entity, tileSize) {
+    const tr = entity.getComponent(TransformComponent);
+    const b = entity.getComponent(BuildingComponent);
+    const width = Math.max(1, Math.round((b?.footprintWidth || tileSize) / tileSize));
+    const height = Math.max(1, Math.round((b?.footprintHeight || tileSize) / tileSize));
+    return {
+        tx: Math.round(tr.x / tileSize - width / 2),
+        ty: Math.round(tr.y / tileSize - height / 2),
+        width,
+        height
+    };
+}
+
+/**
+ * Tile rectangle of a refinery's primary dock bay (`3x2` tiles outside its approach side).
+ */
+export function dockRectTilesOfBuilding(entity, tileSize = DEFAULT_TILE_SIZE) {
+    if (!entity || !entity.active || entity.destroyed) return null;
+    const b = entity.getComponent(BuildingComponent);
+    const tr = entity.getComponent(TransformComponent);
+    if (!b || !tr || !isDedicatedDockBuilding(b)) return null;
+    if (entity.getComponent(HealthComponent)?.isDead) return null;
+
+    const approachDir = resolveDockApproachDir(entity, tileSize);
+    const depth = approachDir === "east" || approachDir === "west"
+        ? (b.footprintWidth || tileSize)
+        : (b.footprintHeight || tileSize);
+    const geom = computeDockGeometry({
+        x: tr.x,
+        y: tr.y,
+        tileSize,
+        approachDir,
+        dockOffsetTiles: depth / 2 / tileSize,
+        bayLengthTiles: DOCK_BAY_LENGTH_TILES,
+        bayWidthTiles: DOCK_BAY_WIDTH_TILES
+    });
+    const { x, y, width, height } = geom.dockRect;
+    const tx = Math.floor(x / tileSize + 0.0001);
+    const ty = Math.floor(y / tileSize + 0.0001);
+    const w = Math.max(1, Math.round(width / tileSize));
+    const h = Math.max(1, Math.round(height / tileSize));
+    return {
+        tx,
+        ty,
+        width: w,
+        height: h,
+        buildingId: entity.id,
+        approachDir,
+        dockPoint: geom.dockPoint,
+        dir: geom.dir
+    };
+}
+
+function rectsOverlapTiles(a, b) {
+    return a.tx < b.tx + b.width
+        && a.tx + a.width > b.tx
+        && a.ty < b.ty + b.height
+        && a.ty + a.height > b.ty;
+}
+
+/**
+ * Returns the first refinery dock tile rectangle overlapped by `footprint`, or null.
+ */
+export function overlappingRefineryDock(footprint, entities, tileSize = DEFAULT_TILE_SIZE) {
+    if (!footprint || !entities) return null;
+    for (const entity of entities) {
+        const dock = dockRectTilesOfBuilding(entity, tileSize);
+        if (dock && rectsOverlapTiles(footprint, dock)) return dock;
+    }
+    return null;
+}
+
+function isBlockedForGround(tileMap, tx, ty) {
+    if (!tileMap.inBounds(tx, ty)) return true;
+    return !tileMap.isPassable(tx, ty, "wheeled") && !tileMap.isPassable(tx, ty, "tracked");
+}
+
+/**
+ * True when `(tx, ty)` is ground-passable and lies inside a 1..3 tile constriction
+ * between opposing walls, buildings, or impassable terrain (a natural gateway).
+ */
+export function isNarrowGatewayTile(tileMap, tx, ty) {
+    if (!tileMap || isBlockedForGround(tileMap, tx, ty)) return false;
+
+    const findGapAlong = (dx, dy) => {
+        let neg = 0;
+        let pos = 0;
+        for (let step = 1; step <= 2; step++) {
+            if (isBlockedForGround(tileMap, tx - dx * step, ty - dy * step)) {
+                neg = step;
+                break;
+            }
+        }
+        for (let step = 1; step <= 2; step++) {
+            if (isBlockedForGround(tileMap, tx + dx * step, ty + dy * step)) {
+                pos = step;
+                break;
+            }
+        }
+        if (neg === 0 || pos === 0) return false;
+        const span = neg + pos - 1;
+        return span >= 1 && span <= 3;
+    };
+
+    const ewOpen = !isBlockedForGround(tileMap, tx - 1, ty) && !isBlockedForGround(tileMap, tx + 1, ty);
+    const nsOpen = !isBlockedForGround(tileMap, tx, ty - 1) && !isBlockedForGround(tileMap, tx, ty + 1);
+    return (ewOpen && findGapAlong(0, 1)) || (nsOpen && findGapAlong(1, 0));
+}
+
+function makeWorldRectZone(kind, minX, minY, maxX, maxY, extra = {}) {
+    return {
+        kind,
+        priority: ZONE_PRIORITY[kind] ?? 1,
+        shape: "rect",
+        minX,
+        minY,
+        maxX,
+        maxY,
+        ...extra
+    };
+}
+
+function makeWorldCircleZone(kind, x, y, r, extra = {}) {
+    return {
+        kind,
+        priority: ZONE_PRIORITY[kind] ?? 1,
+        shape: "circle",
+        x,
+        y,
+        r,
+        ...extra
+    };
+}
+
+function pickFrontDoor(footprint, tileMap, nav = null) {
+    const candidates = placesAround(footprint, 2);
+    const layer = nav ? nav.layer("tracked", 2) : null;
+    for (const c of candidates) {
+        if (layer && !layer.fits(c.ax, c.ay)) continue;
+        if (!layer && isBlockedForGround(tileMap, c.ax, c.ay)) continue;
+        return c;
+    }
+    return { ax: footprint.tx + Math.floor((footprint.width - 2) / 2), ay: footprint.ty + footprint.height, dx: 0, dy: 1 };
+}
+
+function pickDockInfoForZone(entity, building, queue, nav, tileSize) {
+    const tr = entity.getComponent(TransformComponent);
+    const approachDir = queue?.geometry?.approachDir ?? resolveDockApproachDir(entity, tileSize);
+    const depth = approachDir === "east" || approachDir === "west"
+        ? (building.footprintWidth || tileSize)
+        : (building.footprintHeight || tileSize);
+    const geom = queue?.geometry ?? computeDockGeometry({
+        x: tr.x,
+        y: tr.y,
+        tileSize,
+        approachDir,
+        dockOffsetTiles: depth / 2 / tileSize,
+        bayLengthTiles: DOCK_BAY_LENGTH_TILES,
+        bayWidthTiles: DOCK_BAY_WIDTH_TILES,
+        queueSlotSpacingTiles: QUEUE_SLOT_SPACING_TILES
+    });
+    if (!nav) return geom;
+    const layer = nav.layer("tracked", 2);
+    const ax = Math.round(geom.dockPoint.x / tileSize - 1);
+    const ay = Math.round(geom.dockPoint.y / tileSize - 1);
+    if (layer.fits(ax, ay)) return geom;
+    const fp = footprintTilesOfBuilding(entity, tileSize);
+    for (const side of placesAround(fp, 2)) {
+        if (!layer.fits(side.ax, side.ay)) continue;
+        const dockPoint = { x: (side.ax + 1) * tileSize, y: (side.ay + 1) * tileSize };
+        const dir = { dx: side.dx, dy: side.dy };
+        const isH = dir.dx !== 0;
+        const w = (isH ? DOCK_BAY_LENGTH_TILES : DOCK_BAY_WIDTH_TILES) * tileSize;
+        const h = (isH ? DOCK_BAY_WIDTH_TILES : DOCK_BAY_LENGTH_TILES) * tileSize;
+        return {
+            dockPoint,
+            dir,
+            dockRect: { x: dockPoint.x - w * 0.5, y: dockPoint.y - h * 0.5, width: w, height: h }
+        };
+    }
+    return geom;
+}
+
+/**
+ * Collect all active keep-clear zones for the current simulation tick.
+ */
+export function collectKeepClearZones({ world, tileMap = null, harvesterAISystem = null, nav = null } = {}) {
+    const rects = [];
+    const circles = [];
+    const tileSize = tileMap?.tileSize ?? DEFAULT_TILE_SIZE;
+    const tileWidth = tileMap?.width ?? 0;
+    const tileHeight = tileMap?.height ?? 0;
+
+    if (world?.entities) {
+        for (const entity of world.entities) {
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (entity.getComponent(HealthComponent)?.isDead) continue;
+            const tr = entity.getComponent(TransformComponent);
+            if (!tr) continue;
+
+            const mine = entity.getComponent(MobileMineComponent);
+            if (mine?.unpacked) {
+                circles.push(makeWorldCircleZone(
+                    "mine-loading",
+                    tr.x,
+                    tr.y,
+                    DEFAULT_PICKUP_RADIUS + tileSize * 0.35,
+                    { extractorId: entity.id }
+                ));
+            }
+
+            const b = entity.getComponent(BuildingComponent);
+            if (!b || b.selling) continue;
+            const queue = harvesterAISystem?.getDockQueue?.(entity.id) ?? null;
+            const queueActive = Boolean(queue && (queue.active || queue.waiting.length > 0));
+            const isDock = isDedicatedDockBuilding(b) || (b.isHeadquarters && queueActive);
+            if (isDock && !b.constructing) {
+                const geom = pickDockInfoForZone(entity, b, queue, nav, tileSize);
+                const dr = geom.dockRect;
+                rects.push(makeWorldRectZone(
+                    "dock",
+                    dr.x,
+                    dr.y,
+                    dr.x + dr.width,
+                    dr.y + dr.height,
+                    { ownerBuildingId: entity.id, dockPoint: geom.dockPoint, dir: geom.dir }
+                ));
+                const waitingLen = queue?.waiting?.length ?? 0;
+                const lineTiles = Math.max(MIN_WAIT_LINE_LENGTH_TILES, (waitingLen + 1) * QUEUE_SLOT_SPACING_TILES);
+                const { dx, dy } = geom.dir;
+                const halfW = WAIT_LINE_HALF_WIDTH_TILES * tileSize;
+                const startX = geom.dockPoint.x;
+                const startY = geom.dockPoint.y;
+                const endX = startX + dx * lineTiles * tileSize;
+                const endY = startY + dy * lineTiles * tileSize;
+                const minX = dx !== 0 ? Math.min(startX, endX) : startX - halfW;
+                const maxX = dx !== 0 ? Math.max(startX, endX) : startX + halfW;
+                const minY = dy !== 0 ? Math.min(startY, endY) : startY - halfW;
+                const maxY = dy !== 0 ? Math.max(startY, endY) : startY + halfW;
+                rects.push(makeWorldRectZone(
+                    "waiting-line",
+                    minX,
+                    minY,
+                    maxX,
+                    maxY,
+                    { ownerBuildingId: entity.id, dockPoint: geom.dockPoint, dir: geom.dir }
+                ));
+            }
+
+            if (tileMap && isVehicleProducerBuilding(b)) {
+                const fp = footprintTilesOfBuilding(entity, tileSize);
+                const door = pickFrontDoor(fp, tileMap, nav);
+                const isH = door.dx !== 0;
+                const cx = (door.ax + 1) * tileSize;
+                const cy = (door.ay + 1) * tileSize;
+                const hw = (isH ? 1.0 : 1.5) * tileSize;
+                const hh = (isH ? 1.5 : 1.0) * tileSize;
+                rects.push(makeWorldRectZone("factory-door", cx - hw, cy - hh, cx + hw, cy + hh, { ownerBuildingId: entity.id }));
+            }
+
+            if (tileMap && isRepairBayBuilding(b)) {
+                const fp = footprintTilesOfBuilding(entity, tileSize);
+                const bx0 = fp.tx * tileSize;
+                const by0 = fp.ty * tileSize;
+                const bx1 = (fp.tx + fp.width) * tileSize;
+                const by1 = (fp.ty + fp.height) * tileSize;
+                rects.push(makeWorldRectZone("repair-door", bx0, by0, bx1, by1, { ownerBuildingId: entity.id }));
+                const door = pickFrontDoor(fp, tileMap, nav);
+                const cx = (door.ax + 1) * tileSize;
+                const cy = (door.ay + 1) * tileSize;
+                rects.push(makeWorldRectZone(
+                    "repair-door",
+                    cx - 1.5 * tileSize,
+                    cy - 1.5 * tileSize,
+                    cx + 1.5 * tileSize,
+                    cy + 1.5 * tileSize,
+                    { ownerBuildingId: entity.id }
+                ));
+            }
+
+            if (tileMap && isGateBuilding(b)) {
+                const fp = footprintTilesOfBuilding(entity, tileSize);
+                const pad = 2 * tileSize;
+                rects.push(makeWorldRectZone(
+                    "gate",
+                    fp.tx * tileSize - pad,
+                    fp.ty * tileSize - pad,
+                    (fp.tx + fp.width) * tileSize + pad,
+                    (fp.ty + fp.height) * tileSize + pad,
+                    { ownerBuildingId: entity.id }
+                ));
+            }
+        }
+    }
+
+    return { rects, circles, tileMap, tileSize, tileWidth, tileHeight };
+}
+
+function pointTouchesRect(x, y, pad, r) {
+    return x + pad > r.minX && x - pad < r.maxX && y + pad > r.minY && y - pad < r.maxY;
+}
+
+function tileKeepClearKind(tileMap, tx, ty) {
+    if (!tileMap || !tileMap.inBounds(tx, ty)) return null;
+    if (tileMap.getTerrain(tx, ty) === TERRAIN.BRIDGE) return "bridge";
+    if (tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) return "ramp";
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+            const nx = tx + dx;
+            const ny = ty + dy;
+            if (!tileMap.inBounds(nx, ny)) continue;
+            if (tileMap.getTerrain(nx, ny) === TERRAIN.BRIDGE && !isBlockedForGround(tileMap, tx, ty)) return "bridge";
+            if (tileMap.hasFlag(nx, ny, TILE_FLAGS.RAMP) && !isBlockedForGround(tileMap, tx, ty)) return "ramp";
+        }
+    }
+    if (isNarrowGatewayTile(tileMap, tx, ty)) return "gate";
+    return null;
+}
+
+/**
+ * Highest-priority keep-clear zone touched by `(x, y)` with radius `bodyRad`, or null.
+ */
+export function zoneAtWorldPoint(zones, tileMap, x, y, bodyRad = 0) {
+    if (!zones) return null;
+    let best = null;
+    const pad = Math.max(0, bodyRad);
+    for (const r of zones.rects) {
+        if (!pointTouchesRect(x, y, pad, r)) continue;
+        if (!best || r.priority > best.priority) best = r;
+    }
+    for (const c of zones.circles) {
+        const reach = c.r + pad;
+        const dx = x - c.x;
+        const dy = y - c.y;
+        if (dx * dx + dy * dy <= reach * reach) {
+            if (!best || c.priority > best.priority) best = c;
+        }
+    }
+    const map = tileMap ?? zones.tileMap;
+    if (map) {
+        const ts = zones.tileSize || map.tileSize || DEFAULT_TILE_SIZE;
+        const x0 = Math.floor((x - pad + 1) / ts);
+        const x1 = Math.floor((x + pad - 1) / ts);
+        const y0 = Math.floor((y - pad + 1) / ts);
+        const y1 = Math.floor((y + pad - 1) / ts);
+        for (let ty = y0; ty <= y1; ty++) {
+            for (let tx = x0; tx <= x1; tx++) {
+                const kind = tileKeepClearKind(map, tx, ty);
+                if (!kind) continue;
+                const priority = ZONE_PRIORITY[kind] ?? 1;
+                if (!best || priority > best.priority) {
+                    best = { kind, priority, tx, ty };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+/**
+ * True when `entity` legitimately works inside `zone` right now (unloading/queued at
+ * that dock, loading at that mine, or being repaired at that repair bay).
+ */
+export function unitBelongsInZone(entity, zone, { repairSystem = null } = {}) {
+    if (!entity || !zone) return false;
+    if (zone.kind === "dock" || zone.kind === "waiting-line") {
+        const hauler = entity.getComponent(HarvesterComponent)
+            ?? entity.getComponent(MetalTruckComponent)
+            ?? entity.getComponent(FoodHarvesterComponent);
+        if (!hauler) return false;
+        if (hauler.homeRefineryId !== zone.ownerBuildingId) return false;
+        return hauler.state === "unloading"
+            || hauler.state === "queued_for_dock"
+            || (hauler.state === "returning" && !hauler.isEmpty?.());
+    }
+    if (zone.kind === "mine-loading") {
+        const truck = entity.getComponent(MetalTruckComponent);
+        return Boolean(truck && truck.targetExtractorId === zone.extractorId && truck.state === "loading");
+    }
+    if (zone.kind === "repair-door") {
+        const health = entity.getComponent(HealthComponent);
+        if (!health || health.isDead || health.currentHealth >= health.maxHealth) return false;
+        if (repairSystem?.states?.has?.(entity)) return true;
+        return true;
+    }
+    return false;
+}
+
+/**
+ * True if parking a vehicle of `navWidth` centered at `(x, y)` violates any keep-clear zone,
+ * building, impassable terrain, ramp, bridge, gate, or (optionally) road.
+ */
+export function isForbiddenParkingSpot(zones, tileMap, x, y, navWidth = 1, { forbidRoad = true } = {}) {
+    const map = tileMap ?? zones?.tileMap;
+    const ts = zones?.tileSize || map?.tileSize || DEFAULT_TILE_SIZE;
+    const rad = Math.max(0.4, navWidth * 0.5) * ts - 2;
+    if (zones) {
+        if (zoneAtWorldPoint(zones, map, x, y, rad)) return true;
+    }
+    if (!map) return false;
+    const x0 = Math.floor((x - rad + 1) / ts);
+    const x1 = Math.floor((x + rad - 1) / ts);
+    const y0 = Math.floor((y - rad + 1) / ts);
+    const y1 = Math.floor((y + rad - 1) / ts);
+    for (let ty = y0; ty <= y1; ty++) {
+        for (let tx = x0; tx <= x1; tx++) {
+            if (!map.inBounds(tx, ty)) return true;
+            if (map.getBuildingAt(tx, ty) !== 0) return true;
+            const terrain = map.getTerrain(tx, ty);
+            if (terrain === TERRAIN.BRIDGE) return true;
+            if (forbidRoad && terrain === TERRAIN.ROAD) return true;
+            if (map.hasFlag(tx, ty, TILE_FLAGS.RAMP | TILE_FLAGS.IMPASSABLE)) return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Search outward rings (`1..maxRadiusTiles`) for the nearest free, reachable parking spot
+ * outside all keep-clear zones, roads, ramps, bridges, gates, and other units.
+ */
+export function findClearParkingSpot({
+    entity,
+    x,
+    y,
+    zones,
+    tileMap,
+    nav = null,
+    world = null,
+    maxRadiusTiles = DEFAULT_PARKING_RADIUS_TILES
+}) {
+    const movement = entity?.getComponent?.(MovementComponent);
+    if (!movement) return null;
+    const map = tileMap ?? zones?.tileMap;
+    const ts = map?.tileSize ?? zones?.tileSize ?? DEFAULT_TILE_SIZE;
+    const size = Math.max(1, Math.ceil(movement.navWidth || 1));
+    const selfRadius = bodyRadius(movement, ts);
+    const layer = nav ? nav.layer(movement.movementClass, size) : null;
+    const anchor = (px) => Math.round(px / ts - size / 2);
+    const startIdx = layer ? layer.nearestFit(anchor(x), anchor(y)) : -1;
+    const startComp = layer && startIdx >= 0 ? layer.componentOf(startIdx) : -1;
+
+    const taken = [];
+    if (world?.entities) {
+        for (const other of world.entities) {
+            if (!other || other === entity || !other.active || other.destroyed) continue;
+            const om = other.getComponent(MovementComponent);
+            const ot = other.getComponent(TransformComponent);
+            if (!om || !ot || om.movementClass === "air" || other.getComponent(HealthComponent)?.isDead) continue;
+            const r = bodyRadius(om, ts);
+            taken.push({ x: ot.x, y: ot.y, r });
+            if (om.isMoving && om.targetX !== null && om.targetY !== null) {
+                taken.push({ x: om.targetX, y: om.targetY, r });
+            }
+        }
+    }
+
+    const cx = anchor(x);
+    const cy = anchor(y);
+
+    const tr = entity.getComponent(TransformComponent);
+    const hasHeading = Boolean(tr && (movement.turnRate || 0) > 0);
+    const hx = hasHeading ? Math.cos(tr.rotation) : 1;
+    const hy = hasHeading ? Math.sin(tr.rotation) : 0;
+    const rearPenaltySq = hasHeading ? (1.5 * ts) * (1.5 * ts) : 0;
+
+    for (const forbidRoad of [true, false]) {
+        let best = null;
+        let bestCost = Infinity;
+        for (let r = 1; r <= maxRadiusTiles; r++) {
+            const minPossible = Math.max(0, r - 1) * ts;
+            if (best && minPossible * minPossible >= bestCost) break;
+            for (let ay = cy - r; ay <= cy + r; ay++) {
+                const wholeRow = ay === cy - r || ay === cy + r;
+                for (let ax = cx - r; ax <= cx + r; ax += wholeRow ? 1 : 2 * r) {
+                    if (map && (!map.inBounds(ax, ay) || !map.inBounds(ax + size - 1, ay + size - 1))) continue;
+                    if (layer) {
+                        if (!layer.fits(ax, ay)) continue;
+                        if (startComp >= 0 && layer.componentOf(ay * layer.mapWidth + ax) !== startComp) continue;
+                    } else if (map) {
+                        let ok = true;
+                        for (let dy = 0; dy < size && ok; dy++) {
+                            for (let dx = 0; dx < size && ok; dx++) {
+                                if (!map.isPassable(ax + dx, ay + dy, movement.movementClass)) ok = false;
+                            }
+                        }
+                        if (!ok) continue;
+                    }
+                    const sx = (ax + size / 2) * ts;
+                    const sy = (ay + size / 2) * ts;
+                    const dxSpot = sx - x;
+                    const dySpot = sy - y;
+                    const distSq = dxSpot * dxSpot + dySpot * dySpot;
+                    const behind = hasHeading && (dxSpot * hx + dySpot * hy) < 0;
+                    const cost = distSq + (behind ? rearPenaltySq : 0);
+                    if (cost >= bestCost) continue;
+                    if (isForbiddenParkingSpot(zones, map, sx, sy, size, { forbidRoad })) continue;
+                    const overlaps = taken.some((o) => {
+                        const dx = o.x - sx;
+                        const dy = o.y - sy;
+                        const minD = o.r + selfRadius + PARKING_GAP_PX;
+                        return dx * dx + dy * dy < minD * minD;
+                    });
+                    if (overlaps) continue;
+                    best = { x: sx, y: sy };
+                    bestCost = cost;
+                }
+            }
+        }
+        if (best) return best;
+    }
+
+    return null;
+}
+
+/**
+ * Expose human-readable label for a keep-clear zone kind.
+ */
+export function describeKeepClearZone(zone) {
+    if (!zone) return "";
+    const labels = {
+        dock: "refinery dock",
+        "waiting-line": "waiting line",
+        "factory-door": "factory door",
+        "repair-door": "repair bay door",
+        gate: "gate",
+        ramp: "ramp",
+        bridge: "bridge",
+        "mine-loading": "mine loading place"
+    };
+    return labels[zone.kind] || zone.kind;
+}
+
+export function isGroundVehicle(entity) {
+    const move = entity?.getComponent?.(MovementComponent);
+    const unit = entity?.getComponent?.(UnitComponent);
+    if (!move || !unit) return false;
+    return move.movementClass === "wheeled" || move.movementClass === "tracked";
+}

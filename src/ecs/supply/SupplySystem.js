@@ -251,6 +251,7 @@ export class SupplySystem extends System {
             fuel.stranded = fuel.warned = true; // no "low" after "empty", while it fills up again
             unit.canMove = false; // others drive round it instead of asking it aside (Crowd)
             this.report("fuel:empty", entity);
+            this.callSupplyTruck(entity);
         } else if (fuel.stranded && fuel.amount > 0 && (!fuel.supplied || fuel.level() >= RESTART_FUEL)) {
             fuel.stranded = false;
             unit.canMove = true;
@@ -266,6 +267,59 @@ export class SupplySystem extends System {
         }
         const velocity = entity.getComponent(VelocityComponent);
         velocity.vx = velocity.vy = 0;
+    }
+
+    /**
+     * Dispatch the nearest available friendly supply truck with fuel to a stranded vehicle,
+     * with no distance cap (U45). Returns the assigned (or already-dispatched) truck, or null.
+     */
+    callSupplyTruck(strandedEntity) {
+        if (!strandedEntity || !strandedEntity.active || strandedEntity.destroyed) return null;
+        const fuel = strandedEntity.getComponent(FuelComponent);
+        const at = strandedEntity.getComponent(TransformComponent);
+        if (!fuel?.stranded || !at || fuel.supplied) return null;
+        const side = sideOf(strandedEntity);
+        if (side === null) return null;
+
+        for (const other of this.entities) {
+            if (!other || !other.active || other.destroyed) continue;
+            const orders = other.getComponent(CommandComponent);
+            if (orders?.currentCommand === SERVE_COMMAND && orders.commandTarget?.targetId === strandedEntity.id) {
+                return other;
+            }
+        }
+
+        let best = null;
+        let bestDistSq = Infinity;
+        for (const truck of this.entities) {
+            if (!truck || truck === strandedEntity || !truck.active || truck.destroyed) continue;
+            if (sideOf(truck) !== side) continue;
+            const load = truck.getComponent(SupplySourceComponent);
+            const truckFuel = truck.getComponent(FuelComponent);
+            const orders = truck.getComponent(CommandComponent);
+            const movement = truck.getComponent(MovementComponent);
+            if (!load || load.fromStockpile || load.stock <= 0 || !truckFuel || truckFuel.stranded || !orders) continue;
+            if (orders.currentCommand === SERVE_COMMAND || orders.currentCommand === REFUEL_COMMAND) continue;
+            const returning = Boolean(movement?.isMoving && !orders.currentCommand);
+            if (!returning && !this.isIdle(truck, orders)) continue;
+            const tt = truck.getComponent(TransformComponent);
+            if (!tt) continue;
+            const dx = tt.x - at.x;
+            const dy = tt.y - at.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < bestDistSq || (distSq === bestDistSq && truck.id < best.id)) {
+                best = truck;
+                bestDistSq = distSq;
+            }
+        }
+        if (!best) return null;
+        const bestLoad = best.getComponent(SupplySourceComponent);
+        const bestFuel = best.getComponent(FuelComponent);
+        const bestOrders = best.getComponent(CommandComponent);
+        bestLoad.post ??= this.placeOf(best);
+        bestFuel.driveOrder = null;
+        bestOrders.issueCommand(SERVE_COMMAND, { targetId: strandedEntity.id });
+        return best;
     }
 
     report(type, entity) {
