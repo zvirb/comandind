@@ -6954,9 +6954,9 @@ _Queue position 453 · size M · area src/ecs/economy, src/ecs/building, public/
 
 _Queue position 454 · size M · area src/ecs/economy, src/map_
 
-## EC34 | Harvesters and trucks choose better: next field, best refinery, fair share of mines
+## EC34 | Harvesters choose better: next field, best refinery
 
-**Goal:** No harvester stands idle while there is crystal on the map that it can reach, and trucks don't all queue at one mine.
+**Goal:** No harvester stands idle while there is crystal on the map that it can reach, as metal trucks and oil tankers already do for mines, rigs and refineries (Markus, 28 Dec 2026).
 
 **Read first:** `docs/gameplay/work-vehicles.md`; `src/ecs/ResourceComponents.js`; `src/ecs/economy/RefineryDockQueue.js`
 
@@ -6964,11 +6964,10 @@ _Queue position 454 · size M · area src/ecs/economy, src/map_
 1. Fields and refineries further away: `searchRadius` is 2000 pixels (41 tiles) and the refinery search 4000 (83 tiles), while maps are 256 to 1024 tiles wide. Look near first, then in widening steps over the whole known map, for a field that is worth the way.
 2. Judge by the way to drive, not as the crow flies. A place that can't be reached is left out for 2 minutes instead of being tried every 2 seconds forever.
 3. Keep to one field until it is empty, and prefer one near its own refinery. With less than a quarter of the hold free and a long way to the next crystal, go home first.
-4. Refinery: shortest way plus waiting time, so that a second refinery takes load off the first.
-5. Metal trucks: spread over mines and rigs by what lies there, how fast it is dug and which trucks are on their way. Wait at the mine until at least half full, or 30 seconds; today a truck leaves with whatever little is there.
-6. Keep it cheap: 60 harvesters on 1024 x 1024 within 0.5 ms per game step on average.
+4. Refinery: shortest way plus waiting time, so that a second refinery takes load off the first. `findBestRefinery` in MetalTruckSystem.js does it for trucks: share it.
+5. Keep it cheap: 60 harvesters on 1024 x 1024 within 0.5 ms per game step on average.
 
-**Gate:** Tests: field 150 tiles away, walled off field, empty field, two refineries, three trucks on two mines, small loads, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.
+**Gate:** Tests: field 150 tiles away, walled off field, empty field, two refineries, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.
 
 **Starts after:** U30
 

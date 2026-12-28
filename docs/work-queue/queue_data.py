@@ -3311,15 +3311,14 @@ J("U33", "Workers say why they stand still", "Unit behaviour", "src/ecs/economy,
       "Send one event when it begins, at most one a minute for the same reason in one base, with place and unit, for the warnings of EC52 and alerts (UI05), the sign and button (UI38) and computer players.",
       "Give the number of working and waiting vehicles per base and kind, for the panel and for tests."],
   gate="Tests: every reason, begins and ends, no flood of messages, counts right after losses, capture and loading a save.")
-J("EC34", "Harvesters and trucks choose better: next field, best refinery, fair share of mines", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
-  goal="No harvester stands idle while there is crystal on the map that it can reach, and trucks don't all queue at one mine.",
+J("EC34", "Harvesters choose better: next field, best refinery", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
+  goal="No harvester stands idle while there is crystal on the map that it can reach, as metal trucks and oil tankers already do for mines, rigs and refineries (Markus, 28 Dec 2026).",
   do=["Fields and refineries further away: `searchRadius` is 2000 pixels (41 tiles) and the refinery search 4000 (83 tiles), while maps are 256 to 1024 tiles wide. Look near first, then in widening steps over the whole known map, for a field that is worth the way.",
       "Judge by the way to drive, not as the crow flies. A place that can't be reached is left out for 2 minutes instead of being tried every 2 seconds forever.",
       "Keep to one field until it is empty, and prefer one near its own refinery. With less than a quarter of the hold free and a long way to the next crystal, go home first.",
-      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first.",
-      "Metal trucks: spread over mines and rigs by what lies there, how fast it is dug and which trucks are on their way. Wait at the mine until at least half full, or 30 seconds; today a truck leaves with whatever little is there.",
+      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first. `findBestRefinery` in MetalTruckSystem.js does it for trucks: share it.",
       "Keep it cheap: 60 harvesters on 1024 x 1024 within 0.5 ms per game step on average."],
-  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, three trucks on two mines, small loads, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
+  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
 J("EC35", "An hour of work without a single order", "Economy", "tests, scripts", "S", ["U31", "U32", "U33", "EC34", "EC31"], read=[WORK],
   goal="Proof that the economy runs by itself, in the real match and not only in tests of single systems.",
   do=["A headless run of the real match for an hour on 5 seeds, all three sides, without an order after the first buildings and mines; once in peace, once with a raid every 5 minutes.",
@@ -6860,6 +6859,24 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which mine does a metal truck go to, now that it balances?",
+        "chose": "Of the mines it can reach with at least half a load no other truck comes for, the one whose material its base has least of, counting loads on their way; four tiles more to drive count as one unit more in stock",
+        "instead_of": ["The lowest material at any distance", "The nearest mine first"],
+        "why": "Markus asked for the lowest resource from an available mine. The small charge for distance keeps a truck from crossing a huge map over a few units.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which refinery does a loaded truck go to?",
+        "chose": "Where it is unloaded soonest, by the way and the line there, among the refineries of the base its mine lies nearest to; any other when that base can take nothing",
+        "instead_of": ["The soonest of all bases"],
+        "why": "Markus asked for the closest and most available one. Every base has its own stock, and the truck was sent for what that base lacks.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "How long does a truck wait for a load?",
+        "chose": "Until it is half full, at most 30 seconds; oil tankers the same",
+        "instead_of": ["Leave with whatever is there"],
+        "why": "Tankers drove home with an eighth of a load and filled the way to the refinery.",
+    },
     {
         "date": "2026-12-28", "job": "EC51", "question": "How does the first oil tanker work, before it has its own stats and drawing?",
         "chose": "Like the metal truck: same size, load and rounds, tier 2; it shows the metal truck's picture in rust",
