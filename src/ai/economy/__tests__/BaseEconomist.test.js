@@ -207,3 +207,14 @@ test("no level has a largest army; the easier two add to theirs more slowly", ()
     expect(armyOrder("normal", 10)).toBeNull();
     expect(armyOrder("normal", 125)).not.toBeNull();
 });
+
+test("burns dirty coal while energy is short, and stops once there is plenty", () => {
+    expect(economist.coalOrder({ "dirty-energy": 0 })).toBeNull(); // no plant
+    const plant = addBuilding("power");
+    expect(economist.coalOrder({ "dirty-energy": 5 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 3 })).toEqual({ type: "burn_coal", payload: { entityId: plant.id, enabled: true } });
+    plant.getComponent(BuildingComponent).burnsDirtyCoal = true;
+    expect(economist.coalOrder({ "dirty-energy": 3 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 12 })).toBeNull();
+    expect(economist.coalOrder({ "dirty-energy": 16 })?.payload.enabled).toBe(false);
+});

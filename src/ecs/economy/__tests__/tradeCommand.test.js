@@ -111,7 +111,7 @@ describe("EC12 resource trading and energy conversion commands", () => {
         expect(energyType.valid).toBe(false);
     });
 
-    test("converts energy and respects local base stockpiles through CommandSystem", () => {
+    test("burns diesel of the right base in a running dirty plant, and never makes clean energy from goods", () => {
         const world = new World();
         const hq = makeBuilding(world, "factionA", "hq", { x: 0, y: 0, isHeadquarters: true, isDropoff: true });
         const ref = makeBuilding(world, "factionA", "refinery", { x: 2000, y: 0, isDropoff: true });
@@ -123,33 +123,29 @@ describe("EC12 resource trading and energy conversion commands", () => {
         const base1 = match.bases.factionA[0];
         const base2 = match.bases.factionA[1];
         base1.goods.diesel = 4;
-        base1.goods.copper = 1;
-        base1.goods.crystal = 1;
         match.resources.factionA.diesel = 4;
-        match.resources.factionA.copper = 1;
-        match.resources.factionA.crystal = 1;
+        const buildingDefs = new Map([["power", { power: 100, energyType: "dirty" }]]);
 
         const cmds = new CommandSystem({ defaultPlayerId: "factionA" });
         cmds.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty", baseId: base2.id }, { tick: 1 });
         cmds.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty", baseId: base1.id }, { tick: 1 });
-        cmds.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "clean", baseId: base1.id }, { tick: 2 });
+        expect(() => cmds.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "clean", baseId: base1.id }, { tick: 2 })).toThrow();
 
         // Nothing mutates before processTick runs.
         expect(getFactionResources(match, "factionA").diesel).toBe(4);
-        const t1 = cmds.processTick(1, { world, match });
+        const noPlant = executeCommand(
+            { type: COMMAND_TYPES.CONVERT_ENERGY, tick: 1, playerId: "factionA", seq: 9, payload: { mode: "dirty", baseId: base1.id } },
+            { world, match, buildingDefs }
+        );
+        expect(noPlant).toMatchObject({ ok: false, reason: "no_dirty_plant" });
+        makeBuilding(world, "factionA", "power", { x: 100, y: 0 });
+        const t1 = cmds.processTick(1, { world, match, buildingDefs });
         expect(t1[0].ok).toBe(false);
         expect(t1[0].reason).toBe("insufficient_resources");
         expect(t1[1].ok).toBe(true);
         expect(getFactionResources(match, "factionA").diesel).toBe(2);
         expect(getFactionResources(match, "factionA")["dirty-energy"]).toBe(3);
         expect(match.pollution).toBe(3);
-
-        const t2 = cmds.processTick(2, { world, match });
-        expect(t2[0].ok).toBe(true);
-        expect(getFactionResources(match, "factionA").copper).toBe(0);
-        expect(getFactionResources(match, "factionA").crystal).toBe(0);
-        expect(getFactionResources(match, "factionA")["clean-energy"]).toBe(3);
-        expect(match.pollution).toBe(1);
     });
 
     test("replays a sequence of trades and energy conversions identically", () => {
@@ -157,6 +153,7 @@ describe("EC12 resource trading and energy conversion commands", () => {
             Entity.nextId = 1;
             const world = new World();
             makeBuilding(world, "factionA", "refinery", { powered: true, isDropoff: true });
+            Object.assign(makeBuilding(world, "factionA", "power").getComponent(BuildingComponent), { energyType: "dirty", powerOutput: 100 });
             const match = createMatchState({
                 startingResources: { food: 9, concrete: 0, diesel: 4, copper: 2, crystal: 2 }
             });
@@ -169,7 +166,7 @@ describe("EC12 resource trading and energy conversion commands", () => {
         const planned = [
             queue.enqueue(COMMAND_TYPES.TRADE_RESOURCES, { giveType: "food", receiveType: "concrete", count: 2 }, { tick: 1 }),
             queue.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty" }, { tick: 2 }),
-            queue.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "clean" }, { tick: 3 }),
+            queue.enqueue(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty" }, { tick: 3 }),
             queue.enqueue(COMMAND_TYPES.TRADE_RESOURCES, { giveType: "food", receiveType: "steel" }, { tick: 4 })
         ];
         recorder.recordCommands(planned);

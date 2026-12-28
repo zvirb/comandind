@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("resourceVisibility rules (UI01)", () => {
-    test("hides locked resources even when they have stock and income", () => {
+    test("hides locked resources even when they have stock and income, but not those that can be traded from the start", () => {
         const result = evaluateResourceVisibility({
             resources,
             techTier: 1,
@@ -32,10 +32,10 @@ describe("resourceVisibility rules (UI01)", () => {
             activeSources: { diesel: true, crystal: true }
         });
         const byId = Object.fromEntries(result.items.map((item) => [item.id, item]));
-        expect(byId.diesel.visible).toBe(false);
-        expect(byId.diesel.state).toBe("locked");
-        expect(byId.crystal.visible).toBe(false);
+        expect(byId.diesel.visible).toBe(true);
+        expect(byId.crystal.visible).toBe(true);
         expect(byId.plastics.visible).toBe(false);
+        expect(byId.plastics.state).toBe("locked");
         expect(byId.helium.visible).toBe(false);
         expect(byId["clean-energy"].visible).toBe(false);
         expect(byId.food.visible).toBe(true);
@@ -100,8 +100,8 @@ describe("resourceVisibility rules (UI01)", () => {
         expect(smogStep(85).step).toBe(4);
     });
 
-    test("tradeableResources lists all unlocked commodities regardless of stock", () => {
-        expect(tradeableResources(resources, 1)).toEqual(["food", "concrete", "steel"]);
+    test("diesel, copper and crystal can be traded before the tier that costs them", () => {
+        expect(tradeableResources(resources, 1)).toEqual(["food", "concrete", "steel", "diesel", "copper", "crystal"]);
         expect(tradeableResources(resources, 2)).toEqual(["food", "concrete", "steel", "diesel", "copper", "crystal"]);
         expect(tradeableResources(resources, 3)).toContain("plastics");
         expect(tradeableResources(resources, 3)).toContain("helium");
@@ -185,16 +185,14 @@ describe("ResourceBar DOM (UI01)", () => {
         bar.destroy();
     });
 
-    test("resource click opens trade/energy drawer listing unlocked hidden commodities", () => {
+    test("resource click opens the trade drawer listing unlocked hidden commodities", () => {
         const onTrade = jest.fn();
-        const onConvertEnergy = jest.fn();
         const bar = new ResourceBar({
             faction: "factionA",
             resources,
             hasBases: true,
             hasEconomy: true,
-            onTrade,
-            onConvertEnergy
+            onTrade
         });
         bar.update({
             pool: { food: 20 },
@@ -217,14 +215,28 @@ describe("ResourceBar DOM (UI01)", () => {
         document.getElementById("trade-btn").click();
         expect(onTrade).toHaveBeenCalledWith("food", "copper");
 
-        document.getElementById("convert-dirty-btn").click();
-        document.getElementById("convert-clean-btn").click();
-        expect(onConvertEnergy).toHaveBeenCalledWith("dirty");
-        expect(onConvertEnergy).toHaveBeenCalledWith("clean");
+        // Energy is made at the power plants, not here
+        expect(document.getElementById("convert-dirty-btn")).toBeNull();
+        expect(document.getElementById("convert-clean-btn")).toBeNull();
 
         // Second click toggles closed
         bar.barEl.querySelector("[data-resource-id='food']").click();
         expect(bar.drawerEl.hidden).toBe(true);
+        bar.destroy();
+    });
+
+    test("a resource that is short is bought with what there is most of, and the drawer says why a trade can't be made", () => {
+        const onTrade = jest.fn();
+        const bar = new ResourceBar({ faction: "factionA", resources, onTrade });
+        bar.update({ pool: { food: 9, steel: 40, diesel: 1 }, techTier: 1, tradeRatio: 4 });
+        bar.barEl.querySelector("[data-resource-id='diesel']").click();
+        expect([bar.giveSelect.value, bar.receiveSelect.value]).toEqual(["steel", "diesel"]);
+        expect(document.getElementById("trade-note").textContent).toBe("4 steel give 1 diesel. This base has 40 steel.");
+        document.getElementById("trade-btn").click();
+        expect(onTrade).toHaveBeenCalledWith("steel", "diesel");
+
+        bar.update({ pool: { food: 9, steel: 3, diesel: 11 }, techTier: 1, tradeRatio: 4 });
+        expect(document.getElementById("trade-btn").disabled).toBe(true);
         bar.destroy();
     });
 

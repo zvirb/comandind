@@ -47,7 +47,7 @@ Which card is open belongs to the player's window. It is not part of the match, 
 | Refinery | Its harvesters and trucks, a new one on request, trade for the stock of its base (`EC12`) |
 | Mine, oil rig | What comes out per minute, its trucks, digging deeper (`EC23`) |
 | Farm | Herd, fields, next tier |
-| Power plant | Made and used in its network, fuel, on or off (`EC50`, `B13`) |
+| Power plant | Burn dirty coal, burn diesel, how fast it stores energy (built); made and used in its network, fuel, on or off (`EC50`, `B13`) |
 | Substation, pylon, pipe, railway | What it joins and carries, direction, stop a material, faster or longer line |
 | Repair bay, fuel depot | Who is served now and who waits, what is left |
 | Radar building | Open the big map, its special power (`B08`) |

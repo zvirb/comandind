@@ -1,6 +1,6 @@
 /**
  * UI01 / DS28: Compact single-row top resource & power bar, click-to-open
- * trade/energy drawer, and temporary bottom unit-order bar (until UI03).
+ * trade drawer, and temporary bottom unit-order bar (until UI03).
  *
  * Uses the DS08 kit (`el`, `icon`, `button`), DS06/DS27 icons, and faction
  * skin tokens (`data-faction`), with zero inline styles written in GameScene.
@@ -50,7 +50,6 @@ export class ResourceBar {
         hasEconomy = false,
         fromEditor = false,
         onTrade = null,
-        onConvertEnergy = null,
         onTogglePause = null,
         onOpenMenu = null,
         onReport = null,
@@ -69,7 +68,6 @@ export class ResourceBar {
         this.hasEconomy = hasEconomy;
         this.fromEditor = fromEditor;
         this.onTrade = onTrade;
-        this.onConvertEnergy = onConvertEnergy;
         this.onTogglePause = onTogglePause;
         this.onOpenMenu = onOpenMenu;
         this.onReport = onReport;
@@ -89,6 +87,8 @@ export class ResourceBar {
         this.enterUntilMs = {};
         this.hasInitializedVisibility = false;
         this.currentTechTier = 1;
+        this.tradeStock = {};
+        this.tradeRatio = DEFAULT_TRADE_RATIO;
         this.tradeOptionsKey = "";
         this.drawerOpen = false;
         this.drawerAnchorId = null;
@@ -326,7 +326,7 @@ export class ResourceBar {
             controls
         );
 
-        // Trade & Energy drawer (no selects in the top bar!)
+        // Trade drawer (no selects in the top bar!)
         this.giveSelect = el("select", { id: "trade-give-select", class: "resource-drawer__select", "aria-label": "Commodity to give" });
         this.receiveSelect = el("select", { id: "trade-receive-select", class: "resource-drawer__select", "aria-label": "Commodity to receive" });
         this.tradeBtn = button({
@@ -335,16 +335,7 @@ export class ResourceBar {
             onClick: () => this.onTrade?.(this.giveSelect.value, this.receiveSelect.value)
         });
         this.tradeBtn.id = "trade-btn";
-        this.dirtyConvertBtn = button({
-            label: "2 Diesel → 3 Dirty Energy",
-            onClick: () => this.onConvertEnergy?.("dirty")
-        });
-        this.dirtyConvertBtn.id = "convert-dirty-btn";
-        this.cleanConvertBtn = button({
-            label: "1 Copper + 1 Crystal → 3 Clean Energy",
-            onClick: () => this.onConvertEnergy?.("clean")
-        });
-        this.cleanConvertBtn.id = "convert-clean-btn";
+        this.tradeNote = el("p", { id: "trade-note", class: "resource-drawer__note", role: "status" });
         const closeDrawerBtn = button({
             label: "Close",
             onClick: () => this.closeDrawer()
@@ -357,13 +348,13 @@ export class ResourceBar {
                 id: "resource-drawer",
                 class: "ui ui-panel resource-drawer",
                 "data-faction": this.faction,
-                "aria-label": "Trade and energy conversion",
+                "aria-label": "Trade",
                 hidden: true
             },
             el(
                 "div",
                 { class: "resource-drawer__header" },
-                el("h3", {}, "Trade & Energy"),
+                el("h3", {}, "Trade"),
                 closeDrawerBtn
             ),
             el(
@@ -374,12 +365,8 @@ export class ResourceBar {
                 this.receiveSelect,
                 this.tradeBtn
             ),
-            el(
-                "div",
-                { class: "resource-drawer__energy" },
-                this.dirtyConvertBtn,
-                this.cleanConvertBtn
-            )
+            this.tradeNote,
+            el("p", { class: "resource-drawer__note" }, "Energy can't be traded. Click a power plant to see what it makes.")
         );
         this._syncTradeOptions(1);
 
@@ -432,7 +419,10 @@ export class ResourceBar {
         this.barEl.addEventListener("mousedown", keepCanvasFocus);
         this.orderBarEl.addEventListener("mousedown", keepCanvasFocus);
         for (const select of [this.giveSelect, this.receiveSelect]) {
-            select.addEventListener("change", () => this.onFocus());
+            select.addEventListener("change", () => {
+                this._updateTradeNote();
+                this.onFocus();
+            });
         }
         this._onDocMouseDown = (event) => {
             if (!this.drawerOpen) return;
@@ -467,6 +457,19 @@ export class ResourceBar {
         }
     }
 
+    /** What the base in view has of the chosen material, and what one trade gives. */
+    _updateTradeNote() {
+        const give = this.giveSelect.value;
+        const receive = this.receiveSelect.value;
+        const have = Math.floor((Number(this.tradeStock[give]) || 0) + ROUNDING_EPS);
+        const name = (id) => shortLabel(this.resources[id], id).toLowerCase();
+        const text = give === receive
+            ? "Pick two different materials."
+            : `${this.tradeRatio} ${name(give)} give 1 ${name(receive)}. This base has ${have} ${name(give)}.`;
+        if (this.tradeNote.textContent !== text) this.tradeNote.textContent = text;
+        this.tradeBtn.disabled = give === receive || have < this.tradeRatio;
+    }
+
     isDrawerOpen() {
         return this.drawerOpen;
     }
@@ -485,16 +488,21 @@ export class ResourceBar {
         if (resourceId) {
             const ids = tradeableResources(this.resources, this.currentTechTier);
             if (ids.includes(resourceId)) {
-                this.giveSelect.value = resourceId;
-                if (this.receiveSelect.value === resourceId) {
-                    const alt = ids.find((id) => id !== resourceId);
-                    if (alt) this.receiveSelect.value = alt;
+                // One that is short is wanted, one that there is plenty of is given
+                const isShort = (Number(this.tradeStock[resourceId]) || 0) < this.tradeRatio;
+                const [chosen, other] = isShort ? [this.receiveSelect, this.giveSelect] : [this.giveSelect, this.receiveSelect];
+                chosen.value = resourceId;
+                if (isShort || other.value === resourceId) {
+                    const [alt] = ids.filter((id) => id !== resourceId)
+                        .sort((a, b) => (isShort ? (this.tradeStock[b] || 0) - (this.tradeStock[a] || 0) : 0));
+                    if (alt) other.value = alt;
                 }
             }
         }
         this.drawerOpen = true;
         this.drawerAnchorId = resourceId;
         this.drawerEl.hidden = false;
+        this._updateTradeNote();
         this._positionDrawer();
         for (const [id, chip] of Object.entries(this.chips)) {
             chip.btn.setAttribute("aria-expanded", String(id === resourceId));
@@ -530,6 +538,7 @@ export class ResourceBar {
     update({
         pool = {},
         localBase = null,
+        tradeStock = pool,
         baseCount = 0,
         techTier = 1,
         incomePerMin = {},
@@ -545,6 +554,8 @@ export class ResourceBar {
         orders = null
     } = {}) {
         this.currentTechTier = techTier;
+        this.tradeStock = tradeStock;
+        this.tradeRatio = tradeRatio;
         this._syncTradeOptions(techTier);
 
         const { items } = evaluateResourceVisibility({
@@ -612,7 +623,8 @@ export class ResourceBar {
             const tip = showLocal && isStored
                 ? `${name}: ${localBase ? localAmt : "none"} here / ${globalAmt} total${ratePart}${statusPart}`
                 : `${name}: ${globalAmt}${ratePart}${statusPart}`;
-            if (chip.btn.title !== tip) chip.btn.title = tip;
+            const title = `${tip}. ${chip.def.kind === "energy" ? "Made by power plants" : "Click to trade"}`;
+            if (chip.btn.title !== title) chip.btn.title = title;
             chip.btn.setAttribute("aria-label", tip);
         }
         this.hasInitializedVisibility = true;
@@ -703,6 +715,7 @@ export class ResourceBar {
 
         if (this.drawerOpen) {
             this._positionDrawer();
+            this._updateTradeNote();
         }
     }
 

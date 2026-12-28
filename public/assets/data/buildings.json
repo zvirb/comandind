@@ -56,7 +56,11 @@
     "powerRequired": 0,
     "energyType": "dirty",
     "pollutionRate": 2,
-    "description": "Supplies 100 dirty power and slowly stores 1 dirty energy every 75s while running (causes smog).",
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 4
+    },
+    "description": "Supplies 100 dirty power and slowly stores 1 dirty energy every 75s while running (causes smog). Select it to burn dirty coal or diesel for more.",
     "terrain": [
       "clear"
     ],
@@ -92,6 +96,7 @@
     "powerRequired": 0,
     "energyType": "clean",
     "pollutionRate": -1.5,
+    "description": "Supplies 200 clean power and slowly stores clean energy by itself, slower while you still run dirty power plants.",
     "terrain": [
       "clear"
     ],
