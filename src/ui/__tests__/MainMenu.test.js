@@ -2,6 +2,7 @@
  * Tests for UI06: DS21/DS22/DS23 Main Menu screen.
  */
 
+import { SettingsScreen } from "../SettingsScreen.js";
 import { MainMenu } from "../MainMenu.js";
 
 describe("MainMenu (UI06)", () => {
@@ -12,7 +13,8 @@ describe("MainMenu (UI06)", () => {
     test("renders required entries, hides Campaign until CM04, and focuses Skirmish", () => {
         const onStart = jest.fn();
         const onSettings = jest.fn();
-        const menu = new MainMenu(null, null, onStart, { onSettings });
+        const onMapEditor = jest.fn();
+        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor });
         menu.show();
 
         const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
@@ -22,8 +24,7 @@ describe("MainMenu (UI06)", () => {
             "Map editor",
             "Settings",
             "Credits and licences",
-            "Report a problem",
-            "Quit"
+            "Report a problem"
         ]);
         expect(labels).not.toContain("Campaign");
         expect(document.activeElement.textContent).toBe("Skirmish");
@@ -34,14 +35,54 @@ describe("MainMenu (UI06)", () => {
         [...document.querySelectorAll("button")].find((b) => b.textContent === "Settings").click();
         expect(onSettings).toHaveBeenCalledTimes(1);
 
+        const [, multiplayer, editor] = document.querySelectorAll(".mainmenu-stack button");
+        expect(multiplayer.disabled).toBe(true);
+        expect(document.getElementById(multiplayer.getAttribute("aria-describedby")).textContent).toMatch(/development/);
+        editor.click();
+        expect(onMapEditor).toHaveBeenCalledTimes(1);
+        expect(document.querySelector(".mainmenu-version").textContent).toMatch(/^v\d+\./);
+
         // Credits dialog opens and closes cleanly on Escape
         [...document.querySelectorAll("button")].find((b) => b.textContent === "Credits and licences").click();
         expect(document.getElementById("credits-dialog")).not.toBeNull();
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
         expect(document.getElementById("credits-dialog")).toBeNull();
-        expect(document.activeElement.textContent).toBe("Skirmish");
-
+        expect(document.activeElement.textContent).toBe("Credits and licences");
         menu.destroy();
+    });
+
+    test("nested dialogs contain Tab and close one at a time", () => {
+        const press = (key, shiftKey = false) => window.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, cancelable: true }));
+        const menu = new MainMenu(null, null, jest.fn());
+        menu.show();
+        menu.openCredits();
+        const done = document.activeElement;
+        press("Tab");
+        expect(document.activeElement).toBe(done);
+        const settings = new SettingsScreen({ onClose: () => settings.destroy() });
+        settings.show();
+        const initial = document.activeElement;
+        press("Tab");
+        expect(document.activeElement).not.toBe(initial);
+        expect(settings.root.contains(document.activeElement)).toBe(true);
+        press("Tab", true);
+        expect(document.activeElement).toBe(initial);
+        press("Escape");
+        expect(document.activeElement).toBe(done);
+        press("Escape");
+        expect(document.activeElement).toBe(menu.creditsTrigger);
+        menu.destroy();
+    });
+
+    test("backing out of setup discards its preview skin", () => {
+        const { dataset } = document.documentElement;
+        dataset.lastFaction = "factionC";
+        dataset.faction = "factionB";
+        const menu = new MainMenu(null, null, jest.fn());
+        expect(dataset.faction).toBe("factionC");
+        menu.destroy();
+        delete dataset.lastFaction;
+        delete dataset.faction;
     });
 
     test("shows Campaign when campaignEnabled is true (CM04)", () => {

@@ -87,7 +87,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "mute", group: "match", label: "Sound on or off", key: "Shift+KeyM" },
     { id: "keyList", group: "match", label: "This list of keys", key: "Shift+Slash" },
     { id: "mapMark", group: "match", label: "Mark the map for an ally, after a defeat", key: "KeyX", when: "helping" },
-    { id: "bigMap", group: "match", label: "Big map", key: "KeyM", later: "UI27" },
+    { id: "bigMap", group: "match", label: "Big map", key: "KeyM" },
     { id: "panels", group: "match", label: "More panels", key: "KeyN", later: "UI24" },
     { id: "talks", group: "match", label: "Talk to other sides", key: "KeyD", later: "UI44" }
 ].map((action) => Object.freeze({ when: "match", ...action })));

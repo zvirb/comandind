@@ -19,6 +19,7 @@ import {
     installTheme
 } from "../theme/index.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
+import { openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import {
     AI_SLOT_TYPES,
@@ -1082,17 +1083,17 @@ export class SkirmishSetupScreen {
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
-        // DS21: focus starts on the main button when enabled.
-        if (this.startBtn && !this.startBtn.disabled) {
-            this.startBtn.focus();
-        }
+        this.releaseDialog ??= openDialog(this.root, {
+            initialFocus: this.startBtn && !this.startBtn.disabled ? this.startBtn : this.root,
+            onClose: () => this.onBack()
+        });
     }
 
     hide() {
         if (!this.root) return;
         this.root.hidden = true;
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
     }
 
     resize() {
@@ -1103,7 +1104,8 @@ export class SkirmishSetupScreen {
     }
 
     destroy() {
-        this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
+        this.releaseDialog?.();
+        this.releaseDialog = null;
         if (this.root && this.root.parentNode) {
             this.root.parentNode.removeChild(this.root);
         }
