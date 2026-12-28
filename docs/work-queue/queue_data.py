@@ -1053,7 +1053,7 @@ NV("NV05", "Landing craft: load, land on a beach and unload", "Unit behaviour", 
    "Landing craft carry an army across the water and put it ashore on any beach, without a pier.",
    ["A craft holds 6 soldiers, or 2 heavy vehicles, or 3 light ones. A builder fills a whole craft.",
     "It pushes its ramp onto a `shore` tile. Units drive off one after another to free ground. If there is no room they stay aboard and the player is told.",
-    "Soldiers and vehicles load at a beach the same way. If the craft sinks, everyone aboard is lost."],
+    "Soldiers and vehicles load at a beach the same way. If the craft sinks, vehicles aboard are lost, and soldiers too until U42 lets them swim."],
    "Tests per kind of cargo, for a full beach and for a sunk craft; GIF of a landing.")
 NV("NV06", "Pier: fast loading and a drop-off for tanker barges", "Base building", "src/ecs/building, src/ecs/economy", "M", ["NV03", "NV05", "EC16"],
    "The pier is where land and sea meet: it makes loading much faster and takes in cargo from the water.",
@@ -1065,7 +1065,7 @@ NV("NV07", "Ship combat: sea, shore and air", "Combat", "src/ecs", "M", ["NV02",
    "Ships fight ships, the shore and aircraft, and the shore can fight back.",
    ["Gunboats and frigates shoot ships and near-shore targets, frigates also aircraft. A cruiser shells buildings from outside the range of base defences, needs a spotter to see that far, and can't hit anything close by.",
     "Tanks, artillery, base defences and aircraft can hit ships in range; soldiers with small arms do next to nothing.",
-    "Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds and leaves no wreck in the way."],
+    "Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds. Until NV13 is built it leaves nothing behind; then a ship lost in shallow water leaves a wreck in the way."],
    "Tests per ship role against a ship, a building, a tank and an aircraft; a cruiser alone loses to two gunboats; GIF.")
 NV("NV08", "Maps with a sea that ships can use", "Map", "src/map, src/mapgen", "M", ["NV01", "HM08"],
    "Generated maps offer a real sea for ships, next to every start, not only the ponds with oil that HM08 makes.",
@@ -1940,6 +1940,80 @@ J("M36", "The right dangerous animals for each region", "Map", "src/mapgen, publ
       "Towns there know them: fences, a warning sign, and the trouble 'Wolves near the village' of TW09 with the animal that fits.",
       "Later, for 2050: the same animals, fewer, and further from the crystal, which never changes them."],
   gate="Tests: each region gets only its own kinds, places fit, equal distances from the starts; a picture of one map per region with all dens marked.")
+# Markus, 28 Dec 2026: "ships when they sink can generate an obstacle for other ships if they sind in shallow water.  Ship wreckage can be
+# cleared with specialized equipment.  Other ships can sink if they run into the wreckage, which is most likely at night if they don't see the
+# ship going down.  Sailors can abandon ship and try to swim to shore ... Sailors have pistols and can double up as engineers."
+SINK = "docs/gameplay/sinking-ships.md"
+J("M46", "Water has a depth: shallow, middle and deep", "Map", "src/map, src/mapgen, src/rendering", "S", ["HM08"], read=[SINK, "src/map/TileMap.js", "src/rendering/waterMath.js"],
+  goal="The game knows how deep the water is at every tile, and a player can see it by its colour.",
+  do=["Every water tile gets one of three depths, worked out from its distance to the shore and from sandbanks that the generator lays in open water, a few per sea. Harbours, river mouths and narrow channels are shallow. The map editor can paint it; old maps get it by distance.",
+      "One function tells it to others: wrecks (NV13), swimmers (U42), animals (M47), wading. It changes no route by itself: every ship may still sail everywhere that NV02 allows.",
+      "Shallow water is lighter, with the ground showing through, deep water dark, softly blended, in all climates."],
+  gate="Tests: depth by distance, sandbanks, editor, old maps, growing maps, same seed same depth, saves. Screenshot of a coast in each climate.")
+NV("NV13", "Sunk ships block shallow water", "Combat", "src/ecs, src/map, src/pathfinding", "M", ["NV07", "NV09", "M46", "C06", "GV61"],
+   "A ship lost in a harbour mouth is a cork in a bottle.",
+   ["A ship goes down over 5 to 30 seconds by size, in one of several ways: over the bow, over the stern, rolling over, breaking in two, or burning first. The hit decides which ones fit, and the match's own random numbers choose.",
+    "In deep water it is gone. In shallow water it settles on the bottom, turned the way it lay, and its hull blocks ships over the real size of the ship. In middle depth it blocks only cruisers and carriers. Soldiers can take cover on what stands out of the water, and it has no owner.",
+    "It stays for the whole match until it is cleared (NV15), unlike wrecks on land. Routes of NV02 go round it, and if a channel is shut for a ship's width the order says so and shows the wreck.",
+    "A player may sink an own ship on purpose with a confirmed order, to shut a channel: a block ship. The setup's validator does not count on that; there is always a way to clear it.",
+    "It leaves oil (PL07, once built), driftwood and a few crates that anybody can pick up for a little steel or food."],
+   "Tests: each depth and ship size, direction, a channel that is shut and opened, block ship, sinking while turning or in a yard's exit, map growth, saves in the middle of sinking, replays. GIF of a frigate lost in a harbour mouth.")
+NV("NV14", "Ships that run into a wreck can sink too", "Combat", "src/ecs, src/fog, src/pathfinding", "M", ["NV13", "M16", "FW01"],
+   "At night, in a channel where something went down unseen, the next captain finds out the hard way.",
+   ["Each player knows a wreck only if one of their units saw it go down or has seen it since. Routes go round known wrecks. Unknown ones are simply not in the plan, and nothing in the interface gives them away.",
+    "On the way a lookout sees an unknown wreck from about 6 tiles by day and 1 to 2 at night, in mist or in a storm, a little further under a flare, a searchlight or the light of a burning ship. The ship brakes and turns by its real turning circle, so a fast or big one may be too late.",
+    "Hitting it does damage by speed and size: a scrape when slow, a hole that lets water in when fast. A holed ship lies lower, slows down and sinks after a while unless a yard or a sailor stops it. A badly damaged one goes down at once, and in shallow water makes the obstacle bigger.",
+    "After the first knock the player hears a warning, sees the place on the radar, and other ships of theirs know it. A buoy with a lamp, set by any gunboat or by the salvage ship, warns everybody, friend or enemy.",
+    "An order `Slow ahead` for ships: half speed, twice as much time to see. Computer players use it at night where fighting has been, set buoys in their own waters, and don't know of wrecks that they haven't seen."],
+   "Tests: known and unknown, day, night, mist, flare, speeds and sizes, leak and repair, buoy, slow ahead, two ships in line, no hint given away in play or in saves, replays; over 200 crossings the night rate of hits is several times the day rate. GIF of the same channel by day and by night.")
+NV("NV15", "Salvage ships clear wrecks out of the water", "Unit behaviour", "src/ecs, src/ecs/economy, public/assets/data", "M", ["NV13", "NV04", "EC10", "GV62"],
+   "Special equipment opens a harbour again, and brings home some of the steel.",
+   ["One salvage ship per side from the naval yard, tier 2, unarmed and slow: the UN's lifting barge with a big crane, the Front's old tug with divers and saws, Geneva's pontoon with lifting bags. Working beside a wreck takes 20 seconds for a gunboat up to 2 minutes for a cruiser, in three steps that can be seen.",
+    "The crane lifts it whole and gets the most steel; the tug cuts it up, slowly and cheaply; the pontoon floats it and tows it away. About a third of the ship's materials come back to the nearest pier or yard, as with EC33.",
+    "Without such a ship: engineers or sailors blow a wreck up from a boat or from the shore if it lies within 2 tiles. It is quick and noisy, gives nothing back, and clears only small ships at once, big ones in three charges.",
+    "It also tows damaged ships home, and picks people out of the water. A storm stops the work.",
+    "Order by right click on a wreck or an area, as with the reclamation vehicles. Computer players send one when a wreck shuts a channel that they need."],
+   "Tests: each side's way, each ship size, materials, charges, interrupted work, towing, storm, area order, computer players, saves and replays. GIF of a harbour mouth being opened.")
+J("U42", "Abandon ship: sailors swim for the shore", "Unit behaviour", "src/ecs, src/ecs/combat", "M", ["NV13", "M46", "GV63"], read=[SINK, "docs/gameplay/unit-emotions.md"], decisions=["Q13"],
+  goal="How many live depends on how far the shore is, and on whether somebody comes for them.",
+  do=["When a ship is lost, part of its crew and the soldiers aboard jump: numbers in the page, fewer if it blew up. A big ship has one or two rubber boats for four each. Vehicles are lost.",
+      "Every swimmer has strength of a different size, drawn from the match's own random numbers, and swims by himself to the nearest shore, away from enemies when there is a choice. Strength runs out with distance, faster in winter water and storms. So near the coast nearly all arrive, at 20 tiles fewer than half, far out nobody.",
+      "They can't shoot, are slow and hard to see. Nobody shoots at them by himself; a player who orders it loses trust in coastal towns.",
+      "Any ship with a free place, own or neutral fishing boat (once towns have them), picks up those near its way, and a right click sends it. An enemy ship takes them prisoner, once WL11 is built.",
+      "Whoever comes ashore sits exhausted for a few seconds and is then a sailor (U43) or the soldier he was. The player sees how many got away."],
+  gate="Tests: average of 200 sinkings at 5, 10, 20, 30 and 45 tiles against the table, within a tenth; winter, storm, explosion, boats, soldiers aboard, picking up, island, no shore at all, saves and replays. GIF from the hit to the beach.")
+J("U43", "Sailors on land: a pistol, and an engineer's hands", "Unit behaviour", "src/ecs, public/assets/data", "S", ["U42", "U12", "C03"], read=[SINK, "docs/gameplay/units-1950.md"],
+  goal="A handful of wet sailors on an enemy beach can still steal a power station.",
+  do=["They are ordinary units under orders, armed with a pistol: short range, weak, little health. They are not in any build menu.",
+      "They do all that the engineer of their side does (U12, C08), at half his speed: repair, take buildings, blow up wrecks (NV15). On their own ships they stop leaks and put out fires.",
+      "A new ship that takes them aboard starts with part of the lost ship's rank, once.",
+      "Computer players bring them home, or let them take an unguarded building if one is close by."],
+  gate="Tests: pistol, each engineer's work at half speed for all three sides, rank carried once, not buildable, computer players, saves and replays. GIF of sailors who take a building.")
+J("M47", "Sharks", "Map", "src/game, src/ecs", "S", ["M35", "U42", "GV64"], read=[BEASTS, SINK],
+  goal="A fin beside the swimmers, and a race to the beach.",
+  do=["Sharks live in middle and deep water of the warm climates, none in winter seas. One to three come to a sinking after 20 to 60 seconds, more likely after a big one and when people stay long in the water; often none comes at all.",
+      "They circle first, with the fin showing, then take one swimmer at a time with half a minute between. Those in a rubber boat are safe. A ship nearby, a shot or an explosion drives them off for a while.",
+      "Without a wreck they show only as a fin now and then, and take a seal or a big fish. They never enter shallow water.",
+      "They follow the rules of M35: no blood, equal for all players, and the setup choice normal, few or off."],
+  gate="Tests: climates, chance, circling, pause between attacks, boats, driven off, shallow water, off means none, same seed same sharks, saves and replays. GIF of a swimmer who just makes it.")
+# Markus: "Extreemly rare events: Orca taking the sailors, dolfins helping the sailors (fight off sharks and tow sailors to land), Orca eats any human or animal standing almost in the water."
+J("M48", "Extremely rare at sea: orcas and dolphins", "Map", "src/game, src/ecs", "S", ["M47"], read=[BEASTS, SINK],
+  goal="Something that most players only hear about from others.",
+  do=["Orcas after a sinking (about 1 in 60): two or three black fins, sharks flee, and they take several swimmers.",
+      "Dolphins after a sinking (about 1 in 40): a small school rings the swimmers, drives sharks off, and tows them to the beach at twice their speed, so that even far out most live. Then they leap and are gone. Never together with orcas.",
+      "An orca at the beach (about once in 25 matches with a sea): it rides a wave onto the shore and takes one person or animal that stands within a tile of the water. A dark shape in the surf shows for 3 seconds before; who walks away is safe. Never a hero, a builder or somebody in a boat.",
+      "At most one such event in a match. The chances are in the data and come from the match seed, so all players see the same. Seeing one is noted in the page after the match. It is the game's own tall story, with no claim that real orcas do so.",
+      "Name the animal `killer-whale` in code: `orca` is an aircraft of the 2050 game. A dev command starts each event, so that it can be tested and filmed."],
+  gate="Tests: chances over 20,000 seeds, one per match, warning before the beach attack, who is spared, dolphins against sharks, towing, setup off, saves in the middle, replays. GIF of each of the three.")
+# Markus, 28 Dec 2026: "Please add other very rare events: "Drop bears", boxing kangaroos and Kookaburas if in Australia."
+J("M49", "Very rare in Australia: drop bears, boxing kangaroos and kookaburras", "Map", "src/game, src/ecs", "S", ["M36", "GV65"], read=[BEASTS],
+  goal="Every Australian will grin, and everybody else will look it up.",
+  do=["Only on Australian maps (RA11, the bonus missions, and the editor's Australia setting).",
+      "Drop bear, about once in 15 matches: like a koala, but far too big. It falls from a gum tree onto the last soldier of a small group. He is stunned and hurt, his friends chase it off, and it climbs up again, offended. Whoever has a town's guide with him is warned: 'Look up.' Afterwards soldiers walk round gum trees for a while.",
+      "Boxing kangaroos, about once in 10: two big reds stand up, lean on their tails and box, and soldiers nearby stop to watch and feel better (EM05). Very seldom one boxes a soldier who came too close; he loses, gets up and salutes.",
+      "Kookaburras: they sit on wires, posts and gun barrels and laugh at dawn and dusk as any bird does. The rare event, about once in 10: a whole family laughs just after the player's attack fails or a building falls down, or one steals a sausage from the field kitchen and is chased.",
+      "Funny, never decisive: nobody dies of it. At most two such events in a match, noted in the page after it. Chances are in the data, from the match seed; a dev command starts each."],
+  gate="Tests: Australian maps only, chances over 20,000 seeds, limits, nobody killed, guide's warning, saves and replays. GIF of each.")
 J("M37", "A wetland and jungle region", "Map", "src/mapgen, src/map, public/assets/data", "M", ["M20", "GV26"], read=[BEASTS],
   goal="A fourth region beside temperate, desert and winter: slow brown rivers, reeds, mangroves and thick woods. Alligators, black panthers and hippos have no home without it.",
   do=["Ground: swamp that slows wheels most and tracks less, and lets soldiers wade; islands of firm ground for bases; rivers with fords; thick jungle that hides soldiers and that tanks push through slowly. Enough firm ground and roads between the starts for a 3x builder.",
@@ -3542,7 +3616,7 @@ for fk, fname in FACTIONS:
               "Team-colour mask layer; shadow; consistent scale vs other units.",
               "Production cameo icon per DS10.", f"Register frames under sprite id `{fk.lower()}-{uid}` via the F09 pipeline (`npm run atlas`)."]
              + NEW_UNIT_ART.get(uid, []) + RAIL_ART.get(uid, [])
-             + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.",
+             + (SHIP_ART[uid] + ["It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.",
                                  "A hull of its own per faction, never the same ship recoloured."] if uid in SHIP_ART else [])
              + (["It runs on the NW01 track base: no legs (Q54)."] if fk == "C" and uid in NEW_UNIT_ART and uid not in BARGES else [])
              + ([f"1950s look: {look} See docs/gameplay/units-1950.md.", ERA_1950] if look else []),
@@ -3824,6 +3898,11 @@ GSH = [
     ("GV58", "Street lamps, lit and dark, and the fitters who put them up", "For TW25 and EC45: oil lamp on a bracket, gas lamp, plain electric lamp on a wooden pole and on an iron post, and Geneva's lamp: slim ivory post, clean white light with a trace of cyan, a small enamel plate and no real brand. A hanging lamp for narrow desert lanes. Each unlit, lit, flickering, shot out, bent and lying flat, in green, desert and winter, with its pool of light as a separate picture (the way GV09 does it). Also: a lamplighter with his ladder, Geneva's fitters' van with posts on the roof, two fitters who dig, climb and pull cable, and the hole and half-built post. 1950s first; the 2050 lamps are the same list on a thin mast.", ["GV09"]),
     ("GV59", "Aircraft crashes: falling, breaking and lying in pieces", "For C27 and C28 (docs/gameplay/aircraft-crashes.md): for every aircraft of the three sides and for the civil ones of GV42, from its own model. In the air: smoking, burning, without a left or right wing, without its tail, nose half and tail half, and turned over, in enough directions and tilts that a spin or tumble runs smoothly. For helicopters: rotor broken, rotor loose, tail boom off. For the airship: skin torn, folded in the middle, frame showing. On the ground: at least 4 wrecks each (belly slide, nose in the earth with the tail up, on its back, in scattered pieces), whole and burnt out, half sunk in water, in snow and in sand. Shared by all: long smoke and fire trails in several versions, a furrow in pieces of one tile, broken roof to lay over a building, splash and oil patch, loose wheels, propellers, engines and sheets of metal. No blood or bodies.", ["GV05", "GV12"]),
     ("GV60", "Parachutes and crews on foot", "For U41: a parachute opening, hanging, swinging, landing and lying in a heap or in a tree, for each side's cloth; aircrew of each side in flying suit, helmet and life jacket, who fall, land, unbuckle, crouch, limp, wave and swim; a rubber boat. On the rig of GV30 if it is there.", []),
+    ("GV61", "Ships going down and lying in shallow water", "For NV13: for every ship of the three sides from its own model, five ways to sink: over the bow, over the stern, rolling over, breaking in two, burning down to the water. Then the wreck in shallow water in at least 3 poses each (upright with masts and funnel out, on its side, in two halves), in middle depth only as a dark shape, and rusty after a while. Foam, bubbles, steam, oil, driftwood, crates and life rings. GV06 has the wakes and splashes; use them.", ["GV06"]),
+    ("GV62", "Salvage ships, divers and buoys", "For NV15 and NV14: the UN's lifting barge with a big crane, the Front's old tug with divers, pump and saws, Geneva's pontoon with lifting bags and winches. About 4x2 tiles, in 16 directions: sailing, working, towing, damaged, sinking. A diver with a brass helmet and hose, a wreck in three steps of being taken apart, lifted or floated, a charge going off under water. A buoy with a lamp, lit and dark. Build pictures for the menu.", []),
+    ("GV63", "Sailors in the water and on land", "For U42 and U43: sailors of each side in their own dress: jumping, swimming, tiring, waving, climbing into a boat, crawling ashore, sitting exhausted; then walking, running, pistol shots, repairing with a tool bag, falling. A rubber boat with one to four people, a life ring. Soldiers of each side swimming. On the rig of GV30, sharing the swimming with GV60. No blood.", ["GV30"]),
+    ("GV64", "Sharks, dolphins, orcas and seals", "For M47 and M48: shark as a fin, a shadow and a rush; dolphins that leap, circle and tow a swimmer; orcas as tall fins, breathing out, and one that slides up a beach on a wave and back; seals on rocks. In the manner of the other animals (`scripts/art/hd/animals/`), 16 directions, with splashes. No blood.", []),
+    ("GV65", "Drop bears, boxing kangaroos and kookaburras", "For M49: a drop bear (like a koala, twice the size, with small fangs and a hurt look) that sits in a gum tree, falls, holds on, is shaken off and climbs; the kangaroo of `n-animal-kangaroo` standing up to box, kick and be knocked back, alone and as a pair; a kookaburra sitting, laughing with its head thrown back, flying, and stealing a sausage. Gum trees with a fork to sit in come from RA11.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -3872,6 +3951,23 @@ J("AI17", "Computer players talk to towns and help them", "AI opponent", "src/ai
   do=["The UN sends an officer to towns it already feeds, the Front speaks where a rival is trusted and guards are few, Geneva goes where its power lines will reach soon. They pull them out before a fight, guard them on the way, and never shell a town where their own is talking.",
       "Harder levels answer a rival's speaker with deeds. Easy levels send one now and then."],
   gate="Tests per side; 5 headless matches in which each side sends some and loses fewer than half to gunfire.")
+J("AU23", "Sounds of ships going down, swimmers and animals of the sea", "Audio", "src/audio", "S", ["AU10", "NV13", "U42", "M47"], read=["docs/gameplay/sinking-ships.md", "docs/design-system/audio-language.md"],
+  goal="The groan of a hull is worse than the explosion.",
+  do=["Sinking: bells and a siren, steel that groans and tears, water rushing in, steam, a last rush of bubbles, by size and by way of sinking. A ship that runs onto a wreck: a long scrape or a blow.",
+      "People: whistles, calls, splashing, coughing on the beach. Salvage: pump, saw under water, crane, a dull thud of a charge. A buoy's bell.",
+      "Animals: sudden quiet and a fin's hiss for sharks, clicks and whistles for dolphins, a heavy breath and long calls for orcas, barking seals."],
+  gate="Each is recognised by its sound; tests for the limit of voices and that nothing is heard through the fog.")
+# Markus, 28 Dec 2026: "Please also make sure that birds and animals make noises."
+J("AU24", "Every bird and animal makes its own noises", "Audio", "src/audio, public/assets/data", "M", ["AU10", "EC14"],
+  read=["src/game/livestock.js", "src/audio/synth/effects.js", "src/audio/soundRules.js", "docs/gameplay/farms-and-herds.md", "docs/gameplay/dangerous-animals.md", "docs/design-system/audio-language.md"],
+  goal="Scroll over a farm and it moos, over a wood and it sings. Until now no animal in the game makes a sound.",
+  do=["Start with the animals that are in the game: cow, sheep, pig, hen, goat, horse, camel, dog, deer, gazelle, reindeer and kangaroo. Each has a calm call, an answer to another one, a fright and the sounds of eating and walking in a herd, at least 3 versions of each, a little higher or lower for every animal.",
+      "Birds by climate and hour: a dawn chorus, crows in winter, sparrows and swallows in towns, larks over fields, gulls at the coast, owls at night, vultures and doves in the desert. They stop when shots fall and start again after half a minute; a flock that bursts up (M34) has wings and alarm calls.",
+      "Australia: kookaburras that laugh, magpies, cockatoos, a drop bear's growl (M49). Dangerous animals stay with AU16, animals of the sea with AU23; pets and chickens of towns (TW12) come from here.",
+      "Heard near the middle of the view, louder when zoomed in, at most five at a time, below orders and warnings, and never from under the fog or from a hidden place: a sound may not tell a player more than the picture does. A volume slider of its own for nature.",
+      "Made by code like the other effects, or from recordings under a licence that allows it, listed with their source.",
+      "A list joins every animal in the data to its sounds, so a new animal without any makes the test fail."],
+  gate="Tests: every animal and bird in the data has its sounds, hours and climates, quiet after shots, fog, limit of voices, slider. A page in `?debug=audio` or the like plays them all; a recording of a farm at dawn and a wood at night in the PR.")
 J("AU16", "Sounds of dangerous animals", "Audio", "src/audio", "S", ["AU14", "M35"], read=["docs/gameplay/dangerous-animals.md", "docs/design-system/audio-language.md"],
   goal="You hear them before you see them.",
   do=["A far howl answered by a second one, a growl in the reeds, a splash and snapping jaws, a bear's huff, a panther's cough at night, a rattle, a hippo's grunt, a trumpeting elephant. The bush falls silent just before an ambush.",
@@ -7130,6 +7226,30 @@ RUN_CHOICES = [
         "chose": "Mixed from lists: where it was hit, how it falls, how it lands, how the wreck lies",
         "instead_of": ["A fixed set of finished films for each aircraft"],
         "why": "A few pictures for each step give many more different crashes, and each still fits the hit and the ground.",
+    },
+    {
+        "date": "2026-12-28", "job": "NV13", "question": "How long does a ship's wreck stay in shallow water?",
+        "chose": "Until somebody clears it",
+        "instead_of": ["It fades like wrecks on land", "It rusts away after 10 minutes"],
+        "why": "Markus wants it to be an obstacle that special equipment clears. A wreck that goes by itself needs no salvage ship.",
+    },
+    {
+        "date": "2026-12-28", "job": "NV14", "question": "Does a player learn of a wreck that nobody saw?",
+        "chose": "No. Neither the route nor the interface tells; only a lookout or the first knock does",
+        "instead_of": ["Every wreck is on every map", "Orders are refused without a reason"],
+        "why": "Markus: ships run into wrecks mostly at night, when they didn't see the ship going down.",
+    },
+    {
+        "date": "2026-12-28", "job": "U43", "question": "How good are sailors as engineers?",
+        "chose": "They do all that their side's engineer does, at half the speed",
+        "instead_of": ["As good as engineers", "Repairs only"],
+        "why": "Markus: they can double up as engineers. Real engineers should stay worth their price.",
+    },
+    {
+        "date": "2026-12-28", "job": "M48", "question": "How rare are orcas, dolphins and drop bears?",
+        "chose": "Orcas 1 in 60 sinkings, dolphins 1 in 40, an orca at the beach 1 in 25 matches with a sea, drop bears 1 in 15 on Australian maps; all in the data",
+        "instead_of": ["More often, so that everybody sees them", "Only as cheats"],
+        "why": "Markus asked for extremely rare at sea and very rare in Australia.",
     },
 ]
 
