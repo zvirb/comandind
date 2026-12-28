@@ -23,6 +23,7 @@ export class PlacementGhost {
         rangeGraphics = null,
         buildRadiusTiles = DEFAULT_BUILD_RADIUS_TILES,
         allowInitialBase = false,
+        refine = null, // (buildingType, friendlyBuildings, evaluation) => evaluation, for rules beyond the ground
         onConfirm = () => {},
         onRefused = () => {}
     } = {}) {
@@ -31,6 +32,7 @@ export class PlacementGhost {
         this.rangeGraphics = rangeGraphics;
         this.buildRadiusTiles = buildRadiusTiles;
         this.allowInitialBase = allowInitialBase;
+        this.refine = refine;
         this.onConfirm = onConfirm;
         this.onRefused = onRefused;
 
@@ -73,7 +75,7 @@ export class PlacementGhost {
     /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
     updateAtTile(tx, ty, friendlyBuildings = []) {
         if (!this.active || !this.tileMap) return null;
-        const evaluation = evaluateBuildingPlacement({
+        const ground = evaluateBuildingPlacement({
             tileMap: this.tileMap,
             tx,
             ty,
@@ -83,6 +85,7 @@ export class PlacementGhost {
             buildRadiusTiles: this.buildRadiusTiles,
             allowInitialBase: this.allowInitialBase
         });
+        const evaluation = this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground;
         this.lastEvaluation = evaluation;
         this.draw(evaluation, friendlyBuildings);
         return evaluation;

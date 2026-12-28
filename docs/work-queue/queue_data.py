@@ -1296,6 +1296,12 @@ J("AI33", "Computer players build airfields, yards and bases from parts", "AI op
       "It aims at the part that matters: the runway before bombers start, the bomb store, the height finder before a raid. It has no largest army (Q18).",
       "It uses only what its side has in that tier."],
   gate="Tests: runway of the needed length on ten maps, one part for each kind of hold-up, targets, saves. Screenshots of three computer bases after 60 minutes.")
+J("AI34", "A computer player's builder drives on when it can't unpack", "AI opponent", "src/ai", "S", ["AI18"],
+  read=["src/ai/SkirmishMatchAI.js", "src/ecs/deploy/McvDeploySystem.js", "src/ai/headless/HeadlessMatchRunner.js"],
+  goal="Found on 28 Dec 2026 while farms were tested: in the headless match with seed 1 both builders stand on ground that is blocked for the 5x5 headquarters, and the computer players ask to unpack there again and again. Nobody builds anything for the whole match. Seeds 2 to 12 are fine.",
+  do=["When unpacking is refused, the computer player looks for the nearest level, free 5x5 place that the builder can reach, with room for more buildings round it, drives there and unpacks. After a second refusal it takes the next place.",
+      "Map generation keeps that ground free at every start; find out why seed 1 doesn't in the headless map, and whether the real skirmish generator can do the same."],
+  gate="Tests: a blocked start, one that is blocked by a unit, no place within reach. Headless seeds 1 to 50: every side has a headquarters after two minutes.")
 J("P10", "Armies of 2,000 stay smooth", "Performance", "src/ecs, src/rendering, tests", "M", ["U06"],
   read=["scripts/bench", "docs/gameplay/buildings-from-parts.md"],
   goal="There is no limit on the number of units (Markus, 28 Dec 2026), so the engine must carry whatever two hours of building produce. Until now fights were measured with 300.",
@@ -1351,8 +1357,8 @@ J("B14", "Production ergonomics: Primary factory designation, build hold/resume,
 LASTING = "docs/gameplay/where-resources-come-from.md"
 J("EC23", "Mines and oil that last the whole match", "Economy", "public/assets/data, src/map, src/ecs/economy, src/ai", "M", ["HM07", "EC13", "EC18"], decisions=["Q72", "Q73"],
   read=[LASTING, "src/map/stripMines.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ai/economy/BaseEconomist.js"],
-  goal="No seam and no seep runs out in a match. Before, a patch held about 126 steel, which one mine dug out in 10 to 15 seconds; on 28 Dec 2026 a computer player had emptied every seam it could reach after about 8 minutes and never left tier 1.",
-  do=["The first part is being built outside this row since 28 Dec 2026: digging takes nothing away, the states and events `seam_depleted` and `tile_depleted` go, a spent mine in an old save digs again, and every mine digs 90 a minute (`digRate`). Look at master and the open pull requests first, and do only what is left of it.",
+  goal="No seam runs out any more (PR #529); this row makes what they give fair and steady, also for oil seeps. Before, a patch held about 126 steel, which one mine dug out in 10 to 15 seconds; on 28 Dec 2026 a computer player had emptied every seam it could reach after about 8 minutes and never left tier 1.",
+  do=["Done in PR #529 on 28 Dec 2026: digging takes nothing away, a spent mine in an old save digs again, and every mine digs 90 a minute (`digRate` on the mine). This row is the rest.",
       "The amount of a patch becomes how rich it is: it sets how much a mine digs per minute, around that 90. The same for oil seeps. A site that a mission script wants to be small can still say so in its data.",
       "What limits income is how fast a mine digs, its store and the trucks. Set these three in `rules.json` from what a base spends per minute, so that one mine and two trucks per metal carry tier 1 and later tiers need deeper mines (EC46) or more of them. A mine alone, with the store full, stands still.",
       "Start positions stay fair (HM06): compare what the reachable patches give per minute instead of how much they hold.",
@@ -7530,6 +7536,24 @@ RUN_CHOICES = [
         "instead_of": ["Yes, within their light"],
         "why": "Otherwise the cheapest building would replace the Searchlight Tower.",
     },
+    {
+        "date": "2026-12-28", "job": "EC14", "question": "How far from the base can a farm stand, and what may follow it?",
+        "chose": "Up to 40 tiles from any building of the base, if a harvester can drive there. Nothing can be built next to a farm in turn",
+        "instead_of": ["Anywhere on the map", "Other buildings can follow the farm out"],
+        "why": "Markus, 28 Dec 2026: \"make farms buildable much further from bases\". A cheap farm must not carry the whole base across the map.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC14", "question": "Does a farm still need power?",
+        "chose": "No, it works anywhere",
+        "instead_of": ["Yes, so a far farm needs its own power plant or line"],
+        "why": "Power reaches 8 to 12 tiles, so every far farm would stand still, and a 1950s farm needs no grid.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC01", "question": "What happens to crystals where something is built?",
+        "chose": "They go for good; none grow or spread under buildings, tracks, pipes or unpacked mines",
+        "instead_of": ["They stay hidden and grow back when the building is gone"],
+        "why": "Markus, 28 Dec 2026: no fields \"growing on or under other buildings\".",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -7582,7 +7606,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "UI13", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "AI34", "UI13", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.

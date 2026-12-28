@@ -22,10 +22,13 @@ flowchart LR
 
 - The numbers are `FARM_TIERS` in `src/game/resources.js`; what each animal is worth is `SPECIES` in `src/game/livestock.js`.
 - Select a farm to see its herd and to upgrade it. The base it stands in pays.
-- A farm needs power. In the dark it keeps its animals, but nothing grows, comes or is born.
+- A farm can stand up to 40 tiles from the base (`buildDistance` in `buildings.json`; other buildings 6), so it can go where the open ground is. A harvester must be able to drive there. Nothing else can be built next to it in turn, not even another farm.
+- It needs no power. The way is its price: the food harvester brings every load to the nearest refinery or headquarters, and somebody has to guard the farm.
+- A computer player puts its farms 8 to 24 tiles out, where most tiles are free for wheat, on the side away from the middle of the map.
 - Smog cuts the harvest and slows breeding by the same share.
 - Breeding needs two grown animals of one kind. The young are small and grow up in a minute.
-- The pasture leaves out water, slopes and buildings. Farms that stand close don't share fields.
+- Wheat and pasture leave out water, slopes, roads, buildings, tracks, pipes, unpacked mines and crystals. When one of those goes, the field comes back. Farms that stand close don't share fields.
+- Crystals follow the same rule: what is built on them takes them away for good, and none spread under it.
 
 ## In the wild
 

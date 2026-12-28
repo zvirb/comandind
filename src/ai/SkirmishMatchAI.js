@@ -31,6 +31,7 @@ import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
 import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
+import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
@@ -381,7 +382,9 @@ export class SkirmishMatchAI {
         // Place any finished building waiting in the ready slot.
         if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
-            const spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase);
+            const isFarm = Boolean(this.baseSystem.buildingDefs.get(buildingType)?.buildDistance);
+            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, yardPos))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase);
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {

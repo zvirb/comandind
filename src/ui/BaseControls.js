@@ -100,6 +100,7 @@ export class BaseControls {
             tileMap,
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
+            refine: (...check) => this.base.refine(...check),
             onConfirm: ({ buildingType, footprint }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,

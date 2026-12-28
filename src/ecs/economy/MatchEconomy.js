@@ -84,6 +84,7 @@ export class MatchEconomy {
                 this.addCrystal(tx, ty, { amount });
                 this.drawCrystal(tx, ty, false);
             },
+            onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
         for (const system of [
@@ -162,6 +163,19 @@ export class MatchEconomy {
         this.terrain.invalidateTile(tx, ty);
     }
 
+    /** Something was built here: the plain ground shows again. */
+    clearCrystal(x, y) {
+        const { grid } = this.terrain;
+        const tx = Math.floor(x / grid.tileSize);
+        const ty = Math.floor(y / grid.tileSize);
+        const index = ty * grid.width + tx;
+        if (this.tileMap.getTerrain(tx, ty) === TERRAIN.CRYSTAL) this.tileMap.setTerrain(tx, ty, TERRAIN.GROUND);
+        grid.tiles[index] = this.tileMap.getTerrain(tx, ty);
+        if (grid.richMask) grid.richMask[index] = 0;
+        grid.depletedCrystals?.delete(index);
+        this.terrain.invalidateTile(tx, ty);
+    }
+
     setCrystalDepleted(x, y, depleted) {
         const { grid } = this.terrain;
         const tx = Math.floor(x / grid.tileSize);
@@ -203,6 +217,7 @@ export class MatchEconomy {
             this.terrain.invalidateTile(event.tx, event.ty);
             return;
         }
+        if (event.type === "mobile-mine:unpacked") this.fieldSystem.groundTaken = true;
         if (["mcv:deployed", "yard:packed", "mobile-mine:unpacked"].includes(event.type)) this.onDeployed?.(event.entityId, event);
         const message = event.reason && REFUSAL_MESSAGES[event.reason];
         if (!message || !this.onRefused) return;
