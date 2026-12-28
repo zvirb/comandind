@@ -1,11 +1,12 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
+import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
-import { hasHandling, steer, turnHull } from "../pathfinding/Handling.js";
-import { computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
+import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
+import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
+import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -32,8 +33,10 @@ export class PathfindingSystem extends System {
         this.stepsPerTick = STEPS_PER_TICK;
         this.crowd = new Crowd(this.nav);
 
-        this.plans = new Map(); // entity id -> { targetX, targetY, group, rank, path, index }
-        this.groupOrders = new Map(); // entity id -> { id, x, y }, until the next update
+        this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
+        this.groups = new Map(); // group id -> active march group metadata (U36)
+        this.groupOrders = new Map(); // entity id -> { group, slot }, until the next update
+        this.maxGroupLength = null; // optional override in pixels (U36)
         this.nextGroupId = 1;
         this.nextRank = 1; // orders are numbered: when two units block each other, the later one gives way
         this.footprints = new Map(); // building id -> tile rectangle
@@ -41,11 +44,13 @@ export class PathfindingSystem extends System {
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
             onReroute: (entity, points) => this.reroute(entity, points),
-            speedOf: (entity, movement, transform) => (
-                typeof this.world?.getSpeedMultiplier === "function"
+            speedOf: (entity, movement, transform) => {
+                const base = typeof this.world?.getSpeedMultiplier === "function"
                     ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                    : movement.speed
-            )
+                    : movement.speed;
+                const cap = this.plans.get(entity.id)?.speedCap;
+                return cap !== null && cap !== undefined ? Math.min(base, cap) : base;
+            }
         };
 
         // Group movement
@@ -184,6 +189,7 @@ export class PathfindingSystem extends System {
         let bestFar = far(end);
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
+            if (plan.marchRole && other.marchRole && plan.marchRole !== other.marchRole) continue;
             const theirs = other.path[other.path.length - 1];
             if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
                 const dSlotX = theirs.x - end.x;
@@ -231,12 +237,35 @@ export class PathfindingSystem extends System {
             this.collectOrders();
             this.planner.update(this.stepsPerTick);
         }
+        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
             if (!movement.isMoving || movement.path.length === 0) {
+                const transform = entity.getComponent(TransformComponent);
                 const velocity = entity.getComponent(VelocityComponent);
+                if (movement.braking) {
+                    stepBraking(movement, transform, velocity, deltaTime, (dx, dy) => (
+                        !this.nav || movement.movementClass === "air"
+                        || this.canDrive(movement, transform, { x: transform.x + dx, y: transform.y + dy })
+                    ));
+                    continue;
+                }
                 if (velocity) velocity.vx = velocity.vy = 0;
+                if (
+                    Number.isFinite(movement.arrivalHeading)
+                    && !entity.getComponent(CombatComponent)?.target?.active
+                    && (this.crowd.bodies.get(entity.id)?.yieldTime ?? 0) <= 0
+                ) {
+                    if (velocity && hasHandling(movement)) {
+                        movement.aimX = Math.cos(movement.arrivalHeading);
+                        movement.aimY = Math.sin(movement.arrivalHeading);
+                    } else {
+                        const unit = entity.getComponent(UnitComponent);
+                        if (unit) unit.facing = movement.arrivalHeading;
+                        if (transform) transform.rotation = movement.arrivalHeading;
+                    }
+                }
                 continue;
             }
             this.claimPlace(entity, movement);
@@ -274,7 +303,7 @@ export class PathfindingSystem extends System {
     /** Find units with a new target and send their orders to the planner, one request per goal. */
     collectOrders() {
         const requests = new Map();
-        const ranks = new Map(); // one number for all units of a group order
+        const ranks = new Map(); // one base rank per group order (5 slots for combined-arms echelons)
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
@@ -290,7 +319,9 @@ export class PathfindingSystem extends System {
             // setTarget() swaps in a new path array, which is how an order shows
             const ordered = !old || movement.path !== old.path;
             if (!ordered && !old.stale) continue;
-            const group = ordered ? this.groupOrders.get(entity.id) : old.group;
+            const order = ordered ? this.groupOrders.get(entity.id) : null;
+            const group = ordered ? (order?.group ?? order ?? null) : old.group;
+            const slot = ordered ? (order?.slot ?? null) : old.slot;
             const sameTarget = old && old.targetX === movement.targetX && old.targetY === movement.targetY;
             if (ordered && sameTarget && !old.stale && !group) {
                 // The same order again, as units chasing a standing target give: keep going
@@ -298,15 +329,30 @@ export class PathfindingSystem extends System {
                 movement.pathIndex = old.index;
                 continue;
             }
-            let rank = ordered ? ranks.get(group?.id) : old.rank;
-            if (rank === undefined) {
-                rank = this.nextRank++;
-                if (group) ranks.set(group.id, rank);
+            let baseRank = ordered ? ranks.get(group?.id) : old.rank;
+            if (baseRank === undefined) {
+                if (group && (group.hasEchelons || group.formation === "column")) {
+                    baseRank = this.nextRank;
+                    this.nextRank += 50;
+                } else {
+                    baseRank = this.nextRank++;
+                }
+                if (group) ranks.set(group.id, baseRank);
+            }
+            let rank = baseRank;
+            if (ordered && group && (group.hasEchelons || group.formation === "column") && slot) {
+                const roleBase = baseRank + (MARCH_ROLE_ORDER[slot.marchRole] ?? 1) * 10;
+                rank = slot.navWidth >= 2 && slot.wideIndex !== null && slot.wideIndex !== undefined
+                    ? roleBase + Math.min(8, slot.wideIndex)
+                    : roleBase + 9;
             }
             const plan = {
                 targetX: movement.targetX,
                 targetY: movement.targetY,
                 group,
+                slot,
+                marchRole: slot?.marchRole ?? null,
+                speedCap: null,
                 rank,
                 path: movement.path,
                 index: 0,
@@ -349,7 +395,16 @@ export class PathfindingSystem extends System {
                     movement.stop();
                     return;
                 }
-                plan.path = movement.path = points;
+                const shaped = (
+                    plan.group
+                    && !plan.group.released
+                    && this.tileMap
+                    && plan.slot
+                    && (plan.group.hasEchelons || plan.group.formation === "column")
+                )
+                    ? shapeMarchRoute(points, plan.slot, plan.group, this.tileMap, (a, b) => this.canDrive(movement, a, b))
+                    : points;
+                plan.path = movement.path = shaped;
                 movement.pathIndex = 0;
             }
         });
@@ -373,6 +428,7 @@ export class PathfindingSystem extends System {
                 dy = waypoint.y - transform.y;
                 distance = Math.sqrt(dx * dx + dy * dy);
                 const isFinalLeg = movement.pathIndex === movement.path.length - 1;
+                const isGuide = Boolean(waypoint.guide) && !isFinalLeg;
                 const body = isFinalLeg ? this.crowd?.bodies?.get(entity.id) : null;
                 const crowded = Boolean(
                     body && (
@@ -380,9 +436,11 @@ export class PathfindingSystem extends System {
                         || (body.slow >= 0.7 && body.tries >= 1)
                     )
                 );
-                const reach = (isFinalLeg && crowded)
-                    ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
-                    : movement.arrivalDistance;
+                const reach = isGuide
+                    ? Math.max(12, (this.tileMap?.tileSize || 48) * 0.45)
+                    : (isFinalLeg && crowded)
+                        ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
+                        : movement.arrivalDistance;
                 if (distance > reach && !this.canCutCorner(entity, movement, distance)) break;
                 movement.pathIndex++;
             }
@@ -396,9 +454,11 @@ export class PathfindingSystem extends System {
         }
 
         // Never overshoot the waypoint: past it could be a wall
-        const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+        const baseSpeed = typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed;
+        const speedCap = this.plans.get(entity.id)?.speedCap;
+        const effectiveSpeed = speedCap !== null && speedCap !== undefined ? Math.min(baseSpeed, speedCap) : baseSpeed;
         if (velocity && hasHandling(movement)) {
             const next = movement.path[movement.pathIndex + 1];
             const point = movement.path[movement.pathIndex];
@@ -486,6 +546,33 @@ export class PathfindingSystem extends System {
             })
         );
         const arrivalRadius = computeGroupArrivalRadius(WAYPOINT_DISTANCE, unitRadius, movers.length);
+        const ts = this.tileMap?.tileSize || 48;
+        let originX = 0;
+        let originY = 0;
+        for (const u of units) {
+            originX += u.x;
+            originY += u.y;
+        }
+        originX /= units.length;
+        originY /= units.length;
+        const mdx = layout.centerX - originX;
+        const mdy = layout.centerY - originY;
+        const mdLen = Math.hypot(mdx, mdy);
+        const marchDir = mdLen > 1 ? { x: mdx / mdLen, y: mdy / mdLen } : layout.forward;
+
+        let minStartProj = Infinity;
+        let maxStartProj = -Infinity;
+        for (const u of units) {
+            const p = (u.x - originX) * marchDir.x + (u.y - originY) * marchDir.y;
+            if (p < minStartProj) minStartProj = p;
+            if (p > maxStartProj) maxStartProj = p;
+        }
+        const initialProjSpan = Math.max(0, maxStartProj - minStartProj);
+        const maxLengthPx = options.maxLength
+            ?? (Number.isFinite(options.maxLengthTiles) ? options.maxLengthTiles * ts : null)
+            ?? this.maxGroupLength
+            ?? Math.max(defaultMaxMarchLengthPx(units, ts), initialProjSpan + 2.5 * ts);
+
         const group = {
             id: this.nextGroupId++,
             x: layout.centerX,
@@ -495,17 +582,50 @@ export class PathfindingSystem extends System {
             headingAngle: layout.headingAngle,
             forward: layout.forward,
             right: layout.right,
-            isDrag: layout.isDrag
+            isDrag: layout.isDrag,
+            hasEchelons: Boolean(layout.hasEchelons),
+            formation: layout.formation || "box",
+            released: Boolean(options.fast),
+            maxLengthPx,
+            originX,
+            originY,
+            marchDirX: marchDir.x,
+            marchDirY: marchDir.y,
+            memberIds: layout.slots.map((s) => s.id)
         };
+        if (group.hasEchelons || group.formation === "column" || group.size <= 12) {
+            this.groups.set(group.id, group);
+        }
 
-        for (const slot of layout.slots) {
+        const wideCounts = new Map();
+        const orderedSlots = [...layout.slots].sort((a, b) => (a.columnIndex ?? 0) - (b.columnIndex ?? 0));
+        for (const slot of orderedSlots) {
             const movement = slot.entity.getComponent(MovementComponent);
             if (options.queued && movement.isMoving) {
                 continue;
             }
+            const navWidth = this.tileMap ? (movement.navWidth || 1) : 1;
+            const roleKey = slot.marchRole || "tank";
+            let wideIndex = null;
+            if (navWidth >= 2) {
+                wideIndex = wideCounts.get(roleKey) ?? 0;
+                wideCounts.set(roleKey, wideIndex + 1);
+            }
             movement.setTarget(slot.x, slot.y);
+            movement.arrivalHeading = layout.headingAngle;
             movement.groupArrivalDistance = arrivalRadius;
-            this.groupOrders.set(slot.id, group);
+            this.groupOrders.set(slot.id, {
+                group,
+                slot: {
+                    marchRole: roleKey,
+                    localRight: slot.localRight || 0,
+                    localBack: slot.localBack || 0,
+                    columnIndex: slot.columnIndex ?? 0,
+                    wideIndex,
+                    movementClass: movement.movementClass || "tracked",
+                    navWidth
+                }
+            });
         }
         return layout;
     }

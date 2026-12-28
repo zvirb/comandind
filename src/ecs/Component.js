@@ -364,6 +364,8 @@ export class MovementComponent extends Component {
         this.accelTime = 0;
         this.brakeTime = 0;
         this.pace = 0; // px a second it has now, below 0 when it backs up
+        this.braking = false; // slowing to a stop after a Stop order (U36)
+        this.arrivalHeading = null; // heading to align to once a group move finishes (U36)
         this.hullX = 1; // where the hull points
         this.hullY = 0;
         this.hullRotation = null; // the transform's angle that belongs to it
@@ -386,6 +388,8 @@ export class MovementComponent extends Component {
         this.path = [{ x, y }]; // Simple direct path for now
         this.pathIndex = 0;
         this.isMoving = true;
+        this.braking = false;
+        this.arrivalHeading = null;
     }
     
     shiftPosition(shift) {
@@ -395,7 +399,7 @@ export class MovementComponent extends Component {
     }
 
     /**
-     * Clear movement target
+     * Clear movement target immediately (natural arrival, deploy, docking).
      */
     stop() {
         this.targetX = null;
@@ -403,6 +407,37 @@ export class MovementComponent extends Component {
         this.path = [];
         this.pathIndex = 0;
         this.isMoving = false;
+        this.braking = false;
+    }
+
+    /**
+     * Clear movement target and let heavy vehicles decelerate along their heading (U36).
+     */
+    brake(velocity = null, transform = null) {
+        this.targetX = null;
+        this.targetY = null;
+        this.path = [];
+        this.pathIndex = 0;
+        this.isMoving = false;
+        this.arrivalHeading = null;
+        const velMag = velocity ? Math.hypot(velocity.vx || 0, velocity.vy || 0) : 0;
+        if (this.turnRate > 0 && this.brakeTime > 0 && (Math.abs(this.pace) > 1 || velMag > 1)) {
+            if (Math.abs(this.pace) <= 1) {
+                const rot = transform?.rotation || 0;
+                const dot = (velocity?.vx || 0) * Math.cos(rot) + (velocity?.vy || 0) * Math.sin(rot);
+                this.pace = dot < 0 ? -velMag : velMag;
+            }
+            this.braking = true;
+            this.aimX = 0;
+            this.aimY = 0;
+            return;
+        }
+        this.pace = 0;
+        this.braking = false;
+        if (velocity) {
+            velocity.vx = 0;
+            velocity.vy = 0;
+        }
     }
 }
 
