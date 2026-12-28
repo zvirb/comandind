@@ -32,7 +32,7 @@ function createSim(map, { knotEnabled = true } = {}) {
     const world = new World();
     world.addSystem(new MovementSystem(world));
     const pathfinding = new PathfindingSystem(world, map);
-    pathfinding.knotResolver.enabled = knotEnabled;
+    if (!knotEnabled) pathfinding.knots.update = () => {};
     world.addSystem(pathfinding);
     world.addSystem(new UnitMovementSystem(world));
 
@@ -140,7 +140,7 @@ function deepestOverlap(units) {
     return worst;
 }
 
-function runUntil(world, units, maxSeconds, checkFn = null, knotResolver = null) {
+function runUntil(world, units, maxSeconds, checkFn = null, knots = null) {
     const maxTicks = Math.round(maxSeconds * DEFAULT_SIM_TICK_HZ);
     let worst = 0;
     for (let tick = 1; tick <= maxTicks; tick++) {
@@ -150,7 +150,7 @@ function runUntil(world, units, maxSeconds, checkFn = null, knotResolver = null)
         }
         const done = checkFn
             ? checkFn(tick)
-            : units.every((e) => !mover(e).isMoving && !(knotResolver && knotResolver.isUnderManeuver(e.id)));
+            : units.every((e) => !mover(e).isMoving && !knots?.isMakingWay(e.id));
         if (done) {
             return { seconds: tick / DEFAULT_SIM_TICK_HZ, tick, worst };
         }
@@ -176,7 +176,7 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         send(east, 35, midY);
         send(west, 8, midY);
 
-        const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knotResolver);
+        const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knots);
         const eastDone = east.every((e) => at(e).x > 27 * T);
         const westDone = west.every((e) => at(e).x < 17 * T);
         expect(res.worst).toBeLessThan(0.5);
@@ -206,7 +206,7 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         send(east, 36, midY);
         send(west, 8, midY);
 
-        const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knotResolver);
+        const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knots);
         const eastDone = east.every((e) => at(e).x > 28 * T);
         const westDone = west.every((e) => at(e).x < 18 * T);
         expect(res.worst).toBeLessThan(0.5);
@@ -226,7 +226,7 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         send(west, 4, mid);
         send(north, mid, 4);
 
-        const res = runUntil(world, [...east, ...west, ...north], 90, null, pathfinding.knotResolver);
+        const res = runUntil(world, [...east, ...west, ...north], 90, null, pathfinding.knots);
         const eastDone = east.every((e) => at(e).x > 24 * T);
         const westDone = west.every((e) => at(e).x < 12 * T);
         const northDone = north.every((e) => at(e).y < 12 * T);
@@ -245,7 +245,7 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         s1.world.update(DT);
         s1.send(e1, 35, wide.midY);
         s1.send(w1, 8, wide.midY);
-        const r1 = runUntil(s1.world, [...e1, ...w1], 60, null, s1.pathfinding.knotResolver);
+        const r1 = runUntil(s1.world, [...e1, ...w1], 60, null, s1.pathfinding.knots);
         expect(r1.worst).toBeLessThan(0.5);
         expect(r1.seconds).toBeLessThanOrEqual(43);
 
@@ -256,14 +256,14 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         s2.world.update(DT);
         s2.send(e2, 35, narrow.midY);
         s2.send(w2, 8, narrow.midY);
-        const r2 = runUntil(s2.world, [...e2, ...w2], 60, null, s2.pathfinding.knotResolver);
+        const r2 = runUntil(s2.world, [...e2, ...w2], 60, null, s2.pathfinding.knots);
         expect(r2.worst).toBeLessThan(0.5);
         expect(r2.seconds).toBeLessThanOrEqual(46);
     }, 30000);
 });
 
-describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overrides", () => {
-    test("approaching group waits outside a busy narrow pass or takes a faster parallel bypass", () => {
+describe("U64: busy passes, base knots, allies, hold, and overrides", () => {
+    test("a group on its way to a busy narrow pass and the one inside it both get through", () => {
         // Two-tile narrow pass with a short parallel bypass above it
         const rows = Array.from({ length: 22 }, (_, y) => {
             let row = "";
@@ -283,11 +283,8 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         const res = runUntil(world, [...inside, ...approaching], 60);
         expect(res.worst).toBeLessThan(0.5);
         expect(res.seconds).toBeLessThanOrEqual(60);
-        expect(
-            pathfinding.knotResolver.stats.proactiveWaits
-            + pathfinding.knotResolver.stats.proactiveDetours
-            + pathfinding.knotResolver.stats.passLocksCreated
-        ).toBeGreaterThan(0);
+        expect(inside.every((e) => at(e).x > 21 * T)).toBe(true);
+        expect(approaching.every((e) => at(e).x < 12 * T)).toBe(true);
     });
 
     test("allied players untangle a base jam from the outside in, and enemies do not yield", () => {
@@ -316,10 +313,10 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         send(allies.slice(0, 6), 22, 12);
         send(allies.slice(6), 3, 12);
 
-        const res = runUntil(world, allies, 60, null, pathfinding.knotResolver);
+        const res = runUntil(world, allies, 60, null, pathfinding.knots);
         expect(res.worst).toBeLessThan(0.5);
         expect(res.seconds).toBeLessThanOrEqual(60);
-        expect(pathfinding.knotResolver.stats.knotsDetected).toBeGreaterThan(0);
+        expect(pathfinding.knots.stats.knots).toBeGreaterThan(0);
 
         // Enemies never yield to each other in Crowd.obeys
         const enemyUnit = addUnit(2, 2, { faction: "factionC", playerId: "player3", team: "2" });
@@ -330,7 +327,7 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         expect(pathfinding.crowd.obeys(bodyA, bodyAlly)).toBe(true);
         expect(pathfinding.crowd.obeys(bodyA, bodyEnemy)).toBe(false);
 
-        // Enclosed base courtyard (wide enough that minClear >= 6): opposing groups trigger base_peel from the outside in
+        // Enclosed base courtyard (wide enough that minClear >= 6): opposing groups leave from the outside in
         const yard = createSim(mapFrom(Array.from({ length: 30 }, () => ".".repeat(30))));
         yard.addBuilding(7, 6, 3, 3, "factionA", "hq");
         yard.addBuilding(17, 6, 3, 3, "factionA", "factory");
@@ -341,7 +338,7 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         yard.world.update(DT);
         yard.send(sw, 24, 12);
         yard.send(ne, 3, 14);
-        const yRes = runUntil(yard.world, [...sw, ...ne], 60, null, yard.pathfinding.knotResolver);
+        const yRes = runUntil(yard.world, [...sw, ...ne], 60, null, yard.pathfinding.knots);
         expect(yRes.worst).toBeLessThan(0.5);
         expect(yRes.seconds).toBeLessThanOrEqual(60);
     });
@@ -383,7 +380,7 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         world.update(DT);
         send(movers, 26, midY);
 
-        const res = runUntil(world, [...movers, holder], 60, null, pathfinding.knotResolver);
+        const res = runUntil(world, [...movers, holder], 60, null, pathfinding.knots);
         expect(res.seconds).toBeLessThanOrEqual(60);
         expect(movers.every((e) => at(e).x > 21 * T)).toBe(true);
         // After letting movers through, holder returns near its original post
@@ -393,19 +390,17 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
     test("new player order cancels an active yield maneuver immediately", () => {
         const { map, midY } = makeLaneMap(40, 22, 2, 15, 24);
         const { world, pathfinding, block, send } = createSim(map);
-        const east = block(5, 2, 10, midY - 1);
-        const west = block(5, 2, 26, midY - 1);
+        const east = block(8, 4, 8, midY - 1);
+        const west = block(8, 4, 27, midY - 1);
         world.update(DT);
         send(east, 32, midY);
         send(west, 6, midY);
 
         // Step until a maneuver is active
         let yieldingId = null;
-        for (let i = 0; i < 200 && yieldingId === null; i++) {
+        for (let i = 0; i < 900 && yieldingId === null; i++) {
             world.update(DT);
-            if (pathfinding.knotResolver.maneuvers.size > 0) {
-                yieldingId = pathfinding.knotResolver.maneuvers.keys().next().value;
-            }
+            yieldingId = [...pathfinding.knots.members.keys()].find((id) => pathfinding.knots.isMakingWay(id)) ?? null;
         }
         expect(yieldingId).not.toBeNull();
 
@@ -416,7 +411,7 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
         mover(unit).setTarget(newX, newY);
         world.update(DT);
 
-        expect(pathfinding.knotResolver.isUnderManeuver(yieldingId)).toBe(false);
+        expect(pathfinding.knots.isMakingWay(yieldingId)).toBe(false);
         expect(mover(unit).targetX).toBe(newX);
         expect(mover(unit).targetY).toBe(newY);
     });
@@ -453,7 +448,7 @@ describe("U64: determinism, save/load mid-untangle, and 1,000-unit performance",
         expect(runLoaded).toBe(runA);
     }, 30000);
 
-    test("1,000 moving units step time stays fast with KnotResolver enabled", () => {
+    test("1,000 moving units step time stays fast with knots looked for", () => {
         const bench = (knotEnabled) => {
             const map = mapFrom(Array.from({ length: 80 }, () => ".".repeat(80)));
             const { world, block, send } = createSim(map, { knotEnabled });
@@ -489,7 +484,7 @@ describe("U64: determinism, save/load mid-untangle, and 1,000-unit performance",
         let secondWaveSent = false;
         for (let tick = 1; tick <= maxTicks; tick++) {
             world.update(DT);
-            if (!secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knotResolver.isUnderManeuver(e.id))) {
+            if (!secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knots.isMakingWay(e.id))) {
                 secondWaveSent = true;
                 send(east, 8, midY);
                 send(west, 35, midY);
@@ -499,7 +494,7 @@ describe("U64: determinism, save/load mid-untangle, and 1,000-unit performance",
             }
             for (const e of all) {
                 const tr = trackers.get(e.id);
-                const wantsMove = mover(e).isMoving || pathfinding.knotResolver.isUnderManeuver(e.id);
+                const wantsMove = mover(e).isMoving || pathfinding.knots.isMakingWay(e.id);
                 const pos = at(e);
                 if (!wantsMove || Math.hypot(pos.x - tr.ax, pos.y - tr.ay) >= 0.5 * T) {
                     tr.ax = pos.x;
@@ -510,7 +505,7 @@ describe("U64: determinism, save/load mid-untangle, and 1,000-unit performance",
                     if (tr.stuckSec > tr.maxStuckSec) tr.maxStuckSec = tr.stuckSec;
                 }
             }
-            if (secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knotResolver.isUnderManeuver(e.id))) {
+            if (secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knots.isMakingWay(e.id))) {
                 break;
             }
         }

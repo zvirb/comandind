@@ -40,6 +40,8 @@ const DIESEL_SHORT = 16;
 const TANKERS_PER_RIG = 2;
 /** After a try to lay a pipe from a rig, the next one waits this long: looking for a way is slow. */
 const PIPE_RETRY_MS = 20000;
+/** With two trucks for any army, both were empty at once far from home, and vehicles stood dry for minutes. */
+const VEHICLES_PER_SUPPLY_TRUCK = 7;
 const FOOD_TO_FARM = 28;
 /** What a base should always have. Less than this is traded for, from goods it has more than twice this of. */
 const TRADE_LEVEL = Object.freeze({ "dirty-energy": 8, food: 8, steel: 12, concrete: 10 });
@@ -731,11 +733,11 @@ export class BaseEconomist {
         return have < wanted ? this.unitOrder(foodHarvesterId, stock, have === 0 ? {} : keep) : null;
     }
 
-    /** Keep a supply truck behind the army (and a second for larger forces), replacing lost ones (AI30). */
+    /** Keep a supply truck behind the army (and more for larger forces), replacing lost ones (AI30). */
     supplyOrder({ owned, queued, combatVehicles, needsFuel }, stock, keep) {
         const supplyId = this.unitId("supply-truck");
         if (!supplyId || this.baseSystem.producersOf(this.playerId, "build-vehicles").length === 0) return null;
-        const wanted = combatVehicles >= 8 ? 2 : (combatVehicles >= 2 || needsFuel ? 1 : 0);
+        const wanted = combatVehicles >= 8 ? Math.max(2, Math.ceil(combatVehicles / VEHICLES_PER_SUPPLY_TRUCK)) : (combatVehicles >= 2 || needsFuel ? 1 : 0);
         const have = (owned[supplyId] || 0) + (queued[supplyId] || 0);
         return have < wanted ? this.unitOrder(supplyId, stock, keep) : null;
     }

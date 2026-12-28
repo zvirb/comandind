@@ -478,7 +478,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoredGround = tileMap.ground;
     }
 
-    // Restore PathfindingSystem / Crowd / KnotResolver state if saved (U64)
+    // Restore the routes, the crowd and its knots, if they were saved (U64)
     if (data.pathfinding && Array.isArray(world.systems)) {
         const pfSystem = world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.restoreFromJSON === "function");
         if (pfSystem) {
