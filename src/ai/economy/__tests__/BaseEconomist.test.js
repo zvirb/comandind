@@ -85,20 +85,20 @@ describe("what it has", () => {
 });
 
 describe("mines", () => {
-    test("orders a new mine once the ones it has are spent", () => {
+    test("orders a new mine once the ones it has are lost", () => {
         ["hq", "power", "barracks", "refinery", "factory"].forEach((type) => addBuilding(type));
         addUnit("mine-truck", new MetalTruckComponent());
         const mines = [addMine("mining"), addMine("mining")];
         economist.executor.isComplete = () => true;
         economist.executor.getNextStep = () => null;
         expect(order()?.itemId).not.toBe("mobile-mine");
-        mines.forEach((mine) => { mine.getComponent(MobileMineComponent).state = "seam_depleted"; });
+        mines.forEach((mine) => { mine.active = false; });
         expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
         expect(order({}, 0, { hasSeam: false })?.itemId).not.toBe("mobile-mine");
     });
 
-    const site = (resourceType, x, extra = {}) => ({
-        id: `${resourceType}${x}`, resourceType, seamTiles: [{ x, y: 0, amount: 250, depleted: false, pocketId: `p${resourceType}${x}`, ...extra }]
+    const site = (resourceType, x) => ({
+        id: `${resourceType}${x}`, resourceType, seamTiles: [{ x, y: 0, amount: 250, depleted: false, pocketId: `p${resourceType}${x}` }]
     });
     const choose = (sites, stock, taken) => chooseSeam(world, sites, stock, 0, 0, 48, taken)?.siteId ?? null;
 
@@ -106,11 +106,11 @@ describe("mines", () => {
         expect(choose([site("concrete", 5), site("steel", 18)], { steel: 4, concrete: 30 })).toBe("steel18");
     });
 
-    test("leaves out spent seams and seams that another mine drives to", () => {
-        const sites = [site("steel", 5, { depleted: true, amount: 0 }), site("steel", 9), site("steel", 20)];
+    test("leaves out seams that another mine drives to", () => {
+        const sites = [site("steel", 9), site("steel", 20)];
         expect(choose(sites, {})).toBe("steel9");
         expect(choose(sites, {}, new Set(["psteel9"]))).toBe("steel20");
-        expect(choose([sites[0]], {})).toBeNull();
+        expect(choose([sites[0]], {}, new Set(["psteel9"]))).toBeNull();
     });
 });
 

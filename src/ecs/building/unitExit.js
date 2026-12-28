@@ -61,6 +61,25 @@ export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize
 }
 
 /**
+ * The places right beside a building for something `size` tiles wide, as its
+ * top left tile and the way out from there: the front (south) first, and along
+ * each side from its middle outwards.
+ */
+export function placesAround({ tx, ty, width, height }, size) {
+    const along = (start, length) => {
+        const spots = Array.from({ length: length + size - 1 }, (_, i) => start - size + 1 + i);
+        const middle = start + (length - size) / 2;
+        return spots.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
+    };
+    return [
+        ...along(tx, width).map((ax) => ({ ax, ay: ty + height, dx: 0, dy: 1 })),
+        ...along(ty, height).map((ay) => ({ ax: tx + width, ay, dx: 1, dy: 0 })),
+        ...along(ty, height).map((ay) => ({ ax: tx - size, ay, dx: -1, dy: 0 })),
+        ...along(tx, width).map((ax) => ({ ax, ay: ty - size, dx: 0, dy: -1 }))
+    ];
+}
+
+/**
  * @param {object} options
  * @param {NavMap} options.nav - PathfindingSystem's map of the ground
  * @param {{tx:number,ty:number,width:number,height:number}} options.building - its tiles
@@ -71,7 +90,6 @@ export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize
 export function findUnitExit({ nav, building, movement, entities = [] }) {
     const { tileSize } = nav.map;
     const { movementClass } = movement;
-    const { tx, ty, width, height } = building;
     if (movementClass === "air") return findAirfieldSpot({ building, tileSize, entities });
     const size = Math.ceil(movement.navWidth);
     const layer = nav.layer(movementClass, size);
@@ -83,19 +101,7 @@ export function findUnitExit({ nav, building, movement, entities = [] }) {
         const at = entity.getComponent(TransformComponent);
         if (theirs && at && theirs.movementClass !== "air") others.push({ x: at.x, y: at.y, r: bodyRadius(theirs, tileSize) });
     }
-    // Along each side from its middle outwards: the front (south) first
-    const along = (start, length) => {
-        const spots = Array.from({ length: length + size - 1 }, (_, i) => start - size + 1 + i);
-        const middle = start + (length - size) / 2;
-        return spots.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
-    };
-    const sides = [
-        along(tx, width).map((x) => [x, ty + height]),
-        along(ty, height).map((y) => [tx + width, y]),
-        along(ty, height).map((y) => [tx - size, y]),
-        along(tx, width).map((x) => [x, ty - size])
-    ];
-    for (const [ax, ay] of sides.flat()) {
+    for (const { ax, ay } of placesAround(building, size)) {
         if (!layer.fits(ax, ay)) continue;
         const x = (ax + size / 2) * tileSize;
         const y = (ay + size / 2) * tileSize;

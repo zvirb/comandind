@@ -250,7 +250,7 @@ export class SkirmishMatchAI {
     /** The seam this mine drives to; it keeps its choice until someone else takes it. */
     _seamFor(ctrl, entity) {
         const chosen = ctrl.seamOf.get(entity.id);
-        if (chosen && !chosen.seam.depleted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
+        if (chosen && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
         const { x, y } = entity.getComponent(TransformComponent);
         const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken);
