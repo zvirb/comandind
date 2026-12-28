@@ -8,6 +8,7 @@ import {
     Z_DEPTH_SCALE,
     CIVILIAN_KITS,
     addDoor,
+    addRearAndSideDetails,
     addRoof,
     addStairs,
     addTownHallFlag,
@@ -76,6 +77,8 @@ export function buildBuilding(THREE, materials) {
 
     // Neutral town hall flag mast (GM06 allegiance slot)
     addTownHallFlag(THREE, body, parts, { x: 0.0, y: topY, z: 0.34, color: "#D4CFC2" });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w, d, h, kit, sideWindows: 2, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch, cracks);

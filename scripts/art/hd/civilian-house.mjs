@@ -17,6 +17,7 @@ import {
     addChimney,
     addDoor,
     addLamp,
+    addRearAndSideDetails,
     addRoofVents,
     addStairs,
     addWashingLine,
@@ -472,6 +473,19 @@ export function buildCivilianHouse(THREE, materials, spec) {
         cap.position.set(tx, baseY + h + 0.36, -d * 0.18);
         body.add(cap);
     }
+
+    // CV34: full 4-side rear/side details (back door, side windows, corner drainpipes)
+    addRearAndSideDetails(THREE, body, parts, {
+        x: 0,
+        y0: baseY,
+        z: 0,
+        w,
+        d,
+        h,
+        kit,
+        sideWindows: spec.floors >= 2 ? 2 : 1,
+        backDoor: true
+    });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch);

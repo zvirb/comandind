@@ -9,6 +9,7 @@ import {
     CIVILIAN_KITS,
     addDoor,
     addLamp,
+    addRearAndSideDetails,
     addRoof,
     addWindow,
     applyCivilianBuildingState,
@@ -91,6 +92,8 @@ export function buildBuilding(THREE, materials) {
     for (const sz of [-0.36, 0.36]) {
         addWindow(THREE, body, parts, { x: -0.08 - w * 0.5 - 0.01, y: baseY + 0.44, z: sz, width: 0.22, height: 0.32, kit, glowColor: "#FFD488", withShutters: false, rotY: -Math.PI / 2 });
     }
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: 0, w, d, h, kit, sideWindows: 2, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch, cracks);
