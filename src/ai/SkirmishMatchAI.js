@@ -594,13 +594,15 @@ export class SkirmishMatchAI {
         const chosenExhausted = chosen && site && isFiniteStripMineSite(site, chosen.seam) && chosen.seam.depleted;
         if (chosen && !chosenExhausted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
+        const activeTypes = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { type }]) => type).filter(Boolean));
         const { x, y } = entity.getComponent(TransformComponent);
         const seam = isOilRigEntity(entity) ? chooseSeep(this.world, this.dieselSeeps, x, y, this.tileMap.tileSize, {
             side: ctrl.playerId, taken, rules: this.baseSystem?.rules?.mining
         }) : chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
             side: ctrl.playerId,
             tileMap: this.tileMap,
-            miningRules: this.baseSystem?.rules?.mining
+            miningRules: this.baseSystem?.rules?.mining,
+            activeTypes
         });
         if (seam) ctrl.seamOf.set(entity.id, seam);
         else ctrl.seamOf.delete(entity.id);

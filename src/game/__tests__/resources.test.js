@@ -168,7 +168,7 @@ describe("farms, grain fields, and pasture upgrades", () => {
         expect(farm.fieldType).toBe("grain-field");
         expect(farm.fields.every((f) => f.fieldType === "grain-field")).toBe(true);
 
-        const pool = createResourcePool({ food: 20, concrete: 20, steel: 20, copper: 10, "clean-energy": 10 });
+        const pool = createResourcePool({ food: 40, concrete: 40, steel: 40, copper: 20, "clean-energy": 10 });
         expect(upgradeFarmState(farm, pool).ok).toBe(true);
         expect(farm.tier).toBe(2);
         expect(farm.fieldType).toBe("green-pasture");
@@ -184,8 +184,8 @@ describe("farms, grain fields, and pasture upgrades", () => {
 
     test("FarmComponent and smog yield blight", () => {
         const farmComp = new FarmComponent(0, 0);
-        expect(farmComp.harvestFood(0)).toBe(4);
-        expect(farmComp.harvestFood(90)).toBe(2);
+        expect(farmComp.harvestFood(0)).toBe(14);
+        expect(farmComp.harvestFood(90)).toBe(7);
 
         const fields = generateFarmFieldRing(0, 0, 1, 3, 3);
         expect(fields.length).toBeGreaterThan(0);

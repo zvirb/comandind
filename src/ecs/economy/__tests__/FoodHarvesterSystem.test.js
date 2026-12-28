@@ -283,9 +283,9 @@ describe("FoodHarvesterSystem (HM03)", () => {
 
         const delivered = sim.food() - initialFood;
         const { wheatReaped, meatCollected, totalDelivered } = sim.foodSys.stats;
-        // 3 surplus grown deer (9 food) + 2–3 Tier 1 wheat harvests (8–12 food) + optional regrown fawn (1–2 food).
-        expect(delivered).toBeGreaterThanOrEqual(16);
-        expect(delivered).toBeLessThanOrEqual(25);
+        // 3 surplus grown deer (9 food) + 2–3 Tier 1 wheat harvests (28–42 food) + optional regrown fawn (1–2 food).
+        expect(delivered).toBeGreaterThanOrEqual(28);
+        expect(delivered).toBeLessThanOrEqual(60);
         expect(totalDelivered).toBe(delivered);
         expect(delivered + fhComp.currentLoad).toBe(wheatReaped + meatCollected);
         // The nearby wild deer may be adopted into the Tier 1 farm; total surviving herd stays >= 2.
@@ -321,18 +321,18 @@ describe("FoodHarvesterSystem (HM03)", () => {
         const fh = sim.putFoodHarvester(15, 13);
         const fhComp = fh.getComponent(FoodHarvesterComponent);
         sim.run(3);
-        expect(fhComp.currentLoad).toBe(4);
+        expect(fhComp.currentLoad).toBe(14);
 
         ref.active = false;
         sim.world.cleanupEntities();
         sim.run(10);
         expect(fhComp.state).toBe("waiting_for_refinery");
-        expect(fhComp.currentLoad).toBe(4);
+        expect(fhComp.currentLoad).toBe(14);
         expect(sim.food()).toBe(0);
 
         sim.putBuilding("refinery", 6, 12);
         sim.run(15);
-        expect(sim.food()).toBe(4);
+        expect(sim.food()).toBe(14);
         expect(fhComp.currentLoad).toBe(0);
 
         // 2. Player MOVE order overrides autonomous harvesting until arrival, then work resumes.

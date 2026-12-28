@@ -51,16 +51,16 @@ function makeGameData(buildingDefs = baseBuildings, unitDefs = baseUnits) {
 }
 
 const RICH_STOCK = {
-    food: 100,
-    concrete: 100,
-    steel: 100,
-    diesel: 100,
-    copper: 100,
-    crystal: 100,
-    plastics: 100,
-    helium: 100,
-    "dirty-energy": 100,
-    "clean-energy": 100
+    food: 500,
+    concrete: 500,
+    steel: 500,
+    diesel: 500,
+    copper: 500,
+    crystal: 500,
+    plastics: 500,
+    helium: 500,
+    "dirty-energy": 500,
+    "clean-energy": 500
 };
 
 function createGame({
@@ -318,8 +318,10 @@ describe("B16: unit production in a match", () => {
         // Give base 2 enough steel/food/concrete for one scout
         const [, base2] = basesOf(game.match, "factionA");
         base2.goods.food = 10;
+        base2.goods.concrete = 10;
         base2.goods.steel = 20;
         game.match.resources.factionA.food += 10;
+        game.match.resources.factionA.concrete += 10;
         game.match.resources.factionA.steel += 20;
 
         // Ten in the line of fac1: there is no longest line
@@ -340,7 +342,7 @@ describe("B16: unit production in a match", () => {
         const scoutSec = buildTimeMs(baseUnits.get("scout")) / 1000;
         game.run(scoutSec + 0.5);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(2);
-        expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(17); // base 2 paid its own 3 steel
+        expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(8); // base 2 paid its own 12 steel
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(9);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(0);
 
@@ -480,7 +482,7 @@ describe("B16: unit production in a match", () => {
     test("missing materials pause only the short factory until resupplied", () => {
         game = createGame({
             faction: "factionA",
-            startingResources: { food: 10, concrete: 0, steel: 1, "dirty-energy": 10 }
+            startingResources: { food: 10, concrete: 10, steel: 2, "dirty-energy": 10 }
         });
         game.put("hq", 2, 10);
         game.put("power", 8, 10);
@@ -494,7 +496,7 @@ describe("B16: unit production in a match", () => {
         expect(entry.paused).toBe(true);
         expect(entry.pausedMessage).toContain("Paused: waiting for Steel");
 
-        addFactionResource(game.match, "factionA", "steel", 5);
+        addFactionResource(game.match, "factionA", "steel", 12);
         game.run(6);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
     });
@@ -576,7 +578,7 @@ describe("B16: unit production in a match", () => {
         // fac2 still finishes its own scout
         game.run(5);
         expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
-        expect(getFactionResources(game.match, "factionA").steel).toBe(startSteel - 3);
+        expect(getFactionResources(game.match, "factionA").steel).toBe(startSteel - 12);
 
         // Now sell fac3 while it is training -> refund cancels immediately
         const fac3 = game.put("factory", 11, 22);

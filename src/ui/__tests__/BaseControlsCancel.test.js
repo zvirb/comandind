@@ -197,7 +197,7 @@ test("two headquarters: a ready building is on the card of the one that made it,
     // HQ1 builds and finishes a power plant
     harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
     harness.run(5);
-    expect(basesOf(harness.match, "factionA").map((b) => b.goods.steel)).toEqual([46, 0]);
+    expect(basesOf(harness.match, "factionA").map((b) => b.goods.steel)).toEqual([38, 0]);
 
     // Looking at the other headquarters changes nothing, the card says whose it is
     harness.controls.select(hq2);

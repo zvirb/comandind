@@ -51,15 +51,15 @@ export const DEFAULT_STARTING_MATERIALS = "normal";
 
 /** Baseline Q71 Tier-1 starting stockpile matching `public/assets/data/rules.json`. */
 export const DEFAULT_BASE_STARTING_RESOURCES = Object.freeze({
-    food: 25,
-    concrete: 40,
-    steel: 35,
+    food: 35,
+    concrete: 65,
+    steel: 75,
     diesel: 0,
     copper: 0,
     crystal: 0,
     plastics: 0,
     helium: 0,
-    "dirty-energy": 12,
+    "dirty-energy": 16,
     "clean-energy": 0
 });
 

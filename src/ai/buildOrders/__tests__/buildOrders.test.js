@@ -190,7 +190,7 @@ describe("AI02 faction build orders", () => {
             maxMs: 120000,
             onTick: ({ elapsedMs, match }) => {
                 if (!granted && elapsedMs >= 25000) {
-                    addFactionResource(match, "factionA", "steel", 20);
+                    addFactionResource(match, "factionA", "steel", 65);
                     granted = true;
                 }
             }
