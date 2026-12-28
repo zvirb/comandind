@@ -8,9 +8,10 @@
  * - Once watching or helping, renders a compact `#post-defeat-bar` with:
  *   - Watcher vs computer: speed controls (`Pause`, `0.75×`, `1×`, `2×`, `4×`, `8×`) + `Leave match`.
  *   - Online Watcher: sight badge (`Allied sight` or `Full map`) + `Leave match`.
- *   - Helper: `Mark map (M)`, `Hand over stores` (plus ally selector if >1 ally), and `Leave match`.
+ *   - Helper: `Mark map (X)`, `Hand over stores` (plus ally selector if >1 ally), and `Leave match`.
  */
 
+import { KeyMap } from "../core/keyMap.js";
 import { button, el } from "./kit/controls.js";
 import { openDialog } from "./kit/dialog.js";
 import { ordinalPlace } from "../game/winConditions.js";
@@ -131,9 +132,11 @@ export class PostDefeatOverlay {
         onSpeed = () => {},
         onTogglePause = () => {},
         onArmMark = () => {},
-        onHandOverStores = () => {}
+        onHandOverStores = () => {},
+        keyMap = new KeyMap()
     } = {}) {
         this.doc = doc;
+        this.keyMap = keyMap; // the bar is drawn anew with every change of the match
         this.onWatch = onWatch;
         this.onHelp = onHelp;
         this.onLeave = onLeave;
@@ -285,7 +288,7 @@ export class PostDefeatOverlay {
         } else if (role === "helping") {
             this.barEl.appendChild(el("span", { class: "pd-bar__sight" }, "Allied sight · No command"));
             const markBtn = button({
-                label: markArmed ? "Click map…" : "Mark map (M)",
+                label: markArmed ? "Click map…" : this.keyMap.hint("Mark map", "mapMark"),
                 kind: markArmed ? "primary" : "secondary",
                 onClick: () => this.onArmMark()
             });

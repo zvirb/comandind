@@ -1,34 +1,26 @@
 # Keyboard shortcuts
 
-**Status: asked for by Markus on 27 December 2026** ("please consider all keyboard shortcuts in game"). `UI12` builds the key map; every other job takes its keys from this page and adds new ones here. Every key can be changed in the settings (`DS22`).
+**Status: in the game since 28 December 2026 (`UI12`).** Asked for by Markus: "please consider all keyboard shortcuts in game" and "we also need shortcuts to take us home, select all units on the screen and other common rts shortcuts". The table itself is `src/core/keyMap.js`; `?` shows it in a match, and most keys can be changed in the settings (`DS22`). The keys in rows (`F1` to `F4`, the digits), `Esc` and `Enter` stay where they are. A new key gets its line in that file and on this page.
 
-## 1. Faults today
+## 1. Faults before
 
-| Key | What happens | Why it is a fault |
-|---|---|---|
-| `Delete` | Removes the selected units at once | Left over from testing. No question, no wreck, and replays don't know about it |
-| `End` | Ends the match at once | A stopgap, with no question asked |
-| `F5` | Meant for the Air tab and a camera bookmark | It reloads the page in every browser, and both plans want the same key |
-| `A`, `S`, `D` | Scroll the camera | `A` and `S` are also planned for attack-move and stop |
-| `G`, `H` | Air drop and hunt | The settings call them guard and hold |
-| `P` | Pause | Also planned for patrol |
-| Settings, Hotkeys | Twelve keys can be changed | Only mute listens. The match has its keys written into the code |
-| `Ctrl` + `W` | Closes the tab | Easy to hit when a player scrolls with `W` and sets a group with `Ctrl` |
+`Delete` removed the player's own units at once, `F5` was planned for two things and reloads the page, `A` and `S` scrolled although they were planned for attack-move and stop, and of the twelve keys in the settings only mute listened. All are gone.
 
 ## 2. Standard keys
+
+A row in brackets behind a key means that its action isn't built yet. The key is kept free for it, the list in the game leaves it out, and a player may use it for something else until then.
 
 | Use | Keys |
 |---|---|
 | **Match** | `Esc` one step back, and the menu when nothing is left to cancel · `P` or `Pause` pause · `F9` quick save · `?` list of all keys · `Shift` + `M` mute |
-| **Camera** | Arrow keys, screen edge or middle-drag scroll · `+` `-` or wheel zoom · `Home` headquarters · `Backspace` next base · `Space` last alert · `F1` to `F4` go to a saved place, with `Shift` save it |
-| **Panels** | `M` big map · `B` pin the card, so it stays open · `O` power range · `N` more panels: `N`, then `1` map, `2` build, `3` selection, `4` alerts or `5` bases, shows or hides it |
-| **Build** | `Q` `W` `E` `R` `T` open the card of the building for Base, Def, Inf, Veh and Air, wherever it stands; again for the next building of that kind; then `1` to `9` a tile · `V` sell · `C` repair · while placing, `R` turns and `Enter` confirms a line |
-| **Units** | `A` attack-move · `S` stop · `G` guard or escort · `H` hold position · `Y` hold fire · `L` patrol · `X` scatter · `U` unpack or unload · `F` refuel · `J` hunt · `K` air drop |
-| **Buildings** | right click goes inside, `Ctrl` + right click goes to the roof (`U39`) |
-| **Selection** | `1` to `9` group, with `Ctrl` set it, twice go there · `Ctrl` + `A` all units · `Tab` next type in the group · `.` next idle builder or truck · `Shift` + click add, or queue an order |
-| **Flares** | `I` fires a white flare at the pointer, `Shift` and `I` a green one (`U28`) |
-| **Ships** | `Z` the Ships tab, on maps with a sea (`UI02`) |
-| **Free** | `F6` to `F8`, `F10`. `D` is kept for talks with other sides (`UI44`) |
+| **Look around** | Arrow keys, screen edge or middle-drag scroll · `+` `-` or wheel zoom · `Home` headquarters, again for the next one (the builder while there is none) · `Backspace` next base · `Space` last alert (an attack on you, or an enemy on the radar), again for the one before · `F1` to `F4` go to a saved place, with `Shift` save it |
+| **Pick units** | `Ctrl` + `A` all units on the screen, again for all on the map; never buildings · `F8` the whole army, without work vehicles · `1` to `9` group, with `Ctrl` set it, with `Shift` add to it, twice go there · `Ctrl` + `G` makes a team of the selected units, `Ctrl` + `Shift` + `G` splits it (`U49`) · `Tab` next kind of unit in the group, `Shift` + `Tab` the one before, and after the last the whole group · `.` next idle builder or truck · `Shift` + click add, or queue an order |
+| **Orders** | `A` attack-move, then click · `S` stop · `G` guard, then click the place · `H` hold position: shoot, but don't move, until the next order · `U` unpack · `F` refuel · `J` hunt · `K` air drop · `Y` hold fire (`U24`) · `L` patrol (`U24`) · `Shift` + `L` convoy, `Shift` + `J` scout (`U50`) · `X` scatter (`U24`) · `I` white flare, with `Shift` a green one (`U28`) |
+| **Buildings** | `Q` buildings, `W` defences, `E` infantry, `R` vehicles, `T` aircraft and, with a sea, `Z` ships: open the card of the building that makes them, wherever it stands; again for the next building of that kind; then `1` to `9` a tile · `V` sell, twice to confirm · `C` repair · `B` pin the card, so it stays open · `O` power range · `Enter` build the line being laid · while placing, `R` turns (`B06`) |
+| **Panels** | `M` big map (`UI27`) · `N` more panels: `N`, then `1` map, `2` build, `3` selection, `4` alerts or `5` bases, shows or hides it (`UI24`) · `D` talks with other sides (`UI44`) |
+| **Going inside** | right click goes inside a building, `Ctrl` + right click goes to the roof (`U39`) |
+| **After a defeat** | `X` marks the map for an ally |
+| **Free** | `F6`, `F7`, `F10` |
 
 ## 3. Rules
 
@@ -37,5 +29,6 @@
 3. After a tab key, the tiles show the digits `1` to `9` until a tile is picked, another key is pressed or 3 seconds pass. Otherwise digits are groups.
 4. Never `F5`, `F11`, `F12`, or `Ctrl` with `W`, `T`, `N`, `R` or `Tab`: they belong to the browser. During a match the browser asks before the page closes.
 5. Every button shows its key in its hint, and the hint follows the player's own keys and keyboard layout.
-6. Three ready-made sets: Standard (above), Scroll with WASD, and Left-handed. In Scroll with WASD, the letters `W` `A` `S` `D` scroll and the commands and tabs that they had move to free keys.
-7. Everything also works without the keyboard.
+6. Three ready-made sets: Standard (above), Scroll with WASD, and Left-handed. In Scroll with WASD, the letters `W` `A` `S` `D` scroll; defences move to `Shift` + `Q`, attack-move to `C`, stop to `V`, repair to `Shift` + `C` and sell to `Shift` + `V`. Left-handed is the letters of the standard set in a mirror, so `Q` becomes `P` and `A` becomes `;`. Choosing a set replaces the player's own changes.
+7. The settings store only what the player changed, so better defaults reach everybody. A change wins over a default: the action that had the key is left without one.
+8. Everything also works without the keyboard.

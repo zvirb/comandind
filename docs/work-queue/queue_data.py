@@ -875,15 +875,15 @@ J("U23", "Airborne troop transport and heavy-lift vehicle carryall", "Unit behav
   do=["Support `air-transport` loading/unloading of infantry squads: helicopter lands on clear passable ground to embark/disembark troops (refusing water, cliffs or blocked footprints) and loses passengers if shot down in flight.",
       "Support `vehicle-carryall` underslung pickup and drop-off of 1 friendly vehicle (including `MCV`, `Harvester`, `Mobile Mine` or tank) across cliffs, rivers and islands, respecting vehicle `SZ05` landing footprint clearance."],
   gate="Deterministic tests for infantry airlift over water/walls, vehicle carryall lift/drop clearance, mid-air shootdown loss and save/load; GIF.")
-J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix", "Unit behaviour",
+J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard and Hold Fire", "Unit behaviour",
   "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["U05", "U07", "U08", "C03"], decisions=["Q43"],
-  goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance) and resolve the WASD vs Attack-move/Stop hotkey collision in gameInput.js.",
+  goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance).",
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
       "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
-      "Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold) work cleanly alongside Arrow-key / middle-drag. The keys are in docs/gameplay/keyboard-shortcuts.md; UI12 builds the key map, so use it if it is in."],
-  gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and conflict-free default hotkeys.")
+      "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
+  gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -1786,6 +1786,13 @@ J("AI50", "Computer players build and use the new defences, and get past them", 
       "On maps with a sea each side guards the water in front of its base and yard with its own building (AB29) once it has seen an enemy ship or yard, and none on land maps. UN: Dragon's Teeth across open ground, with a gap in front of its guns. Front: digs in tank wrecks near its base and sets used traps, crates and torpedoes again before anything else, since they cost so little. Geneva: Rising Turrets where shells fall often. Attacking: engineers clear teeth, ships don't sail twice into a lane where one was sunk.",
       "By what it has seen, never by what is hidden. The styles of AI45 set how much goes into defence. Easy builds mostly pillboxes and mortar pits, Hard and Brutal use all of it."],
   gate="Tests per rule. In 20 minutes on 3 seeds each side builds at least three kinds, and no Upright Missile Battery stands without a spotter. In 10 matches with these defences attackers still win some, and none ends in a standstill. Pictures of one base per side.")
+J('AU37', 'Sounds of the parade and of teams at work', 'Audio', 'src/audio, public/assets/audio', 'S', ['U52', 'U57', 'AU03'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/design-system/audio-language.md'],
+  goal='You hear a base drill before you see it.',
+  do=['Marching in step on earth, concrete, grass and snow for 4, 12 and 40 people; heels together; rifles brought up in three beats; engines that start one after the other; turrets that turn together; a whistle and a drum on the march past.',
+      'Drill calls of a sergeant and short calls at work: cover me, moving, mine, back up, aircraft, smoke. Voices for three sides are made with Gemini through Antigravity, like the others.',
+      'Quiet, and only near the camera. An alarm cuts the parade off in the middle of a beat. The same call at most once in 20 seconds. Captions for the calls.'],
+  gate='Listening page with each sound; 60 people in step stay below the voice limit; loudness as VO06.')
 J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
   goal="You know by ear what is firing, and whether to run.",
   do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
@@ -1896,6 +1903,14 @@ J("UI13", "Fault: no order cursor ever shows in a match", "Interface", "src/ui, 
       "An order that isn't built yet shows no cursor of its own. Its job adds one line to the table.",
       "Make each `cursorCss` text once and keep it. Set the style only when it changes."],
   gate="Tests: every line of the priority list, still pointer, unexplored ground gives nothing away. Real browser match: the canvas shows the right cursor for at least 12 cases, with a screenshot of each in the PR (draw the cursor in, since screenshots leave it out), and 0 console errors.")
+J('UI57', "The team's card: members, teamwork, shape, parade and switches", 'Interface', 'src/ui, src/rendering', 'M', ['U49', 'U51', 'U52', 'UI03', 'DS-OK'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/design-system/in-play-menus.md', 'docs/design-system/click-for-options.md'],
+  goal='The player sees what is a team, how well it is drilled, and decides how much it does by itself.',
+  do=['With a whole team selected, the selection card shows its name, number, members by kind with health, teamwork as a bar with its level in words, and the shape as five small icons. Buttons: join, leave, split up, `Parade`, `Fill up`, `Careful` or `Fast`.',
+      '`What they do by themselves` opens the ten switches with one line and a small picture for each. The same list in the settings holds the standard for new teams.',
+      'On the map, members of a selected team have a small stripe with its number. While a team acts, a small icon over it says what it is doing, such as shield, leapfrog or mine, so nobody wonders why a tank drives backwards. It can be switched off.',
+      'A list of all teams in the panel of groups, with place and state: parade, on the way, fighting, damaged. A click selects, a second goes there.'],
+  gate='Tests: each button gives the right command, one member selected, several teams selected, eleven teams, switches kept, keys and screen reader names, not by colour alone. Screenshots at 1280 x 720 and 2560 x 1080.')
 J("UI40", "Cursors for pack up, hunt, patrol and the other later orders", "Interface", "src/ui, src/theme/cursors.js, src/scenes", "S", ["UI13", "GU-CURSORS", "U24"],
   read=["docs/design-system/cursors.md", "docs/gameplay/keyboard-shortcuts.md", "src/theme/cursors.js"],
   goal="Every order a player can give has its own cursor.",
@@ -2078,14 +2093,16 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
       "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. The keys work in every window, pausing stops all of them, and leaving the match by the menu (UI10) closes the extra ones. Closing the first one asks first and closes the others; after a reload they can be opened again.",
       "Extra windows show only what the player may see. Nothing is sent over the network for them."],
   gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
-J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
-  "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
-  goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
-  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js"],
-  do=["Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
-      "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
-      "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
-  gate="Tests for camera bookmarks, base/alert/idle cycling and selection subgroup Tab/Ctrl/Shift filtering; GIF.")
+# Markus, 28 Dec 2026: "we also need shortcuts to take us home, select all units on the screen and other common rts shortcuts". Those keys came with UI12.
+J("UI21", "Pick single units out of a group in the selection panel, and glide to an alert", "Interface",
+  "src/ui, src/core/Camera.js", "S", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
+  goal="Handle a mixed army by its pictures. The keys for home, next base, last alert, saved places, idle workers and Tab are in the game since UI12 (src/scenes/matchShortcuts.js); this adds what needs the selection panel.",
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "docs/gameplay/keyboard-shortcuts.md", "src/scenes/matchShortcuts.js", "src/ecs/SelectionSystem.js"],
+  do=["A click on a picture in the `UI03` panel picks only that unit, with Shift it leaves the group, with Ctrl only its kind stays.",
+      "The panel shows which kind `Tab` has picked out of the group, and the group comes back as `Tab` does it now.",
+      "Jumps glide for 180 ms (`DS19` section 4), or go at once with reduced motion or by a setting. Today they all go at once.",
+      "The idle key `.` also finds supply trucks and mobile mines and oil rigs that wait to be unpacked. The button for it is `UI38`."],
+  gate="Tests for the three clicks, the mark on the panel, the glide and what the idle key finds; GIF.")
 J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab post-match analytics", "Interface",
   "src/ui, src/core/ReplaySystem.js", "M", ["DS-OK", "E07", "UI11", "FW02"],
   goal="Give players a full Replay Browser & Observer Theatre UI for E07 replays plus rich multi-tab post-match graphs on the Results screen.",
@@ -3791,6 +3808,143 @@ J("U26", "Soldiers who spot strange tracks become more vigilant", "Unit behaviou
       "Check a few squads per step through the changed tiles near them, never every squad against the whole map."],
   gate="Tests: own, allied and enemy tracks, old and fresh ones, fog, rank, wearing off, no endless alert beside one track, saves and replays; a hidden raider noticed earlier because of his tracks in snow. GIF.")
 # Markus, 27 Dec 2026: "consider what else we need to look at in the game that we are building in the least efficient way or the less believable way".
+J("U47", "Guards drive ahead of what they escort, and it slows down to let them", "Unit behaviour", "src/ecs, src/pathfinding, src/core/CommandSystem.js, src/ui, public/assets/data/rules.json", "M", ["U24", "U27"], decisions=["Q43"],
+  read=["src/ecs/formationMath.js", "src/ecs/PathfindingSystem.js", "src/core/CommandSystem.js", "docs/design-system/gameplay-feel.md", "docs/gameplay/work-vehicles.md"],
+  goal="Markus, 28 Dec 2026: \"Can we make guard also set up some units in front of the unit being guarded and the unit being guarded slows to allow this?\" An escort that only follows (U24) is behind the truck when it drives into an ambush.",
+  do=["**Places.** Guards of a moving unit share out by themselves: one goes ahead, two go ahead and behind, more fill the sides, and about a third are always in front. Scouts and light vehicles lead at 6 to 8 tiles, tanks at 4 to 5, soldiers walk beside. The leader follows the way that the guarded unit has already planned, not the straight line, so it is ahead round bends and over bridges too.",
+      "**Slowing down.** When the order is given on the move, the guarded unit goes on at about half its speed until the front guard is in place, then both take the pace of the slowest. If a guard falls back or fights, it slows again. It never waits longer than 10 seconds for a guard that is stuck, far away or lost: then the others close up and it drives on. The numbers are in `rules.json`.",
+      "**Contact.** When the front guard meets an enemy, the guarded unit stops out of reach behind it, or turns back if it is shot at itself (U31). Guards fight within a leash of about 8 tiles, don't chase, and go back to their places afterwards.",
+      "**Standing still.** Around a unit that stops, loads or unloads, they stand in a loose ring that leaves its way and the unloading place free, most of them towards the last known enemy. When it drives off again, the front guard starts first.",
+      "**What can be guarded:** trucks, harvesters, tanks, soldiers, ships, and groups, whose first unit counts. A train slows down for guards beside the track as well. Aircraft can't slow down enough: their guards fly ahead and to the sides at their speed. A guarded unit that flees or is shot at is never slowed.",
+      "**The player decides.** The escort's card has `Ahead` (the start), `Close by` and `Behind`, and a switch on the guarded unit: `Slow down for guards`, on at first. Escorted work vehicles bring in less per minute, so the card shows how much slower it is: `Speed 70%, waits for the tank`. Orders to the guarded unit always go first.",
+      "Troop carriers among the guards let their soldiers out by U48; a troop carrier that is itself guarded keeps them inside.",
+      "Computer players use it for convoys, harvesters far from the base and the slow guns of an attack."],
+  gate="Tests: one, two, five and twelve guards; faster and slower guards than the truck; bend, bridge, gap of 3 tiles and pit ramp without a jam; order on the move and at a stop; stuck and lost guard with the 10 seconds; ambush from the front, side and behind; two trucks with one escort; the three places and the switch; train, ship and aircraft; saves and same result twice. In 20 staged ambushes the truck survives clearly more often than with followers only, as a table. Income of an escorted harvester before and after. GIF of a truck that slows, is overtaken by its guard, and an ambush.")
+J("U48", "Troop carriers on patrol or escort let their soldiers out when needed, and pick them up again", "Unit behaviour", "src/ecs, src/core/CommandSystem.js, src/ui, public/assets/data", "M", ["U09", "U24"], decisions=["Q43"],
+  read=["src/core/CommandSystem.js", "src/ecs/combat", "docs/gameplay/units-1950.md", "docs/design-system/gameplay-feel.md"],
+  goal="Markus, 28 Dec 2026: \"Can we also add logic that unloads a personal carrier if it needs to while on patrol or escort (provided the personnel carrier is not the one being guarded)\". A carrier full of soldiers that only shoots its own machine gun, or burns with everybody inside, wastes them.",
+  do=["**When.** A carrier that patrols or guards something else unloads by itself when its soldiers are of more use outside: enemies within the soldiers' range that they can hurt; enemies hidden in woods, trenches or buildings on its way; an anti-tank weapon that is aiming at it; the carrier down to about a third of its health; or its way blocked by something that armed soldiers can clear.",
+      "**Who stays in.** Markus, 28 Dec 2026: \"Keep unarmed personnel in the carrier\". Only soldiers with a weapon get out by themselves. Engineers, doctors, medics, spies and rescued civilians without one stay in their seats, whatever the reason for unloading, and the carrier then keeps further back, behind its soldiers. With nobody armed on board it doesn't unload at all: it pulls back and calls for help. The player can still send anyone out by hand.",
+      "**When not.** Never when the carrier is itself the one being guarded: it drives on or stops behind its guards (U47) and keeps everybody in. Nor for a single scout far off, against aircraft, out of range of artillery that can't be reached, in deep water, or when the soldiers would step into fire or gas.",
+      "**How.** It turns its front to the enemy and stops at the nearest cover within about 4 tiles, brakes and opens the ramp. Soldiers come out at the back within three seconds and spread to both sides. The carrier stays behind them and gives fire with its machine gun, or pulls back out of reach of an anti-tank weapon. Carriers with firing slits (U25) stay closed against light rifles, since everybody can shoot from inside.",
+      "**Afterwards.** With no enemy in sight for about 5 seconds, it calls its own soldiers back, waits up to 20 seconds, and goes on with the patrol leg or back to its place in the escort. The others of a patrol wait for it, and a guarded truck stays behind the front guard meanwhile. Who can't come in time follows on foot, and gets in at the next stop. Wounded ones get in first.",
+      "If the carrier is lost, its soldiers go on with the same order on foot. If soldiers are lost, the seats stay empty until it is filled again.",
+      "**The player decides.** The carrier's card has `Unload when needed` (the start), `Stay inside` and `Unload now`, and shows seats taken, such as `6 / 8`, with the unarmed marked. Any order from the player ends what it is doing by itself. Soldiers who were let out by hand aren't called back.",
+      "It holds for every carrier on wheels, tracks or half-tracks of all sides and both times. A landing craft or helicopter keeps its own rules. Computer players use the same behaviour."],
+  gate="Tests: each reason to unload and each reason not to, the guarded carrier stays closed also when it patrols with others, two carriers, firing slits, mixed load where only the armed get out, nobody armed on board, unarmed ones let out by hand, no room to get out, gas, way back in with one lost, wounded or far soldier, carrier lost, the three settings, player's order in the middle, patrol and escort going on, no getting in and out more than once within 10 seconds, saves, same result twice. In 20 staged ambushes more soldiers survive than when they stay inside, as a table. GIF of a patrol that meets an ambush, unloads, wins and drives on.")
+# Markus, 28 Dec 2026: ten ways in which units help each other, "only if the units are grouped as a team or are working in a formation", with team commands and a parade (docs/gameplay/teams-and-parade.md).
+J('U49', 'Teams: make, join, leave, name, fill up and split up', 'Unit behaviour', 'src/ecs, src/core/CommandSystem.js, src/core/keyMap.js, src/scenes', 'M', ['U02', 'U04'],
+  read=['docs/gameplay/teams-and-parade.md', 'src/core/CommandSystem.js', 'docs/gameplay/keyboard-shortcuts.md'],
+  goal='Markus, 28 Dec 2026: "we need team grouping commands as well". Numbered groups only select. A team belongs together, and only a team or a group with a common order may use the behaviours of U53 to U62.',
+  do=["Commands of section 1 of the page: make, join, leave, split up, name, shape, fill up. They go through the command system, so that replays, saves and online matches have them. Two armed units at least; one team for each unit. Work vehicles can't join.",
+      "`Ctrl` + `G` makes a team and `Ctrl` + `Shift` + `G` splits it. Both go into `src/core/keyMap.js` and the page of shortcuts, and must not set off the browser's search. A new team takes the lowest free number from U02; numbers keep working for groups of anything.",
+      'Double-click on a member picks the team; double-click on a unit without a team keeps picking all of its kind on the screen. One click picks one unit.',
+      'Fill up: remember which kinds a team started with. When one is lost, the next new unit of that kind that has no order of its own drives to the team, if it is in reach without passing known enemies. Off at the start.',
+      'A team of one stays until the player splits it or it is filled. A unit in a carrier or building stays in its team. Veterans that go on to the next mission (CM01) keep theirs.'],
+  gate='Tests: each command, mixed selection with trucks and buildings, unit from another team, last member lost, filling up with and without a safe way, eleven teams, captured and healed units, keys against the rule of one key for one action, saves, replays and two players at the same time.')
+J('U50', 'Two more orders for groups: convoy and scout', 'Unit behaviour', 'src/ecs, src/core/CommandSystem.js, src/core/keyMap.js, src/pathfinding, src/fog, src/ui', 'M', ['U04', 'U24', 'U47'],
+  read=['docs/gameplay/teams-and-parade.md', 'src/core/CommandSystem.js', 'docs/design-system/gameplay-feel.md'],
+  goal='Markus names four orders under which units act together: "patrol, escort, convoy or scout". Patrol and escort are U24, these two are new.',
+  do=['**Convoy** (`Shift` + `L`, then click the way): the selected trucks, carriers and guards form a column on the road at the pace of the slowest, soft vehicles in the middle, guards in front, between and behind as in U47. The gaps are about 2 tiles, more by day when aircraft were seen. Shift-clicks add places, and a loop runs until it is stopped. If one breaks down, the rest pass it and a guard stays with it.',
+      'Harvesters and supply trucks that get the order leave their automatic work and take it up again afterwards.',
+      '**Scout** (`Shift` + `J`, then click a place or drag an area): the units split into pairs, share out the ground that nobody has seen or that was seen longest ago, go from cover to cover, and mark what they find on the map for the whole side. They shoot only when shot at, get out of reach and go on elsewhere. When all is seen, they meet where they started.',
+      'Both show their way on the ground, have a button and a cursor (UI40), and end with any new order. A single unit can scout too, but has no team.'],
+  gate='Tests: column of 3, 8 and 20 with different speeds, bend, bridge, breakdown, ambush, loop, harvester back to work; scouting of an area with walls and water in full, no ground done twice while some is unseen, contact, meeting again, nothing learned that nobody saw; saves, replays. GIF of each.')
+J('U51', 'Teamwork: who may act as a team, how often and how fast', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'M', ['U49', 'U50', 'U15'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/gameplay/unit-emotions.md', 'src/ecs/formationMath.js'],
+  goal='The common ground for U53 to U62: one place that says whether units act together, so that each behaviour is small and none runs for units that merely stand near each other.',
+  do=['One function answers whether a unit acts in a team now: it is in one (U49), or at least two carry out the same patrol, escort, convoy or scout order. For everybody else nothing changes, and a test holds that.',
+      "Teamwork from 0 to 1000 for each unit, averaged for the team, with the table of section 3. A situation is rolled once with the match's own random numbers. If it misses, it isn't rolled again for the same enemies for 20 seconds.",
+      "Fights and orders done together add a little; U52 adds most. It doesn't fade. Whoever leaves keeps half. Ranks (U15) stay apart: rank is skill, teamwork is practice.",
+      "The common rules of section 4 of the page live here: the player's order wins, one behaviour at a time in the given order, at most a quarter more time for a move, `Careful` and `Fast`, only what the side knows, a switch for each. A behaviour registers itself with its place in the order.",
+      'Panic (EM) breaks teamwork for the one who panics. Think twice a second for each team, spread over the steps.'],
+  gate='Tests: no team and no order means the same state hash as before; roll by level over 1,000 situations; averages with new recruits; leaving; order of behaviours; hold position; switches; saves, replays and two players online. 100 teams of 8 stay under 1 ms a step on average.')
+J('U52', 'Idle teams hold a parade, and get better at working together', 'Unit behaviour', 'src/ecs, src/rendering, public/assets/data/rules.json', 'M', ['U51', 'U20', 'U35'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/gameplay/working-animations.md'],
+  goal='Markus, 28 Dec 2026: "automated parade that happens when units are idle for a while but also part of a team. The longer they are on parade the more likely they are to act as a team normally/automatically".',
+  do=['When, where, what and how it ends: section 5 of the page. It begins after a minute of quiet and gives way to any order, shot or alarm within a quarter of a second.',
+      'The place is chosen once, reserved, and given up as soon as somebody wants to build or drive there. A parade never blocks a gate, road, ramp or unloading place.',
+      'Teamwork grows only while a unit is really falling in or drilling, and not in breaks. About ten minutes to the top, the first half faster.',
+      "The steps are a small list that the match plays by its own time: fall in, attention, inspection, turns, march past, present arms, at ease, break. Vehicles, aircraft crews and ships' crews have their own shorter list. Drawings are GV97; until then units use the marching and standing pictures they have.",
+      'Teams of two, teams without room and tired teams practise without a show, at half the speed. `Parade` on the card (UI57) starts one at once, also with the automatic one switched off.'],
+  gate='Tests: starts after a minute and not on guard, hold, in a building, under fire or with enemies near; place free of roads, plots and gates; order, shot and alarm end it in time; growth by time; break; night, smog, no room; new unit joins half way; parade shelled; saves and replays. Income and traffic of a base with three parades are unchanged. GIF of twelve soldiers and four tanks that fall in, march past and are alarmed.')
+J('U53', 'Shield each other: whoever stands an attack best goes in front', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'M', ['U51', 'C02'],
+  read=['docs/gameplay/teams-and-parade.md', 'src/ecs/combat/damage.js'],
+  goal='Markus, 28 Dec 2026: "moving units behind each other to screen against the types of attackers that they are weakest against".',
+  do=['For the enemies in sight, work out from the damage table (C02) which members each of them hurts most and which least. Tanks step in front of soldiers against machine guns and flames; soldiers go ahead and to the sides against anti-tank teams; soft trucks, guns and engineers go behind both.',
+      'Against a mix, the most dangerous enemy counts, by damage against the team. Change places only for a clear gain, and at most once in 10 seconds, so that nobody dances.',
+      "They move at most 3 tiles from their place in the shape, keep shooting, and don't cross each other's line of fire (C22). Where shots pass through others, being behind must really protect: use the rule of C22, or half the damage behind a vehicle of at least the same size.",
+      "Shells in an arc and bombs don't care who stands in front. Against those they spread out instead."],
+  gate='Tests: machine guns, anti-tank team, flames, mortar, mixed enemies, from the side, no tank or no soldier in the team, narrow street, no swinging back and forth. In 40 staged fights with equal sides the shielding team loses clearly less than one without, as a table. GIF.')
+J('U54', 'Tanks turn their thick side to the enemy, and back away', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'S', ['U51', 'C15', 'U27'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='Front armour counts since C15, but tanks show whatever side their way gives them.',
+  do=['In a team, a tank that stands or fights turns its hull so that the front faces the enemy gun that can hurt it most. With two from different sides it takes the angle that saves most.',
+      'On an order to go back while such a gun is in reach, it drives backwards at its reverse speed up to about 8 tiles, or until out of sight, and only then turns. If driving off forwards is safer, because the gun is slow or cover is near, it does that.',
+      "Tank hunters without a turret aim with the hull and keep doing so. Light cars rely on speed and don't take part."],
+  gate='Tests: one and two guns, moving gun, hidden gun after its first shot, order forwards and back, wall behind, casemate, light car. Damage taken in 20 staged retreats lower than before. GIF.')
+J('U55', 'Take turns at the front: damaged tanks drop back, healthy ones step up', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'S', ['U51', 'U53'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='Ten half damaged tanks are worth more than five whole ones and five wrecks.',
+  do=['A vehicle in the front row under about 40% health changes places with the healthiest one of the same job behind it, if that one has at least 25 points of a hundred more. The healthy one moves first.',
+      "The damaged one goes on shooting from behind if its range allows. Under about 20% it goes out of reach, and to a repair vehicle or bay (C08) if one is near and the player hasn't switched that off.",
+      'Soldiers do the same with a medic near. Nobody leaves for home against an attack order that is almost done, and never more than a third at once.'],
+  gate='Tests: limits, nobody healthier, narrow way, several at once, repair vehicle near and far, back in the fight after repair, hold position. More tanks survive 20 staged fights than without, at the same result or better. GIF.')
+J('U56', 'Umbrella: anti-aircraft guns spread out over the whole team', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'S', ['U51', 'C09', 'U22'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='Four guns side by side cover one end of a column and leave the other to the bombers.',
+  do=["When enemy aircraft are seen, heard or reported near, the team's anti-aircraft units take places so that as many members as possible are in reach of one, the most valuable in reach of two. On the march they spread along the column all the time.",
+      "They stop to fire if they can't on the move. The rest close up under them, or scatter when bombs are already falling.",
+      "Each picks another aircraft, or the same if one gun can't bring it down (U60). When it is quiet for 15 seconds, they go back to their places."],
+  gate='Tests: one, two and four guns, long column, from two sides, high and low aircraft, no gun in the team, quiet again. Share of members covered before and after, and losses in 20 staged raids. GIF.')
+J('U57', 'Leapfrog: half moves while the other half covers it', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'M', ['U51', 'U27'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='A team on the move with every gun pointing down the road is at its weakest when the first shot falls.',
+  do=['Where enemies are known, were seen in the last three minutes or may be hidden, the team moves in two halves: one stands with a view ahead, the other goes 5 to 8 tiles further, stops, and they swap. Each half has something that can shoot at tanks, if the team has two.',
+      'On safe ground they drive as always. Loaded trucks go with the half that stands.',
+      'Contact: the half that stands fires at once, the one that moves takes cover first. An attack order goes on in the same way, up to the range of the guns.',
+      "It never takes more than a quarter longer in all, and `Fast` on the team's card leaves it out."],
+  gate='Tests: two to twenty units, odd numbers, mixed speeds, bridge, street, safe and dangerous ground, contact in each phase, `Fast`, time against a plain move. In 20 staged ambushes fewer losses. GIF.')
+J('U58', 'Soldiers check a town, wood or bridge before the tanks drive in', 'Unit behaviour', 'src/ecs, src/fog, public/assets/data/rules.json', 'M', ['U51', 'U14', 'U09'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='A tank between houses or trees sees little and is easy to burn.',
+  do=['When the way leads through houses, woods, a narrow pass or over a bridge, and nobody of the side has seen it in the last three minutes, vehicles stop in cover about 6 tiles before. Two to four soldiers go ahead, out of a carrier if need be (U48), look into the first houses and both edges, and wave the rest on.',
+      'At a bridge an engineer looks for charges and mines. If there is none, soldiers cross first and tanks one by one.',
+      'What they find is marked for the side. With no soldiers in the team, the lightest car goes; with neither, all drive on more slowly with guns to both sides. Never longer than 30 seconds for one place.',
+      'On roads through own and friendly towns nobody checks anything.'],
+  gate='Tests: town, wood, pass, bridge with and without charges, hidden gun found and not found, no soldiers, soldiers in a carrier, seen lately, time limit, friendly town. Fewer vehicles lost in 20 staged ambushes. GIF.')
+J('U59', 'One hits a mine: all stop, back out in their tracks, engineers clear a lane', 'Unit behaviour', 'src/ecs, src/pathfinding, public/assets/data/rules.json', 'S', ['U51', 'AB05'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/gameplay/units-1950.md'],
+  goal='Today the second truck drives round the first wreck into the next mine.',
+  do=['At the first mine all of the team stop at once. The rest back out over their own tracks to where they came from, about 6 tiles.',
+      'The place counts as a minefield for the whole side: a sign on the map, and ways lead around it unless that is more than twice as long.',
+      'If the team has units that find or clear mines (AB05), these clear a lane one vehicle wide with small flags on both sides, and the team goes through in one line. If not, it takes the way around, or waits and asks the player when there is none.',
+      "Under fire they don't stop in the middle: back out first, or go straight on if that is shorter."],
+  gate='Tests: first, middle and last vehicle hit, one mine and a field, with and without engineers, way around and none, under fire, second team later, mark gone once cleared, nothing known about unseen mines. Vehicles lost in one field before and after. GIF.')
+J('U60', 'Share targets: each shoots what it is best against, and none too often', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'S', ['U51', 'C02', 'C03'],
+  read=['docs/gameplay/teams-and-parade.md', 'src/ecs/combat/targeting.js'],
+  goal='Ten tanks fire at one jeep, and the gun beside it goes on shooting.',
+  do=['A team shares its targets out twice a second: by how dangerous each enemy is, by what each member hurts most (C02), and by the damage that is already on its way, shells in the air included. Enough guns for each target and few to spare.',
+      'All together at one target when it is the great danger, such as a heavy tank or a siege gun about to fire.',
+      "A target that the player chose is everybody's, but guns that can't hurt it take another. Members don't leave their places for it, and keep a target for at least two seconds so that turrets don't swing about.",
+      'Computer players use this in place of the part on common fire in AI09.'],
+  gate="Tests: more guns than enemies and the reverse, mixed kinds, player's target, shells in the air, target lost, out of reach. Damage beyond what was needed falls by at least a third in 40 staged fights; equal teams win clearly more often than without. 300 units stay under 0.5 ms a step.")
+J('U61', 'Artillery moves on after firing, before the answer comes', 'Unit behaviour', 'src/ecs, public/assets/data/rules.json', 'S', ['U51', 'C16', 'AB24'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/gameplay/base-defences.md'],
+  goal='The Counter-Battery Post (AB24) and every enemy gun find a battery by its shells.',
+  do=['Guns, mortars and rocket trucks of a team choose two or three places within about 6 tiles that reach the same target. After a salvo, by default three shots or one rack, they pack up and drive to the next.',
+      'They go early when shells land near or the first circle of a Counter-Battery Post is drawn, which their owner is told about. With two guns or more they take turns, so that one always fires.',
+      'Slow siege guns whose packing takes longer than about 10 seconds stay, unless they are hit. Guns that were dug in or put on `Hold position` stay too.',
+      'The card shows it, and one click keeps them in place.'],
+  gate='Tests: each kind of gun, one, two and four guns, no second place, target out of reach, hit before leaving, hold, reload on the way. Against a Counter-Battery Post fewer guns are lost, and at least two thirds of the shells of a battery that stands still are fired. GIF.')
+J('U62', 'Cover a retreat: slow and wounded first, the rest hold and lay smoke', 'Unit behaviour', 'src/ecs, src/ecs/combat, public/assets/data/rules.json', 'M', ['U51', 'U54', 'AB04'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='A team that is called back turns round as one and is shot in the back.',
+  do=['An order to go away from enemies in reach counts as a retreat. Trucks, wounded and slow members go first; the fast and healthy hold for a few seconds, go back a stretch while the first half covers them, and so on until out of reach (the halves of U57).',
+      'Smoke: a Smoke Truck lays its screen (AB04). Tanks have one small puff each, which hides about 2 tiles for 6 seconds and is ready again after a minute. Soldiers use it for the wounded.',
+      'Carriers wait for their soldiers up to 5 seconds (U48). Members at the end drive backwards (U54).',
+      'A second click on the same place, or `Fast`, means run: everybody goes at once at full speed. Units in panic (EM) run by their own rules.'],
+  gate='Tests: mixed speeds, wounded, carrier, smoke ready and not, way back blocked, chased, by aircraft, second click, one side cut off. More units come home in 20 staged retreats than before. GIF.')
 J("U27", "Vehicles that turn, speed up and brake", "Unit behaviour", "src/ecs, src/pathfinding, public/assets/data", "M", ["U03", "U06", "SZ05"],
   read=["docs/design-system/gameplay-feel.md", "src/ecs/PathfindingSystem.js", "src/ecs/Component.js"],
   goal="A tank looks heavy: it turns its hull, rolls off slowly and brakes. Today every vehicle turns half way round in one step of the game and is at full speed at once.",
@@ -3907,7 +4061,7 @@ A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the bas
 A("NV10", "Computer players use ships", "M", ["AI05", "NV09", "NV11"], "On maps with a sea, the opponent builds a naval yard and a pier, embarks airfield-built carrier-capable planes onto its aircraft carrier's deck (`NV11`) once it has one and keeps the carrier behind its frigates, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
-A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side.", "Sim test.")
+A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side. Shared fire within a team is U60 and an orderly retreat is U62 (docs/gameplay/teams-and-parade.md), for players and computer players alike: build here only what goes beyond them.", "Sim test.")
 # From the second review for "please do a further review" (Markus, 27 Dec 2026)
 J("AI18", "Fault: the computer player builds seven buildings, then stands still for the rest of the match", "AI opponent", "src/ai", "M", ["AI02", "B04"],
   read=["src/ai/SkirmishMatchAI.js", "src/ai/buildOrders/buildOrders.js", "src/ecs/economy/MobileMineSystem.js", "src/ai/headless/HeadlessMatchRunner.js"],
@@ -4140,6 +4294,21 @@ J("UI53", "Setup: pick a style for each computer player, or leave it to chance",
       "The last choice is kept for the next match. In online matches the host picks, and all see it.",
       "Works with keyboard and at 125%, and all words are in the language files."],
   gate="Tests that the style reaches the match, that chance follows the seed and does not repeat, and that the surprise is told nowhere before the end. Screenshots of the setup with 2 and 8 players at 1280 x 720 and 125%.")
+J('AI51', 'Computer players make teams, drill them and use all ten behaviours', 'AI opponent', 'src/ai', 'M', ['U52', 'U53', 'U54', 'U55', 'U56', 'U57', 'U58', 'U59', 'U60', 'U61', 'U62', 'AI07', 'AI09', 'AI45'],
+  read=['docs/gameplay/teams-and-parade.md', 'docs/gameplay/computer-player-styles.md'],
+  goal='The same rules for all, so that a player meets well drilled enemies too, and can break them up.',
+  do=['Attack groups, base guards and convoys become teams of sensible kinds, with the orders of U24 and U50. AI09 keeps only what goes beyond a team, such as keeping its distance.',
+      'By level: Easy makes few teams and uses about half of the behaviours, Normal all, Hard and Brutal let their reserves drill before an attack and fill teams up again. Nobody gets teamwork for free, and nobody knows more than its side sees.',
+      'By style (AI45): the Architect parades in neat rows, the Raider scouts and takes turns, the Defender drills its guards, the Messy one hardly bothers.',
+      'Hurry comes first: with an attack on the way nobody drills.'],
+  gate='Tests per level and style. In headless matches on 5 seeds each level uses its behaviours, no army stands on parade while its base is attacked, and the levels keep their order. Time for a step with four computer players grows by at most 5%.')
+J('QA21', "Teamwork is worth it, and doesn't decide a match alone", 'Quality', 'tests, scripts, public/assets/data/rules.json', 'S', ['AI51'],
+  read=['docs/gameplay/teams-and-parade.md'],
+  goal='Drilling should pay off without making a parade the only way to win.',
+  do=['A script that plays staged fights for each behaviour with it on and off, and equal armies of each level of teamwork against each other, on open ground, in a town and at a bridge, with sides swapped.',
+      'Aims: a team As one beats the same units without a team in 60 to 70 of 100 fights; Fresh against no team in 50 to 58; no single behaviour makes a side lose more often than without it. Five more units still beat drill.',
+      'Then whole matches: no side wins by drilling early instead of building. Correct the numbers in `rules.json`, never by special cases.'],
+  gate='The table before and after in docs/gameplay/teams-and-parade.md, with seeds and commit. A short run joins the nightly tests.')
 J("QA20", "Every style against every other, and none too strong", "Quality", "tests, scripts", "M", ["AI46", "AI47"], read=[STYLES, "src/ai/difficulty/AIDifficulty.js"],
   goal="Six styles that are all worth meeting, each with a weakness that a player can find.",
   do=["A script that plays all 21 pairs headless on four maps with sides swapped, same faction and level, and writes a table: who won, how long, first attack, buildings lost, income.",
@@ -4511,7 +4680,7 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "NV11", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "QA26", "NV11", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -5206,6 +5375,7 @@ GSH = [
     ("GV89", "Geneva's white arc lights on vehicles, buildings and poles", "For B30, beside GV09 and GV70. Cold white light with a slightly blue edge, clearly brighter and sharper than the yellow lamps of the others. A cone for headlamps in 16 directions with a soft end, long and narrow for one lamp, wide for two, and the glare seen from in front; a white pool for buildings and poles, and the glow of a white base from afar. A short flicker when a lamp strikes, a lamp that dies, one that hangs broken. Small round lamp housings with ribs and a thick front glass that fit on the 1950s vehicles and buildings of Geneva without redrawing them, and an icon for the upgrade and its three settings. It must light the ground without washing out side colours, health bars or the outline of units. A 2050 version with flat lamps.", []),
     ("GV90", "Stations a train can drive into, and trains with two ends", "For EC70 and EC42, three sides. Markus, 28 Dec 2026: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended\". Every station as two pictures that fit exactly: below, a straight bed with rails from one short side to the other and the platform beside it; above, roof, crane, lamps and signs, with a see-through shadow on the train. Lying and standing (3x2 and 2x3 tiles), because a track may join only at the short ends: a lying station can't be entered from below, it needs the standing picture or a curve, each with one end piece, one middle piece and one end piece, so that a platform can be longer. Geneva's station of today is a closed tank hall with no way in: open it on both short sides. Trains: a cab at both ends for the UN's and the Front's engine and for Geneva's railcar, also a driving wagon for the end of a long train, front and tail lamps, in 16 directions like the wagons of GV52, empty and loaded, damaged and as wreck. Curved rails for the way into the station, and buffers for an end that isn't used. The pictures of today stay in the files.", []),
     ("GV96", "Broken mining gear of an abandoned pit", "For M61, about 1950 and in no side's colour: power shovel standing, tipped over and burnt out; tipper with flat tyres, burnt and half loaded; drill rig with a bent mast; conveyor whole, cut and buckled; stone crusher; small crane; site hut whole, with open doors and shot up; dead lamp mast; fuel drums, fence, chained gate, cut belts, tools, boots, bicycle, laid table, brazier, strike banners without readable words, sandbags, warning signs for crystal sickness. Faded yellow, green and red paint under rust and dust. Large pieces in 8 directions, with weeds and without, and as rubble once shot to pieces. Three climates by dust, sand or snow on top. Same sun, shadow and size as the vehicles. The metal trucks and mines of the three sides may not be mistaken for them.", []),
+    ("GV97", "Teams: parade, hand signs, lane through a minefield and marks", "For U52, U58, U59, U62 and UI57 (docs/gameplay/teams-and-parade.md). Soldiers of the three sides in their 1950s uniforms, in 8 directions: at attention, at ease, turning left, right and about, marching in step with swinging arms, presenting arms, saluting, falling in, dismissed; a sergeant who walks along the row, looks, corrects and calls. Each side drills in its own way: the UN neat and calm, the Front lively with scarves and borrowed rifles, Geneva exact, in small numbers. Tank crews in front of their machine, a commander who salutes from the hatch, a gun that dips. Air crews beside a plane, sailors along a rail. For work: hand signs for stop, forward and down, a soldier who looks round a corner and waves, an engineer who sweeps with a detector and sets small flags, a flagged lane, a puff of smoke from a tank. No salute with a straight raised arm. Small stripe with a number for team members, five shape icons and ten icons for the behaviours, clear without colour.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -7096,6 +7266,36 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "What does Ctrl and A pick?",
+        "chose": "All units on the screen, and pressed again all on the map. Never buildings",
+        "instead_of": ["All units on the map at once", "Units and buildings, as before"],
+        "why": "Markus asked for all units on the screen. The second press keeps the old use.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "Which key picks the whole army?",
+        "chose": "F8, every unit with a gun and no work vehicles",
+        "instead_of": ["Leave it out, since Ctrl and A twice picks everything"],
+        "why": "Trucks and builders in an attack are the usual accident. F8 was free, and browsers don't use it.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "How does hold position work, when no unit listened to it?",
+        "chose": "The unit stops and shoots at what comes in range, but doesn't chase. The next order ends it",
+        "instead_of": ["A lasting stance that stays through moves", "Leave hold for U24"],
+        "why": "It is what players know from other strategy games, and one key less to undo it.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "What does an attack-move do on the way?",
+        "chose": "Units stop for every enemy they can hurt, and go on when it is gone. Computer players' attacks work the same",
+        "instead_of": ["Drive to the place and only fight there, as before"],
+        "why": "Before, a unit forgot its attack when no enemy stood near it at the start, and drove past the ones on the way.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "Which key marks the map for an ally after a defeat, now that M is kept for the big map?",
+        "chose": "X",
+        "instead_of": ["M until the big map is built"],
+        "why": "A key that changes its meaning later has to be learned twice. X marks the spot, and a beaten player has no units to scatter.",
+    },
     {
         "date": "2026-12-28", "job": "EC67", "question": "How much oil does a pipe take from a rig?",
         "chose": "90 a minute, what an ordinary seep gives. Stronger pumps make it 135, for a rich seep",
@@ -9304,6 +9504,24 @@ RUN_CHOICES = [
         "instead_of": ["A grey icon that can never work"],
         "why": "A button that cannot do anything yet only takes room",
     },
+    {
+        "date": "2026-12-28", "job": 'U49', "question": 'Is a numbered group already a team?',
+        "chose": 'No. Ctrl + 1 to 9 only selects, and Ctrl + G makes a team, which then takes a number',
+        "instead_of": ['Every numbered group is a team'],
+        "why": 'Numbered groups may hold trucks and buildings, and players use them for quick selection. A team changes how units behave, so the player should choose it',
+    },
+    {
+        "date": "2026-12-28", "job": 'U51', "question": 'Do units under a patrol, escort, convoy or scout order need drill to act together?',
+        "chose": 'No. They act as a team from the start, 4 times in 10 without any drill, more often with it',
+        "instead_of": ['Only drilled teams act together'],
+        "why": 'Markus: it should work for a team or for units with one of the four orders, and longer parades make it more likely',
+    },
+    {
+        "date": "2026-12-28", "job": 'U52', "question": 'How long does a team drill until it acts as one?',
+        "chose": "About ten minutes of parade, the first half faster, and it doesn't fade",
+        "instead_of": ["Fades when a team doesn't drill", 'A whole match'],
+        "why": 'A match lasts two hours or more. Fading would punish players who use their army',
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -9319,6 +9537,132 @@ PRIORITY = [
     ["*"],
     ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
+
+# Markus, 28 Dec 2026: "search online for game reviews and find what people have reviewed badly (all RTS games of similar style) and identify the
+# route cause of those faults and add those to the queue as fixes/tests/checks". Complaint, cause and row for each: docs/gameplay/lessons-from-reviews.md.
+REVIEWS = "docs/gameplay/lessons-from-reviews.md"
+
+J("E12", "One error never freezes the match without a word", "Engine", "src/core, src/scenes, src/ui", "M", ["E06"],
+  read=[REVIEWS, "src/core/GameLoop.js", "src/ui/problemReport.js"],
+  goal="Fault, measured on 28 Dec 2026: one exception in one step or one drawn frame makes `GameLoop` call `stop()`. The picture stands still for good, nothing tells the player, and a match of two hours is lost. Crashes and lost saves are named in reviews of 8 of the 26 games read.",
+  do=["An error in drawing skips that frame and carries on. After 30 failed frames in a row it counts as an error in a step.",
+      "An error in a step stops the clock and opens a box: what happened in one sentence, **Go on from the last save**, **Save a report** (the file of R05) and **Main menu**. The buttons work without the match.",
+      "Never go on from the broken step itself: half a step may have been done, and the match would differ from the same match on another computer. Go on from the newest save that loads. Until UI20 is built, keep one copy in memory every minute; afterwards use its autosaves.",
+      "A save that doesn't load is named as such, and the one before it is tried.",
+      "The same error twice within 10 seconds of going on offers the save before, not the same one again."],
+  gate="Tests that throw in a step, in drawing, once, always, and in a match without a save. Browser test: throw in a real match, press go on, play another minute, the state is that of the save. How long the copy each minute takes on the largest map (under one step, or spread out).")
+
+J("E13", "A hidden tab or a lost window doesn't spoil the match", "Engine", "src/core, src/scenes, src/ui", "S", ["E08"],
+  read=[REVIEWS, "src/core/GameLoop.js", "src/audio/GameAudio.js", "src/scenes/cameraScroll.js"],
+  goal="Browsers stop `requestAnimationFrame` in a hidden tab, so the match stands still by accident and says nothing; only the sound reacts today. One reviewed game lost track of the pointer after switching windows, and in an online match one hidden tab would hold up everybody.",
+  do=["Against the computer: hiding the tab pauses the match with the usual pause sign and goes on when the player comes back. A switch in the settings (UI29) turns this off for those who play on two screens. Only losing focus, with the match still in sight, doesn't pause it.",
+      "Online: the steps go on in a hidden tab, driven by a worker's clock instead of drawn frames. MP05 uses it.",
+      "Coming back: no held key, drag, selection box or placing ghost is left over, the pointer is where it is seen, and no jump of the clock."],
+  gate="Browser test with a hidden page for one minute, both ways, with a key and a drag held at the moment of hiding. Tests for the worker's clock: as many steps in a minute hidden as in sight.")
+
+J("U63", "Shot at from out of reach: units act, they don't stand and die", "Unit behaviour", "src/ecs", "M", ["U07"],
+  read=[REVIEWS, "docs/gameplay/teams-and-parade.md", "src/ecs/System.js", "src/ecs/combat/targeting.js"],
+  goal="Fault, measured on 28 Dec 2026: three idle main tanks (reach 5) with one enemy gun (reach 8) at 7.5 tiles. In two minutes they neither moved nor fired; two were dead and the gun was untouched. Units look for targets only within their own reach. A review of Command & Conquer 4 called the reach at which units react \"surprisingly restricted\".",
+  do=["A hit from someone out of reach is an event for the unit hit and for its own side within 6 tiles. It works for lone units; teams add their own ways on top (U51, U54, U55).",
+      "By stance (U07). Aggressive: close in and fire. Guard: close in up to 8 tiles from the post, and go back afterwards. Hold: stay, and say so with a sign. Return fire: like guard.",
+      "Those who can't reach or can't hurt the shooter (soldiers against a gun far off, tanks against aircraft) back off out of its reach or behind cover. Unarmed vehicles drive on or away.",
+      "Unseen shooters: move out of the place that is hit, not towards what the side can't know.",
+      "An order from the player always comes first, and a unit that is walking or retreating isn't turned around.",
+      "The player hears of it once (UI05), with the place."],
+  gate="The measured case again: the gun is driven off or destroyed, or the tanks are out of its reach, within 20 seconds. Tests for each stance, unarmed, unseen, across a cliff or river with no way, bait (a gun that lures units off one by one), and a running order. Losses before and after in 20 matches between computer players.")
+
+J("UI58", "Every refused order says why", "Interface", "src/core, src/scenes, src/ui", "S", ["UI34"],
+  read=[REVIEWS, "src/core/CommandSystem.js", "src/scenes/GameScene.js"],
+  goal="`CommandSystem` refuses orders with a reason (`not_sellable`, `target_not_capturable`, `no_engineers`, `not_repairable`, `stores_empty` and more), but `GameScene` shows a line only for some of them. The rest looks like a click that was lost. A review of one game complains of units it couldn't build \"for reasons left unspecified\".",
+  do=["One table with a sentence for every reason: what is wrong and what helps, such as \"Only engineers can take a building. Train one in the barracks.\"",
+      "One place shows it: at the pointer for an order on the map, on the button for a panel. The same line at most once in 3 seconds. Computer players' refused orders are never shown.",
+      "A cursor that already knows the order won't work shows so before the click, with the same sentence.",
+      "An order that is accepted but fails later (no way there, target gone, bay lost) says so too."],
+  gate="A test collects every reason in the source and fails when one has no sentence, or a sentence has no reason. Tests for throttling and for other sides' orders. Screenshots of three refusals.")
+
+J("UI59", "Everything that changes a unit is explained on its card", "Interface", "src/ui, src/ecs, src/data", "M", ["UI03", "UI04"],
+  read=[REVIEWS, "docs/gameplay/unit-emotions.md", "docs/gameplay/fuel-and-supply.md"],
+  goal="A unit may be tired, frightened, sick, short of fuel, blinded, in the dark or out of supply, and each changes how it drives or shoots. Players of a big war game asked in public what its shock effect did, since the game didn't say. We have many such effects.",
+  do=["One list in the data: each effect with name, icon, what it does in numbers, how it came about and how it ends.",
+      "The card shows the effects that hold now, strongest first: \"Tired: aims 15% worse. Rest near a barracks.\" More than three fold into a count.",
+      "Speed, reach, aim and damage on the card are the ones that hold now. Pointing at one shows the sum: basis, rank, effects.",
+      "The rules read their numbers from this list, so that text and effect can't drift apart."],
+  gate="A test walks through all systems that change speed, reach, aim, damage or sight and fails for a change without an entry. A test compares the number shown with the one used. Screenshots with none, three and six effects.")
+
+J("AI52", "Computer players are honest, and the setup says what they get", "AI opponent", "src/ai, src/ui, tests", "S", ["AI07"],
+  read=[REVIEWS, "src/ai/difficulty/AIDifficulty.js", "src/ui/skirmishSetupModel.js", "src/ai/SkirmishMatchAI.js"],
+  goal="Reviewers forgive a hard computer player, not a secret one: \"cheats rather than improves\". Ours sees only what its units see, but Brutal starts with more goods and gets more every second, and the setup screen only says \"Brutal AI\".",
+  do=["Under the choice of level: one line on how it plays and one on what it gets. For Brutal: the extra goods in figures, read from the data. For the others: \"Plays by your rules.\"",
+      "`AIDifficulty.js` also holds factors for income and building speed (Easy 0.8 and 0.72, Hard 1.22, Brutal 1.5 and 1.45) that nothing in `src` reads. Take them out, or use them and say so in the setup, also for Hard, which is marked as not cheating.",
+      "A test plays every level and style on two worlds that differ only in what the computer player can't see. Its orders must be the same until it sees the difference.",
+      "A test counts what each level receives from anything but mines, farms, trade and the start: nothing below Brutal, and for Brutal just what the setup says.",
+      "The results screen names the level, the style and the extra goods."],
+  gate="Both tests for all levels, run with each change to `src/ai`. A deliberate peek at a hidden unit makes the first one fail. Screenshot of the setup.")
+
+J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
+  read=[REVIEWS, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
+  goal="Reviews call long matches slow and full of attrition. The worst part is the half hour after a match is decided, spent looking for one last building. With matches of two hours or more (Q72) that hurts us more than most.",
+  do=["A computer player judges every minute whether it can still come back: income, army, builders and tier against the strongest rival, and its allies. Hopeless for 5 minutes running, it offers to surrender.",
+      "The person answers: accept and win, or fight on. Asked at most once in 10 minutes. A computer player that beat another one accepts at once.",
+      "Level and style count: a Defender holds out longer, a Schemer offers goods for peace first.",
+      "Whoever fights on sees the last buildings of that side on the radar once it has fewer than three.",
+      "A switch in the setup turns it off. In campaigns only the mission decides."],
+  gate="On 20 finished matches between computer players: how often it gives up, and that no side that gave up went on to win when played to the end (at most 1 in 20). Tests with allies, three sides, refused, saved and loaded. Time from decided to over, before and after.")
+
+J("CM14", "Mission rules, and a check that every mission keeps them", "Campaign", "src/campaign, docs/gameplay, tests", "S", ["CM03"],
+  read=[REVIEWS, "docs/expansion-2050/campaign-scripts-1950-first-war.md"],
+  goal="Campaigns are named badly in 8 of the 26 games: ambushes that can only be passed by having lost once, missions that end before the player is ready, and no save on the way. Written down before the first mission is built, this costs nothing; afterwards it costs twelve missions.",
+  do=["Write one page, docs/gameplay/mission-rules.md. No loss the player couldn't see coming: every big attack is announced by sight, sound or radio at least 60 seconds before. Every goal says what, where and why. At least two ways to reach each main goal. A save by itself at every new goal, and saving at any time.",
+      "The last goal doesn't end the mission by itself, because the base stays (CM01): the player gets **Finish now** and **Look after my base first**.",
+      "After two losses at the same place the game offers a hint, and a lower level from there on.",
+      "Each mission brings in one or two new things, and lets the player try them before they are needed.",
+      "A checker reads the mission files (CM03): warning before each attack, text and place for each goal, saves, count of new things."],
+  gate="The checker fails on a sample mission for each broken rule and passes a good one. It runs on every mission file in the tests. CM05 to CM07 name the page.")
+
+J("QA22", "Orders are obeyed: at once, every time, also in a crowd", "Quality", "tests, src/ecs, src/core", "M", ["U06"],
+  read=[REVIEWS, "docs/design-system/gameplay-feel.md", "src/core/InputHandler.js"],
+  goal="\"Dropped inputs hurt\", units \"unable to fall back\", sluggish answers: 7 of the 26 games are marked down for it. DS19 promises an answer within 100 ms. No test measures it.",
+  do=["Measure in the browser from click to marker and from order to the first turn or move: one unit, 50, 200, in a match with 1,000 units, and at 20 frames a second.",
+      "Send 200 clicks, drags and keys faster than frames are drawn, also over panels and with the camera moving. Each one has its effect once.",
+      "Order a retreat to units that are aiming, turning, loading, in a crowd, being fuelled, and holding: each starts to go within half a second. Exceptions stand in a list with their reason (panic, no fuel, unpacking).",
+      "Mend what fails here if it is small. Otherwise add a row with the figures."],
+  gate="Table of all cases with the middle and the worst value, before and after, in the PR. The retreat and lost input cases stay as tests.")
+
+J("QA23", "Tell units apart from far away and in a crowd", "Quality", "tests, scripts, docs", "M", ["UR98"],
+  read=[REVIEWS, "docs/design-system/unit-art-spec.md", "docs/design-system/accessibility.md"],
+  goal="In 11 of the 26 games sides or units are hard to tell apart. The art rows check each unit by itself. Nobody has checked thirty of them together at the widest zoom, in rain, at night or in smoke.",
+  do=["A script draws every unit at zoom 0.5, 1 and 2 on grass, sand, snow, at night and in smoke, and compares outlines and brightness of each pair on one side and across sides. Pairs that differ too little go on a list, worst first.",
+      "The same for sides: whose unit is it, in all eight colours, also for the three common kinds of colour blindness.",
+      "Where units get too small: propose simple signs over them at the widest zoom, as a switch, with one picture of both.",
+      "Add an art row for each of the ten worst pairs unless one is there. Change no art here."],
+  gate="The list with pictures side by side in the docs. The script runs in under 2 minutes, and a unit copied under a new name comes out on top.")
+
+J("QA24", "What the game promises is there", "Quality", "tests, scripts, docs", "S", ["UI33"],
+  read=[REVIEWS, "docs/playtesting.md", "index.html"],
+  goal="The angriest reviews are about promises: functions shown before release and missing after, old functions that vanished, a game that needs its maker's server to play alone. In 10 of the 26 games too little or missing content is named.",
+  do=["List what menus, tips, guide, README and game page say one can do. For each: a test that does it, or the line goes.",
+      "List what players can do today (orders, keys, settings, modes). A test fails when one disappears without a line in the list of changes.",
+      "Play alone with the network cut after loading: new match, save, load, settings. Nothing waits for a server, and no message about one.",
+      "Before a release (R04, R10) the page shows pictures from the version that is offered, and names what isn't in it yet."],
+  gate="The list, with the test for each line. Browser test without network. A menu entry that leads nowhere makes a test fail.")
+
+J("QA25", "The first ten minutes: one new thing at a time", "Quality", "tests, docs, src/ui", "M", ["UI14", "UI04"],
+  read=[REVIEWS, "docs/design-system/in-play-menus.md", "docs/gameplay/where-resources-come-from.md"],
+  goal="Reviews of Stormgate name \"a very high information bar\" and call it \"unnecessarily complicated\". We have ten resources, four tiers, fuel, power range, feelings, weather and trade. The danger isn't having them, but meeting them all at once.",
+  do=["Count at minutes 0, 2, 5, 10, 20 and 40 of a normal match: resources, buttons, bars, signs and messages in sight, and ideas needed to go on. Put them on one page as a chart.",
+      "Set limits per stage, and keep each system out of sight until it matters: fuel when the first tank is low, trade with the trading building, feelings when one first changes something.",
+      "The first time each system matters: one sentence and a **Show me**, at most one in a minute, never in a fight, all of them to be found again in the guide (UI31) and to be switched off.",
+      "Let the setup offer simple rules: no fuel, no weather, no feelings, for a first match."],
+  gate="The counts before and after. Tests for the limits, for one hint a minute and for none in a fight. A person new to the game (QA05) builds a mine, a barracks and five soldiers without help in 10 minutes.")
+
+J("QA26", "Review our own game with the reviewers' list", "Quality", "docs, tests", "S", ["GM02", "AI42", "UI20"],
+  read=[REVIEWS, "docs/playtesting.md"],
+  goal="The complaints of 26 games, asked of ours before every version that friends get, so that we hear them first.",
+  do=["Turn the table in docs/gameplay/lessons-from-reviews.md into a list of 25 questions with yes, partly or no, each with how to find out: a test that answers it, or two minutes of play.",
+      "Include the small ones: the speaker never calls the enemy's loss yours, sound of a big battle doesn't hurt, videos can be skipped, a match can be paused in every mode against the computer, keys can be changed, the last mission step can be repeated.",
+      "Play one skirmish of 45 minutes with it, note time and place of each no, and add a row for each unless one is there.",
+      "A script prints the answers that tests give, and names those that need a person."],
+  gate="The filled in list for the current version in docs, with commit and seed, and a link from docs/playtesting.md. R10 asks for a list without a no.")
 
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
@@ -9376,6 +9720,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
     "R01": "PRs #549, #551 and #555: the web link, published on Markus's word",

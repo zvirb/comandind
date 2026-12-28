@@ -35,7 +35,7 @@ flowchart LR
 
 - A herd grazes together, grows by one every 150 seconds up to 6, and runs from units that come within 2.5 tiles, so it can be driven towards a farm.
 - A herd with fewer than two grown animals never recovers by itself today. Planned (`M50`, Markus, 28 Dec 2026): about two minutes after a herd is gone, a new pair walks out of the nearest forest and starts again.
-- **Hunt (H)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
+- **Hunt (J)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
 - Explosions hurt animals too.
 
 ## Food harvester

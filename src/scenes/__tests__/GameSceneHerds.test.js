@@ -88,11 +88,11 @@ test("every start has a herd of moving animals, a farm takes it in, and its butt
     expect(scene.economy.herds.animalsOf(farm.id).length).toBeGreaterThan(8);
 }, 30000);
 
-test("H sends the selected guns hunting, a right click shoots one animal, and an animal is never selected", () => {
+test("J sends the selected guns hunting, a right click shoots one animal, and an animal is never selected", () => {
     start();
     const [deer] = wild();
     const { x, y } = place(deer);
-    key("h");
+    key("j");
     expect(document.querySelector("#match-notice").textContent).toContain("with guns");
     const scout = scene.entityFactory.createPlayerUnit("rifle", x - 4 * T, y, "factionA");
     const truck = scene.entityFactory.createPlayerUnit("harvester", x - 6 * T, y, "factionA");
@@ -112,7 +112,7 @@ test("H sends the selected guns hunting, a right click shoots one animal, and an
     expect(truck.getComponent(CommandComponent).currentCommand).toBeNull();
 
     const before = food();
-    key("h");
+    key("j");
     run(90);
     expect(food()).toBeGreaterThan(before);
 }, 30000);

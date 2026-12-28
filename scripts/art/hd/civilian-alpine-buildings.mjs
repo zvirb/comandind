@@ -15,6 +15,7 @@ import {
     addChimney,
     addDoor,
     addLamp,
+    addRearAndSideDetails,
     addRoof,
     addSign,
     addStairs,
@@ -728,6 +729,14 @@ export function buildAlpineBuilding(THREE, materials, { kind, snow = false } = {
     parts.body = body;
 
     const { w, d, h, cx = 0, cz = 0 } = spec.build(THREE, body, parts, kit, snow, seed);
+
+    if (kind !== "covered-well") {
+        addRearAndSideDetails(THREE, body, parts, {
+            x: cx, y0: 0.10, z: cz, w, d, h, kit,
+            sideWindows: spec.wTiles >= 2 ? 2 : 1,
+            backDoor: true
+        });
+    }
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     scorch.position.set(cx, 0.10, cz);

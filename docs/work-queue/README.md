@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2061 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2095 rows.
 
 | File | What it is |
 |---|---|
@@ -94,8 +94,11 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **From the ground to the stock (EC56-EC58, UI51, NV16, NV17, AI40, AU30, GV87, and unit rows for `oil-tanker`, `cargo-truck`, `container-ship`, `container-quay`):** the fitting truck, train wagon and ship for every material, trains that load at the mine, and what each deposit yields together (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Set your own transport (EC68):** for each line, what it brings, from which base to which, and how much to keep ready there, so that goods arrive before they are missing. Asked for by Markus, 28 December 2026.
 - **Trains and stations (EC70, GV90, EC42):** trains drive into the station along the platform and go back without turning round. Asked for by Markus, 28 December 2026.
+- **Guards go ahead (U47), carriers let soldiers out (U48):** an escort puts units in front of what it guards, which slows down until they are there. A troop carrier on patrol or escort unloads when it helps, unless it is the one being guarded. Asked for by Markus, 28 December 2026.
 - **Abandoned pits (M61, GV96):** some pits show broken mining gear from a strike, a raid, shelling or a hasty flight. Asked for by Markus, 28 December 2026.
+- **Teams, group orders and the parade (U49-U62, UI57, AI51, AU37, GV97, QA21):** units help each other in ten ways, but only in a team or under a patrol, escort, convoy or scout order, and idle teams drill until they do it better (docs/gameplay/teams-and-parade.md). Asked for by Markus, 28 December 2026.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
+- **Lessons from badly reviewed games (E12, E13, U63, UI58, UI59, AI52, GM38, CM14, QA22-QA26):** what reviews of 26 similar games complain about, the likely cause of each, and the fixes, tests and checks that nothing covered yet (docs/gameplay/lessons-from-reviews.md). Asked for by Markus, 28 December 2026.
 - **Faults in one picture of a second base (EC69, M59, M60, B31-B33, UI54, UI55, and edits to M51 and B19):** goods that don't arrive, striped pit ramps, hard ground borders, plain blue squares, wires, shadows, unreadable prices (docs/gameplay/second-base-beside-a-pit.jpg). Asked for by Markus, 28 December 2026.
 - **Trade for a stopped build (EC55, UI49, UI50):** a button on a build that waits for a material opens a trade menu that is already filled in, with the exchange or with another side (section 7 of docs/design-system/click-for-options.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
