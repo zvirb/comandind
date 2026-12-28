@@ -1518,12 +1518,12 @@ J("M56", "More crystal fields further out, worth a second base", "Map", "src/map
       "The computer player counts the way: it builds a refinery at a second field when harvesters travel too long, guards it, and raids the enemy's."],
   gate="10 seeds with 2, 4, 6 and 8 players on 128 to 512 tiles: fields per ring, distance and amount per start equal within 5 percent, way to each field for harvesters, free ground beside it. 30-minute matches on 5 seeds: the computer player holds a second field by minute 15 in most. A map picture per size with the rings.")
 J("U45", "Trucks clear the dock, and idle vehicles make room", "Unit behaviour", "src/ecs/economy, src/ecs, src/pathfinding", "M", ["EC03"],
-  read=["src/ecs/economy/RefineryDockQueue.js", "src/ecs/economy/MetalTruckSystem.js", "src/ecs/HarvesterAISystem.js", "src/pathfinding/Crowd.js", "docs/gameplay/work-vehicles.md"],
-  goal="Markus, 28 Dec 2026: \"we need logic that moves unloaded trucks away from the refinery, and other blockers\". Another pull request of that day already makes an empty truck or harvester without work wait beside the dock, clear of the lane, and sends vehicles to another side when a building covers the dock; this row is the rest. `Crowd` already lets a vehicle ask friends in its way to step aside, but nobody clears a dock, a gate or a ramp before that, and those who can't move only block.",
+  read=["src/ecs/economy/RefineryDockQueue.js", "src/ecs/economy/stuckHaulers.js", "src/ecs/economy/MetalTruckSystem.js", "src/ecs/HarvesterAISystem.js", "src/pathfinding/Crowd.js", "docs/gameplay/work-vehicles.md"],
+  goal="Markus, 28 Dec 2026: \"we need logic that moves unloaded trucks away from the refinery, and other blockers\". Another pull request of that day already makes an empty truck or harvester without work wait beside the dock, clear of the lane, and sends vehicles to another side when a building covers the dock; this row is the rest. Also there since 28 Dec: a truck, tanker or harvester that gets nowhere for 30 seconds looks for another way, or for another mine, field or refinery (`src/ecs/economy/stuckHaulers.js`), a unit that is asked to make room but has none drives on after 3 seconds, and a unit that a building is put up over drives out. `Crowd` already lets a vehicle ask friends in its way to step aside, but nobody clears a dock, a gate or a ramp before that, and those who can't move only block.",
   do=["Keep what is there for docks, and check it with ten vehicles: the way out doesn't cross the waiting line, and those without work park side by side, not on a road, ramp or gate.",
       "Places that must stay free: docks and their waiting lines, factory and repair doors, gates, ramps, bridges, the loading place of a mine. A vehicle that has stood idle there for 3 seconds moves out by itself. So does one that was just built. Buildings can't be placed on a dock.",
       "A vehicle ordered to stand in such a place obeys, but makes way when somebody needs to pass and then returns to its spot. Guards and dug-in units do the same if they can.",
-      "Blockers that can't move: an unpacked mine or builder, a wreck, a vehicle without fuel, somebody else's unit. The one waiting looks for a way round, then for another dock or refinery. If there is none within 15 seconds, the player hears once what is in the way and where. A vehicle without fuel calls a supply truck. An enemy in the way is a target for armed units; trucks turn back.",
+      "Blockers that can't move: an unpacked mine or builder, a wreck, a vehicle without fuel, somebody else's unit. Haulers already go another way or to another target after 30 seconds; let every other vehicle look for a way round too, and haulers sooner when the one ahead can never move. If there is none within 15 seconds, the player hears once what is in the way and where. A vehicle without fuel calls a supply truck. An enemy in the way is a target for armed units; trucks turn back.",
       "Two trucks nose to nose in a narrow lane: the empty one backs up, at the same load the one with the later order."],
   gate="Real matches without drawing: ten trucks and harvesters on one refinery for 15 minutes, with parked tanks, an unpacked builder, a wreck, a truck without fuel and an enemy in the dock's way; no dock stays blocked by a friend for more than 5 seconds; income per minute before and after; same seed, same result, saves. GIF of a busy refinery before and after.")
 J("U46", "Waiting vehicles honk, and everyone reacts", "Unit behaviour", "src/ecs, src/pathfinding, src/audio, src/rendering", "S", ["U45", "AU28"],
@@ -7277,6 +7277,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
+        "chose": "It has somewhere to go, but for 30 seconds it got no more than three tiles away and its load stayed the same. Close to a refinery that is unloading others, only after 90 seconds",
+        "instead_of": ["30 seconds also in a working line, where it would leave its place for nothing", "Standing quite still for 30 seconds, which misses vehicles that edge to and fro in a jam"],
+        "why": "Markus gave the 30 seconds. Waiting for a turn is not being stuck.",
+    },
+    {
+        "date": "2026-12-28", "job": "U45", "question": "What does a stuck truck or harvester do?",
+        "chose": "It leaves that target and the ground ahead alone for 2 minutes, then 4, then 8 at most. It takes another mine, field or refinery if it can reach one, otherwise a way round of up to about 250 tiles more",
+        "instead_of": ["Avoid the place for good, although the blocker may have left", "Only try another way to the same place"],
+        "why": "Markus asked for both, another target and a different route. Jams often clear by themselves.",
+    },
+    {
         "date": "2026-12-28", "job": "UI12", "question": "What does Ctrl and A pick?",
         "chose": "All units on the screen, and pressed again all on the map. Never buildings",
         "instead_of": ["All units on the map at once", "Units and buildings, as before"],
@@ -9690,7 +9702,7 @@ J("U64", "Fault: groups that block each other untangle, in a pass and inside a b
 
 J("B34", "Fault: no building goes up over a unit, and no unit is stuck inside one", "Base building", "src/ecs/building, src/ecs, src/map, src/pathfinding", "M", ["B02"],
   read=["src/ecs/building/placementRules.js", "src/map/TileMap.js", "src/ecs/deploy/McvDeploySystem.js", "src/ecs/building/unitExit.js", "src/ecs/PathfindingSystem.js"],
-  goal="Fault, seen in real matches on 28 Dec 2026: a refinery went up over the player's mine truck, which stayed inside it for more than four minutes, and a soldier stood inside another one with an order to walk for as long as the match ran. The rule is there: `evaluateTile` refuses a tile with a unit on it (`OCCUPIED_UNIT`). But it asks `TileMap.getUnitsAt`, and nothing tells the `TileMap` where units are, apart from an unpacked builder that packs up. A tank parked on the site counts as nobody.",
+  goal="Fault, seen in real matches on 28 Dec 2026: a refinery went up over the player's mine truck, which stayed inside it for more than four minutes, and a soldier stood inside another one with an order to walk for as long as the match ran. The rule is there: `evaluateTile` refuses a tile with a unit on it (`OCCUPIED_UNIT`). But it asks `TileMap.getUnitsAt`, and nothing tells the `TileMap` where units are, apart from an unpacked builder that packs up. A tank parked on the site counts as nobody. Already there: a unit inside a building that gets an order drives out along its route (`isBuiltOver` in `Crowd`). One without an order still stays inside.",
   do=["Placement, unpacking and the computer players' checks ask where units really are, by their full size. One source for it: not a second list that can go stale.",
       "Your own and allied units on the site don't refuse it: they drive off first, and work starts when it is free. Those who can't move (unpacked, no fuel, wreck) and enemies do, and the line says who is in the way.",
       "While the site waits or is being built, nobody plans a way across it or stops on it. Units already on their way through leave it on the nearest side.",

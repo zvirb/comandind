@@ -32,6 +32,7 @@ flowchart TD
 - **Fleeing.** It drives to the nearest guns, turret or base of its side, stays 20 seconds after the last shot, then returns to its work. If it is attacked again at the same place, it avoids that place for 3 minutes.
 - **No crowding.** Two vehicles don't take the same job while another job is free.
 - **It keeps out of the way:** an empty truck leaves the dock, idle vehicles clear docks, gates and ramps, and one that waits honks until the others make room (planned, `U45`, `U46`).
+- **It doesn't stay stuck.** A truck, tanker or harvester that gets nowhere for 30 seconds looks for another mine, field or refinery, and for another way. It stays away from the blocked place for 2 minutes, longer if it gets stuck there again. Loading, unloading, and waiting its turn at a working refinery don't count.
 - **It says why it waits:** no crystal, no refinery, no way through, no fuel, storage lost, too dangerous.
 - **The same for all three sides and for computer players.**
 

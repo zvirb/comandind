@@ -389,6 +389,7 @@ export class MovementComponent extends Component {
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
         this.pathPlanned = false;
         this.planRank = 0;
+        this.avoid = []; // places [{ x, y, r, until }] that its routes go round until that time, where they can
     }
     
     /**
@@ -409,6 +410,7 @@ export class MovementComponent extends Component {
         if (this.targetX !== null) this.targetX += shift.x;
         if (this.targetY !== null) this.targetY += shift.y;
         this.path = shift.path(this.path);
+        this.avoid = shift.path(this.avoid);
     }
 
     /**

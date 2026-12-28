@@ -41,6 +41,7 @@ import {
     dropoffRank,
     isUnderOrders
 } from "./haulage.js";
+import { forgetTrouble, giveUp, isAvoided, noTrouble, shiftTrouble, watch, withoutAvoided } from "./stuckHaulers.js";
 
 export const METAL_TRUCK_UNIT_ID = "mine-truck";
 export const OIL_TANKER_UNIT_ID = "oil-tanker";
@@ -97,6 +98,7 @@ export class MetalTruckComponent extends Component {
             ? [...options.dropoffTypes]
             : [...DEFAULT_DROPOFF_TYPES];
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
+        Object.assign(this, noTrouble());
         this.state = options.state ?? "seeking";
     }
 
@@ -123,6 +125,7 @@ export class MetalTruckComponent extends Component {
     /** The map grew: the last drive order points at the same ground. */
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
+        shiftTrouble(this, shift);
     }
 
     getLoadPercentage() {
@@ -335,7 +338,8 @@ export class MetalTruckSystem extends System {
             const { buildingType: type, isDropoff, isHeadquarters } = entity.getComponent(BuildingComponent);
             candidates.push({ entity, id: entity.id, type, isDropoff, isHeadquarters, x, y });
         }
-        return candidates;
+        return withoutAvoided(candidates, truckEntity.getComponent(MetalTruckComponent), this.world.simTimeMs ?? 0,
+            (refinery) => this._findDock(truckEntity, refinery));
     }
 
     findNearestRefinery(truckEntity, delayAt = undefined, candidates = this._dropoffsFor(truckEntity)) {
@@ -399,7 +403,8 @@ export class MetalTruckSystem extends System {
      * multiple mines, looking for whichever resource is lowest and mine is available"). Of those that can
      * be reached and will have at least half a load that no other truck comes for, the one whose
      * material its base has least of, counting what is on its way; a long way counts against it a little.
-     * When none has that much, the one where most is left.
+     * When none has that much, the one where most is left. One it got stuck on the way to comes last,
+     * and not at all while the truck has something to bring home.
      */
     findBestExtractor(truckEntity) {
         const at = truckEntity.getComponent(TransformComponent);
@@ -436,10 +441,12 @@ export class MetalTruckSystem extends System {
             let stock = (base?.goods ?? this.matchState?.resources?.[side])?.[resourceType] ?? 0;
             for (const load of coming) if (load.type === resourceType && load.base === base) stock += load.amount;
             const cost = (ready ? stock : -left) + way / this.tileSize / TILES_PER_UNIT;
+            const avoided = isAvoided(truck, { x, y }, this.world.simTimeMs ?? 0);
+            if (avoided && !truck.isEmpty()) continue;
 
-            const better = !best || (ready !== best.ready ? ready
+            const better = !best || (avoided !== best.avoided ? best.avoided : ready !== best.ready ? ready
                 : cost < best.cost || (cost === best.cost && candidate.id < best.candidate.id));
-            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, ready, cost };
+            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost };
         }
         return best?.candidate ?? null;
     }
@@ -502,6 +509,18 @@ export class MetalTruckSystem extends System {
         truck.bonusHeliumLoad = 0;
     }
 
+    /** Stuck on the way to a refinery or in its line: from the next step on it looks for another one, or another way. */
+    _isStuck(entity, truck, refinery, now) {
+        if (!watch(entity, truck, now, { building: refinery, queue: this._getDockQueue(refinery) })) return false;
+        giveUp(entity, truck, refinery.getComponent(TransformComponent), now);
+        this._releaseTruckFromQueues(entity.id, now);
+        truck.homeRefineryId = null;
+        truck.refineryChosen = false;
+        truck.dockQueueSlot = -1;
+        truck.state = "returning";
+        return true;
+    }
+
     _stepTruck(entity, now) {
         const truck = entity.getComponent(MetalTruckComponent);
         const tr = entity.getComponent(TransformComponent);
@@ -511,6 +530,7 @@ export class MetalTruckSystem extends System {
             this._releaseTruckFromQueues(entity.id, now);
             truck.targetExtractorId = null;
             truck.driveOrder = null;
+            truck.progress = null;
             truck.state = "idle";
             move.stop();
             return;
@@ -526,6 +546,7 @@ export class MetalTruckSystem extends System {
             truck.unloadPhase = null;
             truck.waitingSince = null;
             truck.refineryChosen = false;
+            truck.progress = null;
             truck.state = truck.isFull() ? "returning" : "seeking";
             return;
         }
@@ -543,6 +564,7 @@ export class MetalTruckSystem extends System {
                 truck.state = "returning";
             } else {
                 truck.targetExtractorId = null;
+                truck.progress = null;
                 truck.state = "waiting_for_extractor";
                 const base = this.findNearestRefinery(entity);
                 if (base) {
@@ -567,8 +589,13 @@ export class MetalTruckSystem extends System {
             const dist = Math.hypot(tr.x - etr.x, tr.y - etr.y);
             if (dist <= truck.pickupRadius) {
                 move.stop();
+                forgetTrouble(truck, etr);
                 truck.waitingSince = null;
                 truck.state = "loading";
+            } else if (watch(entity, truck, now)) {
+                giveUp(entity, truck, etr, now);
+                truck.targetExtractorId = null;
+                truck.state = "seeking";
             } else {
                 driveTo(truck, move, etr.x, etr.y, now);
             }
@@ -623,9 +650,11 @@ export class MetalTruckSystem extends System {
             }
             if (!refinery) {
                 truck.state = "waiting_for_refinery";
+                truck.progress = null;
                 move.stop();
                 break;
             }
+            if (this._isStuck(entity, truck, refinery, now)) break;
             if (distanceToEdge(tr, refinery) <= truck.dropoffRadius) {
                 move.stop();
                 if (truck.isEmpty()) {
@@ -667,6 +696,7 @@ export class MetalTruckSystem extends System {
                 move.stop();
                 break;
             }
+            if (this._isStuck(entity, truck, refinery, now)) break;
             const queue = this._getDockQueue(refinery);
             const pos = queue.getQueuePosition(entity.id);
             if (pos === -1) {
@@ -747,6 +777,7 @@ export class MetalTruckSystem extends System {
             if (!status.completed) break;
 
             this._deliverCargo(entity, truck);
+            forgetTrouble(truck, refinery.getComponent(TransformComponent));
             queue.release(entity.id, now);
             truck.unloadProgress = 0;
             truck.unloadPhase = null;
