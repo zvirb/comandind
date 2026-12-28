@@ -1,11 +1,14 @@
 # Playtesting with friends
 
-Friends open a web link; there is nothing to download, install or patch. The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit).
+Friends open <https://zvirb.github.io/comandind/>; there is nothing to download, install or patch. The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit).
 
 ## Publishing a version
 
-1. Start the workflow **Publish the game** (Actions tab, or `POST /repos/zvirb/comandind/actions/workflows/publish-web.yml/dispatches` with `ref=master`). It builds `master`, plays it once in a browser and stops there if a file is missing or the game logs an error. Then it replaces what the link shows.
-2. The run's `playtest` download holds pictures of that game.
+1. Add an entry at the top of [`RELEASES.md`](../RELEASES.md), with what a player will notice, and merge it through a pull request. Only Markus decides when to publish.
+2. The merge starts the workflow **Publish the game**. It builds that commit, plays it once in a browser and stops there if a file is missing or the game logs an error. Then it replaces what the link shows and checks that the link has the new version.
+3. The run's `playtest` download holds pictures of that game.
+
+Someone with write access can also start the workflow by hand in the Actions tab, to publish `master` as it is.
 
 It needs GitHub Pages with the source "GitHub Actions" (repository Settings > Pages).
 
