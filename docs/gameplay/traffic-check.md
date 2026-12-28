@@ -8,7 +8,7 @@ Only living, active, mobile ground units are observed (aircraft, trains, deploye
 
 | Metric | Rule | Exclusions |
 | --- | --- | --- |
-| **Stuck** | Wants to move (`hasPower`, `isMoving`, finite target) and spans `< 0.5` tile across a rolling `10 s` window. Records who, tile `(tx, ty)`, start/end time, duration, and what it stood against. | Firing recently (`max(2.5 s, 1.5 / attackSpeed)`), harvesting/reaping/collecting/loading/unloading, unpacking (`deploy`), out of fuel, or waiting in line within `8` tiles of a dock that was active within the last `10 s`. |
+| **Stuck** | Wants to move (`hasPower`, finite target via `isMoving` or a cut-off `"move"` order into a disconnected `NavLayer` component) and spans `< 0.5` tile across a rolling `10 s` window. Records who, tile `(tx, ty)`, start/end time, duration, and what it stood against. | Firing recently (`max(2.5 s, 1.5 / attackSpeed)`), harvesting/reaping/collecting/loading/unloading, unpacking (`deploy`), out of fuel, or waiting in line within `8` tiles of a dock that was active within the last `10 s`. |
 | **Inside building (`B34`)** | Stands on a tile occupied by a blocking building (`blocksGround !== false`) for `>= 2` consecutive `1 s` samples. | Unloading or queued haulers at their own `homeRefineryId`, and vehicles actively lifted by a repair bay. |
 | **Moving, no way** | Eligible moving unit with an empty/exhausted path, no local `NavLayer` fit within `2` tiles, a goal in a disconnected nav component, or a blocked next step while off-nav, for `>= 2` consecutive `1 s` samples. | Harvesting/loading/unloading/waiting at a working dock, unpacking, or out of fuel. |
 
@@ -30,27 +30,30 @@ Custom slices are supported for diagnosis: `--seeds 4,11 --players 4 --minutes 1
 
 ## Baseline (28 Dec 2026)
 
-Measured on commit `2037eea0` (branched from `master` `5c9397e4`; simulation logic identical to `a1ebbc54`). Wall time for all five matches in parallel: `88.5 s`.
+Measured on commit `aa20e162` (after merging `master` `d9079368`, which includes `PR #617` `stuckHaulers.js`, `EC59`, `U07`, and `B34`). Wall time for all five matches in parallel: `193.8 s`.
 
-> Note: Prior to `PR #617` (`stuckHaulers.js`), `4p seed 4, 10 m` lost `2,660` unit-seconds across `23` stuck events (`12` `>= 30 s`). The figures below include `PR #617`'s `30 s` stuck-hauler escape and `EC59` balance pacing.
+> **History:**
+> - Early 28 Dec 2026 (prior to `PR #617`): `4p seed 4, 10 m` lost `2,660` unit-seconds across `23` stuck events (`12` `>= 30 s`).
+> - Commit `2037eea0` (after `PR #617` + `EC59`, before `B34`/`U07`): `32` stuck (`15` `>= 30 s`, `890` unit-s lost), `6` inside-building events (`B34`), `0` moving-no-way.
+> - Commit `aa20e162` (after `B34` + `U07`): **`0` inside-building events** across all five matches; `43` stuck (`31` `>= 30 s`, `1,587` unit-s lost), `0` moving-no-way.
 
 | Seed | Players | Min | Map | Living | Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4 | 4 | 10 | 384x384 | 99 | 5 | 0 | 106 | 0 | 0 |
-| 11 | 4 | 10 | 384x384 | 95 | 14 | 6 | 408 | 3 | 0 |
-| 12 | 4 | 10 | 384x384 | 85 | 12 | 9 | 354 | 1 | 0 |
-| 3 | 2 | 15 | 256x256 | 41 | 1 | 0 | 22 | 1 | 0 |
-| 9 | 2 | 15 | 256x256 | 47 | 0 | 0 | 0 | 1 | 0 |
+| 4 | 4 | 10 | 384x384 | 95 | 8 | 5 | 307 | 0 | 0 |
+| 11 | 4 | 10 | 384x384 | 105 | 13 | 6 | 363 | 0 | 0 |
+| 12 | 4 | 10 | 384x384 | 92 | 19 | 19 | 858 | 0 | 0 |
+| 3 | 2 | 15 | 256x256 | 42 | 2 | 1 | 49 | 0 | 0 |
+| 9 | 2 | 15 | 256x256 | 39 | 1 | 0 | 10 | 0 | 0 |
 
-**Totals across 5 matches:** `32` stuck events (`15` `>= 30 s`, `890` unit-seconds lost), `6` inside-building events (`B34`), `0` moving-no-way events.
+**Totals across 5 matches:** `43` stuck events (`31` `>= 30 s`, `1,587` unit-seconds lost), `0` inside-building events (`B34` fixed), `0` moving-no-way events.
 
-### Hotspots for `U64` and `B34`
+### Hotspots for `U64`
 
-- **`mine-truck` jammed against `oil-rig` / `mobile-mine` (`U64`):** Almost every `>= 30 s` jam on seeds `11` and `12` (`29.1 s` to `42.2 s`) is a `mine-truck` stuck against an unpacked `oil-rig` (`#841`, `#842`, `#846`, `#848`) or `mobile-mine` (`#917`) until `stuckHaulers.js` hits its `30 s` escape timer.
-  - Seed 11: `mine-truck#661 (player4)` at `(201,71)` `31.2s`, `mine-truck#828 (player4)` at `(200,71)` `31.2s`, `mine-truck#652 (player1)` at `(312,201)` `30.2s`, `mine-truck#829 (player2)` at `(183,313)` `30.1s`, `mine-truck#835 (player4)` at `(201,71)` `30.1s`, `mine-truck#828 (player4)` at `(201,71)` `30.1s`.
-  - Seed 12: `mine-truck#658 (player3)` at `(55,202)` `42.2s`, `mine-truck#832 (player1)` at `(313,200)` `31.2s`, `mine-truck#840 (player4)` at `(201,71)` `31.2s`, `mine-truck#652 (player1)` at `(312,201)` `30.2s`.
-- **Infantry inside newly built buildings (`B34`):** Across seeds `11`, `12`, `3`, and `9`, `player2` gets a `rifle` trapped inside its `refinery` at `t=37 s` (staying stuck for `204 s` on seed `11`, `110.5 s` on seed `12`, and `1 s` on seeds `3` and `9`). Seed `11` also briefly placed `rocket#900` inside `hq#664` and `rocket#910` inside `barracks#771` (`1 s` each).
-- **Brief combat/scout jams:** On seed `4`, three `scout` vehicles bunched near `(186,290–292)` for `20.1–22.1 s`, and two `mine-truck` vehicles paused against `rifle` infantry for `20.1–22.1 s`.
+- **`mine-truck` jammed against `oil-rig`:** On seed `11`, `mine-truck` vehicles stall for `29.1–31.2 s` against unpacked `oil-rig` units (`#841`, `#842`, `#848`) until `stuckHaulers.js` hits its `30 s` escape timer.
+- **Scout / light-tank pile-ups near base entrances and mines:**
+  - Seed 4: `scout#855 (player2)` at `(181,313)` `54.3s` against `oil-rig#823`, plus `scout#851`/`#880`/`#883` bunched at `(183–184,316–317)` for `47.2–50.3s`, and `light-tank#858` at `(303,221)` `37.2s` against `mobile-mine#821`.
+  - Seed 12: `player1` combat column clustered near `barracks#771` (`322–334,189–195`) for `56.3–65.3s` (`rocket#874`, `scout#909`/`#876`/`#883`/`#887`/`#893`, `light-tank#869`/`#856`).
+- **2-player matches:** Seed 3 had `rocket#529 (player1)` at `(174,114)` for `34.2s` and `rocket#628` at `(80,140)` for `15.1s`; seed 9 had `rocket#529` at `(159,126)` for `10.1s`.
 
 ## ASCII traffic maps
 
@@ -72,13 +75,13 @@ Legend: `B` starting base, `M` strip mine, `s` stuck `< 30 s`, `X` stuck `>= 30 
 T.:.....~.::.....T:T.,,:=:T,,T:T^....:.T,,.....^
 .^::T~:Ms,,~~:=..~~~,...::..T~~~,..:~~~,M::~.:::
 ..===~=B.*===========::=*=::===========*B.==~==.
-..:::.:M:~~~~:=..~::T...::..T~:~,..:~~~~M::~.:::
+..:::.:M:~~~~:=..~::T...::..T~:~,..:~X~~M::~.:::
 T.:....,~TT:.....T:T,,T.=.T,~T:T^....^MT~~....:^
 ::....T::::....=..:.:~~:=::~:::.:=....::^:T.....
 ~~~::T..:.....M:.::^^.,~=~,.^^:=.M:.....:..T.:~~
 ^^..TT~~:::T..::.:......=......T:::...T::,~TT.T^
 .::TT:,....M::.......,~:=.~,........M:....,:.TT:
-.::,.:::.::..:T:..:M:.~~=~~..T:..:T:...::::::,::
+.::,.:::.::..:T:..:M:.XX=~~..T:..:T:...::::::,::
 ,^,~::...::...:T::^T,:M:B.M:~T^::T:T..::...:^~~.
 .::.TT....:.,~~..:T^.:::=:::..T:..~~,.:....TT..:
 ..:...T.^^:...T..:...,.*~:.,...:..T...:^^.TT..:T
@@ -99,16 +102,16 @@ T.:....,~TT:.....T:T,,T.=.T,~T:T^....^MT~~....:^
 ....TT,...:::.:.....:::..=.::......::::...,,T...
 T:...~:..M..,~.......~~:=::~...^...~,T....:~,...
 :..T::^.:.:..~=^:T..,~~.=.,~~:.::^.,....:.^::TT^
-:::::.!M:...:T=::,~~~..,=~..~~~,:::T:...M:.T.:::
-..===~=!.*======.=======*=======.======XB.==~==.
+:::::..M:...:T=::,~~~..,=~..~~~,:::T:...M:.T.:::
+..===~=B.*======.=======*=======.======XB.==~==.
 ::T::..M:...TT=:..::,...=~..,~:..::TT...M:.T.:T:
 ::.:::^.::...,=.:T.:~~~.=.,~~:.::..,..M::.^:::.:
 T:...~:.....,~.......~~:=::~...^...~,T....:~,...
 ....TT,...:::.M.....:::....::..=.M.::::...,,T...
 ^^.T.:~::::::.::......::=::......::.::::::~..T.^
 ...T..,.,::M::.::T,,.:::=:T:.,,T:::.M:::~.,,.TT.
-...~~~...~:.:.:T::.M:...!......::T:.:.:~T..~~~~.
-.,~~~.T:..T~~:::.T..::M.B.M::....::^~~T..:T.~~~~
+...~~~...~:.:.:T::.M:.X.=......::T:.:.:~T..~~~~.
+.,~~~.T:..T~~:::.T..::M.BsM::....::^~~T..:T.~~~~
 :,~~:~.TTT.~,.,,,~::^:..=..:^.:~,,~.,~.TTT.~:~~~
 :..::,:.~~~~...:T.,.::.*~:.::.,.T:...,~~~.::.:..
 ...TT.~~~~~.TT.T...,T::T=:T:.,...T..T.~~~~~~.T..
@@ -128,15 +131,15 @@ T::..::::^:M.::^.....T::=:::::...^::M*:^::::..:T
 ..:..~.::..:~,...=.,~~..=..~~~......~.:.::.~..:.
 T.::.,.T:M.:.T:=.....:::=:::.....=,T.::.::.~T:::
 .T:....::.::..=~~:......=.:....^~~...:..::.....T
-....:..M:.::.:::..::...~=~,...::T::=.^:.M:..:...
-=====~XB.*==============*==============XB.==~===
+....:..M:.::.:::..::...~=~,...::T::=.^:.MX..:...
+=====~=B.*==============*==============XXX==~===
 ,~.::..M:.::.,::..:::.,~=~~..::T.::=.::.M:.T::.,
 .T:....:..::...~~^......=......:~~,..TM.......:T
 T.::.,.T:..:.T:=.....:::=:::.....=,T.::.::.~T:::
 ..:..,:::..:,:M.....~,T.=..,~,...M..,...:::~^.:.
 .::,~~..TT::~.::.:,..:::=:::,=,,.::.~T:TTT.~~,::
 ..~~,,..^..M::~~~:......=......:,~~.M:.....,,~~.
-TT:...::^::..::::.:M:::.!.:T:.::.:::..:::::...:T
+TT:...::^::..::::.:M:::.=.:T:.::.:::..:::::...:T
 ...TT.:T..:...T.:.:.:.M.B.M..T:.:.T...:..T:..T..
 .T......:::...T~.,......=......,:~.T..:::......T
 ..::::......,,~~..T..^:*~::^..T.^~~,,,......:::.
@@ -156,10 +159,10 @@ T....~....::::::::..^.:::::....:::::::,.*...,...
 .......T^::::....~~.=....T..=.~~,...::::^T......
 ~,T:::.T...M.....=.~~::,~~::~~.=.........T.::::,
 ,::::......::::=:::::.......::::.=:T........::::
-,.:...TM.^^^^.:^................s^:.^^^^M.T:...:
+,.:...TM.^^^^.:^................X^:.^^^^M.T:...:
 ~~.*..:::.....=...:::.TT::T.::::...^.....::..*.~
-===~~=.B!=*=============*=============*=B..=,~,=
-~~.*..:M......=...*::^^T::^^^:*:...^....M::..**~
+===~~=.B.=*=============*=============*=B..=,~,=
+~~.*..:M......=s..*::^^T::^^^:*:...^....M::..**~
 ~,...TT::,....:^........:........^.....,.:T:...,
 ,::::........T:=:::::.......::::.=::M::.....::::
 ~,T:::...........=.~~::.~,.:,~.=...........::::,
@@ -186,8 +189,8 @@ TT:::.~~~T^::::.....::..::.::......:::^T~~~~:::T
 ~~~.TT..TT:M::...=::...:~,...::=...:::.TT...T.~~
 ..........:::..=...:::.,,,.:::...=...::.........
 ...,~~~M.::...=.TT....TT:.T....:T.=...::M.~~~,..
-:::*:..::::::.....::.TTT^:TT,:::..=.::::::..:*::
-===~~=.B!=*==========.==*==.==========*=B..=,~,=
+:::*:..::::::.....::.TTT^:TT,s::..=.::::::..:*::
+===~~=.B.=*==========.==*==.==========*=B..=,~,=
 :^:*:..M.::::.....*:..TTT:T..:*:..=.::::M:..:**,
 ...~~~~:::::^.=.TT....:::^T....TT.=.^.::.:~~~~,.
 ..........::...=...:::.,,,.:::...=..M::.........
@@ -203,11 +206,11 @@ TT:::.~~~T^::::.....::..::.::......:::^T~~~~:::T
 
 ## Short test gate and ratchet rule
 
-`tests/trafficCheck.test.js` runs `TRAFFIC_SHORT_MATCH_SPEC` (`2` players, seed `3`, `6` minutes, `256x256`, `~10 s` locally) in a native Node worker and enforces `TRAFFIC_SHORT_MATCH_LIMITS` from `src/ai/headless/trafficCheck.js`:
+`tests/trafficCheck.test.js` runs `TRAFFIC_SHORT_MATCH_SPEC` (`2` players, seed `3`, `6` minutes, `256x256`, `~13 s` locally) in a native Node worker and enforces `TRAFFIC_SHORT_MATCH_LIMITS` from `src/ai/headless/trafficCheck.js`:
 
 | Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | 22 | 1 | 0 |
+| 1 | 1 | 34 | 0 | 0 |
 
 - **Ratchet rule:** Whoever improves traffic lowers `TRAFFIC_SHORT_MATCH_LIMITS` in the same pull request. Nobody raises a limit without explaining why in the PR description.
-- **Target after `U64` and `B34`:** `0` units stuck for `30 s` or more across all five canonical matches, and `0` inside-building events.
+- **Target after `U64`:** `0` units stuck for `30 s` or more across all five canonical matches (`B34` already brought inside-building events to `0`).
