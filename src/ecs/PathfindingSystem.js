@@ -4,6 +4,7 @@ import { CombatComponent, CommandComponent, MovementComponent, TransformComponen
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
+import { KnotResolver } from "../pathfinding/KnotResolver.js";
 import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
 import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
 import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
@@ -32,6 +33,8 @@ export class PathfindingSystem extends System {
         this.planner = tileMap ? new RoutePlanner(this.nav) : null;
         this.stepsPerTick = STEPS_PER_TICK;
         this.crowd = new Crowd(this.nav);
+        this.knotResolver = new KnotResolver(this);
+        this.crowd.knotResolver = this.knotResolver;
 
         this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
         this.groups = new Map(); // group id -> active march group metadata (U36)
@@ -43,7 +46,8 @@ export class PathfindingSystem extends System {
 
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
-            groupOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
+            groupIdOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
+            hasMultipleGroups: () => this.groups.size > 1,
             onReroute: (entity, points) => this.reroute(entity, points),
             speedOf: (entity, movement, transform) => {
                 const base = typeof this.world?.getSpeedMultiplier === "function"
@@ -71,9 +75,15 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** Active knot zones matching `sideOrTeamKey`, for factories and new routes (U64). */
+    getActiveKnotZones(sideOrTeamKey = null) {
+        return this.knotResolver ? this.knotResolver.getActiveKnotZones(sideOrTeamKey) : [];
+    }
+
     /** The map grew: search the bigger map from now on. Routes in use stay, on the same ground. */
     shiftPosition(shift) {
         this.crowd.shiftPosition(shift);
+        this.knotResolver?.shiftPosition(shift);
         if (!this.nav) return;
         const layers = [...this.nav.layers.keys()];
         this.nav = new NavMap(this.tileMap);
@@ -130,6 +140,7 @@ export class PathfindingSystem extends System {
         this.plans.delete(entity.id);
         this.groupOrders.delete(entity.id);
         this.crowd.remove(entity.id);
+        this.knotResolver?.remove(entity.id);
         const rect = this.footprints.get(entity.id);
         if (!rect) return;
         this.footprints.delete(entity.id);
@@ -237,6 +248,9 @@ export class PathfindingSystem extends System {
     }
 
     update(deltaTime) {
+        if (this.knotResolver) {
+            this.knotResolver.update(deltaTime);
+        }
         if (this.planner) {
             this.collectOrders();
             this.planner.update(this.stepsPerTick);
@@ -406,11 +420,18 @@ export class PathfindingSystem extends System {
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;
+        const { x, y } = entity.getComponent(TransformComponent);
         const avoid = movement.avoid.filter(({ until }) => now < until);
+        if (this.knotResolver && !this.knotResolver.isUnderManeuver(entity.id)) {
+            for (const zone of this.knotResolver.getAvoidZonesForEntity(entity)) {
+                const startIn = (x - zone.x) * (x - zone.x) + (y - zone.y) * (y - zone.y) < zone.r * zone.r;
+                const goalIn = (goalX - zone.x) * (goalX - zone.x) + (goalY - zone.y) * (goalY - zone.y) < zone.r * zone.r;
+                if (!startIn && !goalIn) avoid.push(zone);
+            }
+        }
         const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
         if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
-        const { x, y } = entity.getComponent(TransformComponent);
         requests.get(key).units.push({
             x,
             y,
@@ -770,7 +791,8 @@ export class PathfindingSystem extends System {
                 parking: Boolean(p.parking),
                 hasPath: Array.isArray(p.path) && p.path.length > 0
             })),
-            crowd: this.crowd ? this.crowd.toJSON() : null
+            crowd: this.crowd ? this.crowd.toJSON() : null,
+            knotResolver: this.knotResolver ? this.knotResolver.toJSON() : null
         };
     }
 
@@ -812,6 +834,9 @@ export class PathfindingSystem extends System {
         }
         if (this.crowd && snapshot.crowd) {
             this.crowd.restoreFromJSON(snapshot.crowd, this.world);
+        }
+        if (this.knotResolver && snapshot.knotResolver) {
+            this.knotResolver.restoreFromJSON(snapshot.knotResolver);
         }
     }
 

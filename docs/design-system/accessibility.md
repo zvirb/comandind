@@ -7,7 +7,7 @@
 | Question / Row | Decision | Accessibility implication |
 |---|---|---|
 | Q22 Players | Up to 8 team colours | Every team colour carries a redundant numeric badge/shape option so matches remain readable in all colour-vision deficiencies. |
-| Q36 Platforms | Desktop browsers only | Full keyboard-friendly controls, crisp mouse ergonomics and `100%–125%` UI scale at desktop resolutions (`1280×720`+). |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); touch in [DS30](phone-controls.md) | Full keyboard-friendly controls, crisp mouse ergonomics and `100%–125%` UI scale at desktop resolutions (`1280×720`+). |
 | Q44 Languages | English only | Clear plain-English microcopy and unambiguous icons (`DS06`). |
 | DS03 Colours | Verified contrast & palettes | WCAG AA minimum contrast across every UI surface and text pairing. |
 | DS04 Typography | Legibility floors (`11px` / `12px` / `14px`) | Root-`rem` uniform scaling; tabular numerals never jitter. |

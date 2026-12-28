@@ -867,7 +867,8 @@ export class BaseBuildingSystem extends System {
                     nav: this.pathfinding.nav,
                     building: { tx, ty, width, height },
                     movement: { movementClass: movementClassOf(def), navWidth: navWidthOf(def) },
-                    entities: this.world.entities
+                    entities: this.world.entities,
+                    avoidZones: this.pathfinding.getActiveKnotZones?.(faction) ?? []
                 });
                 if (!spot) return null;
             } else {

@@ -85,7 +85,7 @@ Q("Q32", "Multiplayer netcode model?", ["Deterministic lockstep", "Server-author
 Q("Q33", "How is multiplayer hosted?", ["Self-hosted Node/Colyseus server", "Managed cloud (e.g. Colyseus Cloud, Fly.io)", "Peer-to-peer WebRTC with a small signalling server"], 1)
 Q("Q34", "How do players find matches?", ["Lobby codes only", "Public lobby list", "Lobby list now, ranked matchmaking later"], 2)
 Q("Q35", "Do players need accounts?", ["No, guest names", "Optional sign-in (GitHub/Google)", "Required accounts"], 0)
-Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app"], 0)
+Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touch", "Desktop plus a packaged desktop app", "Desktop, tablets and phones"], 0)
 Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
 Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
 Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
@@ -1822,6 +1822,13 @@ J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "sr
       "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
       "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
   gate="Tests: route round and through a gap, soldiers through, clearing, own vehicles shut in, wreck of each side becomes a buried tank with its gun, damage by direction, hidden and seen, turret up and down with damage, jam, no power, driving over, each order, saves and replays. GIF of each.")
+J('AI54', 'Computer players leave ways through their own lines', 'AI opponent', 'src/ai', 'S', ['EC72', 'AI10'],
+  read=['docs/gameplay/power-and-transport.md'],
+  goal="A computer player that fences itself in with its own railway loses its harvesters' time and its attack.",
+  do=["When it lays a line, it raises or buries the stretches that cross its roads, its harvesters' ways and its attack route, or puts a level crossing there when it is short of steel.",
+      'The suggestion of EC71 is its start. Easy takes it as it is, Hard and Brutal bury what the enemy has shot at before.',
+      'In an attack it goes for bridges with a train on them, and uses crossings it has seen.'],
+  gate="Headless matches on 5 seeds: no unit of a computer player waits more than 30 seconds at its own line, and its income isn't lower than without lines.")
 J("AI50", "Computer players build and use the new defences, and get past them", "AI opponent", "src/ai", "M", ["AI41", "AI06", "AB23", "AB24", "AB25", "AB26", "AB27", "AB28", "AB29", "AB30"],
   read=[DEFENCES, "src/ai/economy/BaseEconomist.js", "docs/gameplay/computer-player-styles.md"],
   goal="Each side defends in its own way, and attacks the weak spot of the others.",
@@ -1984,7 +1991,74 @@ J("UI14", "Tutorial skirmish and Main Menu onboarding entry", "Interface", "src/
       "Guide the player step by step with non-blocking callouts and objective checks through the real Q71 1950s multi-resource loop: camera pan/zoom, unpacking the builder into a Headquarters, deploying the starting mobile mine on a seam, building a power plant and power line, harvesting Cherenkovite, training soldiers and vehicles at a barracks/factory, and opening the Esc Pause/Save menu."],
   gate="Automated tutorial step progression test from boot to victory; play-through GIF.")
 UI("UI15", "Text ready for translation", "S", ["UI06"], "All UI strings from a strings file.", "Lint rule for raw strings.", ["Q44"])
-UI("UI16", "Touch controls", "M", ["U01"], "Tap select, drag box, two-finger pan/zoom.", "Tablet test.", ["Q36"])
+# Markus, 28 Dec 2026: "We need to detect mobile phone players and give them different ways to navigate and move vehicles and place buildings"
+# and "Add those tasks to the queue". Design, measurements and mock-up: docs/design-system/phone-controls.md.
+PHONE = "docs/design-system/phone-controls.md"
+
+J("UI60", "Tell a phone, a tablet and a computer apart", "Interface", "src/core, src/ui/SettingsScreen.js, src/scenes/cameraScroll.js, index.html, public/locales", "S", ["UI09"],
+  read=[PHONE, "src/core/InputConfig.js", "src/ui/UIManager.js", "src/scenes/cameraScroll.js", "src/ui/settingsStore.js"],
+  goal="Markus, 28 Dec 2026: \"We need to detect mobile phone players\". Three places guess at it today by the browser's name (`UIManager`, `MLConfig`, `BrowserCompatibilityChecker`), and none changes how the match is played.",
+  do=["One small module answers two questions, by section 2 of the page: which controls (mouse or touch) and which layout (computer, tablet, phone). It uses the kind of pointer and the short side of the screen, never the browser's name. The three old guesses use it or go.",
+      "The controls follow what was used last, a finger or a mouse, and tell their listeners at once. The layout changes only when the screen does, such as turning the phone.",
+      "Settings: `Controls: Automatic, Touch, Mouse`, kept per device.",
+      "Fault to mend here, measured on 28 Dec 2026 on a phone screen: after `Start match` the view slides away to a corner until the battlefield is touched. Touch never scrolls at the edge: `cameraScroll` must ignore the mouse events that browsers make up after a tap.",
+      "The page itself holds still under a finger: no zoom of the page, no pull to reload, no text selection or long-press menu on the game; menus still scroll. `viewport-fit=cover`, with the safe edges as CSS values that the layout uses."],
+  gate="Tests for each kind of device, for changing from finger to mouse and back, turning, and the setting. Browser test on a phone screen with touch: after `Start match` the camera stands still on the base for 10 seconds. Nothing changes at 1280 x 720 with a mouse.")
+J("UI16", "Fingers: look around, pick units and give orders", "Interface", "src/core/InputHandler.js, src/core/Camera.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js", "M", ["U01", "UI60"], decisions=["Q36"],
+  read=[PHONE, "src/core/InputHandler.js", "src/ecs/SelectionSystem.js", "src/scenes/GameScene.js", "src/ui/Minimap.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to navigate and move vehicles\". Today a dragged finger does nothing (`touchpan` has no listener), and no touch gives a unit an order, since orders exist only on the right mouse button. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+  do=["All touches of section 3 of the page: drag, flick, two fingers, tap, tap twice, hold and drag for a box. One recogniser decides which it is, as a pure function of the touches and their times. It takes over from the touch parts of `InputHandler` and `InputBatcher`, and the mouse events that browsers make up after a tap are dropped, so nothing happens twice.",
+      "A tap with units picked asks `resolveRightClickOrder`, the same function as the right click, and gives the same command. A tap on empty ground never lets go of the units.",
+      "Targets are at least 44 px wide on the screen at every zoom, and the nearest wins. An enemy within that width counts as meant.",
+      "Zoom follows the fingers smoothly, not in steps, round the point between them. The view follows the finger one to one.",
+      "Every order that needs a place (`pickPoint`) works with card, then tap, and the card says so. Formation dragging has a button on the card in place of the right-button drag.",
+      "A second finger, a call, or leaving the page in the middle of a touch ends it without an order. The small map takes a tap and a drag."],
+  gate="Tests of the recogniser with recorded touches: shaky taps, slow taps, flicks, a second finger halfway, a cancelled touch. Browser test with real touch events on a phone screen: scroll, zoom, pick one, pick ten, move, attack, harvest, attack-move, stop. The same orders by mouse and by touch give the same match. GIF.")
+J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui/lineTool.js, src/ui/BuildingPlacementUI.js", "M", ["UI16", "UI02"],
+  read=[PHONE, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js"],
+  goal="Markus, 28 Dec 2026: \"give them different ways to ... place buildings\". A finger can't point without pressing and hides what is below it.",
+  do=["By section 4 of the page: the building appears at the nearest free place to the middle of the screen; drag it, or tap another place; **Build here**, **Turn** where it can be turned, **Cancel** on the card. Letting go never builds.",
+      "It keeps its distance to the finger; one a tile wide floats above it. Near the edge of the screen the view moves along. Dragging the ground still moves the view, two fingers still zoom.",
+      "Red carries a cross as well as the colour, and the card says why in words, from the same reasons as with a mouse. If no place is free near by, it says that and shows how far the base reaches.",
+      "Walls, power lines, cables, pipes and railways: tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
+      "The mouse way stays as it is. Both use the same check and the same command."],
+  gate="Tests: nearest free place, distance kept, refused places with their reason, lines with both ends moved, not enough material. Browser test with touch on a phone screen: a power plant, a gun turret, a wall of ten tiles, a power line, a sale. GIF.")
+J("UI62", "The match on a phone screen", "Interface", "src/ui, src/ui/kit, src/ui/panelLayout.js, src/scenes, public/locales", "M", ["UI60", "UI03"],
+  read=[PHONE, "docs/design-system/click-for-options.md", "src/ui/panelLayout.js", "src/ui/PanelManager.js", "src/ui/CardStrip.js"],
+  goal="On a phone held sideways (863 x 360) all 16 buttons of the match are too small for a finger, and the build panel sits in the middle of the right side.",
+  do=["The layout of section 5 of the page, sideways and upright: resources top left, small map top right, strip with `Army` and `Box` bottom left, card bottom right. Same strip, card and tables as on a computer, only placed and sized differently.",
+      "Buttons at least 48 x 48 px. Tiles and orders that don't fit scroll sideways inside the card. Prices as in UI54.",
+      "Resources: the four that matter now, a tap opens all with power and stocks. Alerts are one line that a tap follows. Pause, Report and Menu go behind one button.",
+      "What shows on hover today shows after holding a button for half a second. Keys are left out of all hints.",
+      "Android: full screen and sideways when a match starts, from the tap on `Start match`; a refusal is silent. The screen stays on during a match where the browser can do that. iPhone: everything works without either.",
+      "Leaving the browser pauses a match against the computer and saves it, through E13 and UI20 if they are in. Build that part here if they are not."],
+  gate="Browser test at 863 x 360, 740 x 360, 412 x 839, 360 x 640 and tablet 1024 x 768: nothing off the screen or overlapping, every button at least 48 px (44 on tablets), covered share at most 20% with nothing picked and 45% with a card open. Screenshots of each. Computer layout unchanged.")
+J("UI63", "Menus, setup and settings on a phone screen", "Interface", "src/ui, src/ui/kit/kit.css", "M", ["UI60"],
+  read=[PHONE, "docs/design-system/screen-flows.md", "src/ui/SkirmishSetupScreen.js", "src/ui/kit/kit.css"],
+  goal="A phone player must get into a match first. In the setup one player row is in sight and the rest scrolls in a slit; all 44 buttons there and all 7 of the main menu are too small for a finger.",
+  do=["Main menu, setup, settings, loading, in-game menu, saves, results, dialogs, trade and talks: one column with one scroll area on a phone, the main button always in sight.",
+      "Setup in three pages: players, map, rules. The preset and `Start match` are on every page, so a match needs two taps from the main menu.",
+      "Lists open as a sheet from below with rows of 48 px. Sliders can be dragged with a thumb without scrolling the page. Fields don't make the page zoom (text of 16 px).",
+      "The map editor says that it needs a larger screen and leads back."],
+  gate="Browser test with touch: from the main menu to a match and back, changing a side, a level, the map and the volume, at 863 x 360 and 412 x 839. All buttons at least 48 px, nothing cut off. Screenshots of every screen in both.")
+J("P11", "A match fits in a phone's memory", "Performance", "src/rendering, src/core, scripts/bench", "M", ["P06", "UI60"],
+  read=[PHONE, "src/rendering/TextureAtlasManager.js", "src/utils", "docs/gameplay/lessons-from-reviews.md"],
+  goal="A match between two sides needed 782 MB of graphics memory on 28 Dec 2026. Phone browsers reload a page that takes too much, and the match is gone.",
+  do=["Phones start with the Low set of P06, or Very low when the device says that it has 4 GB or less; the player can choose a larger one.",
+      "Goal: at most 200 MB of pictures for two sides, and drawing at no more than 2 picture points per point of the screen, 1.5 on weak phones. Print the numbers.",
+      "Fewer map pieces, smoke and marks are kept ready. The computer player's learning part doesn't load on a phone.",
+      "30 pictures a second are enough; the steps of the match stay the same. Slower for 10 seconds takes the next smaller level and says so once.",
+      "The setup offers up to 4 sides and maps up to 256 tiles on a phone, larger ones after a warning.",
+      "Lost graphics memory (`webglcontextlost`) brings the pictures back, or goes on from the last save with a word of explanation."],
+  gate="Table before and after: download, picture memory, whole page memory, pictures per second with 50 and 200 units in Chromium slowed down four times. A lost graphics context in a real match recovers. A 20-minute match on a real phone by Markus is wished for, but holds nothing up.")
+J("QA28", "Every change is tried with fingers on a phone screen", "Quality", "tests, .agents/skills/game-check, .github/workflows", "S", ["UI16", "UI61", "UI62", "UI63"],
+  read=[PHONE, ".agents/skills/game-check/SKILL.md"],
+  goal="Touch breaks unseen, since everybody who builds here checks with a mouse.",
+  do=["`game-check --phone` and `--tablet`: the screens of a Pixel and an iPhone, sideways and upright, with real touch events. `--check-touch` plays a short match by touch: scroll, zoom, build a power plant and a barracks, train three soldiers, send them, attack.",
+      "It fails when a button is smaller than the page allows, lies off the screen or under another, or when an action has no way by touch.",
+      "One run on a phone screen in CI, under two minutes, beside the others.",
+      "The playtest checklist (docs/playtesting.md) gets a part for a real Android phone and a real iPhone, and the problem report names device, layout and controls."],
+  gate="The check passes, and fails when a listener for touch is taken out. Time in CI before and after.")
 J("UI17", "Credits and open-source licences dialog", "Interface", "src/ui/MainMenu.js, src/ui/kit", "S", ["DS-OK", "UI06", "UI33"], decisions=["Q39"],
   read=["docs/design-system/screen-flows.md", "docs/design-system/accessibility.md", "src/ui/MainMenu.js", "package.json"],
   goal="Replace the inline placeholder credits overlay in `MainMenu` with a complete, keyboard-scrollable DS21 Credits and licences dialog built on the shared UI33 modal kit.",
@@ -2308,9 +2382,28 @@ J("EC25", "Forward fuel depots", "Economy", "src/ecs/supply", "M", ["FU01", "EC2
       "A truck burns part of what it carries on a long way, so that trains and pipelines win over distance.",
       "A depot that is hit burns by how full it is, with the fire that oil rigs already use, and is easy to see from the air."],
   gate="Tests for filling, refuelling, the truck's own use, the fire and saves; played in the real game; GIF.")
-J("EC26", "Rail bridges and tunnels", "Economy", "src/ecs/economy, src/map", "M", ["EC22", "U12", "C07"], read=[TRANSPORT],
+# Markus, 29 Dec 2026: "change sections of the rail and pipeline and transmission lines go above ground higher (I.e. a bridge) or below ground to allow vehicles and infantry to pass".
+J('EC71', 'Raise a section of track, pipe or power line on a bridge, or lay it underground', 'Economy', 'src/ecs/economy, src/ecs/building, src/ui/lineTool.js, src/ui, public/assets/data', 'M', ['EC22', 'EC70'],
+  read=['docs/gameplay/power-and-transport.md', 'src/ecs/economy/NetworkLines.js', 'src/ui/lineTool.js'],
+  goal='Markus, 29 Dec 2026: "change sections of the rail and pipeline and transmission lines go above ground higher (I.e. a bridge) or below ground to allow vehicles and infantry to pass". Today a whole line has one height.',
+  do=['Each stretch of a line between two of its posts is `on the ground`, `raised` or `underground`, by the table "Over and under" of the page. Data and saves hold it for each stretch; old lines are all on the ground, and power lines hang as they do now.',
+      '**While laying:** `PageUp` and `PageDown`, or two buttons beside the pointer, change the stretch from here on. The preview shows the height, the ramps, what can pass, and the price. **Afterwards:** click a stretch of a standing line and choose `Raise`, `Put underground` or `On the ground`. The line goes on working until the new stretch is finished; only the last moment of joining stops it.',
+      'The game suggests a raised stretch by itself where a new line crosses a road, a gate or the way out of a factory, refinery or mine. One click takes the suggestion away.',
+      "Track needs ramps, pipes and cables don't. A stretch that has no room for its ramp is refused with the reason and the nearest place where it would fit. A buried stretch can't go under water, buildings or a mine; for water there are the undersea lines.",
+      "Price, building time and health come from `rules.json`. The Front's upgrade of buried cables and pipes still hides whole lines; this is a short stretch that everybody can build, and its two ends can be seen."],
+  gate='Tests: each kind of line at each height, while laying and afterwards, ramps without room, suggestion at a road and gate, price, goods and trains go on during the change, old saves, replays, two players online. 60 FPS while dragging. GIF of a railway that gets a bridge over a road.')
+J('EC72', 'Who can pass a track, a pipe or a power line, over, under and across', 'Economy', 'src/pathfinding, src/ecs, src/ecs/economy, public/assets/data/rules.json', 'M', ['EC71'],
+  read=['docs/gameplay/power-and-transport.md', 'src/ecs/PathfindingSystem.js', 'src/ecs/economy/builtTiles.js'],
+  goal='Today vehicles drive straight through pipes and trains as if nothing was there, so a bridge would have no use. Crossing a line should cost something, except where it was made easy.',
+  do=['The table "Over and under" of the page, as data: who passes, and how fast. People always get across. Nothing may ever cut the map in two: where a line would leave a start, a base or a resource without a way for its vehicles, laying it puts in a crossing by itself.',
+      '**Raised:** everybody passes below at full speed, the piers stand on their own tiles only. **Underground:** everybody passes above at full speed, only the ramps and mouths of a railway are in the way.',
+      "**Level crossing** on roads: vehicles pass at full speed and wait while a train comes, with a bell and a lamp. A vehicle that gets stuck on it is warned, and the train brakes; if it can't stop, both take damage. Waiting vehicles behave as in U45 and U46.",
+      "A raised stretch that is destroyed falls on what is below. The train on it is lost with its load, as in EC26. A buried stretch can't be seen from above or hit by bullets; heavy bombs, mines and saboteurs at its mouths reach it. Mending it takes twice as long.",
+      'Ways are planned with it: a detour to a crossing is taken when it is quicker. Nobody parks under a bridge or on a crossing.'],
+  gate="Tests: each kind of unit at each height, speeds, train and vehicle at the same crossing, broken down vehicle on it, falling bridge, map never cut in two on 5 seeds with lines from edge to edge, detours, saves and the same result twice. Income of a base with a railway through its middle is unchanged or better. 300 units stay within today's time for finding ways. GIF: a tank column under a railway bridge while a train crosses.")
+J("EC26", "Rail bridges and tunnels", "Economy", "src/ecs/economy, src/map", "M", ["EC22", "U12", "C07", "EC71"], read=[TRANSPORT],
   goal="The few places where track can cross a wide river or a ridge become worth fighting for.",
-  do=["Track already jumps gaps of up to 4 tiles. Longer gaps need a rail bridge, and a ridge needs a tunnel with two mouths. Both cost much more and take time.",
+  do=["Track already jumps gaps of up to 4 tiles. Longer gaps need a rail bridge, and a ridge needs a tunnel with two mouths. Short bridges and underpasses for vehicles on level ground come from EC71: use its raised and buried stretches, and add here only what wide rivers and ridges need. Both cost much more and take time.",
       "Engineers of any side can blow up a bridge or a tunnel mouth, and mend it slowly. A bridge can also be shot or bombed; a tunnel can't, only its mouths.",
       "A train on a bridge that falls is lost with its load. A train in a tunnel can't be seen or hit."],
   gate="Tests for placing, blowing up, mending, a train at the wrong moment and saves; GIF.")
@@ -5459,6 +5552,7 @@ GSH = [
     ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV102", "Animations: cards, meals, a smoke, flirting, sleeping and camping", "For U65 and TW32. Markus, 29 Dec 2026: \"card games, sit and eat, smoke cigarettes, flirt, sleep/camp\", for soldiers and townspeople. On the shared figures of soldiers and civilians, beside the resting poses of GV40, which stay. Cards: deal, hold, look, slap down, win, lose, throw them away; sitting on a crate, chair and the ground, two to four around one table, crate or helmet; dominoes and backgammon as well. Meals: mess tin, bread, soup from a field kitchen, a table with cloth, picnic, drinking, wiping the mouth. Smoking: strike a match behind the hand, light another's, draw, breathe out, flick, tread out; a thin wisp and a glowing dot at night; cigarette and pipe, no brand names, grown-ups only. Flirting, grown-ups only and harmless: lean on a wall, straighten the hair or cap, offer a flower, laugh, look away, link arms, dance slowly, be turned down. Sleeping: on the back, side, sitting against a wheel, under a blanket, in a hammock; waking slowly and with a start. Camp: bedroll, small tents of the three sides and of civilians in each climate, being put up and taken down, camp fire in three strengths and gone out, kettle, packs, a guard who stamps his feet. 1950s first. In 8 directions; several people around one table are one picture for each seat, so that they can be mixed. At least 3 versions of each scene.", []),
+    ("GV103", "Raised and buried stretches of track, pipe and power line, and level crossings", "For EC71 and EC72 (docs/gameplay/power-and-transport.md, Over and under). Track: ramp up in 4 pieces, low bridge of steel or timber on piers high enough for a tank with its gun, ramp down into a cutting, mouth of an underpass with walls, in straight and diagonal directions. The bridge in two layers, above and below, so that a tank under it is hidden only where the deck is, and the deck fades when the player's own unit is below. Pipe: a square arch over the road on two frames, and the two ends where it goes into the earth with a valve and a marker post. Power line: tall pylon for wide spans, a pole where the cable goes down, marker stones. Level crossing with planks, lamp, bell and a bar that comes down. Each whole, damaged, fallen and mended, and being built. The three sides differ a little: UN painted steel and concrete, the Front timber and salvaged girders, Geneva slim and neat. 1950s first. Light, shadow and size like the finished lines (`src/ui/kit/lineArt.js`).", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -7284,7 +7378,7 @@ ANSWERS = {
     "Q33": "Self-hosted Node/Colyseus server",
     "Q34": "Lobby codes only",
     "Q35": "No, guest names",
-    "Q36": "Desktop browsers only",
+    "Q36": "Desktop, tablets and phones",  # Markus, 28 Dec 2026: "We need to detect mobile phone players"
     "Q37": "Procedural / adaptive",
     "Q38": "Text-to-speech generated lines",
     "Q39": "Free and open source",
@@ -7342,13 +7436,30 @@ NOT_NEEDED = {
     "EC07": "Q18: no cap and no upkeep (Markus, 28 Dec 2026).",
     "F03": "Q42: leave git history as is.",
     "UI15": "Q44: English only.",
-    "UI16": "Q36: desktop browsers only.",
 }
 
 # Choices agents made themselves because no answer above settled them (Markus, 24 Dec 2026). seed.py lists them in
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "UI16", "question": "What does one finger dragged over the battlefield do?",
+        "chose": "It moves the view. Holding first, or the Box button, draws the box that picks several",
+        "instead_of": ["It draws the box, and two fingers move the view"],
+        "why": "Looking around is done far more often. Reviews of Red Alert on phones and tablets praised it that way. Mock-up: https://claude.ai/artifact/ARq8itV2GJaSyPAb6dKcXp",
+    },
+    {
+        "date": "2026-12-28", "job": "UI61", "question": "How is a building placed by touch?",
+        "chose": "It appears near the middle, is dragged into place and is set with a button",
+        "instead_of": ["It is built where the finger is lifted"],
+        "why": "The finger hides the ground, and a slip would cost materials.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI62", "question": "May a phone be held upright in a match?",
+        "chose": "Yes, both ways work; sideways is preferred and set by itself where the browser allows it",
+        "instead_of": ["Sideways only, with a picture that asks to turn the phone"],
+        "why": "An iPhone's browser can't be turned by a page.",
+    },
     {
         "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
         "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
@@ -9694,6 +9805,12 @@ RUN_CHOICES = [
         "chose": "Light tanks in place of the anti-air vehicles in its first mix",
         "instead_of": ["Keep a share of anti-air vehicles from the start"],
         "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
+    },
+    {
+        "date": "2026-12-29", "job": "EC72", "question": "May vehicles still drive straight over a pipe or track that lies on the ground?",
+        "chose": "Track yes, but slowly. A pipe stops vehicles, and people step over it. The game puts in crossings by itself, so no line can cut the map in two",
+        "instead_of": ["Everybody drives over everything as today", "Lines on the ground stop everybody"],
+        "why": "Markus wants raised and buried stretches so that vehicles and infantry can pass. That only has a use when crossing elsewhere costs something",
     },
 ]
 
