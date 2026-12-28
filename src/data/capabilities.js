@@ -37,6 +37,8 @@ export const UNIT_CAPABILITIES = Object.freeze([
     "food-harvester",
     "mobile-mine",
     "mine-truck",
+    "oil-rig",
+    "oil-tanker",
     "supply",
     "engineer",
     "heavy"
@@ -68,7 +70,8 @@ export const DEFAULT_UNIT_CAPABILITIES = Object.freeze({
     "supply-truck": Object.freeze(["supply"]),
     engineer: Object.freeze(["engineer"]),
     "heavy-tank": Object.freeze(["heavy"]),
-    "oil-rig": Object.freeze(["heavy"]),
+    "oil-rig": Object.freeze(["oil-rig", "heavy"]),
+    "oil-tanker": Object.freeze(["oil-tanker", "heavy"]),
     "offshore-oil-rig": Object.freeze(["heavy"]),
     "tanker-barge": Object.freeze(["heavy"]),
     walker: Object.freeze(["heavy"])
@@ -241,11 +244,8 @@ export function canEndLine(buildingOrId, ends, buildingDefs = null, factionId = 
 
 /** Economy vehicle kind for attaching ECS economy components. */
 export function economyComponentKind(idOrDef, unitDefs = null) {
-    if (hasUnitCapability(idOrDef, "harvester", unitDefs)) return "harvester";
-    if (hasUnitCapability(idOrDef, "food-harvester", unitDefs)) return "food-harvester";
-    if (hasUnitCapability(idOrDef, "mobile-mine", unitDefs)) return "mobile-mine";
-    if (hasUnitCapability(idOrDef, "mine-truck", unitDefs)) return "mine-truck";
-    return null;
+    const kinds = ["harvester", "food-harvester", "mobile-mine", "mine-truck", "oil-rig", "oil-tanker"];
+    return kinds.find((kind) => hasUnitCapability(idOrDef, kind, unitDefs)) ?? null;
 }
 
 /** True if `def` is available to `factionId` (no `factions` list means everyone). */

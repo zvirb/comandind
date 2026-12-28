@@ -12,8 +12,9 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
-import { MobileMineComponent, isSeamPocketOccupied } from "../../ecs/economy/MobileMineSystem.js";
+import { MobileMineComponent, isSeamPocketOccupied, isSeepOccupied } from "../../ecs/economy/MobileMineSystem.js";
 import { getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
+import { getOilSeepYieldPerMinute } from "../../map/mapFeatures.js";
 import { isPlantRunning } from "../../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
@@ -28,6 +29,12 @@ export const SKIP_AFTER_MS = 60000;
 const LIKED_STOCK = Object.freeze({ steel: 3, concrete: 1, copper: 0.6 });
 /** How many tiles further a mine drives for something the base needs one rank more. */
 const TILES_PER_RANK = 60;
+/** Oil further than this from the drop-off is left alone: the tankers would drive all day, and nobody guards them. */
+const SEEP_REACH_TILES = 60;
+/** With less diesel than this in stock while the first rig pumps, a second one is wanted. */
+const DIESEL_SHORT = 8;
+/** One rig fills more tankers than one can carry off. */
+const TANKERS_PER_RIG = 2;
 const FOOD_TO_FARM = 14;
 /** What a base should always have. Less than this is traded for, from goods it has more than twice this of. */
 const TRADE_LEVEL = Object.freeze({ "dirty-energy": 8, food: 8, steel: 12, concrete: 10 });
@@ -55,7 +62,7 @@ const isAlive = (entity) => entity.active && !entity.destroyed && !entity.getCom
 
 /** Everything the faction has, is putting up and has ordered. */
 export function takeCensus(world, baseSystem, side) {
-    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], trucks: 0, harvesters: 0, foodHarvesters: 0, combatVehicles: 0, needsFuel: false };
+    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], rigs: 0, pumping: 0, trucks: 0, tankers: 0, harvesters: 0, foodHarvesters: 0, combatVehicles: 0, needsFuel: false };
     for (const entity of world.entities) {
         if (!isAlive(entity)) continue;
         const building = entity.getComponent(BuildingComponent);
@@ -67,8 +74,12 @@ export function takeCensus(world, baseSystem, side) {
         if (!unit || (unit.playerId ?? unit.faction) !== side) continue;
         add(census.owned, unit.unitType);
         const mine = entity.getComponent(MobileMineComponent);
-        if (mine) census.mines.push(mine);
-        if (entity.hasComponent(MetalTruckComponent)) census.trucks++;
+        if (mine?.unitType === "oil-rig") {
+            census.rigs++;
+            if (mine.unpacked) census.pumping++;
+        } else if (mine) census.mines.push(mine);
+        const truck = entity.getComponent(MetalTruckComponent);
+        if (truck) census[truck.unitType === "oil-tanker" ? "tankers" : "trucks"]++;
         if (entity.hasComponent(HarvesterComponent)) census.harvesters++;
         if (entity.hasComponent(FoodHarvesterComponent)) census.foodHarvesters++;
         const def = baseSystem.unitDefs?.get(unit.unitType);
@@ -174,6 +185,25 @@ export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, tak
     return best;
 }
 
+/**
+ * The free oil seep in reach whose oil gets home fastest, or null. `taken`
+ * holds seeps that other rigs of this side drive to.
+ */
+export function chooseSeep(world, dieselSeeps, fromX, fromY, tileSize, { side, taken = new Set(), rules } = {}) {
+    const dropoff = nearestDropoffTile(world, side, fromX / tileSize, fromY / tileSize, tileSize);
+    let best = null;
+    for (const seep of dieselSeeps || []) {
+        if (taken.has(seep.id) || (seep.finite && seep.amount <= 0) || isSeepOccupied(world, seep.id)) continue;
+        const { x: tx, y: ty } = seep.seepTile ?? seep;
+        const wayTiles = Math.hypot(tx - dropoff.tx, ty - dropoff.ty);
+        if (wayTiles > SEEP_REACH_TILES) continue;
+        const cost = wayTiles / getOilSeepYieldPerMinute(seep, rules);
+        if (best && cost >= best.cost) continue;
+        best = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize, tx, ty, type: "diesel", pocketId: seep.id, siteId: seep.id, seam: seep, cost };
+    }
+    return best;
+}
+
 export class BaseEconomist {
     constructor({ world, match, baseSystem, powerSystem = null, faction, playerId = faction, executor, difficulty = null }) {
         Object.assign(this, { world, match, baseSystem, powerSystem, faction, playerId: playerId ?? faction, executor });
@@ -226,7 +256,8 @@ export class BaseEconomist {
 
     /**
      * The next command `{ type, payload }` of this base, or null: something to make, or a trade for what it lacks.
-     * @param {{seen: object|null, hasSeam: boolean}} knows - enemies seen lately, and whether a free seam is left
+     * @param {{seen: object|null, hasSeam: boolean, hasSeep: boolean}} knows - enemies seen lately, and whether a
+     *   free seam and a free oil seep are left
      */
     nextCommand(yard, simTimeMs, knows = {}) {
         const stock = this.stockOf(yard);
@@ -305,7 +336,7 @@ export class BaseEconomist {
         return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType, receiveType: energy ? "diesel" : receiveType, baseId: yard.id } };
     }
 
-    nextOrder(stock, simTimeMs, { seen = null, hasSeam = false }) {
+    nextOrder(stock, simTimeMs, { seen = null, hasSeam = false, hasSeep = false }) {
         const { baseSystem, playerId } = this;
         const census = takeCensus(this.world, baseSystem, playerId);
         this.unlocked = new Set(baseSystem.unitOptionsOf(playerId).filter(({ unlocked }) => unlocked).map(({ id }) => id));
@@ -328,6 +359,9 @@ export class BaseEconomist {
         const step = this.openingStep(census, stock, simTimeMs);
         if (step.order || step.wait) return step.order;
 
+        const oil = this.oilOrder(census, stock, hasSeep);
+        if (oil) return oil;
+
         const keep = hasSeam ? baseSystem.unitDefs.get(mineId)?.costs : {};
         const mineCap = census.combatVehicles >= 5 ? this.profile.maxMines : Math.min(2, this.profile.maxMines);
         if (hasSeam && working < mineCap) {
@@ -343,6 +377,20 @@ export class BaseEconomist {
             ?? this.supplyOrder(census, stock, keep)
             ?? this.harvesterOrder(census, stock, keep)
             ?? this.armyOrder(census, stock, keep, seen, simTimeMs);
+    }
+
+    /** An oil rig as soon as tier 2 allows it, tankers for it, and a second rig while diesel still runs short (EC51). */
+    oilOrder({ rigs, pumping, tankers, queued }, stock, hasSeep) {
+        const rigId = this.unitId("oil-rig");
+        const tankerId = this.unitId("oil-tanker");
+        if (!rigId || !tankerId) return null;
+        const wantedTankers = tankers + (queued[tankerId] || 0);
+        const allRigs = rigs + (queued[rigId] || 0);
+        if (allRigs === 0) return hasSeep ? this.unitOrder(rigId, stock) : null;
+        if (wantedTankers === 0) return this.unitOrder(tankerId, stock);
+        if ((stock.diesel || 0) >= DIESEL_SHORT) return null;
+        if (wantedTankers < allRigs * TANKERS_PER_RIG) return this.unitOrder(tankerId, stock);
+        return hasSeep && allRigs < 2 && pumping === allRigs ? this.unitOrder(rigId, stock) : null;
     }
 
     /** `{ order }` to give, `{ wait }` while it saves up for a step, or neither once the opening is through. */

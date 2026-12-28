@@ -266,6 +266,16 @@
       "x-ref": "units",
       "description": "Shared stand-in unit id replaced for this unit's factions once this entry exists."
     },
+    "standIn": {
+      "type": "object",
+      "required": ["unit", "tint"],
+      "additionalProperties": false,
+      "description": "The unit whose drawing this one borrows, in another tint, until it has its own.",
+      "properties": {
+        "unit": { "type": "string", "x-ref": "units" },
+        "tint": { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+      }
+    },
     "capabilities": {
       "type": "array",
       "uniqueItems": true,

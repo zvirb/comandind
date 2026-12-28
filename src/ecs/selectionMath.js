@@ -25,7 +25,7 @@ const INFANTRY_TYPES = new Set(["rifle", "rocket", "engineer", "infantry"]);
 const LIGHT_VEHICLE_TYPES = new Set(["scout", "apc", "aa", "light-tank", "light-vehicle"]);
 const HEAVY_VEHICLE_TYPES = new Set([
     "heavy-tank", "builder", "mcv", "salvage-crawler", "mobile-mine",
-    "mine-truck", "metal-truck", "oil-rig", "offshore-oil-rig", "tanker-barge", "walker"
+    "mine-truck", "metal-truck", "oil-rig", "oil-tanker", "offshore-oil-rig", "tanker-barge", "walker"
 ]);
 const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
 

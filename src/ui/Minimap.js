@@ -18,10 +18,10 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
-import { drawMark, drawPing, drawSpottedLabel, marksFor } from "./minimapMarks.js";
+import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, reducedMotion = false } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -29,6 +29,7 @@ export class Minimap {
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
+        this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
         this.reducedMotion = reducedMotion;
         this.destroyed = false;
         this.dragging = false;
@@ -213,6 +214,12 @@ export class Minimap {
                 const at = place(mark.x, mark.y);
                 drawMark(ctx, mark, at.x, at.y, this.world);
             }
+        }
+
+        for (const seep of this.getSeeps()) {
+            const { x: tx, y: ty } = seep.seepTile ?? seep;
+            const at = place((tx + 0.5) * this.grid.tileSize, (ty + 0.5) * this.grid.tileSize);
+            drawSeep(ctx, at.x, at.y);
         }
 
         const pings = this.contacts?.pings ?? [];
