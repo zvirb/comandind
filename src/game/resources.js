@@ -277,25 +277,17 @@ export function tradeResources(pool, giveType, receiveType, ratio = DEFAULT_TRAD
     return true;
 }
 
+/** What one burn in a dirty power plant takes and gives. */
+export const DIESEL_BURN = Object.freeze({ dieselCost: 2, dirtyYield: 3 });
+
 /** Burn diesel to produce dirty-energy at the cost of increased pollution. */
-export function burnDieselForDirtyEnergy(pool, { dieselCost = 2, dirtyYield = 3 } = {}) {
+export function burnDieselForDirtyEnergy(pool, { dieselCost, dirtyYield } = DIESEL_BURN) {
     if ((pool?.diesel || 0) < dieselCost) {
         return { ok: false, pollutionDelta: 0 };
     }
     pool.diesel -= dieselCost;
     pool["dirty-energy"] = (pool["dirty-energy"] || 0) + dirtyYield;
     return { ok: true, pollutionDelta: dirtyYield };
-}
-
-/** Synthesize clean-energy from copper and crystal, scrubbing pollution. */
-export function synthesizeCleanEnergy(pool, { copperCost = 1, crystalCost = 1, cleanYield = 3 } = {}) {
-    if ((pool?.copper || 0) < copperCost || (pool?.crystal || 0) < crystalCost) {
-        return { ok: false, pollutionDelta: 0 };
-    }
-    pool.copper -= copperCost;
-    pool.crystal -= crystalCost;
-    pool["clean-energy"] = (pool["clean-energy"] || 0) + cleanYield;
-    return { ok: true, pollutionDelta: -2 };
 }
 
 /** Clamp pollution to `[0, MAX_POLLUTION]`. */

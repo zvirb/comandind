@@ -347,7 +347,7 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
   font-size: 11px !important; line-height: 1 !important;
 }
 
-/* ---- Trade & Energy Drawer ---- */
+/* ---- Trade drawer ---- */
 .resource-drawer {
   position: fixed; top: 42px; left: 50%; transform: translateX(-50%); z-index: 905;
   display: flex; flex-direction: column; gap: var(--space-2);
@@ -368,8 +368,7 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
   font: 500 0.75rem/1 var(--font-ui);
 }
 .resource-drawer__arrow { color: var(--hud-ink-muted); }
-.resource-drawer__energy { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.resource-drawer__energy .ui-button { min-height: 1.75rem; font-size: 0.75rem; padding: 0 var(--space-2); }
+.resource-drawer__note { margin: 0; font-size: 0.75rem; color: var(--hud-ink-muted); }
 
 /* ---- Temporary Bottom Unit-Order Bar (until UI03) ---- */
 .resource-orders {

@@ -10,6 +10,7 @@
 import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
+import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
@@ -21,9 +22,9 @@ import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/Netwo
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
-import { FARM_TIERS } from "../game/resources.js";
+import { DIESEL_BURN, FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
-import { dirtyPowerTrickleTooltip, isDirtyPowerGenerator } from "../ecs/economy/PowerGrid.js";
+import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
@@ -72,8 +73,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {}, onTrade = null }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus, onTrade });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -632,6 +633,69 @@ export class BaseControls {
         };
     }
 
+    /** What the box says of a power plant that runs: what it stores, and what else it can burn. */
+    powerPlantStatus(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        const def = building && this.base.buildingDefs.get(building.buildingType);
+        if (!def || building.constructing) return null;
+        const { dirtyPowerTrickle, cleanPowerTrickle } = this.base.rules;
+        if (isDirtyPowerGenerator(def, building) && dirtyPowerTrickle) {
+            const burning = Boolean(def.dirtyCoal && building.burnsDirtyCoal);
+            const seconds = Math.round(dirtyPowerTrickle.secondsPerDirtyEnergy / (burning ? def.dirtyCoal.energyTimes : 1));
+            const smoke = def.dirtyCoal ? (def.pollutionRate + def.dirtyCoal.pollutionRate) / def.pollutionRate : 1;
+            const { x, y } = entity.getComponent(TransformComponent);
+            const near = baseAt(this.base.match, this.playerId, x, y);
+            return {
+                text: burning
+                    ? `Burns dirty coal: 1 dirty energy every ${seconds} s, with ${smoke} times the smoke.`
+                    : `Stores 1 dirty energy every ${seconds} s.`,
+                coal: def.dirtyCoal ? { burning } : null,
+                diesel: { baseId: near?.id ?? null, stock: Math.floor(near ? near.goods.diesel || 0 : getFactionResources(this.base.match, this.playerId).diesel || 0) }
+            };
+        }
+        if (isCleanPowerGenerator(def, building) && cleanPowerTrickle) {
+            const made = runningPowerOf(this.world.entities, this.playerId, this.base.buildingDefs);
+            const speed = cleanEnergySpeed(made, cleanPowerTrickle);
+            if (speed <= 0) return null;
+            const full = cleanPowerTrickle.secondsPerCleanEnergy;
+            return {
+                text: `Stores 1 clean energy every ${Math.round(full / speed)} s.`
+                    + (made.dirty > 0 ? ` Your dirty power plants slow it down: without them it is every ${full} s.` : "")
+            };
+        }
+        return null;
+    }
+
+    powerPlantNodes(entity, { text, coal, diesel }) {
+        const nodes = [el("p", { id: "power-plant-status" }, text)];
+        if (coal) {
+            const burn = button({
+                label: coal.burning ? "Stop burning dirty coal" : "Burn dirty coal", pressed: coal.burning, wide: true,
+                onClick: () => this.send(COMMAND_TYPES.BURN_COAL, { entityId: entity.id, enabled: !coal.burning })
+            });
+            burn.id = "burn-coal-btn";
+            nodes.push(burn);
+        }
+        if (diesel) {
+            const { dieselCost, dirtyYield } = DIESEL_BURN;
+            const burn = button({
+                label: `Burn ${dieselCost} diesel for ${dirtyYield} dirty energy`, wide: true,
+                disabledReason: diesel.stock < dieselCost ? `This base has ${diesel.stock} diesel` : undefined,
+                onClick: () => this.send(COMMAND_TYPES.CONVERT_ENERGY, { mode: "dirty", ...(diesel.baseId && { baseId: diesel.baseId }) })
+            });
+            burn.id = "burn-diesel-btn";
+            nodes.push(burn, el("p", {}, `Diesel in this base: ${diesel.stock}.`));
+        }
+        return nodes;
+    }
+
+    /** Goods are traded where they are delivered: at the headquarters and the refinery. */
+    canTradeAt(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        const def = building && this.base.buildingDefs.get(building.buildingType);
+        return Boolean(this.onTrade && def && !building.constructing && hasBuildingCapability(building.buildingType, "dropoff", this.base.buildingDefs));
+    }
+
     /** The player's one selected unit, when no building is selected. */
     selectedUnit() {
         const [entity, ...others] = this.selectionSystem.selectedEntities;
@@ -666,10 +730,12 @@ export class BaseControls {
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
         const farm = this.farmStatus(entity);
-        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm]);
+        const plant = this.powerPlantStatus(entity);
+        const canTrade = this.canTradeAt(entity);
+        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -684,6 +750,12 @@ export class BaseControls {
                 upgrade.id = "farm-upgrade-btn";
                 nodes.push(el("p", {}, `${farm.next.offer} It takes ${this.costText(farm.next.cost)}.`), upgrade);
             }
+        }
+        if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (canTrade) {
+            const trade = button({ label: "Trade goods", wide: true, onClick: () => this.onTrade() });
+            trade.id = "building-trade-btn";
+            nodes.push(trade);
         }
         if (canRepair) {
             const note = waiting ? `Repair waits for materials: ${price} to go.` : price ? `A full repair takes ${price}.` : "The rest of the repair is free.";

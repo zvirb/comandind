@@ -13,6 +13,7 @@ import { serializeMatch, deserializeMatch } from "../../../core/SaveLoad.js";
 import { validateGameData } from "../../../data/dataValidation.js";
 import { normalizeDefinitions } from "../../../data/gameData.js";
 import { isDirtyPowerGenerator, dirtyPowerTrickleTooltip } from "../PowerGrid.js";
+import { PollutionSystem } from "../PollutionSystem.js";
 import { PowerSystem } from "../PowerSystem.js";
 import { BaseBuildingSystem } from "../../building/BaseBuildingSystem.js";
 import { BaseStockSystem } from "../BaseStockSystem.js";
@@ -186,5 +187,95 @@ describe("EC39 dirty power plant steady trickle", () => {
         );
         expect(matchB.pollution).toBe(matchA.pollution);
         expect(matchB.emissions.factionA).toBe(matchA.emissions.factionA);
+    });
+});
+
+describe("dirty coal and clean energy from the plants themselves", () => {
+    const raw = loadRawData();
+    const none = { diesel: 0, "dirty-energy": 0, "clean-energy": 0 };
+    const setUp = () => {
+        const match = createMatchState({ startingResources: none });
+        const sim = makeWorldAndPower(raw, match);
+        const burn = (entity, enabled, playerId = "factionA") => executeCommand(
+            { type: COMMAND_TYPES.BURN_COAL, tick: sim.world.tick + 1, playerId, seq: 1, payload: { entityId: entity.id, enabled } },
+            { world: sim.world, match, buildingDefs: sim.buildingDefs, enforceOwnership: true }
+        );
+        return { ...sim, match, burn, pool: getFactionResources(match, "factionA") };
+    };
+
+    test("burning dirty coal is five times as fast, three times as smoky, and can be stopped", () => {
+        const { world, burn, pool, match, buildingDefs } = setUp();
+        world.addSystem(new PollutionSystem(world, { match, buildingDefs }));
+        const plant = addBuilding(world, "power", "factionA");
+        advanceWorldSeconds(world, 75);
+        const quiet = match.emissions.factionA;
+        expect(pool["dirty-energy"]).toBe(1);
+        expect(burn(plant, true).ok).toBe(true);
+        advanceWorldSeconds(world, 75);
+        expect(pool["dirty-energy"]).toBe(6);
+        // 2 of smoke every 5 s, or 6 with coal, and 1 for each unit that is stored
+        expect(quiet).toBe(15 * 2 + 1);
+        expect(match.emissions.factionA - quiet).toBe(15 * 6 + 5);
+        burn(plant, false);
+        advanceWorldSeconds(world, 75);
+        expect(pool["dirty-energy"]).toBe(7);
+    });
+
+    test("only the owner can switch it, and only on a plant that burns coal", () => {
+        const { world, burn } = setUp();
+        const plant = addBuilding(world, "power", "factionA");
+        expect(burn(plant, true, "factionB")).toMatchObject({ ok: false, reason: "not_owner" });
+        expect(burn(addBuilding(world, "power-adv", "factionA"), true)).toMatchObject({ ok: false, reason: "no_dirty_coal" });
+        expect(plant.getComponent(BuildingComponent).burnsDirtyCoal).toBe(false);
+    });
+
+    test("clean energy needs a clean plant, comes by itself, and is slower beside dirty plants", () => {
+        const { world, pool } = setUp();
+        addBuilding(world, "power", "factionA");
+        advanceWorldSeconds(world, 90);
+        expect(pool["clean-energy"]).toBe(0);
+
+        const clean = setUp();
+        addBuilding(clean.world, "power-adv", "factionA");
+        addBuilding(clean.world, "power", "factionB"); // the dirt of others doesn't count
+        advanceWorldSeconds(clean.world, 180);
+        expect(clean.pool["clean-energy"]).toBe(4);
+
+        const mixed = setUp();
+        addBuilding(mixed.world, "power-adv", "factionA"); // 200 clean beside 200 dirty: half speed
+        addBuilding(mixed.world, "power", "factionA", 200);
+        addBuilding(mixed.world, "power", "factionA", 400);
+        advanceWorldSeconds(mixed.world, 180);
+        expect(mixed.pool["clean-energy"]).toBe(2);
+
+        const drowned = setUp();
+        addBuilding(drowned.world, "power-adv", "factionA");
+        for (let i = 1; i <= 20; i++) addBuilding(drowned.world, "power", "factionA", i * 100);
+        advanceWorldSeconds(drowned.world, 180);
+        expect(drowned.pool["clean-energy"]).toBe(1); // never slower than a quarter
+    });
+
+    test("a save keeps the switch and the progress, and an older save without them goes on", () => {
+        const live = setUp();
+        const plant = addBuilding(live.world, "power", "factionA");
+        addBuilding(live.world, "power-adv", "factionA", 300);
+        live.burn(plant, true);
+        advanceWorldSeconds(live.world, 40);
+        const saved = serializeMatch({ world: live.world, match: live.match });
+        const old = saved.replace(/"(burnsDirtyCoal|cleanEnergyCarryMs)":[^,}]+,?/g, "").replace(/,}/g, "}");
+        const goOn = (json) => {
+            const sim = makeWorldAndPower(raw, live.match);
+            const { match } = deserializeMatch(json, { world: sim.world });
+            sim.power.match = match;
+            advanceWorldSeconds(sim.world, 100);
+            return getFactionResources(match, "factionA");
+        };
+        const loaded = goOn(saved);
+        const older = goOn(old);
+        advanceWorldSeconds(live.world, 100);
+        expect(loaded).toEqual(live.pool);
+        expect(live.pool["dirty-energy"]).toBe(9);
+        expect(older["dirty-energy"]).toBeGreaterThan(2);
+        expect(older["clean-energy"]).toBe(1);
     });
 });
