@@ -600,6 +600,8 @@ export class ResourceBar {
                 chip.sepEl.hidden = true;
                 chip.globalEl.hidden = false;
                 chip.emptyTag.hidden = true;
+                const localText = localBase && isStored ? formatResourceAmount(localAmt) : "none";
+                if (chip.localEl.textContent !== localText) chip.localEl.textContent = localText;
                 if (chip.globalEl.textContent !== globalText) chip.globalEl.textContent = globalText;
             }
 
@@ -654,6 +656,7 @@ export class ResourceBar {
         if (this.clockBadge.textContent !== clockShort) this.clockBadge.textContent = clockShort;
         const clockTip = clock?.hudText ? `Match time ${clockShort} · ${clock.hudText}` : `Match time ${clockShort}`;
         if (this.clockBadge.title !== clockTip) this.clockBadge.title = clockTip;
+        this.clockBadge.setAttribute("aria-label", clockTip);
         this.clockBadge.dataset.phase = clock?.phase || "day";
 
         // Wind
@@ -686,14 +689,12 @@ export class ResourceBar {
             this.refuelBtn.hidden = !orders.canRefuel;
             this.huntBtn.hidden = !orders.canHunt;
             this.airDropBtn.hidden = !orders.canAirDrop;
-            if (orders.canAirDrop) {
-                const wait = Math.max(0, Math.ceil((orders.airDropWaitMs || 0) / 1000));
-                const text = wait > 0
-                    ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`
-                    : "Air drop (G)";
-                if (this.airDropBtn.textContent !== text) this.airDropBtn.textContent = text;
-                this.airDropBtn.disabled = !(orders.airDropReady && wait === 0);
-            }
+            const wait = Math.max(0, Math.ceil((orders.airDropWaitMs || 0) / 1000));
+            const text = wait > 0
+                ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`
+                : "Air drop (G)";
+            if (this.airDropBtn.textContent !== text) this.airDropBtn.textContent = text;
+            this.airDropBtn.style.opacity = orders.airDropReady && wait === 0 ? "1" : "0.55";
             const anyVisible = orders.canUnpack || orders.canRefuel || orders.canHunt || orders.canAirDrop;
             this.orderBarEl.hidden = !anyVisible;
         } else {

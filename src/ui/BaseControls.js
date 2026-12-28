@@ -28,7 +28,7 @@ import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
-import { button, el, icon } from "./kit/controls.js";
+import { button, el } from "./kit/controls.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
 

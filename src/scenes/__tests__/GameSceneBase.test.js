@@ -61,7 +61,10 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     run(15);
     expect(barracks.getComponent(BuildingComponent).powered).toBe(false);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).not.toBe(0xffffff);
-    expect(find("#power-bar").textContent).toContain("Localnone");
+    const localPower = find("#power-bar [data-power-scope='local']");
+    expect(localPower.dataset.state).toBe("none");
+    expect(localPower.title).toContain("Local power: none");
+    expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("none");
 
     find("[data-building=power]").click();
     run(90);
@@ -75,7 +78,9 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     run(25);
     expect(barracks.getComponent(BuildingComponent).powered).toBe(true);
     expect(barracks.getComponent(SpriteComponent).sprite.tint).toBe(0xffffff);
-    expect(find("#power-bar").textContent).toContain("Local20 / 100");
+    expect(localPower.dataset.state).toBe("ok");
+    expect(localPower.title).toContain("Local power: 20 / 100");
+    expect(localPower.querySelector(".resource-bar__power-val").textContent).toBe("20/100");
     expect(scene.baseControls.rangeShown).toBe(false);
     emit("keydown", { key: "o" });
     expect(scene.baseControls.rangeShown).toBe(true);
