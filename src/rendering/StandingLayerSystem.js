@@ -17,7 +17,7 @@ export const STANDING_LAYER = "units";
 /** How far under its middle a unit touches the ground, for each tile of its width, in px. */
 const UNIT_FOOT = 8;
 /** Aircraft and shots fly above all that stands. */
-const FLYING = 1e7;
+export const FLYING = 1e7;
 /** Trees reach this many tiles out of their own tile. */
 const TREE_REACH = 3;
 /** The outer part of a tree's picture is thin: this much of each side hides nothing. */

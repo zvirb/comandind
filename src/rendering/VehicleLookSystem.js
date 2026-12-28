@@ -25,6 +25,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
+import { isOnAirfield, liftOf } from "../ecs/air/flightHeight.js";
 import { System } from "../ecs/System.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { STANDING_LAYER, footOf } from "./StandingLayerSystem.js";
@@ -117,8 +118,7 @@ export function syncWorkLayers(hullSprite, motion) {
     }
 }
 
-function readEntityWorkState(entity, sprite, now, unpackUntilMs) {
-    const unit = entity.getComponent(UnitComponent);
+function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
     const movement = entity.getComponent(MovementComponent);
     const velocity = entity.getComponent(VelocityComponent);
     const combat = entity.getComponent(CombatComponent);
@@ -133,7 +133,7 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs) {
     const parkedAir = isAir && (
         air
             ? (air.state === AIR_STATES.PARKED || air.state === AIR_STATES.REARMING)
-            : Boolean(unit?.parkedAirfieldId && !movement?.isMoving)
+            : isOnAirfield(entity, world, now)
     );
 
     const pace = movement ? Math.abs(movement.pace || 0) : 0;
@@ -241,7 +241,7 @@ export class VehicleLookSystem extends System {
                     animation: "death",
                     heading,
                     x,
-                    y,
+                    y: y - liftOf(entity),
                     scaleX: transform.scaleX * sprite.displayScale,
                     scaleY: transform.scaleY * sprite.displayScale,
                     zIndex: Math.round(footOf(entity)),
@@ -365,7 +365,7 @@ export class VehicleLookSystem extends System {
                 this.vehicles.set(entity, entry);
             }
 
-            const workState = readEntityWorkState(entity, sprite, now, entry.unpackUntilMs);
+            const workState = readEntityWorkState(entity, sprite, now, entry.unpackUntilMs, this.world);
             advanceVehicleMotion(entry.motion, { x, y, heading: rotation, now, ...workState });
 
             const { animation, frame } = vehicleMotionPicture(
