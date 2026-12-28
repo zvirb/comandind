@@ -36,7 +36,14 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-terrace-house": Object.freeze({ name: "Desert terrace house", width: 2, height: 2, headroomTiles: 2.2 }),
     "n-1950-courtyard-house": Object.freeze({ name: "Desert courtyard house", width: 2, height: 2, headroomTiles: 1.8 }),
     "n-1950-coffee-house": Object.freeze({ name: "Corner coffee house", width: 1, height: 1, headroomTiles: 1.5 }),
-    "n-1950-store-shed": Object.freeze({ name: "Desert store shed", width: 1, height: 1, headroomTiles: 1.2 })
+    "n-1950-store-shed": Object.freeze({ name: "Desert store shed", width: 1, height: 1, headroomTiles: 1.2 }),
+    // CV03: centre of a desert town
+    "n-1950-mosque": Object.freeze({ name: "Desert mosque", width: 2, height: 2, headroomTiles: 3.0 }),
+    "n-1950-coptic-church": Object.freeze({ name: "Coptic church", width: 2, height: 2, headroomTiles: 2.4 }),
+    "n-1950-market": Object.freeze({ name: "Desert market", width: 3, height: 2, headroomTiles: 1.8 }),
+    "n-1950-town-hall": Object.freeze({ name: "Desert town hall", width: 2, height: 2, headroomTiles: 2.6 }),
+    "n-1950-school": Object.freeze({ name: "Desert school", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-street-tap": Object.freeze({ name: "Street tap and well", width: 1, height: 1, headroomTiles: 1.4 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
