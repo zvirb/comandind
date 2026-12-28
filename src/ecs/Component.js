@@ -538,6 +538,11 @@ export class AIComponent extends Component {
         this.isOnOrders = false; // sent somewhere: look for a fight again on arrival, and guard that place
         this.spawnX = 0;
         this.spawnY = 0;
+        // The enemy it goes after, and where it saw it last (see combat/stances.js)
+        this.trailId = null;
+        this.trailX = 0;
+        this.trailY = 0;
+        this.trailUntil = 0; // later than this it doesn't set out for that place any more
     }
     
     /** Guard this place from now on, instead of going back to the old one. */
@@ -549,6 +554,8 @@ export class AIComponent extends Component {
     shiftPosition(shift) {
         this.spawnX += shift.x;
         this.spawnY += shift.y;
+        this.trailX += shift.x;
+        this.trailY += shift.y;
     }
 
     /**
@@ -658,6 +665,7 @@ export class CommandComponent extends Component {
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
         this.stance = "guard"; // aggressive, guard, hold, return_fire
+        this.stanceAfterHold = null; // hold ends with the next order, and this one comes back
         this.formation = null; // Formation when moving in group
     }
     

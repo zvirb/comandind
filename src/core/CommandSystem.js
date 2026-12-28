@@ -47,13 +47,14 @@ import { resolveSideId } from "../game/players.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import {
-    DEFAULT_GUARD_ALERT_TILES,
-    DEFAULT_GUARD_LEASH_TILES,
     STANCES,
     STANCE_LIST,
     canAutoTargetInStance,
     canChaseInStance,
-    normalizeStance
+    endHold,
+    guardPost,
+    normalizeStance,
+    setStance
 } from "../ecs/combat/stances.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
@@ -70,6 +71,8 @@ export const COMMAND_TYPES = Object.freeze({
     BUILD_LINE: "build_line",
     SET_LINE: "set_line",
     UPGRADE_BUILDING: "upgrade_building",
+    RESEARCH_TIER: "research_tier",
+    CANCEL_RESEARCH: "cancel_research",
     SELL: "sell",
     REPAIR: "repair",
     SET_RALLY: "set_rally",
@@ -257,6 +260,17 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
+    case COMMAND_TYPES.RESEARCH_TIER: {
+        const out = {};
+        if (p.tier !== undefined) out.tier = p.tier;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        return out;
+    }
+    case COMMAND_TYPES.CANCEL_RESEARCH: {
+        const out = {};
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
+        return out;
+    }
     case COMMAND_TYPES.BURN_COAL:
         return { entityId: p.entityId, enabled: Boolean(p.enabled) };
     case COMMAND_TYPES.REPAIR: {
@@ -456,6 +470,19 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.REPAIR:
     case COMMAND_TYPES.BURN_COAL:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
+        break;
+    case COMMAND_TYPES.RESEARCH_TIER:
+        if (p.tier !== undefined && (!Number.isInteger(p.tier) || p.tier < 2 || p.tier > 4)) {
+            errors.push("research_tier tier must be an integer from 2 to 4");
+        }
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
+        break;
+    case COMMAND_TYPES.CANCEL_RESEARCH:
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
         break;
     case COMMAND_TYPES.DEPLOY:
         validateEntityIds(p, errors);
@@ -703,8 +730,7 @@ export function executeCommand(command, context = {}) {
     // Units that hold their position do so until the next order
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
-            const orders = entity.getComponent(CommandComponent);
-            if (orders?.stance === "hold") orders.stance = "guard";
+            endHold(entity.getComponent(CommandComponent));
         }
     }
 
@@ -907,7 +933,7 @@ export function executeCommand(command, context = {}) {
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
-            cmdComp.stance = payload.stance;
+            setStance(cmdComp, payload.stance);
             const combat = entity.getComponent(CombatComponent);
             if (payload.stance === STANCES.RETURN_FIRE && combat?.target && !canAutoTargetInStance(entity, combat.target, world?.simTimeMs ?? 0)) {
                 combat.target = null;
@@ -916,13 +942,8 @@ export function executeCommand(command, context = {}) {
                 && entity.hasComponent(CombatComponent)
                 && entity.hasComponent(MovementComponent)
                 && !entity.hasComponent(BuildingComponent)) {
-                const newAi = new AIComponent("guard");
-                const transform = entity.getComponent(TransformComponent);
-                if (transform) newAi.setPost(transform);
-                const tileSize = world?.tileMap?.tileSize || DEFAULT_TILE_SIZE;
-                newAi.alertRadius = DEFAULT_GUARD_ALERT_TILES * tileSize;
-                newAi.leashRadius = DEFAULT_GUARD_LEASH_TILES * tileSize;
-                entity.addComponent(newAi);
+                const { x = 0, y = 0 } = entity.getComponent(TransformComponent) ?? {};
+                entity.addComponent(guardPost(x, y, world?.tileMap?.tileSize || DEFAULT_TILE_SIZE));
                 world.refreshEntity?.(entity);
             }
             const ai = entity.getComponent(AIComponent);
@@ -1006,10 +1027,12 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.BUILD_LINE:
-    case COMMAND_TYPES.SET_LINE: {
+    case COMMAND_TYPES.SET_LINE:
+    case COMMAND_TYPES.RESEARCH_TIER:
+    case COMMAND_TYPES.CANCEL_RESEARCH: {
         const event = { type: command.type, tick, playerId, ...payload };
         emit(event);
-        return { ...base, ok: true, affectedIds: [], details: event };
+        return { ...base, ok: true, affectedIds: payload.buildingId ? [payload.buildingId] : [], details: event };
     }
 
     case COMMAND_TYPES.SELL: {

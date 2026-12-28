@@ -881,7 +881,7 @@ J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
-      "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Add `hold_fire` to `STANCES` and `STANCE_LIST` in `src/ecs/combat/stances.js`, where the other four live since U07, and a button for it, so camouflaged ambush units (`U14`) hold fire until ordered.",
       "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
@@ -1888,7 +1888,7 @@ J("UI02", "Click a building to build from it, and a strip of icons that opens it
       "A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).",
       "The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked."],
   gate="Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.")
-UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01), and so do the four stance buttons of the small card for armed units (U07, src/ui/BaseControls.js). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 # Markus, 28 Dec 2026, right after the idea above: "apply this logic further in the game"
 J("UI41", "A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon", "Interface", "src/ui", "M", ["UI02", "UI03"],
   read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md"],
@@ -4269,7 +4269,7 @@ J("AI41", "Computer players keep building: guns, radar, repair, more mines and a
   gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
 J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
   read=["src/ai/tactics/EnemyFinder.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/SkirmishMatchAI.js"],
-  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.",
+  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder. The four points below are built (PR #667). What is left is the first line of the gate in the real game: a building fell within 20 minutes on 1 of 6 seeds and within 30 on 4, because tanks now need 13 minutes of research and a side can rarely pay for one afterwards (AI41).",
   do=["Remember vehicles as well as buildings: where they were last seen, for a few minutes, fading. An army that sees nothing at the goal searches around it in a widening ring before it goes home.",
       "Attack with enough: today a wave leaves with 6 units and arrives one by one. Gather out of range of the enemy's guns, go in together, bring replacements up behind, and go for a building once inside, not only for what shoots.",
       "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
@@ -7322,6 +7322,30 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
+        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
+        "instead_of": ["Keys only, which nobody would find"],
+        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves, also before they get their first stance?",
+        "chose": "Yes, by the same rules as the computer's: on guard from the start. Until now they were built without that part, so they stood still and an attack order on a place didn't make them fight on the way. Units in older saves learn it when the match is loaded",
+        "instead_of": ["Only after the player has set a stance once"],
+        "why": "Guard is the stance the card shows from the start, so it has to be true.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when the enemy it goes after drives out of sight?",
+        "chose": "It drives to where it last saw the enemy, as far as its stance lets it, and goes on from there if it sees it again",
+        "instead_of": ["Give up at once. Units see about as far as they shoot until C25, so nobody would ever chase"],
+        "why": "Aggressive would do next to nothing in a real match otherwise. Who shoots from out of sight is U63.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Which stance does a unit have after hold ends?",
+        "chose": "The one it had before. Hold still ends with the next order, as since UI12",
+        "instead_of": ["Always guard, which would forget the player's choice"],
+        "why": "Holding is a pause, the other three are a lasting choice.",
+    },
+    {
         "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
         "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",
         "instead_of": ["Wait for as long as it takes, which leaves a site blocked behind a jam", "Refuse the site at once, so that you have to move your units by hand"],
@@ -9606,6 +9630,42 @@ RUN_CHOICES = [
         "chose": "About ten minutes of parade, the first half faster, and it doesn't fade",
         "instead_of": ["Fades when a team doesn't drill", 'A whole match'],
         "why": 'A match lasts two hours or more. Fading would punish players who use their army',
+    },
+    {
+        "date": "2026-12-28", "job": 'B10', "question": 'When a player cancels tier research manually, are already-paid instalments refunded?',
+        "chose": 'No. Cancelling stops further resource drain immediately, and instalments already spent stay paid',
+        "instead_of": ['Full refund on voluntary cancel'],
+        "why": 'Losing a researching headquarters forfeits paid progress; refunding on manual cancel would let a player cancel at 1% headquarters health to recover everything',
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many units go on a computer player's first attack?",
+        "chose": "3 on easy, 8 on normal, 10 on hard and 12 on brutal. Each attack is a little larger, up to 5, 14, 24 and 30",
+        "instead_of": ["6 on normal, as before", "16 or 24 at once, which came later and broke through no more often"],
+        "why": "Six arrived one by one and fell one by one. More than eight gives the other side time to build as well.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How many scouts does a computer player buy?",
+        "chose": "As many as it likes until tanks are researched. After that it saves for a tank once it has three, and buys another scout only when it can't save",
+        "instead_of": ["Three at most from the start, as the row says"],
+        "why": "The row was written when tanks came at once. Now they need 13 minutes of research, and scouts are the best vehicle until then: with three at most a building fell after 40 minutes, without that limit after 18 (typical of 12 maps).",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When has a side seen a building?",
+        "chose": "As soon as one of its tiles is in view, as for a person looking at the screen",
+        "instead_of": ["Only when the tile in its middle is in view"],
+        "why": "Armies stood beside the last factory and never found it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "When does a tank leave an attack to refuel?",
+        "chose": "At a quarter of a tank it drives home, and at 15 percent it turns to the supply truck, which stays with the front of the army",
+        "instead_of": ["At half a tank, as on guard"],
+        "why": "Tanks turned round at the enemy's gate with fuel for minutes of fighting.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "What does Geneva buy before it has seen an enemy?",
+        "chose": "Light tanks in place of the anti-air vehicles in its first mix",
+        "instead_of": ["Keep a share of anti-air vehicles from the start"],
+        "why": "They can't take a base. Anti-air still comes as soon as it sees aircraft.",
     },
 ]
 

@@ -296,7 +296,9 @@ function createEmptyStats(openingId) {
         crystalGathered: 0,
         refineryBuilt: false,
         hasHeadquarters: false,
-        tier2ReachedAtMs: null
+        tier2ReachedAtMs: null,
+        maxTierReached: 1,
+        tier2ResearchedAtMs: null
     };
 }
 
@@ -666,6 +668,11 @@ export function runHeadlessMatch({
             if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
+            }
+            const openTier = baseSystem.currentTierOf(f);
+            if (openTier > st.maxTierReached) st.maxTierReached = openTier;
+            if (st.tier2ResearchedAtMs === null && openTier >= 2) {
+                st.tier2ResearchedAtMs = Math.round(world.simTimeMs);
             }
         }
 

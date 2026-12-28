@@ -40,6 +40,7 @@ import { MovementSystem, UnitMovementSystem } from "../System.js";
 import { World } from "../World.js";
 import { BaseBuildingSystem } from "../building/BaseBuildingSystem.js";
 import { BuildingProgressSystem } from "../building/BuildingProgressSystem.js";
+import { tierSpec } from "../building/techTree.js";
 import { PathfindingSystem } from "../PathfindingSystem.js";
 import { BaseStockSystem } from "./BaseStockSystem.js";
 import { MatchEconomy } from "./MatchEconomy.js";
@@ -297,6 +298,10 @@ export function usedResourcesByTier(buildingDefs, unitDefs, rules = {}, faction 
     for (const b of entries(buildingDefs)) collect(b.tier, b.costs, b.factions);
     for (const u of entries(unitDefs)) collect(u.tier, u.costs, u.factions);
     for (const up of Object.values(rules?.upgrades || {})) collect(up.tier, up.costs, up.factions);
+    for (const targetTier of [2, 3, 4]) {
+        const spec = tierSpec(rules?.techTiers, targetTier);
+        collect(Math.max(1, targetTier - 1), spec.costs, null);
+    }
     return {
         1: [...byTier[1]].sort(),
         2: [...byTier[2]].sort(),
@@ -614,6 +619,7 @@ export function runBalanceSimulation({
                 owned.add(bType);
             }
         }
+        baseSystem.markTierResearched(faction, tier);
     };
 
     const maxTicks = Math.round(maxGameMinutes * 60 / dtSec);
@@ -778,6 +784,10 @@ export function runBalanceSimulation({
                         }
                     }
                 }
+            }
+            const activeResearch = baseSystem.researchOf(faction);
+            if (activeResearch?.paused && activeResearch.missingResource) {
+                blockedSet.add(activeResearch.missingResource);
             }
             for (const id of RESOURCE_IDS) {
                 const val = Number(activePool[id]) || 0;
@@ -992,9 +1002,9 @@ export function evaluateBalanceGate(results, { maxUnusedMinutes = 5.0, maxEmptyS
 export async function runBalanceSuiteParallel(jobs, { concurrency } = {}) {
     if (!Array.isArray(jobs) || jobs.length === 0) return [];
     const cpuCount = os.cpus()?.length || 4;
-    const defaultWorkers = process.env.JEST_WORKER_ID
-        ? Math.min(6, cpuCount)
-        : Math.min(10, cpuCount);
+    const defaultWorkers = process.env.CI
+        ? Math.max(2, Math.min(3, cpuCount - 1))
+        : (process.env.JEST_WORKER_ID ? Math.min(6, cpuCount) : Math.min(10, cpuCount));
     const workerCount = Math.max(1, Math.min(jobs.length, Number(concurrency) || defaultWorkers));
     const workerPath = path.resolve(process.cwd(), "src/ecs/economy/balanceWorker.js");
 

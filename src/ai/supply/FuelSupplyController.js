@@ -42,6 +42,8 @@ const SERVE_EMPTY_WAIT_TILES = 40;
 const FIELD_SUPPLY_PREFER_TILES = 22;
 const FIELD_SUPPLY_REFUEL_TILES = 18;
 const FIELD_SUPPLY_REFUEL_LEVEL = 0.35;
+/** An attacking wave turns to its truck later: the truck comes closer by itself meanwhile. */
+const ATTACK_REFUEL_LEVEL = 0.15;
 const RETURN_HOME_MAX_LEVEL = 0.65;
 const RETURN_HOME_MIN_MARGIN = 1.05;
 const RETURN_HOME_TRIGGER_MULT = 1.35;
@@ -237,6 +239,9 @@ export class FuelSupplyController {
         const canIssueRefuel = (entityId) => simTimeMs - (this.lastRefuelOrderMs.get(entityId) ?? -Infinity) >= REFUEL_ORDER_COOLDOWN_MS;
         const canIssueTruckMove = (truckId, cooldownMs) => simTimeMs - (this.lastTruckMoveMs.get(truckId) ?? -Infinity) >= cooldownMs;
 
+        // An attack is not called off at the enemy's gate with a tank that is still half full: the truck is behind it
+        const isAttacking = (id) => waveState === WAVE_STATES.ATTACKING && waveIds?.has(id);
+
         // 2. Send non-stranded combat vehicles back for fuel before they run dry.
         for (const item of combatVehicles) {
             const { entity, tr, fuel } = item;
@@ -266,14 +271,14 @@ export class FuelSupplyController {
 
             const goField = distFieldTiles <= FIELD_SUPPLY_PREFER_TILES
                 && distFieldTiles <= FIELD_SUPPLY_REFUEL_TILES
-                && level <= FIELD_SUPPLY_REFUEL_LEVEL
+                && level <= (isAttacking(entity.id) ? ATTACK_REFUEL_LEVEL : FIELD_SUPPLY_REFUEL_LEVEL)
                 && remainingTiles >= distFieldTiles * RETURN_HOME_MIN_MARGIN;
 
             const goHome = distFieldTiles > FIELD_SUPPLY_PREFER_TILES
                 && Number.isFinite(distBaseTiles)
                 && level <= RETURN_HOME_MAX_LEVEL
                 && remainingTiles >= distBaseTiles * RETURN_HOME_MIN_MARGIN
-                && (remainingTiles <= distBaseTiles * RETURN_HOME_TRIGGER_MULT + RETURN_HOME_TRIGGER_PAD || level <= LOW_FUEL);
+                && ((!isAttacking(entity.id) && remainingTiles <= distBaseTiles * RETURN_HOME_TRIGGER_MULT + RETURN_HOME_TRIGGER_PAD) || level <= LOW_FUEL);
 
             if (goField || goHome) {
                 unavailableUnitIds.add(entity.id);

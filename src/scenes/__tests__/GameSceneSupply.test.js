@@ -85,20 +85,31 @@ test("a mining truck that is low fills up on its rounds and mining goes on", () 
 }, 60000);
 
 test("Refuel and Air drop say what they need, and a click calls the plane", () => {
-    document.getElementById("refuel-btn").click();
+    // Orders moved onto the unit card (UI03): nothing selected hides #refuel-btn/#air-drop-btn
+    expect(document.getElementById("refuel-btn")).toBeNull();
+    scene.orderRefuel();
     expect(notice()).toMatch(/Select a vehicle/);
-    const button = document.getElementById("air-drop-btn");
-    button.click();
+    scene.orderAirDrop();
     expect(notice()).toMatch(/needs a headquarters/);
 
+    const truck = unit("mine-truck");
+    select(truck);
+    scene.baseControls?.refresh();
+    expect(document.getElementById("refuel-btn")).not.toBeNull();
+    expect(document.getElementById("air-drop-btn")).not.toBeNull();
+
     unpack("builder");
+    select(truck);
+    scene.baseControls?.refresh();
     getFactionResources(scene.match, "factionA").steel = 19;
-    button.click();
+    document.getElementById("air-drop-btn").click();
     expect(notice()).toMatch(/Click where/);
-    const { x, y } = unit("mine-truck").getComponent(TransformComponent);
+    const { x, y } = truck.getComponent(TransformComponent);
     scene.services.camera.screenToWorld = () => ({ x, y });
     scene.selectionSystem.handleLeftMouseDown(centre());
     run(0.2);
+    scene.baseControls?.refresh();
+    const button = document.getElementById("air-drop-btn");
     expect(notice()).toMatch(/on its way/);
     expect(button.textContent).toMatch(/^Air drop [23]:\d\d$/);
     expect(getFactionResources(scene.match, "factionA").steel).toBe(5);

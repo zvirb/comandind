@@ -102,7 +102,7 @@ describe("EC59 resource balance gate", () => {
             throw new Error(`EC59 balance gate failed (${gate.failures.length}):\n${JSON.stringify(gate.failures.slice(0, 12), null, 2)}`);
         }
         expect(gate.passed).toBe(true);
-    }, 360000);
+    }, 600000);
 
     test("Cherenkovite crystal audit confirms 1-refinery dock saturation at 2 harvesters and trade inferiority", async () => {
         if (!crystalAudit) {

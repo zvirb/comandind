@@ -8,6 +8,7 @@
 
 import { RESOURCE_IDS } from "../data/gameData.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { getResourceColors } from "../theme/colors.js";
 import { formatClock } from "../theme/typography.js";
 import { KeyMap } from "../core/keyMap.js";
 import { button, el, icon } from "./kit/controls.js";
@@ -19,6 +20,12 @@ import {
     smogStep,
     tradeableResources
 } from "./resourceVisibility.js";
+import {
+    TOP_BAR_COPY,
+    buildTopBarExplanation,
+    formatCompactPair,
+    formatPowerCompact
+} from "./topBarCopy.js";
 
 const ENTER_HIGHLIGHT_MS = 1600;
 const ROUNDING_EPS = 1e-6;
@@ -33,15 +40,32 @@ function shortLabel(def, id) {
         .replace("Wellhead ", "");
 }
 
-function compactPowerText(reading) {
-    if (!reading || reading.state === "none") return "none";
-    return reading.text.replace(/\s*\/\s*/g, "/");
+function powerTooltip(scopeLabel, reading) {
+    if (!reading || reading.state === "none") return `${scopeLabel} power: none`;
+    const suffix = reading.state === "low" ? " — LOW POWER" : reading.state === "warn" ? " — Near capacity" : "";
+    return `${scopeLabel} power: ${formatPowerCompact(reading)} (used/made)${suffix}`;
 }
 
-function powerTooltip(label, reading) {
-    if (!reading || reading.state === "none") return `${label} power: none`;
-    const suffix = reading.state === "low" ? " — LOW POWER" : reading.state === "warn" ? " — Near capacity" : "";
-    return `${label} power: ${reading.text} (used / made)${suffix}`;
+/** Small 11x11 icon representing either one base (local) or several bases (global). */
+function makeScopeIcon(doc, kind) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = doc.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", "11");
+    svg.setAttribute("height", "11");
+    svg.setAttribute("viewBox", "0 0 12 12");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("resource-bar__scope-icon");
+    const path = doc.createElementNS(svgNS, "path");
+    if (kind === "local") {
+        // Single base silhouette
+        path.setAttribute("d", "M2 10V5l4-3 4 3v5H2zm3-2h2v2H5V8z");
+    } else {
+        // Multiple bases silhouette
+        path.setAttribute("d", "M1 10V6l2.5-2L6 6v4H1zm5 0V4l2.5-2L11 4v6H6z");
+    }
+    path.setAttribute("fill", "currentColor");
+    svg.appendChild(path);
+    return svg;
 }
 
 export class ResourceBar {
@@ -61,12 +85,14 @@ export class ResourceBar {
         onHunt = null,
         onAirDrop = null,
         onFocus = () => {},
+        hideOrderBar = false,
         keyMap = new KeyMap(),
         panelManager = null,
         doc = document,
         parent = null
     } = {}) {
         this.faction = faction;
+        this.hideOrderBar = Boolean(hideOrderBar);
         this.keyMap = keyMap;
         this.panelManager = panelManager;
         this.resources = resources;
@@ -98,6 +124,9 @@ export class ResourceBar {
         this.tradeOptionsKey = "";
         this.drawerOpen = false;
         this.drawerAnchorId = null;
+        this.explanations = new Map();
+        this.activeTipKey = null;
+        this.activeTipAnchor = null;
 
         this._build();
         this._bindEvents();
@@ -136,7 +165,8 @@ export class ResourceBar {
                 globalEl,
                 emptyTag
             );
-            this.chips[id] = { btn, localEl, sepEl, globalEl, emptyTag, def };
+            this._wireExplain(btn, `res:${id}`);
+            this.chips[id] = { btn, ico, localEl, sepEl, globalEl, emptyTag, def };
             resGroup.appendChild(btn);
         }
 
@@ -152,20 +182,22 @@ export class ResourceBar {
                 class: "resource-bar__smog",
                 "data-smog-step": "1",
                 role: "status",
-                "aria-label": "Smog 0 of 100, Clean Skies",
-                title: "Smog: 0/100 (Clean Skies)"
+                tabIndex: 0,
+                "aria-label": "Smog 0/100, Clean Skies"
             },
             smogIcon,
             el("span", { class: "resource-bar__smog-pips", "aria-hidden": "true" }, ...this.smogPips),
             this.smogValueEl
         );
+        this._wireExplain(this.smogBadge, "smog", { toggleOnClick: true });
 
-        // Stacked Local above Global power bars
-        const makePowerRow = (id, short, label) => {
+        // Stacked This base above All bases power bars (icon replaces "L" / "G")
+        const makePowerRow = (id, label) => {
             const fill = el("span", { class: "resource-bar__power-fill" });
             const track = el("span", { class: "resource-bar__power-track" }, fill);
             const val = el("span", { class: "resource-bar__num resource-bar__power-val" }, "none");
             const lowBadge = el("span", { class: "resource-bar__low-badge", hidden: true }, "LOW");
+            const scopeIcon = makeScopeIcon(this.doc, id);
             const row = el(
                 "div",
                 {
@@ -173,19 +205,20 @@ export class ResourceBar {
                     "data-power-scope": id,
                     "data-state": "none",
                     role: "meter",
-                    "aria-label": `${label} power: none`,
-                    title: `${label} power: none`
+                    tabIndex: 0,
+                    "aria-label": `${label} power: none`
                 },
-                el("span", { class: "resource-bar__power-label", "aria-hidden": "true" }, short),
+                el("span", { class: "resource-bar__power-label", "aria-hidden": "true" }, scopeIcon),
                 track,
                 val,
                 lowBadge
             );
+            this._wireExplain(row, `power:${id}`, { toggleOnClick: true });
             return { row, fill, val, lowBadge, label };
         };
         this.powerMeters = {
-            local: makePowerRow("local", "L", "Local"),
-            global: makePowerRow("global", "G", "Global")
+            local: makePowerRow("local", TOP_BAR_COPY.scopes.thisBase),
+            global: makePowerRow("global", TOP_BAR_COPY.scopes.allBases)
         };
         const powerIcon = icon("power");
         powerIcon.classList.add("resource-bar__power-icon");
@@ -202,17 +235,19 @@ export class ResourceBar {
         this.armyValueEl = el("span", { class: "resource-bar__num" }, "0");
         this.armyBadge = el(
             "span",
-            { id: "army-count", class: "resource-bar__meta", role: "status", "aria-label": "Army: 0 units", title: "Army: 0 units" },
+            { id: "army-count", class: "resource-bar__meta", role: "status", tabIndex: 0, "aria-label": "Army: 0 units" },
             armyIcon,
             this.armyValueEl
         );
+        this._wireExplain(this.armyBadge, "army", { toggleOnClick: true });
 
         // Compact match clock + day/night phase tooltip
         this.clockBadge = el(
             "span",
-            { id: "day-night-clock", class: "resource-bar__meta resource-bar__clock", "aria-label": "Match time", title: "Match time" },
+            { id: "day-night-clock", class: "resource-bar__meta resource-bar__clock", tabIndex: 0, "aria-label": "Match time" },
             "00:00"
         );
+        this._wireExplain(this.clockBadge, "clock", { toggleOnClick: true });
 
         // Compact wind indicator
         const svgNS = "http://www.w3.org/2000/svg";
@@ -253,13 +288,14 @@ export class ResourceBar {
             {
                 id: "wind-hud",
                 class: "resource-bar__meta resource-bar__wind",
+                tabIndex: 0,
                 "aria-label": "Wind direction and strength",
-                title: "Wind: E Breeze",
                 hidden: true
             },
             windSvg,
             this.windTextEl
         );
+        this._wireExplain(this.windBadge, "wind", { toggleOnClick: true });
 
         // Right-side controls
         this.pauseBtn = button({
@@ -268,6 +304,7 @@ export class ResourceBar {
         });
         this.pauseBtn.id = "pause-toggle-btn";
         this.pauseBtn.classList.add("resource-bar__btn");
+        this._wireExplain(this.pauseBtn, "pause");
 
         this.reportBtn = null;
         if (this.onReport) {
@@ -276,9 +313,9 @@ export class ResourceBar {
                 onClick: () => this.onReport?.()
             });
             this.reportBtn.id = "report-problem-btn";
-            this.reportBtn.title = "Report a problem";
             this.reportBtn.setAttribute("aria-label", "Report a problem");
             this.reportBtn.classList.add("resource-bar__btn");
+            this._wireExplain(this.reportBtn, "report");
         }
 
         this.menuBtn = button({
@@ -286,8 +323,9 @@ export class ResourceBar {
             onClick: () => this.onOpenMenu?.()
         });
         this.menuBtn.id = "menu-btn";
-        this.menuBtn.title = "Open match menu (Esc)";
+        this.menuBtn.setAttribute("aria-label", "Open match menu (Esc)");
         this.menuBtn.classList.add("resource-bar__btn");
+        this._wireExplain(this.menuBtn, "menu");
 
         this.editorBtn = null;
         if (this.fromEditor && this.onBackToEditor) {
@@ -297,8 +335,9 @@ export class ResourceBar {
                 onClick: () => this.onBackToEditor?.()
             });
             this.editorBtn.id = "back-to-editor-btn";
-            this.editorBtn.title = "Back to Map Editor";
+            this.editorBtn.setAttribute("aria-label", "Back to Map Editor");
             this.editorBtn.classList.add("resource-bar__btn");
+            this._wireExplain(this.editorBtn, "editor");
         }
 
         const sep = () => el("span", { class: "resource-bar__sep", "aria-hidden": "true" });
@@ -437,9 +476,13 @@ export class ResourceBar {
         );
 
         this.showKeys(this.keyMap);
+        this.tipEl = el("div", { id: "top-bar-tip", class: "top-bar-tip", role: "tooltip", hidden: true });
         this.parent.appendChild(this.barEl);
+        this.parent.appendChild(this.tipEl);
         this.parent.appendChild(this.drawerEl);
-        this.parent.appendChild(this.orderBarEl);
+        if (!this.hideOrderBar) {
+            this.parent.appendChild(this.orderBarEl);
+        }
         if (this.panelManager) {
             this.panelManager.register({
                 id: "resource-bar",
@@ -456,6 +499,63 @@ export class ResourceBar {
         }
     }
 
+    _wireExplain(node, key, { toggleOnClick = false } = {}) {
+        node.dataset.explainKey = key;
+        node.addEventListener("mouseenter", () => this.showExplanation(key, node));
+        node.addEventListener("focus", () => this.showExplanation(key, node));
+        node.addEventListener("mouseleave", () => this.hideExplanation(key));
+        node.addEventListener("blur", () => this.hideExplanation(key));
+        if (toggleOnClick) {
+            node.addEventListener("click", (event) => {
+                event.stopPropagation();
+                if (this.activeTipKey === key && this.tipEl && !this.tipEl.hidden) {
+                    this.hideExplanation();
+                } else {
+                    this.showExplanation(key, node);
+                }
+            });
+        }
+        node.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") this.hideExplanation();
+        });
+    }
+
+    showExplanation(key, anchor) {
+        if (!this.tipEl) return;
+        const info = this.explanations.get(key) || buildTopBarExplanation(key);
+        if (!info) return;
+        this.activeTipKey = key;
+        this.activeTipAnchor = anchor;
+        const nodes = [el("strong", { class: "top-bar-tip__title" }, info.title)];
+        for (const line of info.lines || []) {
+            nodes.push(el("div", { class: `top-bar-tip__line${info.shortage ? " is-shortage" : ""}` }, line));
+        }
+        if (info.detail) nodes.push(el("p", { class: "top-bar-tip__detail" }, info.detail));
+        if (info.hint) nodes.push(el("div", { class: "top-bar-tip__hint" }, info.hint));
+        this.tipEl.replaceChildren(...nodes);
+        this.tipEl.hidden = false;
+        this._positionTip(anchor);
+    }
+
+    _positionTip(anchor) {
+        if (!this.tipEl || !anchor || typeof anchor.getBoundingClientRect !== "function") return;
+        const barRect = this.barEl?.getBoundingClientRect?.() || { bottom: 38 };
+        const aRect = anchor.getBoundingClientRect();
+        const tipW = this.tipEl.getBoundingClientRect?.().width || 240;
+        const vw = this.doc?.defaultView?.innerWidth || 1280;
+        const center = aRect.left + (aRect.width || 0) / 2;
+        const left = Math.max(8, Math.min(vw - tipW - 8, center - tipW / 2));
+        this.tipEl.style.left = `${Math.round(left)}px`;
+        this.tipEl.style.top = `${Math.round((barRect.bottom || 38) + 6)}px`;
+    }
+
+    hideExplanation(key = null) {
+        if (key && this.activeTipKey !== key) return;
+        this.activeTipKey = null;
+        this.activeTipAnchor = null;
+        if (this.tipEl) this.tipEl.hidden = true;
+    }
+
     _bindEvents() {
         const keepCanvasFocus = (event) => {
             if (event.target.tagName === "BUTTON") event.preventDefault();
@@ -469,6 +569,9 @@ export class ResourceBar {
             });
         }
         this._onDocMouseDown = (event) => {
+            if (!this.barEl.contains(event.target)) {
+                this.hideExplanation();
+            }
             if (!this.drawerOpen) return;
             if (this.drawerEl.contains(event.target) || this.barEl.contains(event.target)) return;
             this.closeDrawer();
@@ -595,8 +698,12 @@ export class ResourceBar {
         clock = null,
         wind = null,
         tradeRatio = DEFAULT_TRADE_RATIO,
-        orders = null
+        orders = null,
+        shortageResources = null
     } = {}) {
+        const shortageSet = shortageResources instanceof Set
+            ? shortageResources
+            : new Set(Array.isArray(shortageResources) ? shortageResources : []);
         this.currentTechTier = techTier;
         this.tradeStock = tradeStock;
         this.tradeRatio = tradeRatio;
@@ -662,14 +769,32 @@ export class ResourceBar {
 
             const name = chip.def.name || item.id;
             const rate = Math.round(item.incomePerMin || 0);
-            const ratePart = rate > 0 ? `, +${formatResourceAmount(rate)}/min` : "";
-            const statusPart = item.state === "empty" ? " (empty — hiding soon)" : "";
-            const tip = showLocal && isStored
-                ? `${name}: ${localBase ? localAmt : "none"} here / ${globalAmt} total${ratePart}${statusPart}`
-                : `${name}: ${globalAmt}${ratePart}${statusPart}`;
-            const title = `${tip}. ${chip.def.kind === "energy" ? "Made by power plants" : "Click to trade"}`;
-            if (chip.btn.title !== title) chip.btn.title = title;
-            chip.btn.setAttribute("aria-label", tip);
+            const rateText = formatResourceAmount(rate);
+            const isShortage = shortageSet.has(item.id);
+            chip.btn.classList.toggle("is-shortage", isShortage);
+            if (isShortage) chip.btn.dataset.shortage = "true";
+            else delete chip.btn.dataset.shortage;
+
+            const isEnergy = chip.def.kind === "energy";
+            const localDisplay = localBase ? formatResourceAmount(localAmt) : "—";
+            const explain = buildTopBarExplanation(`res:${item.id}`, {
+                name,
+                showLocal,
+                isStored,
+                isEnergy,
+                localText: localDisplay,
+                globalText,
+                rate,
+                rateText,
+                shortage: isShortage,
+                isEmpty: item.state === "empty"
+            });
+            this.explanations.set(`res:${item.id}`, explain);
+            const ariaTip = showLocal && isStored
+                ? `${name}: ${formatCompactPair(localDisplay, globalText)} (${TOP_BAR_COPY.scopes.thisBase}/${TOP_BAR_COPY.scopes.allBases})${isShortage ? " — shortage" : ""}`
+                : `${name}: ${globalText}${isShortage ? " — shortage" : ""}`;
+            chip.btn.setAttribute("aria-label", ariaTip);
+            chip.btn.removeAttribute("title");
         }
         this.hasInitializedVisibility = true;
 
@@ -681,39 +806,43 @@ export class ResourceBar {
         for (let i = 0; i < this.smogPips.length; i++) {
             this.smogPips[i].classList.toggle("is-on", i < smog.step);
         }
-        const smogTip = `Smog: ${smog.value}/100 (${smog.label})`;
-        if (this.smogBadge.title !== smogTip) this.smogBadge.title = smogTip;
+        const smogTip = `Smog: ${formatCompactPair(smog.value, 100)} (${smog.label})`;
+        this.smogBadge.removeAttribute("title");
         this.smogBadge.setAttribute("aria-label", smogTip);
+        this.explanations.set("smog", buildTopBarExplanation("smog", { value: smog.value, label: smog.label }));
 
-        // Stacked Local / Global power bars
+        // Stacked This base / All bases power bars
         for (const key of ["local", "global"]) {
             const meter = this.powerMeters[key];
             const reading = power?.[key] || { text: "none", fill: 0, state: "none" };
             meter.row.dataset.state = reading.state;
             meter.fill.style.width = `${Math.round((reading.fill || 0) * 100)}%`;
-            const valText = compactPowerText(reading);
+            const valText = formatPowerCompact(reading);
             if (meter.val.textContent !== valText) meter.val.textContent = valText;
             meter.lowBadge.hidden = reading.state !== "low";
             const tip = powerTooltip(meter.label, reading);
-            if (meter.row.title !== tip) meter.row.title = tip;
+            meter.row.removeAttribute("title");
             meter.row.setAttribute("aria-label", tip);
             meter.row.setAttribute("aria-valuenow", String(Math.round((reading.fill || 0) * 100)));
+            this.explanations.set(`power:${key}`, buildTopBarExplanation(`power:${key}`, { reading }));
         }
 
         // Army count
         const armyText = formatResourceAmount(armyCount);
         if (this.armyValueEl.textContent !== armyText) this.armyValueEl.textContent = armyText;
         const armyTip = `Army: ${armyCount} unit${armyCount === 1 ? "" : "s"}`;
-        if (this.armyBadge.title !== armyTip) this.armyBadge.title = armyTip;
+        this.armyBadge.removeAttribute("title");
         this.armyBadge.setAttribute("aria-label", armyTip);
+        this.explanations.set("army", buildTopBarExplanation("army", { count: armyCount }));
 
         // Clock
         const clockShort = formatClock(simTimeSeconds);
         if (this.clockBadge.textContent !== clockShort) this.clockBadge.textContent = clockShort;
         const clockTip = clock?.hudText ? `Match time ${clockShort} · ${clock.hudText}` : `Match time ${clockShort}`;
-        if (this.clockBadge.title !== clockTip) this.clockBadge.title = clockTip;
+        this.clockBadge.removeAttribute("title");
         this.clockBadge.setAttribute("aria-label", clockTip);
         this.clockBadge.dataset.phase = clock?.phase || "day";
+        this.explanations.set("clock", buildTopBarExplanation("clock", { timeText: clockShort, hudText: clock?.hudText || "" }));
 
         // Wind
         if (wind) {
@@ -726,21 +855,25 @@ export class ResourceBar {
             }
             const windLabel = wind.direction || "E";
             if (this.windTextEl.textContent !== windLabel) this.windTextEl.textContent = windLabel;
-            const windTip = wind.noticeActive
-                ? `Wind: ${wind.direction} ${wind.strengthLabel} → ${wind.next.direction} ${wind.next.strengthLabel}`
-                : `Wind: ${wind.hudText}`;
-            if (this.windBadge.title !== windTip) this.windBadge.title = windTip;
-            this.windBadge.setAttribute("aria-label", windTip);
+            const windText = wind.noticeActive
+                ? `${wind.direction} ${wind.strengthLabel} → ${wind.next.direction} ${wind.next.strengthLabel}`
+                : `${wind.hudText}`;
+            this.windBadge.removeAttribute("title");
+            this.windBadge.setAttribute("aria-label", `Wind: ${windText}`);
+            this.explanations.set("wind", buildTopBarExplanation("wind", { text: windText }));
         } else {
             this.windBadge.hidden = true;
+        }
+        if (this.activeTipKey && this.activeTipAnchor && this.tipEl && !this.tipEl.hidden) {
+            this.showExplanation(this.activeTipKey, this.activeTipAnchor);
         }
 
         // Trade ratio
         const tradeLabel = `Trade ${tradeRatio}:1`;
         if (this.tradeBtn.textContent !== tradeLabel) this.tradeBtn.textContent = tradeLabel;
 
-        // Temporary bottom unit-order bar (until UI03)
-        if (this.hasEconomy && orders) {
+        // Temporary bottom unit-order bar (until UI03 moves orders onto the unit card)
+        if (!this.hideOrderBar && this.hasEconomy && orders) {
             this.unpackBtn.hidden = !orders.canUnpack;
             this.refuelBtn.hidden = !orders.canRefuel;
             this.huntBtn.hidden = !orders.canHunt;
@@ -763,6 +896,15 @@ export class ResourceBar {
         }
     }
 
+    /** Recolour resource chip icons for the active colour-vision palette (UI29). */
+    applyColorVision() {
+        const colors = getResourceColors();
+        for (const [id, chip] of Object.entries(this.chips)) {
+            if (!chip?.ico) continue;
+            chip.ico.style.color = colors[id] || chip.def?.color || "#94a3b8";
+        }
+    }
+
     /** Name the keys of the orders on their buttons. */
     showKeys(keyMap) {
         this.keyMap = keyMap;
@@ -782,6 +924,7 @@ export class ResourceBar {
         if (this.panelManager) this.panelManager.unregister("resource-bar");
         this.frame?.destroy();
         this.barEl?.remove();
+        this.tipEl?.remove();
         this.drawerEl?.remove();
         this.orderBarEl?.remove();
     }
