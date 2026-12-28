@@ -1,0 +1,99 @@
+{
+  "resources": {
+    "food": {
+      "name": "Food",
+      "use": "Trains infantry and crews buildings. Gathered at farms."
+    },
+    "concrete": {
+      "name": "Concrete",
+      "use": "Builds structures, walls, and foundations. Made at mines and refineries."
+    },
+    "steel": {
+      "name": "Steel",
+      "use": "Builds vehicles, ships, and heavy structures. Refined from ore."
+    },
+    "diesel": {
+      "name": "Diesel",
+      "use": "Fuels vehicles and can be burned for emergency dirty power."
+    },
+    "copper": {
+      "name": "Copper",
+      "use": "Used for wiring, radar, electronics, and advanced power grids."
+    },
+    "crystal": {
+      "name": "Cherenkovite",
+      "use": "High-value mineral harvested from blue crystal fields for trade and late-tier tech."
+    },
+    "plastics": {
+      "name": "Plastics",
+      "use": "Advanced material used in aircraft, labs, and specialist equipment."
+    },
+    "helium": {
+      "name": "Helium",
+      "use": "Specialist gas used for clean energy and high-tier aircraft."
+    },
+    "dirty-energy": {
+      "name": "Dirty energy",
+      "use": "Stored energy from fossil/coal plants. Builds units and tech, but adds smog."
+    },
+    "clean-energy": {
+      "name": "Clean energy",
+      "use": "Stored energy from clean plants (wind, hydro, solar). Zero smog."
+    }
+  },
+  "scopes": {
+    "thisBase": "This base",
+    "allBases": "All bases",
+    "localHint": "Stored at this base",
+    "globalHint": "Total across all bases"
+  },
+  "indicators": {
+    "smog": {
+      "name": "Smog",
+      "use": "Pollution from dirty power plants and heavy industry (0–100). Higher smog slows vision and harms terrain."
+    },
+    "powerLocal": {
+      "name": "Power (This base)",
+      "use": "Power used / made by the base in view. Keep used at or below made to avoid brownouts."
+    },
+    "powerGlobal": {
+      "name": "Power (All bases)",
+      "use": "Combined power used / made across all of your bases."
+    },
+    "army": {
+      "name": "Army",
+      "use": "Total active combat units and squads under your command."
+    },
+    "clock": {
+      "name": "Match time",
+      "use": "Elapsed match time and current day/night lighting phase."
+    },
+    "wind": {
+      "name": "Wind",
+      "use": "Current wind direction and strength. Dashed arrow previews the next shift."
+    }
+  },
+  "controls": {
+    "pause": {
+      "name": "Pause",
+      "use": "Pause or resume the match simulation (P)."
+    },
+    "report": {
+      "name": "Report",
+      "use": "Capture a diagnostic snapshot to report a problem."
+    },
+    "menu": {
+      "name": "Menu",
+      "use": "Open the match menu to save, change settings, or surrender (Esc)."
+    },
+    "editor": {
+      "name": "Editor",
+      "use": "Return to the Map Editor."
+    }
+  },
+  "actions": {
+    "clickToTrade": "Click to open the trade drawer.",
+    "energyNoTrade": "Energy cannot be traded. Select a power plant to see its output.",
+    "shortageWarning": "A stopped build is waiting for this resource."
+  }
+}

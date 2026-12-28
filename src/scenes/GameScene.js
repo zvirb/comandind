@@ -2394,6 +2394,12 @@ export class GameScene {
         const selectedList = selected ? [...selected] : [];
         const hasFuelSelected = selectedList.some((entity) => entity.hasComponent?.(FuelComponent));
         const airDropInfo = this.supply ? this.supply.airDropStatus(this.playerId) : { base: null, waitMs: 0 };
+        const shortageResources = new Set();
+        const yardItems = this.base?.yardOf?.(this.playerId)?.queue?.items || [];
+        for (const entry of yardItems) {
+            if (!entry.pausedMessage || /power/i.test(entry.pausedMessage)) continue;
+            for (const rid of entry.missingResources || []) shortageResources.add(rid);
+        }
 
         this.resourceBar.update({
             pool,
@@ -2413,6 +2419,7 @@ export class GameScene {
             tradeRatio: getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
             }) || DEFAULT_TRADE_RATIO,
+            shortageResources,
             orders: this.economy ? {
                 canUnpack: selectedList.some(canTakeDeployOrder),
                 canRefuel: Boolean(this.supply) && hasFuelSelected,

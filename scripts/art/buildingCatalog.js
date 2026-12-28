@@ -330,7 +330,42 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-road-flyover": Object.freeze({ name: "Concrete road flyover", width: 3, height: 2, headroomTiles: 2.0, facings: 4 }),
     "n-1950-concrete-runway": Object.freeze({ name: "Concrete runway tile", width: 4, height: 4, headroomTiles: 1.0, facings: 2 }),
     "n-1950-airport-taxiway": Object.freeze({ name: "Airport taxiway tile", width: 2, height: 2, headroomTiles: 1.0, facings: 4 }),
-    "n-1950-airport-apron": Object.freeze({ name: "Airport apron tile", width: 3, height: 3, headroomTiles: 1.0, facings: 1 })
+    "n-1950-airport-apron": Object.freeze({ name: "Airport apron tile", width: 3, height: 3, headroomTiles: 1.0, facings: 1 }),
+    // CV25: 1950s major city: heavy industry, power, gas refinery and culture
+    "n-1950-city-power-plant": Object.freeze({ name: "City power plant", width: 4, height: 3, headroomTiles: 3.4, facings: 2 }),
+    "n-1950-city-power-plant-cold": Object.freeze({ name: "City power plant (cold, chained gate)", width: 4, height: 3, headroomTiles: 3.4, facings: 2 }),
+    "n-1950-steelworks": Object.freeze({ name: "Steelworks", width: 4, height: 3, headroomTiles: 3.2, facings: 2 }),
+    "n-1950-oil-refinery": Object.freeze({
+        name: "City oil refinery",
+        width: 4,
+        height: 3,
+        headroomTiles: 3.2,
+        facings: 2,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-chemical-works": Object.freeze({
+        name: "Chemical works",
+        width: 3,
+        height: 3,
+        headroomTiles: 3.0,
+        facings: 2,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-freight-warehouse": Object.freeze({ name: "Long freight warehouse", width: 5, height: 2, headroomTiles: 2.3, facings: 4 }),
+    "n-1950-cold-storage-hall": Object.freeze({ name: "Cold-storage hall", width: 3, height: 2, headroomTiles: 2.2, facings: 4 }),
+    "n-1950-pumping-station": Object.freeze({ name: "Municipal pumping station", width: 2, height: 2, headroomTiles: 2.4, facings: 4 }),
+    "n-1950-gas-refinery": Object.freeze({
+        name: "Gas refinery",
+        width: 5,
+        height: 4,
+        headroomTiles: 3.8,
+        facings: 2,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-opera-house": Object.freeze({ name: "Opera house", width: 4, height: 3, headroomTiles: 3.2, facings: 2 }),
+    "n-1950-stadium": Object.freeze({ name: "City stadium", width: 6, height: 4, headroomTiles: 2.6, facings: 2 }),
+    "n-1950-botanical-garden": Object.freeze({ name: "Botanical garden", width: 3, height: 3, headroomTiles: 2.4, facings: 1 }),
+    "n-1950-grand-bazaar": Object.freeze({ name: "Grand bazaar", width: 4, height: 3, headroomTiles: 2.4, facings: 2 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
