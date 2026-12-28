@@ -2,7 +2,7 @@
 /**
  * Plays dist-web/ (`npm run build:web`) the way a friend gets it: from a folder of a web server.
  *   node scripts/playtest/check-web-build.mjs [--out <folder for pictures>] [--browser <path>]
- * Resizes the window while the game loads, opens the menu, starts a match, saves a problem report and reads it back.
+ * Refuses a few files the first time, as a busy web server does, and resizes the window while the game loads; opens the menu, starts a match, saves a problem report and reads it back.
  * Exit code 1 when a file is missing, the game logs an error or a step fails.
  */
 import fs from "fs";
@@ -28,10 +28,17 @@ if (!fs.existsSync(path.join(site, "index.html"))) {
     process.exit(2);
 }
 const problems = [];
+const refuse = [/\/atlases\/manifest\.json$/, /\/atlases\/units-a-[^/]+\.png$/, /\/data\/units\.json$/]; // each once
 const server = http.createServer((request, response) => {
     const asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
     const file = path.join(site, asked.slice(FOLDER.length) || "index.html");
     if (asked.startsWith(FOLDER) && file.startsWith(site) && fs.existsSync(file)) {
+        const busy = refuse.findIndex((pattern) => pattern.test(asked));
+        if (busy >= 0) {
+            refuse.splice(busy, 1);
+            response.writeHead(503).end();
+            return;
+        }
         response.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
         return;
     }
@@ -68,6 +75,7 @@ try {
     await page.locator("#report-problem-btn").waitFor({ timeout: 120000 });
     await page.waitForTimeout(3000);
     await picture("match");
+    if (refuse.length) problems.push(`never asked for: ${refuse.join(", ")}`);
     const canvas = await page.locator("#game-container > canvas").first().boundingBox();
     if (canvas.width !== WINDOW.width || canvas.height !== WINDOW.height) problems.push(`the game fills ${canvas.width} x ${canvas.height} of a ${WINDOW.width} x ${WINDOW.height} window`);
     await click("Report a problem");
