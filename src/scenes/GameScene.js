@@ -257,6 +257,11 @@ export class GameScene {
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
+        if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
+            document.documentElement.dataset.lastFaction = this.playerFaction;
+            document.documentElement.dataset.faction = this.playerFaction;
+            try { localStorage.setItem("lastFaction", this.playerFaction); } catch { /* Session only. */ }
+        }
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
