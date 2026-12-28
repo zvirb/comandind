@@ -13,7 +13,7 @@ Which materials lie near one another, and how you find ore that lies deep: [wher
 | Resource | Runs out? | What limits it | How you get more | Row |
 |---|---|---|---|---|
 | Steel, copper, stone | No | Digging speed, trucks, water in the pit | Dig deeper, more trucks, a second mine | `EC23`, `EC46`, `EC47` |
-| Oil (diesel) | No | Flow falls to a steady level | An oil rig (planned, `EC51`), then more wells, water pressed in, a deep well | `EC51`, `EC48` |
+| Oil (diesel) | No | Flow falls to a steady level | An oil rig and an oil tanker (`EC51`), then more wells, water pressed in, a deep well | `EC51`, `EC48` |
 | Helium | No | Comes with the oil | Separator, deep well, wells at sea | `EC17`, `EC48` |
 | Plastics | No | Made from diesel | More diesel, more works | `EC17` |
 | Common crystal | Grows back | Needs its root or a Blossom Tree | Leave the root, clear the smog | `EC49` |

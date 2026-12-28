@@ -143,6 +143,17 @@ export function drawPing(ctx, x, y, age, reducedMotion = false) {
     }
 }
 
+/** An oil seep a selected rig can go to: a dark drop in a bright ring. */
+export function drawSeep(ctx, x, y) {
+    for (const [color, width] of [[OUTLINE, 5], [SIGNAL_COLORS["signal-move"], 2.5]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+}
+
 /** The words along the bottom of the map while a ping shows. */
 export function drawSpottedLabel(ctx, size) {
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";

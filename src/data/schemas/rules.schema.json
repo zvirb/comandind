@@ -461,7 +461,7 @@
     },
     "mining": {
       "type": "object",
-      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "crystalFieldUnits", "minRichness", "maxRichness", "truck"],
+      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "crystalFieldUnits", "minRichness", "maxRichness", "truck", "rigFire"],
       "additionalProperties": false,
       "description": "Endless mining and oil-seep yield-per-minute tuning (EC23).",
       "properties": {
@@ -482,6 +482,18 @@
             "loadRate": { "type": "integer", "minimum": 1 },
             "loadIntervalMs": { "type": "number", "minimum": 0 },
             "unloadMs": { "type": "number", "minimum": 0 }
+          }
+        },
+        "rigFire": {
+          "type": "object",
+          "required": ["seconds", "radius", "damagePerSecond", "edgeDamage"],
+          "additionalProperties": false,
+          "description": "The fire a destroyed oil rig leaves (EC51): how long, how many tiles around, and what it does to things in the middle and at the edge.",
+          "properties": {
+            "seconds": { "type": "number", "exclusiveMinimum": 0 },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "damagePerSecond": { "type": "number", "minimum": 0 },
+            "edgeDamage": { "type": "number", "minimum": 0, "maximum": 1 }
           }
         }
       }

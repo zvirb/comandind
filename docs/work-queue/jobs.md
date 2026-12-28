@@ -6262,11 +6262,11 @@ _Queue position 223 · size M · area src/ecs/economy_
 
 _Queue position 224 · size M · area src/ecs/economy_
 
-## HM04 | Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery
+## HM04 | Metal truck: from Mobile Mines to the refinery
 
-**Goal:** Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.
+**Goal:** Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13), drives to the nearest friendly refinery, unloads and returns. Oil is not its load: the oil tanker fetches it (EC51; Markus, 28 Dec 2026). Several trucks can share one mine. If the mine is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.
 
-**Gate:** Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.
+**Gate:** Tests: full round trip from a mobile mine; two trucks sharing one mine; mine destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.
 
 **Starts after:** EC03, EC13
 
@@ -6393,7 +6393,7 @@ _Queue position 235 · size M · area public/assets/data, src/map, src/ecs/econo
 
 ## EC51 | The oil rig on land pumps diesel
 
-**Goal:** Markus, 28 Dec 2026: "what vehicle pumps oil out of the ground?" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused, and the metal truck already knows how to load at a rig.
+**Goal:** Markus, 28 Dec 2026: "what vehicle pumps oil out of the ground?" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused. And on who fetches it: "we do not use the metal trucks, we need oil tankers".
 
 **Decisions this job follows:** Q63, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6402,13 +6402,13 @@ _Queue position 235 · size M · area public/assets/data, src/map, src/ecs/econo
 **Do:**
 1. `oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).
 2. It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.
-3. The metal truck fetches the diesel and brings it to the refinery of its base. A new rig brings no truck of its own, like a new mine (EC31).
+3. An oil tanker (`oil-tanker`, a wheeled vehicle of the metal truck's size, tier 2, all three sides) fetches the diesel and brings it to the refinery of its base. The metal truck no longer loads at rigs. It shows the metal truck's picture in another tint until its own is drawn. A new rig brings no tanker of its own, like a new mine brings no truck (EC31).
 4. A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.
 5. Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.
 6. The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.
 7. Measure whether tier 1 gets by without oil: play 30 minutes per side. If its vehicles stand still for lack of diesel, give a match a starting stock in `rules.json` that lasts until a normal player has tier 2, and write the numbers in the PR.
 
-**Gate:** Tests: unpacks only on a seep, refuses to pack up, pumps, full store, truck and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.
+**Gate:** Tests: unpacks only on a seep, refuses to pack up, pumps, full store, tanker and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.
 
 **Starts after:** EC13, HM04, HM05, EC15, C05
 
@@ -11208,7 +11208,7 @@ _Queue position 548 · size M · area art/shared_
 
 ## GV34 | Animations: mines that dig, metal trucks that are filled and tipped
 
-**Goal:** The tipper of all three sides goes up and down in 6 pictures, with the load sliding for ore, copper, stone and scrap at each of the four steps (docs/gameplay/refinery-and-food.md). Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and stopped looks. Metal trucks: ore, copper, stone and oil drums in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
+**Goal:** The tipper of all three sides goes up and down in 6 pictures, with the load sliding for ore, copper, stone and scrap at each of the four steps (docs/gameplay/refinery-and-food.md). Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and stopped looks. Metal trucks: ore, copper and stone in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 

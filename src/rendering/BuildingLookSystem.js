@@ -14,6 +14,7 @@ import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
+import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { coveredIdOf, matchSpriteIds } from "../data/gameData.js";
 import { sideOf } from "../ecs/combat/targeting.js";
@@ -31,6 +32,8 @@ const RUBBLE_Z = -0.5;
 const RUBBLE_ART_WIDTH = 80;
 /** A placeholder shape has no building stages, so it turns solid instead. */
 const PLACEHOLDER_ALPHA = 0.3;
+/** Share of the width that burning oil hurts in which flames are drawn. */
+const FIRE_SPREAD = 0.7;
 const FLAG_BUILDINGS = new Set(["hq", "barracks", "airfield", "radar"]);
 
 function hasRoofFlag(buildingType) {
@@ -71,7 +74,7 @@ export class BuildingLookSystem extends System {
 
     matchesEntity(entity) {
         return entity.hasComponent(TransformComponent)
-            && (entity.hasComponent(RubbleComponent) || (entity.hasComponent(BuildingComponent) && entity.hasComponent(SpriteComponent)));
+            && (entity.hasComponent(RubbleComponent) || entity.hasComponent(OilFireComponent) || (entity.hasComponent(BuildingComponent) && entity.hasComponent(SpriteComponent)));
     }
 
     onEntityRemoved(entity) {
@@ -195,6 +198,13 @@ export class BuildingLookSystem extends System {
             const rubble = entity.getComponent(RubbleComponent);
             if (rubble) {
                 this.showRubble(entity, rubble);
+                continue;
+            }
+            const oilFire = entity.getComponent(OilFireComponent);
+            if (oilFire) {
+                // Burning oil looks like a burning building of the same size, without the building
+                const size = oilFire.radius * 2 * this.tileSize * FIRE_SPREAD;
+                this.showSmoke(entity, { damageState: "critical", footprintWidth: size, footprintHeight: size }, wind);
                 continue;
             }
             const building = entity.getComponent(BuildingComponent);

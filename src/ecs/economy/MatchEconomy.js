@@ -13,6 +13,7 @@ import { BuildingComponent, TransformComponent, UnitComponent } from "../Compone
 import { HarvesterComponent, ResourceNodeComponent } from "../ResourceComponents.js";
 import { HerdSystem } from "./HerdSystem.js";
 import { HarvesterAISystem } from "../HarvesterAISystem.js";
+import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
@@ -23,7 +24,12 @@ import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./R
 export const REFUSAL_MESSAGES = Object.freeze({
     [MOBILE_MINE_REASONS.NOT_A_SEAM]: "Drive the mine onto a seam of steel, copper or concrete first.",
     [MOBILE_MINE_REASONS.SEAM_OCCUPIED]: "Another mine already works this patch.",
-    [MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN]: "A mine can't dig oil.",
+    [MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN]: "A mine can't dig oil. An oil rig fits here.",
+    [MOBILE_MINE_REASONS.NOT_A_SEEP]: "Drive the oil rig onto an oil seep first.",
+    [MOBILE_MINE_REASONS.SEAM_FORBIDDEN]: "An oil rig can't dig metal or stone. A mobile mine fits here.",
+    [MOBILE_MINE_REASONS.SEEP_OCCUPIED]: "Another oil rig already works this seep.",
+    [MOBILE_MINE_REASONS.RIG_ALREADY_UNPACKED]: "This oil rig is unpacked and stays here.",
+    [MOBILE_MINE_REASONS.RIG_STAYS_UNPACKED]: "An unpacked oil rig can't move again.",
     [MOBILE_MINE_REASONS.UNSUPPORTED_RESOURCE]: "A mine can't dig this.",
     [MOBILE_MINE_REASONS.ALREADY_UNPACKED]: "This mine is unpacked and stays here.",
     [MOBILE_MINE_REASONS.STAYS_UNPACKED]: "An unpacked mine can't move again.",
@@ -69,6 +75,7 @@ export class MatchEconomy {
             onEvent,
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
+        this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, {
             matchState: match,
             pathfinding,
@@ -112,6 +119,7 @@ export class MatchEconomy {
         for (const system of [
             this.deploySystem,
             this.mineSystem,
+            this.fireSystem,
             this.harvesterSystem,
             this.foodHarvesterSystem,
             this.truckSystem,

@@ -89,18 +89,20 @@ function spawnMetalTruck(world, x, y, {
     loadRate = 50,
     loadIntervalMs = 200,
     unloadTime = 500,
-    speed = 1800
+    speed = 1800,
+    unitType = "mine-truck"
 } = {}) {
     const e = world.createEntity();
     e.addComponent(new TransformComponent(x, y));
     e.addComponent(new VelocityComponent(0, 0, speed));
-    e.addComponent(new UnitComponent("mine-truck", faction, 0));
+    e.addComponent(new UnitComponent(unitType, faction, 0));
     const move = new MovementComponent(speed);
     move.speed = speed;
     move.movementClass = "wheeled";
     move.navWidth = 2;
     e.addComponent(move);
     e.addComponent(new MetalTruckComponent({
+        unitType,
         maxCapacity,
         loadRate,
         loadIntervalMs,
@@ -137,7 +139,7 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         expect(truckComp.currentLoad).toBe(0);
     });
 
-    test("full round trip from onshore oil-rig hauls diesel + co-extracted helium, refuses offshore-oil-rig and non-trucks", () => {
+    test("full round trip from onshore oil-rig hauls diesel + co-extracted helium, in an oil tanker, which alone loads there", () => {
         const match = createMatchState();
         const { world } = setupWorld({ matchState: match });
 
@@ -153,7 +155,12 @@ describe("MetalTruckSystem (HM04 gate)", () => {
             resourceType: "diesel",
             storedAmount: 200
         });
-        const truck = spawnMetalTruck(world, 140, 100, { maxCapacity: 100, loadRate: 50, unloadTime: 400 });
+        const truck = spawnMetalTruck(world, 140, 100, { unitType: "oil-tanker", maxCapacity: 100, loadRate: 50, unloadTime: 400 });
+        const metalTruck = spawnMetalTruck(world, 400, 300);
+        const mine = spawnExtractor(world, 400, 400, { resourceType: "steel" });
+        expect(canTruckLoadFromExtractor(metalTruck, onshoreRig)).toBe(false);
+        expect(canTruckLoadFromExtractor(truck, mine)).toBe(false);
+        metalTruck.active = mine.active = false;
 
         // Regular crystal harvester must NEVER load at a mine or oil rig
         const otherHarv = world.createEntity();

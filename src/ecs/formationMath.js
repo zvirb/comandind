@@ -73,7 +73,7 @@ export function classifyMarchRole(input, tileSize = 48) {
     if (
         isBuilder
         || hasWeapon === false
-        || /supply-truck|mine-truck|scrap-truck|decoy-truck|smoke-truck|computing-truck|harvester|builder|mobile-mine|tender|reclaimer|cutter|train/i.test(unitType)
+        || /supply-truck|mine-truck|oil-rig|oil-tanker|scrap-truck|decoy-truck|smoke-truck|computing-truck|harvester|builder|mobile-mine|tender|reclaimer|cutter|train/i.test(unitType)
     ) {
         return "truck";
     }

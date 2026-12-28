@@ -97,7 +97,8 @@ const STAND_INS_1950 = new Map(Object.entries(ROSTER_1950).flatMap(([prefix, kin
  * The sprites that can stand for a unit or building in a 1950s match, best first:
  * explicit `def.spriteId`, the 1950s drawing that covers it, a 1950s drawing with
  * its own id, the 2050 drawing with its own id, and the 2050 drawing for its
- * covered/like role until its own 1950s drawing exists.
+ * covered/like role until its own 1950s drawing exists, and last the drawings of
+ * the unit it borrows from (`def.standIn`).
  */
 export function matchSpriteIds(factionId, entityId, def = null) {
     const shared = spriteIdFor(factionId, entityId);
@@ -111,8 +112,15 @@ export function matchSpriteIds(factionId, entityId, def = null) {
         STAND_INS_1950.get(shared),
         spriteIdFor(factionId, entityId, BASE_GAME_ART),
         shared,
-        fallbackSprite
+        fallbackSprite,
+        ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
+}
+
+/** The tint (0xRRGGBB) of a drawing borrowed from another unit; white when `spriteId` is the unit's own. */
+export function standInTint(factionId, def, spriteId) {
+    const borrowed = def?.standIn && matchSpriteIds(factionId, def.standIn.unit).includes(spriteId);
+    return borrowed ? parseInt(def.standIn.tint.slice(1), 16) : 0xffffff;
 }
 
 /**

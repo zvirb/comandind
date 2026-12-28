@@ -65,7 +65,8 @@ export class GameDataLoader {
         const errors = validateGameData(raw);
         if (errors.length > 0) throw new DataValidationError(errors);
 
-        this.weapons = resolveWarheads(normalizeDefinitions(raw.weapons), normalizeDefinitions(raw.warheads));
+        this.warheads = normalizeDefinitions(raw.warheads);
+        this.weapons = resolveWarheads(normalizeDefinitions(raw.weapons), this.warheads);
         this.armour = normalizeDefinitions(raw.armour);
         this.units = resolveWeapons(normalizeDefinitions(raw.units), this.weapons);
         this.buildings = resolveWeapons(normalizeDefinitions(raw.buildings), this.weapons);
