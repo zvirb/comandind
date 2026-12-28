@@ -17,7 +17,7 @@
 | Pictures and animations | `TW07`, `GV21`, `GV22`, `GV23`, `GV30` |
 | Ambulances, police, civil flights and people at work ([page](civil-services-and-flights.md)) | `TW14` to `TW17` |
 | The civilian side, which builds and gives orders ([page](civilian-side.md)) | `TW18` to `TW22` |
-| Playing as the civilians: people, work, gathering, technology tree ([page](play-as-civilians.md)) | `TW33` to `TW41`, `GM39`, `GM40` |
+| Playing as the civilians: people, work, gathering, technology tree ([page](play-as-civilians.md)) | `TW33` to `TW44`, `GM39`, `GM40` |
 | Sounds | `AU14` |
 
 The buildings themselves are in [civilian-buildings.md](civilian-buildings.md), and the 24 civilian archetypes, per-resident variations, and 57 campaign characters are in [characters-and-civilians.md](characters-and-civilians.md).
