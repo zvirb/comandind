@@ -81,6 +81,7 @@ export class MainMenuScene extends ScreenScene {
         this.settingsOverlay = null;
         return new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
             onMapEditor: () => this.go(SCENES.EDITOR),
+            onReport: this.services.reportProblem,
             onSettings: () => {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({

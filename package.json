@@ -11,6 +11,7 @@
     "build": "vite build",
     "prebuild:production": "npm run atlas",
     "build:production": "vite build --config vite.config.prod.js",
+    "build:web": "npm run atlas && vite build --config vite.config.web.js",
     "preview": "vite preview",
     "atlas": "node scripts/atlas/cli.js",
     "bench": "node scripts/bench/run-benchmark.mjs",
