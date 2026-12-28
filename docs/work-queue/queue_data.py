@@ -1225,6 +1225,44 @@ J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ec
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
       "Every wagon can be shot by itself. What it carried is lost or burns."],
   gate="Tests: lengths, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+# Markus, 28 Dec 2026: "buildings have staff relevant to their function that automatically appear and walk around the base or do work around and
+# in their respective building" and "this includes civilian buildings as well". The page docs/gameplay/building-staff.md lists who works where.
+STAFF = "docs/gameplay/building-staff.md"
+J("B26", "Every building of a base has its staff", "Base building", "src/game, src/rendering, public/assets/data", "M", ["GV53", "M28"],
+  read=[STAFF, "docs/gameplay/buildings-1950.md", "src/rendering/BuildingLookSystem.js"],
+  goal="A base is full of people who belong there. They come with the building, by themselves, and cost nothing.",
+  do=["The table of the page as data: per building and side who works there, how many (2 to 12, more with parts of B23 to B25), at which places, by day and by night. A test finds a building without staff, except walls, wire and mines.",
+      "They come out of the real door when the building is finished and has power, work at their places, take breaks, eat at the mess, and change shifts with the hour (M16). Some carry things from one building to another.",
+      "They are no units: no selecting, no orders, no counting, no blocking, and automatic fire ignores them. They step aside for vehicles, keep out of the way of builders and never walk through walls or fire.",
+      "Where they are follows from match seed and step without being stored or sent. Only what is in view is worked out. How many are drawn is a column in the table of graphics levels (P04), at first 10 / 25 / 60 / 100 / 150.",
+      "Enemy staff show only where the player sees at that moment. A captured building gets the staff of its new owner.",
+      "Use one walking and scene code for base staff and townspeople (TW02), whichever is built first."],
+  gate="Tests: every building and side, day and night, no blocking, no effect on the match (same state hash with staff switched off), fog, capture, saves and replays. 60 FPS with four full bases on a 512x512 map. GIF of each side's base in the morning.")
+J("B27", "Staff do the work that is really going on", "Base building", "src/game, src/ecs/building, src/rendering", "M", ["B26", "GV54"], read=[STAFF, "docs/gameplay/working-animations.md"],
+  goal="Look at a building and you know what it is doing, without a menu.",
+  do=["Tie scenes to what the game knows: mechanics round the vehicle in repair, fitters and sparks while something is built and the foreman waving it out, a dock hand for every truck that unloads (EC36), drill while soldiers train, ground crew at each plane, a plotter who points when radar finds something, a messenger running to the general when the base is attacked.",
+      "Headquarters: general or leader with staff at the map, two guards at the door who are relieved every five minutes, a car that waits.",
+      "Without work they wait, sweep or play cards. Without power they carry lamps; without supplies the dock stands empty. A busy factory looks busy.",
+      "Press repair, and maintenance people come with ladders and tools. The welding sparks of the repair picture are theirs. They patch pylons and pipes too.",
+      "Smog leaves gaps in the shift, by the numbers of PL03 once it is in.",
+      "At most three scenes per building at once, never two the same side by side."],
+  gate="Tests: each scene starts and ends with its cause within a second, nothing shown that isn't happening, no change to any time or cost. GIFs: headquarters with a change of guard, repair building empty and busy, refinery with two trucks, blackout.")
+J("B28", "Alarm: staff take shelter, and the guards at headquarters stand to", "Base building", "src/game, src/ecs", "S", ["B26", "C07"], read=[STAFF, "docs/gameplay/unit-emotions.md"],
+  goal="Staff react to danger like people, and the pair at the door is there for a reason.",
+  do=["Shots, bombs, gas or fire near: a siren or a gong, tools fall, people run to the nearest trench, cellar or concrete building. 20 seconds after the last shot they come back.",
+      "They can be hurt or killed by what hits their place. No blood, and stretcher bearers fetch them. New ones come after two minutes. The building works on as before, so nobody wins anything by shooting at them.",
+      "When a building falls, those inside get out by the door, or are dug out of the rubble (C24).",
+      "The two guards see saboteurs and hidden soldiers within 4 tiles, warn the player, and shoot as one rifleman does. They never leave the door and can't be commanded. If they fall, two others take over after two minutes.",
+      "Firing on a hospital's staff costs trust in every town that hears of it (GM05)."],
+  gate="Tests: shelter really covers, return, replacements, guard sight, shots and relief, saboteur against guards, trust, saves and replays. GIF of an air raid on a base.")
+J("TW24", "Staff in the buildings of towns", "Map", "src/game, src/rendering, public/assets/data", "M", ["TW02", "TW13", "B26", "GV54"], read=[STAFF, "docs/gameplay/life-in-towns.md", "docs/gameplay/characters-and-civilians.md"],
+  goal="Every shop, office and workshop of a town has people who work in it, from the baker before dawn to the night watchman.",
+  do=["The town table of the page as data, for every civilian building that has work in it. The 24 kinds of people in TW13 take the jobs; doctors, police, firemen and airport crews come from TW14 to TW16.",
+      "Opening hours: shutters up, goods out, customers served in the open door or at a stall, shutters down. Offices fill at eight and empty at five, factories change shift with a siren.",
+      "Staff are residents: whoever works in the bakery lives in the town and walks home. The number of people drawn stays within TW02's limit.",
+      "It shows how the town is: no goods and the shop stays shut, no power and work goes on by lamp or stops, danger and shutters close (TW03), a new building gets its people (TW19).",
+      "A town that is cared for has nearly everybody at work, and gives more for it, by the numbers GM05 already has."],
+  gate="Tests: every civilian building with work has staff, hours, shut shops, same people at home and at work, limits, saves and replays. A test finds a new building without staff. GIF of a main street from 5 in the morning to 9 at night, and of a bazaar lane.")
 J("AI33", "Computer players build airfields, yards and bases from parts", "AI opponent", "src/ai", "M", ["U37", "B21", "B22", "AI18"],
   read=[PARTS, "src/ai/economy/BaseEconomist.js", "src/ai/buildOrders/buildOrders.js"],
   goal="A computer player's base grows like a player's.",
@@ -2118,7 +2156,7 @@ J("PL02", "Dirty air and water make towns sick", "Map", "src/game", "M", ["PL01"
 J("PL03", "Sick soldiers and sick staff", "Unit behaviour", "src/ecs, src/ecs/building", "M", ["PL01", "AB20", "EM05"], read=[DIRT, "docs/gameplay/unit-emotions.md"],
   goal="People who live and work in dirt get ill, so a dirty base works worse the longer it stays dirty.",
   do=["Soldiers who stand in thick smog or on poisoned ground for more than about 3 minutes get a cough: slower, shorter breath on long runs, less aim, and they give themselves away to hidden enemies near by. It passes in clean air or with a doctor, by the rules of crystal sickness (AB20) but milder.",
-      "Buildings have staff, shown as one small sign and not as units to manage: up to a third is off sick in thick smog, and the building works that much slower. Barracks and labs suffer most, sealed Geneva labs least.",
+      "Buildings have staff (B26), never units to manage: a small sign on the building says how many are off sick, and the shift has gaps: up to a third is off sick in thick smog, and the building works that much slower. Barracks and labs suffer most, sealed Geneva labs least.",
       "Sick ones rest by themselves in a field hospital, a friendly town or clean air. Masks help for a while, and slow them.",
       "Where barracks and plants stand to each other and to the wind becomes a real choice. The build cursor shows the wind over the place."],
   gate="Tests: getting ill, coughing gives away, staff by building and side, healing, masks, saves; 5 headless matches: a dirty economy is quicker at first and slower after about 40 minutes. Screenshot of a barracks with staff off sick.")
@@ -2327,6 +2365,12 @@ J("AU20", "Sounds of ambulances, police, airports and work in towns", "Audio", "
   do=["Bells and two-tone horns that differ for ambulance, police and fire, coming near and going away; police whistle; propeller airliner, early jet, light plane, light helicopter; announcement chime and muffled hall voices; dust cart, milk bottles, road roller, saw and hammer.",
       "Never like the game's own alarms: the ear must not mistake a town's ambulance for an attack. Civil aircraft must not sound like bombers. By the limits of AU14, with captions for bells."],
   gate="Blind test or measured differences between the three bells, between airliner and bomber, and to every alarm of the game; tests for limits, danger and captions. Recording.")
+J("VO09", "What the staff of bases and towns say", "Audio", "public/locales, docs/gameplay", "S", ["VO02", "B26"], read=["docs/gameplay/building-staff.md", "docs/gameplay/what-people-say.md"],
+  goal="Mechanics grumble, guards challenge and generals worry, about what is really happening.",
+  do=["At least 8 lines for each kind of staff and side in the manner of the page on what people say: about work (a tank with nine holes in it), supplies, the weather, food, the war and home. Guards: a challenge, a password, a word at the change.",
+      "Only when the player looks closely, quietly, and at most one conversation in view. Tied to real causes like the other lines.",
+      "Voices are made by the same way and rules as VO02."],
+  gate="Lines read through for tone and names; tests: right cause, no repeats within ten minutes, captions.")
 J("VO08", "What doctors, nurses, police, pilots and other workers say", "Audio", "public/locales, docs/gameplay", "S", ["VO02", "TW13"], read=[CIVIL, "docs/gameplay/what-people-say.md", "docs/gameplay/characters-and-civilians.md"],
   goal="People at work talk about their work, and about what the war does to it.",
   do=["At least 12 short lines for each of: doctor, nurse, ambulance crew, constable, pilot, airport announcer, controller, railwayman, line fitter; 4 for each other trade of the page. Topics and moods by VO01, limits by VO02.",
@@ -3682,6 +3726,8 @@ GSH = [
     ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
     ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
     ("GV51", "Roofs that soldiers can stand on", "For U39: the front edge of every flat roof that takes soldiers as a layer of its own, so that they stand behind it and not on the picture; marks for places and height in the building's data; a door or hatch and the last steps of a stair; sandbags, a net and a crate that appear while a roof is held. Soldiers of all three sides kneeling, lying at the edge, firing down, spotting with field glasses and falling back, in 16 directions. First for the houses of CV02, the headquarters, barracks and bunkers; later rows add their own roofs. Pictures of a house empty and held, by day and night.", ["CV02"]),
+    ("GV53", "Staff of base buildings, three sides", "For B26 to B28 (docs/gameplay/building-staff.md), on the infantry rig, in the clothes and manner of each side: general or leader, staff officer, signaller, messenger, guards at the door (stand, salute, relieve, challenge, fire), drill sergeant, recruit, cook, fitter, welder, mechanic, foreman, dock hand, furnace worker, person in protective clothing, stoker, electrician, radar operator, scientist, ground crew, marshaller, armourer, shipwright, docker, storeman, station master, stretcher bearer, sweeper. Share bodies and movements and change clothes, headgear and tools. Movements: walk, carry, push a trolley, kneel and work, lie under a vehicle, work overhead, shovel, wave in, write, point, telephone, sit, eat, sleep, run, crouch, fall. Smaller and plainer than soldiers who fight, no weapon except the guards, and told apart from units at a glance. No red cross.", []),
+    ("GV54", "Open gates, windows and work places", "For B27 and TW24: places where work can be seen, as layers that fit the buildings: open factory gate with a hull on the crane, repair bay with a pit, map table with a lamp and awning, plotting table, dock with hose and flap, bench, tool chest, blackboard, field kitchen, trolley with bombs, ladder and scaffold, sentry box, trench and cellar door. For towns: open shop front with a counter, baker's oven, barber's chair, anvil, tailor's machine, market scales, shutters up and down, ticket window, teacher's yard. By day, by lamp and in the dark. A list in the building's data says where each place, door and window is.", ["CV32"]),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -6668,6 +6714,24 @@ RUN_CHOICES = [
         "chose": "Shapes and roofs are drawn from recipes, colours are painted by the game",
         "instead_of": ["Draw every colour as a picture of its own", "Draw variants by hand per row"],
         "why": "A roof changes the outline and has to be drawn, but a colour doesn't, so 12 pictures give over 100 looks without more memory.",
+    },
+    {
+        "date": "2026-12-28", "job": "B26", "question": "Are staff units with a price, or people who come with the building?",
+        "chose": "People who come with the building, free, not commanded and not counted",
+        "instead_of": ["Workers a player trains and assigns", "Only pictures painted on the building"],
+        "why": "Markus wrote that they appear automatically. They bring a base to life without more to manage.",
+    },
+    {
+        "date": "2026-12-28", "job": "B28", "question": "Does a building work slower when its staff are hit?",
+        "chose": "No. New people come after two minutes; only damage, power, supplies and smog slow a building",
+        "instead_of": ["Each person lost slows the building"],
+        "why": "Otherwise players would hunt cooks and mechanics, and would have to watch every one of theirs.",
+    },
+    {
+        "date": "2026-12-28", "job": "B28", "question": "Can the pair of guards at headquarters fight?",
+        "chose": "Yes, a little: they spot saboteurs, warn, and shoot as one rifleman, but stay at the door",
+        "instead_of": ["Only for show", "Full units that can be sent away"],
+        "why": "Guards who watch a saboteur walk in would look wrong, and every side has the same pair.",
     },
 ]
 
