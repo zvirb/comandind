@@ -9,7 +9,7 @@ export async function checkScroll(page) {
         [1, height / 2, "x", -1], [width - 1, height / 2, "x", 1],
         [width / 2, 1, "y", -1], [width / 2, height - 1, "y", 1]
     ];
-    for (const selector of ["#build-list", "#resource-hud"]) {
+    for (const selector of ["#card-strip", "#resource-hud"]) {
         const box = await page.locator(selector).boundingBox();
         if (!box) throw new Error(selector + " is missing");
         const cx = box.x + box.width / 2;

@@ -222,6 +222,7 @@ function sanitizePayload(type, rawPayload = {}) {
         };
         if (p.tileX !== undefined) out.tileX = p.tileX;
         if (p.tileY !== undefined) out.tileY = p.tileY;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         if (p.cost !== undefined) out.cost = p.cost;
         return out;
     }
@@ -415,6 +416,9 @@ export function validateCommand(cmd) {
         }
         if (p.tileX !== undefined && !Number.isInteger(p.tileX)) errors.push("tileX must be an integer");
         if (p.tileY !== undefined && !Number.isInteger(p.tileY)) errors.push("tileY must be an integer");
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
         if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
             errors.push("place_building cost must be a non-negative finite number");
         }
@@ -946,6 +950,7 @@ export function executeCommand(command, context = {}) {
             y: payload.y,
             tileX: payload.tileX ?? null,
             tileY: payload.tileY ?? null,
+            ...(payload.buildingId !== undefined && { buildingId: payload.buildingId }),
             cost: payload.cost ?? 0
         };
         emit(event);
