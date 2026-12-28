@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2095 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2098 rows.
 
 | File | What it is |
 |---|---|
@@ -28,7 +28,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | Held | Listed in `HOLDS` until its reason is gone |
 | Done | A merged `job/` PR names it in the title, or it is listed in `CLOSED` |
 
-`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
+`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. The first sixteen in `FIRST` make a match playable to the end and come before everything else (Markus, 28 Dec 2026). Merged `job/` branches stay on GitHub and don't block anything.
 
 When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
@@ -98,6 +98,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Abandoned pits (M61, GV96):** some pits show broken mining gear from a strike, a raid, shelling or a hasty flight. Asked for by Markus, 28 December 2026.
 - **Teams, group orders and the parade (U49-U62, UI57, AI51, AU37, GV97, QA21):** units help each other in ten ways, but only in a team or under a patrol, escort, convoy or scout order, and idle teams drill until they do it better (docs/gameplay/teams-and-parade.md). Asked for by Markus, 28 December 2026.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
+- **Units that block each other (U64, B34, QA27, and an edit to UI05):** groups that wait for each other in a pass or a base, buildings that go up over units, a count of stuck units in real matches, and alerts that no longer wait for the voices. Seen in real matches; asked for by Markus, 28 December 2026.
 - **Lessons from badly reviewed games (E12, E13, U63, UI58, UI59, AI52, GM38, CM14, QA22-QA26):** what reviews of 26 similar games complain about, the likely cause of each, and the fixes, tests and checks that nothing covered yet (docs/gameplay/lessons-from-reviews.md). Asked for by Markus, 28 December 2026.
 - **Faults in one picture of a second base (EC69, M59, M60, B31-B33, UI54, UI55, and edits to M51 and B19):** goods that don't arrive, striped pit ramps, hard ground borders, plain blue squares, wires, shadows, unreadable prices (docs/gameplay/second-base-beside-a-pit.jpg). Asked for by Markus, 28 December 2026.
 - **Trade for a stopped build (EC55, UI49, UI50):** a button on a build that waits for a material opens a trade menu that is already filled in, with the exchange or with another side (section 7 of docs/design-system/click-for-options.md, with a mock-up). Asked for by Markus, 28 December 2026.
