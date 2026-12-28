@@ -26,6 +26,7 @@ import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent, AirUnitSystem } from "../air/AirUnits.js";
 import { distanceToEdge, halfSize, sideOf } from "../combat/targeting.js";
 import { MetalTruckComponent } from "../economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
@@ -298,8 +299,10 @@ export class SupplySystem extends System {
             this.findWork(entity, load, fuel, orders);
             return;
         }
-        // Harvesters and mining trucks work without orders, and always keep enough for the way home
-        const works = entity.hasComponent(HarvesterComponent) || entity.hasComponent(MetalTruckComponent);
+        // Harvesters, food harvesters, and mining trucks work without orders, and always keep enough for the way home
+        const works = entity.hasComponent(HarvesterComponent)
+            || entity.hasComponent(MetalTruckComponent)
+            || entity.hasComponent(FoodHarvesterComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
         if (!mayGo) return;
         const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));

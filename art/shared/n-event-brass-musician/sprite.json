@@ -1,0 +1,19 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "play": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    }
+  }
+}

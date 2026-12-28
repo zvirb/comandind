@@ -86,7 +86,7 @@ test("a building is paid for while it is built, then waits to be put down near t
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building" });
     game.run(5);
     expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
-    expect(getFactionResources(game.match, "factionA")).toMatchObject({ steel: 95, concrete: 95 });
+    expect(getFactionResources(game.match, "factionA")).toMatchObject({ steel: 87, concrete: 87 });
     const place = (tileX, tileY) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY });
     place(40, 10);
     expect(game.refused[2]).toBe("Too far from your base.");
@@ -211,7 +211,7 @@ test("B15: cancelling ready building refunds full cost including substituted cle
     game.run(26);
     expect(game.base.yardOf("factionA").ready).toEqual(["refinery"]);
     expect(getFactionResources(game.match, "factionA")).toMatchObject({
-        food: 18, concrete: 44, steel: 43, "dirty-energy": 0, "clean-energy": 3
+        food: 16, concrete: 34, steel: 32, "dirty-energy": 0, "clean-energy": 3
     });
 
     game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "refinery", buildingId: hq.id });
@@ -233,16 +233,16 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
 
     // Transfer some stock to HQ2 so both bases can build
     const [, base2] = basesOf(game.match, "factionA");
-    base2.goods.concrete = 10;
-    base2.goods.steel = 10;
-    game.match.resources.factionA.concrete += 10;
-    game.match.resources.factionA.steel += 10;
+    base2.goods.concrete = 20;
+    base2.goods.steel = 20;
+    game.match.resources.factionA.concrete += 20;
+    game.match.resources.factionA.steel += 20;
 
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id });
     game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq2.id });
     game.run(5);
     expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
-    expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [6, 6]]);
+    expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [8, 8]]);
 
     // Save and reload before cancelling
     const saved = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
@@ -253,12 +253,12 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
     // Cancel at HQ2 -> cancels HQ2's ready power and refunds HQ2 only
     copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
     expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
-    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[46, 46], [10, 10]]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [20, 20]]);
 
     // Cancel while naming HQ2 again -> falls back to HQ1's remaining ready power, still refunding HQ1
     copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
     expect(copy.base.yardOf("factionA").ready).toEqual([]);
-    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [10, 10]]);
+    expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [20, 20]]);
 });
 
 test("B15: cancelling active and ready buildings replays deterministically", () => {

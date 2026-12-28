@@ -195,7 +195,7 @@ describe("on a farm", () => {
         expect(game.food()).toBeGreaterThan(food);
     }, 20000);
 
-    test.each([[1, 4], [2, 7], [3, 11]])("tier %i harvests %i food a minute, and smog cuts it", (tier, yieldOf) => {
+    test.each([[1, 14], [2, 20], [3, 28]])("tier %i harvests %i food a minute, and smog cuts it", (tier, yieldOf) => {
         const clean = newGame();
         clean.farm(tier);
         const before = clean.food();

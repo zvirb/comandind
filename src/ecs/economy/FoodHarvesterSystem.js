@@ -48,7 +48,7 @@ import { forgetTrouble, giveUp, isAvoided, noTrouble, shiftTrouble, watch, witho
 
 export const FOOD_HARVESTER_UNIT_ID = "food-harvester";
 export const MIN_HERD_BREEDING_ANIMALS = 2;
-export const DEFAULT_FOOD_HARVESTER_CAPACITY = 16;
+export const DEFAULT_FOOD_HARVESTER_CAPACITY = 32;
 export const DEFAULT_FOOD_HARVESTER_REAP_MS = 1000;
 export const DEFAULT_FOOD_HARVESTER_COLLECT_MS = 800;
 export const DEFAULT_FOOD_HARVESTER_UNLOAD_MS = 1500;
@@ -160,7 +160,7 @@ export function herdKeyOfAnimal(animalComp, entityId) {
 export function selectCollectableFromHerd(
     animals,
     harvesterPos,
-    { reservedAnimalIds = new Set(), reservedCountForHerd = 0 } = {}
+    { reservedAnimalIds = new Set(), reservedCountForHerd = 0, isReachable = null } = {}
 ) {
     const alive = [...animals].filter(isEntityAlive).sort(byId);
     if (alive.length - reservedCountForHerd <= MIN_HERD_BREEDING_ANIMALS) {
@@ -219,6 +219,7 @@ export function selectCollectableFromHerd(
         const animal = entity.getComponent(AnimalComponent);
         const tr = entity.getComponent(TransformComponent);
         if (!animal || !tr) continue;
+        if (typeof isReachable === "function" && !isReachable(entity, tr)) continue;
         const isGrown = grownShare(animal.age) >= 1;
         const food = foodOf(animal.species, animal.age);
         const dist = Math.hypot(tr.x - harvesterPos.x, tr.y - harvesterPos.y);
@@ -391,7 +392,7 @@ export class FoodHarvesterSystem extends System {
         return { farmIds, animalIds, herdCounts };
     }
 
-    _nearestWheatSpot(farmEntity, farm, harvesterPos) {
+    _nearestWheatSpot(farmEntity, farm, harvesterPos, harvesterEntity = null) {
         const tileSize = this.tileSize;
         const herds = this._getHerds();
         const laid = herds?.farms?.get(farmEntity.id);
@@ -413,6 +414,11 @@ export class FoodHarvesterSystem extends System {
         if (spots.length === 0) {
             const ftr = farmEntity.getComponent(TransformComponent);
             return { x: ftr.x, y: ftr.y };
+        }
+        const nav = harvesterEntity ? this.pathfinding?.nav : null;
+        if (nav) {
+            const reachableSpots = spots.filter((s) => canReach(harvesterEntity, s.x, s.y, nav));
+            if (reachableSpots.length > 0) spots = reachableSpots;
         }
         let best = spots[0];
         let bestDist = Math.hypot(best.x - harvesterPos.x, best.y - harvesterPos.y);
@@ -478,7 +484,7 @@ export class FoodHarvesterSystem extends System {
             const farm = entity.getComponent(FarmComponent);
             const wheatYield = farm.harvestFood(pollution);
             if (wheatYield <= 0) continue;
-            const spot = this._nearestWheatSpot(entity, farm, tr);
+            const spot = this._nearestWheatSpot(entity, farm, tr, harvesterEntity);
             const dist = Math.hypot(spot.x - tr.x, spot.y - tr.y);
             const needsUnloadFirst = !harvester.isEmpty() && harvester.currentLoad + wheatYield > harvester.maxCapacity;
             candidates.push({
@@ -504,7 +510,9 @@ export class FoodHarvesterSystem extends System {
             }
             const chosen = selectCollectableFromHerd(group.animals, tr, {
                 reservedAnimalIds: reserved.animalIds,
-                reservedCountForHerd: reserved.herdCounts.get(key) || 0
+                reservedCountForHerd: reserved.herdCounts.get(key) || 0,
+                isReachable: (_animalEntity, atr) => !isAvoided(harvester, atr, (this.world?.simTimeMs ?? 0))
+                    && (!this.pathfinding?.nav || canReach(harvesterEntity, atr.x, atr.y, this.pathfinding.nav))
             });
             if (!chosen) continue;
             const animal = chosen.getComponent(AnimalComponent);
