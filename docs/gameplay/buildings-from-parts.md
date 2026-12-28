@@ -97,7 +97,7 @@ They fly low and slow, are heard from afar, and any flak can shoot them down wit
 | Power station | More boilers, fuel heap, cooling tower, sandbag walls | More power; runs on when trucks don't come; more from the same fuel. Starting cold takes a minute, so a blackout lasts. |
 | Radar building | Second mast, height finder, plotting room | Sees further; tells flak how high planes fly, so it hits more; warns the whole side sooner. Each side's own trick stays (B08). |
 | Naval yard | Longer slipway, dry dock, crane, torpedo and shell store | **The slipway works like the runway: its length decides how big a ship you can build.** The dock repairs below the waterline. |
-| Railway station | Longer platform, siding, water and coal, loading ramp | The platform's length decides how long the train can be. Two trains can pass. Tanks travel by rail. |
+| Railway station | Longer platform, siding, water and coal, loading ramp, second track | The platform's length decides how long the train can be and how many wagons load and unload at once. Two trains can pass. Tanks travel by rail. More trains are bought (EC43), and a second track lets them run both ways at once (EC44). |
 | Pier | More berths, crane, warehouse | More ships at once and faster loading. |
 | Field hospital | More ward tents, operating tent, ambulance stand | More beds; the badly wounded are saved; it fetches them by road. |
 | Laboratory | Test stand, drawing office | Research goes faster; a failed test on the stand makes a bang, not a crater where the laboratory was. |
