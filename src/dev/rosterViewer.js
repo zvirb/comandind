@@ -20,10 +20,17 @@ const FACTION_META = [
     { prefix: "c", id: "factionC", label: "Geneva Energetics Commission" }
 ];
 
+const WORKING_ROLES = new Set([
+    "food-harvester", "mine-truck", "mobile-mine", "supply-truck", "train",
+    "oil-rig", "offshore-oil-rig", "tanker-barge",
+    "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier"
+]);
+
 const ROLE_ORDER = [
     "builder", "harvester", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2",
-    "air", "heavy-tank", "bomber"
+    "air", "heavy-tank", "bomber",
+    ...WORKING_ROLES
 ];
 
 function drawCompositeFrame(ctx, manifest, pages, sprite, animName, facing, frameIdx, tintHex, { silhouette = false, dx = 0, dy = 0, scale = 1 } = {}) {
@@ -148,9 +155,9 @@ export async function openRosterViewer() {
     /** Drawn sprite ids of the chosen set: the 1950s units that share this role's frame size, then the 2050 unit of the role. */
     const idsOf = (prefix, role) => [
         ...Object.entries(ROSTER_1950[prefix].units).filter(([, { like }]) => like === role).map(([id]) => ["1950", `${prefix}-1950-${id}`]),
-        ["2050", `${prefix}-${role}`]
+        [WORKING_ROLES.has(role) ? "both" : "2050", `${prefix}-${role}`]
     ]
-        .filter(([set, id]) => (state.set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
+        .filter(([set, id]) => (state.set === "both" || set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
         .map(([, id]) => id);
 
     const render = () => {
