@@ -8990,7 +8990,7 @@
     "AI07",
     "GT12"
    ],
-   "prompt": "## CM09 | Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions\n\n**Goal:** Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act V finale, in which Geneva's power towers run at full load for the first time.\n\n**Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/buildings-1950.md`\n\n**Do:**\n1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).\n2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).\n3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Geneva's mission 4 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins it (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour three-step causal catastrophe sequence (Panel 5.2 *Each Sets Off the Next*: `NALF` Alpine cooling-station blast warms the joined ring circuit -> `Station One` opens its great safety-shutter dome to vent heat, `\"The dome is opening. Mark!\"` -> `UNCC` stratospheric railway-gun shells slam through the open dome into the heated core -> Act V).\n4. Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes an Alpine cooling station and holds it until the hour. Both win at 4:01 and run the same catastrophe sequence.\n5. Allow a mission to be won by getting units home while the main target stands (the UN's mission 3, Broken Flag).\n6. Add two things for the UN's mission 2, the Front's missions 2 and 3 and Geneva's mission 2: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.\n7. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).\n\n**Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.\n\n**Starts after:** CM03, AI07, AB12, C10, GT12",
+   "prompt": "## CM09 | Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions\n\n**Goal:** Extend CM03 mission scripting to support three-way faction battles, convoy escort/ambush routes and the Act V finale, in which Geneva's power towers run at full load for the first time.\n\n**Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/buildings-1950.md`\n\n**Do:**\n1. Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).\n2. Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).\n3. Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Geneva's mission 4 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins it (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour three-step causal catastrophe sequence (Panel 5.2 *Each Sets Off the Next*: `NALF` Alpine cooling-station blast warms the joined ring circuit -> `Station One` opens its great safety-shutter dome to vent heat, `\"The dome is opening. Mark!\"` -> `UNCC` stratospheric railway-gun shells slam through the open dome into the heated core -> Act V).\n4. Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes both Valais cooling stations and holds them until 04:01:05. Drive all three views from one ordered event stream (docs/work-queue/certification.md). The UN must fire on the open dome. Resolve victory once per side on its scripted objective.\n5. Allow a mission to be won by getting units home while the main target stands (the UN's mission 3, Broken Flag).\n6. Add two things for the UN's mission 2, the Front's missions 2 and 3 and Geneva's mission 2: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.\n7. Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`).\n\n**Gate:** Deterministic sim tests for 3-faction hostility, convoy ambush/escort triggers and tower countdown completion & disruption.\n\n**Starts after:** CM03, AI07, AB12, C10, GT12",
    "decisions": [
     "Q60"
    ]
@@ -21603,9 +21603,10 @@
    "size": "M",
    "dependsOn": [
     "AI08",
-    "ST-ALL"
+    "ST-ALL",
+    "GM19"
    ],
-   "prompt": "## QA03 | Balance report\n\n**Goal:** Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.\n\n**Gate:** Report in PR; flags outliers.\n\n**Starts after:** AI08, ST-ALL",
+   "prompt": "## QA03 | Balance report\n\n**Goal:** Compare units at equal cost and measure faction performance across 50 AI matches.\n\n**Read first:** `docs/work-queue/certification.md`\n\n**Do:**\n1. Run the paired 1v1 schedule in the real simulation. Reuse the schedule in R12 for 2050.\n\n**Gate:** Publish per-faction denominators, map and matchup splits, side bias and reproducible outliers for the R10/R12 balance check.\n\n**Starts after:** AI08, ST-ALL, GM19",
    "decisions": []
   },
   {
@@ -21673,9 +21674,10 @@
     "Q72",
     "CM02",
     "P03",
-    "QA06"
+    "QA06",
+    "GM19"
    ],
-   "prompt": "## QA08 | SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate\n\n**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.\n\n**Decisions this job follows:** Q72 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/dev/benchmarkRunner.js`; `src/ecs/ObjectPool.js`; `src/scenes/GameScene.js`\n\n**Do:**\n1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.\n2. Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.\n3. Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget.\n\n**Gate:** Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.\n\n**Starts after:** P03, CM02",
+   "prompt": "## QA08 | SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate\n\n**Goal:** Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.\n\n**Decisions this job follows:** Q72 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `src/dev/benchmarkRunner.js`; `src/ecs/ObjectPool.js`; `src/scenes/GameScene.js`\n\n**Do:**\n1. Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 3 sequential `growMap` transitions across 4 missions (128 -> 256 -> 512 -> 1024 tiles per side), and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.\n2. Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.\n3. Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget.\n\n**Gate:** Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.\n\n**Starts after:** P03, CM02, GM19",
    "decisions": [
     "Q72"
    ]
@@ -21702,9 +21704,15 @@
     "UI35",
     "UI36",
     "UI37",
-    "QA01"
+    "QA01",
+    "GA-U22",
+    "GA-U23",
+    "GB-U24",
+    "GB-U25",
+    "GC-U22",
+    "GC-U23"
    ],
-   "prompt": "## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)\n\n**Goal:** Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.\n\n**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/screen-flows.md`; `docs/design-system/accessibility.md`\n\n**Do:**\n1. Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).\n2. Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors.\n\n**Gate:** Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.\n\n**Starts after:** UI01, UI02, UI03, UI10, UI11, UI30, UI31, UI32, UI33, UI35, UI36, UI37, M27",
+   "prompt": "## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)\n\n**Goal:** Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.\n\n**Read first:** `docs/design-system/hud-layout.md`; `docs/design-system/screen-flows.md`; `docs/design-system/accessibility.md`\n\n**Do:**\n1. Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).\n2. Start a real seed 1 temperate skirmish for each faction and inspect the visible builder, mobile-mine and mine-truck after loading. On 28 Dec 2026 the UNCC mine and truck were flat blue rectangles labelled by internal ID with no console error. Assert resolved era and faction atlas frames on the live sprites and capture the first playable frame. Fail on placeholder shapes even when textures report no error. Remove one frame in a test fixture to prove detection. Repeat for 2050 in R12.\n3. Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors.\n\n**Gate:** Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.\n\n**Starts after:** UI01, UI02, UI03, UI10, UI11, UI30, UI31, UI32, UI33, UI35, UI36, UI37, M27, GA-U22, GA-U23, GB-U24, GB-U25, GC-U22, GC-U23",
    "decisions": []
   },
   {
@@ -21743,7 +21751,7 @@
     "CM06",
     "CM07"
    ],
-   "prompt": "## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions\n\n**Goal:** Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.\n\n**Decisions this job follows:** Q45, Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/work-queue/decisions.md`\n\n**Do:**\n1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `1024x1024`).\n2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks.\n\n**Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.\n\n**Starts after:** CM05, CM06, CM07, UI14",
+   "prompt": "## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions\n\n**Goal:** Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.\n\n**Decisions this job follows:** Q45, Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/work-queue/decisions.md`\n\n**Do:**\n1. Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `1024x1024`).\n2. Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and both Front cooling stations held until 04:01:05, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 28 `CM08` Act I-V panel IDs across the three perspectives, including 4.5b and 4.5c. Follow docs/work-queue/certification.md for the visibility and event-order tests.\n\n**Gate:** Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.\n\n**Starts after:** CM05, CM06, CM07, UI14",
    "decisions": [
     "Q45",
     "Q60"
@@ -21892,8 +21900,29 @@
    "decisions": []
   },
   {
-   "id": "LL01",
+   "id": "QA18",
    "order": 1208,
+   "kind": "job",
+   "title": "Recover a campaign at the moment an objective changes",
+   "group": "Quality",
+   "area": "tests/campaign, tests/e2e",
+   "size": "M",
+   "dependsOn": [
+    "Q25",
+    "Q60",
+    "E10",
+    "QA11",
+    "CM13"
+   ],
+   "prompt": "## QA18 | Recover a campaign at the moment an objective changes\n\n**Goal:** A reload, skipped briefing or difficulty change must not cost progress or reveal another side's story.\n\n**Decisions this job follows:** Q25, Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/work-queue/certification.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`\n\n**Do:**\n1. Extend the QA11 runner with the interruption and finale cases in the certification guide. Test a duplicated event and a missing checkpoint field as negative controls.\n2. Expose the runner to QA14 without requiring expansion data in the classic run.\n\n**Gate:** Uninterrupted and restored runs agree at the same tick, each reward and unlock occurs once, both negative controls are detected and all three viewpoints pass.\n\n**Starts after:** CM13, E10",
+   "decisions": [
+    "Q25",
+    "Q60"
+   ]
+  },
+  {
+   "id": "LL01",
+   "order": 1209,
    "kind": "job",
    "title": "Ollama client and settings",
    "group": "Ollama advisor",
@@ -21910,7 +21939,7 @@
   },
   {
    "id": "LL02",
-   "order": 1209,
+   "order": 1210,
    "kind": "job",
    "title": "Game state summariser",
    "group": "Ollama advisor",
@@ -21925,7 +21954,7 @@
   },
   {
    "id": "LL03",
-   "order": 1210,
+   "order": 1211,
    "kind": "job",
    "title": "Advisor panel",
    "group": "Ollama advisor",
@@ -21942,7 +21971,7 @@
   },
   {
    "id": "LL04",
-   "order": 1211,
+   "order": 1212,
    "kind": "job",
    "title": "One-click 'do it' build orders",
    "group": "Ollama advisor",
@@ -21960,7 +21989,7 @@
   },
   {
    "id": "LL05",
-   "order": 1212,
+   "order": 1213,
    "kind": "job",
    "title": "Offline fallback",
    "group": "Ollama advisor",
@@ -21974,7 +22003,7 @@
   },
   {
    "id": "LL06",
-   "order": 1213,
+   "order": 1214,
    "kind": "job",
    "title": "LLM strategy for the AI opponent",
    "group": "Ollama advisor",
@@ -21992,7 +22021,7 @@
   },
   {
    "id": "ML01",
-   "order": 1214,
+   "order": 1215,
    "kind": "job",
    "title": "Decision doc for learning approach",
    "group": "Unit learning (ML)",
@@ -22009,7 +22038,7 @@
   },
   {
    "id": "ML02",
-   "order": 1215,
+   "order": 1216,
    "kind": "job",
    "title": "Observation and action interface",
    "group": "Unit learning (ML)",
@@ -22023,7 +22052,7 @@
   },
   {
    "id": "ML03",
-   "order": 1216,
+   "order": 1217,
    "kind": "job",
    "title": "Reward functions",
    "group": "Unit learning (ML)",
@@ -22037,7 +22066,7 @@
   },
   {
    "id": "ML04",
-   "order": 1217,
+   "order": 1218,
    "kind": "job",
    "title": "Training harness",
    "group": "Unit learning (ML)",
@@ -22052,7 +22081,7 @@
   },
   {
    "id": "ML05",
-   "order": 1218,
+   "order": 1219,
    "kind": "job",
    "title": "Inference off the main thread",
    "group": "Unit learning (ML)",
@@ -22066,7 +22095,7 @@
   },
   {
    "id": "ML06",
-   "order": 1219,
+   "order": 1220,
    "kind": "job",
    "title": "Live adaptation within a match",
    "group": "Unit learning (ML)",
@@ -22083,7 +22112,7 @@
   },
   {
    "id": "ML07",
-   "order": 1220,
+   "order": 1221,
    "kind": "job",
    "title": "Visual indicators for learned units",
    "group": "Unit learning (ML)",
@@ -22101,7 +22130,7 @@
   },
   {
    "id": "ML08",
-   "order": 1221,
+   "order": 1222,
    "kind": "job",
    "title": "Evaluation against scripted micro",
    "group": "Unit learning (ML)",
@@ -22115,7 +22144,7 @@
   },
   {
    "id": "MP01",
-   "order": 1222,
+   "order": 1223,
    "kind": "job",
    "title": "Desync detection",
    "group": "Multiplayer",
@@ -22129,7 +22158,7 @@
   },
   {
    "id": "MP02",
-   "order": 1223,
+   "order": 1224,
    "kind": "job",
    "title": "Server rooms",
    "group": "Multiplayer",
@@ -22148,7 +22177,7 @@
   },
   {
    "id": "MP03",
-   "order": 1224,
+   "order": 1225,
    "kind": "job",
    "title": "Lobby UI",
    "group": "Multiplayer",
@@ -22166,7 +22195,7 @@
   },
   {
    "id": "GM18",
-   "order": 1225,
+   "order": 1226,
    "kind": "job",
    "title": "A person in the mayor's chair",
    "group": "Game modes",
@@ -22183,7 +22212,7 @@
   },
   {
    "id": "QA12",
-   "order": 1226,
+   "order": 1227,
    "kind": "job",
    "title": "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate",
    "group": "Quality",
@@ -22207,7 +22236,7 @@
   },
   {
    "id": "MP04",
-   "order": 1227,
+   "order": 1228,
    "kind": "job",
    "title": "Lockstep command transport",
    "group": "Multiplayer",
@@ -22225,7 +22254,7 @@
   },
   {
    "id": "MP05",
-   "order": 1228,
+   "order": 1229,
    "kind": "job",
    "title": "Latency handling",
    "group": "Multiplayer",
@@ -22239,7 +22268,7 @@
   },
   {
    "id": "MP06",
-   "order": 1229,
+   "order": 1230,
    "kind": "job",
    "title": "Disconnect and reconnect",
    "group": "Multiplayer",
@@ -22256,7 +22285,7 @@
   },
   {
    "id": "MP07",
-   "order": 1230,
+   "order": 1231,
    "kind": "job",
    "title": "In-game chat and pings",
    "group": "Multiplayer",
@@ -22270,7 +22299,7 @@
   },
   {
    "id": "WL18",
-   "order": 1231,
+   "order": 1232,
    "kind": "job",
    "title": "Two people lead one army",
    "group": "Multiplayer",
@@ -22286,7 +22315,7 @@
   },
   {
    "id": "MP08",
-   "order": 1232,
+   "order": 1233,
    "kind": "job",
    "title": "Spectator mode",
    "group": "Multiplayer",
@@ -22300,7 +22329,7 @@
   },
   {
    "id": "MP09",
-   "order": 1233,
+   "order": 1234,
    "kind": "job",
    "title": "Player identity",
    "group": "Multiplayer",
@@ -22317,7 +22346,7 @@
   },
   {
    "id": "MP10",
-   "order": 1234,
+   "order": 1235,
    "kind": "job",
    "title": "Server deployment",
    "group": "Multiplayer",
@@ -22336,7 +22365,7 @@
   },
   {
    "id": "MP11",
-   "order": 1235,
+   "order": 1236,
    "kind": "job",
    "title": "Save an online match and resume it another day",
    "group": "Multiplayer",
@@ -22361,7 +22390,7 @@
   },
   {
    "id": "MP12",
-   "order": 1236,
+   "order": 1237,
    "kind": "job",
    "title": "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate",
    "group": "Multiplayer",
@@ -22382,7 +22411,7 @@
   },
   {
    "id": "MP13",
-   "order": 1237,
+   "order": 1238,
    "kind": "job",
    "title": "Computer players with levels in online matches",
    "group": "Multiplayer",
@@ -22403,8 +22432,34 @@
    ]
   },
   {
+   "id": "QA17",
+   "order": 1239,
+   "kind": "job",
+   "title": "Keep players distinct across setup, combat, saves and reconnects",
+   "group": "Quality",
+   "area": "tests/e2e, tests/multiplayer",
+   "size": "M",
+   "dependsOn": [
+    "Q25",
+    "Q32",
+    "Q78",
+    "E10",
+    "MP11",
+    "QA01",
+    "GM19",
+    "M42",
+    "MP13"
+   ],
+   "prompt": "## QA17 | Keep players distinct across setup, combat, saves and reconnects\n\n**Goal:** An opponent using your faction must never inherit your army, visibility or orders.\n\n**Decisions this job follows:** Q25, Q32, Q78 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/work-queue/certification.md`\n\n**Do:**\n1. Exercise the player matrix in the built game and compare per-player state before and after resume. Include one deliberately misrouted order as a negative control.\n2. Run the classic suite in R10 and reuse it for the expansion in R12. Keep seeds, slot IDs, tick and first differing field with local failure output.\n\n**Gate:** All modes pass with no cross-player orders or private state leaks. The negative control fails for the intended owner mismatch.\n\n**Starts after:** GM19, M42, MP13, MP11, E10",
+   "decisions": [
+    "Q25",
+    "Q32",
+    "Q78"
+   ]
+  },
+  {
    "id": "EX01",
-   "order": 1238,
+   "order": 1240,
    "kind": "job",
    "title": "2050 edition: era selector ('classic' vs '2050') and data schema",
    "group": "2050 expansion",
@@ -22424,7 +22479,7 @@
   },
   {
    "id": "QA15",
-   "order": 1239,
+   "order": 1241,
    "kind": "job",
    "title": "SDLC hardcoded-data audit & single-source-of-truth config gate (plus Custom Rules JSON import)",
    "group": "Quality",
@@ -22443,7 +22498,7 @@
   },
   {
    "id": "QA16",
-   "order": 1240,
+   "order": 1242,
    "kind": "job",
    "title": "SDLC duplicate-concept consolidation, SARIF-grouped fault register, metamorphic propagation & anti-regression ratchet",
    "group": "Quality",
@@ -22459,7 +22514,7 @@
   },
   {
    "id": "EX02",
-   "order": 1241,
+   "order": 1243,
    "kind": "job",
    "title": "2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids",
    "group": "2050 expansion",
@@ -22475,7 +22530,7 @@
   },
   {
    "id": "EX03",
-   "order": 1242,
+   "order": 1244,
    "kind": "job",
    "title": "2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)",
    "group": "2050 expansion",
@@ -22496,7 +22551,7 @@
   },
   {
    "id": "EX04",
-   "order": 1243,
+   "order": 1245,
    "kind": "job",
    "title": "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs",
    "group": "2050 expansion",
@@ -22511,7 +22566,7 @@
   },
   {
    "id": "EX19",
-   "order": 1244,
+   "order": 1246,
    "kind": "job",
    "title": "2050 art & roster pipeline: <prefix>-2050-<id> renderers, catalog specs, blue-crystal materials and matchSpriteIds era routing",
    "group": "2050 expansion",
@@ -22527,7 +22582,7 @@
   },
   {
    "id": "EX20",
-   "order": 1245,
+   "order": 1247,
    "kind": "job",
    "title": "2050 armour, weapon & data tables: units-2050.json, buildings-2050.json and 2050 damage matrix",
    "group": "2050 expansion",
@@ -22552,7 +22607,7 @@
   },
   {
    "id": "SY01",
-   "order": 1246,
+   "order": 1248,
    "kind": "job",
    "title": "2050 Syndicate on wheels, tracks and wings: shared parts and look",
    "group": "2050 expansion",
@@ -22567,7 +22622,7 @@
   },
   {
    "id": "SY02",
-   "order": 1247,
+   "order": 1249,
    "kind": "job",
    "title": "2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)",
    "group": "2050 expansion",
@@ -22582,7 +22637,7 @@
   },
   {
    "id": "SY03",
-   "order": 1248,
+   "order": 1250,
    "kind": "job",
    "title": "2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)",
    "group": "2050 expansion",
@@ -22597,7 +22652,7 @@
   },
   {
    "id": "SY04",
-   "order": 1249,
+   "order": 1251,
    "kind": "job",
    "title": "2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)",
    "group": "2050 expansion",
@@ -22612,7 +22667,7 @@
   },
   {
    "id": "SY05",
-   "order": 1250,
+   "order": 1252,
    "kind": "job",
    "title": "2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)",
    "group": "2050 expansion",
@@ -22627,7 +22682,7 @@
   },
   {
    "id": "SY06",
-   "order": 1251,
+   "order": 1253,
    "kind": "job",
    "title": "2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)",
    "group": "2050 expansion",
@@ -22642,7 +22697,7 @@
   },
   {
    "id": "SY07",
-   "order": 1252,
+   "order": 1254,
    "kind": "job",
    "title": "2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)",
    "group": "2050 expansion",
@@ -22657,7 +22712,7 @@
   },
   {
    "id": "SY08",
-   "order": 1253,
+   "order": 1255,
    "kind": "job",
    "title": "2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)",
    "group": "2050 expansion",
@@ -22672,7 +22727,7 @@
   },
   {
    "id": "SY09",
-   "order": 1254,
+   "order": 1256,
    "kind": "job",
    "title": "2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)",
    "group": "2050 expansion",
@@ -22687,7 +22742,7 @@
   },
   {
    "id": "SY10",
-   "order": 1255,
+   "order": 1257,
    "kind": "job",
    "title": "2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)",
    "group": "2050 expansion",
@@ -22702,7 +22757,7 @@
   },
   {
    "id": "SY11",
-   "order": 1256,
+   "order": 1258,
    "kind": "job",
    "title": "2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)",
    "group": "2050 expansion",
@@ -22717,7 +22772,7 @@
   },
   {
    "id": "SY12",
-   "order": 1257,
+   "order": 1259,
    "kind": "job",
    "title": "2050 Syndicate redraw: Crawler Factory (`builder`, four track units)",
    "group": "2050 expansion",
@@ -22732,7 +22787,7 @@
   },
   {
    "id": "SY13",
-   "order": 1258,
+   "order": 1260,
    "kind": "job",
    "title": "2050 Syndicate redraw: Strike Drone Jet (`air`, wings)",
    "group": "2050 expansion",
@@ -22747,7 +22802,7 @@
   },
   {
    "id": "SY14",
-   "order": 1259,
+   "order": 1261,
    "kind": "job",
    "title": "2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)",
    "group": "2050 expansion",
@@ -22762,7 +22817,7 @@
   },
   {
    "id": "SY15",
-   "order": 1260,
+   "order": 1262,
    "kind": "job",
    "title": "2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)",
    "group": "2050 expansion",
@@ -22777,7 +22832,7 @@
   },
   {
    "id": "SY16",
-   "order": 1261,
+   "order": 1263,
    "kind": "job",
    "title": "2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)",
    "group": "2050 expansion",
@@ -22792,7 +22847,7 @@
   },
   {
    "id": "SY17",
-   "order": 1262,
+   "order": 1264,
    "kind": "job",
    "title": "2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)",
    "group": "2050 expansion",
@@ -22807,7 +22862,7 @@
   },
   {
    "id": "SY18",
-   "order": 1263,
+   "order": 1265,
    "kind": "job",
    "title": "2050 Syndicate building redraw: Orbital Asteroid Uplink (`superweapon`, 3x3)",
    "group": "2050 expansion",
@@ -22827,7 +22882,7 @@
   },
   {
    "id": "SA-X01",
-   "order": 1264,
+   "order": 1266,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Mk.IV Modular MCV (`builder`)",
    "group": "2050 expansion",
@@ -22846,7 +22901,7 @@
   },
   {
    "id": "GA-X01",
-   "order": 1265,
+   "order": 1267,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured Vacuum Harvester (`a-2050-harvester`)",
    "group": "2050 expansion",
@@ -22862,7 +22917,7 @@
   },
   {
    "id": "SA-X02",
-   "order": 1266,
+   "order": 1268,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured Vacuum Harvester (`harvester`)",
    "group": "2050 expansion",
@@ -22882,7 +22937,7 @@
   },
   {
    "id": "SA-X03",
-   "order": 1267,
+   "order": 1269,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Exo-Sealed Garrison Rifleman (`rifle`)",
    "group": "2050 expansion",
@@ -22901,7 +22956,7 @@
   },
   {
    "id": "SA-X04",
-   "order": 1268,
+   "order": 1270,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Smart-ATGM & MANPADS Trooper (`rocket`)",
    "group": "2050 expansion",
@@ -22920,7 +22975,7 @@
   },
   {
    "id": "SA-X05",
-   "order": 1269,
+   "order": 1271,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM NBC Combat Engineer (`engineer`)",
    "group": "2050 expansion",
@@ -22941,7 +22996,7 @@
   },
   {
    "id": "SA-X06",
-   "order": 1270,
+   "order": 1272,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Hum-vee Mk.IV (`scout`)",
    "group": "2050 expansion",
@@ -22960,7 +23015,7 @@
   },
   {
    "id": "SA-X07",
-   "order": 1271,
+   "order": 1273,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Amphibious Tracked APC (`apc`)",
    "group": "2050 expansion",
@@ -22979,7 +23034,7 @@
   },
   {
    "id": "SA-X08",
-   "order": 1272,
+   "order": 1274,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Light Escort Tank (`light-tank`)",
    "group": "2050 expansion",
@@ -22998,7 +23053,7 @@
   },
   {
    "id": "GA-X02",
-   "order": 1273,
+   "order": 1275,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Predator Mk.IV MBT (`a-2050-main-tank`)",
    "group": "2050 expansion",
@@ -23017,7 +23072,7 @@
   },
   {
    "id": "SA-X11",
-   "order": 1274,
+   "order": 1276,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Dual-Mode MLRS (`aa`)",
    "group": "2050 expansion",
@@ -23038,7 +23093,7 @@
   },
   {
    "id": "SA-X12",
-   "order": 1275,
+   "order": 1277,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Rail-Assisted Siege Tank (`special-1`)",
    "group": "2050 expansion",
@@ -23057,7 +23112,7 @@
   },
   {
    "id": "GA-X03",
-   "order": 1276,
+   "order": 1278,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Thermobaric Purge & CIWS Bastion (`a-2050-special-2`)",
    "group": "2050 expansion",
@@ -23073,7 +23128,7 @@
   },
   {
    "id": "GA-X04",
-   "order": 1277,
+   "order": 1279,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM ORCA Mk.IV Assault VTOL (`a-2050-orca`)",
    "group": "2050 expansion",
@@ -23092,7 +23147,7 @@
   },
   {
    "id": "SA-X14",
-   "order": 1278,
+   "order": 1280,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM ORCA Mk.IV Assault VTOL (`air`)",
    "group": "2050 expansion",
@@ -23115,7 +23170,7 @@
   },
   {
    "id": "GA-X05",
-   "order": 1279,
+   "order": 1281,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Mammoth Tank Mk.IV (`a-2050-heavy-tank`)",
    "group": "2050 expansion",
@@ -23134,7 +23189,7 @@
   },
   {
    "id": "GA-X06",
-   "order": 1280,
+   "order": 1282,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM ORCA Strike Bomber (`a-2050-orca-bomber`)",
    "group": "2050 expansion",
@@ -23153,7 +23208,7 @@
   },
   {
    "id": "SA-X16",
-   "order": 1281,
+   "order": 1283,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM ORCA Strike Bomber (`bomber`)",
    "group": "2050 expansion",
@@ -23176,7 +23231,7 @@
   },
   {
    "id": "GA-X07",
-   "order": 1282,
+   "order": 1284,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Slag-Burner Firebreak UGV (`a-2050-reclamation-rig`)",
    "group": "2050 expansion",
@@ -23195,7 +23250,7 @@
   },
   {
    "id": "GA-X08",
-   "order": 1283,
+   "order": 1285,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Tracked Breaching & Wingman UGV Carrier (`a-2050-drone-carrier`)",
    "group": "2050 expansion",
@@ -23214,7 +23269,7 @@
   },
   {
    "id": "GA-X09",
-   "order": 1284,
+   "order": 1286,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`a-2050-ew-rig`)",
    "group": "2050 expansion",
@@ -23230,7 +23285,7 @@
   },
   {
    "id": "GA-X10",
-   "order": 1285,
+   "order": 1287,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Amphibious Gun-Barge (`a-2050-hover-assault`)",
    "group": "2050 expansion",
@@ -23246,7 +23301,7 @@
   },
   {
    "id": "SA-X20",
-   "order": 1286,
+   "order": 1288,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Amphibious Gun-Barge (`hover-assault`)",
    "group": "2050 expansion",
@@ -23267,7 +23322,7 @@
   },
   {
    "id": "GA-X11",
-   "order": 1287,
+   "order": 1289,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Airburst Grenadier (`a-2050-grenadier-chem`)",
    "group": "2050 expansion",
@@ -23283,7 +23338,7 @@
   },
   {
    "id": "SA-X21",
-   "order": 1288,
+   "order": 1290,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Airburst Grenadier (`grenadier-chem`)",
    "group": "2050 expansion",
@@ -23303,7 +23358,7 @@
   },
   {
    "id": "GA-X12",
-   "order": 1289,
+   "order": 1291,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Heavy Recon Commando (`a-2050-commando`)",
    "group": "2050 expansion",
@@ -23319,7 +23374,7 @@
   },
   {
    "id": "SA-X22",
-   "order": 1290,
+   "order": 1292,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Heavy Recon Commando (`commando`)",
    "group": "2050 expansion",
@@ -23339,7 +23394,7 @@
   },
   {
    "id": "GA-X13",
-   "order": 1291,
+   "order": 1293,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Autonomous MRSI Tactical Missile Carrier (`a-2050-ssm-launcher`)",
    "group": "2050 expansion",
@@ -23358,7 +23413,7 @@
   },
   {
    "id": "GA-X14",
-   "order": 1292,
+   "order": 1294,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM ORCA Carryall Heavy VTOL (`a-2050-orca-carryall`)",
    "group": "2050 expansion",
@@ -23377,7 +23432,7 @@
   },
   {
    "id": "SA-X24",
-   "order": 1293,
+   "order": 1295,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM ORCA Carryall Heavy VTOL (`chinook-carryall`)",
    "group": "2050 expansion",
@@ -23400,7 +23455,7 @@
   },
   {
    "id": "GA-X15",
-   "order": 1294,
+   "order": 1296,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM A-10II Close-Support Strike Jet (`a-2050-airstrike-support`)",
    "group": "2050 expansion",
@@ -23419,7 +23474,7 @@
   },
   {
    "id": "SA-X25",
-   "order": 1295,
+   "order": 1297,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM A-10II Close-Support Strike Jet (`airstrike-support`)",
    "group": "2050 expansion",
@@ -23442,7 +23497,7 @@
   },
   {
    "id": "GA-X16",
-   "order": 1296,
+   "order": 1298,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Missile Gunboat Mk.III (`a-2050-gunboat`)",
    "group": "2050 expansion",
@@ -23461,7 +23516,7 @@
   },
   {
    "id": "SA-X26",
-   "order": 1297,
+   "order": 1299,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Missile Gunboat Mk.III (`gunboat`)",
    "group": "2050 expansion",
@@ -23485,7 +23540,7 @@
   },
   {
    "id": "GA-X17",
-   "order": 1298,
+   "order": 1300,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured Bow-Ramp Landing Ship (`a-2050-landing-craft`)",
    "group": "2050 expansion",
@@ -23504,7 +23559,7 @@
   },
   {
    "id": "SA-X27",
-   "order": 1299,
+   "order": 1301,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured Bow-Ramp Landing Ship (`landing-craft`)",
    "group": "2050 expansion",
@@ -23528,7 +23583,7 @@
   },
   {
    "id": "GA-X18",
-   "order": 1300,
+   "order": 1302,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM VLS & 35mm Airburst Littoral Frigate (`a-2050-frigate`)",
    "group": "2050 expansion",
@@ -23547,7 +23602,7 @@
   },
   {
    "id": "SA-X28",
-   "order": 1301,
+   "order": 1303,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM VLS & 35mm Airburst Littoral Frigate (`frigate`)",
    "group": "2050 expansion",
@@ -23571,7 +23626,7 @@
   },
   {
    "id": "GA-X19",
-   "order": 1302,
+   "order": 1304,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Railgun Bombardment Cruiser (`a-2050-cruiser`)",
    "group": "2050 expansion",
@@ -23590,7 +23645,7 @@
   },
   {
    "id": "SA-X29",
-   "order": 1303,
+   "order": 1305,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Railgun Bombardment Cruiser (`cruiser`)",
    "group": "2050 expansion",
@@ -23614,7 +23669,7 @@
   },
   {
    "id": "GA-X20",
-   "order": 1304,
+   "order": 1306,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Orca Carrier (`a-2050-aircraft-carrier`)",
    "group": "2050 expansion",
@@ -23633,7 +23688,7 @@
   },
   {
    "id": "SA-X30",
-   "order": 1305,
+   "order": 1307,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Orca Carrier (`aircraft-carrier`)",
    "group": "2050 expansion",
@@ -23657,7 +23712,7 @@
   },
   {
    "id": "GA-X21",
-   "order": 1306,
+   "order": 1308,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM NBC Sealed Combine Harvester (`a-2050-food-harvester`)",
    "group": "2050 expansion",
@@ -23673,7 +23728,7 @@
   },
   {
    "id": "SA-X31",
-   "order": 1307,
+   "order": 1309,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM NBC Sealed Combine Harvester (`food-harvester`)",
    "group": "2050 expansion",
@@ -23693,7 +23748,7 @@
   },
   {
    "id": "GA-X22",
-   "order": 1308,
+   "order": 1310,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured 8x8 Ore Hauler (`a-2050-mine-truck`)",
    "group": "2050 expansion",
@@ -23709,7 +23764,7 @@
   },
   {
    "id": "SA-X32",
-   "order": 1309,
+   "order": 1311,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured 8x8 Ore Hauler (`mine-truck`)",
    "group": "2050 expansion",
@@ -23729,7 +23784,7 @@
   },
   {
    "id": "GA-X23",
-   "order": 1310,
+   "order": 1312,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM NBC Bucket-Wheel Seam Miner (`a-2050-mobile-mine`)",
    "group": "2050 expansion",
@@ -23748,7 +23803,7 @@
   },
   {
    "id": "SA-X33",
-   "order": 1311,
+   "order": 1313,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM NBC Bucket-Wheel Seam Miner (`mobile-mine`)",
    "group": "2050 expansion",
@@ -23771,7 +23826,7 @@
   },
   {
    "id": "GA-X24",
-   "order": 1312,
+   "order": 1314,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Automated Land Drilling & Helium Rig (`a-2050-oil-rig`)",
    "group": "2050 expansion",
@@ -23790,7 +23845,7 @@
   },
   {
    "id": "SA-X34",
-   "order": 1313,
+   "order": 1315,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Automated Land Drilling & Helium Rig (`oil-rig`)",
    "group": "2050 expansion",
@@ -23813,7 +23868,7 @@
   },
   {
    "id": "GA-X25",
-   "order": 1314,
+   "order": 1316,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured Jack-Up Offshore Rig (`a-2050-offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -23832,7 +23887,7 @@
   },
   {
    "id": "SA-X35",
-   "order": 1315,
+   "order": 1317,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured Jack-Up Offshore Rig (`offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -23855,7 +23910,7 @@
   },
   {
    "id": "GA-X26",
-   "order": 1316,
+   "order": 1318,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured Amphibious Crude/Helium Tanker (`a-2050-tanker-barge`)",
    "group": "2050 expansion",
@@ -23874,7 +23929,7 @@
   },
   {
    "id": "SA-X36",
-   "order": 1317,
+   "order": 1319,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured Amphibious Crude/Helium Tanker (`tanker-barge`)",
    "group": "2050 expansion",
@@ -23897,7 +23952,7 @@
   },
   {
    "id": "GA-X27",
-   "order": 1318,
+   "order": 1320,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Armoured Field Fuel Bowser (`a-2050-supply-truck`)",
    "group": "2050 expansion",
@@ -23913,7 +23968,7 @@
   },
   {
    "id": "SA-X37",
-   "order": 1319,
+   "order": 1321,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Armoured Field Fuel Bowser (`supply-truck`)",
    "group": "2050 expansion",
@@ -23933,7 +23988,7 @@
   },
   {
    "id": "GA-X28",
-   "order": 1320,
+   "order": 1322,
    "kind": "job",
    "title": "2050 NCZM unit graphics: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`a-2050-train`)",
    "group": "2050 expansion",
@@ -23949,7 +24004,7 @@
   },
   {
    "id": "SA-X38",
-   "order": 1321,
+   "order": 1323,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`train`)",
    "group": "2050 expansion",
@@ -23969,7 +24024,7 @@
   },
   {
    "id": "SA-Y01",
-   "order": 1322,
+   "order": 1324,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Construction Yard (`hq`)",
    "group": "2050 expansion",
@@ -23988,7 +24043,7 @@
   },
   {
    "id": "SA-Y02",
-   "order": 1323,
+   "order": 1325,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Power Plant (`power`)",
    "group": "2050 expansion",
@@ -24009,7 +24064,7 @@
   },
   {
    "id": "SA-Y03",
-   "order": 1324,
+   "order": 1326,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Advanced Power Plant (`power-adv`)",
    "group": "2050 expansion",
@@ -24030,7 +24085,7 @@
   },
   {
    "id": "GA-Y01",
-   "order": 1325,
+   "order": 1327,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM Cherenkovite Refinery (`a-2050-refinery`, 4x4)",
    "group": "2050 expansion",
@@ -24046,7 +24101,7 @@
   },
   {
    "id": "SA-Y04",
-   "order": 1326,
+   "order": 1328,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Cherenkovite Refinery (`refinery`)",
    "group": "2050 expansion",
@@ -24066,7 +24121,7 @@
   },
   {
    "id": "SA-Y05",
-   "order": 1327,
+   "order": 1329,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Barracks (`barracks`)",
    "group": "2050 expansion",
@@ -24085,7 +24140,7 @@
   },
   {
    "id": "SA-Y06",
-   "order": 1328,
+   "order": 1330,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Weapons Factory (`factory`)",
    "group": "2050 expansion",
@@ -24104,7 +24159,7 @@
   },
   {
    "id": "SA-Y07",
-   "order": 1329,
+   "order": 1331,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Communications Center (`radar`)",
    "group": "2050 expansion",
@@ -24123,7 +24178,7 @@
   },
   {
    "id": "SA-Y08",
-   "order": 1330,
+   "order": 1332,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Repair Facility (`repair`)",
    "group": "2050 expansion",
@@ -24144,7 +24199,7 @@
   },
   {
    "id": "SA-Y09",
-   "order": 1331,
+   "order": 1333,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Tech Center (`tech`)",
    "group": "2050 expansion",
@@ -24163,7 +24218,7 @@
   },
   {
    "id": "SA-Y10",
-   "order": 1332,
+   "order": 1334,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Guard Tower (`turret`)",
    "group": "2050 expansion",
@@ -24182,7 +24237,7 @@
   },
   {
    "id": "SA-Y11",
-   "order": 1333,
+   "order": 1335,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Advanced Guard Tower (`aa-site`)",
    "group": "2050 expansion",
@@ -24203,7 +24258,7 @@
   },
   {
    "id": "SA-Y12",
-   "order": 1334,
+   "order": 1336,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Sandbag Wall (`wall`)",
    "group": "2050 expansion",
@@ -24222,7 +24277,7 @@
   },
   {
    "id": "GA-Y02",
-   "order": 1335,
+   "order": 1337,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM Orca VTOL Pad (`a-2050-orca-pad`, 3x2)",
    "group": "2050 expansion",
@@ -24241,7 +24296,7 @@
   },
   {
    "id": "SA-Y13",
-   "order": 1336,
+   "order": 1338,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Orca VTOL Pad (`airfield`)",
    "group": "2050 expansion",
@@ -24264,7 +24319,7 @@
   },
   {
    "id": "GA-Y03",
-   "order": 1337,
+   "order": 1339,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM Cherenkovite Silo (`a-2050-silo`, 2x2)",
    "group": "2050 expansion",
@@ -24280,7 +24335,7 @@
   },
   {
    "id": "SA-Y15",
-   "order": 1338,
+   "order": 1340,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Cherenkovite Silo (`silo`)",
    "group": "2050 expansion",
@@ -24300,7 +24355,7 @@
   },
   {
    "id": "SA-Y16",
-   "order": 1339,
+   "order": 1341,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Composite Concrete Wall & Gate (`concrete-wall`)",
    "group": "2050 expansion",
@@ -24319,7 +24374,7 @@
   },
   {
    "id": "GA-Y04",
-   "order": 1340,
+   "order": 1342,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM Vulcan-Rail Bastion (`a-2050-obelisk`, 2x2)",
    "group": "2050 expansion",
@@ -24338,7 +24393,7 @@
   },
   {
    "id": "SA-Y17",
-   "order": 1341,
+   "order": 1343,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Vulcan-Rail Bastion (`obelisk`)",
    "group": "2050 expansion",
@@ -24360,7 +24415,7 @@
   },
   {
    "id": "GA-Y05",
-   "order": 1342,
+   "order": 1344,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM Thermal Purge & Coastal Sensor Post (`a-2050-reclamation-post`, 2x2)",
    "group": "2050 expansion",
@@ -24376,7 +24431,7 @@
   },
   {
    "id": "SA-Y18",
-   "order": 1343,
+   "order": 1345,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Thermal Purge & Coastal Sensor Post (`reclamation-post`)",
    "group": "2050 expansion",
@@ -24397,7 +24452,7 @@
   },
   {
    "id": "SA-Y19",
-   "order": 1344,
+   "order": 1346,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Agro-Compound (`farm`)",
    "group": "2050 expansion",
@@ -24416,7 +24471,7 @@
   },
   {
    "id": "SA-Y20",
-   "order": 1345,
+   "order": 1347,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Petrochemical Plant (`petrochem`)",
    "group": "2050 expansion",
@@ -24437,7 +24492,7 @@
   },
   {
    "id": "SA-Y21",
-   "order": 1346,
+   "order": 1348,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Naval Shipyard (`naval-yard`)",
    "group": "2050 expansion",
@@ -24459,7 +24514,7 @@
   },
   {
    "id": "SA-Y22",
-   "order": 1347,
+   "order": 1349,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Coastal Pier (`pier`)",
    "group": "2050 expansion",
@@ -24481,7 +24536,7 @@
   },
   {
    "id": "GA-Y06",
-   "order": 1348,
+   "order": 1350,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM 2050 Power Substation (`a-2050-substation`, 2x2)",
    "group": "2050 expansion",
@@ -24497,7 +24552,7 @@
   },
   {
    "id": "SA-Y23",
-   "order": 1349,
+   "order": 1351,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM 2050 Power Substation (`substation`)",
    "group": "2050 expansion",
@@ -24517,7 +24572,7 @@
   },
   {
    "id": "GA-Y07",
-   "order": 1350,
+   "order": 1352,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM 2050 High-Voltage Pylon (`a-2050-pylon`, 1x1)",
    "group": "2050 expansion",
@@ -24533,7 +24588,7 @@
   },
   {
    "id": "SA-Y24",
-   "order": 1351,
+   "order": 1353,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM 2050 High-Voltage Pylon (`pylon`)",
    "group": "2050 expansion",
@@ -24553,7 +24608,7 @@
   },
   {
    "id": "GA-Y08",
-   "order": 1352,
+   "order": 1354,
    "kind": "job",
    "title": "2050 NCZM building graphics: NCZM 2050 Intermodal Rail Terminal (`a-2050-rail-station`, 3x2)",
    "group": "2050 expansion",
@@ -24569,7 +24624,7 @@
   },
   {
    "id": "SA-Y25",
-   "order": 1353,
+   "order": 1355,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM 2050 Intermodal Rail Terminal (`rail-station`)",
    "group": "2050 expansion",
@@ -24589,7 +24644,7 @@
   },
   {
    "id": "SB-X01",
-   "order": 1354,
+   "order": 1356,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Stealth Crawler MCV (`builder`)",
    "group": "2050 expansion",
@@ -24608,7 +24663,7 @@
   },
   {
    "id": "GB-X01",
-   "order": 1355,
+   "order": 1357,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Skimmer Harvester (`b-2050-harvester`)",
    "group": "2050 expansion",
@@ -24624,7 +24679,7 @@
   },
   {
    "id": "SB-X02",
-   "order": 1356,
+   "order": 1358,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Skimmer Harvester (`harvester`)",
    "group": "2050 expansion",
@@ -24644,7 +24699,7 @@
   },
   {
    "id": "GB-X02",
-   "order": 1357,
+   "order": 1359,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Delta Reclamation Rifleman (`b-2050-rifle`)",
    "group": "2050 expansion",
@@ -24660,7 +24715,7 @@
   },
   {
    "id": "SB-X03",
-   "order": 1358,
+   "order": 1360,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Delta Reclamation Rifleman (`rifle`)",
    "group": "2050 expansion",
@@ -24680,7 +24735,7 @@
   },
   {
    "id": "GB-X03",
-   "order": 1359,
+   "order": 1361,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Smart-ATGM / Bazooka Raider (`b-2050-rocket`)",
    "group": "2050 expansion",
@@ -24696,7 +24751,7 @@
   },
   {
    "id": "SB-X04",
-   "order": 1360,
+   "order": 1362,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Smart-ATGM / Bazooka Raider (`rocket`)",
    "group": "2050 expansion",
@@ -24716,7 +24771,7 @@
   },
   {
    "id": "SB-X05",
-   "order": 1361,
+   "order": 1363,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Saboteur Engineer (`engineer`)",
    "group": "2050 expansion",
@@ -24737,7 +24792,7 @@
   },
   {
    "id": "SB-X06",
-   "order": 1362,
+   "order": 1364,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Raider Buggy (`scout`)",
    "group": "2050 expansion",
@@ -24756,7 +24811,7 @@
   },
   {
    "id": "SB-X07",
-   "order": 1363,
+   "order": 1365,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Assault APC (`apc`)",
    "group": "2050 expansion",
@@ -24775,7 +24830,7 @@
   },
   {
    "id": "SB-X08",
-   "order": 1364,
+   "order": 1366,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Light Tank Mk.III (`light-tank`)",
    "group": "2050 expansion",
@@ -24794,7 +24849,7 @@
   },
   {
    "id": "SB-X09",
-   "order": 1365,
+   "order": 1367,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Raider MBT (`main-tank`)",
    "group": "2050 expansion",
@@ -24813,7 +24868,7 @@
   },
   {
    "id": "SB-X10",
-   "order": 1366,
+   "order": 1368,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Mobile Artillery (`artillery`)",
    "group": "2050 expansion",
@@ -24832,7 +24887,7 @@
   },
   {
    "id": "SB-X11",
-   "order": 1367,
+   "order": 1369,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Recon Bike Mk.III (`aa`)",
    "group": "2050 expansion",
@@ -24853,7 +24908,7 @@
   },
   {
    "id": "SB-X12",
-   "order": 1368,
+   "order": 1370,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Stealth Tank Mk.IV (`special-1`)",
    "group": "2050 expansion",
@@ -24872,7 +24927,7 @@
   },
   {
    "id": "GB-X04",
-   "order": 1369,
+   "order": 1371,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Sonic-Catalyst Disruption Tank (`b-2050-special-2`)",
    "group": "2050 expansion",
@@ -24888,7 +24943,7 @@
   },
   {
    "id": "SB-X13",
-   "order": 1370,
+   "order": 1372,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Sonic-Catalyst Disruption Tank (`special-2`)",
    "group": "2050 expansion",
@@ -24909,7 +24964,7 @@
   },
   {
    "id": "GB-X05",
-   "order": 1371,
+   "order": 1373,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Goliath Heavy Bombardment Quadcopter (`b-2050-air`)",
    "group": "2050 expansion",
@@ -24930,7 +24985,7 @@
   },
   {
    "id": "SB-X15",
-   "order": 1372,
+   "order": 1374,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Twin-Barrel Breakthrough Tank (`heavy-tank`)",
    "group": "2050 expansion",
@@ -24951,7 +25006,7 @@
   },
   {
    "id": "SB-X16",
-   "order": 1373,
+   "order": 1375,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Banshee Stealth Strike Wing (`bomber`)",
    "group": "2050 expansion",
@@ -24973,7 +25028,7 @@
   },
   {
    "id": "GB-X06",
-   "order": 1374,
+   "order": 1376,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Dead-Lattice Soil Reclaimer (`b-2050-reclamation-rig`)",
    "group": "2050 expansion",
@@ -24989,7 +25044,7 @@
   },
   {
    "id": "SB-X17",
-   "order": 1375,
+   "order": 1377,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Dead-Lattice Soil Reclaimer (`reclamation-rig`)",
    "group": "2050 expansion",
@@ -25010,7 +25065,7 @@
   },
   {
    "id": "GB-X07",
-   "order": 1376,
+   "order": 1378,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Fiber-Optic FPV Swarm Van (`b-2050-drone-carrier`)",
    "group": "2050 expansion",
@@ -25029,7 +25084,7 @@
   },
   {
    "id": "GB-X08",
-   "order": 1377,
+   "order": 1379,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF RF Spoofing & Hover Relay Van (`b-2050-ew-rig`)",
    "group": "2050 expansion",
@@ -25045,7 +25100,7 @@
   },
   {
    "id": "GB-X09",
-   "order": 1378,
+   "order": 1380,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Hydro-Skimmer Raider (`b-2050-hover-assault`)",
    "group": "2050 expansion",
@@ -25061,7 +25116,7 @@
   },
   {
    "id": "SB-X20",
-   "order": 1379,
+   "order": 1381,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Hydro-Skimmer Raider (`hover-assault`)",
    "group": "2050 expansion",
@@ -25082,7 +25137,7 @@
   },
   {
    "id": "GB-X10",
-   "order": 1380,
+   "order": 1382,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Dead-Lattice Catalyst Purger (`b-2050-grenadier-chem`)",
    "group": "2050 expansion",
@@ -25098,7 +25153,7 @@
   },
   {
    "id": "SB-X21",
-   "order": 1381,
+   "order": 1383,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Dead-Lattice Catalyst Purger (`grenadier-chem`)",
    "group": "2050 expansion",
@@ -25118,7 +25173,7 @@
   },
   {
    "id": "GB-X11",
-   "order": 1382,
+   "order": 1384,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Vehicle Hijacker & Salvage Commando (`b-2050-commando`)",
    "group": "2050 expansion",
@@ -25134,7 +25189,7 @@
   },
   {
    "id": "SB-X22",
-   "order": 1383,
+   "order": 1385,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Vehicle Hijacker & Salvage Commando (`commando`)",
    "group": "2050 expansion",
@@ -25154,7 +25209,7 @@
   },
   {
    "id": "GB-X12",
-   "order": 1384,
+   "order": 1386,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Catalyst Cruise-Rocket Truck (`b-2050-ssm-launcher`)",
    "group": "2050 expansion",
@@ -25170,7 +25225,7 @@
   },
   {
    "id": "SB-X23",
-   "order": 1385,
+   "order": 1387,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Catalyst Cruise-Rocket Truck (`ssm-launcher`)",
    "group": "2050 expansion",
@@ -25190,7 +25245,7 @@
   },
   {
    "id": "GB-X13",
-   "order": 1386,
+   "order": 1388,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Heavy Cargo Octocopter (`b-2050-chinook-carryall`)",
    "group": "2050 expansion",
@@ -25211,7 +25266,7 @@
   },
   {
    "id": "GB-X14",
-   "order": 1387,
+   "order": 1389,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF C-17 Stealth Cargo Drop-Jet (`b-2050-airstrike-support`)",
    "group": "2050 expansion",
@@ -25230,7 +25285,7 @@
   },
   {
    "id": "SB-X25",
-   "order": 1388,
+   "order": 1390,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF C-17 Stealth Cargo Drop-Jet (`airstrike-support`)",
    "group": "2050 expansion",
@@ -25253,7 +25308,7 @@
   },
   {
    "id": "GB-X15",
-   "order": 1389,
+   "order": 1391,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF USV Sea-Drone Wolfpack (`b-2050-gunboat`)",
    "group": "2050 expansion",
@@ -25274,7 +25329,7 @@
   },
   {
    "id": "GB-X16",
-   "order": 1390,
+   "order": 1392,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Air-Cushion Hover Ferry (`b-2050-landing-craft`)",
    "group": "2050 expansion",
@@ -25293,7 +25348,7 @@
   },
   {
    "id": "SB-X27",
-   "order": 1391,
+   "order": 1393,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Air-Cushion Hover Ferry (`landing-craft`)",
    "group": "2050 expansion",
@@ -25317,7 +25372,7 @@
   },
   {
    "id": "GB-X17",
-   "order": 1392,
+   "order": 1394,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Stealth Anti-Ship Corvette (`b-2050-frigate`)",
    "group": "2050 expansion",
@@ -25336,7 +25391,7 @@
   },
   {
    "id": "SB-X28",
-   "order": 1393,
+   "order": 1395,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Stealth Anti-Ship Corvette (`frigate`)",
    "group": "2050 expansion",
@@ -25360,7 +25415,7 @@
   },
   {
    "id": "GB-X18",
-   "order": 1394,
+   "order": 1396,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF USV / Drone-Carrier Cruiser (`b-2050-cruiser`)",
    "group": "2050 expansion",
@@ -25379,7 +25434,7 @@
   },
   {
    "id": "SB-X29",
-   "order": 1395,
+   "order": 1397,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF USV / Drone-Carrier Cruiser (`cruiser`)",
    "group": "2050 expansion",
@@ -25404,7 +25459,7 @@
   },
   {
    "id": "GB-X19",
-   "order": 1396,
+   "order": 1398,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Converted Drone Carrier (`b-2050-aircraft-carrier`)",
    "group": "2050 expansion",
@@ -25423,7 +25478,7 @@
   },
   {
    "id": "SB-X30",
-   "order": 1397,
+   "order": 1399,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Converted Drone Carrier (`aircraft-carrier`)",
    "group": "2050 expansion",
@@ -25447,7 +25502,7 @@
   },
   {
    "id": "GB-X20",
-   "order": 1398,
+   "order": 1400,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Hydro-Skim Agri-Harvester (`b-2050-food-harvester`)",
    "group": "2050 expansion",
@@ -25463,7 +25518,7 @@
   },
   {
    "id": "SB-X31",
-   "order": 1399,
+   "order": 1401,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Hydro-Skim Agri-Harvester (`food-harvester`)",
    "group": "2050 expansion",
@@ -25483,7 +25538,7 @@
   },
   {
    "id": "GB-X21",
-   "order": 1400,
+   "order": 1402,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Articulated Basin Dump Truck (`b-2050-mine-truck`)",
    "group": "2050 expansion",
@@ -25499,7 +25554,7 @@
   },
   {
    "id": "SB-X32",
-   "order": 1401,
+   "order": 1403,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Articulated Basin Dump Truck (`mine-truck`)",
    "group": "2050 expansion",
@@ -25519,7 +25574,7 @@
   },
   {
    "id": "GB-X22",
-   "order": 1402,
+   "order": 1404,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Modular Core-Drill Rig (`b-2050-mobile-mine`)",
    "group": "2050 expansion",
@@ -25538,7 +25593,7 @@
   },
   {
    "id": "SB-X33",
-   "order": 1403,
+   "order": 1405,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Modular Core-Drill Rig (`mobile-mine`)",
    "group": "2050 expansion",
@@ -25561,7 +25616,7 @@
   },
   {
    "id": "GB-X23",
-   "order": 1404,
+   "order": 1406,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Modular Skid Drilling Rig (`b-2050-oil-rig`)",
    "group": "2050 expansion",
@@ -25580,7 +25635,7 @@
   },
   {
    "id": "SB-X34",
-   "order": 1405,
+   "order": 1407,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Modular Skid Drilling Rig (`oil-rig`)",
    "group": "2050 expansion",
@@ -25603,7 +25658,7 @@
   },
   {
    "id": "GB-X24",
-   "order": 1406,
+   "order": 1408,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Amphibious Hover-Pontoon Rig (`b-2050-offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -25622,7 +25677,7 @@
   },
   {
    "id": "SB-X35",
-   "order": 1407,
+   "order": 1409,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Amphibious Hover-Pontoon Rig (`offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -25645,7 +25700,7 @@
   },
   {
    "id": "GB-X25",
-   "order": 1408,
+   "order": 1410,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Amphibious Fuel & Helium Barge (`b-2050-tanker-barge`)",
    "group": "2050 expansion",
@@ -25664,7 +25719,7 @@
   },
   {
    "id": "SB-X36",
-   "order": 1409,
+   "order": 1411,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Amphibious Fuel & Helium Barge (`tanker-barge`)",
    "group": "2050 expansion",
@@ -25687,7 +25742,7 @@
   },
   {
    "id": "GB-X26",
-   "order": 1410,
+   "order": 1412,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Rapid-Refuel Pick-Up Rig (`b-2050-supply-truck`)",
    "group": "2050 expansion",
@@ -25703,7 +25758,7 @@
   },
   {
    "id": "SB-X37",
-   "order": 1411,
+   "order": 1413,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Rapid-Refuel Pick-Up Rig (`supply-truck`)",
    "group": "2050 expansion",
@@ -25723,7 +25778,7 @@
   },
   {
    "id": "GB-X27",
-   "order": 1412,
+   "order": 1414,
    "kind": "job",
    "title": "2050 ERF unit graphics: ERF Heavy Diesel-Electric Basin Consist (`b-2050-train`)",
    "group": "2050 expansion",
@@ -25739,7 +25794,7 @@
   },
   {
    "id": "SB-X38",
-   "order": 1413,
+   "order": 1415,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Heavy Diesel-Electric Basin Consist (`train`)",
    "group": "2050 expansion",
@@ -25759,7 +25814,7 @@
   },
   {
    "id": "SB-Y01",
-   "order": 1414,
+   "order": 1416,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Construction Yard (`hq`)",
    "group": "2050 expansion",
@@ -25778,7 +25833,7 @@
   },
   {
    "id": "SB-Y02",
-   "order": 1415,
+   "order": 1417,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Power Plant (`power`)",
    "group": "2050 expansion",
@@ -25799,7 +25854,7 @@
   },
   {
    "id": "SB-Y03",
-   "order": 1416,
+   "order": 1418,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Advanced Power Plant (`power-adv`)",
    "group": "2050 expansion",
@@ -25820,7 +25875,7 @@
   },
   {
    "id": "GB-Y01",
-   "order": 1417,
+   "order": 1419,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF Cherenkovite Refinery (`b-2050-refinery`, 4x4)",
    "group": "2050 expansion",
@@ -25836,7 +25891,7 @@
   },
   {
    "id": "SB-Y04",
-   "order": 1418,
+   "order": 1420,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Cherenkovite Refinery (`refinery`)",
    "group": "2050 expansion",
@@ -25856,7 +25911,7 @@
   },
   {
    "id": "SB-Y05",
-   "order": 1419,
+   "order": 1421,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Barracks (`barracks`)",
    "group": "2050 expansion",
@@ -25875,7 +25930,7 @@
   },
   {
    "id": "SB-Y06",
-   "order": 1420,
+   "order": 1422,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Airstrip (`factory`)",
    "group": "2050 expansion",
@@ -25894,7 +25949,7 @@
   },
   {
    "id": "SB-Y07",
-   "order": 1421,
+   "order": 1423,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Communications Center (`radar`)",
    "group": "2050 expansion",
@@ -25913,7 +25968,7 @@
   },
   {
    "id": "SB-Y08",
-   "order": 1422,
+   "order": 1424,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Repair Facility (`repair`)",
    "group": "2050 expansion",
@@ -25934,7 +25989,7 @@
   },
   {
    "id": "SB-Y09",
-   "order": 1423,
+   "order": 1425,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Bio-Acoustic Reclamation Lab (`tech`)",
    "group": "2050 expansion",
@@ -25953,7 +26008,7 @@
   },
   {
    "id": "SB-Y10",
-   "order": 1424,
+   "order": 1426,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Gun Turret (`turret`)",
    "group": "2050 expansion",
@@ -25972,7 +26027,7 @@
   },
   {
    "id": "SB-Y11",
-   "order": 1425,
+   "order": 1427,
    "kind": "job",
    "title": "2050 ERF building stats: ERF SAM Site (`aa-site`)",
    "group": "2050 expansion",
@@ -25993,7 +26048,7 @@
   },
   {
    "id": "SB-Y12",
-   "order": 1426,
+   "order": 1428,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Chain-Link & Composite Wall (`wall`)",
    "group": "2050 expansion",
@@ -26012,7 +26067,7 @@
   },
   {
    "id": "SB-Y13",
-   "order": 1427,
+   "order": 1429,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Helipad (`airfield`)",
    "group": "2050 expansion",
@@ -26034,7 +26089,7 @@
   },
   {
    "id": "GB-Y02",
-   "order": 1428,
+   "order": 1430,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF Cherenkovite Silo (`b-2050-silo`, 2x2)",
    "group": "2050 expansion",
@@ -26050,7 +26105,7 @@
   },
   {
    "id": "SB-Y15",
-   "order": 1429,
+   "order": 1431,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Cherenkovite Silo (`silo`)",
    "group": "2050 expansion",
@@ -26070,7 +26125,7 @@
   },
   {
    "id": "SB-Y16",
-   "order": 1430,
+   "order": 1432,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Obelisk of Light Mk.III (`obelisk`)",
    "group": "2050 expansion",
@@ -26091,7 +26146,7 @@
   },
   {
    "id": "GB-Y03",
-   "order": 1431,
+   "order": 1433,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF Sonic Inhibitor & Reclamation Post (`b-2050-reclamation-post`, 2x2)",
    "group": "2050 expansion",
@@ -26107,7 +26162,7 @@
   },
   {
    "id": "SB-Y17",
-   "order": 1432,
+   "order": 1434,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Sonic Inhibitor & Reclamation Post (`reclamation-post`)",
    "group": "2050 expansion",
@@ -26128,7 +26183,7 @@
   },
   {
    "id": "SB-Y18",
-   "order": 1433,
+   "order": 1435,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Reclaimed-Soil Agro-Compound (`farm`)",
    "group": "2050 expansion",
@@ -26147,7 +26202,7 @@
   },
   {
    "id": "SB-Y19",
-   "order": 1434,
+   "order": 1436,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Petrochemical Plant (`petrochem`)",
    "group": "2050 expansion",
@@ -26168,7 +26223,7 @@
   },
   {
    "id": "SB-Y20",
-   "order": 1435,
+   "order": 1437,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Naval Shipyard (`naval-yard`)",
    "group": "2050 expansion",
@@ -26190,7 +26245,7 @@
   },
   {
    "id": "SB-Y21",
-   "order": 1436,
+   "order": 1438,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Coastal Pier (`pier`)",
    "group": "2050 expansion",
@@ -26212,7 +26267,7 @@
   },
   {
    "id": "GB-Y04",
-   "order": 1437,
+   "order": 1439,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF 2050 Power Substation (`b-2050-substation`, 2x2)",
    "group": "2050 expansion",
@@ -26228,7 +26283,7 @@
   },
   {
    "id": "SB-Y22",
-   "order": 1438,
+   "order": 1440,
    "kind": "job",
    "title": "2050 ERF building stats: ERF 2050 Power Substation (`substation`)",
    "group": "2050 expansion",
@@ -26248,7 +26303,7 @@
   },
   {
    "id": "GB-Y05",
-   "order": 1439,
+   "order": 1441,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF 2050 High-Voltage Pylon (`b-2050-pylon`, 1x1)",
    "group": "2050 expansion",
@@ -26264,7 +26319,7 @@
   },
   {
    "id": "SB-Y23",
-   "order": 1440,
+   "order": 1442,
    "kind": "job",
    "title": "2050 ERF building stats: ERF 2050 High-Voltage Pylon (`pylon`)",
    "group": "2050 expansion",
@@ -26284,7 +26339,7 @@
   },
   {
    "id": "GB-Y06",
-   "order": 1441,
+   "order": 1443,
    "kind": "job",
    "title": "2050 ERF building graphics: ERF 2050 Intermodal Rail Terminal (`b-2050-rail-station`, 3x2)",
    "group": "2050 expansion",
@@ -26300,7 +26355,7 @@
   },
   {
    "id": "SB-Y24",
-   "order": 1442,
+   "order": 1444,
    "kind": "job",
    "title": "2050 ERF building stats: ERF 2050 Intermodal Rail Terminal (`rail-station`)",
    "group": "2050 expansion",
@@ -26320,7 +26375,7 @@
   },
   {
    "id": "SC-X01",
-   "order": 1443,
+   "order": 1445,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Crawler Factory (`builder`)",
    "group": "2050 expansion",
@@ -26342,7 +26397,7 @@
   },
   {
    "id": "SC-X02",
-   "order": 1444,
+   "order": 1446,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Magnetic Drum Harvester (`harvester`)",
    "group": "2050 expansion",
@@ -26364,7 +26419,7 @@
   },
   {
    "id": "GC-X01",
-   "order": 1445,
+   "order": 1447,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Corporate Security Guard (`c-2050-rifle`)",
    "group": "2050 expansion",
@@ -26381,7 +26436,7 @@
   },
   {
    "id": "SC-X03",
-   "order": 1446,
+   "order": 1448,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Corporate Security Guard (`rifle`)",
    "group": "2050 expansion",
@@ -26401,7 +26456,7 @@
   },
   {
    "id": "GC-X02",
-   "order": 1447,
+   "order": 1449,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Anti-Armour Contractor (`c-2050-rocket`)",
    "group": "2050 expansion",
@@ -26418,7 +26473,7 @@
   },
   {
    "id": "SC-X04",
-   "order": 1448,
+   "order": 1450,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Anti-Armour Contractor (`rocket`)",
    "group": "2050 expansion",
@@ -26438,7 +26493,7 @@
   },
   {
    "id": "GC-X03",
-   "order": 1449,
+   "order": 1451,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Field Systems Engineer (`c-2050-engineer`)",
    "group": "2050 expansion",
@@ -26458,7 +26513,7 @@
   },
   {
    "id": "SC-X05",
-   "order": 1450,
+   "order": 1452,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Field Systems Engineer (`engineer`)",
    "group": "2050 expansion",
@@ -26480,7 +26535,7 @@
   },
   {
    "id": "SC-X07",
-   "order": 1451,
+   "order": 1453,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Eight-Wheel Security Carrier (`apc`)",
    "group": "2050 expansion",
@@ -26502,7 +26557,7 @@
   },
   {
    "id": "SC-X16",
-   "order": 1452,
+   "order": 1454,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Solar Wing Bomber (`bomber`)",
    "group": "2050 expansion",
@@ -26525,7 +26580,7 @@
   },
   {
    "id": "GC-X04",
-   "order": 1453,
+   "order": 1455,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Crystal Resonance Seeder UGV (`c-2050-reclamation-rig`)",
    "group": "2050 expansion",
@@ -26547,7 +26602,7 @@
   },
   {
    "id": "GC-X05",
-   "order": 1454,
+   "order": 1456,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`c-2050-ew-rig`)",
    "group": "2050 expansion",
@@ -26569,7 +26624,7 @@
   },
   {
    "id": "SC-X20",
-   "order": 1455,
+   "order": 1457,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Amphibious Assault Vehicle (`hover-assault`)",
    "group": "2050 expansion",
@@ -26592,7 +26647,7 @@
   },
   {
    "id": "GC-X06",
-   "order": 1456,
+   "order": 1458,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Bio-Crystal Seeder / Hazmat Contractor (`c-2050-grenadier-chem`)",
    "group": "2050 expansion",
@@ -26609,7 +26664,7 @@
   },
   {
    "id": "SC-X21",
-   "order": 1457,
+   "order": 1459,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Bio-Crystal Seeder / Hazmat Contractor (`grenadier-chem`)",
    "group": "2050 expansion",
@@ -26629,7 +26684,7 @@
   },
   {
    "id": "GC-X07",
-   "order": 1458,
+   "order": 1460,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Neural-Link Remote Override Specialist (`c-2050-commando`)",
    "group": "2050 expansion",
@@ -26646,7 +26701,7 @@
   },
   {
    "id": "GC-X08",
-   "order": 1459,
+   "order": 1461,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Eight-Wheel Rocket Truck (`c-2050-ssm-launcher`)",
    "group": "2050 expansion",
@@ -26668,7 +26723,7 @@
   },
   {
    "id": "GC-X09",
-   "order": 1460,
+   "order": 1462,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Stratospheric Relay Glider (`c-2050-airstrike-support`)",
    "group": "2050 expansion",
@@ -26690,7 +26745,7 @@
   },
   {
    "id": "GC-X10",
-   "order": 1461,
+   "order": 1463,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous Trimaran Drone-Boat (`c-2050-gunboat`)",
    "group": "2050 expansion",
@@ -26712,7 +26767,7 @@
   },
   {
    "id": "GC-X11",
-   "order": 1462,
+   "order": 1464,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous Catamaran Drop-Barge (`c-2050-landing-craft`)",
    "group": "2050 expansion",
@@ -26732,7 +26787,7 @@
   },
   {
    "id": "SC-X27",
-   "order": 1463,
+   "order": 1465,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous Catamaran Drop-Barge (`landing-craft`)",
    "group": "2050 expansion",
@@ -26756,7 +26811,7 @@
   },
   {
    "id": "GC-X12",
-   "order": 1464,
+   "order": 1466,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Trimaran HPM-Screen Corvette (`c-2050-frigate`)",
    "group": "2050 expansion",
@@ -26776,7 +26831,7 @@
   },
   {
    "id": "SC-X28",
-   "order": 1465,
+   "order": 1467,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Trimaran HPM-Screen Corvette (`frigate`)",
    "group": "2050 expansion",
@@ -26800,7 +26855,7 @@
   },
   {
    "id": "GC-X13",
-   "order": 1466,
+   "order": 1468,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Orbital-Relay Sea Fortress (`c-2050-cruiser`)",
    "group": "2050 expansion",
@@ -26822,7 +26877,7 @@
   },
   {
    "id": "SC-X29",
-   "order": 1467,
+   "order": 1469,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Orbital-Relay Sea Fortress (`cruiser`)",
    "group": "2050 expansion",
@@ -26849,7 +26904,7 @@
   },
   {
    "id": "GC-X14",
-   "order": 1468,
+   "order": 1470,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS White Jet Carrier (`c-2050-aircraft-carrier`)",
    "group": "2050 expansion",
@@ -26869,7 +26924,7 @@
   },
   {
    "id": "SC-X30",
-   "order": 1469,
+   "order": 1471,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS White Jet Carrier (`aircraft-carrier`)",
    "group": "2050 expansion",
@@ -26893,7 +26948,7 @@
   },
   {
    "id": "GC-X15",
-   "order": 1470,
+   "order": 1472,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous Agri-Combine (`c-2050-food-harvester`)",
    "group": "2050 expansion",
@@ -26913,7 +26968,7 @@
   },
   {
    "id": "SC-X31",
-   "order": 1471,
+   "order": 1473,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous Agri-Combine (`food-harvester`)",
    "group": "2050 expansion",
@@ -26935,7 +26990,7 @@
   },
   {
    "id": "GC-X16",
-   "order": 1472,
+   "order": 1474,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Automated 8-Wheel Ore Hauler (`c-2050-mine-truck`)",
    "group": "2050 expansion",
@@ -26955,7 +27010,7 @@
   },
   {
    "id": "SC-X32",
-   "order": 1473,
+   "order": 1475,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Automated 8-Wheel Ore Hauler (`mine-truck`)",
    "group": "2050 expansion",
@@ -26977,7 +27032,7 @@
   },
   {
    "id": "GC-X17",
-   "order": 1474,
+   "order": 1476,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Uncrewed Tracked Asteroid/Seam Miner (`c-2050-mobile-mine`)",
    "group": "2050 expansion",
@@ -26999,7 +27054,7 @@
   },
   {
    "id": "SC-X33",
-   "order": 1475,
+   "order": 1477,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Uncrewed Tracked Asteroid/Seam Miner (`mobile-mine`)",
    "group": "2050 expansion",
@@ -27024,7 +27079,7 @@
   },
   {
    "id": "GC-X18",
-   "order": 1476,
+   "order": 1478,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS White Automated Bore Rig (`c-2050-oil-rig`)",
    "group": "2050 expansion",
@@ -27046,7 +27101,7 @@
   },
   {
    "id": "SC-X34",
-   "order": 1477,
+   "order": 1479,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS White Automated Bore Rig (`oil-rig`)",
    "group": "2050 expansion",
@@ -27071,7 +27126,7 @@
   },
   {
    "id": "GC-X19",
-   "order": 1478,
+   "order": 1480,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous Catamaran Drilling Rig (`c-2050-offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -27091,7 +27146,7 @@
   },
   {
    "id": "SC-X35",
-   "order": 1479,
+   "order": 1481,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous Catamaran Drilling Rig (`offshore-oil-rig`)",
    "group": "2050 expansion",
@@ -27114,7 +27169,7 @@
   },
   {
    "id": "GC-X20",
-   "order": 1480,
+   "order": 1482,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous Twin-Hull Tanker (`c-2050-tanker-barge`)",
    "group": "2050 expansion",
@@ -27134,7 +27189,7 @@
   },
   {
    "id": "SC-X36",
-   "order": 1481,
+   "order": 1483,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous Twin-Hull Tanker (`tanker-barge`)",
    "group": "2050 expansion",
@@ -27157,7 +27212,7 @@
   },
   {
    "id": "GC-X21",
-   "order": 1482,
+   "order": 1484,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Mobile Battery & Coolant Truck (`c-2050-supply-truck`)",
    "group": "2050 expansion",
@@ -27177,7 +27232,7 @@
   },
   {
    "id": "SC-X37",
-   "order": 1483,
+   "order": 1485,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Mobile Battery & Coolant Truck (`supply-truck`)",
    "group": "2050 expansion",
@@ -27199,7 +27254,7 @@
   },
   {
    "id": "GC-X22",
-   "order": 1484,
+   "order": 1486,
    "kind": "job",
    "title": "2050 GOS unit graphics: GOS Autonomous White Mag-Traction Railcar (`c-2050-train`)",
    "group": "2050 expansion",
@@ -27216,7 +27271,7 @@
   },
   {
    "id": "SC-X38",
-   "order": 1485,
+   "order": 1487,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous White Mag-Traction Railcar (`train`)",
    "group": "2050 expansion",
@@ -27236,7 +27291,7 @@
   },
   {
    "id": "GC-Y01",
-   "order": 1486,
+   "order": 1488,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Construction Yard (`c-2050-hq`, 5x5)",
    "group": "2050 expansion",
@@ -27253,7 +27308,7 @@
   },
   {
    "id": "SC-Y01",
-   "order": 1487,
+   "order": 1489,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Construction Yard (`hq`)",
    "group": "2050 expansion",
@@ -27273,7 +27328,7 @@
   },
   {
    "id": "GC-Y02",
-   "order": 1488,
+   "order": 1490,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Power Plant (`c-2050-power`, 2x2)",
    "group": "2050 expansion",
@@ -27293,7 +27348,7 @@
   },
   {
    "id": "SC-Y02",
-   "order": 1489,
+   "order": 1491,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Power Plant (`power`)",
    "group": "2050 expansion",
@@ -27315,7 +27370,7 @@
   },
   {
    "id": "GC-Y03",
-   "order": 1490,
+   "order": 1492,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Advanced Power Plant (`c-2050-power-adv`, 2x3)",
    "group": "2050 expansion",
@@ -27335,7 +27390,7 @@
   },
   {
    "id": "SC-Y03",
-   "order": 1491,
+   "order": 1493,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Advanced Power Plant (`power-adv`)",
    "group": "2050 expansion",
@@ -27358,7 +27413,7 @@
   },
   {
    "id": "GC-Y04",
-   "order": 1492,
+   "order": 1494,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Cherenkovite Refinery (`c-2050-refinery`, 4x4)",
    "group": "2050 expansion",
@@ -27375,7 +27430,7 @@
   },
   {
    "id": "SC-Y04",
-   "order": 1493,
+   "order": 1495,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Cherenkovite Refinery (`refinery`)",
    "group": "2050 expansion",
@@ -27395,7 +27450,7 @@
   },
   {
    "id": "GC-Y05",
-   "order": 1494,
+   "order": 1496,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Barracks (`c-2050-barracks`, 2x2)",
    "group": "2050 expansion",
@@ -27412,7 +27467,7 @@
   },
   {
    "id": "SC-Y05",
-   "order": 1495,
+   "order": 1497,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Barracks (`barracks`)",
    "group": "2050 expansion",
@@ -27432,7 +27487,7 @@
   },
   {
    "id": "GC-Y06",
-   "order": 1496,
+   "order": 1498,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Vehicle Factory (`c-2050-factory`, 5x5)",
    "group": "2050 expansion",
@@ -27449,7 +27504,7 @@
   },
   {
    "id": "SC-Y06",
-   "order": 1497,
+   "order": 1499,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Vehicle Factory (`factory`)",
    "group": "2050 expansion",
@@ -27469,7 +27524,7 @@
   },
   {
    "id": "GC-Y07",
-   "order": 1498,
+   "order": 1500,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Communications Center (`c-2050-radar`, 2x2)",
    "group": "2050 expansion",
@@ -27486,7 +27541,7 @@
   },
   {
    "id": "SC-Y07",
-   "order": 1499,
+   "order": 1501,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Communications Center (`radar`)",
    "group": "2050 expansion",
@@ -27506,7 +27561,7 @@
   },
   {
    "id": "GC-Y08",
-   "order": 1500,
+   "order": 1502,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Repair Bay (`c-2050-repair`, 5x5)",
    "group": "2050 expansion",
@@ -27526,7 +27581,7 @@
   },
   {
    "id": "SC-Y08",
-   "order": 1501,
+   "order": 1503,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Repair Bay (`repair`)",
    "group": "2050 expansion",
@@ -27548,7 +27603,7 @@
   },
   {
    "id": "GC-Y09",
-   "order": 1502,
+   "order": 1504,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS LINAC Accelerator Hall (`c-2050-tech`, 2x2)",
    "group": "2050 expansion",
@@ -27565,7 +27620,7 @@
   },
   {
    "id": "SC-Y09",
-   "order": 1503,
+   "order": 1505,
    "kind": "job",
    "title": "2050 GOS building stats: GOS LINAC Accelerator Hall (`tech`)",
    "group": "2050 expansion",
@@ -27585,7 +27640,7 @@
   },
   {
    "id": "GC-Y10",
-   "order": 1504,
+   "order": 1506,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Compact ETC Railgun Turret (`c-2050-turret`, 1x1)",
    "group": "2050 expansion",
@@ -27602,7 +27657,7 @@
   },
   {
    "id": "SC-Y10",
-   "order": 1505,
+   "order": 1507,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Compact ETC Railgun Turret (`turret`)",
    "group": "2050 expansion",
@@ -27622,7 +27677,7 @@
   },
   {
    "id": "GC-Y11",
-   "order": 1506,
+   "order": 1508,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS HPM & SAM Battery (`c-2050-aa-site`, 1x1)",
    "group": "2050 expansion",
@@ -27642,7 +27697,7 @@
   },
   {
    "id": "SC-Y11",
-   "order": 1507,
+   "order": 1509,
    "kind": "job",
    "title": "2050 GOS building stats: GOS HPM & SAM Battery (`aa-site`)",
    "group": "2050 expansion",
@@ -27664,7 +27719,7 @@
   },
   {
    "id": "GC-Y12",
-   "order": 1508,
+   "order": 1510,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Composite Barrier Wall (`c-2050-wall`, 1x1)",
    "group": "2050 expansion",
@@ -27681,7 +27736,7 @@
   },
   {
    "id": "SC-Y12",
-   "order": 1509,
+   "order": 1511,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Composite Barrier Wall (`wall`)",
    "group": "2050 expansion",
@@ -27701,7 +27756,7 @@
   },
   {
    "id": "GC-Y13",
-   "order": 1510,
+   "order": 1512,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Automated Drone-Jet VTOL Deck (`c-2050-airfield`, 3x2)",
    "group": "2050 expansion",
@@ -27721,7 +27776,7 @@
   },
   {
    "id": "SC-Y13",
-   "order": 1511,
+   "order": 1513,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Automated Drone-Jet VTOL Deck (`airfield`)",
    "group": "2050 expansion",
@@ -27744,7 +27799,7 @@
   },
   {
    "id": "GC-Y14",
-   "order": 1512,
+   "order": 1514,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Cherenkovite Silo (`c-2050-silo`, 2x2)",
    "group": "2050 expansion",
@@ -27761,7 +27816,7 @@
   },
   {
    "id": "SC-Y15",
-   "order": 1513,
+   "order": 1515,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Cherenkovite Silo (`silo`)",
    "group": "2050 expansion",
@@ -27781,7 +27836,7 @@
   },
   {
    "id": "GC-Y15",
-   "order": 1514,
+   "order": 1516,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS LINAC Particle-Beam Bastion (`c-2050-obelisk`, 2x2)",
    "group": "2050 expansion",
@@ -27801,7 +27856,7 @@
   },
   {
    "id": "SC-Y16",
-   "order": 1515,
+   "order": 1517,
    "kind": "job",
    "title": "2050 GOS building stats: GOS LINAC Particle-Beam Bastion (`obelisk`)",
    "group": "2050 expansion",
@@ -27823,7 +27878,7 @@
   },
   {
    "id": "GC-Y16",
-   "order": 1516,
+   "order": 1518,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Piezoelectric Storm-Harvest Post (`c-2050-reclamation-post`, 2x2)",
    "group": "2050 expansion",
@@ -27840,7 +27895,7 @@
   },
   {
    "id": "SC-Y17",
-   "order": 1517,
+   "order": 1519,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Piezoelectric Storm-Harvest Post (`reclamation-post`)",
    "group": "2050 expansion",
@@ -27862,7 +27917,7 @@
   },
   {
    "id": "GC-Y17",
-   "order": 1518,
+   "order": 1520,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Hydroponic Agro-Complex (`c-2050-farm`, 3x3)",
    "group": "2050 expansion",
@@ -27879,7 +27934,7 @@
   },
   {
    "id": "SC-Y18",
-   "order": 1519,
+   "order": 1521,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Hydroponic Agro-Complex (`farm`)",
    "group": "2050 expansion",
@@ -27899,7 +27954,7 @@
   },
   {
    "id": "GC-Y18",
-   "order": 1520,
+   "order": 1522,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Polymer Synthesis Plant (`c-2050-petrochem`, 3x3)",
    "group": "2050 expansion",
@@ -27919,7 +27974,7 @@
   },
   {
    "id": "SC-Y19",
-   "order": 1521,
+   "order": 1523,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Polymer Synthesis Plant (`petrochem`)",
    "group": "2050 expansion",
@@ -27941,7 +27996,7 @@
   },
   {
    "id": "GC-Y19",
-   "order": 1522,
+   "order": 1524,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Automated Naval Shipyard (`c-2050-naval-yard`, 6x4)",
    "group": "2050 expansion",
@@ -27961,7 +28016,7 @@
   },
   {
    "id": "SC-Y20",
-   "order": 1523,
+   "order": 1525,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Automated Naval Shipyard (`naval-yard`)",
    "group": "2050 expansion",
@@ -27984,7 +28039,7 @@
   },
   {
    "id": "GC-Y20",
-   "order": 1524,
+   "order": 1526,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS Automated Coastal Pier (`c-2050-pier`, 2x6)",
    "group": "2050 expansion",
@@ -28004,7 +28059,7 @@
   },
   {
    "id": "SC-Y21",
-   "order": 1525,
+   "order": 1527,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Automated Coastal Pier (`pier`)",
    "group": "2050 expansion",
@@ -28027,7 +28082,7 @@
   },
   {
    "id": "GC-Y21",
-   "order": 1526,
+   "order": 1528,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS 2050 Power Substation (`c-2050-substation`, 2x2)",
    "group": "2050 expansion",
@@ -28044,7 +28099,7 @@
   },
   {
    "id": "SC-Y22",
-   "order": 1527,
+   "order": 1529,
    "kind": "job",
    "title": "2050 GOS building stats: GOS 2050 Power Substation (`substation`)",
    "group": "2050 expansion",
@@ -28064,7 +28119,7 @@
   },
   {
    "id": "GC-Y22",
-   "order": 1528,
+   "order": 1530,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS 2050 High-Voltage Pylon (`c-2050-pylon`, 1x1)",
    "group": "2050 expansion",
@@ -28081,7 +28136,7 @@
   },
   {
    "id": "SC-Y23",
-   "order": 1529,
+   "order": 1531,
    "kind": "job",
    "title": "2050 GOS building stats: GOS 2050 High-Voltage Pylon (`pylon`)",
    "group": "2050 expansion",
@@ -28101,7 +28156,7 @@
   },
   {
    "id": "GC-Y23",
-   "order": 1530,
+   "order": 1532,
    "kind": "job",
    "title": "2050 GOS building graphics: GOS 2050 Intermodal Rail Terminal (`c-2050-rail-station`, 3x2)",
    "group": "2050 expansion",
@@ -28118,7 +28173,7 @@
   },
   {
    "id": "SC-Y24",
-   "order": 1531,
+   "order": 1533,
    "kind": "job",
    "title": "2050 GOS building stats: GOS 2050 Intermodal Rail Terminal (`rail-station`)",
    "group": "2050 expansion",
@@ -28138,7 +28193,7 @@
   },
   {
    "id": "GN-X01",
-   "order": 1532,
+   "order": 1534,
    "kind": "job",
    "title": "2050 neutral creature graphics: Vitrified Crystal Fauna (`n-2050-vitrified-fauna`)",
    "group": "2050 expansion",
@@ -28157,7 +28212,7 @@
   },
   {
    "id": "SN-X01",
-   "order": 1533,
+   "order": 1535,
    "kind": "job",
    "title": "2050 neutral creature stats: Vitrified Crystal Fauna (`vitrified-fauna`)",
    "group": "2050 expansion",
@@ -28175,7 +28230,7 @@
   },
   {
    "id": "SN-X02",
-   "order": 1534,
+   "order": 1536,
    "kind": "job",
    "title": "2050 neutral creature stats: 2050 Wild Visceroid (`visceroid`)",
    "group": "2050 expansion",
@@ -28193,7 +28248,7 @@
   },
   {
    "id": "GN-Y01",
-   "order": 1535,
+   "order": 1537,
    "kind": "job",
    "title": "2050 neutral capturable tech buildings: Trauma Clinic, Bio-Reclamation Lab & Automated Derrick",
    "group": "2050 expansion",
@@ -28212,7 +28267,7 @@
   },
   {
    "id": "GN-Y02",
-   "order": 1536,
+   "order": 1538,
    "kind": "job",
    "title": "2050 neutral world structures: 2050 Towns, Five Junctions, Fuel Depot & Rail Bridge / Tunnel Portals",
    "group": "2050 expansion",
@@ -28228,7 +28283,7 @@
   },
   {
    "id": "EX05",
-   "order": 1537,
+   "order": 1539,
    "kind": "job",
    "title": "2050 NCZM Orca Air Wing integration & Ion Storm pad-shelter verification",
    "group": "2050 expansion",
@@ -28254,7 +28309,7 @@
   },
   {
    "id": "EX09",
-   "order": 1538,
+   "order": 1540,
    "kind": "job",
    "title": "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened",
    "group": "2050 expansion",
@@ -28274,7 +28329,7 @@
   },
   {
    "id": "SA-X17",
-   "order": 1539,
+   "order": 1541,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Slag-Burner Firebreak UGV (`reclamation-rig`)",
    "group": "2050 expansion",
@@ -28298,7 +28353,7 @@
   },
   {
    "id": "SA-X18",
-   "order": 1540,
+   "order": 1542,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Tracked Breaching & Wingman UGV Carrier (`drone-carrier`)",
    "group": "2050 expansion",
@@ -28322,7 +28377,7 @@
   },
   {
    "id": "SB-X14",
-   "order": 1541,
+   "order": 1543,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Goliath Heavy Bombardment Quadcopter (`air`)",
    "group": "2050 expansion",
@@ -28348,7 +28403,7 @@
   },
   {
    "id": "SB-X18",
-   "order": 1542,
+   "order": 1544,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Fiber-Optic FPV Swarm Van (`drone-carrier`)",
    "group": "2050 expansion",
@@ -28372,7 +28427,7 @@
   },
   {
    "id": "SB-X19",
-   "order": 1543,
+   "order": 1545,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF RF Spoofing & Hover Relay Van (`ew-rig`)",
    "group": "2050 expansion",
@@ -28394,7 +28449,7 @@
   },
   {
    "id": "SB-X24",
-   "order": 1544,
+   "order": 1546,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF Heavy Cargo Octocopter (`chinook-carryall`)",
    "group": "2050 expansion",
@@ -28420,7 +28475,7 @@
   },
   {
    "id": "SB-X26",
-   "order": 1545,
+   "order": 1547,
    "kind": "job",
    "title": "2050 ERF unit stats: ERF USV Sea-Drone Wolfpack (`gunboat`)",
    "group": "2050 expansion",
@@ -28447,7 +28502,7 @@
   },
   {
    "id": "SC-X06",
-   "order": 1546,
+   "order": 1548,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS LiDAR Recon Car (`scout`)",
    "group": "2050 expansion",
@@ -28472,7 +28527,7 @@
   },
   {
    "id": "SC-X08",
-   "order": 1547,
+   "order": 1549,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Compact Combat Vehicle (`light-tank`)",
    "group": "2050 expansion",
@@ -28497,7 +28552,7 @@
   },
   {
    "id": "SC-X09",
-   "order": 1548,
+   "order": 1550,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Rail Combat Vehicle (`main-tank`)",
    "group": "2050 expansion",
@@ -28522,7 +28577,7 @@
   },
   {
    "id": "SC-X10",
-   "order": 1549,
+   "order": 1551,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Automatic Gun Truck (`artillery`)",
    "group": "2050 expansion",
@@ -28547,7 +28602,7 @@
   },
   {
    "id": "SC-X11",
-   "order": 1550,
+   "order": 1552,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Microwave Air-Defence Truck (`aa`)",
    "group": "2050 expansion",
@@ -28573,7 +28628,7 @@
   },
   {
    "id": "SC-X12",
-   "order": 1551,
+   "order": 1553,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Particle-Beam Carrier (`special-1`)",
    "group": "2050 expansion",
@@ -28599,7 +28654,7 @@
   },
   {
    "id": "SC-X13",
-   "order": 1552,
+   "order": 1554,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Relay and Battery Truck (`special-2`)",
    "group": "2050 expansion",
@@ -28625,7 +28680,7 @@
   },
   {
    "id": "SC-X14",
-   "order": 1553,
+   "order": 1555,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Strike Drone Jet (`air`)",
    "group": "2050 expansion",
@@ -28651,7 +28706,7 @@
   },
   {
    "id": "SC-X15",
-   "order": 1554,
+   "order": 1556,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Twin-Rail Heavy Tank (`heavy-tank`)",
    "group": "2050 expansion",
@@ -28678,7 +28733,7 @@
   },
   {
    "id": "SC-X17",
-   "order": 1555,
+   "order": 1557,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Crystal Resonance Seeder UGV (`reclamation-rig`)",
    "group": "2050 expansion",
@@ -28704,7 +28759,7 @@
   },
   {
    "id": "SC-X18",
-   "order": 1556,
+   "order": 1558,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Drone Launch Truck (`drone-carrier`)",
    "group": "2050 expansion",
@@ -28730,7 +28785,7 @@
   },
   {
    "id": "SC-X19",
-   "order": 1557,
+   "order": 1559,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`ew-rig`)",
    "group": "2050 expansion",
@@ -28756,7 +28811,7 @@
   },
   {
    "id": "SC-X23",
-   "order": 1558,
+   "order": 1560,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Eight-Wheel Rocket Truck (`ssm-launcher`)",
    "group": "2050 expansion",
@@ -28781,7 +28836,7 @@
   },
   {
    "id": "SC-X25",
-   "order": 1559,
+   "order": 1561,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Stratospheric Relay Glider (`airstrike-support`)",
    "group": "2050 expansion",
@@ -28807,7 +28862,7 @@
   },
   {
    "id": "SC-X26",
-   "order": 1560,
+   "order": 1562,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Autonomous Trimaran Drone-Boat (`gunboat`)",
    "group": "2050 expansion",
@@ -28834,7 +28889,7 @@
   },
   {
    "id": "CU02",
-   "order": 1561,
+   "order": 1563,
    "kind": "job",
    "title": "2050 Syndicate drawing: Sabotage Team and hired guards without a badge",
    "group": "2050 expansion",
@@ -28851,7 +28906,7 @@
   },
   {
    "id": "SC-X39",
-   "order": 1562,
+   "order": 1564,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Sabotage Team (`sabotage-team`)",
    "group": "2050 expansion",
@@ -28871,7 +28926,7 @@
   },
   {
    "id": "CU03",
-   "order": 1563,
+   "order": 1565,
    "kind": "job",
    "title": "2050 neutral building: desalination plant",
    "group": "2050 expansion",
@@ -28889,7 +28944,7 @@
   },
   {
    "id": "SN-Y01",
-   "order": 1564,
+   "order": 1566,
    "kind": "job",
    "title": "2050 neutral building stats: capturable 2050 tech buildings, desalination plant and Helios-4",
    "group": "2050 expansion",
@@ -28908,7 +28963,7 @@
   },
   {
    "id": "CU04",
-   "order": 1565,
+   "order": 1567,
    "kind": "job",
    "title": "2050 civilians: evacuation bus, refugee boat, families and dockworkers",
    "group": "2050 expansion",
@@ -28926,7 +28981,7 @@
   },
   {
    "id": "EX10",
-   "order": 1566,
+   "order": 1568,
    "kind": "job",
    "title": "2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override",
    "group": "2050 expansion",
@@ -28942,7 +28997,7 @@
   },
   {
    "id": "SA-X09",
-   "order": 1567,
+   "order": 1569,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Predator Mk.IV MBT (`main-tank`)",
    "group": "2050 expansion",
@@ -28965,7 +29020,7 @@
   },
   {
    "id": "SA-X10",
-   "order": 1568,
+   "order": 1570,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Self-Propelled MRSI Howitzer (`artillery`)",
    "group": "2050 expansion",
@@ -28985,7 +29040,7 @@
   },
   {
    "id": "SA-X13",
-   "order": 1569,
+   "order": 1571,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Thermobaric Purge & CIWS Bastion (`special-2`)",
    "group": "2050 expansion",
@@ -29007,7 +29062,7 @@
   },
   {
    "id": "SA-X15",
-   "order": 1570,
+   "order": 1572,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Mammoth Tank Mk.IV (`heavy-tank`)",
    "group": "2050 expansion",
@@ -29030,7 +29085,7 @@
   },
   {
    "id": "SA-X19",
-   "order": 1571,
+   "order": 1573,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`ew-rig`)",
    "group": "2050 expansion",
@@ -29053,7 +29108,7 @@
   },
   {
    "id": "SA-X23",
-   "order": 1572,
+   "order": 1574,
    "kind": "job",
    "title": "2050 NCZM unit stats: NCZM Autonomous MRSI Tactical Missile Carrier (`ssm-launcher`)",
    "group": "2050 expansion",
@@ -29077,7 +29132,7 @@
   },
   {
    "id": "SC-X22",
-   "order": 1573,
+   "order": 1575,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS Neural-Link Remote Override Specialist (`commando`)",
    "group": "2050 expansion",
@@ -29098,7 +29153,7 @@
   },
   {
    "id": "EX11",
-   "order": 1574,
+   "order": 1576,
    "kind": "job",
    "title": "2050 superweapons and GOS parachute drops from cargo jets",
    "group": "2050 expansion",
@@ -29122,7 +29177,7 @@
   },
   {
    "id": "SA-Y14",
-   "order": 1575,
+   "order": 1577,
    "kind": "job",
    "title": "2050 NCZM building stats: NCZM Thermobaric Barrage Bunker (`superweapon`)",
    "group": "2050 expansion",
@@ -29144,7 +29199,7 @@
   },
   {
    "id": "SB-Y14",
-   "order": 1576,
+   "order": 1578,
    "kind": "job",
    "title": "2050 ERF building stats: ERF Missile Bunker (`superweapon`)",
    "group": "2050 expansion",
@@ -29166,7 +29221,7 @@
   },
   {
    "id": "SC-X24",
-   "order": 1577,
+   "order": 1579,
    "kind": "job",
    "title": "2050 GOS unit stats: GOS White Cargo Jet (`chinook-carryall`)",
    "group": "2050 expansion",
@@ -29190,7 +29245,7 @@
   },
   {
    "id": "SC-Y14",
-   "order": 1578,
+   "order": 1580,
    "kind": "job",
    "title": "2050 GOS building stats: GOS Orbital Asteroid Uplink (`superweapon`)",
    "group": "2050 expansion",
@@ -29215,7 +29270,7 @@
   },
   {
    "id": "EX06",
-   "order": 1579,
+   "order": 1581,
    "kind": "job",
    "title": "2050 NCZM (factionA) complete roster integration, build-tree & VRAM verification",
    "group": "2050 expansion",
@@ -29329,7 +29384,7 @@
   },
   {
    "id": "EX07",
-   "order": 1580,
+   "order": 1582,
    "kind": "job",
    "title": "2050 ERF (factionB) complete roster integration, build-tree & VRAM verification",
    "group": "2050 expansion",
@@ -29439,7 +29494,7 @@
   },
   {
    "id": "EX08",
-   "order": 1581,
+   "order": 1583,
    "kind": "job",
    "title": "2050 GOS (factionC) complete wheeled/tracked/winged roster integration, zero-coil audit & VRAM verification",
    "group": "2050 expansion",
@@ -29585,7 +29640,7 @@
   },
   {
    "id": "CU01",
-   "order": 1582,
+   "order": 1584,
    "kind": "job",
    "title": "2050 sabotage team and bypass rig: switch a building off, and keep it running",
    "group": "2050 expansion",
@@ -29601,7 +29656,7 @@
   },
   {
    "id": "EX12",
-   "order": 1583,
+   "order": 1585,
    "kind": "job",
    "title": "2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms",
    "group": "2050 expansion",
@@ -29622,7 +29677,7 @@
   },
   {
    "id": "EX18",
-   "order": 1584,
+   "order": 1586,
    "kind": "job",
    "title": "2050 crystal-dependent towns and selective maritime strait blockades",
    "group": "2050 expansion",
@@ -29642,7 +29697,7 @@
   },
   {
    "id": "AI15",
-   "order": 1585,
+   "order": 1587,
    "kind": "job",
    "title": "2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms",
    "group": "AI opponent",
@@ -29677,7 +29732,7 @@
   },
   {
    "id": "EX13",
-   "order": 1586,
+   "order": 1588,
    "kind": "job",
    "title": "2050 Reclamation War Chronicle panels and skirmish scenario presets",
    "group": "2050 expansion",
@@ -29704,33 +29759,8 @@
    "decisions": []
   },
   {
-   "id": "QA13",
-   "order": 1587,
-   "kind": "job",
-   "title": "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios",
-   "group": "Quality",
-   "area": "tests/story, tests/e2e, scripts",
-   "size": "M",
-   "dependsOn": [
-    "NV11",
-    "CM08",
-    "AI15",
-    "AU09",
-    "GV10",
-    "SY18",
-    "EX08",
-    "CU01",
-    "CU05",
-    "EX11",
-    "EX13",
-    "EX18"
-   ],
-   "prompt": "## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios\n\n**Goal:** Automate story-canon, era-authenticity, two-era sprite role-sizing and 2050 scenario/two-ending verification so neither data, sprites, briefings nor scenarios can drift from Storyboard I and Storyboard II.\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-2050-reclamation-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json` (incl. `civilian-archetypes.json` and `campaign-characters.json`), campaign/scenario files, `CM11` cutscene/radio/newspaper & Interwar archive texts, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`, `TW13`, `CM12`); enforce that **The Young Chemist**, **The Child from the Roof** and **The Fisherman of Marsa Zarqa** remain unnamed in 1950s character records; in `2050` `GOS` (`factionC`) defs, verify all vehicles, aircraft, infantry, ships and buildings resolve to `c-2050-*` sprites (`SY01`-`SY18`, `GC-X01`-`GC-X22`, `GC-Y01`-`GC-Y23`, `CU02`, `EX08`) with zero pods, Voltaic coils, domes, hover skirts, airships, green crystal or wheeled razor-vein immunity (`SY06`), verify 2050 harvesters, refineries and silos resolve to cyan-blue Cherenkovite `*-2050-*` sprites, and verify `Q80` (`c-2050-superweapon`, `SY18` *Orbital Asteroid Drop*) replaces any leftover `Orbital Resonance Lance` defs; extend `tests/unit/unitSizes1950.test.js` into a two-era role-size `sprite.json` check covering every `*-1950-*`, `a-2050-*`, `b-2050-*`, `b-*`, `c-2050-*`, `n-2050-*` unit, aircraft, ship, `10x3` `aircraft-carrier` and `CU02`/`CU04` sprite against `getUnitRenderSpec(role)` (`size`, `density`, `displayScale`, `sizeFactor`); and enforce that the 2050 Chronicle cover tagline reads *\"Ninety-four years after the Station One catastrophe\"* (or *\"after the catastrophe\"*, rejecting *\"Ninety-four years after the first war\"*) and the two 2050 ending cards carry distinct IDs `2050-A` (*Tell the World*) and `2050-B` (*Keep it Quiet*).\n2. Verify Chronicle & Codex completeness (`CM08`, `CM12`, `EX21`): all 28 Storyboard I plates (`GV10`, incl. Panel 4.2's second picture *The Compass Changes Hands*) and all 19 Storyboard II plates (incl. Panel 3.3/3.4 carriers) + both Panel 4.4 ending plates (`EX13`) exist, all 24 `civilian-archetypes.json` archetypes and 57 `campaign-characters.json` records (34 First War + 23 Reclamation War) resolve valid portraits, garment-tint masks and `AU09`/`VO07` audio cues (`<= -1.0 dBFS`, non-overlapping subtitles), and preserve the recurring **empty chair**, **white coat**, **tea glass**, **compass**, **1954 dart**, and **Basel tin / `1956-B` / `2050-B`** codex cross-links.\n3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.5/4.4 `ERF` branches (*Ending `2050-A`* — *Tell the World*: all-channel strip broadcast, Captain Sadyk's Battery One ceases fire, two southern towns leave ERF -> three chairs in grey dust, compass settled north; *Ending `2050-B`* — *Keep it Quiet*: towns hold, all Mandate guns fire -> tin locked in `2050-B` steel locker, white coat over empty chair) plus cross-faction (`NCZM`/`GOS`) runs verifying profile inheritance of the latest persisted `ERF` choice (defaulting to `2050-B`).\n\n**Gate:** `npm run test:canon`, two-era role-size sprite check, 47-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both ERF endings and NCZM/GOS profile inheritance) pass in CI with 0 violations or console errors.\n\n**Starts after:** CM08, GV10, AU09, NV11, SY18, EX08, EX11, EX13, EX18, CU01, CU05, AI15",
-   "decisions": []
-  },
-  {
    "id": "EX21",
-   "order": 1588,
+   "order": 1589,
    "kind": "job",
    "title": "2050 campaign characters (23 characters) and 2050 civilian archetype kit, portraits and voices",
    "group": "2050 expansion",
@@ -29750,8 +29780,34 @@
    "decisions": []
   },
   {
+   "id": "QA13",
+   "order": 1590,
+   "kind": "job",
+   "title": "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios",
+   "group": "Quality",
+   "area": "tests/story, tests/e2e, scripts",
+   "size": "M",
+   "dependsOn": [
+    "NV11",
+    "CM08",
+    "AI15",
+    "AU09",
+    "GV10",
+    "SY18",
+    "EX08",
+    "CU01",
+    "CU05",
+    "EX11",
+    "EX13",
+    "EX21",
+    "EX18"
+   ],
+   "prompt": "## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios\n\n**Goal:** Automate story-canon, era-authenticity, two-era sprite role-sizing and 2050 scenario/two-ending verification so neither data, sprites, briefings nor scenarios can drift from Storyboard I and Storyboard II.\n\n**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-2050-reclamation-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/gameplay/units-1950.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json` (incl. `civilian-archetypes.json` and `campaign-characters.json`), campaign/scenario files, `CM11` cutscene/radio/newspaper & Interwar archive texts, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`, `TW13`, `CM12`); enforce that **The Young Chemist**, **The Child from the Roof** and **The Fisherman of Marsa Zarqa** remain unnamed in 1950s character records; in `2050` `GOS` (`factionC`) defs, verify all vehicles, aircraft, infantry, ships and buildings resolve to `c-2050-*` sprites (`SY01`-`SY18`, `GC-X01`-`GC-X22`, `GC-Y01`-`GC-Y23`, `CU02`, `EX08`) with zero pods, Voltaic coils, domes, hover skirts, airships, green crystal or wheeled razor-vein immunity (`SY06`), verify 2050 harvesters, refineries and silos resolve to cyan-blue Cherenkovite `*-2050-*` sprites, and verify `Q80` (`c-2050-superweapon`, `SY18` *Orbital Asteroid Drop*) replaces any leftover `Orbital Resonance Lance` defs; extend `tests/unit/unitSizes1950.test.js` into a two-era role-size `sprite.json` check covering every `*-1950-*`, `a-2050-*`, `b-2050-*`, `b-*`, `c-2050-*`, `n-2050-*` unit, aircraft, ship, `10x3` `aircraft-carrier` and `CU02`/`CU04` sprite against `getUnitRenderSpec(role)` (`size`, `density`, `displayScale`, `sizeFactor`); and enforce that the 2050 Chronicle cover tagline reads *\"Ninety-four years after the Station One catastrophe\"* (or *\"after the catastrophe\"*, rejecting *\"Ninety-four years after the first war\"*) and the two 2050 ending cards carry distinct IDs `2050-A` (*Tell the World*) and `2050-B` (*Keep it Quiet*).\n2. Verify Chronicle & Codex completeness (`CM08`, `CM12`, `EX21`): all 28 Storyboard I plates (`GV10`, incl. Panel 4.2's second picture *The Compass Changes Hands*) and all 19 Storyboard II plates (incl. Panel 3.3/3.4 carriers) + both Panel 4.4 ending plates (`EX13`) exist, all 24 `civilian-archetypes.json` archetypes and 57 `campaign-characters.json` records (34 First War + 23 Reclamation War) resolve valid portraits, garment-tint masks and `AU09`/`VO07` audio cues (`<= -1.0 dBFS`, non-overlapping subtitles), and preserve the recurring **empty chair**, **white coat**, **tea glass**, **compass**, **1954 dart**, and **Basel tin / `1956-B` / `2050-B`** codex cross-links.\n3. Run automated headless + browser playthroughs of all 4 Storyboard II 2050 Skirmish Scenario presets (`EX13`), executing `Primary Crater Convergence` through **both** Panel 3.5/4.4 `ERF` branches (*Ending `2050-A`* — *Tell the World*: all-channel strip broadcast, Captain Sadyk's Battery One ceases fire, two southern towns leave ERF -> three chairs in grey dust, compass settled north; *Ending `2050-B`* — *Keep it Quiet*: towns hold, all Mandate guns fire -> tin locked in `2050-B` steel locker, white coat over empty chair) plus cross-faction (`NCZM`/`GOS`) runs verifying profile inheritance of the latest persisted `ERF` choice (defaulting to `2050-B`).\n\n**Gate:** `npm run test:canon`, two-era role-size sprite check, 47-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both ERF endings and NCZM/GOS profile inheritance) pass in CI with 0 violations or console errors.\n\n**Starts after:** EX21, CM08, GV10, AU09, NV11, SY18, EX08, EX11, EX13, EX18, CU01, CU05, AI15",
+   "decisions": []
+  },
+  {
    "id": "EX22",
-   "order": 1589,
+   "order": 1591,
    "kind": "job",
    "title": "2050 civil services: scrubs, electric ambulances, drones and quiet airliners",
    "group": "2050 expansion",
@@ -29771,7 +29827,7 @@
   },
   {
    "id": "EX14",
-   "order": 1590,
+   "order": 1592,
    "kind": "job",
    "title": "2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse",
    "group": "2050 expansion",
@@ -29799,7 +29855,7 @@
   },
   {
    "id": "EX15",
-   "order": 1591,
+   "order": 1593,
    "kind": "job",
    "title": "2050 campaign of Faction A, the Mandate: 4 missions",
    "group": "2050 expansion",
@@ -29819,7 +29875,7 @@
   },
   {
    "id": "EX16",
-   "order": 1592,
+   "order": 1594,
    "kind": "job",
    "title": "2050 campaign of Faction C, the Syndicate: 4 missions",
    "group": "2050 expansion",
@@ -29839,7 +29895,7 @@
   },
   {
    "id": "EX17",
-   "order": 1593,
+   "order": 1595,
    "kind": "job",
    "title": "2050 campaign of Faction B, the Reclamation Front: 4 missions",
    "group": "2050 expansion",
@@ -29859,7 +29915,7 @@
   },
   {
    "id": "QA14",
-   "order": 1594,
+   "order": 1596,
    "kind": "job",
    "title": "Play through all 12 missions of the 2050 campaigns",
    "group": "Quality",
@@ -29867,16 +29923,17 @@
    "size": "M",
    "dependsOn": [
     "QA11",
+    "QA18",
     "EX15",
     "EX16",
     "EX17"
    ],
-   "prompt": "## QA14 | Play through all 12 missions of the 2050 campaigns\n\n**Goal:** Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/campaign-scripts-2050-reclamation-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.\n2. Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer.\n\n**Gate:** The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.\n\n**Starts after:** EX15, EX16, EX17",
+   "prompt": "## QA14 | Play through all 12 missions of the 2050 campaigns\n\n**Goal:** Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.\n\n**Read first:** `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/campaign-scripts-2050-reclamation-war.md`; `docs/gameplay/characters-and-civilians.md`; `docs/expansion-2050/README.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.\n2. Repeat QA18 checkpoint and difficulty tests in 2050. Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer. Verify both ending cards and the no-answer default per docs/work-queue/certification.md.\n\n**Gate:** The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.\n\n**Starts after:** EX15, EX16, EX17",
    "decisions": []
   },
   {
    "id": "R01",
-   "order": 1595,
+   "order": 1597,
    "kind": "job",
    "title": "Production build and hosting",
    "group": "Release",
@@ -29895,7 +29952,7 @@
   },
   {
    "id": "QA05",
-   "order": 1596,
+   "order": 1598,
    "kind": "job",
    "title": "Playtest feedback & replay-bundle export kit and structured playtest checklist",
    "group": "Quality",
@@ -29915,7 +29972,7 @@
   },
   {
    "id": "R02",
-   "order": 1597,
+   "order": 1599,
    "kind": "job",
    "title": "Versioning and changelog",
    "group": "Release",
@@ -29929,7 +29986,7 @@
   },
   {
    "id": "R03",
-   "order": 1598,
+   "order": 1600,
    "kind": "job",
    "title": "Licence and attribution",
    "group": "Release",
@@ -29948,7 +30005,7 @@
   },
   {
    "id": "R04",
-   "order": 1599,
+   "order": 1601,
    "kind": "job",
    "title": "Landing page",
    "group": "Release",
@@ -29963,7 +30020,7 @@
   },
   {
    "id": "R05",
-   "order": 1600,
+   "order": 1602,
    "kind": "job",
    "title": "Crash and error diagnostics bundle (local export only)",
    "group": "Release",
@@ -29980,7 +30037,7 @@
   },
   {
    "id": "R06",
-   "order": 1601,
+   "order": 1603,
    "kind": "job",
    "title": "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback",
    "group": "Release",
@@ -30001,7 +30058,7 @@
   },
   {
    "id": "R07",
-   "order": 1602,
+   "order": 1604,
    "kind": "job",
    "title": "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt",
    "group": "Release",
@@ -30022,7 +30079,7 @@
   },
   {
    "id": "R08",
-   "order": 1603,
+   "order": 1605,
    "kind": "job",
    "title": "SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain",
    "group": "Release",
@@ -30043,7 +30100,7 @@
   },
   {
    "id": "R09",
-   "order": 1604,
+   "order": 1606,
    "kind": "job",
    "title": "SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit",
    "group": "Release",
@@ -30063,7 +30120,7 @@
   },
   {
    "id": "R10",
-   "order": 1605,
+   "order": 1607,
    "kind": "job",
    "title": "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist",
    "group": "Release",
@@ -30072,6 +30129,7 @@
    "dependsOn": [
     "Q84",
     "Q85",
+    "NV11",
     "P04",
     "P07",
     "P05",
@@ -30087,13 +30145,15 @@
     "QA12",
     "QA15",
     "QA16",
+    "QA17",
+    "QA18",
     "R05",
     "R06",
     "R07",
     "R08",
     "R09"
    ],
-   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Decisions this job follows:** Q84, Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/house-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), single-source-of-truth config audit (`QA15`: `npm run test:config-audit`), duplicate-concept SARIF baseline ratchet & metamorphic UI-to-sink propagation (`QA16`: `npm run test:concept-audit && npm run test:propagation`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 28-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`).\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R08, R09, P04, P05, P07",
+   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Decisions this job follows:** Q84, Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/house-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), single-source-of-truth config audit (`QA15`: `npm run test:config-audit`), duplicate-concept SARIF baseline ratchet & metamorphic UI-to-sink propagation (`QA16`: `npm run test:concept-audit && npm run test:propagation`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 28-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Fail closed on QA17 player isolation, QA18 campaign continuity and missing classic evidence per docs/work-queue/certification.md. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`).\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R08, R09, NV11, P04, P05, P07",
    "decisions": [
     "Q84",
     "Q85"
@@ -30101,7 +30161,7 @@
   },
   {
    "id": "R11",
-   "order": 1606,
+   "order": 1608,
    "kind": "job",
    "title": "SDLC LiveOps: local post-match balance export, hotfix branch workflow and save-compatibility regression loop",
    "group": "Release",
@@ -30121,7 +30181,7 @@
   },
   {
    "id": "R12",
-   "order": 1607,
+   "order": 1609,
    "kind": "job",
    "title": "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)",
    "group": "Release",
@@ -30133,6 +30193,7 @@
     "AI15",
     "QA13",
     "QA16",
+    "QA17",
     "R10",
     "SY18",
     "EX05",
@@ -30147,7 +30208,7 @@
     "EX18",
     "QA14"
    ],
-   "prompt": "## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)\n\n**Goal:** Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.\n\n**Decisions this job follows:** Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/47-panel Chronicle, two-era role-size `sprite.json` & two-ending scenario certification, `QA14` automated play-through of all 12 2050 campaign missions (`EX15`-`EX17`), `QA15` single-source-of-truth config audit across both `classic` and `2050` JSON tables, `QA16` cross-era duplicate-concept & bounded-context separation verification (`classic` vs `2050` schemas, zero new clones/shadow fallbacks, cross-era metamorphic propagation), 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing, `NV11`/`N05` aircraft carriers, `CU01`/`CU03` sabotage/bypass-rigs/desalination, `EX18` crystal-dependent towns/blockades, and `Q80`/`EX11` *Orbital Asteroid Drop* mine creation + White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.\n2. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval — removing the `'Preview'` badge from the `'2050'` era toggle (`Q85`).\n\n**Gate:** `npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.\n\n**Starts after:** R10, NV11, SY18, EX05, EX06, EX07, EX08, EX10, CU01, CU03, CU05, EX18, EX21, AI15",
+   "prompt": "## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)\n\n**Goal:** Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.\n\n**Decisions this job follows:** Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/expansion-2050/README.md`; `docs/expansion-2050/storyboard-2050-reclamation-war.md`; `docs/expansion-2050/units-buildings-and-naval-2050.md`\n\n**Do:**\n1. Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/47-panel Chronicle, two-era role-size `sprite.json` & two-ending scenario certification, `QA14` automated play-through of all 12 2050 campaign missions (`EX15`-`EX17`), `QA15` single-source-of-truth config audit across both `classic` and `2050` JSON tables, `QA16` cross-era duplicate-concept & bounded-context separation verification (`classic` vs `2050` schemas, zero new clones/shadow fallbacks, cross-era metamorphic propagation), 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing, `NV11`/`N05` aircraft carriers, `CU01`/`CU03` sabotage/bypass-rigs/desalination, `EX18` crystal-dependent towns/blockades, and `Q80`/`EX11` *Orbital Asteroid Drop* mine creation + White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.\n2. Repeat QA17 in 2050. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval — removing the `'Preview'` badge from the `'2050'` era toggle (`Q85`).\n\n**Gate:** `npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.\n\n**Starts after:** R10, NV11, SY18, EX05, EX06, EX07, EX08, EX10, CU01, CU03, CU05, EX18, EX21, AI15",
    "decisions": [
     "Q85"
    ]

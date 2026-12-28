@@ -2479,7 +2479,7 @@ J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling sta
   do=["Allow mission files (`CM03`) to spawn two independent opposing AI factions on one map (three-way war as in Panels 4.2, 4.8 and 5.2) with scripted faction diplomacy/hostility rules, such as Geneva's tanks fighting under the UN flag (Panels 2.4 to 3.3) until the UN throws Geneva out (Panel 4.1).",
       "Add convoy waypoint-route objectives (spawn scheduled haulage convoys that win/fail objectives based on surviving trucks or raided `EC28` crates, Panel 2.2).",
       "Add linked-structure countdown objectives: a chain of Geneva's power towers (`Crystal Power Tower`, GC-W22), each with an Alpine cooling station, and `Station One` on the Cyrenaica crater (`GT12`, Panels 4.6 to 5.2). In Geneva's mission 4 the player commands Geneva, defending the chain against both AI armies (`UNCC` `Stratospheric Railway Gun` salvos and `NALF` `Saboteurs`) while bringing all towers to full load and overriding the computer's `RING LOAD ABOVE LIMIT` hold warning; losing `Station One` or critical towers early fails the mission, whereas reaching full load wins it (Panel 5.1) and triggers the deterministic `04:01:05` zero-hour three-step causal catastrophe sequence (Panel 5.2 *Each Sets Off the Next*: `NALF` Alpine cooling-station blast warms the joined ring circuit -> `Station One` opens its great safety-shutter dome to vent heat, `\"The dome is opening. Mark!\"` -> `UNCC` stratospheric railway-gun shells slam through the open dome into the heated core -> Act V).",
-      "Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes an Alpine cooling station and holds it until the hour. Both win at 4:01 and run the same catastrophe sequence.",
+      "Play that same clock from the other two sides: in the UN's mission 4 the player brings the railway guns into range of Station One and holds them until the dome opens, and in the Front's mission 4 the player takes both Valais cooling stations and holds them until 04:01:05. Drive all three views from one ordered event stream (docs/work-queue/certification.md). The UN must fire on the open dome. Resolve victory once per side on its scripted objective.",
       "Allow a mission to be won by getting units home while the main target stands (the UN's mission 3, Broken Flag).",
       "Add two things for the UN's mission 2, the Front's missions 2 and 3 and Geneva's mission 2: Geneva's sealed crystal furnace as a map object (Panels 2.4 and 3.3; its chimneys never smoke), and a paint variant of Geneva's tanks with a pale blue UN band around the turret (Panels 2.4 and 3.2), worn while they serve under the UN flag.",
       "Support mid-mission radio/teletype intercept callouts (`AU09`/`UI05`)."],
@@ -2858,7 +2858,7 @@ J("EM08", "Emotion balance test", "Quality", "tests/balance", "M", ["EM03", "EM0
       "Run the battles of section 5 in it, with emotions off and on, at least 200 seeds each, 20 or more for 100 against 100.",
       "Also run infantry against vehicles and UN Containment Command, Non-Aligned Liberation Front and Geneva Energetics Commission against each other at equal cost."],
   gate="Equal armies win 45% to 55%; at most a third of a side runs at once in an equal fight; at most 10% of fighting time is lost to panic; table in the PR and the new numbers on the page.")
-J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL"], goal="Automated matchups: each unit vs each at equal cost; faction win rates across 50 AI matches.", gate="Report in PR; flags outliers.")
+J("QA03", "Balance report", "Quality", "tests/balance", "M", ["AI08", "ST-ALL", "GM19"], goal="Compare units at equal cost and measure faction performance across 50 AI matches.", read=["docs/work-queue/certification.md"], do=["Run the paired 1v1 schedule in the real simulation. Reuse the schedule in R12 for 2050."], gate="Publish per-faction denominators, map and matchup splits, side bias and reproducible outliers for the R10/R12 balance check.")
 J("QA06", "Match length test", "Quality", "tests/balance", "M", ["AI07", "AI08", "B10", "EC23"], goal="A normal match against one opponent lasts two hours or more, climbs a tier about every 30 minutes and still ends. Tune research costs, build times and amounts until it does.", decisions=["Q72", "Q73"],
   do=["Run at least 20 computer matches at full speed with the real economy on 256x256 maps, and record when each tier opens, when the first fight and the end come, and how many never end.", "AI08's own limit of 20 game minutes was only for proving that the harness works. Give this test a limit of 4 game hours."],
   gate="Median match 2 to 3 hours; tier 2, 3 and 4 at about 30, 60 and 90 minutes; first fight within 15 minutes; no match without an end at 4 hours. Table in the PR.")
@@ -2877,18 +2877,19 @@ J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invaria
       "Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`)."],
   gate="50,000-command fuzz run passes with 0 invariant violations and 100% save/load/replay hash equivalence; reproducible seed reporter tested.")
 J("QA08", "SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate", "Quality",
-  "tests/soak, scripts/bench", "M", ["P03", "QA06", "CM02"], decisions=["Q72"],
+  "tests/soak, scripts/bench", "M", ["P03", "QA06", "CM02", "GM19"], decisions=["Q72"],
   goal="Certify that 2-to-4-hour 8-player matches (512x512) and 4-mission growing-map campaigns (up to 1024x1024) suffer zero memory leaks, pool exhaustion or late-game tick-time collapse.",
   read=["src/dev/benchmarkRunner.js", "src/ecs/ObjectPool.js", "src/scenes/GameScene.js"],
-  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 4 sequential `growMap` campaign transitions up to `1024x1024`, and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
+  do=["Build an automated soak harness (`npm run test:soak`) running accelerated 4-game-hour 8-AI matches on `512x512` maps, 3 sequential `growMap` transitions across 4 missions (128 -> 256 -> 512 -> 1024 tiles per side), and 25 repeated `MainMenu -> GameScene -> Results` scene cycles.",
       "Measure heap retention post-GC warmup, active ECS entity/projectile/decal pool high-water marks, DOM event listener count (`EventListenerManager`), GPU texture count and p50/p95/p99 tick ms.",
       "Enforce `< 5%` post-warmup heap growth, zero leaked listeners/textures on scene exit, and p99 sim tick within budget."],
   gate="Soak report in PR shows flat post-warmup memory curve across 4 game hours and 25 scene transitions with all thresholds green.")
 J("QA09", "SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)", "Quality",
-  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11", "UI30", "UI31", "UI32", "UI33", "UI35", "UI36", "UI37", "M27"],
+  "tests/e2e, .github/workflows", "M", ["QA01", "UI01", "UI02", "UI03", "UI10", "UI11", "UI30", "UI31", "UI32", "UI33", "UI35", "UI36", "UI37", "M27", "GA-U22", "GA-U23", "GB-U24", "GB-U25", "GC-U22", "GC-U23"],
   goal="Prevent UI clipping, overlapping HUD blocks, broken faction skins or missing sprite placeholders across supported desktop viewports and UI scales.",
   read=["docs/design-system/hud-layout.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
   do=["Build a Playwright E2E visual & layout assertion suite covering every `DS21` screen (`Main Menu`, `Skirmish Setup` in both `1950` & `2050` eras, `Campaign`, `Chronicle & Codex` player `CM08`, `Lobby`, `Settings`, `Loading`, `Match HUD`, `Pause`, `Results`, `?debug=ui`, `?debug=roster`) across `1280x720`, `1920x1080` and `2560x1080`, at `100%`, `112.5%` and `125%` UI scale across all faction HUD skins (`UNCC`/`NALF`/`GEC` and 2050 `NCZM`/`ERF`/`GOS`).",
+      "Start a real seed 1 temperate skirmish for each faction and inspect the visible builder, mobile-mine and mine-truck after loading. On 28 Dec 2026 the UNCC mine and truck were flat blue rectangles labelled by internal ID with no console error. Assert resolved era and faction atlas frames on the live sprites and capture the first playable frame. Fail on placeholder shapes even when textures report no error. Remove one frame in a test fixture to prove detection. Repeat for 2050 in R12.",
       "Assert zero bounding-box overlaps or viewport clipping, >= 70% playable battlefield area at `1280x720` (`DS09`), zero fallback error textures, and zero console/page/WebGL errors."],
   gate="Playwright matrix suite runs green in headless Chromium and uploads diff artifacts on failure.")
 J("QA10", "SDLC accessibility & colour-blind certification gate (DS22 compliance)", "Quality",
@@ -2904,7 +2905,7 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
   goal="Guarantee that the interactive Tutorial and every mission across all three 4-mission campaigns can be completed from start to finish without soft-locks, broken triggers or impassable map seams.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE, "docs/work-queue/decisions.md"],
   do=["Build an automated headless + browser playthrough suite executing every step of the Tutorial (`UI14`) and all 12 missions, campaign by campaign (`CM05` UNCC *The Red Ring* -> `CM06` NALF *Our Ground* -> `CM07` GEC *The Clean-Up*, each into the same zero-hour finale), carrying each campaign's saved base state, ranked veterans and 25% capped stockpiles across its map, which doubles three times (up to `1024x1024`).",
-      "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and the Front's cooling station held until the hour, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 26 `CM08` Act I-V panel unlocks."],
+      "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and both Front cooling stations held until 04:01:05, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 28 `CM08` Act I-V panel IDs across the three perspectives, including 4.5b and 4.5c. Follow docs/work-queue/certification.md for the visibility and event-order tests."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
   "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39", "Q82", "Q83"],
@@ -2915,7 +2916,7 @@ J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM su
       "Add CI dependency security & `MIT`-compatible licence compliance checks (`Q39`, `Q83`) plus CycloneDX SBOM generation on release builds."],
   gate="Security test suite passes XSS, prototype-pollution, oversized-payload and CSP violation tests; CI dependency & licence audit passes.")
 J("QA13", "SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios", "Quality",
-  "tests/story, tests/e2e, scripts", "M", ["CM08", "GV10", "AU09", "NV11", "SY18", "EX08", "EX11", "EX13", "EX18", "CU01", "CU05", "AI15"],
+  "tests/story, tests/e2e, scripts", "M", ["EX21", "CM08", "GV10", "AU09", "NV11", "SY18", "EX08", "EX11", "EX13", "EX18", "CU01", "CU05", "AI15"],
   goal="Automate story-canon, era-authenticity, two-era sprite role-sizing and 2050 scenario/two-ending verification so neither data, sprites, briefings nor scenarios can drift from Storyboard I and Storyboard II.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", "docs/expansion-2050/campaign-scripts-2050-reclamation-war.md", PEOPLE, "docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Add an automated CI canon & era compliance check (`npm run test:canon`) scanning `public/assets/data/*.json` (incl. `civilian-archetypes.json` and `campaign-characters.json`), campaign/scenario files, `CM11` cutscene/radio/newspaper & Interwar archive texts, Chronicle subtitles and generated encyclopedia text: enforce zero prohibited legacy faction/creature names, green-crystal names or legged vehicles; zero coils, lightning weapons, lasers, railguns, pods or protected red-cross emblems in `classic` 1950s defs (`AB20`, `GT12`, `TW13`, `CM12`); enforce that **The Young Chemist**, **The Child from the Roof** and **The Fisherman of Marsa Zarqa** remain unnamed in 1950s character records; in `2050` `GOS` (`factionC`) defs, verify all vehicles, aircraft, infantry, ships and buildings resolve to `c-2050-*` sprites (`SY01`-`SY18`, `GC-X01`-`GC-X22`, `GC-Y01`-`GC-Y23`, `CU02`, `EX08`) with zero pods, Voltaic coils, domes, hover skirts, airships, green crystal or wheeled razor-vein immunity (`SY06`), verify 2050 harvesters, refineries and silos resolve to cyan-blue Cherenkovite `*-2050-*` sprites, and verify `Q80` (`c-2050-superweapon`, `SY18` *Orbital Asteroid Drop*) replaces any leftover `Orbital Resonance Lance` defs; extend `tests/unit/unitSizes1950.test.js` into a two-era role-size `sprite.json` check covering every `*-1950-*`, `a-2050-*`, `b-2050-*`, `b-*`, `c-2050-*`, `n-2050-*` unit, aircraft, ship, `10x3` `aircraft-carrier` and `CU02`/`CU04` sprite against `getUnitRenderSpec(role)` (`size`, `density`, `displayScale`, `sizeFactor`); and enforce that the 2050 Chronicle cover tagline reads *\"Ninety-four years after the Station One catastrophe\"* (or *\"after the catastrophe\"*, rejecting *\"Ninety-four years after the first war\"*) and the two 2050 ending cards carry distinct IDs `2050-A` (*Tell the World*) and `2050-B` (*Keep it Quiet*).",
@@ -2944,6 +2945,21 @@ J("QA16", "SDLC duplicate-concept consolidation, SARIF-grouped fault register, m
   gate="`npm run test:concept-audit` (`baseline_state = new` == 0, 0 diverged clusters) and `npm run test:propagation` (100% UI-to-sink `V1 -> V2` metamorphic relations and historical save/replay invariance) pass in CI alongside `npm run test:config-audit`, `npm run lint`, `npm run typecheck`, `npm run build` and `npx jest`.")
 
 # ---------------------------------------------------------------- Release
+J("QA17", "Keep players distinct across setup, combat, saves and reconnects", "Quality",
+  "tests/e2e, tests/multiplayer", "M", ["GM19", "M42", "MP13", "MP11", "QA01", "E10"], decisions=["Q25", "Q32", "Q78"],
+  goal="An opponent using your faction must never inherit your army, visibility or orders.",
+  read=["docs/work-queue/certification.md"],
+  do=["Exercise the player matrix in the built game and compare per-player state before and after resume. Include one deliberately misrouted order as a negative control.",
+      "Run the classic suite in R10 and reuse it for the expansion in R12. Keep seeds, slot IDs, tick and first differing field with local failure output."],
+  gate="All modes pass with no cross-player orders or private state leaks. The negative control fails for the intended owner mismatch.")
+J("QA18", "Recover a campaign at the moment an objective changes", "Quality",
+  "tests/campaign, tests/e2e", "M", ["QA11", "CM13", "E10"], decisions=["Q25", "Q60"],
+  goal="A reload, skipped briefing or difficulty change must not cost progress or reveal another side's story.",
+  read=["docs/work-queue/certification.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md"],
+  do=["Extend the QA11 runner with the interruption and finale cases in the certification guide. Test a duplicated event and a missing checkpoint field as negative controls.",
+      "Expose the runner to QA14 without requiring expansion data in the classic run."],
+  gate="Uninterrupted and restored runs agree at the same tick, each reward and unlock occurs once, both negative controls are detected and all three viewpoints pass.")
+
 J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="Auto-deploy every merge to master to GitHub Pages (Q40, Q85).", gate="GitHub Actions workflow builds and deploys master to GitHub Pages; live URL.")
 J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
 J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39", "Q83"], goal="MIT LICENSE file (Q83) and third-party open-source notices.", gate="MIT LICENSE present at repo root and third-party notices verified.")
@@ -2985,12 +3001,12 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "NV11", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
   do=["Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), single-source-of-truth config audit (`QA15`: `npm run test:config-audit`), duplicate-concept SARIF baseline ratchet & metamorphic UI-to-sink propagation (`QA16`: `npm run test:concept-audit && npm run test:propagation`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 28-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).",
-      "Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`)."],
+      "Fail closed on QA17 player isolation, QA18 campaign continuity and missing classic evidence per docs/work-queue/certification.md. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`)."],
   gate="`npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.")
 J("R11", "SDLC LiveOps: local post-match balance export, hotfix branch workflow and save-compatibility regression loop", "Release",
   "src, scripts/release, docs", "S", ["R10", "E10"], decisions=["Q39", "Q82"],
@@ -3001,12 +3017,12 @@ J("R11", "SDLC LiveOps: local post-match balance export, hotfix branch workflow 
   gate="Tests verify 0 outbound telemetry/crash network calls in all modes, validate exported local balance-summary JSON & offline aggregator output, and verify hotfix E10 save compatibility.")
 J("R12", "SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)", "Release",
   "scripts/release, tests/balance, docs", "M",
-  ["R10", "QA13", "QA14", "QA16", "NV11", "SY18", "EX05", "EX06", "EX07", "EX08", "EX10", "CU01", "CU03", "CU05", "EX18", "EX21", "AI15"],
+  ["R10", "QA13", "QA14", "QA16", "QA17", "NV11", "SY18", "EX05", "EX06", "EX07", "EX08", "EX10", "CU01", "CU03", "CU05", "EX18", "EX21", "AI15"],
   decisions=["Q85"],
   goal="Certify the standalone 2050 Reclamation War expansion (`NCZM`, `ERF` and wheeled/tracked/winged `GOS`) to the same AAA Gold Master standard as v1.0.0 without regressing the 1950s base game.",
   read=["docs/expansion-2050/README.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Create `scripts/release/verify-2050-expansion.mjs` (`npm run release:verify:2050`) aggregating: `QA13` canon/no-pod/47-panel Chronicle, two-era role-size `sprite.json` & two-ending scenario certification, `QA14` automated play-through of all 12 2050 campaign missions (`EX15`-`EX17`), `QA15` single-source-of-truth config audit across both `classic` and `2050` JSON tables, `QA16` cross-era duplicate-concept & bounded-context separation verification (`classic` vs `2050` schemas, zero new clones/shadow fallbacks, cross-era metamorphic propagation), 50-match 2050 AI vs AI balance (`NCZM`, `ERF`, `GOS` within 45%-55% win rate across Land and Coastal/Islands maps exercising `SY06` tracked-vs-wheeled razor-vein rules, `EX02` Ion Storms, `EX05` Orca Air Wing, `NV11`/`N05` aircraft carriers, `CU01`/`CU03` sabotage/bypass-rigs/desalination, `EX18` crystal-dependent towns/blockades, and `Q80`/`EX11` *Orbital Asteroid Drop* mine creation + White Cargo Jet parachute drops), `P05` era-isolated VRAM/bundle budgets (confirming archived `c-*` pod atlases never load in 2050 matches) and `E10` cross-era save/replay forward-migration checks.",
-      "Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval — removing the `'Preview'` badge from the `'2050'` era toggle (`Q85`)."],
+      "Repeat QA17 in 2050. Re-run `npm run release:verify` (`R10`) in the same pipeline to prove zero regressions to the 1950s base game and 12-mission campaign, then emit a signed `release-manifest-2050.json` for Markus's `v2.0.0` tag approval — removing the `'Preview'` badge from the `'2050'` era toggle (`Q85`)."],
   gate="`npm run release:verify:2050` and `npm run release:verify` both exit 0 with green 1950s + 2050 balance, VRAM, save-migration and canon reports.")
 
 # ---------------------------------------------------------------- Design system
@@ -4863,11 +4879,11 @@ J("EX18", "2050 crystal-dependent towns and selective maritime strait blockades"
       "Add selective maritime sea-lane interdiction on coastal/strait maps (Panel 3.3): holding a marked sea-lane chokepoint with warships or carriers lets the blockading side turn back or intercept rival `tanker-barge` / sea-convoy deliveries (`NV06`) without firing on neutral/unflagged civilian boats (`CU04`) or ports under contract (`EC24`), putting blockaded coastal bases and towns on a visible fuel/water supply timer until escorts or `USV` wolfpacks reopen the lane."],
   gate="Deterministic sim tests verify crystal-dependent town trust dip on field reclamation, recovery via clean power or CU03 desalination/food supply, and selective strait sea-lane interdiction sparing neutral boats.")
 
-J("QA14", "Play through all 12 missions of the 2050 campaigns", "Quality", "tests/campaign", "M", ["EX15", "EX16", "EX17", "QA11"],
+J("QA14", "Play through all 12 missions of the 2050 campaigns", "Quality", "tests/campaign", "M", ["EX15", "EX16", "EX17", "QA11", "QA18"],
   goal="Prove that every 2050 mission can be won and lost, from start to finish, with both answers to the Front's choice.",
   read=EX_STORY,
   do=["Extend the QA11 runner to EX15, EX16 and EX17. Play the last mission of each side with the truth told, kept quiet and never decided.",
-      "Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer."],
+      "Repeat QA18 checkpoint and difficulty tests in 2050. Check that a base, ranked units and stockpile carry over, and that a new Front campaign replaces the old answer. Verify both ending cards and the no-answer default per docs/work-queue/certification.md."],
   gate="The runner finishes all 12 missions and every version of the last ones without errors or dead ends; summary table in the PR.")
 
 # ---------------------------------------------------------------- Markus's answers
@@ -4979,6 +4995,18 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "QA03", "question": "How should the 50-match balance gate account for starting position?",
+        "chose": "Play 25 fixed seeds twice with swapped starts, measuring each faction over its own games.",
+        "instead_of": ["Randomly draw all 50 starts", "Divide each side's wins by the entire suite"],
+        "why": "Paired games reveal spawn bias. Three factions cannot each win 45 to 55 percent of all games.",
+    },
+    {
+        "date": "2026-12-28", "job": "QA18", "question": "When does the UN spotter clear the guns to fire?",
+        "chose": "04:01:05 starts the sabotage sequence. The spotter waits for the dome to open and confirms impact only after shell flight.",
+        "instead_of": ["Clear the guns at 04:00:12", "Resolve every event on one tick"],
+        "why": "Storyboard I 5.1 shows illumination. In 5.2 cooling failure causes the opening. All sides must see the same order even after reload.",
+    },
     {
         "date": "2026-12-28", "job": "B20", "question": "What becomes of the airfield building that exists?",
         "chose": "It stays as the heart of the airfield, with its tower, first hangar and first 6 tiles of runway; parts are added to it",

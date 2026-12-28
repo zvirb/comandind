@@ -224,7 +224,7 @@ Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the 
 | **Map Size & `growMap` Direction** | `1024x1024` (`growMap`: **`north`** — old fortified western/eastern basin sits south; coastal strait, railhead, and the towering **Station One** crater/Alpine uplink sit north) |
 | **Tech Tier & Unlocks (`Q59`)** | **Tier 4 unlocked:** `Heavy Gun Tank`, `Four-Engine Bomber`, `Fleet Carrier`, `Gun Cruiser`, `Atomic Bomber Field` (available in skirmish/optional), **`Stratospheric Railway Gun`** (5x3 Tier 4 siege gun, `AB12`). |
 | **Carry-Over / `CM03` Damage** | Old base holds south. **`CM03` damage:** Outer `Radar Station` and northernmost `Concrete Blast Wall` bastion open **`damaged`** (`50% HP`) from four years of stalemate shelling. |
-| **Primary Objectives** | (1) Bring **2 `Stratospheric Railway Guns`** into forward firing revetments with `Spotter Plane` line-of-sight on **`Station One`** (`GT12`). (2) Clear GEC `Splinter Missile` crystal dart patches off your supply lines and tracks (`AB22`) before they choke repair deliveries. (3) Survive both NALF flank raids and GEC counter-battery salvos until **`04:00–04:01:05 UTC`**, when Station One's cooling shutters open — **fire when the dome opens**. |
+| **Primary Objectives** | (1) Bring **2 `Stratospheric Railway Guns`** into forward firing revetments with `Spotter Plane` line-of-sight on **`Station One`** (`GT12`). (2) Clear GEC `Splinter Missile` crystal dart patches off your supply lines and tracks (`AB22`) before they choke repair deliveries. (3) Survive both NALF flank raids and GEC counter-battery salvos through **`04:01:05 UTC`** and wait for visual confirmation that the shutters have opened — **fire when the dome opens**. |
 | **Secondary Objectives** | Defend the coastal rail line without losing a single `Supply Train`; keep 1 `Field Hospital` active beside the forward siege battery. |
 
 #### Pre-Mission Cutscene
@@ -247,8 +247,8 @@ Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the 
 - **`[INTERCEPT]` (`03:45`, GEC Splinter launch):** *GEC Gunnery Computer Operator:* *"Sixty targets. Sixty hits. Nothing else touched."* — *Hollis (cutting in):* "Tell that to the railway sleepers splitting apart! Get the Armoured Harvesters and Crystal Burners onto the dart crystal right now!"
 - **`[PUBLIC WAVE]` (`Radio-Genève`, `03:55`):** *"Five minutes to continental synchronization! Across Switzerland, Italy, and France, bands are tuning up as all twelve towers prepare to enter full-load service together—"*
 - **`[INTERCEPT]` (`03:58`, NALF net, static-heavy):** *Unknown young voice in snow:* *"—in place above the cooling pipes. Compass won't sit still. Tell them at home—"* *(Signal lost in blizzard.)*
-- **`[COMMAND NET]` (`04:00:12` — Panel 5.1 sky brightens):** *Forward Spotter:* "Every valley on the horizon just lit up brighter than noon! Wait — heat shimmer rising off Station One's cap — **the dome is opening. Mark!**"
-- **`[COMMAND NET]` (`04:01:05` — Panel 5.2 UN channel only):** *Spotter (shredded static):* "Impact confirmed on Station One! My God — the ground isn't burning, it's **ringing**! All instruments dead — compasses spinning — pull back!" *(Cut straight to silent 4-second stratospheric blue anvil cloud, Panel 5.3 — UN players never see the cooling-station sabotage or the computer warning strip.)*
+- **`[COMMAND NET]` (`04:00:12` — Panel 5.1 sky brightens):** *Forward Spotter:* "Every valley on the horizon just lit up brighter than noon! Hold fire. Shutters still closed."
+- **`[COMMAND NET]` (Panel 5.2, after `04:01:05` — UN channel only):** *Forward Spotter:* "**The dome is opening. Mark!**" *(Wait for the player’s salvo and its flight before confirming impact.)* *Spotter (shredded static):* "Impact confirmed on Station One! My God — the ground isn't burning, it's **ringing**! All instruments dead — compasses spinning — pull back!" *(Cut straight to silent 4-second stratospheric blue anvil cloud, Panel 5.3 — UN players never see the cooling-station sabotage or the computer warning strip.)*
 
 #### Post-Mission Newspaper Front Page & Ephemera (UN View of Panel 5.4 — *One Third of the Truth*)
 
@@ -436,10 +436,10 @@ Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the 
   4. *Click — `AMBER LOCK: ALPINE SWITCH — ZERO-HOUR CHANNEL`.*
 - **Beat 2 — Direct-to-Camera Desk Briefing (Khalid Darwish & The Child from the Roof, age 18):**
   *Dim canvas-and-chrome trailer vibrating faintly in a snow-lined pass. The **brass compass** hangs on a frayed string around the eighteen-year-old's neck — no longer asking questions. Father Boutros sits quietly at the edge of frame with his prayer book **closed**.*
-  > **KHALID (low, older now):** "Three years ago the UN and Geneva ended the one-day truce and cut off the chemist's powder. The fisherman didn't last the winter. Last year our quarry rocket reminded us the wind doesn't salute anyone." *(He glances at Boutros, who keeps his eyes down.)* "Tonight Geneva throws the switch on all twelve towers at four o'clock. Their biggest one stands right on top of Marsa Zarqa's crater, and nobody asked a soul who lived there."
-  > **NALF OPERATIONS (headset):** "At full load those towers need every drop of mountain cooling. That is the minute. Take the two Valais cooling stations before four and hold them till the chimes."
+  > **KHALID (low, older now):** "Three years ago the UN and Geneva ended the one-day truce and cut off the chemist's powder. The fisherman didn't last the winter. Back in fifty-four our quarry rocket reminded us the wind doesn't salute anyone." *(He glances at Boutros, who keeps his eyes down.)* "Tonight Geneva throws the switch on all twelve towers at four o'clock. Their biggest one stands right on top of Marsa Zarqa's crater, and nobody asked a soul who lived there."
+  > **NALF OPERATIONS (headset):** "At full load those towers need every drop of mountain cooling. That is the minute. Take the two Valais cooling stations before four and hold them past the chimes. Wait for the signal at four oh one and five seconds."
   > **CHILD FROM THE ROOF (touching the compass once, flat and calm):** "I stopped asking who decides. Tell them at home they'll sleep in their own beds."
-- **Beat 3 — Map Zoom Stamp:** `1024x1024` pushes **`north`** into snowbound Valais passes (`CAPTURE & HOLD COOLING STATIONS -> 04:01 UTC`). **`[TRANSMISSION ENDS]`**
+- **Beat 3 — Map Zoom Stamp:** `1024x1024` pushes **`north`** into snowbound Valais passes (`CAPTURE & HOLD COOLING STATIONS -> 04:01:05 UTC`). **`[TRANSMISSION ENDS]`**
 
 #### In-Mission Three-Channel Radio Broadcasts
 
@@ -447,8 +447,8 @@ Per Storyboard I, **the Young Chemist**, **the Child from the Roof**, and **the 
 - **`[INTERCEPT]` (UNCC net):** *UN Spotter:* *"Blue-helmet heavy column holding the southern ridge line — keep clear of the Alpine valley, we're only watching the dome."*
 - **`[PUBLIC WAVE]` (`Voice of the Free Basin`, Nadia Fouad, `03:50`):** *"Tonight Europe dances beneath electricity stolen from North African sand. Across the camps, people watch the southern sky and listen for the wind."*
 - **`[INTERCEPT]` (GEC net, `03:56`):** *GEC Officer:* *"Guards to Cooling Station Two — snow blowing hard off the ridge. Keep the flares up; perimeter sensors look jumpy."*
-- **`[COMMAND NET]` (`04:00:12` — Cooling Stations held):** *Child from the Roof (radio, in the snow):* "We are in place. Wire is tight. Waiting on the hour."
-- **`[COMMAND NET]` (`04:01:05` — Panel 5.2 NALF channel only):** *Young Saboteur (in the snow, as the whole southern sky turns blue):* **"Look. It's morning."** — *Child from the Roof (looking down at the spinning compass needle):* **"No."** *(Cut straight to silent 4-second stratospheric blue anvil cloud, Panel 5.3 — Front players never see the UN shells hitting the dome or Geneva's computer warning.)*
+- **`[COMMAND NET]` (`04:00:12` — Cooling Stations held):** *Child from the Roof (radio, in the snow):* "We are in place. Wire is tight. Waiting for the signal."
+- **`[COMMAND NET]` (`04:01:05` — Panel 5.2 NALF channel only):** *(The plunger clicks. Two blasts roll down the valley. Cut ahead to the flash after impact.)* *Young Saboteur (in the snow, as the whole southern sky turns blue):* **"Look. It's morning."** — *Child from the Roof (looking down at the spinning compass needle):* **"No."** *(Cut straight to silent 4-second stratospheric blue anvil cloud, Panel 5.3 — Front players never see the UN shells hitting the dome or Geneva's computer warning.)*
 
 #### Post-Mission Newspaper Front Page & Ephemera (Front View of Panel 5.4 — *One Third of the Truth*)
 
