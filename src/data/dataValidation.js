@@ -16,7 +16,7 @@ import emotionsSchema from "./schemas/emotions.schema.json";
 import townRulesSchema from "./schemas/town-rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
 import { lockedCostErrors } from "../ecs/building/techTree.js";
-import { fireRate, weaponFieldErrors } from "../ecs/combat/weapons.js";
+import { fireRate, formatCombatItemTooltip, weaponAccurateRange, weaponFieldErrors } from "../ecs/combat/weapons.js";
 import { missingArmourErrors } from "../ecs/combat/damage.js";
 
 /** Ids: lower-case words joined by `-` (`main-tank`), or camelCase faction ids (`factionA`). */
@@ -222,7 +222,15 @@ export function resolveWeapons(defs, weapons) {
     for (const [id, def] of defs) {
         const weapon = def.weapon ? weapons.get(def.weapon) : null;
         out.set(id, weapon
-            ? { ...def, damage: weapon.damage, range: weapon.range, attackSpeed: fireRate(weapon), weaponInfo: weapon }
+            ? {
+                ...def,
+                damage: weapon.damage,
+                range: weapon.range,
+                accurateRange: weaponAccurateRange(weapon),
+                attackSpeed: fireRate(weapon),
+                weaponInfo: weapon,
+                text: def.text ?? formatCombatItemTooltip({ ...def, weaponInfo: weapon })
+            }
             : { ...def, damage: 0, range: 0, attackSpeed: 0, weaponInfo: null });
     }
     return out;

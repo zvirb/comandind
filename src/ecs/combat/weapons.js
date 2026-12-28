@@ -59,6 +59,9 @@ export function weaponFieldErrors(def) {
     if (def?.minRange >= def?.range) {
         errors.push({ path: "minRange", message: `must be less than range (${def.range}), got ${def.minRange}` });
     }
+    if (typeof def?.accurateRange === "number" && typeof def?.range === "number" && def.accurateRange > def.range) {
+        errors.push({ path: "accurateRange", message: `must be at most range (${def.range}), got ${def.accurateRange}` });
+    }
     const { type, speed } = def?.projectile ?? {};
     if (type === PROJECTILES.INSTANT && speed !== undefined) {
         errors.push({ path: "projectile.speed", message: "must be left out for an instant weapon" });
@@ -88,3 +91,9 @@ export function isInWeaponRange(weapon, distance) {
 export function flightTime(weapon, distance) {
     return weapon.projectile.type === PROJECTILES.INSTANT ? 0 : distance / weapon.projectile.speed;
 }
+
+export {
+    weaponAccurateRange,
+    formatWeaponAccuracyTooltip,
+    formatCombatItemTooltip
+} from "./accuracy.js";

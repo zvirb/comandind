@@ -1,6 +1,7 @@
 import { System } from "../System.js";
 import { ObjectPool } from "../ObjectPool.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { createSeededRng } from "../../core/seededRandom.js";
 import {
     TransformComponent,
     HealthComponent,
@@ -14,13 +15,19 @@ import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
 import { computeGuidanceScatter } from "../../map/magneticAnomaly.js";
 import {
-    buildWallLookup,
+    getWorldObstacleLookup,
     hasElevationData,
     isAirEntity,
     tileElevationOf,
     traceDirectFireObstacle
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
+import {
+    DEFAULT_ACCURACY_RULES,
+    computeHitChance,
+    rollShotScatter,
+    weaponAccurateRange
+} from "./accuracy.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -44,6 +51,7 @@ export function createProjectileRecord() {
         startElevation: 0,
         blockedBy: null,
         blocker: null,
+        missed: false,
         active: false,
         weapon: null,
         attacker: null,
@@ -61,6 +69,8 @@ export function createProjectileRecord() {
         z: 0,
         startX: 0,
         startY: 0,
+        originX: 0,
+        originY: 0,
         targetX: 0,
         targetY: 0,
         scatterX: 0,
@@ -84,6 +94,7 @@ export function resetProjectileRecord(p) {
     p.startElevation = 0;
     p.blockedBy = null;
     p.blocker = null;
+    p.missed = false;
     p.active = false;
     p.weapon = null;
     p.attacker = null;
@@ -101,6 +112,8 @@ export function resetProjectileRecord(p) {
     p.z = 0;
     p.startX = 0;
     p.startY = 0;
+    p.originX = 0;
+    p.originY = 0;
     p.targetX = 0;
     p.targetY = 0;
     p.scatterX = 0;
@@ -149,8 +162,8 @@ export class ProjectileSystem extends System {
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
         this.wallLookup = null;
-        this.wallLookupTick = -1;
-        this.wallLookupEntityCount = -1;
+        this.obstacleLookup = null;
+        this._fallbackRng = createSeededRng(1);
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
         this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
         this.activeProjectiles = [];
@@ -169,15 +182,45 @@ export class ProjectileSystem extends System {
         }
     }
 
-    _wallLookup() {
-        const tick = this.world?.tick ?? -1;
-        const count = this.world?.entities?.size ?? 0;
-        if (!this.wallLookup || this.wallLookupTick !== tick || this.wallLookupEntityCount !== count) {
-            this.wallLookup = buildWallLookup(this.world, this.tileMap, this.tileSize);
-            this.wallLookupTick = tick;
-            this.wallLookupEntityCount = count;
+    _nextRandom() {
+        return this.world?.nextRandom ? this.world.nextRandom() : this._fallbackRng.next();
+    }
+
+    _obstacleLookup() {
+        if (!this.obstacleLookup) {
+            this.obstacleLookup = getWorldObstacleLookup(this.world, this.tileMap, this.tileSize);
         }
-        return this.wallLookup;
+        return this.obstacleLookup;
+    }
+
+    _blockerHitTarget(obs, attackerSide) {
+        if (!obs?.blocker || !isTargetAlive(obs.blocker, obs.blocker.id)) return null;
+        if (obs.kind === "building") return obs.blocker;
+        if (obs.kind === "wall") return sideOf(obs.blocker) !== attackerSide ? obs.blocker : null;
+        return null;
+    }
+
+    _findStrayTarget(shot, { excludeFriendly = false, excludeTarget = null, excludeTargetId = null, radiusPx = 16 } = {}) {
+        if (!this.world?.entities || !(radiusPx > 0)) return null;
+        const grid = this._targetGrid();
+        let best = null;
+        let bestDist = Infinity;
+        for (const { entity, x, y, halfW, halfH } of grid.within(shot.x, shot.y, radiusPx)) {
+            if (!entity.active) continue;
+            if (entity === shot.attacker && entity.id === shot.attackerId) continue;
+            if (excludeTarget && entity === excludeTarget && entity.id === excludeTargetId) continue;
+            if (excludeFriendly && shot.attackerSide !== null && sideOf(entity) === shot.attackerSide) continue;
+            const health = entity.getComponent(HealthComponent);
+            if (!health || health.isDead) continue;
+            const dist = distanceToEdge(shot.x, shot.y, { x, y, halfW, halfH });
+            if (dist > radiusPx) continue;
+            if (hitOn(shot, entity) <= 0) continue;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = entity;
+            }
+        }
+        return best;
     }
 
     /** Active in-flight ballistic and homing projectiles. */
@@ -201,6 +244,8 @@ export class ProjectileSystem extends System {
             p.y += sy;
             p.startX += sx;
             p.startY += sy;
+            p.originX += sx;
+            p.originY += sy;
             p.targetX += sx;
             p.targetY += sy;
         }
@@ -240,10 +285,34 @@ export class ProjectileSystem extends System {
             shotSeq: projectileId,
             speedThresholdPx: this.combatRules?.movingSpeedThresholdPx ?? 2
         });
+        const distancePx = distanceToEdge(sx, sy, { x: tx, y: ty, ...halfSize(target) });
+        const hitChance = computeHitChance({
+            attacker,
+            target,
+            combat,
+            weapon,
+            distancePx,
+            tileSize: this.tileSize,
+            combatRules: this.combatRules
+        });
+        const accTiles = weaponAccurateRange(weapon, combat, this.tileSize);
+        const missScatter = rollShotScatter({
+            hitChance,
+            rng: () => this._nextRandom(),
+            target,
+            projectileType: type,
+            distancePx,
+            accurateRangeTiles: accTiles,
+            tileSize: this.tileSize
+        });
+        const treeBlockChance = this.combatRules?.treeBlockChance ?? DEFAULT_ACCURACY_RULES.treeBlockChance;
+        const strayRadiusPx = this.combatRules?.strayBulletHitRadiusPx ?? DEFAULT_ACCURACY_RULES.strayBulletHitRadiusPx;
 
         if (type === PROJECTILES.INSTANT) {
-            const aimX = tx + moveScatter.dx;
-            const aimY = ty + moveScatter.dy;
+            const scatterX = missScatter.missed ? missScatter.dx : moveScatter.dx;
+            const scatterY = missScatter.missed ? missScatter.dy : moveScatter.dy;
+            const aimX = tx + scatterX;
+            const aimY = ty + scatterY;
             const obs = trajectory === TRAJECTORIES.DIRECT
                 ? traceDirectFireObstacle({
                     startX: sx,
@@ -255,7 +324,12 @@ export class ProjectileSystem extends System {
                     target,
                     tileMap: this.tileMap,
                     world: this.world,
-                    wallLookup: this._wallLookup(),
+                    obstacleLookup: this._obstacleLookup(),
+                    checkWoods: true,
+                    rng: () => this._nextRandom(),
+                    treeBlockChance,
+                    originX: sx,
+                    originY: sy,
                     tileSize: this.tileSize
                 })
                 : null;
@@ -268,6 +342,7 @@ export class ProjectileSystem extends System {
                     trajectory,
                     blockedBy: obs.kind,
                     blocker: obs.blocker ?? null,
+                    missed: missScatter.missed,
                     weapon,
                     attacker,
                     attackerId: attacker.id,
@@ -282,30 +357,28 @@ export class ProjectileSystem extends System {
                     x: obs.x,
                     y: obs.y
                 };
-                const wallHit = obs.kind === "wall"
-                    && obs.blocker
-                    && isTargetAlive(obs.blocker, obs.blocker.id)
-                    && sideOf(obs.blocker) !== attackerSide
-                    ? obs.blocker
-                    : null;
-                const impact = this._resolveImpact(snapshot, wallHit);
+                const blockerHit = this._blockerHitTarget(obs, attackerSide);
+                const impact = this._resolveImpact(snapshot, blockerHit);
                 return {
                     type: PROJECTILES.INSTANT,
                     trajectory,
-                    hit: false,
+                    hit: blockerHit !== null,
                     blocked: true,
                     blockedBy: obs.kind,
+                    missed: missScatter.missed,
+                    hitChance,
                     impact
                 };
             }
 
-            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: aimX, targetY: aimY });
             const snapshot = {
                 id: projectileId,
                 type: PROJECTILES.INSTANT,
                 trajectory,
                 blockedBy: null,
                 blocker: null,
+                missed: missScatter.missed,
                 weapon,
                 attacker,
                 attackerId: attacker.id,
@@ -320,17 +393,28 @@ export class ProjectileSystem extends System {
                 x: aimX,
                 y: aimY
             };
-            let hitEntity = isTargetAlive(target, target.id) ? target : null;
-            if (hitEntity && moveScatter.dispersed) {
-                const edgeDist = distanceToEdge(aimX, aimY, {
-                    x: tx,
-                    y: ty,
-                    ...halfSize(target)
+            let hitEntity = null;
+            if (!missScatter.missed) {
+                hitEntity = isTargetAlive(target, target.id) ? target : null;
+                if (hitEntity && moveScatter.dispersed) {
+                    const edgeDist = distanceToEdge(aimX, aimY, {
+                        x: tx,
+                        y: ty,
+                        ...halfSize(target)
+                    });
+                    if (edgeDist > BALLISTIC_HIT_RADIUS) hitEntity = null;
+                }
+            }
+            if (missScatter.missed || (moveScatter.dispersed && hitEntity === null)) {
+                hitEntity = this._findStrayTarget(snapshot, {
+                    excludeFriendly: true,
+                    excludeTarget: missScatter.missed ? target : null,
+                    excludeTargetId: missScatter.missed ? target.id : null,
+                    radiusPx: strayRadiusPx
                 });
-                if (edgeDist > BALLISTIC_HIT_RADIUS) hitEntity = null;
             }
             const impact = this._resolveImpact(snapshot, hitEntity);
-            return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, impact };
+            return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, missed: missScatter.missed, hitChance, impact };
         }
 
         this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
@@ -346,8 +430,8 @@ export class ProjectileSystem extends System {
             shotSeq: projectileId,
             rules: this.anomalyRules
         });
-        const scatterX = scatter.dx + moveScatter.dx;
-        const scatterY = scatter.dy + moveScatter.dy;
+        const scatterX = scatter.dx + (missScatter.missed ? missScatter.dx : moveScatter.dx);
+        const scatterY = scatter.dy + (missScatter.missed ? missScatter.dy : moveScatter.dy);
         const aimX = tx + scatterX;
         const aimY = ty + scatterY;
 
@@ -364,6 +448,7 @@ export class ProjectileSystem extends System {
         p.startElevation = startElevation;
         p.blockedBy = null;
         p.blocker = null;
+        p.missed = missScatter.missed;
         p.active = true;
         p.weapon = weapon;
         p.attacker = attacker;
@@ -381,6 +466,8 @@ export class ProjectileSystem extends System {
         p.z = 0;
         p.startX = sx;
         p.startY = sy;
+        p.originX = sx;
+        p.originY = sy;
         p.targetX = aimX;
         p.targetY = aimY;
         p.scatterX = scatterX;
@@ -407,16 +494,17 @@ export class ProjectileSystem extends System {
         // Zero-distance launch: detonate immediately and recycle cleanly.
         p.x = aimX;
         p.y = aimY;
-        const hitEntity = isTargetAlive(target, target.id) ? target : null;
+        const hitEntity = !p.missed && isTargetAlive(target, target.id) ? target : null;
         const impact = this._resolveImpact(p, hitEntity);
         this._release(p);
-        return { type, trajectory, hit: hitEntity !== null, impact };
+        return { type, trajectory, hit: hitEntity !== null, missed: p.missed, hitChance, impact };
     }
 
     /** Advance every active projectile deterministically in firing order. */
     update(deltaTime = 0) {
         if (this.destroyed) return;
         this.wallLookup = null;
+        this.obstacleLookup = null;
         this._advance(deltaTime);
         this.targets = null; // things move before the next shot
     }
@@ -424,6 +512,8 @@ export class ProjectileSystem extends System {
     _advance(deltaTime) {
         let writeIdx = 0;
         const count = this.activeProjectiles.length;
+        const treeBlockChance = this.combatRules?.treeBlockChance ?? DEFAULT_ACCURACY_RULES.treeBlockChance;
+        const strayRadiusPx = this.combatRules?.strayBulletHitRadiusPx ?? DEFAULT_ACCURACY_RULES.strayBulletHitRadiusPx;
 
         for (let i = 0; i < count; i++) {
             const p = this.activeProjectiles[i];
@@ -462,7 +552,7 @@ export class ProjectileSystem extends System {
                 const dist = Math.hypot(dx, dy);
 
                 if (
-                    (targetAlive && edgeDist <= step + HOMING_HIT_RADIUS) ||
+                    (!p.missed && targetAlive && edgeDist <= step + HOMING_HIT_RADIUS) ||
                     dist <= step ||
                     p.elapsed >= p.maxFlightSeconds
                 ) {
@@ -477,7 +567,12 @@ export class ProjectileSystem extends System {
                             target: p.target,
                             tileMap: this.tileMap,
                             world: this.world,
-                            wallLookup: this._wallLookup(),
+                            obstacleLookup: this._obstacleLookup(),
+                            checkWoods: true,
+                            rng: () => this._nextRandom(),
+                            treeBlockChance,
+                            originX: p.originX,
+                            originY: p.originY,
                             tileSize: this.tileSize
                         })
                         : null;
@@ -487,15 +582,20 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
-                            ? obs.blocker
-                            : null;
+                        hitEntity = this._blockerHitTarget(obs, p.attackerSide);
                         impacted = true;
                     } else {
                         p.x = p.targetX;
                         p.y = p.targetY;
                         p.z = 0;
-                        hitEntity = targetAlive ? p.target : null;
+                        hitEntity = p.missed
+                            ? this._findStrayTarget(p, {
+                                excludeFriendly: false,
+                                excludeTarget: p.target,
+                                excludeTargetId: p.targetId,
+                                radiusPx: strayRadiusPx
+                            })
+                            : (targetAlive ? p.target : null);
                         impacted = true;
                     }
                 } else if (dist > 0) {
@@ -514,7 +614,12 @@ export class ProjectileSystem extends System {
                             target: p.target,
                             tileMap: this.tileMap,
                             world: this.world,
-                            wallLookup: this._wallLookup(),
+                            obstacleLookup: this._obstacleLookup(),
+                            checkWoods: true,
+                            rng: () => this._nextRandom(),
+                            treeBlockChance,
+                            originX: p.originX,
+                            originY: p.originY,
                             tileSize: this.tileSize
                         })
                         : null;
@@ -524,9 +629,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
-                            ? obs.blocker
-                            : null;
+                        hitEntity = this._blockerHitTarget(obs, p.attackerSide);
                         impacted = true;
                     } else {
                         p.x = nextX;
@@ -538,7 +641,7 @@ export class ProjectileSystem extends System {
                     }
                 }
             } else {
-                // Ballistic projectile: direct flat shells check cliffs/walls; indirect arcing shells clear them.
+                // Ballistic projectile: direct flat shells check cliffs/walls/buildings/woods; indirect arcing shells clear them.
                 const dx = p.targetX - p.x;
                 const dy = p.targetY - p.y;
                 const dist = Math.hypot(dx, dy);
@@ -555,7 +658,12 @@ export class ProjectileSystem extends System {
                             target: p.target,
                             tileMap: this.tileMap,
                             world: this.world,
-                            wallLookup: this._wallLookup(),
+                            obstacleLookup: this._obstacleLookup(),
+                            checkWoods: true,
+                            rng: () => this._nextRandom(),
+                            treeBlockChance,
+                            originX: p.originX,
+                            originY: p.originY,
                             tileSize: this.tileSize
                         })
                         : null;
@@ -565,9 +673,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
-                            ? obs.blocker
-                            : null;
+                        hitEntity = this._blockerHitTarget(obs, p.attackerSide);
                         impacted = true;
                     } else {
                         p.x = p.targetX;
@@ -606,7 +712,12 @@ export class ProjectileSystem extends System {
                             target: p.target,
                             tileMap: this.tileMap,
                             world: this.world,
-                            wallLookup: this._wallLookup(),
+                            obstacleLookup: this._obstacleLookup(),
+                            checkWoods: true,
+                            rng: () => this._nextRandom(),
+                            treeBlockChance,
+                            originX: p.originX,
+                            originY: p.originY,
                             tileSize: this.tileSize
                         })
                         : null;
@@ -616,9 +727,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
-                            ? obs.blocker
-                            : null;
+                        hitEntity = this._blockerHitTarget(obs, p.attackerSide);
                         impacted = true;
                     } else {
                         p.x = nextX;
@@ -648,8 +757,8 @@ export class ProjectileSystem extends System {
 
     /**
      * Damage what a shot hits: everything around it for a weapon with area
-     * damage, else only the target. Blocked direct shots never splash across
-     * the obstacle. `hits` in the result lists all of them.
+     * damage (or a missed ballistic shell), else only the target. Blocked
+     * direct shots never splash across the obstacle. `hits` lists all of them.
      */
     _resolveImpact(shot, hitEntity) {
         const damageScale = shot.damageScale ?? 1;
@@ -666,6 +775,16 @@ export class ProjectileSystem extends System {
             flankZone = flank.zone;
             flankMultiplier = flank.multiplier;
             found = [{ target: hitEntity, damage: hitOn(shot, hitEntity, damageScale * flankMultiplier) }];
+        } else if (shot.missed && !shot.blockedBy && shot.type === PROJECTILES.BALLISTIC) {
+            const blastTiles = this.combatRules?.missedShellBlastRadiusTiles ?? DEFAULT_ACCURACY_RULES.missedShellBlastRadiusTiles;
+            const syntheticShot = {
+                ...shot,
+                weapon: { ...(shot.weapon || {}), splash: { radius: blastTiles, edgeDamage: 0.35 } }
+            };
+            found = splashHits(syntheticShot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
+            if (damageScale !== 1) {
+                found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
+            }
         } else {
             found = [];
         }

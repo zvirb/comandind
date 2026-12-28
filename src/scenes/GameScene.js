@@ -197,7 +197,7 @@ export class GameScene {
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
-        this.world = new World();
+        this.world = new World({ seed: this.mapSeed ?? 1 });
         this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
@@ -275,7 +275,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerFaction, unitsLayer: application.layers?.units }
+            { playerFaction: this.playerFaction, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize() }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {

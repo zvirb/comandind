@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
 import { areEnemies } from "./combat/targeting.js";
+import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
@@ -44,6 +45,7 @@ export class SelectionSystem extends System {
         this.canvasElement = canvasElement;
         this.commandSystem = commandSystem;
         this.playerFaction = options.playerFaction ?? null;
+        this.tileSize = options.tileSize || 48;
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
         this.nowFn = typeof options.nowFn === "function" ? options.nowFn : () => performance.now();
@@ -571,6 +573,9 @@ export class SelectionSystem extends System {
             if (selectable) {
                 selectable.isHovered = true;
             }
+        }
+        if (this.canvasElement) {
+            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : "";
         }
     }
     

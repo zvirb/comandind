@@ -87,6 +87,7 @@ export function hasDirectLineOfFire(attacker, target, {
     tileMap = null,
     world = null,
     wallLookup = undefined,
+    obstacleLookup = undefined,
     tileSize = 48
 } = {}) {
     const combat = attacker?.getComponent?.(CombatComponent);
@@ -106,6 +107,8 @@ export function hasDirectLineOfFire(attacker, target, {
         tileMap,
         world,
         wallLookup,
+        obstacleLookup,
+        checkWoods: false,
         tileSize: tileMap?.tileSize || tileSize
     }) === null;
 }

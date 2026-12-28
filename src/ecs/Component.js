@@ -340,6 +340,7 @@ export class BuildingComponent extends Component {
         this.active = true;
         this.sellable = true;
         this.powered = true;
+        this.flat = false; // true for landing pads / repair bays that shots clear
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
     }
@@ -434,6 +435,8 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.repositioning = false;
+        this.nextRepositionTime = 0;
     }
 
     get turretRotation() {
