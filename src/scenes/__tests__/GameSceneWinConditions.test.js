@@ -156,6 +156,10 @@ describe("GameScene win/lose conditions and surrender (GM02)", () => {
             { kind: "building", type: "hq", x: 500, y: 500, faction: "factionB" }
         ]);
 
+        const menuBtn = document.getElementById("menu-btn");
+        expect(menuBtn).not.toBeNull();
+        menuBtn.click();
+
         const surrenderBtn = document.getElementById("surrender-btn");
         expect(surrenderBtn).not.toBeNull();
         expect(surrenderBtn.textContent).toBe("Surrender");
@@ -169,17 +173,16 @@ describe("GameScene win/lose conditions and surrender (GM02)", () => {
         expect(document.getElementById("surrender-confirm-dialog")).toBeNull();
         expect(created.manager.change).not.toHaveBeenCalled();
 
-        // Open dialog and cancel with Escape.
+        // Open dialog and cancel with Escape (closes confirm dialog, leaves menu open).
         surrenderBtn.click();
         expect(document.getElementById("surrender-confirm-dialog")).not.toBeNull();
-        created.inputHandler.emit("keydown", { key: "Escape" });
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
         expect(document.getElementById("surrender-confirm-dialog")).toBeNull();
         expect(created.manager.change).not.toHaveBeenCalled();
 
-        // Pause match, open dialog, confirm Surrender -> unpauses and ends match immediately on next step.
-        scene.togglePause();
+        // Confirm Surrender while paused -> unpauses and ends match immediately on next step.
         expect(scene.match.paused).toBe(true);
-        surrenderBtn.click();
+        document.getElementById("surrender-btn").click();
         document.getElementById("surrender-confirm-btn").click();
         expect(scene.match.paused).toBe(false);
 

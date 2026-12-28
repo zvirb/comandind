@@ -1,0 +1,232 @@
+/**
+ * Shared accessible modal dialog stack for DS21 screens and confirmations (UI10 / UI33).
+ *
+ * - Keeps Tab / Shift+Tab focus trapped inside the top dialog.
+ * - Esc closes only the top dialog on the stack.
+ * - Restores focus to the previously focused element on close.
+ */
+
+import { button, el } from "./controls.js";
+
+const FOCUSABLE_SELECTOR = [
+    "button:not(:disabled):not([hidden])",
+    "[href]",
+    "input:not(:disabled):not([hidden])",
+    "select:not(:disabled):not([hidden])",
+    "textarea:not(:disabled):not([hidden])",
+    "[tabindex]:not([tabindex=\"-1\"]):not([hidden])"
+].join(", ");
+
+const dialogStack = [];
+let dialogCounter = 0;
+
+/** True when at least one kit dialog is currently open. */
+export function hasOpenDialog() {
+    return dialogStack.length > 0;
+}
+
+/** Number of stacked open kit dialogs. */
+export function topDialogCount() {
+    return dialogStack.length;
+}
+
+/** Close the topmost open dialog if any (returns true when one was closed). */
+export function closeTopDialog(reason = "close") {
+    const top = dialogStack[dialogStack.length - 1];
+    if (!top) return false;
+    top.close(reason);
+    return true;
+}
+
+function getFocusableElements(container) {
+    if (!container?.querySelectorAll) return [];
+    return [...container.querySelectorAll(FOCUSABLE_SELECTOR)].filter((node) => {
+        if (node.hidden) return false;
+        if (node.closest?.("[hidden]")) return false;
+        return true;
+    });
+}
+
+/**
+ * Open a modal dialog appended to `doc.body` and pushed onto `dialogStack`.
+ */
+export function openDialog({
+    id,
+    title = "",
+    body = null,
+    actions = [],
+    role = "dialog",
+    panelClass = "",
+    closeOnEscape = true,
+    initialFocusSelector = null,
+    onClose = null,
+    doc = document
+} = {}) {
+    dialogCounter += 1;
+    const titleId = id ? `${id}-title` : `ui-dialog-title-${dialogCounter}`;
+    const previousFocus = doc.activeElement && typeof doc.activeElement.focus === "function"
+        ? doc.activeElement
+        : null;
+
+    const heading = title ? el("h2", { id: titleId, class: "font-heading" }, title) : null;
+    const bodyWrap = el("div", { class: "ui-dialog__body" }, body);
+
+    const actionButtons = actions.map((spec) => {
+        const node = button({
+            label: spec.label,
+            kind: spec.kind,
+            iconId: spec.iconId,
+            iconOnly: spec.iconOnly,
+            disabled: spec.disabled,
+            disabledReason: spec.disabledReason,
+            wide: spec.wide,
+            onClick: (event) => spec.onClick?.(event, api)
+        });
+        if (spec.id) node.id = spec.id;
+        return node;
+    });
+    const footer = actionButtons.length > 0 ? el("div", { class: "ui-dialog__actions" }, ...actionButtons) : null;
+
+    const card = el(
+        "div",
+        { class: ["ui-panel", "ui-dialog", panelClass].filter(Boolean).join(" ") },
+        heading,
+        bodyWrap,
+        footer
+    );
+
+    const backdrop = el(
+        "div",
+        {
+            id: id || undefined,
+            class: "ui ui-dialog-backdrop",
+            role,
+            "aria-modal": "true",
+            "aria-labelledby": heading ? titleId : undefined
+        },
+        card
+    );
+
+    let closed = false;
+    const entry = {
+        backdrop,
+        close: (reason = "close") => close(reason)
+    };
+
+    const handleKeyDown = (event) => {
+        if (dialogStack[dialogStack.length - 1] !== entry) return;
+        if (event.key === "Escape" && closeOnEscape) {
+            event.preventDefault();
+            event.stopPropagation();
+            close("escape");
+            return;
+        }
+        if (event.key === "Tab") {
+            const focusables = getFocusableElements(card);
+            if (focusables.length === 0) {
+                event.preventDefault();
+                return;
+            }
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = doc.activeElement;
+            if (!card.contains(active)) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+            } else if (event.shiftKey && active === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    };
+
+    const close = (reason = "close") => {
+        if (closed) return;
+        closed = true;
+        const idx = dialogStack.indexOf(entry);
+        if (idx >= 0) dialogStack.splice(idx, 1);
+        doc.removeEventListener("keydown", handleKeyDown, true);
+        if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+        if (previousFocus && previousFocus.isConnected) {
+            try { previousFocus.focus(); } catch { /* ignore */ }
+        }
+        onClose?.(reason);
+    };
+
+    const api = {
+        element: backdrop,
+        panel: card,
+        close,
+        isOpen: () => !closed && dialogStack.includes(entry),
+        focusInitial: () => {
+            let target = initialFocusSelector ? card.querySelector(initialFocusSelector) : null;
+            if (!target) target = card.querySelector(".ui-button--primary:not(:disabled)");
+            if (!target) target = getFocusableElements(card)[0] || null;
+            target?.focus?.();
+        }
+    };
+
+    dialogStack.push(entry);
+    doc.addEventListener("keydown", handleKeyDown, true);
+    doc.body.appendChild(backdrop);
+    api.focusInitial();
+    return api;
+}
+
+/**
+ * DS21 confirmation alertdialog with safe default focus on the cancel button.
+ */
+export function confirmDialog({
+    id,
+    title,
+    message = "",
+    confirmLabel = "Confirm",
+    cancelLabel = "Keep playing",
+    confirmKind = "danger",
+    confirmId,
+    cancelId,
+    onConfirm,
+    onCancel,
+    doc = document
+} = {}) {
+    let decided = false;
+    const dlg = openDialog({
+        id,
+        title,
+        role: "alertdialog",
+        body: message ? el("p", { class: "ui-dialog__message" }, message) : null,
+        initialFocusSelector: cancelId ? `#${cancelId}` : ".ui-dialog__actions button",
+        actions: [
+            {
+                id: cancelId,
+                label: cancelLabel,
+                kind: "secondary",
+                onClick: () => {
+                    decided = true;
+                    dlg.close("cancel");
+                    onCancel?.();
+                }
+            },
+            {
+                id: confirmId,
+                label: confirmLabel,
+                kind: confirmKind,
+                onClick: () => {
+                    decided = true;
+                    dlg.close("confirm");
+                    onConfirm?.();
+                }
+            }
+        ],
+        onClose: (reason) => {
+            if (!decided && reason === "escape") {
+                onCancel?.();
+            }
+        },
+        doc
+    });
+    return dlg;
+}
