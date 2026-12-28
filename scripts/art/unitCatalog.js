@@ -20,7 +20,18 @@ export const ROLE_SIZE_FACTORS = Object.freeze({
     harvester: 1.5,
     "food-harvester": 1,
     "metal-truck": 2,
+    "mine-truck": 2,
     "mobile-mine": 2,
+    "oil-rig": 2,
+    "offshore-oil-rig": 2,
+    "tanker-barge": 2,
+    "supply-truck": 1,
+    train: 2,
+    gunboat: 1,
+    "landing-craft": 1,
+    frigate: 2,
+    cruiser: 2,
+    "aircraft-carrier": 2,
     rifle: 1,
     rocket: 1,
     engineer: 1,
@@ -55,7 +66,15 @@ export const DEFAULT_DENSITY_BY_ROLE = Object.freeze({
     builder: 1,
     harvester: 1,
     "metal-truck": 1,
+    "mine-truck": 1,
     "mobile-mine": 1,
+    "oil-rig": 1,
+    "offshore-oil-rig": 1,
+    "tanker-barge": 1,
+    train: 1,
+    frigate: 1,
+    cruiser: 1,
+    "aircraft-carrier": 1,
     bomber: 1
 });
 
@@ -151,6 +170,23 @@ export const UNIT_ROLES = Object.freeze([
     "bomber"
 ]);
 
+/** Working vehicles, trains and ships shared across both eras (U21-U35). */
+export const WORKING_UNIT_ROLES = Object.freeze([
+    "food-harvester",
+    "mine-truck",
+    "mobile-mine",
+    "supply-truck",
+    "train",
+    "oil-rig",
+    "offshore-oil-rig",
+    "tanker-barge",
+    "gunboat",
+    "landing-craft",
+    "frigate",
+    "cruiser",
+    "aircraft-carrier"
+]);
+
 export const FACTION_PREFIXES = Object.freeze({
     a: "factionA",
     b: "factionB",
@@ -189,6 +225,57 @@ const AIR_ANIMS = Object.freeze({
     move: Object.freeze({ frames: 2, fps: 16, loop: true }),
     fire: Object.freeze({ frames: 2, fps: 12, loop: false }),
     death: Object.freeze({ frames: 3, fps: 12, loop: false })
+});
+
+const FOOD_HARVESTER_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    harvest: Object.freeze({ frames: 4, fps: 8, loop: true }),
+    full: Object.freeze({ frames: 1, fps: 1, loop: true })
+});
+
+const HAULER_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    load: Object.freeze({ frames: 3, fps: 6, loop: false }),
+    unload: Object.freeze({ frames: 3, fps: 6, loop: false })
+});
+
+const MOBILE_MINE_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    deploy: Object.freeze({ frames: 3, fps: 8, loop: false }),
+    dig: Object.freeze({ frames: 2, fps: 8, loop: true }),
+    harvest: Object.freeze({ frames: 3, fps: 8, loop: true }),
+    spent: Object.freeze({ frames: 1, fps: 1, loop: true })
+});
+
+const OIL_RIG_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    deploy: Object.freeze({ frames: 3, fps: 8, loop: false }),
+    pump: Object.freeze({ frames: 3, fps: 8, loop: true }),
+    harvest: Object.freeze({ frames: 3, fps: 8, loop: true })
+});
+
+const SUPPLY_TRUCK_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    supply: Object.freeze({ frames: 2, fps: 6, loop: true }),
+    empty: Object.freeze({ frames: 1, fps: 1, loop: true })
+});
+
+const TRAIN_ANIMS = Object.freeze({
+    ...VEHICLE_ANIMS,
+    loaded: Object.freeze({ frames: 2, fps: 10, loop: true }),
+    armoured: Object.freeze({ frames: 2, fps: 10, loop: true })
+});
+
+const SHIP_ANIMS = Object.freeze({
+    idle: Object.freeze({ frames: 2, fps: 3, loop: true }),
+    move: Object.freeze({ frames: 2, fps: 10, loop: true }),
+    fire: Object.freeze({ frames: 2, fps: 12, loop: false }),
+    death: Object.freeze({ frames: 3, fps: 8, loop: false })
+});
+
+const LANDING_CRAFT_ANIMS = Object.freeze({
+    ...SHIP_ANIMS,
+    unload: Object.freeze({ frames: 3, fps: 8, loop: false })
 });
 
 export const CAMEO_SPEC = Object.freeze({
@@ -393,6 +480,162 @@ export const UNIT_SPECS = Object.freeze({
         cameoOffsetY: 12,
         isAir: true,
         animations: AIR_ANIMS
+    }),
+    "food-harvester": Object.freeze({
+        name: "Food harvester",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 10.2,
+        cameoZoom: 1.65,
+        cameoScale: 1.85,
+        cameoOffsetY: 12,
+        isAir: false,
+        animations: FOOD_HARVESTER_ANIMS
+    }),
+    "mine-truck": Object.freeze({
+        name: "Mine truck",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.60]),
+        pixelsPerMeter: 10.2,
+        cameoZoom: 1.58,
+        cameoScale: 1.65,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: HAULER_ANIMS
+    }),
+    "mobile-mine": Object.freeze({
+        name: "Mobile mine",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.60]),
+        pixelsPerMeter: 9.8,
+        cameoZoom: 1.52,
+        cameoScale: 1.60,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: MOBILE_MINE_ANIMS
+    }),
+    "supply-truck": Object.freeze({
+        name: "Supply truck",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 10.2,
+        cameoZoom: 1.65,
+        cameoScale: 1.85,
+        cameoOffsetY: 12,
+        isAir: false,
+        animations: SUPPLY_TRUCK_ANIMS
+    }),
+    train: Object.freeze({
+        name: "Goods train",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 9.2,
+        cameoZoom: 1.48,
+        cameoScale: 1.55,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: TRAIN_ANIMS
+    }),
+    "oil-rig": Object.freeze({
+        name: "Oil rig",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.60]),
+        pixelsPerMeter: 9.6,
+        cameoZoom: 1.50,
+        cameoScale: 1.58,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: OIL_RIG_ANIMS
+    }),
+    "offshore-oil-rig": Object.freeze({
+        name: "Offshore oil rig",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.60]),
+        pixelsPerMeter: 9.6,
+        cameoZoom: 1.50,
+        cameoScale: 1.58,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: OIL_RIG_ANIMS
+    }),
+    "tanker-barge": Object.freeze({
+        name: "Tanker barge",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.60]),
+        pixelsPerMeter: 9.8,
+        cameoZoom: 1.54,
+        cameoScale: 1.62,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: HAULER_ANIMS
+    }),
+    gunboat: Object.freeze({
+        name: "Patrol gunboat",
+        sizeClass: "medium",
+        size: Object.freeze([84, 84]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 9.4,
+        cameoZoom: 1.62,
+        cameoScale: 1.75,
+        cameoOffsetY: 12,
+        isAir: false,
+        animations: SHIP_ANIMS
+    }),
+    "landing-craft": Object.freeze({
+        name: "Landing craft",
+        sizeClass: "medium",
+        size: Object.freeze([88, 88]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 9.2,
+        cameoZoom: 1.56,
+        cameoScale: 1.65,
+        cameoOffsetY: 12,
+        isAir: false,
+        animations: LANDING_CRAFT_ANIMS
+    }),
+    frigate: Object.freeze({
+        name: "Frigate",
+        sizeClass: "heavy",
+        size: Object.freeze([96, 96]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 8.6,
+        cameoZoom: 1.46,
+        cameoScale: 1.50,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: SHIP_ANIMS
+    }),
+    cruiser: Object.freeze({
+        name: "Cruiser",
+        sizeClass: "heavy",
+        size: Object.freeze([112, 112]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 8.0,
+        cameoZoom: 1.38,
+        cameoScale: 1.40,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: SHIP_ANIMS
+    }),
+    "aircraft-carrier": Object.freeze({
+        name: "Aircraft carrier",
+        sizeClass: "heavy",
+        size: Object.freeze([126, 126]),
+        anchor: Object.freeze([0.5, 0.58]),
+        pixelsPerMeter: 7.6,
+        cameoZoom: 1.32,
+        cameoScale: 1.30,
+        cameoOffsetY: 14,
+        isAir: false,
+        animations: SHIP_ANIMS
     })
 });
 
