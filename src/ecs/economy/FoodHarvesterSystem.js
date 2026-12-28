@@ -34,7 +34,7 @@ import { System } from "../System.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { sideOf } from "../combat/targeting.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
-import { chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
+import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
@@ -47,11 +47,14 @@ import {
 
 export const FOOD_HARVESTER_UNIT_ID = "food-harvester";
 export const MIN_HERD_BREEDING_ANIMALS = 2;
-export const DEFAULT_FOOD_HARVESTER_CAPACITY = 16;
+export const DEFAULT_FOOD_HARVESTER_CAPACITY = 32;
 export const DEFAULT_FOOD_HARVESTER_REAP_MS = 1000;
 export const DEFAULT_FOOD_HARVESTER_COLLECT_MS = 800;
 export const DEFAULT_FOOD_HARVESTER_UNLOAD_MS = 1500;
 export const DEFAULT_FOOD_PICKUP_RADIUS = 72;
+export const DEFAULT_UNREACHABLE_COOLDOWN_MS = 30000;
+export const DEFAULT_STUCK_TIMEOUT_MS = 8000;
+export const DEFAULT_STUCK_PROGRESS_PX = 8;
 export { DEFAULT_DROPOFF_RADIUS };
 
 /** Small distance preference so ripe home-farm wheat is reaped promptly over slightly closer herds. */
@@ -154,7 +157,7 @@ export function herdKeyOfAnimal(animalComp, entityId) {
 export function selectCollectableFromHerd(
     animals,
     harvesterPos,
-    { reservedAnimalIds = new Set(), reservedCountForHerd = 0 } = {}
+    { reservedAnimalIds = new Set(), reservedCountForHerd = 0, isReachable = null } = {}
 ) {
     const alive = [...animals].filter(isEntityAlive).sort(byId);
     if (alive.length - reservedCountForHerd <= MIN_HERD_BREEDING_ANIMALS) {
@@ -213,6 +216,7 @@ export function selectCollectableFromHerd(
         const animal = entity.getComponent(AnimalComponent);
         const tr = entity.getComponent(TransformComponent);
         if (!animal || !tr) continue;
+        if (typeof isReachable === "function" && !isReachable(entity, tr)) continue;
         const isGrown = grownShare(animal.age) >= 1;
         const food = foodOf(animal.species, animal.age);
         const dist = Math.hypot(tr.x - harvesterPos.x, tr.y - harvesterPos.y);
@@ -255,6 +259,11 @@ export class FoodHarvesterSystem extends System {
         this.pathfinding = options.pathfinding || null;
         this.priority = 4.15; // Between HarvesterAISystem (4.0) and MetalTruckSystem (4.2)
         this.dockQueues = new Map();
+        this.unreachableTargets = new Map(); // `${harvesterId}:${kind}:${targetId}` -> expiresAtMs
+        this.progressWatch = new Map(); // harvesterId -> { key, bestDist, sinceMs }
+        this.unreachableCooldownMs = options.unreachableCooldownMs ?? DEFAULT_UNREACHABLE_COOLDOWN_MS;
+        this.stuckTimeoutMs = options.stuckTimeoutMs ?? DEFAULT_STUCK_TIMEOUT_MS;
+        this.stuckProgressPx = options.stuckProgressPx ?? DEFAULT_STUCK_PROGRESS_PX;
         this.stats = {
             totalDelivered: 0,
             wheatReaped: 0,
@@ -383,7 +392,47 @@ export class FoodHarvesterSystem extends System {
         return { farmIds, animalIds, herdCounts };
     }
 
-    _nearestWheatSpot(farmEntity, farm, harvesterPos) {
+    _unreachableKey(harvesterId, kind, targetId) {
+        return `${harvesterId}:${kind}:${targetId}`;
+    }
+
+    _isTargetCoolingDown(harvesterId, kind, targetId, now) {
+        const key = this._unreachableKey(harvesterId, kind, targetId);
+        const expiresAt = this.unreachableTargets.get(key);
+        if (expiresAt === undefined) return false;
+        if (now >= expiresAt) {
+            this.unreachableTargets.delete(key);
+            return false;
+        }
+        return true;
+    }
+
+    _markTargetUnreachable(harvesterId, kind, targetId, now) {
+        this.unreachableTargets.set(
+            this._unreachableKey(harvesterId, kind, targetId),
+            now + this.unreachableCooldownMs
+        );
+    }
+
+    _clearProgressWatch(harvesterId) {
+        this.progressWatch.delete(harvesterId);
+    }
+
+    _isStuckMovingTo(harvesterId, key, dist, now) {
+        const watch = this.progressWatch.get(harvesterId);
+        if (!watch || watch.key !== key) {
+            this.progressWatch.set(harvesterId, { key, bestDist: dist, sinceMs: now });
+            return false;
+        }
+        if (dist <= watch.bestDist - this.stuckProgressPx) {
+            watch.bestDist = dist;
+            watch.sinceMs = now;
+            return false;
+        }
+        return (now - watch.sinceMs) >= this.stuckTimeoutMs;
+    }
+
+    _nearestWheatSpot(farmEntity, farm, harvesterPos, harvesterEntity = null) {
         const tileSize = this.tileSize;
         const herds = this._getHerds();
         const laid = herds?.farms?.get(farmEntity.id);
@@ -405,6 +454,11 @@ export class FoodHarvesterSystem extends System {
         if (spots.length === 0) {
             const ftr = farmEntity.getComponent(TransformComponent);
             return { x: ftr.x, y: ftr.y };
+        }
+        const nav = harvesterEntity ? this.pathfinding?.nav : null;
+        if (nav) {
+            const reachableSpots = spots.filter((s) => canReach(harvesterEntity, s.x, s.y, nav));
+            if (reachableSpots.length > 0) spots = reachableSpots;
         }
         let best = spots[0];
         let bestDist = Math.hypot(best.x - harvesterPos.x, best.y - harvesterPos.y);
@@ -456,6 +510,8 @@ export class FoodHarvesterSystem extends System {
         const tr = harvesterEntity.getComponent(TransformComponent);
         if (!harvester || !tr) return null;
 
+        const now = this.world?.simTimeMs ?? 0;
+        const nav = this.pathfinding?.nav ?? null;
         const faction = this._getFaction(harvesterEntity);
         const reserved = reservations || this._collectReservations(harvesterEntity.id);
         const pollution = this.matchState?.pollution || 0;
@@ -467,10 +523,12 @@ export class FoodHarvesterSystem extends System {
         for (const entity of entities) {
             if (!this._isRipeFriendlyFarm(entity, faction)) continue;
             if (reserved.farmIds.has(entity.id)) continue;
+            if (this._isTargetCoolingDown(harvesterEntity.id, "wheat", entity.id, now)) continue;
             const farm = entity.getComponent(FarmComponent);
             const wheatYield = farm.harvestFood(pollution);
             if (wheatYield <= 0) continue;
-            const spot = this._nearestWheatSpot(entity, farm, tr);
+            const spot = this._nearestWheatSpot(entity, farm, tr, harvesterEntity);
+            if (nav && !canReach(harvesterEntity, spot.x, spot.y, nav)) continue;
             const dist = Math.hypot(spot.x - tr.x, spot.y - tr.y);
             const needsUnloadFirst = !harvester.isEmpty() && harvester.currentLoad + wheatYield > harvester.maxCapacity;
             candidates.push({
@@ -496,7 +554,11 @@ export class FoodHarvesterSystem extends System {
             }
             const chosen = selectCollectableFromHerd(group.animals, tr, {
                 reservedAnimalIds: reserved.animalIds,
-                reservedCountForHerd: reserved.herdCounts.get(key) || 0
+                reservedCountForHerd: reserved.herdCounts.get(key) || 0,
+                isReachable: (animalEntity, atr) => (
+                    !this._isTargetCoolingDown(harvesterEntity.id, "animal", animalEntity.id, now)
+                    && (!nav || canReach(harvesterEntity, atr.x, atr.y, nav))
+                )
             });
             if (!chosen) continue;
             const animal = chosen.getComponent(AnimalComponent);
@@ -544,6 +606,11 @@ export class FoodHarvesterSystem extends System {
         const now = this.world?.simTimeMs ?? 0;
         if (entity.hasComponent(FoodHarvesterComponent)) {
             this._releaseHarvesterFromQueues(entity.id, now);
+            this._clearProgressWatch(entity.id);
+            const prefix = `${entity.id}:`;
+            for (const key of this.unreachableTargets.keys()) {
+                if (key.startsWith(prefix)) this.unreachableTargets.delete(key);
+            }
         }
         if (this.dockQueues.has(entity.id)) {
             this.dockQueues.get(entity.id).clear();
@@ -656,6 +723,7 @@ export class FoodHarvesterSystem extends System {
             const faction = this._getFaction(entity);
             const farmEntity = harvester.targetFarmId !== null ? this.world.getEntityById(harvester.targetFarmId) : null;
             if (!this._isRipeFriendlyFarm(farmEntity, faction)) {
+                this._clearProgressWatch(entity.id);
                 harvester.clearTarget();
                 move.stop();
                 harvester.state = !harvester.isEmpty() ? "returning" : "seeking";
@@ -665,9 +733,17 @@ export class FoodHarvesterSystem extends System {
             const distToSpot = Math.hypot(tr.x - spot.x, tr.y - spot.y);
             const distToFarm = distanceToEdge(tr, farmEntity);
             if (distToSpot <= harvester.pickupRadius || distToFarm <= harvester.pickupRadius) {
+                this._clearProgressWatch(entity.id);
                 move.stop();
                 harvester.workStartTime = now;
                 harvester.state = "reaping_wheat";
+            } else if (this._isStuckMovingTo(entity.id, `wheat:${farmEntity.id}`, distToSpot, now)) {
+                this._markTargetUnreachable(entity.id, "wheat", farmEntity.id, now);
+                this._clearProgressWatch(entity.id);
+                harvester.clearTarget();
+                harvester.driveOrder = null;
+                move.stop();
+                harvester.state = !harvester.isEmpty() ? "returning" : "seeking";
             } else {
                 driveTo(harvester, move, spot.x, spot.y, now);
             }
@@ -714,6 +790,7 @@ export class FoodHarvesterSystem extends System {
         case "moving_to_animal": {
             const animalEntity = harvester.targetAnimalId !== null ? this.world.getEntityById(harvester.targetAnimalId) : null;
             if (!this._isValidTargetAnimal(entity, animalEntity, harvester.targetHerdKey)) {
+                this._clearProgressWatch(entity.id);
                 harvester.clearTarget();
                 move.stop();
                 harvester.state = !harvester.isEmpty() ? "returning" : "seeking";
@@ -723,9 +800,17 @@ export class FoodHarvesterSystem extends System {
             harvester.targetSpot = { x: atr.x, y: atr.y };
             const dist = Math.hypot(tr.x - atr.x, tr.y - atr.y);
             if (dist <= harvester.pickupRadius) {
+                this._clearProgressWatch(entity.id);
                 move.stop();
                 harvester.workStartTime = now;
                 harvester.state = "collecting_animal";
+            } else if (this._isStuckMovingTo(entity.id, `animal:${animalEntity.id}`, dist, now)) {
+                this._markTargetUnreachable(entity.id, "animal", animalEntity.id, now);
+                this._clearProgressWatch(entity.id);
+                harvester.clearTarget();
+                harvester.driveOrder = null;
+                move.stop();
+                harvester.state = !harvester.isEmpty() ? "returning" : "seeking";
             } else {
                 driveTo(harvester, move, atr.x, atr.y, now);
             }
@@ -911,5 +996,7 @@ export class FoodHarvesterSystem extends System {
         super.destroy();
         for (const q of this.dockQueues.values()) q.clear();
         this.dockQueues.clear();
+        this.unreachableTargets.clear();
+        this.progressWatch.clear();
     }
 }

@@ -65,13 +65,13 @@ describe("skirmishSetupModel", () => {
         const normal = getStartingResourcesForMaterials("normal", DEFAULT_BASE_STARTING_RESOURCES);
         const plenty = getStartingResourcesForMaterials("plenty", DEFAULT_BASE_STARTING_RESOURCES);
 
-        expect(few.steel).toBe(Math.round(35 * 0.6));
-        expect(few.concrete).toBe(Math.round(40 * 0.6));
-        expect(few.food).toBe(Math.round(25 * 0.6));
+        expect(few.steel).toBe(Math.round(75 * 0.6));
+        expect(few.concrete).toBe(Math.round(65 * 0.6));
+        expect(few.food).toBe(Math.round(35 * 0.6));
         expect(normal).toEqual(DEFAULT_BASE_STARTING_RESOURCES);
-        expect(plenty.steel).toBe(70);
-        expect(plenty.concrete).toBe(80);
-        expect(plenty.food).toBe(50);
+        expect(plenty.steel).toBe(150);
+        expect(plenty.concrete).toBe(130);
+        expect(plenty.food).toBe(70);
 
         for (const pool of [few, normal, plenty]) {
             expect(pool.diesel).toBe(0);
@@ -198,8 +198,8 @@ describe("skirmishSetupModel", () => {
         expect(launchA.speedId).toBe("fast");
         expect(launchA.speed).toBe(1.25);
         expect(launchA.startingMaterials).toBe("plenty");
-        expect(launchA.startingResources.steel).toBe(70);
-        expect(launchA.startingResources.concrete).toBe(80);
+        expect(launchA.startingResources.steel).toBe(150);
+        expect(launchA.startingResources.concrete).toBe(130);
         expect(launchA.startingResources.diesel).toBe(0);
         expect(launchA.players[0].startIndex).toBe(3);
         expect(launchA.players[2].startIndex).toBe(1);

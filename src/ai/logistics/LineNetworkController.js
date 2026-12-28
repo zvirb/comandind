@@ -137,10 +137,31 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     let best = null;
     let bestScore = Infinity;
 
+    // Keep friendly refinery dock aprons clear so trucks and harvesters never wedge in a pinched lane.
+    const aprons = [];
+    for (const entity of baseSystem.world?.entities || []) {
+        if (!isAlive(entity)) continue;
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || (b.playerId ?? b.faction) !== faction) continue;
+        if (!(b.buildingType === "refinery" || (b.isDropoff && !b.isHeadquarters))) continue;
+        const tr = entity.getComponent(TransformComponent);
+        if (!tr) continue;
+        const rw = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
+        const rh = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
+        const rtx = Math.round(tr.x / tileSize - rw / 2);
+        const rty = Math.round(tr.y / tileSize - rh / 2);
+        const dir = b.dockApproachDir || "south";
+        if (dir === "west") aprons.push({ x0: rtx - 6, y0: rty - 1, x1: rtx, y1: rty + rh + 1 });
+        else if (dir === "east") aprons.push({ x0: rtx + rw, y0: rty - 1, x1: rtx + rw + 6, y1: rty + rh + 1 });
+        else if (dir === "north") aprons.push({ x0: rtx - 1, y0: rty - 6, x1: rtx + rw + 1, y1: rty });
+        else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
+    }
+    const searchRadius = Math.max(maxRadius, (w >= 4 || h >= 4) ? 13 : maxRadius);
+
     for (const center of centers) {
         const cx = Math.floor(center.x / tileSize);
         const cy = Math.floor(center.y / tileSize);
-        for (let r = 1; r <= maxRadius; r++) {
+        for (let r = 1; r <= searchRadius; r++) {
             for (let dy = -r; dy <= r; dy++) {
                 for (let dx = -r; dx <= r; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -156,6 +177,9 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     const px = (tx + w / 2) * tileSize;
                     const py = (ty + h / 2) * tileSize;
                     let score = dist(px, py, center.x, center.y) / tileSize;
+                    if (aprons.some((a) => tx < a.x1 && tx + w > a.x0 && ty < a.y1 && ty + h > a.y0)) {
+                        score += 60;
+                    }
 
                     if (towardPoint) {
                         const vx = towardPoint.x - center.x;
