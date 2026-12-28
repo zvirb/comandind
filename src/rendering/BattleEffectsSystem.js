@@ -9,8 +9,9 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
+import { liftOf } from "../ecs/air/flightHeight.js";
 import { halfSize } from "../ecs/combat/targeting.js";
-import { PROJECTILES } from "../ecs/combat/weapons.js";
+import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
 import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
@@ -31,6 +32,20 @@ const HOT_PIECE = 0xffa040;
 const GLOW = Object.freeze({ id: "fx-explosions", animation: "glow", tint: 0xff8a30, strength: 0.55, radii: 2.2, artRadius: 64 });
 /** How far outside the screen a picture may start and still reach into it. */
 const MARGIN = 200;
+
+/**
+ * How high a shot from or at an aircraft is, in px, and how fast it rises in px a second. [0, 0] for all others.
+ * Rockets and shells go straight from one height to the other; bombs fall faster and faster.
+ */
+export function shotLift({ attacker, target, trajectory, traveled = 0, totalDistance = 0, speedPx = 0 }, lag = 0) {
+    const from = liftOf(attacker);
+    const to = liftOf(target);
+    if ((from === 0 && to === 0) || totalDistance <= 0) return [0, 0];
+    const part = Math.min(1, Math.max(0, (traveled + speedPx * lag) / totalDistance));
+    const pace = speedPx / totalDistance;
+    if (from > to && trajectory === TRAJECTORIES.BALLISTIC) return [from + (to - from) * part * part, 2 * (to - from) * part * pace];
+    return [from + (to - from) * part, (to - from) * pace];
+}
 
 export class BattleEffectsSystem extends System {
     constructor(world, { application, textures, camera = null, projectiles, tileSize = 48, reducedMotion = false, getWind = () => world?.getWind?.() ?? null }) {
@@ -63,7 +78,9 @@ export class BattleEffectsSystem extends System {
         return (attacker.getComponent(MovementComponent)?.navWidth ?? 1) * this.tileSize * 0.4;
     }
 
-    shotFired({ type, weapon, attacker, x, y, targetX, targetY }) {
+    shotFired({ type, weapon, attacker, target = null, x, y: groundY, targetX, targetY: targetGroundY }) {
+        const y = groundY - liftOf(attacker);
+        const targetY = targetGroundY - liftOf(target);
         const angle = Math.atan2(targetY - y, targetX - x);
         const reach = this.muzzleReach(attacker);
         const from = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach };
@@ -79,7 +96,8 @@ export class BattleEffectsSystem extends System {
     }
 
     /** An instant shot lands within the same call that fired it, so its hit waits for the streak that was just added. */
-    shotLanded({ type, weapon, x, y }) {
+    shotLanded({ type, weapon, target = null, x, y: groundY }) {
+        const y = groundY - liftOf(target);
         const { minor, clear, burst, ...picture } = impactPicture(weapon, this.nextVersion());
         this.add({ picture, burst, x, y, delay: type === PROJECTILES.INSTANT ? this.tracerMs : 0, ms: clear, minor });
     }
@@ -92,7 +110,8 @@ export class BattleEffectsSystem extends System {
     }
 
     /** Visual burst or dust puff when a unit dies (C06, DS16). */
-    unitDied({ entity, x, y, isInfantry = false, explosionSize = "medium" }) {
+    unitDied({ entity, x, y: groundY, isInfantry = false, explosionSize = "medium" }) {
+        const y = groundY - liftOf(entity);
         if (isInfantry) {
             const { burst: _none, ...dust } = explosionPicture("small", { kind: "ground", pick: this.nextVersion() });
             this.add({ picture: { ...dust, scale: dust.scale * 0.55 }, x, y, ms: 320, minor: true });
@@ -265,9 +284,15 @@ export class BattleEffectsSystem extends System {
             const y = shot.y + shot.vy * lag;
             let { rotation } = shot;
             const { arc = 1 } = picture;
+            const [high, rise] = shotLift(shot, lag);
+            if (high > 0) {
+                if (shot.z > 0) this.drawShadow(x, y);
+                rotation = Math.atan2(shot.vy - rise, shot.vx);
+                this.draw(picture, frame, x, y - high, rotation);
+                continue;
+            }
             if (shot.z > 0) {
-                const shadow = this.draw(SHADOW, 0, x, y);
-                if (shadow) Object.assign(shadow, { tint: 0x000000, alpha: 0.45 });
+                this.drawShadow(x, y);
                 // It points up on the way up and down on the way down
                 const climb = 4 * shot.peakHeight * arc * (1 - 2 * shot.traveled / shot.totalDistance) * shot.speedPx / shot.totalDistance;
                 rotation = Math.atan2(shot.vy - climb, shot.vx);
@@ -276,10 +301,19 @@ export class BattleEffectsSystem extends System {
         }
     }
 
+    drawShadow(x, y) {
+        const shadow = this.draw(SHADOW, 0, x, y);
+        if (shadow) Object.assign(shadow, { tint: 0x000000, alpha: 0.45 });
+    }
+
     /** Rockets leave a puff of smoke every few px of their way. */
     update(deltaTime) {
         this.stepSeconds = deltaTime;
-        for (const { weapon, traveled, speedPx, x, y, rotation } of this.projectiles.getActiveProjectiles()) {
+        for (const shot of this.projectiles.getActiveProjectiles()) {
+            const { weapon, traveled, speedPx, x, rotation } = shot;
+            const [high, rise] = shotLift(shot);
+            const y = shot.y - high;
+            const climb = speedPx > 0 ? rise / speedPx : 0; // px up for each px of its way
             if (!shotPicture(weapon).smokes || !this.isOnScreen(x, y)) continue;
             const before = Math.max(0, traveled - speedPx * deltaTime);
             for (let at = Math.ceil((before + 1) / PUFF_PX) * PUFF_PX; at <= traveled; at += PUFF_PX) {
@@ -287,7 +321,7 @@ export class BattleEffectsSystem extends System {
                 const back = traveled - at + PUFF_PX; // behind the flame
                 const pick = this.nextVersion();
                 this.puffs.push({
-                    picture: puffPicture(pick), x: x - Math.cos(rotation) * back, y: y - Math.sin(rotation) * back, rotation: pick % 6,
+                    picture: puffPicture(pick), x: x - Math.cos(rotation) * back, y: y - (Math.sin(rotation) - climb) * back, rotation: pick % 6,
                     start: this.world.simTimeMs - back / speedPx * 1000, ms: PUFF_MS
                 });
             }

@@ -26,12 +26,13 @@ Two things are the story's own exaggeration within 1950s physics: what Cherenkov
 
 |  | UNCC | NALF | GEC |
 |---|---|---|---|
-| Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
-| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun | Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard |
-| Soldiers | Containment Rifleman, Crystal Burner, Pillbox | Militia Fighter, Mortar Gunner, Wedge Raider Car | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
+| Aircraft | Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit, Air Defence Missile Site | Quad Gun Truck, Swept-Wing Jet, Quad Gun Pit | Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post |
+| Tanks | Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery | Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Dug-in Gun, Fuel Drum Trap | Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post |
+| Soldiers | Containment Rifleman, Crystal Burner, Pillbox, Garrison Blockhouse, Rocket Barrage Battery | Militia Fighter, Mortar Gunner, Wedge Raider Car, Mortar Nest, Log and Earth Bunker, Crate Rockets | Alpine Security Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman |
 | Buildings | Siege Howitzer, Breaching Tank, Four-Engine Bomber | Rocket Truck, Saboteur, Armed Trainer | Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber |
+| Enemy artillery | Counter-Battery Post | Saboteur, Wedge Raider Car | Upright Missile Battery |
 | Finding hidden things | Searchlight Tower, Field Engineer (mines) | Radio Listening Post | Rangefinder Recon Car, Chemical Survey Engineer |
-| Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Rangefinder Recon Car |
+| Seeing far | Spotter Plane, Radar Station | Sidecar Motorcycle, Radio Listening Post | Optical & Radar Fire-Control Station, Tethered Rangefinder Balloon, Telephone Observation Post, Rangefinder Recon Car |
 | Taking buildings | Field Engineer | Salvage Mechanic | Chemical Survey Engineer |
 | Moving soldiers | Tracked Troop Carrier, Tandem-Rotor Helicopter | Troop Truck, Tunnel Entrance | Alpine Half-Track Carrier, Light Mountain Helicopter |
 | Repairs in the field | Recovery Tank, Field Engineer | Salvage Mechanic | Chemical Survey Engineer |

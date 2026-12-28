@@ -879,6 +879,13 @@
     "speed": 40,
     "armour": "aircraft",
     "weapon": "bomb",
+    "airship": {
+      "factions": [
+        "factionC"
+      ],
+      "length": 5,
+      "width": 2
+    },
     "factions": [
       "factionA",
       "factionB",
