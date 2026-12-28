@@ -10,6 +10,7 @@ import { installTheme } from "../theme/index.js";
 import { TEAM_COLORS } from "../theme/colors.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
+import { ATLAS_BASE_PATH } from "../rendering/atlasManifest.js";
 import { button, el } from "../ui/kit/controls.js";
 import {
     BRUSH_SIZES,
@@ -652,7 +653,7 @@ export class MapEditorScreen {
     async loadAtlasAsync() {
         if (typeof fetch !== "function" || typeof Image === "undefined") return;
         try {
-            const res = await fetch("/assets/atlases/manifest.json", { cache: "no-cache" });
+            const res = await fetch(`${ATLAS_BASE_PATH}/manifest.json`, { cache: "no-cache" });
             if (!res.ok) return;
             const manifest = await res.json();
             const sprite = manifest.sprites?.["terrain-temperate"];
@@ -667,7 +668,7 @@ export class MapEditorScreen {
                     const img = new Image();
                     img.onload = () => resolve(img);
                     img.onerror = reject;
-                    img.src = `/assets/atlases/${manifest.pages[pi].image}`;
+                    img.src = `${ATLAS_BASE_PATH}/${manifest.pages[pi].image}`;
                 });
             }
             if (this.destroyed) return;

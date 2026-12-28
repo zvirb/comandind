@@ -76,6 +76,7 @@ async function frameRenderer(dir, config, importModule, errors) {
         }
         const canvas = createCanvas(width, height);
         canvas.getContext("2d").drawImage(image, 0, 0);
+        image.src = Buffer.alloc(0);
         return canvas;
     };
 }
@@ -99,7 +100,10 @@ class FrameStore {
         const hash = sha(`${trim.width}x${trim.height}:`, pixels);
         if (!this.rectByHash.has(hash)) {
             this.rectByHash.set(hash, this.rects.length);
-            this.rects.push({ width: trim.width, height: trim.height, canvas, trim });
+            // Only the part with a drawing is kept: whole frames of all the art together don't fit in 16 GB of memory
+            const cut = createCanvas(trim.width, trim.height);
+            cut.getContext("2d").drawImage(canvas, trim.x, trim.y, trim.width, trim.height, 0, 0, trim.width, trim.height);
+            this.rects.push({ width: trim.width, height: trim.height, canvas: cut });
         }
         const rect = this.rectByHash.get(hash);
         const key = `${rect}:${trim.x}:${trim.y}`;
@@ -108,6 +112,9 @@ class FrameStore {
             this.frameByKey.set(key, index);
             this.frames.push({ index, rect, x: trim.x, y: trim.y });
         }
+        // Gives the pixels back at once; the garbage collector sees too little of them to hurry
+        canvas.width = 0;
+        canvas.height = 0;
         return this.frameByKey.get(key);
     }
 }
@@ -195,10 +202,10 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
         pages.forEach(({ width, height }, index) => {
             const canvas = createCanvas(width, height);
             const ctx = canvas.getContext("2d");
-            store.rects.forEach(({ canvas: source, trim }, i) => {
+            store.rects.forEach(({ canvas: source }, i) => {
                 const at = placements[i];
                 if (at.page !== index) return;
-                ctx.drawImage(source, trim.x, trim.y, trim.width, trim.height, at.x, at.y, trim.width, trim.height);
+                ctx.drawImage(source, at.x, at.y);
             });
             const png = canvas.toBuffer("image/png");
             // Content hash in the name: the web server caches images for a long time.

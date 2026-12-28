@@ -8,6 +8,7 @@
  */
 import { ROSTER_1950 } from "./roster1950.js";
 import { coveredIdOf } from "./capabilities.js";
+import { BASE_URL } from "../utils/buildInfo.js";
 export * from "./capabilities.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
@@ -32,7 +33,7 @@ export const MINEABLE_RESOURCE_IDS = Object.freeze([
 ]);
 export const ENERGY_IDS = Object.freeze(["dirty-energy", "clean-energy"]);
 export const RESOURCE_IDS = Object.freeze([...COMMODITY_IDS, ...ENERGY_IDS]);
-export const DATA_BASE_PATH = "/assets/data";
+export const DATA_BASE_PATH = `${BASE_URL}assets/data`;
 export const DATA_FILES = Object.freeze(["units", "buildings", "weapons", "warheads", "armour", "factions", "rules", "emotions", "town-rules"]);
 
 const FALLBACK_COLOR = 0x9ca3af;
