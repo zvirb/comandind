@@ -240,12 +240,17 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         }
         expect(getFactionResources(match, "factionA").concrete).toBe(carried);
 
-        // The empty mine will have more: the truck goes back to it
+        // Exhausted finite mine is ignored: truck waits for an active mine
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
-        expect(tc.targetExtractorId).toBe(mine.id);
+        expect(tc.state).toBe("waiting_for_extractor");
+
+        // An endless empty mine will have more: the truck goes to it
+        const endless = spawnExtractor(world, 300, 100, { unitType: "mobile-mine", resourceType: "concrete", storedAmount: 0 });
+        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        expect(tc.targetExtractorId).toBe(endless.id);
 
         // Its mine destroyed, the truck waits for another
-        world.removeEntity(mine);
+        world.removeEntity(endless);
         world.cleanupEntities();
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(tc.state).toBe("waiting_for_extractor");

@@ -325,6 +325,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
     test("digging ends immediately and frees the seam tile when destroyed", () => {
         const site = makeSite("steel-p0", "steel");
         const seam0 = site.seamTiles[0];
+        const initialAmount = seam0.amount;
         const { world } = setupWorld({ stripMines: [site] });
 
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 250, digRate: 25, digIntervalMs: 250 });
@@ -346,7 +347,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         // Advance further: dead mine stores no more ore and seam stays intact
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(mine.getComponent(MobileMineComponent).storedAmount).toBe(storedAtDeath);
-        expect(seam0.amount).toBe(200);
+        expect(seam0.amount).toBe(initialAmount);
 
         // Replacement mobile mine can immediately unpack on the freed seam tile
         const replacement = spawnMobileMine(world, seam0.x, seam0.y, { faction: "factionA" });

@@ -40,6 +40,7 @@ export const MOBILE_MINE_REASONS = Object.freeze({
     STAYS_UNPACKED: "stays-unpacked",
     OIL_SEEP_FORBIDDEN: "oil-seep-forbidden",
     NOT_A_SEAM: "not-a-seam",
+    SEAM_DEPLETED: "seam-depleted",
     SEAM_OCCUPIED: "seam-occupied",
     UNSUPPORTED_RESOURCE: "unsupported-resource"
 });
@@ -225,7 +226,9 @@ export function canUnpackMobileMine({
         (x, y, site, seam) => isSeamPocketOccupied(world, site.id, seam.pocketId, entity.id)
     );
     if (!query.free) {
-        const reason = query.reason === "occupied" ? MOBILE_MINE_REASONS.SEAM_OCCUPIED : MOBILE_MINE_REASONS.NOT_A_SEAM;
+        let reason = MOBILE_MINE_REASONS.NOT_A_SEAM;
+        if (query.reason === "depleted") reason = MOBILE_MINE_REASONS.SEAM_DEPLETED;
+        else if (query.reason === "occupied") reason = MOBILE_MINE_REASONS.SEAM_OCCUPIED;
         return { valid: false, reason, tx: tileX, ty: tileY, site: query.site, seam: query.seam };
     }
 

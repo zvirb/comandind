@@ -232,7 +232,7 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         const shifted = shiftStripMineSite(site, shift);
         expect(shifted.seamTiles[0].x).toBe(site.seamTiles[0].x);
         expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 32);
-        expect(shifted.seamTiles[0].surface).toBe("copper");
+        expect(shifted.seamTiles[0].surface).toBe("rock");
     });
 
     test("minimap helper reveals strip mines only after explored", async () => {
