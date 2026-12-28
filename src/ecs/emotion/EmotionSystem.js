@@ -136,6 +136,14 @@ export class EmotionSystem extends System {
         return count;
     }
 
+    /** Queue a veterancy rank-up boost (+loyalty and +resting pride per rank, EM03/U15). */
+    recordRankGained(entity, ranks = 1) {
+        const cleanRanks = Math.max(1, Math.trunc(Number(ranks) || 0));
+        if (!entity?.hasComponent?.(EmotionComponent) || cleanRanks <= 0) return false;
+        this._pushEvent(entity.id, { type: "rank_gained", ranks: cleanRanks });
+        return true;
+    }
+
     _pushEvent(entityId, event) {
         let list = this.pendingEvents.get(entityId);
         if (!list) {

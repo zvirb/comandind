@@ -21,6 +21,7 @@ import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
@@ -1582,8 +1583,12 @@ export class BaseControls {
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
-                    { class: "unit-card__rank", "aria-label": `Rank ${info.rank}` },
-                    "★".repeat(Math.min(3, info.rank))
+                    {
+                        class: "unit-card__rank",
+                        title: `Rank ${info.rank} (${veterancyTierLabel(info.rank)})`,
+                        "aria-label": `Rank ${info.rank}`
+                    },
+                    formatRankGlyphs(info.rank)
                 ));
             }
             rosterNodes.push(el(
@@ -1598,13 +1603,14 @@ export class BaseControls {
         } else {
             const cells = infos.map((info, idx) => {
                 const entity = mode.units[idx];
+                const rankLabel = info.rank > 0 ? ` (${formatRankGlyphs(info.rank)} Rank ${info.rank})` : "";
                 const cell = el(
                     "button",
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
-                        "aria-label": `${info.name}, ${info.hpPct}% health`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
+                        "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
                                 this.selectionSystem.deselectEntity?.(entity);

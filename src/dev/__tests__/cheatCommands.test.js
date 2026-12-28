@@ -283,3 +283,36 @@ test("fuel sets the tanks of one side's vehicles", () => {
     expect(other.getComponent(FuelComponent).amount).toBe(200);
     expect(runCheat("fuel 101", scene).ok).toBe(false);
 });
+
+test("rank sets fixed rank or 1..5 ladder on living units of a side", () => {
+    const makeUnit = (faction) => {
+        const parts = [new UnitComponent("main-tank", faction, 500), new HealthComponent(200)];
+        return {
+            active: true,
+            destroyed: false,
+            getComponent: (type) => parts.find((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type)) || null,
+            hasComponent: (type) => parts.some((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type))
+        };
+    };
+    const tanks = [makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA")];
+    const enemy = makeUnit("factionB");
+    const selectionSystem = { selectedEntities: new Set(), selectOnly: jest.fn(), refreshVisuals: jest.fn() };
+    const baseControls = { refresh: jest.fn() };
+    const localScene = {
+        world: { entities: new Set([...tanks, enemy]) },
+        selectionSystem,
+        baseControls
+    };
+
+    expect(runCheat("rank ladder a", localScene)).toEqual({ ok: true, text: "Set 5 unit(s) of factionA across ranks 1-5" });
+    expect(tanks.map((t) => t.getComponent(UnitComponent).rank)).toEqual([1, 2, 3, 4, 5]);
+    expect(enemy.getComponent(UnitComponent).rank).toBe(0);
+    expect(selectionSystem.selectOnly).toHaveBeenCalledWith(tanks);
+    expect(selectionSystem.refreshVisuals).toHaveBeenCalled();
+
+    expect(runCheat("rank 0 a", localScene)).toEqual({ ok: true, text: "Set 5 unit(s) of factionA to rank 0" });
+    expect(tanks.map((t) => t.getComponent(UnitComponent).rank)).toEqual([0, 0, 0, 0, 0]);
+    expect(tanks[4].getComponent(HealthComponent).maxHealth).toBe(200);
+    expect(runCheat("rank 6 a", localScene).ok).toBe(false);
+    expect(runCheat("rank", localScene).ok).toBe(false);
+});

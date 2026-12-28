@@ -7716,6 +7716,30 @@ RUN_CHOICES = [
         "why": "Twice a second keeps the promise of one second and costs next to nothing.",
     },
     {
+        "date": "2026-12-28", "job": "U64", "question": "Who makes way when two groups of one side block each other?",
+        "chose": "Of the groups in the knot, the one with the shortest way out. It waits beside the route of the other until that has passed, then goes on with its own order. After 75 seconds, or 9 without anybody getting on, the choice is made again",
+        "instead_of": ["Always the smaller group, which may have the longer way out", "Let units drive through each other"],
+        "why": "The row asked for it. Units that overlap look wrong, and Markus had that fixed before.",
+    },
+    {
+        "date": "2026-12-28", "job": "U64", "question": "Does a marching group still wait for its last ones when they are stuck behind it?",
+        "chose": "Not for 8 seconds after one gets stuck behind a waiting leader, and not at all for one that is stuck for 30 seconds. That one follows when it can",
+        "instead_of": ["Always wait, which jammed twelve tanks of one group in a lane one tile wide for good"],
+        "why": "The leaders waited for units that they blocked themselves.",
+    },
+    {
+        "date": "2026-12-29", "job": "U64", "question": "Two fixes for groups that block each other were built at the same time. Which one stays?",
+        "chose": "The one of the project thread (`Knots.js`), and with it Antigravity's tests, its saving of routes in a match and its rule that factories send nobody into a knot. Antigravity's `KnotResolver.js`, merged first, is gone",
+        "instead_of": ["Keep `KnotResolver.js`", "Keep both, which would move the same units twice"],
+        "why": "In 23 trials in a real match, groups got through in 7 with `KnotResolver.js` and in all 23 with `Knots.js`.",
+    },
+    {
+        "date": "2026-12-28", "job": "QA27", "question": "Two traffic checks were built at the same time. Which one stays?",
+        "chose": "Antigravity's, `npm run traffic:check`, which was merged first. The one from the U64 thread is gone",
+        "instead_of": ["Keep both, which would give two sets of figures for one thing"],
+        "why": "It is faster, and it found jams beside parked rigs that the other one missed.",
+    },
+    {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
         "chose": "It has somewhere to go, but for 30 seconds it got no more than three tiles away and its load stayed the same. Close to a refinery that is unloading others, only after 90 seconds",
         "instead_of": ["30 seconds also in a working line, where it would leave its place for nothing", "Standing quite still for 30 seconds, which misses vehicles that edge to and fro in a jam"],
@@ -10061,6 +10085,12 @@ RUN_CHOICES = [
         "instead_of": ["Everything from the start", "Only stations on lines that armies lay"],
         "why": "A camp of 20 people can't pay for or run a railway, and with a halt the first train still comes early.",
     },
+    {
+        "date": "2026-12-28", "job": "U15", "question": "How should veterancy XP split target value between damage dealt and the killing blow?",
+        "chose": "50% proportional to damage dealt against target max HP and 50% on the killing blow (1.0x target cost for a solo kill against [1.0, 2.5, 4.5, 7.0, 10.0]x own-cost rank thresholds)",
+        "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
+        "why": "U15 requires XP from both damage and kills while DS20 calibrates the five rank thresholds to 1.0x target cost per kill; a 50/50 split preserves exact solo-kill thresholds while rewarding units that deal heavy damage without landing the last shot.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -10137,6 +10167,15 @@ J("AI52", "Computer players are honest, and the setup says what they get", "AI o
       "A test counts what each level receives from anything but mines, farms, trade and the start: nothing below Brutal, and for Brutal just what the setup says.",
       "The results screen names the level, the style and the extra goods."],
   gate="Both tests for all levels, run with each change to `src/ai`. A deliberate peek at a hidden unit makes the first one fail. Screenshot of the setup.")
+
+J("AI53", "Fault: the Hard computer player loses to Normal", "AI opponent", "src/ai", "M", ["AI07", "B10"],
+  read=["src/ai/difficulty/AIDifficulty.js", "src/ai/economy/BaseEconomist.js", "src/ai/SkirmishMatchAI.js", "src/ai/difficulty/__tests__/AIDifficulty.test.js"],
+  goal="Whoever picks Hard gets a weaker opponent than with Normal. Measured on 28 Dec 2026 in matches of 14 minutes, sides swapped: Hard won 7 and Normal 12 of 24 on master 3bb10b81. Before B10 (d9079368) it was 5 to 3 of 16. With AI42 and U64 it is 5 to 8 of 24. The ladder test played only four matches of this pair (seeds 23 and 37), so it passed or failed by luck. That check is paused until this row is done.",
+  do=["Find out why Hard lost its lead with B10. Neither side gets tier 2 within 14 minutes, and a losing Hard builds as many units as Normal but deals a quarter of the damage.",
+      "Already tried one at a time on 16 matches, none of them gave Hard more wins than Normal: first waves of 8 or 12, waves as small as Normal's, fewer trucks and harvesters, one factory, one unit in line, no early trades, 8, 14 or 22 units before research, no retreat, no kiting, no focus fire, thinking and building as slowly as Normal.",
+      "Make every level beat the one below it by how it plays, not by extra goods (AI52).",
+      "Put the paused check Hard > Normal back in AIDifficulty.test.js. The ladder test plays enough matches to tell luck from strength, within the time the tests have."],
+  gate="Of 24 matches with sides swapped, each level wins at least twice as many as the one below it. The table is in the pull request.")
 
 J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
   read=[REVIEWS, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
@@ -10226,6 +10265,14 @@ J("B34", "Fault: no building goes up over a unit, and no unit is stuck inside on
       "A safety net: a unit that is inside a building for any reason (older save, wall, bridge, a unit from a factory) is set down on the nearest free ground it can drive away from, within a second. Units that belong inside, such as at a dock, in a garrison or in repair, stay.",
       "Hidden enemy units don't give themselves away: the site is accepted, and the builder reports what it meets on arrival."],
   gate="Tests with a tank, a harvester, soldiers, a unit without fuel and an enemy on the site, for buildings, walls and unpacking, by a player and a computer player. A unit put inside a building by force is out within a second. An older save with one inside loads and frees it. In the matches of QA27 no unit is ever inside a building where it doesn't belong. Screenshot of units leaving a site.")
+
+J("U66", "Groups wait outside a narrow pass before they jam", "Unit behaviour", "src/pathfinding, src/ecs", "M", ["U64"],
+  read=["src/pathfinding/Knots.js", "src/pathfinding/Crowd.js", "src/pathfinding/__tests__/Knots.test.js"],
+  goal="Since U64, groups of one side that block each other untangle, but only after they have jammed: one backs out of the pass again. That costs 60 to 90 seconds for 8 tanks a side, and up to 165 from some starting places between buildings.",
+  do=["A group that sees friends coming the other way through a narrow place waits outside it, or takes another way if that costs less time than waiting.",
+      "Where there is room for two lanes, each keeps to its right.",
+      "Between buildings, those with a free street of their own use it instead of waiting."],
+  gate="The trials of U64 with six starting places each: lanes 2, 3 and 4 tiles wide and the base, all within 75 seconds and faster on average than before. The limits of QA27 hold.")
 
 J("QA27", "Traffic check: count stuck units in real matches", "Quality", "tests, scripts, docs", "S", ["U06"],
   read=["src/scenes/__tests__/GameSceneAIMatch.test.js", "src/pathfinding/Crowd.js", "docs/work-queue/house-rules.md"],
