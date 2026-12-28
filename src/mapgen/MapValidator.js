@@ -355,7 +355,7 @@ class MapValidator {
         const connectedRegions = this.findConnectedRegions(terrain);
         accessibilityAnalysis.connectedAreas = connectedRegions.length;
         
-        // Check if all starting positions are connected
+        // Check if all starting positions are connected and have a buildable 5x5 HQ pad (AI34)
         if (startingPositions.length > 1) {
             const connectivity = this.checkStartingPositionConnectivity(
                 terrain, startingPositions, connectedRegions
@@ -368,6 +368,36 @@ class MapValidator {
                     message: `${connectivity.isolatedPlayers.length} starting positions are isolated`,
                     value: connectivity.isolatedPlayers
                 });
+            }
+        }
+        const height = terrain.length;
+        const width = terrain[0]?.length || 0;
+        if (height >= 16 && width >= 16 && startingPositions.length > 0) {
+            for (const pos of startingPositions) {
+                let blocked = false;
+                for (let dy = -2; dy <= 2 && !blocked; dy++) {
+                    for (let dx = -2; dx <= 2; dx++) {
+                        const gx = pos.x + dx;
+                        const gy = pos.y + dy;
+                        if (gx < 0 || gx >= width || gy < 0 || gy >= height) {
+                            blocked = true;
+                            break;
+                        }
+                        const tile = terrain[gy][gx];
+                        if (!tile || (!tile.startsWith('sand-') && !tile.startsWith('dirt-') && !tile.startsWith('road-'))) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                }
+                if (blocked) {
+                    issues.push({
+                        type: 'blocked_starting_hq',
+                        severity: 'high',
+                        message: `Starting HQ 5x5 pad blocked at (${pos.x}, ${pos.y})`,
+                        position: { x: pos.x, y: pos.y }
+                    });
+                }
             }
         }
         
@@ -400,7 +430,7 @@ class MapValidator {
         }
         
         this.results.accessibility = {
-            valid: issues.length === 0 || !issues.some(i => i.severity === 'critical'),
+            valid: issues.length === 0 || !issues.some(i => i.severity === 'critical' || i.severity === 'high'),
             issues,
             analysis: accessibilityAnalysis
         };
@@ -605,7 +635,7 @@ class MapValidator {
      */
     validateMapFeatures(terrain, { dieselSeeps, marineOilSeeps = [], wildHerds, blossomTrees, bolideCraters = [], resources, stripMines, startingPositions }) {
         const issues = [];
-        for (const msg of checkFeatureOverlaps({ dieselSeeps, marineOilSeeps, wildHerds, bolideCraters, stripMines, resources })) {
+        for (const msg of checkFeatureOverlaps({ dieselSeeps, marineOilSeeps, wildHerds, bolideCraters, stripMines, resources, startingPositions })) {
             issues.push({ type: 'feature_overlap', severity: 'high', message: msg });
         }
         if (startingPositions.length > 0) {

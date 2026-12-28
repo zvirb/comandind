@@ -189,7 +189,7 @@ function buildStartingPositions(width, height, playerCount) {
     return positions;
 }
 
-function clearStartingAreas(terrain, width, height, positions) {
+function clearStartingAreas(terrain, width, height, positions, resources = null) {
     for (const pos of positions) {
         for (let y = pos.y - STARTING_AREA_SIZE; y <= pos.y + STARTING_AREA_SIZE; y++) {
             for (let x = pos.x - STARTING_AREA_SIZE; x <= pos.x + STARTING_AREA_SIZE; x++) {
@@ -198,6 +198,17 @@ function clearStartingAreas(terrain, width, height, positions) {
                     terrain[y][x] = "sand-1";
                 }
             }
+        }
+    }
+    if (Array.isArray(resources) && positions.length > 0) {
+        for (let i = resources.length - 1; i >= 0; i--) {
+            const field = resources[i];
+            if (!Array.isArray(field)) continue;
+            const filtered = field.filter((node) => !node || !positions.some((pos) => (
+                Math.abs(Math.trunc(node.x) - pos.x) <= 2 && Math.abs(Math.trunc(node.y) - pos.y) <= 2
+            )));
+            if (filtered.length === 0) resources.splice(i, 1);
+            else if (filtered.length !== field.length) resources[i] = filtered;
         }
     }
 }
@@ -242,7 +253,7 @@ function generateHeadlessSkirmishMap({ seed, factionCount, width = DEFAULT_MAP_T
         seed: normSeed + 7919
     });
     const resources = placer.placeResources(terrain, startingPositions);
-    clearStartingAreas(terrain, width, height, startingPositions);
+    clearStartingAreas(terrain, width, height, startingPositions, resources);
     const stripMines = placeStripMineSites(terrain, startingPositions, {
         width,
         height,
@@ -283,6 +294,7 @@ function createEmptyStats(openingId) {
         attacksIssued: 0,
         resourcesGathered: 0,
         resourcesSpent: 0,
+        hasHeadquarters: false,
         tier2ReachedAtMs: null
     };
 }
@@ -640,6 +652,7 @@ export function runHeadlessMatch({
 
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
+            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }

@@ -173,7 +173,7 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
             const open = lane < LANE || clearings.some(([a, b, radius]) => (u - a) ** 2 + (v - b) ** 2 < radius * radius);
             if (road < ROAD) row[x] = "road-1";
             else if (!open && lakes > look.water) row[x] = "water-1";
-            else if (lakes > look.water - 0.07) row[x] = "shore-1";
+            else if (!open && lakes > look.water - 0.07) row[x] = "shore-1";
             else if (!open && abs(noise.moisture(u / 60, v / 60)) < 0.05
                 && noise.moisture(u / 35 + 700, v / 35) > 0) row[x] = "rock-1";
             else if (!open && layered(noise.temperature, u, v, 34) > look.trees) row[x] = "tree-1";

@@ -193,6 +193,31 @@ export const FACTION_PREFIXES = Object.freeze({
     c: "factionC"
 });
 
+export const NEUTRAL_UNIT_ROLES = Object.freeze(["civilian"]);
+
+const CIVILIAN_ANIMS = Object.freeze({
+    idle: Object.freeze({ frames: 4, fps: 2, loop: true }),
+    move: Object.freeze({ frames: 12, fps: 19, loop: true }),
+    flee: Object.freeze({ frames: 8, fps: 16, loop: true }),
+    death: Object.freeze({ frames: 6, fps: 10, loop: false })
+});
+
+export const NEUTRAL_UNIT_SPECS = Object.freeze({
+    civilian: Object.freeze({
+        name: "Civilian",
+        sizeClass: "infantry",
+        size: Object.freeze([48, 48]),
+        anchor: Object.freeze([0.5, 0.72]),
+        pixelsPerMeter: 8.8,
+        cameoZoom: 0.72,
+        cameoScale: 3.1,
+        cameoOffsetY: 28,
+        isAir: false,
+        team: false,
+        animations: CIVILIAN_ANIMS
+    })
+});
+
 /** A match times these itself, by distance and by shots (src/rendering/infantryMotion.js); `fps` is for viewers. */
 const INFANTRY_ANIMS = Object.freeze({
     idle: Object.freeze({ frames: 4, fps: 2, loop: true }),
@@ -641,20 +666,21 @@ export const UNIT_SPECS = Object.freeze({
 
 /** Build the sprite.json object for a unit role (DS13 / SZ01). */
 export function spriteJsonForUnit(role, { faction, applyNewSizes = false } = {}) {
-    const spec = UNIT_SPECS[role];
+    const spec = UNIT_SPECS[role] ?? NEUTRAL_UNIT_SPECS[role];
     if (!spec) throw new Error(`Unknown unit role: ${role}`);
+    const isNeutral = spec.team === false || faction === "neutral";
     const animations = faction === "factionC" && !spec.isAir && spec.sizeClass !== "infantry"
         ? {
             ...spec.animations,
             idle: { frames: 2, fps: 4, loop: true }
         }
         : spec.animations;
-    const render = applyNewSizes ? getUnitRenderSpec(role) : null;
+    const render = applyNewSizes && UNIT_SPECS[role] ? getUnitRenderSpec(role) : null;
     const out = {
         size: render ? [...render.atlasSize] : [...spec.size],
         anchor: [...spec.anchor],
         facings: FACINGS,
-        team: true,
+        team: !isNeutral,
         animations: Object.fromEntries(
             Object.entries(animations).map(([name, cfg]) => [name, { ...cfg }])
         )

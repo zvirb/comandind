@@ -60,7 +60,11 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { keyScroll, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
+import { keyScroll, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey, resolveEscapeAction } from "./gameInput.js";
+import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveStore.js";
+import { InGameMenu } from "../ui/InGameMenu.js";
+import { SettingsScreen } from "../ui/SettingsScreen.js";
+import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
@@ -155,8 +159,11 @@ export class GameScene {
         this.clockHudBadge = null;
         this.windHudBadge = null;
         this.pauseButton = null;
+        this.menuButton = null;
         this.surrenderButton = null;
         this.surrenderDialog = null;
+        this.inGameMenu = null;
+        this.settingsOverlay = null;
         this.pauseBanner = null;
         this.notice = null;
         this.noticeTimer = null;
@@ -313,6 +320,7 @@ export class GameScene {
             this.commandSystem,
             { playerFaction: this.playerId, unitsLayer: application.layers?.units }
         );
+        this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {
             tileMap: this.tileMap,
@@ -689,6 +697,9 @@ export class GameScene {
                 params: {
                     playerId,
                     playerFaction,
+                    biome: this.mapBiome,
+                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+                    mapId: this.params?.mapId || null,
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
@@ -824,8 +835,36 @@ export class GameScene {
         bind("mousemove", (event) => this.baseControls?.onMouseMove(event));
 
         bind("keydown", (event) => {
-            if (this.surrenderDialog && event.key === "Escape") {
-                this.closeSurrenderDialog();
+            if (event.key === "Escape") {
+                const action = resolveEscapeAction({
+                    settingsOpen: Boolean(this.settingsOverlay),
+                    confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
+                    menuOpen: Boolean(this.inGameMenu?.isOpen()),
+                    placing: this.baseControls?.tool === "place",
+                    activeTool: Boolean(this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
+                    bigMapOpen: Boolean(this.bigMap?.isOpen?.()),
+                    hasSelection: Boolean(this.selectionSystem?.selectedEntities?.size > 0)
+                });
+                if (action === "close-settings") {
+                    this.closeSettingsOverlay();
+                } else if (action === "close-confirm") {
+                    if (this.surrenderDialog) this.closeSurrenderDialog();
+                } else if (action === "close-menu") {
+                    this.closeInGameMenu();
+                } else if (action === "cancel-placing" || action === "cancel-tool") {
+                    if (this.baseControls?.tool) this.baseControls.endTool();
+                    else if (this.baseControls?.picked) this.baseControls.pickLine(null);
+                    else this.selectionSystem?.cancelActiveOperation();
+                } else if (action === "close-big-map") {
+                    this.bigMap?.close?.();
+                } else if (action === "clear-selection") {
+                    this.selectionSystem?.clearSelection();
+                } else if (action === "open-menu") {
+                    this.openInGameMenu();
+                }
+                return;
+            }
+            if (this.inGameMenu?.isOpen() || this.settingsOverlay) {
                 return;
             }
             if (this.christmas) this.christmas.onKeyDown(event);
@@ -850,8 +889,6 @@ export class GameScene {
                 this.orderAirDrop();
             } else if (isHuntKey(event)) {
                 this.orderHunt();
-            } else if (event.key === END_MATCH_KEY) {
-                this.endMatch("ended");
             }
         });
 
@@ -1062,80 +1099,126 @@ export class GameScene {
 
     /** Close the surrender confirmation dialog if open. */
     closeSurrenderDialog() {
-        if (this.surrenderDialog?.parentNode) {
-            this.surrenderDialog.parentNode.removeChild(this.surrenderDialog);
+        if (this.surrenderDialog) {
+            const dlg = this.surrenderDialog;
+            this.surrenderDialog = null;
+            dlg.close("close");
         }
-        this.surrenderDialog = null;
     }
 
     /** Open the DS21 confirmation dialog before surrendering the current match. */
     promptSurrender() {
         if (typeof document === "undefined" || !document.body || this.ending) return;
         this.closeSurrenderDialog();
-
-        const backdrop = document.createElement("div");
-        backdrop.id = "surrender-confirm-dialog";
-        backdrop.setAttribute("role", "alertdialog");
-        backdrop.setAttribute("aria-modal", "true");
-        backdrop.setAttribute("aria-labelledby", "surrender-dialog-title");
-        backdrop.style.cssText = [
-            "position:fixed",
-            "inset:0",
-            "display:flex",
-            "align-items:center",
-            "justify-content:center",
-            "background:rgba(2,6,23,0.72)",
-            "z-index:950"
-        ].join(";");
-
-        const panel = document.createElement("div");
-        panel.style.cssText = [
-            "min-width:280px",
-            "padding:20px 24px",
-            "background:#0f172a",
-            "border:1px solid rgba(148,163,184,0.45)",
-            "border-radius:10px",
-            "color:#f8fafc",
-            "font-family:monospace",
-            "box-shadow:0 20px 40px rgba(0,0,0,0.5)"
-        ].join(";");
-
-        const title = document.createElement("div");
-        title.id = "surrender-dialog-title";
-        title.textContent = "Surrender this match?";
-        title.style.cssText = "font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;";
-
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:10px;justify-content:center;";
-
-        const cancelBtn = document.createElement("button");
-        cancelBtn.id = "surrender-cancel-btn";
-        cancelBtn.type = "button";
-        cancelBtn.textContent = "Keep playing";
-        cancelBtn.style.cssText = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
-        cancelBtn.addEventListener("click", () => {
-            this.closeSurrenderDialog();
-            this.focusGame();
+        this.surrenderDialog = confirmDialog({
+            id: "surrender-confirm-dialog",
+            title: "Surrender this match?",
+            confirmLabel: "Surrender",
+            cancelLabel: "Keep playing",
+            confirmId: "surrender-confirm-btn",
+            cancelId: "surrender-cancel-btn",
+            onConfirm: () => {
+                this.surrenderDialog = null;
+                this.surrender();
+            },
+            onCancel: () => {
+                this.surrenderDialog = null;
+                this.focusGame();
+            }
         });
+    }
 
-        const confirmBtn = document.createElement("button");
-        confirmBtn.id = "surrender-confirm-btn";
-        confirmBtn.type = "button";
-        confirmBtn.textContent = "Surrender";
-        confirmBtn.style.cssText = "background:#991b1b;color:#fef2f2;border:1px solid #ef4444;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:monospace;font-size:13px;";
-        confirmBtn.addEventListener("click", () => {
-            this.closeSurrenderDialog();
-            this.surrender();
+    /** Save current match into IndexedDB single slot (UI10). */
+    async saveToSlot() {
+        const payload = this.saveMatch();
+        const meta = await saveMatchSlot({
+            payload,
+            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+            biome: this.mapBiome,
+            faction: this.playerFaction,
+            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
+            tick: this.world?.tick ?? 0
         });
+        return meta;
+    }
 
-        actions.appendChild(cancelBtn);
-        actions.appendChild(confirmBtn);
-        panel.appendChild(title);
-        panel.appendChild(actions);
-        backdrop.appendChild(panel);
-        document.body.appendChild(backdrop);
-        this.surrenderDialog = backdrop;
-        cancelBtn.focus?.();
+    closeSettingsOverlay() {
+        if (!this.settingsOverlay) return;
+        this.settingsOverlay.destroy();
+        this.settingsOverlay = null;
+        this.inGameMenu?.setVisible(true);
+    }
+
+    openInGameMenu() {
+        if (typeof document === "undefined" || !document.body || this.ending) return;
+        if (this.inGameMenu?.isOpen()) return;
+        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
+            setMatchPaused(this.match, true);
+            this.updatePauseUi();
+        }
+        this.scrollInput?.key("x", 0);
+        this.scrollInput?.key("y", 0);
+        if (!this.inGameMenu) {
+            this.inGameMenu = new InGameMenu({
+                online: !this.isSinglePlayerMatch(),
+                christmas: Boolean(this.christmas),
+                hasSave: false,
+                onResume: () => this.closeInGameMenu(),
+                onSave: () => this.saveToSlot(),
+                onLoad: async () => {
+                    const record = await loadMatchSlot();
+                    if (!record?.payload) throw new Error("No saved match found.");
+                    this.closeInGameMenu(false);
+                    await this.manager.change(SCENES.LOADING, {
+                        savedMatch: record.payload,
+                        biome: record.biome,
+                        playerFaction: record.faction,
+                        mapName: record.mapName
+                    });
+                },
+                onSettings: () => {
+                    if (this.settingsOverlay) return;
+                    this.inGameMenu?.setVisible(false);
+                    this.settingsOverlay = new SettingsScreen({
+                        onChange: (settings) => this.services.audio?.applySettings(settings),
+                        onClose: () => this.closeSettingsOverlay()
+                    });
+                    this.settingsOverlay.show();
+                },
+                onRestart: () => {
+                    this.closeInGameMenu(false);
+                    const { savedMatch: _drop, ...restartParams } = this.params || {};
+                    this.manager.change(SCENES.LOADING, restartParams).catch((err) => log.error("Restart failed:", err));
+                },
+                onSurrender: () => {
+                    this.closeInGameMenu(false);
+                    this.surrender();
+                },
+                onSaveAndExit: async () => {
+                    await this.saveToSlot();
+                    this.closeInGameMenu(false);
+                    await this.manager.change(SCENES.MENU);
+                },
+                onExitWithoutSaving: () => {
+                    this.closeInGameMenu(false);
+                    this.manager.change(SCENES.MENU).catch((err) => log.error("Exit to menu failed:", err));
+                }
+            });
+        }
+        this.inGameMenu.open();
+        getLatestSaveMeta().then((meta) => {
+            this.inGameMenu?.setHasSave(Boolean(meta));
+        }).catch(() => {});
+    }
+
+    closeInGameMenu(resumeMatch = true) {
+        if (this.settingsOverlay) this.closeSettingsOverlay();
+        this.inGameMenu?.close(false);
+        if (resumeMatch && this.isSinglePlayerMatch() && this.match?.paused) {
+            setMatchPaused(this.match, false);
+            this.updatePauseUi();
+        }
+        this.focusGame();
     }
 
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
@@ -1606,18 +1689,15 @@ export class GameScene {
             reportBtn.addEventListener("click", () => this.services.reportProblem());
             bar.appendChild(reportBtn);
         }
-        if (!this.christmas) {
-            const surrenderBtn = document.createElement("button");
-            surrenderBtn.id = "surrender-btn";
-            surrenderBtn.type = "button";
-            surrenderBtn.textContent = "Surrender";
-            surrenderBtn.style.cssText = `${btnStyle}background:#7f1d1d;border-color:#b91c1c;color:#fef2f2;`;
-            surrenderBtn.addEventListener("click", () => {
-                this.promptSurrender();
-            });
-            this.surrenderButton = surrenderBtn;
-            bar.appendChild(surrenderBtn);
-        }
+        const menuBtn = document.createElement("button");
+        menuBtn.id = "menu-btn";
+        menuBtn.type = "button";
+        menuBtn.textContent = "Menu";
+        menuBtn.title = "Open match menu (Esc)";
+        menuBtn.style.cssText = btnStyle;
+        menuBtn.addEventListener("click", () => this.openInGameMenu());
+        this.menuButton = menuBtn;
+        bar.appendChild(menuBtn);
 
         if (this.params?.fromEditor) {
             const editorBtn = document.createElement("button");
@@ -1872,6 +1952,14 @@ export class GameScene {
 
     removeResourceHud() {
         this.closeSurrenderDialog();
+        if (this.settingsOverlay) {
+            this.settingsOverlay.destroy();
+            this.settingsOverlay = null;
+        }
+        if (this.inGameMenu) {
+            this.inGameMenu.destroy();
+            this.inGameMenu = null;
+        }
         if (this.resourceHud && this.resourceHud.parentNode) {
             this.resourceHud.parentNode.removeChild(this.resourceHud);
         }
@@ -1884,6 +1972,7 @@ export class GameScene {
         this.clockHudBadge = null;
         this.windHudBadge = null;
         this.pauseButton = null;
+        this.menuButton = null;
         this.surrenderButton = null;
         this.airDropButton = null;
         this.tradeButton = null;

@@ -211,3 +211,29 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
 [data-state="warn"] .power-bar__fill { background: var(--status-power-warn); }
 [data-state="low"] .power-bar__fill { background: var(--status-power-low); }
 [data-state="low"] strong { color: var(--status-power-low); }
+
+/* ---- Modal dialog (DS21, UI10 / UI33) ---- */
+.ui-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 950;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--space-4); background: var(--color-scrim);
+}
+.ui-dialog-backdrop[hidden] { display: none; }
+.ui-dialog {
+  width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
+  overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4);
+}
+.ui-dialog__body { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-dialog__message { color: var(--hud-ink-secondary); font-size: 0.875rem; line-height: 1.45; }
+.ui-dialog__stack { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-dialog__actions {
+  display: flex; gap: var(--space-2); justify-content: flex-end;
+  padding-top: var(--space-2); border-top: var(--border-hairline) solid var(--hud-border);
+}
+.ui-dialog__status {
+  min-height: 1.125rem; text-align: center;
+  font-size: 0.8125rem; color: var(--status-hp-high);
+}
+.ui-dialog__status.is-error { color: var(--status-power-low); font-weight: 500; }
+.ui-dialog__status:empty { display: none; }
