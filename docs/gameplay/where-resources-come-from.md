@@ -6,7 +6,7 @@ Mines and oil last the whole match. You don't move on from a mine, you make it b
 
 This page is the plan. Until `EC23` is built, seams in the game still run out. Until `EC51` is built, nothing pumps oil, and trading is the only way to get diesel.
 
-Which materials lie near one another, and how you find ore that lies deep: [where ore lies](where-ore-lies.md).
+Which materials lie near one another, and how you find ore that lies deep: [where ore lies](where-ore-lies.md). What carries each material: [from the ground to the stock](#from-the-ground-to-the-stock).
 
 ## Does it run out?
 
@@ -56,4 +56,80 @@ Output is about 1, 2, 3.5 and 5 times the first level. Stone gets a second quarr
 
 Times are squeezed: a match of two hours stands for years, so a herd grows in minutes. Cherenkovite is invented; its rules follow the story.
 
-Sources: [1] [Bingham Canyon Mine](https://en.wikipedia.org/wiki/Bingham_mine), [2] [University of Alberta, pushback design](https://sites.ualberta.ca/MOL/DataFiles/2024_Papers/104_Moradi.pdf), [3] [Open-pit mining](https://en.wikipedia.org/wiki/Opencast), [4] [Kiruna mine](https://en.wikipedia.org/wiki/Kiruna_Mine), [5] [Trucks at Bingham](https://utahrails.net/bingham/trucks.php), [6] [El Dorado field](https://www.ogj.com/drilling-production/production-operations/ior-eor/article/17214532/el-dorado-an-old-field-with-potential), [7] [Secondary oil production](https://legacy.igws.indiana.edu/pdms/Help/Secondary_Oil_Production.htm), [8] [Dickinson wheat trials](https://www.ag.ndsu.edu/dickinsonrec/archive/annual-reports-1/1965-annual-report/a-comparison-wheat-yields-cont-crop-cornland-fallo.pdf), [9] [Deer in Cilento](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9756874/), [10] [Fuel stocks](https://www.power-eng.com/nuclear/falling-fuel-inventory-levels-represent-growing-operational-risk/).
+## From the ground to the stock
+
+**Markus, 28 Dec 2026:** "we need oil tankers and we also need trains to use oil tanker carriages. This sort of thing needs to be done for all material types hauled. We should also add giant shipping container ships to the roster so that we can ship materials that way", and "remember how I asked you to investigate similar materials in mines... and updating mines so that they are not the weird resource tiles? please consider this as part of that investigation".
+
+So this is one plan: what a deposit yields, how it is got out, and what carries it. Drawn for each material: https://claude.ai/artifact/3MUF4UXpcBQrBWSZbUkoN8 (private).
+
+```mermaid
+flowchart LR
+  subgraph I[Ironstone country]
+    P1[Deep pit:<br>iron ore, some limestone]
+  end
+  subgraph K[Copper mountain]
+    P2[Deep pit:<br>copper ore, some iron ore]
+  end
+  subgraph O[Oil basin]
+    P3[Oil rig:<br>oil, helium]
+  end
+  P1 -->|ore truck or hopper wagons| R[Refinery]
+  P2 -->|ore truck or hopper wagons| R
+  P3 -->|oil tanker or tank wagons| R
+  R --> S[(Stock of this base)]
+  S -->|goods truck, train, pipeline| T[(Another base)]
+  S -->|container ship| U[(A base across the sea)]
+```
+
+### What comes up together
+
+| You dig or pump | Main material | Comes with it | Why |
+|---|---|---|---|
+| Iron ore in ironstone country | steel | about a tenth limestone for concrete | Iron ore and limestone lie together, as at Birmingham in Alabama |
+| Copper ore at a copper mountain | copper | about a tenth iron ore | Iron minerals lie in and around the copper at Bingham |
+| Limestone | concrete | nothing | A quarry works one kind of rock |
+| Oil | diesel | helium, with a separator (`EC17`) | In the game gas comes with the oil |
+| Any pit while it is widened | | a little stone | The rock on top has to go first |
+
+The shares are chosen for the game (`M53`). None of it shows as coloured ground: ore lies under plain rock, and only signs, cores and the load in the truck tell what is there (`M54`).
+
+### What carries it
+
+| Material | From the ground to the refinery or depot | By road between bases | Train wagon | Box at sea |
+|---|---|---|---|---|
+| Iron ore, copper ore, stone | Ore truck, tips | not hauled further | Open hopper wagon | Open box |
+| Steel, copper plate | made at the refinery | Goods truck, flat bed | Flat wagon | Open box |
+| Cement (concrete) | made at the refinery | Goods truck, closed hopper | Closed hopper wagon | Closed box |
+| Oil, diesel | **Oil tanker**, hose; at sea the amphibious tanker | Oil tanker | **Tank wagon** | Tank in a frame |
+| Helium | Oil tanker with steel bottles | Oil tanker with steel bottles | Tube wagon | Bottles in a frame |
+| Crystal | Crystal harvester | Goods truck, shielded box | Shielded wagon | Shielded box |
+| Grain | Food harvester, tips | Goods truck, closed hopper | Closed hopper wagon | Closed box |
+| Animals | Food harvester, ramp | Goods truck, slatted box | Stock wagon | Slatted box |
+| Bread, meat, milk | made at the food depot | Goods truck, cooled box | Cooled wagon | Cooled box |
+| Plastics, crates | made at the works | Goods truck, closed box | Closed wagon | Closed box |
+| Power | | | power lines, not hauled | undersea cable |
+
+- **One goods truck, many bodies.** It changes its body by itself for what it has to bring. The player buys one kind of truck and not nine.
+- **Trains put themselves together** from the wagons that are needed. The player can fix them.
+- **Trains go to the mine.** A loading siding at a mine, rig or farm fills the wagons there (`EC58`).
+- **A hit shows what was inside:** oil burns, crystal leaks, animals run, steel lies about as crates.
+
+### The container ship
+
+The first voyage with containers was on 26 April 1956 from Newark to Houston: 58 boxes on a converted wartime tanker, 160 m long [11]. That is the last year of the first war, so the ship comes in tier 3, as a converted tanker. The first crane on a quay that was made for containers came in 1959 [12], so harbour cranes on rails do the work until then. In 2050 the ship is 16 x 4 tiles, the biggest thing in the game.
+
+It carries about ten wagons at once, has no guns, turns slowly and needs a quay of its own (`NV16`, `NV17`). Sunk in a strait, it closes it.
+
+Helium really travelled by rail in long steel tubes: American helium wagons had 30 of them, and the first were built in 1930 [13].
+
+| Row | What |
+|---|---|
+| `EC51` | Oil tanker from the rig to the refinery |
+| `EC56` | The table above as data, kinds of wagon, diesel by train |
+| `EC57` | Goods trucks between bases |
+| `EC58` | Trains that load at the mine, rig and farm |
+| `NV16`, `NV17` | Container ship and its quay |
+| `UI51`, `AI40`, `AU30` | Overview, computer players, sounds |
+| `GV52`, `GV87`, unit rows | Drawings of wagons, boxes, trucks and ships |
+
+Sources: [1] [Bingham Canyon Mine](https://en.wikipedia.org/wiki/Bingham_mine), [2] [University of Alberta, pushback design](https://sites.ualberta.ca/MOL/DataFiles/2024_Papers/104_Moradi.pdf), [3] [Open-pit mining](https://en.wikipedia.org/wiki/Opencast), [4] [Kiruna mine](https://en.wikipedia.org/wiki/Kiruna_Mine), [5] [Trucks at Bingham](https://utahrails.net/bingham/trucks.php), [6] [El Dorado field](https://www.ogj.com/drilling-production/production-operations/ior-eor/article/17214532/el-dorado-an-old-field-with-potential), [7] [Secondary oil production](https://legacy.igws.indiana.edu/pdms/Help/Secondary_Oil_Production.htm), [8] [Dickinson wheat trials](https://www.ag.ndsu.edu/dickinsonrec/archive/annual-reports-1/1965-annual-report/a-comparison-wheat-yields-cont-crop-cornland-fallo.pdf), [9] [Deer in Cilento](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9756874/), [10] [Fuel stocks](https://www.power-eng.com/nuclear/falling-fuel-inventory-levels-represent-growing-operational-risk/), [11] [SS Ideal X](https://en.wikipedia.org/wiki/SS_Ideal_X), [12] [PACECO](https://en.wikipedia.org/wiki/PACECO_Corp.), [13] [US government helium car](https://trains.com/?p=124422).
