@@ -53,7 +53,9 @@ function chance(seed, roll) {
 /** The side whose farm feeds this animal, or null for a wild one. */
 export function animalOwner(world, entity) {
     const { farmId } = animalOf(entity);
-    return farmId === null ? null : world.getEntityById(farmId)?.getComponent(BuildingComponent)?.faction ?? null;
+    if (farmId === null) return null;
+    const b = world.getEntityById(farmId)?.getComponent(BuildingComponent);
+    return b?.playerId ?? b?.faction ?? null;
 }
 
 /** Whether units of a side may be sent to shoot this: any animal that is not on a farm of theirs. */
@@ -217,7 +219,8 @@ export class HerdSystem extends System {
         }
         farm.ripe = 0;
         const { x, y } = placeOf(entity);
-        deliverAt(this.match, entity.getComponent(BuildingComponent).faction, x, y, "food", farm.harvestFood(this.match.pollution || 0));
+        const owner = entity.getComponent(BuildingComponent);
+        deliverAt(this.match, owner.playerId ?? owner.faction, x, y, "food", farm.harvestFood(this.match.pollution || 0));
     }
 
     /** One hungry animal nearby comes to a farm that has room. */
@@ -266,7 +269,8 @@ export class HerdSystem extends System {
             || animalOf(b).age - animalOf(a).age || a.id - b.id)[0];
         const { species, age } = animalOf(oldest);
         const { x, y } = placeOf(farmEntity);
-        deliverAt(this.match, farmEntity.getComponent(BuildingComponent).faction, x, y, "food", foodOf(species, age));
+        const farmOwner = farmEntity.getComponent(BuildingComponent);
+        deliverAt(this.match, farmOwner.playerId ?? farmOwner.faction, x, y, "food", foodOf(species, age));
         oldest.active = false; // the World removes it at the end of this step
     }
 
@@ -459,8 +463,9 @@ export class HerdSystem extends System {
     /** On a hunt (not after an order to shoot this one animal) the next of the same herd is the target. */
     huntOn(hunter, command, { herd, farmId }) {
         const { x, y } = placeOf(hunter);
+        const hunterOwner = hunter.getComponent(UnitComponent);
         const next = command.commandTarget.hunt && this.nearestQuarry(
-            hunter.getComponent(UnitComponent).faction, x, y, NEXT_QUARRY_TILES * this.tileMap.tileSize,
+            hunterOwner.playerId ?? hunterOwner.faction, x, y, NEXT_QUARRY_TILES * this.tileMap.tileSize,
             (other) => other.farmId === farmId && other.herd === herd
         );
         hunter.getComponent(CombatComponent).target = next || null;

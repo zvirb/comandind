@@ -292,9 +292,9 @@ export class FoodHarvesterSystem extends System {
 
     _getFaction(entity) {
         const unit = entity?.getComponent(UnitComponent);
-        if (unit && unit.faction) return unit.faction;
+        if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
         const building = entity?.getComponent(BuildingComponent);
-        if (building && building.faction) return building.faction;
+        if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
         return null;
     }
 
@@ -428,7 +428,8 @@ export class FoodHarvesterSystem extends System {
 
     _farmOwner(farmId) {
         if (farmId === null || farmId === undefined) return null;
-        return this.world?.getEntityById(farmId)?.getComponent(BuildingComponent)?.faction ?? null;
+        const b = this.world?.getEntityById(farmId)?.getComponent(BuildingComponent);
+        return b?.playerId ?? b?.faction ?? null;
     }
 
     _isRipeFriendlyFarm(farmEntity, faction) {
@@ -437,7 +438,8 @@ export class FoodHarvesterSystem extends System {
         const farm = farmEntity.getComponent(FarmComponent);
         if (!building || !farm || building.constructing) return false;
         if (building.powered === false) return false;
-        if (faction && building.faction && building.faction !== faction) return false;
+        const owner = building.playerId ?? building.faction;
+        if (faction && owner && owner !== faction) return false;
         return farm.ripe >= 1;
     }
 

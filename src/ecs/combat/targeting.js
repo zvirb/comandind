@@ -7,6 +7,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
+import { teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
@@ -21,16 +22,50 @@ import { stationaryRangeBonusPx } from "./turretAndFlank.js";
 /** How urgent a target is. A higher one is always shot first. */
 export const THREAT = Object.freeze({ BUILDING: 0, UNIT: 1, DANGER: 2 });
 
-/** The faction something belongs to, or null for crystals, herds and neutral things. */
+/** The player/side id something belongs to, or null for crystals, herds and neutral things. */
 export function sideOf(entity) {
+    if (!entity) return null;
+    const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+    const side = owner?.playerId ?? owner?.faction ?? null;
+    return side && side !== NEUTRAL_FACTION ? side : null;
+}
+
+/** The faction id (`factionA`..`factionC`) something belongs to, or null for neutral things. */
+export function factionOf(entity) {
+    if (!entity) return null;
     const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
     return owner?.faction && owner.faction !== NEUTRAL_FACTION ? owner.faction : null;
 }
 
+/** Normalized alliance key for a side id (`"team:<n>"` when teamed, else `"side:<id>"`). */
+export function teamKeyForSide(side, worldOrMatch = null, teamOverride = null) {
+    if (!side || side === NEUTRAL_FACTION) return null;
+    const team = teamOverride !== undefined && teamOverride !== null && teamOverride !== ""
+        ? String(teamOverride)
+        : teamOfSide(worldOrMatch, side);
+    if (team && team !== "none") return `team:${team}`;
+    return `side:${side}`;
+}
+
+/** Normalized alliance key for an entity (`"team:<n>"` when teamed, else `"side:<id>"`). */
+export function teamKeyOf(entity) {
+    const side = sideOf(entity);
+    if (!side) return null;
+    const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+    return teamKeyForSide(side, entity?.world, owner?.team);
+}
+
+/** True iff two sides belong to opposing teams (or distinct FFA slots). */
+export function areSidesEnemies(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
+    const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
+    return keyA !== null && keyB !== null && keyA !== keyB;
+}
+
 export function areEnemies(a, b) {
-    const side = sideOf(a);
-    const other = sideOf(b);
-    return side !== null && other !== null && side !== other;
+    const keyA = teamKeyOf(a);
+    const keyB = teamKeyOf(b);
+    return keyA !== null && keyB !== null && keyA !== keyB;
 }
 
 function canReach(combat, entity) {

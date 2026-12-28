@@ -70,6 +70,14 @@ import {
     takeWorldSteps,
     stepInterpolation
 } from "../game/matchState.js";
+import {
+    attachUniqueFactionAliases,
+    colorOfSide,
+    migrateSavedMatchToPlayers,
+    normalizeMatchPlayers,
+    resolvePlayer,
+    sidesOfMatch
+} from "../game/players.js";
 import { STORED_IDS } from "../game/baseStocks.js";
 import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
@@ -132,7 +140,9 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
+        this.playerId = FACTION_IDS[0];
         this.playerFaction = FACTION_IDS[0];
+        this.localPlayer = null;
         this.winCondition = "destroy-buildings";
         this.superweaponsEnabled = true;
         this.matchPlayers = null;
@@ -180,25 +190,40 @@ export class GameScene {
 
         camera.reset();
 
+        const norm = normalizeMatchPlayers(params.players, {
+            playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
+            playerId: params.playerId || null
+        });
+        const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
+        this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
+        const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
+        this.localPlayer = localPlayer;
+        this.playerId = localPlayer.id;
+        this.playerFaction = localPlayer.faction;
+
         const initialSpeed = Number.isFinite(params.speed)
             ? params.speed
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
             startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
             startingResources: gameData.rules.startingResources,
+            players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle"
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
-        this.matchPlayers = Array.isArray(params.players) ? params.players : null;
-        this.playerFaction = params.playerFaction || params.faction || FACTION_IDS[0];
-        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerFaction });
+        this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         this.world = new World();
-        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager);
+        this.world.match = this.match;
+        this.world.players = this.matchPlayers;
+        this.world.getPlayer = (id) => resolvePlayer(this.match, id);
+        this.entityFactory = new EntityFactory(this.world, gameData, textureAtlasManager, {
+            getPlayer: (id) => resolvePlayer(this.match, id)
+        });
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
@@ -251,7 +276,8 @@ export class GameScene {
             match: this.match,
             tileMap: this.tileMap,
             rules: gameData.rules?.dayNight,
-            towns: this.mapData?.towns || []
+            towns: this.mapData?.towns || [],
+            factions: sidesOfMatch(this.match)
         });
         this.world.addSystem(this.dayNight);
         this.windSystem = new WindSystem(this.world, {
@@ -278,7 +304,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerFaction, unitsLayer: application.layers?.units }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units }
         );
         this.world.addSystem(this.selectionSystem);
         this.world.addSystem(new CombatSystem(this.world, null, {
@@ -309,10 +335,16 @@ export class GameScene {
         this.world.addSystem(this.emotionSystem);
         if (this.terrainRenderer) {
             const toPlayer = (message) => (faction, detail) => {
-                if (faction === this.playerFaction) this.showNotice(message(detail));
+                if (faction === this.playerId) this.showNotice(message(detail));
             };
             const { buildings: buildingDefs, rules } = gameData;
-            this.power = new PowerSystem(this.world, { buildingDefs, tileSize: this.tileMap.tileSize, match: this.match, rules });
+            this.power = new PowerSystem(this.world, {
+                buildingDefs,
+                tileSize: this.tileMap.tileSize,
+                factions: sidesOfMatch(this.match),
+                match: this.match,
+                rules
+            });
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -333,6 +365,7 @@ export class GameScene {
                 power: this.power,
                 progress: this.progress,
                 pathfinding: this.pathfindingSystem,
+                playerId: this.playerId,
                 playerFaction: this.playerFaction,
                 onRefused: toPlayer((message) => {
                     this.services.audio?.play("ui-blocked");
@@ -360,7 +393,7 @@ export class GameScene {
                 terrain: this.terrainRenderer,
                 entityFactory: this.entityFactory,
                 onRefused: (faction, message) => {
-                    if (faction !== this.playerFaction) return;
+                    if (faction !== this.playerId) return;
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
@@ -380,7 +413,7 @@ export class GameScene {
             });
             this.world.addSystem(this.supply);
             this.supplyOverlay = new SupplyOverlay(application, {
-                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction
+                supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
         }
         // Sprites go into the Application's layers for correct z-order
@@ -389,10 +422,10 @@ export class GameScene {
         this.startSounds(camera);
 
         if (this.terrainRenderer && this.terrainRenderer.grid && typeof document !== "undefined") {
-            const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerFaction);
+            const hasRadar = () => hasWorkingRadar(this.power.entities, this.playerId);
             this.contacts = new RadarContacts({
                 world: this.world,
-                faction: this.playerFaction,
+                faction: this.playerId,
                 getMap: () => this.terrainRenderer.grid,
                 isOn: hasRadar,
                 onSpotted: () => this.services.audio?.play("ui-radar"),
@@ -413,7 +446,7 @@ export class GameScene {
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
 
         if (saved) {
-            this.restoreMatch(params.savedMatch);
+            this.restoreMatch(migratedSave?.migrated ? JSON.stringify(saved) : params.savedMatch);
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
@@ -465,6 +498,7 @@ export class GameScene {
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
+                playerId: this.playerId,
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame()
             });
@@ -482,9 +516,11 @@ export class GameScene {
                 stripMines: this.terrainRenderer?.grid?.stripMines || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
+                humanPlayerId: this.playerId,
                 humanPlayerFaction: this.playerFaction,
                 seed: this.mapSeed ?? 1,
-                buildOrders: gameData.buildOrders || null
+                buildOrders: gameData.buildOrders || null,
+                applyStartingBonus: !saved
             });
             if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
         }
@@ -524,7 +560,7 @@ export class GameScene {
             repairs: this.repairs,
             buildingDefs: gameData.buildings,
             tileSize,
-            teamColor: (faction) => gameData.getFactionColor(faction),
+            teamColor: (side) => colorOfSide(this.match, side, gameData),
             getWind,
             reducedMotion
         }));
@@ -560,8 +596,8 @@ export class GameScene {
         this.world.addSystem(new StandingLayerSystem(this.world, {
             application, camera, tileSize,
             terrainRenderer: this.terrainRenderer,
-            teamColor: (faction) => gameData.getFactionColor(faction),
-            isSeen: (entity) => this.contacts?.shows(entity) ?? entity.getComponent(UnitComponent)?.faction === this.playerFaction
+            teamColor: (side) => colorOfSide(this.match, side, gameData),
+            isSeen: (entity) => this.contacts?.shows(entity) ?? ((entity.getComponent(UnitComponent)?.playerId ?? entity.getComponent(UnitComponent)?.faction) === this.playerId)
         }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
@@ -618,7 +654,7 @@ export class GameScene {
         this.sounds = new MatchSounds({
             audio,
             world: this.world,
-            faction: this.playerFaction,
+            faction: this.playerId,
             selection: this.selectionSystem,
             power: this.power,
             repairs: this.repairs,
@@ -630,7 +666,7 @@ export class GameScene {
     saveMatch() {
         const { camera } = this.services;
         const grid = this.terrainRenderer?.grid;
-        const { playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
         return serializeMatch({
             world: this.world,
             match: this.match,
@@ -643,6 +679,7 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    playerId,
                     playerFaction,
                     winCondition,
                     superweapons: superweaponsEnabled,
@@ -662,6 +699,13 @@ export class GameScene {
     restoreMatch(json) {
         const { match } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
+        if (this.match.players) {
+            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
+                if (this.match[key] && typeof this.match[key] === "object") {
+                    attachUniqueFactionAliases(this.match[key], this.match.players);
+                }
+            }
+        }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         this.economy?.restore();
         this.dayNight?.refreshNow();
@@ -684,16 +728,29 @@ export class GameScene {
         const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
         const playerEntries = this.matchPlayers && this.matchPlayers.length > 0
             ? this.matchPlayers
-            : [{ faction: this.playerFaction }, { faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }];
+            : [
+                { id: this.playerId, faction: this.playerFaction },
+                { id: "player2", faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }
+            ];
         const spawned = [];
         for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
-            const faction = playerEntries[i]?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const player = playerEntries[i];
+            const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
+            const sideId = player?.id || faction;
             const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
-            const specs = getStartingUnitSpecs({ startPosition: starts[i], faction, tileSize, loadout });
+            const specs = getStartingUnitSpecs({
+                startPosition: starts[i],
+                faction,
+                playerId: sideId,
+                team: player?.team ?? null,
+                colorIndex: Number.isInteger(player?.colorIndex) ? player.colorIndex : null,
+                tileSize,
+                loadout
+            });
             for (const spec of specs) {
-                const entity = faction === this.playerFaction
-                    ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, faction)
-                    : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, faction);
+                const entity = sideId === this.playerId
+                    ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, sideId)
+                    : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
             }
         }
@@ -851,7 +908,7 @@ export class GameScene {
             return;
         }
         const { x, y } = hunter.getComponent(TransformComponent);
-        const quarry = this.economy.herds.nearestQuarry(this.playerFaction, x, y, Infinity, ({ farmId }) => farmId === null);
+        const quarry = this.economy.herds.nearestQuarry(this.playerId, x, y, Infinity, ({ farmId }) => farmId === null);
         if (quarry) this.selectionSystem.orderHunt(quarry, true);
         else this.showNotice("There are no wild animals left on this map.");
     }
@@ -859,7 +916,7 @@ export class GameScene {
     /** Let the player click where a plane drops fuel. */
     orderAirDrop() {
         if (!this.supply) return;
-        const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
+        const { base, waitMs } = this.supply.airDropStatus(this.playerId);
         if (!base || waitMs > 0) {
             this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
             return;
@@ -872,7 +929,7 @@ export class GameScene {
     }
 
     airDropRefusal(reason) {
-        const { waitMs, cost } = this.supply.airDropStatus(this.playerFaction);
+        const { waitMs, cost } = this.supply.airDropStatus(this.playerId);
         const price = Object.entries(cost).map(([id, amount]) => `${amount} ${id}`).join(" and ");
         return {
             [AIR_DROP_REASONS.NO_BASE]: "An air drop needs a headquarters or an airfield.",
@@ -883,7 +940,7 @@ export class GameScene {
     }
 
     onSupplyEvent({ type, faction, unitType, reason }) {
-        if (faction !== this.playerFaction) return;
+        if (faction !== this.playerId) return;
         const sound = { "fuel:empty": "ui-blocked", "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
         if (sound) this.services.audio?.play(sound);
         const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
@@ -990,9 +1047,9 @@ export class GameScene {
     }
 
     /** Submit a deterministic surrender command for `faction` (unpausing in single-player so it executes immediately). */
-    surrender(faction = this.playerFaction) {
+    surrender(faction = this.playerId) {
         if (!this.world || !this.commandSystem || !faction || this.ending) return false;
-        if (this.isSinglePlayerMatch() && faction === this.playerFaction && this.match?.paused) {
+        if (this.isSinglePlayerMatch() && faction === this.playerId && this.match?.paused) {
             setMatchPaused(this.match, false);
             this.updatePauseUi();
         }
@@ -1089,6 +1146,7 @@ export class GameScene {
             match: this.match,
             winCondition: this.winCondition,
             players: this.matchPlayers,
+            playerId: this.playerId,
             playerFaction: this.playerFaction,
             knownSides: this.participatingSides,
             singlePlayer: this.isSinglePlayerMatch(),
@@ -1098,8 +1156,9 @@ export class GameScene {
         for (const side of verdict.defeatedSides) {
             if (!this.eliminatedSides.has(side)) {
                 this.eliminatedSides.add(side);
-                if (!verdict.over && side !== this.playerFaction) {
-                    const name = this.services.gameData?.factions?.get?.(side)?.name || side;
+                if (!verdict.over && side !== this.playerId) {
+                    const p = resolvePlayer(this.match, side);
+                    const name = this.services.gameData?.factions?.get?.(p?.faction || side)?.name || side;
                     this.showNotice(`${name} defeated.`);
                 }
             }
@@ -1151,7 +1210,7 @@ export class GameScene {
                     onEvent: (event) => this.base?.handleCommand(event)
                 });
                 for (const res of results) {
-                    if (!res.ok && res.playerId === this.playerFaction && res.reason === "insufficient_resources") {
+                    if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                         if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                             this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
                         } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
@@ -1562,7 +1621,7 @@ export class GameScene {
 
     updateResourceHud() {
         if (!this.resourceHud || !this.match) return;
-        const pool = getFactionResources(this.match, this.playerFaction);
+        const pool = getFactionResources(this.match, this.playerId);
         for (const id of RESOURCE_IDS) {
             const el = this.resourceHudValues[id];
             if (el) el.textContent = String(Math.floor((pool[id] ?? 0) + ROUNDING));
@@ -1572,14 +1631,14 @@ export class GameScene {
             el.textContent = base ? String(Math.floor(base.goods[id] + ROUNDING)) : "none";
         }
         if (this.tradeButton) {
-            const ratio = getFactionTradeRatio(this.world, this.playerFaction, {
+            const ratio = getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
             });
             const text = `Trade ${ratio}:1`;
             if (this.tradeButton.textContent !== text) this.tradeButton.textContent = text;
         }
         if (this.airDropButton) {
-            const { base, waitMs } = this.supply.airDropStatus(this.playerFaction);
+            const { base, waitMs } = this.supply.airDropStatus(this.playerId);
             const wait = Math.ceil(waitMs / 1000);
             const text = wait > 0 ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "Air drop (G)";
             if (this.airDropButton.textContent !== text) this.airDropButton.textContent = text;
