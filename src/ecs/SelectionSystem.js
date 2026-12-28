@@ -56,6 +56,7 @@ export class SelectionSystem extends System {
         this.selectedEntities = new Set();
         this.hoveredEntity = null;
         this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
+        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
 
         // Box selection & right-drag formation state (U04 / Q43)
         this.isBoxSelecting = false;
@@ -211,6 +212,7 @@ export class SelectionSystem extends System {
         if (isDoubleClick) {
             this.selectSameType(clickedEntity, event.shiftKey);
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
+        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
             return;
         }
 
@@ -255,6 +257,7 @@ export class SelectionSystem extends System {
             const maxY = Math.max(worldStart.y, worldEnd.y);
             this.selectEntitiesInBox(minX, minY, maxX, maxY, Boolean(event.shiftKey));
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
+        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
         }
 
         this.isBoxSelecting = false;
@@ -285,7 +288,10 @@ export class SelectionSystem extends System {
         }
 
         if (this.selectedEntities.size === 1) {
-            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y }, event.shiftKey);
+            const fast = typeof this.checkDoubleRightClick === "function"
+                ? this.checkDoubleRightClick(event.clientX, event.clientY, worldPos)
+                : false;
+            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y, ...(fast && { fast: true }) }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
@@ -295,7 +301,27 @@ export class SelectionSystem extends System {
             this.formationDragStart = { x: event.clientX, y: event.clientY };
             this.formationDragEnd = { x: event.clientX, y: event.clientY };
             this.formationShiftQueued = Boolean(event.shiftKey);
+            this.formationRightTime = typeof this.nowFn === "function" ? this.nowFn() : 0;
         }
+    }
+
+    /** Detect a quick second right-click on the same spot (U36: break cohesion and move at max speed). */
+    checkDoubleRightClick(screenX, screenY, worldPos, nowOverride = null) {
+        const now = Number.isFinite(nowOverride) ? nowOverride : (typeof this.nowFn === "function" ? this.nowFn() : 0);
+        const windowMs = this.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
+        const prev = this.lastRightClick;
+        const isFast = Boolean(
+            prev
+            && (now - prev.time) <= windowMs
+            && (
+                Math.hypot(screenX - prev.x, screenY - prev.y) <= 18
+                || Math.hypot(worldPos.x - prev.worldX, worldPos.y - prev.worldY) <= 48
+            )
+        );
+        this.lastRightClick = isFast
+            ? { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 }
+            : { time: now, x: screenX, y: screenY, worldX: worldPos.x, worldY: worldPos.y };
+        return isFast;
     }
 
     /** Commit either a single click-move or a dragged oriented line formation (U04 / Q43). */
@@ -304,6 +330,7 @@ export class SelectionSystem extends System {
         const startScreen = this.formationDragStart;
         const endScreen = { x: event.clientX, y: event.clientY };
         const queued = Boolean(event.shiftKey || this.formationShiftQueued);
+        const clickTime = this.formationRightTime;
         this.cancelFormationDrag();
 
         if (this.selectedEntities.size === 0) return;
@@ -311,6 +338,7 @@ export class SelectionSystem extends System {
         const dragDist = Math.hypot(endScreen.x - startScreen.x, endScreen.y - startScreen.y);
 
         if (dragDist >= FORMATION_DRAG_THRESHOLD_PX && this.selectedEntities.size > 1) {
+            this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
             const endWorld = this.camera.screenToWorld(endScreen.x, endScreen.y, this.canvasElement);
             this.issueCommandToSelected(
                 "move",
@@ -319,7 +347,10 @@ export class SelectionSystem extends System {
             );
             this.showCommandMarker((startWorld.x + endWorld.x) / 2, (startWorld.y + endWorld.y) / 2, "move");
         } else {
-            this.issueCommandToSelected("move", { x: startWorld.x, y: startWorld.y }, queued);
+            const fast = typeof this.checkDoubleRightClick === "function"
+                ? this.checkDoubleRightClick(startScreen.x, startScreen.y, startWorld, clickTime)
+                : false;
+            this.issueCommandToSelected("move", { x: startWorld.x, y: startWorld.y, ...(fast && { fast: true }) }, queued);
             this.showCommandMarker(startWorld.x, startWorld.y, "move");
         }
     }
@@ -732,6 +763,7 @@ export class SelectionSystem extends System {
                     payload.endY = target.endY;
                 }
                 if (target.formation) payload.formation = target.formation;
+                if (target.fast) payload.fast = true;
                 this.commandSystem.enqueue(COMMAND_TYPES.MOVE, payload, { tick });
                 return;
             }
@@ -766,7 +798,8 @@ export class SelectionSystem extends System {
                     endX: target.endX,
                     endY: target.endY,
                     formation: target.formation,
-                    queued
+                    queued,
+                    fast: Boolean(target.fast)
                 });
             } else {
                 // Individual movement for single unit or no pathfinding

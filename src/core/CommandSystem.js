@@ -19,7 +19,8 @@ import {
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent
+    UnitComponent,
+    VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
@@ -140,6 +141,7 @@ function sanitizePayload(type, rawPayload = {}) {
             out.endX = p.endX;
             out.endY = p.endY;
         }
+        if (p.fast === true) out.fast = true;
         return out;
     }
     case COMMAND_TYPES.ATTACK: {
@@ -317,6 +319,9 @@ export function validateCommand(cmd) {
             if (!isFiniteNum(p.endX) || !isFiniteNum(p.endY)) {
                 errors.push("move endX and endY must both be finite numbers when provided");
             }
+        }
+        if (cmd.type === COMMAND_TYPES.MOVE && p.fast !== undefined && typeof p.fast !== "boolean") {
+            errors.push("move fast must be a boolean");
         }
         break;
     case COMMAND_TYPES.ATTACK:
@@ -625,18 +630,21 @@ export function executeCommand(command, context = {}) {
                 endX: payload.endX,
                 endY: payload.endY,
                 formation: payload.formation,
-                queued: payload.queued
+                queued: payload.queued,
+                fast: Boolean(payload.fast)
             });
             const slotById = new Map((layout?.slots || []).map((s) => [s.id, s]));
             for (const entity of steadyEntities) {
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (cmdComp) {
                     const slot = slotById.get(entity.id);
+                    cmdComp.formation = layout?.formation ?? payload.formation ?? null;
                     cmdComp.issueCommand("move", {
                         x: slot?.x ?? payload.x,
                         y: slot?.y ?? payload.y,
                         ...(payload.endX !== undefined && { endX: payload.endX, endY: payload.endY }),
-                        ...(payload.formation && { formation: payload.formation })
+                        ...(payload.formation && { formation: payload.formation }),
+                        ...(payload.fast && { fast: true })
                     }, payload.queued);
                 }
                 affectedIds.push(entity.id);
@@ -703,7 +711,7 @@ export function executeCommand(command, context = {}) {
             const cmdComp = entity.getComponent(CommandComponent);
             const combat = entity.getComponent(CombatComponent);
             const ai = entity.getComponent(AIComponent);
-            if (movement) movement.stop();
+            if (movement) movement.brake(entity.getComponent(VelocityComponent), entity.getComponent(TransformComponent));
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
             if (ai) {
