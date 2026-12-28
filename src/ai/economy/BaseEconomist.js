@@ -11,6 +11,7 @@ import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { MobileMineComponent, isSeamPocketOccupied } from "../../ecs/economy/MobileMineSystem.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
@@ -47,7 +48,7 @@ const isAlive = (entity) => entity.active && !entity.destroyed && !entity.getCom
 
 /** Everything the faction has, is putting up and has ordered. */
 export function takeCensus(world, baseSystem, faction) {
-    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], trucks: 0, harvesters: 0, combatVehicles: 0, needsFuel: false };
+    const census = { owned: {}, queued: {}, completed: new Set(), mines: [], trucks: 0, harvesters: 0, foodHarvesters: 0, combatVehicles: 0, needsFuel: false };
     for (const entity of world.entities) {
         if (!isAlive(entity)) continue;
         const building = entity.getComponent(BuildingComponent);
@@ -62,6 +63,7 @@ export function takeCensus(world, baseSystem, faction) {
         if (mine) census.mines.push(mine);
         if (entity.hasComponent(MetalTruckComponent)) census.trucks++;
         if (entity.hasComponent(HarvesterComponent)) census.harvesters++;
+        if (entity.hasComponent(FoodHarvesterComponent)) census.foodHarvesters++;
         const def = baseSystem.unitDefs?.get(unit.unitType);
         if (def?.weapon && def?.fuel) census.combatVehicles++;
         const fuel = entity.getComponent(FuelComponent);
@@ -240,6 +242,7 @@ export class BaseEconomist {
             if (order) return order;
         }
         return this.buildingOrder(census, stock, keep)
+            ?? this.foodHarvesterOrder(census, stock, keep)
             ?? this.supplyOrder(census, stock, keep)
             ?? this.harvesterOrder(census, stock, keep)
             ?? this.armyOrder(census, stock, keep, seen);
@@ -285,6 +288,16 @@ export class BaseEconomist {
             if (this.canPay(stock, def.costs, keep)) return { itemId, category: "building" };
         }
         return null;
+    }
+
+    /** Train one food-harvester once a completed farm and vehicle factory stand (HM03). */
+    foodHarvesterOrder({ queued, completed, foodHarvesters }, stock, keep) {
+        const foodHarvesterId = this.unitId("food-harvester");
+        if (!foodHarvesterId || this.baseSystem.producersOf(this.faction, "build-vehicles").length === 0) return null;
+        const hasFarm = [...completed].some((id) => hasBuildingCapability(id, "farm", this.baseSystem.buildingDefs));
+        if (!hasFarm) return null;
+        const have = foodHarvesters + (queued[foodHarvesterId] || 0);
+        return have < 1 ? this.unitOrder(foodHarvesterId, stock, keep) : null;
     }
 
     /** Keep a supply truck behind the army (and a second for larger forces), replacing lost ones (AI30). */

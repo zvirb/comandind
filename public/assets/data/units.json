@@ -73,6 +73,43 @@
       "tank": 2
     }
   },
+  "food-harvester": {
+    "name": "Food harvester",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 2,
+      "concrete": 2,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 500,
+    "speed": 22,
+    "size": {
+      "length": 1.4,
+      "width": 1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 450,
+      "tank": 2
+    }
+  },
   "mobile-mine": {
     "name": "Mobile mine",
     "class": "vehicle",

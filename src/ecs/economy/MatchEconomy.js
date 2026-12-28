@@ -16,6 +16,7 @@ import { HarvesterAISystem } from "../HarvesterAISystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MetalTruckSystem } from "./MetalTruckSystem.js";
+import { FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
@@ -61,6 +62,15 @@ export class MatchEconomy {
         this.deploySystem = new McvDeploySystem(world, { tileMap, entityFactory, onEvent });
         this.mineSystem = new MobileMineSystem(world, { stripMines, dieselSeeps, tileSize, onEvent });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, { matchState: match });
+        this.herds = new HerdSystem(world, { match, tileMap, entityFactory, selfDeliver: false });
+        this.foodHarvesterSystem = new FoodHarvesterSystem(world, {
+            matchState: match,
+            harvesterAISystem: this.harvesterSystem,
+            herds: this.herds,
+            tileMap,
+            tileSize,
+            onEvent
+        });
         this.truckSystem = new MetalTruckSystem(world, {
             matchState: match,
             harvesterAISystem: this.harvesterSystem,
@@ -76,9 +86,14 @@ export class MatchEconomy {
             },
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
-        this.herds = new HerdSystem(world, { match, tileMap, entityFactory });
         for (const system of [
-            this.deploySystem, this.mineSystem, this.harvesterSystem, this.truckSystem, this.fieldSystem, this.herds
+            this.deploySystem,
+            this.mineSystem,
+            this.harvesterSystem,
+            this.foodHarvesterSystem,
+            this.truckSystem,
+            this.fieldSystem,
+            this.herds
         ]) world.addSystem(system);
     }
 

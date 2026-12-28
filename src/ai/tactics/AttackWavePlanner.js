@@ -26,6 +26,7 @@ export const WAVE_STATES = Object.freeze({
 /** Baseline tactical value weights when scoring enemy weak points. */
 export const DEFAULT_TARGET_VALUES = Object.freeze({
     harvester: 95,
+    "food-harvester": 90,
     refinery: 100,
     power: 75,
     "power-adv": 90,

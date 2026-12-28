@@ -156,3 +156,15 @@ describe("trade", () => {
         expect(trade({ steel: 90, diesel: 4, copper: 3 })).toBeNull();
     });
 });
+
+test("orders one food-harvester once a completed farm and factory stand", () => {
+    ["hq", "power", "barracks", "refinery", "factory", "farm"].forEach((type) => addBuilding(type));
+    addMine("mining");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    economist.executor.isComplete = () => true;
+    economist.executor.getNextStep = () => null;
+    expect(order()).toEqual({ itemId: "food-harvester", category: "unit" });
+});

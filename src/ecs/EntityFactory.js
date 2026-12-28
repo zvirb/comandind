@@ -38,6 +38,7 @@ import {
 } from "./ResourceComponents.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent } from "./emotion/EmotionComponent.js";
@@ -56,6 +57,7 @@ const DEFAULT_SPEED_SCALE = 2.8;
 /** What makes an economy vehicle do its work, wherever it is made. */
 const ECONOMY_COMPONENTS = {
     "harvester": HarvesterComponent,
+    "food-harvester": FoodHarvesterComponent,
     "mobile-mine": MobileMineComponent,
     "mine-truck": MetalTruckComponent
 };
@@ -237,6 +239,8 @@ export class EntityFactory {
                 : undefined;
             if (economyKind === "harvester" || (!economyKind && Economy === HarvesterComponent)) {
                 entity.addComponent(new HarvesterComponent(undefined, undefined, dropoffTypes ? { dropoffTypes } : {}));
+            } else if (economyKind === "food-harvester" || (!economyKind && Economy === FoodHarvesterComponent)) {
+                entity.addComponent(new FoodHarvesterComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
             } else if (economyKind === "mine-truck" || (!economyKind && Economy === MetalTruckComponent)) {
                 entity.addComponent(new MetalTruckComponent({ unitType: unitId, ...(dropoffTypes ? { dropoffTypes } : {}) }));
             } else {

@@ -34,6 +34,6 @@ flowchart LR
 - **Hunt (H)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
 - Explosions hurt animals too.
 
-## Not here yet
+## Food harvester
 
-The food harvester (HM03) will collect the wheat and the meat. Until then a farm sends its food to the nearest base by itself.
+A `food-harvester` (HM03) reaps ripe wheat fields (which grow back every 60 seconds) and collects farm livestock and wild herds while leaving two breeding animals in each herd, then unloads food at the nearest refinery or headquarters.
