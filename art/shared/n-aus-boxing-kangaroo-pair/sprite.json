@@ -1,0 +1,41 @@
+{
+  "size": [
+    124,
+    124
+  ],
+  "anchor": [
+    0.5,
+    0.64
+  ],
+  "facings": 16,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 2.2,
+      "loop": true
+    },
+    "stand": {
+      "frames": 3,
+      "fps": 7,
+      "loop": false
+    },
+    "box": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    },
+    "kick": {
+      "frames": 4,
+      "fps": 9,
+      "loop": true
+    },
+    "knockback": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

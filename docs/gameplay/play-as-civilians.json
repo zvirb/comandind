@@ -1,0 +1,3224 @@
+{
+ "_note": "Technology tree and building list for playing as the civilians (docs/gameplay/play-as-civilians.md). First guesses; TW38 moves it into the game's data. art: pictures in art/buildings with the prefix n-1950-. row: the queue row that draws what has no picture yet.",
+ "steps": [
+  "Camp",
+  "Village",
+  "Small town",
+  "Big town",
+  "City"
+ ],
+ "branches": {
+  "homes": "Homes",
+  "food": "Food and land",
+  "supply": "Water, light and waste",
+  "work": "Work and trade",
+  "care": "Health and safety",
+  "mind": "Learning and joy",
+  "ways": "Roads and transport"
+ },
+ "plans": [
+  {
+   "id": "shelter",
+   "branch": "homes",
+   "step": 0,
+   "name": "Tents and a kitchen",
+   "needs": [],
+   "why": "People need a roof the same night.",
+   "buildings": [
+    "family-tent",
+    "camp-kitchen",
+    "camp-water-tank",
+    "goat-tent",
+    "palm-hut"
+   ]
+  },
+  {
+   "id": "solid-homes",
+   "branch": "homes",
+   "step": 1,
+   "name": "Solid homes",
+   "needs": [
+    "builders-yard"
+   ],
+   "why": "Wood, stone or mud brick from close by, as everywhere before railways.",
+   "buildings": [
+    "desert-house",
+    "terrace-house",
+    "courtyard-house",
+    "mudbrick-house",
+    "farmhouse",
+    "chalet",
+    "duplex",
+    "stilt-house"
+   ]
+  },
+  {
+   "id": "rows-and-gardens",
+   "branch": "homes",
+   "step": 2,
+   "name": "Rows and gardens",
+   "needs": [
+    "solid-homes",
+    "roads"
+   ],
+   "why": "Shared walls save material and heat, gardens feed the kitchen.",
+   "buildings": [
+    "row-house",
+    "suburban-house",
+    "villa",
+    "palm-villa",
+    "allotments",
+    "mashrabiya-house",
+    "wind-tower-house",
+    "southern-tower-house",
+    "bazaar-house"
+   ]
+  },
+  {
+   "id": "flats",
+   "branch": "homes",
+   "step": 3,
+   "name": "Flats",
+   "needs": [
+    "rows-and-gardens",
+    "piped-water",
+    "electric-light"
+   ],
+   "why": "Upper floors need water under pressure and light on the stairs.",
+   "buildings": [
+    "flats",
+    "city-block",
+    "levant-flats",
+    "workers-dormitory",
+    "uni-dormitory",
+    "old-peoples-home"
+   ]
+  },
+  {
+   "id": "high-blocks",
+   "branch": "homes",
+   "step": 4,
+   "name": "High blocks",
+   "needs": [
+    "flats",
+    "clean-streets",
+    "industry"
+   ],
+   "why": "Steel frames and lifts.",
+   "buildings": [
+    "apartment-tower",
+    "courtyard-block",
+    "tenement",
+    "grand-residence",
+    "student-hostel"
+   ]
+  },
+  {
+   "id": "gathering",
+   "branch": "food",
+   "step": 0,
+   "name": "Gathering",
+   "needs": [],
+   "why": "A camp lives from what lies around it.",
+   "buildings": [
+    "woodcutters-hut",
+    "store-shed",
+    "fishing-boats",
+    "town-garden"
+   ]
+  },
+  {
+   "id": "fields-and-ovens",
+   "branch": "food",
+   "step": 1,
+   "name": "Fields, mill and oven",
+   "needs": [
+    "gathering"
+   ],
+   "why": "Bread is grain, then flour, then an oven.",
+   "buildings": [
+    "town-farm",
+    "village-barn",
+    "grain-silo",
+    "windmill",
+    "bakery",
+    "village-oven",
+    "threshing-floor",
+    "walled-farm",
+    "pigeon-tower",
+    "boat-shed",
+    "net-loft"
+   ]
+  },
+  {
+   "id": "cold-and-fresh",
+   "branch": "food",
+   "step": 2,
+   "name": "Orchards, milk and meat",
+   "needs": [
+    "fields-and-ovens",
+    "electric-light"
+   ],
+   "why": "Milk, meat and fish keep only when cold.",
+   "buildings": [
+    "orchard",
+    "greenhouse",
+    "dairy",
+    "cold-store",
+    "slaughterhouse",
+    "tree-nursery",
+    "smokehouse"
+   ]
+  },
+  {
+   "id": "food-works",
+   "branch": "food",
+   "step": 3,
+   "name": "Food works",
+   "needs": [
+    "cold-and-fresh",
+    "workshops",
+    "piped-water"
+   ],
+   "why": "Tins and bottles let a town sell its harvest far away.",
+   "buildings": [
+    "cannery",
+    "bottling-plant",
+    "brewery",
+    "covered-market-hall"
+   ]
+  },
+  {
+   "id": "city-larder",
+   "branch": "food",
+   "step": 4,
+   "name": "The city's larder",
+   "needs": [
+    "food-works",
+    "railway"
+   ],
+   "why": "A city eats far more than its own fields give.",
+   "buildings": [
+    "cold-storage-hall",
+    "freight-warehouse",
+    "grand-bazaar"
+   ]
+  },
+  {
+   "id": "wells",
+   "branch": "supply",
+   "step": 0,
+   "name": "Wells",
+   "needs": [],
+   "why": "No water, no town.",
+   "buildings": [
+    "street-tap",
+    "covered-well",
+    "shaduf-well"
+   ]
+  },
+  {
+   "id": "water-and-lanterns",
+   "branch": "supply",
+   "step": 1,
+   "name": "Cisterns and oil lamps",
+   "needs": [
+    "wells"
+   ],
+   "why": "Rain is kept for the dry weeks.",
+   "buildings": [
+    "cistern",
+    "ox-waterwheel",
+    "pump-house",
+    "sabil"
+   ]
+  },
+  {
+   "id": "electric-light",
+   "branch": "supply",
+   "step": 2,
+   "name": "Electric light",
+   "needs": [
+    "water-and-lanterns",
+    "workshops"
+   ],
+   "why": "A small power plant changes every other branch.",
+   "buildings": [
+    "town-power-plant",
+    "utility-poles",
+    "town-substation",
+    "street-lamp"
+   ]
+  },
+  {
+   "id": "piped-water",
+   "branch": "supply",
+   "step": 2,
+   "name": "Piped water",
+   "needs": [
+    "water-and-lanterns"
+   ],
+   "why": "A tower gives pressure without a pump at night.",
+   "buildings": [
+    "small-water-works",
+    "water-tower",
+    "culvert"
+   ]
+  },
+  {
+   "id": "clean-streets",
+   "branch": "supply",
+   "step": 3,
+   "name": "Drains and dust carts",
+   "needs": [
+    "piped-water",
+    "school"
+   ],
+   "why": "Dirty water beside wells brings fever; pipes and drains end it.",
+   "buildings": [
+    "sewage-works",
+    "waterworks",
+    "waste-works",
+    "scrapyard",
+    "gasworks",
+    "cemetery-wall"
+   ]
+  },
+  {
+   "id": "city-networks",
+   "branch": "supply",
+   "step": 4,
+   "name": "City networks",
+   "needs": [
+    "clean-streets",
+    "electric-light",
+    "industry"
+   ],
+   "why": "Long lines from large works.",
+   "buildings": [
+    "city-power-plant",
+    "water-reservoir",
+    "pumping-station",
+    "radio-mast",
+    "telephone-exchange"
+   ]
+  },
+  {
+   "id": "builders-yard",
+   "branch": "work",
+   "step": 0,
+   "name": "Builder's yard",
+   "needs": [],
+   "why": "Somebody has to put it all up.",
+   "buildings": [
+    "builders-yard",
+    "building-site"
+   ]
+  },
+  {
+   "id": "workshops",
+   "branch": "work",
+   "step": 1,
+   "name": "Workshops and a market",
+   "needs": [
+    "builders-yard"
+   ],
+   "why": "The first people who don't grow their own food.",
+   "buildings": [
+    "smithy",
+    "sawmill",
+    "town-pit",
+    "market",
+    "village-shop",
+    "village-grocer",
+    "village-butcher",
+    "coffee-house",
+    "tea-house",
+    "roadside-tea-stall",
+    "lime-kiln"
+   ]
+  },
+  {
+   "id": "main-street",
+   "branch": "work",
+   "step": 2,
+   "name": "Main street",
+   "needs": [
+    "workshops",
+    "roads"
+   ],
+   "why": "Enough customers now pass one door in a day.",
+   "buildings": [
+    "grocer",
+    "baker",
+    "butcher",
+    "clothes-shop",
+    "chemist",
+    "barber",
+    "toy-shop",
+    "flower-stall",
+    "news-kiosk",
+    "pet-shop",
+    "hardware-shop",
+    "bookshop",
+    "laundromat",
+    "restaurant",
+    "city-cafe",
+    "coal-merchant",
+    "bank",
+    "post-office",
+    "tiny-post-office",
+    "arcaded-shops",
+    "bazaar-stalls",
+    "souq-lane",
+    "coppersmith",
+    "dyers-workshop",
+    "travel-kiosk"
+   ]
+  },
+  {
+   "id": "own-mine",
+   "branch": "work",
+   "step": 2,
+   "name": "A mine of its own",
+   "needs": [
+    "workshops",
+    "roads"
+   ],
+   "why": "A pit fed whole towns, and a road has to carry the ore out.",
+   "buildings": [
+    "town-mine",
+    "coal-drift",
+    "ore-bunker",
+    "miners-washhouse"
+   ]
+  },
+  {
+   "id": "deep-mine",
+   "branch": "work",
+   "step": 3,
+   "name": "Deep mine and foundry",
+   "needs": [
+    "own-mine",
+    "electric-light",
+    "school"
+   ],
+   "why": "Pumps and lifts need current. A foundry turns ore into steel and copper at home.",
+   "buildings": [
+    "winding-tower",
+    "foundry"
+   ]
+  },
+  {
+   "id": "industry",
+   "branch": "work",
+   "step": 3,
+   "name": "Factories",
+   "needs": [
+    "main-street",
+    "electric-light",
+    "school"
+   ],
+   "why": "Sells to the whole country and brings the money in.",
+   "buildings": [
+    "factory-hall",
+    "textile-mill",
+    "timber-yard",
+    "brickworks",
+    "workshop-row",
+    "industrial-estate",
+    "nissen-shed",
+    "loading-storehouse",
+    "lorry-warehouse",
+    "small-shipyard",
+    "oil-derrick"
+   ]
+  },
+  {
+   "id": "big-business",
+   "branch": "work",
+   "step": 4,
+   "name": "Offices and heavy works",
+   "needs": [
+    "industry",
+    "railway",
+    "college"
+   ],
+   "why": "Offices sit where all lines meet.",
+   "buildings": [
+    "office-building",
+    "company-tower",
+    "stock-exchange",
+    "department-store",
+    "shopping-arcade",
+    "grand-hotel",
+    "newspaper-office",
+    "steelworks",
+    "oil-refinery",
+    "gas-refinery",
+    "chemical-works"
+   ]
+  },
+  {
+   "id": "first-aid",
+   "branch": "care",
+   "step": 0,
+   "name": "First aid",
+   "needs": [],
+   "why": "A nurse with a box.",
+   "buildings": [
+    "first-aid-tent"
+   ]
+  },
+  {
+   "id": "doctor-and-watch",
+   "branch": "care",
+   "step": 1,
+   "name": "Doctor and night watch",
+   "needs": [
+    "first-aid"
+   ],
+   "why": "One doctor in walking distance.",
+   "buildings": [
+    "doctors-house",
+    "lookout-tower",
+    "checkpoint-booth",
+    "hand-pump-shed",
+    "bath-house",
+    "hammam"
+   ]
+  },
+  {
+   "id": "clinic-and-engines",
+   "branch": "care",
+   "step": 2,
+   "name": "Clinic, fire engine, police",
+   "needs": [
+    "doctor-and-watch",
+    "roads"
+   ],
+   "why": "Engines need streets, a clinic needs clean water.",
+   "buildings": [
+    "small-clinic",
+    "fire-station",
+    "police-station",
+    "police-fort",
+    "public-shelter",
+    "warning-siren",
+    "coastguard-station"
+   ]
+  },
+  {
+   "id": "hospital",
+   "branch": "care",
+   "step": 3,
+   "name": "Hospital",
+   "needs": [
+    "clinic-and-engines",
+    "piped-water",
+    "electric-light",
+    "school"
+   ],
+   "why": "Wards, an operating theatre and people trained for them.",
+   "buildings": [
+    "town-hospital",
+    "courthouse",
+    "night-chemist"
+   ]
+  },
+  {
+   "id": "city-care",
+   "branch": "care",
+   "step": 4,
+   "name": "City care",
+   "needs": [
+    "hospital",
+    "college"
+   ],
+   "why": "Teaches the doctors of the whole region.",
+   "buildings": [
+    "teaching-hospital",
+    "isolation-wing",
+    "police-hq",
+    "fire-hq"
+   ]
+  },
+  {
+   "id": "meeting-place",
+   "branch": "mind",
+   "step": 0,
+   "name": "A place to meet",
+   "needs": [],
+   "why": "People stay where they know each other.",
+   "buildings": [
+    "school-tent",
+    "roadside-shrine"
+   ]
+  },
+  {
+   "id": "village-life",
+   "branch": "mind",
+   "step": 1,
+   "name": "Hall, school room, faith",
+   "needs": [
+    "meeting-place",
+    "solid-homes"
+   ],
+   "why": "The hall lets a village decide for itself.",
+   "buildings": [
+    "village-hall",
+    "one-room-school",
+    "mosque",
+    "coptic-church",
+    "village-church",
+    "chapel",
+    "domed-tomb",
+    "madrasa",
+    "neighbourhood-mosque",
+    "eastern-church",
+    "small-synagogue"
+   ]
+  },
+  {
+   "id": "school",
+   "branch": "mind",
+   "step": 2,
+   "name": "School and town hall",
+   "needs": [
+    "village-life"
+   ],
+   "why": "Skilled work needs people who can read plans.",
+   "buildings": [
+    "town-hall",
+    "school",
+    "kindergarten",
+    "library",
+    "cinema",
+    "desert-cinema",
+    "park",
+    "playground",
+    "sports-ground",
+    "bandstand",
+    "travelling-fair"
+   ]
+  },
+  {
+   "id": "college",
+   "branch": "mind",
+   "step": 3,
+   "name": "College and days out",
+   "needs": [
+    "school",
+    "electric-light"
+   ],
+   "why": "Trains nurses, fitters and draughtsmen.",
+   "buildings": [
+    "technical-college",
+    "secondary-school",
+    "museum",
+    "theatre",
+    "zoo",
+    "swimming-pool",
+    "camp-site",
+    "amusement-park"
+   ]
+  },
+  {
+   "id": "capital",
+   "branch": "mind",
+   "step": 4,
+   "name": "University and capital",
+   "needs": [
+    "college",
+    "big-business"
+   ],
+   "why": "A city that others look to.",
+   "buildings": [
+    "university-lab",
+    "uni-lecture-hall",
+    "uni-library",
+    "uni-laboratory",
+    "opera-house",
+    "stadium",
+    "botanical-garden",
+    "cathedral",
+    "grand-mosque",
+    "parliament",
+    "ministry",
+    "embassy",
+    "national-archive",
+    "statue-square"
+   ]
+  },
+  {
+   "id": "tracks",
+   "branch": "ways",
+   "step": 0,
+   "name": "Cart tracks",
+   "needs": [],
+   "why": "Feet and carts make the first road.",
+   "buildings": [
+    "cart-track"
+   ]
+  },
+  {
+   "id": "roads",
+   "branch": "ways",
+   "step": 1,
+   "name": "Gravel roads and an inn",
+   "needs": [
+    "tracks",
+    "builders-yard"
+   ],
+   "why": "Travellers bring the first money from outside.",
+   "buildings": [
+    "gravel-road",
+    "road-yard",
+    "stone-bridge",
+    "wooden-jetty",
+    "inn",
+    "caravan-inn",
+    "guest-house",
+    "guides-hut",
+    "trade-depot",
+    "old-town-gate"
+   ]
+  },
+  {
+   "id": "buses-and-harbour",
+   "branch": "ways",
+   "step": 2,
+   "name": "Buses, lorries and a quay",
+   "needs": [
+    "roads"
+   ],
+   "why": "More people can reach the town in a day.",
+   "buildings": [
+    "asphalt-road",
+    "wayside-halt",
+    "bus-station",
+    "petrol-station",
+    "fuel-kiosk",
+    "garage",
+    "repair-yard",
+    "taxi-rank",
+    "car-yard",
+    "roadside-inn",
+    "lorry-garage",
+    "quay",
+    "fishing-village",
+    "customs-house",
+    "lighthouse",
+    "town-weighbridge"
+   ]
+  },
+  {
+   "id": "railway",
+   "branch": "ways",
+   "step": 3,
+   "name": "Railway, port and airfield",
+   "needs": [
+    "buses-and-harbour",
+    "workshops"
+   ],
+   "why": "Doubles what comes in and goes out, people as well as goods.",
+   "buildings": [
+    "railway-station",
+    "colonial-station",
+    "goods-platform",
+    "warehouse",
+    "signal-box-siding",
+    "engine-shed",
+    "ferry-port",
+    "civil-airfield",
+    "gravel-runway",
+    "concrete-road-bridge",
+    "steel-truss-bridge",
+    "lifting-bridge",
+    "tram-stop",
+    "tram-depot",
+    "hotel",
+    "town-fuel-depot"
+   ]
+  },
+  {
+   "id": "great-lines",
+   "branch": "ways",
+   "step": 4,
+   "name": "Great station, airport, port",
+   "needs": [
+    "railway",
+    "industry"
+   ],
+   "why": "The doors to the world.",
+   "buildings": [
+    "grand-central-station",
+    "metro-entrance",
+    "airport",
+    "industrial-port",
+    "car-park",
+    "road-flyover"
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "id": "family-tent",
+   "plan": "shelter",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "family-tent-1",
+    "family-tent-2",
+    "family-tent-3"
+   ]
+  },
+  {
+   "id": "camp-kitchen",
+   "plan": "shelter",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "camp-kitchen"
+   ]
+  },
+  {
+   "id": "camp-water-tank",
+   "plan": "shelter",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "camp-water-tank"
+   ]
+  },
+  {
+   "id": "goat-tent",
+   "plan": "shelter",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "goat-tent-closed",
+    "goat-tent-open"
+   ]
+  },
+  {
+   "id": "palm-hut",
+   "plan": "shelter",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "palm-hut"
+   ]
+  },
+  {
+   "id": "desert-house",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "desert-house-1",
+    "desert-house-2",
+    "desert-house-3"
+   ]
+  },
+  {
+   "id": "terrace-house",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "terrace-house"
+   ]
+  },
+  {
+   "id": "courtyard-house",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "courtyard-house"
+   ]
+  },
+  {
+   "id": "mudbrick-house",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "mudbrick-house-1",
+    "mudbrick-house-2",
+    "mudbrick-house-3"
+   ]
+  },
+  {
+   "id": "farmhouse",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "farmhouse",
+    "farmhouse-snow"
+   ]
+  },
+  {
+   "id": "chalet",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "chalet",
+    "chalet-snow"
+   ]
+  },
+  {
+   "id": "duplex",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "duplex"
+   ]
+  },
+  {
+   "id": "stilt-house",
+   "plan": "solid-homes",
+   "role": "home",
+   "jobs": 0,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "row-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "row-house"
+   ]
+  },
+  {
+   "id": "suburban-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "suburban-house"
+   ]
+  },
+  {
+   "id": "villa",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "villa"
+   ]
+  },
+  {
+   "id": "palm-villa",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "palm-villa"
+   ]
+  },
+  {
+   "id": "allotments",
+   "plan": "rows-and-gardens",
+   "role": "food",
+   "jobs": 0,
+   "art": [],
+   "row": "CV35"
+  },
+  {
+   "id": "mashrabiya-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "mashrabiya-house-narrow",
+    "mashrabiya-house-wide"
+   ],
+   "name": "carved window house"
+  },
+  {
+   "id": "wind-tower-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "wind-tower-house"
+   ]
+  },
+  {
+   "id": "southern-tower-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "southern-tower-house"
+   ],
+   "name": "brick tower house"
+  },
+  {
+   "id": "bazaar-house",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [],
+   "row": "CV31"
+  },
+  {
+   "id": "flats",
+   "plan": "flats",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "flats"
+   ]
+  },
+  {
+   "id": "city-block",
+   "plan": "flats",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "city-block"
+   ]
+  },
+  {
+   "id": "levant-flats",
+   "plan": "flats",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "levant-flats"
+   ],
+   "name": "balcony flats"
+  },
+  {
+   "id": "workers-dormitory",
+   "plan": "flats",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "workers-dormitory"
+   ]
+  },
+  {
+   "id": "uni-dormitory",
+   "plan": "flats",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "uni-dormitory"
+   ]
+  },
+  {
+   "id": "old-peoples-home",
+   "plan": "flats",
+   "role": "service",
+   "jobs": 3,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "apartment-tower",
+   "plan": "high-blocks",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "apartment-tower"
+   ]
+  },
+  {
+   "id": "courtyard-block",
+   "plan": "high-blocks",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "courtyard-block"
+   ]
+  },
+  {
+   "id": "tenement",
+   "plan": "high-blocks",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "tenement"
+   ]
+  },
+  {
+   "id": "grand-residence",
+   "plan": "high-blocks",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "grand-residence"
+   ]
+  },
+  {
+   "id": "student-hostel",
+   "plan": "high-blocks",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "student-hostel"
+   ]
+  },
+  {
+   "id": "woodcutters-hut",
+   "plan": "gathering",
+   "role": "gather",
+   "jobs": 4,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "store-shed",
+   "plan": "gathering",
+   "role": "store",
+   "jobs": 0,
+   "art": [
+    "store-shed"
+   ]
+  },
+  {
+   "id": "fishing-boats",
+   "plan": "gathering",
+   "role": "food",
+   "jobs": 3,
+   "art": [
+    "fishing-boats"
+   ]
+  },
+  {
+   "id": "town-garden",
+   "plan": "gathering",
+   "role": "food",
+   "jobs": 2,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "town-farm",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 4,
+   "art": [],
+   "row": "EC14"
+  },
+  {
+   "id": "village-barn",
+   "plan": "fields-and-ovens",
+   "role": "store",
+   "jobs": 1,
+   "art": [
+    "village-barn"
+   ]
+  },
+  {
+   "id": "grain-silo",
+   "plan": "fields-and-ovens",
+   "role": "store",
+   "jobs": 1,
+   "art": [
+    "grain-silo"
+   ]
+  },
+  {
+   "id": "windmill",
+   "plan": "fields-and-ovens",
+   "role": "works",
+   "jobs": 2,
+   "art": [
+    "windmill"
+   ]
+  },
+  {
+   "id": "bakery",
+   "plan": "fields-and-ovens",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "bakery",
+    "bakery-green"
+   ]
+  },
+  {
+   "id": "village-oven",
+   "plan": "fields-and-ovens",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "village-oven"
+   ]
+  },
+  {
+   "id": "threshing-floor",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 1,
+   "art": [
+    "threshing-floor"
+   ]
+  },
+  {
+   "id": "walled-farm",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 3,
+   "art": [
+    "walled-farm"
+   ]
+  },
+  {
+   "id": "pigeon-tower",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 0,
+   "art": [
+    "pigeon-tower"
+   ]
+  },
+  {
+   "id": "boat-shed",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 2,
+   "art": [
+    "boat-shed"
+   ]
+  },
+  {
+   "id": "net-loft",
+   "plan": "fields-and-ovens",
+   "role": "food",
+   "jobs": 2,
+   "art": [
+    "net-loft"
+   ]
+  },
+  {
+   "id": "orchard",
+   "plan": "cold-and-fresh",
+   "role": "food",
+   "jobs": 3,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "greenhouse",
+   "plan": "cold-and-fresh",
+   "role": "food",
+   "jobs": 2,
+   "art": [],
+   "row": "CV35"
+  },
+  {
+   "id": "dairy",
+   "plan": "cold-and-fresh",
+   "role": "works",
+   "jobs": 3,
+   "art": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "cold-store",
+   "plan": "cold-and-fresh",
+   "role": "store",
+   "jobs": 1,
+   "art": [
+    "cold-store"
+   ]
+  },
+  {
+   "id": "slaughterhouse",
+   "plan": "cold-and-fresh",
+   "role": "works",
+   "jobs": 3,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "tree-nursery",
+   "plan": "cold-and-fresh",
+   "role": "gather",
+   "jobs": 2,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "smokehouse",
+   "plan": "cold-and-fresh",
+   "role": "works",
+   "jobs": 2,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "cannery",
+   "plan": "food-works",
+   "role": "works",
+   "jobs": 6,
+   "art": [
+    "cannery"
+   ]
+  },
+  {
+   "id": "bottling-plant",
+   "plan": "food-works",
+   "role": "works",
+   "jobs": 5,
+   "art": [
+    "bottling-plant"
+   ]
+  },
+  {
+   "id": "brewery",
+   "plan": "food-works",
+   "role": "works",
+   "jobs": 5,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "covered-market-hall",
+   "plan": "food-works",
+   "role": "shop",
+   "jobs": 5,
+   "art": [
+    "covered-market-hall"
+   ]
+  },
+  {
+   "id": "cold-storage-hall",
+   "plan": "city-larder",
+   "role": "store",
+   "jobs": 6,
+   "art": [
+    "cold-storage-hall"
+   ]
+  },
+  {
+   "id": "freight-warehouse",
+   "plan": "city-larder",
+   "role": "store",
+   "jobs": 6,
+   "art": [
+    "freight-warehouse"
+   ]
+  },
+  {
+   "id": "grand-bazaar",
+   "plan": "city-larder",
+   "role": "shop",
+   "jobs": 10,
+   "art": [
+    "grand-bazaar"
+   ]
+  },
+  {
+   "id": "street-tap",
+   "plan": "wells",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "street-tap"
+   ]
+  },
+  {
+   "id": "covered-well",
+   "plan": "wells",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "covered-well",
+    "covered-well-snow"
+   ]
+  },
+  {
+   "id": "shaduf-well",
+   "plan": "wells",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "shaduf-well"
+   ]
+  },
+  {
+   "id": "cistern",
+   "plan": "water-and-lanterns",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "cistern"
+   ]
+  },
+  {
+   "id": "ox-waterwheel",
+   "plan": "water-and-lanterns",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "ox-waterwheel"
+   ]
+  },
+  {
+   "id": "pump-house",
+   "plan": "water-and-lanterns",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "pump-house"
+   ]
+  },
+  {
+   "id": "sabil",
+   "plan": "water-and-lanterns",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "sabil"
+   ],
+   "name": "public fountain house"
+  },
+  {
+   "id": "town-power-plant",
+   "plan": "electric-light",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "town-power-plant",
+    "town-power-plant-snow"
+   ]
+  },
+  {
+   "id": "utility-poles",
+   "plan": "electric-light",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "utility-poles"
+   ]
+  },
+  {
+   "id": "town-substation",
+   "plan": "electric-light",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "town-substation"
+   ]
+  },
+  {
+   "id": "street-lamp",
+   "plan": "electric-light",
+   "role": "service",
+   "jobs": 0,
+   "art": [],
+   "row": "TW25"
+  },
+  {
+   "id": "small-water-works",
+   "plan": "piped-water",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "small-water-works"
+   ]
+  },
+  {
+   "id": "water-tower",
+   "plan": "piped-water",
+   "role": "service",
+   "jobs": 0,
+   "art": [],
+   "row": "GT04"
+  },
+  {
+   "id": "culvert",
+   "plan": "piped-water",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "culvert"
+   ]
+  },
+  {
+   "id": "sewage-works",
+   "plan": "clean-streets",
+   "role": "service",
+   "jobs": 4,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "waterworks",
+   "plan": "clean-streets",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "waterworks"
+   ]
+  },
+  {
+   "id": "waste-works",
+   "plan": "clean-streets",
+   "role": "service",
+   "jobs": 5,
+   "art": [
+    "waste-works"
+   ]
+  },
+  {
+   "id": "scrapyard",
+   "plan": "clean-streets",
+   "role": "gather",
+   "jobs": 4,
+   "art": [
+    "scrapyard"
+   ]
+  },
+  {
+   "id": "gasworks",
+   "plan": "clean-streets",
+   "role": "works",
+   "jobs": 5,
+   "art": [
+    "gasworks"
+   ]
+  },
+  {
+   "id": "cemetery-wall",
+   "plan": "clean-streets",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "cemetery-wall"
+   ]
+  },
+  {
+   "id": "city-power-plant",
+   "plan": "city-networks",
+   "role": "service",
+   "jobs": 12,
+   "art": [
+    "city-power-plant",
+    "city-power-plant-cold"
+   ]
+  },
+  {
+   "id": "water-reservoir",
+   "plan": "city-networks",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "water-reservoir"
+   ]
+  },
+  {
+   "id": "pumping-station",
+   "plan": "city-networks",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "pumping-station"
+   ]
+  },
+  {
+   "id": "radio-mast",
+   "plan": "city-networks",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "radio-mast"
+   ]
+  },
+  {
+   "id": "telephone-exchange",
+   "plan": "city-networks",
+   "role": "service",
+   "jobs": 5,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "builders-yard",
+   "plan": "builders-yard",
+   "role": "build",
+   "jobs": 4,
+   "art": [
+    "builders-yard"
+   ]
+  },
+  {
+   "id": "building-site",
+   "plan": "builders-yard",
+   "role": "build",
+   "jobs": 0,
+   "art": [
+    "building-site"
+   ]
+  },
+  {
+   "id": "smithy",
+   "plan": "workshops",
+   "role": "works",
+   "jobs": 2,
+   "art": [
+    "smithy"
+   ]
+  },
+  {
+   "id": "sawmill",
+   "plan": "workshops",
+   "role": "gather",
+   "jobs": 4,
+   "art": [
+    "sawmill"
+   ]
+  },
+  {
+   "id": "town-pit",
+   "plan": "workshops",
+   "role": "gather",
+   "jobs": 4,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "market",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "market"
+   ]
+  },
+  {
+   "id": "village-shop",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "village-shop",
+    "village-shop-snow"
+   ]
+  },
+  {
+   "id": "village-grocer",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "village-grocer"
+   ]
+  },
+  {
+   "id": "village-butcher",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "village-butcher"
+   ]
+  },
+  {
+   "id": "coffee-house",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "coffee-house"
+   ]
+  },
+  {
+   "id": "tea-house",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "tea-house"
+   ]
+  },
+  {
+   "id": "roadside-tea-stall",
+   "plan": "workshops",
+   "role": "shop",
+   "jobs": 1,
+   "art": [
+    "roadside-tea-stall"
+   ]
+  },
+  {
+   "id": "lime-kiln",
+   "plan": "workshops",
+   "role": "gather",
+   "jobs": 3,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "grocer",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "grocer"
+   ]
+  },
+  {
+   "id": "baker",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "baker"
+   ]
+  },
+  {
+   "id": "butcher",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "butcher"
+   ]
+  },
+  {
+   "id": "clothes-shop",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "clothes-shop"
+   ]
+  },
+  {
+   "id": "chemist",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "chemist"
+   ]
+  },
+  {
+   "id": "barber",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "barber"
+   ]
+  },
+  {
+   "id": "toy-shop",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "toy-shop"
+   ]
+  },
+  {
+   "id": "flower-stall",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 1,
+   "art": [
+    "flower-stall"
+   ]
+  },
+  {
+   "id": "news-kiosk",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 1,
+   "art": [
+    "news-kiosk"
+   ]
+  },
+  {
+   "id": "pet-shop",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "pet-shop"
+   ]
+  },
+  {
+   "id": "hardware-shop",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "hardware-shop"
+   ]
+  },
+  {
+   "id": "bookshop",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "bookshop"
+   ]
+  },
+  {
+   "id": "laundromat",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "laundromat"
+   ]
+  },
+  {
+   "id": "restaurant",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "restaurant"
+   ]
+  },
+  {
+   "id": "city-cafe",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "city-cafe"
+   ]
+  },
+  {
+   "id": "coal-merchant",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "coal-merchant"
+   ]
+  },
+  {
+   "id": "bank",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "bank"
+   ]
+  },
+  {
+   "id": "post-office",
+   "plan": "main-street",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "post-office"
+   ]
+  },
+  {
+   "id": "tiny-post-office",
+   "plan": "main-street",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "tiny-post-office"
+   ]
+  },
+  {
+   "id": "arcaded-shops",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 4,
+   "art": [
+    "arcaded-shops"
+   ]
+  },
+  {
+   "id": "bazaar-stalls",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 3,
+   "art": [],
+   "row": "CV31"
+  },
+  {
+   "id": "souq-lane",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 4,
+   "art": [
+    "souq-lane-corner",
+    "souq-lane-crossing",
+    "souq-lane-gate",
+    "souq-lane-straight"
+   ],
+   "name": "covered market lane"
+  },
+  {
+   "id": "coppersmith",
+   "plan": "main-street",
+   "role": "works",
+   "jobs": 2,
+   "art": [
+    "coppersmith"
+   ]
+  },
+  {
+   "id": "dyers-workshop",
+   "plan": "main-street",
+   "role": "works",
+   "jobs": 3,
+   "art": [
+    "dyers-workshop"
+   ]
+  },
+  {
+   "id": "travel-kiosk",
+   "plan": "main-street",
+   "role": "shop",
+   "jobs": 1,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "town-mine",
+   "plan": "own-mine",
+   "role": "mine",
+   "jobs": 12,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "coal-drift",
+   "plan": "own-mine",
+   "role": "mine",
+   "jobs": 8,
+   "art": [],
+   "row": "CV40",
+   "name": "coal gallery"
+  },
+  {
+   "id": "ore-bunker",
+   "plan": "own-mine",
+   "role": "store",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "miners-washhouse",
+   "plan": "own-mine",
+   "role": "service",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40",
+   "name": "miners' wash house"
+  },
+  {
+   "id": "winding-tower",
+   "plan": "deep-mine",
+   "role": "mine",
+   "jobs": 24,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "foundry",
+   "plan": "deep-mine",
+   "role": "works",
+   "jobs": 12,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "factory-hall",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 10,
+   "art": [
+    "factory-hall"
+   ]
+  },
+  {
+   "id": "textile-mill",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 10,
+   "art": [
+    "textile-mill"
+   ]
+  },
+  {
+   "id": "timber-yard",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 5,
+   "art": [
+    "timber-yard"
+   ]
+  },
+  {
+   "id": "brickworks",
+   "plan": "industry",
+   "role": "gather",
+   "jobs": 6,
+   "art": [],
+   "row": "CV38"
+  },
+  {
+   "id": "workshop-row",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 6,
+   "art": [],
+   "row": "CV37"
+  },
+  {
+   "id": "industrial-estate",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 12,
+   "art": [
+    "brick-works-unit",
+    "estate-boiler-house",
+    "estate-canteen",
+    "estate-cold-store",
+    "estate-gate",
+    "estate-siding",
+    "estate-substation",
+    "estate-water-tower",
+    "estate-weighbridge",
+    "estate-workshop-row",
+    "first-aid-hut",
+    "small-water-works"
+   ],
+   "row": "TW30"
+  },
+  {
+   "id": "nissen-shed",
+   "plan": "industry",
+   "role": "store",
+   "jobs": 2,
+   "art": [
+    "nissen-shed"
+   ]
+  },
+  {
+   "id": "loading-storehouse",
+   "plan": "industry",
+   "role": "store",
+   "jobs": 3,
+   "art": [
+    "loading-storehouse"
+   ]
+  },
+  {
+   "id": "lorry-warehouse",
+   "plan": "industry",
+   "role": "store",
+   "jobs": 3,
+   "art": [
+    "lorry-warehouse"
+   ]
+  },
+  {
+   "id": "small-shipyard",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 8,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "oil-derrick",
+   "plan": "industry",
+   "role": "works",
+   "jobs": 3,
+   "art": [
+    "oil-derrick"
+   ]
+  },
+  {
+   "id": "office-building",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 16,
+   "art": [
+    "office-building",
+    "office-building-2"
+   ]
+  },
+  {
+   "id": "company-tower",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 20,
+   "art": [
+    "company-tower"
+   ]
+  },
+  {
+   "id": "stock-exchange",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 12,
+   "art": [
+    "stock-exchange"
+   ]
+  },
+  {
+   "id": "department-store",
+   "plan": "big-business",
+   "role": "shop",
+   "jobs": 12,
+   "art": [
+    "department-store"
+   ]
+  },
+  {
+   "id": "shopping-arcade",
+   "plan": "big-business",
+   "role": "shop",
+   "jobs": 8,
+   "art": [
+    "shopping-arcade"
+   ]
+  },
+  {
+   "id": "grand-hotel",
+   "plan": "big-business",
+   "role": "shop",
+   "jobs": 10,
+   "art": [
+    "grand-hotel"
+   ]
+  },
+  {
+   "id": "newspaper-office",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 8,
+   "art": [
+    "newspaper-office"
+   ]
+  },
+  {
+   "id": "steelworks",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 20,
+   "art": [
+    "steelworks"
+   ]
+  },
+  {
+   "id": "oil-refinery",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 16,
+   "art": [
+    "oil-refinery"
+   ]
+  },
+  {
+   "id": "gas-refinery",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 14,
+   "art": [
+    "gas-refinery"
+   ]
+  },
+  {
+   "id": "chemical-works",
+   "plan": "big-business",
+   "role": "works",
+   "jobs": 14,
+   "art": [
+    "chemical-works"
+   ]
+  },
+  {
+   "id": "first-aid-tent",
+   "plan": "first-aid",
+   "role": "service",
+   "jobs": 1,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "doctors-house",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "doctors-house",
+    "doctors-house-green"
+   ]
+  },
+  {
+   "id": "lookout-tower",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "lookout-tower",
+    "lookout-tower-green"
+   ]
+  },
+  {
+   "id": "checkpoint-booth",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "checkpoint-booth"
+   ]
+  },
+  {
+   "id": "hand-pump-shed",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 0,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "bath-house",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "bath-house"
+   ]
+  },
+  {
+   "id": "hammam",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "hammam"
+   ]
+  },
+  {
+   "id": "small-clinic",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "small-clinic"
+   ]
+  },
+  {
+   "id": "fire-station",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "fire-station"
+   ]
+  },
+  {
+   "id": "police-station",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "police-station"
+   ]
+  },
+  {
+   "id": "police-fort",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "police-fort"
+   ]
+  },
+  {
+   "id": "public-shelter",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 1,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "warning-siren",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 0,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "coastguard-station",
+   "plan": "clinic-and-engines",
+   "role": "service",
+   "jobs": 3,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "town-hospital",
+   "plan": "hospital",
+   "role": "service",
+   "jobs": 10,
+   "art": [
+    "town-hospital"
+   ]
+  },
+  {
+   "id": "courthouse",
+   "plan": "hospital",
+   "role": "service",
+   "jobs": 5,
+   "art": [
+    "courthouse"
+   ]
+  },
+  {
+   "id": "night-chemist",
+   "plan": "hospital",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "night-chemist"
+   ]
+  },
+  {
+   "id": "teaching-hospital",
+   "plan": "city-care",
+   "role": "service",
+   "jobs": 20,
+   "art": [
+    "teaching-hospital"
+   ]
+  },
+  {
+   "id": "isolation-wing",
+   "plan": "city-care",
+   "role": "service",
+   "jobs": 6,
+   "art": [
+    "isolation-wing"
+   ]
+  },
+  {
+   "id": "police-hq",
+   "plan": "city-care",
+   "role": "service",
+   "jobs": 12,
+   "art": [
+    "police-hq"
+   ]
+  },
+  {
+   "id": "fire-hq",
+   "plan": "city-care",
+   "role": "service",
+   "jobs": 10,
+   "art": [
+    "fire-hq"
+   ]
+  },
+  {
+   "id": "school-tent",
+   "plan": "meeting-place",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "school-tent"
+   ]
+  },
+  {
+   "id": "roadside-shrine",
+   "plan": "meeting-place",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "roadside-shrine"
+   ]
+  },
+  {
+   "id": "village-hall",
+   "plan": "village-life",
+   "role": "hall",
+   "jobs": 2,
+   "art": [
+    "village-hall",
+    "village-hall-snow"
+   ]
+  },
+  {
+   "id": "one-room-school",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "one-room-school"
+   ]
+  },
+  {
+   "id": "mosque",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "mosque"
+   ]
+  },
+  {
+   "id": "coptic-church",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "coptic-church"
+   ]
+  },
+  {
+   "id": "village-church",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "village-church",
+    "village-church-snow"
+   ]
+  },
+  {
+   "id": "chapel",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "chapel"
+   ]
+  },
+  {
+   "id": "domed-tomb",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "domed-tomb"
+   ]
+  },
+  {
+   "id": "madrasa",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "madrasa"
+   ],
+   "name": "koran school"
+  },
+  {
+   "id": "neighbourhood-mosque",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "neighbourhood-mosque"
+   ]
+  },
+  {
+   "id": "eastern-church",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "eastern-church"
+   ],
+   "name": "greek church"
+  },
+  {
+   "id": "small-synagogue",
+   "plan": "village-life",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "small-synagogue"
+   ],
+   "name": "synagogue"
+  },
+  {
+   "id": "town-hall",
+   "plan": "school",
+   "role": "hall",
+   "jobs": 4,
+   "art": [
+    "town-hall"
+   ]
+  },
+  {
+   "id": "school",
+   "plan": "school",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "school"
+   ]
+  },
+  {
+   "id": "kindergarten",
+   "plan": "school",
+   "role": "service",
+   "jobs": 3,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "library",
+   "plan": "school",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "library"
+   ]
+  },
+  {
+   "id": "cinema",
+   "plan": "school",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "cinema"
+   ]
+  },
+  {
+   "id": "desert-cinema",
+   "plan": "school",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "desert-cinema"
+   ]
+  },
+  {
+   "id": "park",
+   "plan": "school",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "park"
+   ]
+  },
+  {
+   "id": "playground",
+   "plan": "school",
+   "role": "service",
+   "jobs": 0,
+   "art": [],
+   "row": "CV35"
+  },
+  {
+   "id": "sports-ground",
+   "plan": "school",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "sports-ground"
+   ]
+  },
+  {
+   "id": "bandstand",
+   "plan": "school",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "bandstand"
+   ]
+  },
+  {
+   "id": "travelling-fair",
+   "plan": "school",
+   "role": "shop",
+   "jobs": 6,
+   "art": [
+    "beer-tent",
+    "big-wheel",
+    "boat-flume",
+    "carousel",
+    "chair-swing",
+    "coaster-piece",
+    "dance-floor",
+    "dodgems",
+    "fair-caravan",
+    "fair-fence-lamps",
+    "fair-gate",
+    "fair-toilets",
+    "fortune-teller",
+    "generator-lorry",
+    "ghost-train",
+    "hall-of-mirrors",
+    "hoopla-stall",
+    "photo-booth",
+    "roundabout",
+    "sausage-stall",
+    "shooting-gallery",
+    "slide-tower",
+    "swing-boats",
+    "ticket-office",
+    "tin-throwing",
+    "toffee-stall"
+   ],
+   "row": "TW29"
+  },
+  {
+   "id": "technical-college",
+   "plan": "college",
+   "role": "service",
+   "jobs": 6,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "secondary-school",
+   "plan": "college",
+   "role": "service",
+   "jobs": 6,
+   "art": [
+    "secondary-school"
+   ]
+  },
+  {
+   "id": "museum",
+   "plan": "college",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "museum"
+   ]
+  },
+  {
+   "id": "theatre",
+   "plan": "college",
+   "role": "service",
+   "jobs": 5,
+   "art": [
+    "theatre"
+   ]
+  },
+  {
+   "id": "zoo",
+   "plan": "college",
+   "role": "shop",
+   "jobs": 6,
+   "art": [
+    "zoo"
+   ]
+  },
+  {
+   "id": "swimming-pool",
+   "plan": "college",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "swimming-pool"
+   ]
+  },
+  {
+   "id": "camp-site",
+   "plan": "college",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "camp-site"
+   ]
+  },
+  {
+   "id": "amusement-park",
+   "plan": "college",
+   "role": "shop",
+   "jobs": 12,
+   "art": [],
+   "row": "TW29"
+  },
+  {
+   "id": "university-lab",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 8,
+   "art": [
+    "university-lab"
+   ]
+  },
+  {
+   "id": "uni-lecture-hall",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 8,
+   "art": [
+    "uni-lecture-hall"
+   ]
+  },
+  {
+   "id": "uni-library",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "uni-library"
+   ]
+  },
+  {
+   "id": "uni-laboratory",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 8,
+   "art": [
+    "uni-laboratory"
+   ]
+  },
+  {
+   "id": "opera-house",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 10,
+   "art": [
+    "opera-house"
+   ]
+  },
+  {
+   "id": "stadium",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 6,
+   "art": [
+    "stadium"
+   ]
+  },
+  {
+   "id": "botanical-garden",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "botanical-garden"
+   ]
+  },
+  {
+   "id": "cathedral",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "cathedral"
+   ]
+  },
+  {
+   "id": "grand-mosque",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "grand-mosque"
+   ]
+  },
+  {
+   "id": "parliament",
+   "plan": "capital",
+   "role": "hall",
+   "jobs": 12,
+   "art": [
+    "parliament"
+   ]
+  },
+  {
+   "id": "ministry",
+   "plan": "capital",
+   "role": "works",
+   "jobs": 14,
+   "art": [
+    "ministry"
+   ]
+  },
+  {
+   "id": "embassy",
+   "plan": "capital",
+   "role": "works",
+   "jobs": 6,
+   "art": [
+    "embassy"
+   ]
+  },
+  {
+   "id": "national-archive",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 4,
+   "art": [
+    "national-archive"
+   ]
+  },
+  {
+   "id": "statue-square",
+   "plan": "capital",
+   "role": "service",
+   "jobs": 0,
+   "art": [
+    "statue-square"
+   ]
+  },
+  {
+   "id": "cart-track",
+   "plan": "tracks",
+   "role": "way",
+   "jobs": 0,
+   "art": [],
+   "row": "M30"
+  },
+  {
+   "id": "gravel-road",
+   "plan": "roads",
+   "role": "way",
+   "jobs": 0,
+   "art": [],
+   "row": "M30"
+  },
+  {
+   "id": "road-yard",
+   "plan": "roads",
+   "role": "build",
+   "jobs": 4,
+   "art": [],
+   "row": "CV40",
+   "name": "road builders' yard"
+  },
+  {
+   "id": "stone-bridge",
+   "plan": "roads",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "stone-bridge"
+   ]
+  },
+  {
+   "id": "wooden-jetty",
+   "plan": "roads",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "wooden-jetty"
+   ]
+  },
+  {
+   "id": "inn",
+   "plan": "roads",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "inn",
+    "inn-snow"
+   ]
+  },
+  {
+   "id": "caravan-inn",
+   "plan": "roads",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "caravan-inn"
+   ]
+  },
+  {
+   "id": "guest-house",
+   "plan": "roads",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "guest-house",
+    "guest-house-green"
+   ]
+  },
+  {
+   "id": "guides-hut",
+   "plan": "roads",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "guides-hut",
+    "guides-hut-green"
+   ]
+  },
+  {
+   "id": "trade-depot",
+   "plan": "roads",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "trade-depot"
+   ]
+  },
+  {
+   "id": "old-town-gate",
+   "plan": "roads",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "old-town-gate"
+   ],
+   "name": "town gate"
+  },
+  {
+   "id": "asphalt-road",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 0,
+   "art": [],
+   "row": "M30"
+  },
+  {
+   "id": "wayside-halt",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "bus-station",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 3,
+   "art": [
+    "bus-station"
+   ]
+  },
+  {
+   "id": "petrol-station",
+   "plan": "buses-and-harbour",
+   "role": "shop",
+   "jobs": 2,
+   "art": [
+    "petrol-station"
+   ]
+  },
+  {
+   "id": "fuel-kiosk",
+   "plan": "buses-and-harbour",
+   "role": "shop",
+   "jobs": 1,
+   "art": [
+    "fuel-kiosk"
+   ]
+  },
+  {
+   "id": "garage",
+   "plan": "buses-and-harbour",
+   "role": "works",
+   "jobs": 3,
+   "art": [
+    "garage"
+   ]
+  },
+  {
+   "id": "repair-yard",
+   "plan": "buses-and-harbour",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "repair-yard",
+    "repair-yard-green"
+   ]
+  },
+  {
+   "id": "taxi-rank",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 1,
+   "art": [
+    "taxi-rank"
+   ]
+  },
+  {
+   "id": "car-yard",
+   "plan": "buses-and-harbour",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "car-yard"
+   ]
+  },
+  {
+   "id": "roadside-inn",
+   "plan": "buses-and-harbour",
+   "role": "shop",
+   "jobs": 3,
+   "art": [
+    "roadside-inn"
+   ]
+  },
+  {
+   "id": "lorry-garage",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 2,
+   "art": [
+    "lorry-garage"
+   ]
+  },
+  {
+   "id": "quay",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 3,
+   "art": [
+    "quay"
+   ]
+  },
+  {
+   "id": "fishing-village",
+   "plan": "buses-and-harbour",
+   "role": "food",
+   "jobs": 6,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "customs-house",
+   "plan": "buses-and-harbour",
+   "role": "service",
+   "jobs": 3,
+   "art": [
+    "customs-house"
+   ]
+  },
+  {
+   "id": "lighthouse",
+   "plan": "buses-and-harbour",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "lighthouse"
+   ]
+  },
+  {
+   "id": "town-weighbridge",
+   "plan": "buses-and-harbour",
+   "role": "service",
+   "jobs": 1,
+   "art": [
+    "town-weighbridge"
+   ]
+  },
+  {
+   "id": "railway-station",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 5,
+   "art": [
+    "railway-station"
+   ]
+  },
+  {
+   "id": "colonial-station",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 5,
+   "art": [
+    "colonial-station"
+   ]
+  },
+  {
+   "id": "goods-platform",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 3,
+   "art": [
+    "goods-platform"
+   ]
+  },
+  {
+   "id": "warehouse",
+   "plan": "railway",
+   "role": "store",
+   "jobs": 3,
+   "art": [
+    "warehouse"
+   ]
+  },
+  {
+   "id": "signal-box-siding",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 2,
+   "art": [
+    "signal-box-siding"
+   ]
+  },
+  {
+   "id": "engine-shed",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 6,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "ferry-port",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 6,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "civil-airfield",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 5,
+   "art": [
+    "civil-airfield"
+   ]
+  },
+  {
+   "id": "gravel-runway",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "gravel-runway"
+   ]
+  },
+  {
+   "id": "concrete-road-bridge",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "concrete-road-bridge"
+   ]
+  },
+  {
+   "id": "steel-truss-bridge",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 0,
+   "art": [],
+   "row": "BR04"
+  },
+  {
+   "id": "lifting-bridge",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 1,
+   "art": [],
+   "row": "BR04"
+  },
+  {
+   "id": "tram-stop",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "tram-stop"
+   ]
+  },
+  {
+   "id": "tram-depot",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 4,
+   "art": [],
+   "row": "CV39"
+  },
+  {
+   "id": "hotel",
+   "plan": "railway",
+   "role": "shop",
+   "jobs": 6,
+   "art": [
+    "hotel"
+   ]
+  },
+  {
+   "id": "town-fuel-depot",
+   "plan": "railway",
+   "role": "store",
+   "jobs": 3,
+   "art": [
+    "town-fuel-depot"
+   ]
+  },
+  {
+   "id": "grand-central-station",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 14,
+   "art": [
+    "grand-central-station"
+   ]
+  },
+  {
+   "id": "metro-entrance",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 3,
+   "art": [
+    "metro-entrance"
+   ]
+  },
+  {
+   "id": "airport",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 14,
+   "art": [
+    "airport-apron",
+    "airport-taxiway",
+    "airport-terminal",
+    "concrete-runway"
+   ],
+   "row": "CV24"
+  },
+  {
+   "id": "industrial-port",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 16,
+   "art": [],
+   "row": "CV17"
+  },
+  {
+   "id": "car-park",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 1,
+   "art": [
+    "car-park"
+   ]
+  },
+  {
+   "id": "road-flyover",
+   "plan": "great-lines",
+   "role": "way",
+   "jobs": 0,
+   "art": [
+    "road-flyover"
+   ]
+  }
+ ],
+ "props": [
+  "bicycle-shed",
+  "parked-bus",
+  "parked-car",
+  "parked-lorry",
+  "petrol-drum-stand"
+ ]
+}
