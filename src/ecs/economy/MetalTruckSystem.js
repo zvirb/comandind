@@ -28,6 +28,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { System } from "../System.js";
+import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
 import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
@@ -172,9 +173,9 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     const extractor = getLandExtractorInfo(extractorEntity);
     if (!extractor) return false;
 
-    const truckUnit = truckEntity.getComponent(UnitComponent);
-    const truckFaction = truckUnit?.playerId || truckUnit?.faction || null;
-    if (truckFaction && extractor.faction && truckFaction !== extractor.faction) return false;
+    const truckFaction = sideOf(truckEntity);
+    const extractorFaction = sideOf(extractorEntity);
+    if (!truckFaction || !extractorFaction || truckFaction !== extractorFaction) return false;
 
     if (!truck.acceptsResource(extractor.resourceType)) return false;
 
@@ -291,14 +292,15 @@ export class MetalTruckSystem extends System {
 
     _isValidRefinery(truckEntity, refineryEntity) {
         if (!refineryEntity || !refineryEntity.active || refineryEntity.destroyed) return false;
-        const truck = truckEntity.getComponent(MetalTruckComponent);
+        const truck = refineryEntity.getComponent(BuildingComponent);
+        void truck;
         const building = refineryEntity.getComponent(BuildingComponent);
-        if (!truck || !building || building.constructing) return false;
-        if (!truck.acceptsDropoff(building)) return false;
+        if (!truckEntity.getComponent(MetalTruckComponent) || !building || building.constructing || building.empty) return false;
+        if (!truckEntity.getComponent(MetalTruckComponent).acceptsDropoff(building)) return false;
 
-        const tFaction = this._getFaction(truckEntity);
-        const rFaction = this._getFaction(refineryEntity);
-        if (tFaction && rFaction && tFaction !== rFaction) return false;
+        const tFaction = sideOf(truckEntity);
+        const rFaction = sideOf(refineryEntity);
+        if (!tFaction || !rFaction || tFaction !== rFaction) return false;
         return true;
     }
 
@@ -504,6 +506,14 @@ export class MetalTruckSystem extends System {
         const tr = entity.getComponent(TransformComponent);
         const move = entity.getComponent(MovementComponent);
         if (!truck || !tr || !move) return;
+        if (!sideOf(entity) || entity.getComponent(UnitComponent)?.commanderless) {
+            this._releaseTruckFromQueues(entity.id, now);
+            truck.targetExtractorId = null;
+            truck.driveOrder = null;
+            truck.state = "idle";
+            move.stop();
+            return;
+        }
         this.applyTruckRules(truck);
         if (isUnderOrders(entity, move)) {
             // The player drives: pick the work up again from where they leave the truck
