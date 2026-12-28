@@ -1,0 +1,19 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.7
+  ],
+  "facings": 4,
+  "team": false,
+  "animations": {
+    "spray": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}
