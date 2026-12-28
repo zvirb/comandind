@@ -1,4 +1,5 @@
-import { keyScroll, edgeScrollVelocity, KEY_SCROLL_SPEED, EDGE_SCROLL_SPEED } from "../gameInput.js";
+import * as gameInput from "../gameInput.js";
+import { keyScroll, edgeScrollVelocity, resolveEscapeAction, KEY_SCROLL_SPEED, EDGE_SCROLL_SPEED } from "../gameInput.js";
 
 describe("keyScroll", () => {
     test.each([
@@ -13,6 +14,23 @@ describe("keyScroll", () => {
     test("other keys do not scroll", () => {
         expect(keyScroll("p")).toBeNull();
         expect(keyScroll("End")).toBeNull();
+    });
+
+    test("END_MATCH_KEY is removed (UI10)", () => {
+        expect(gameInput.END_MATCH_KEY).toBeUndefined();
+    });
+});
+
+describe("resolveEscapeAction (UI10)", () => {
+    test("cancels modes in strict priority order before opening the menu", () => {
+        expect(resolveEscapeAction({ settingsOpen: true, confirmOpen: true, menuOpen: true, placing: true, hasSelection: true })).toBe("close-settings");
+        expect(resolveEscapeAction({ confirmOpen: true, menuOpen: true, placing: true, hasSelection: true })).toBe("close-confirm");
+        expect(resolveEscapeAction({ menuOpen: true, placing: true, hasSelection: true })).toBe("close-menu");
+        expect(resolveEscapeAction({ placing: true, activeTool: true, bigMapOpen: true, hasSelection: true })).toBe("cancel-placing");
+        expect(resolveEscapeAction({ activeTool: true, bigMapOpen: true, hasSelection: true })).toBe("cancel-tool");
+        expect(resolveEscapeAction({ bigMapOpen: true, hasSelection: true })).toBe("close-big-map");
+        expect(resolveEscapeAction({ hasSelection: true })).toBe("clear-selection");
+        expect(resolveEscapeAction({})).toBe("open-menu");
     });
 });
 

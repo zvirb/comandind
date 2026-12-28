@@ -1,0 +1,62 @@
+# Puts the newest game on the web link that friends open (GitHub Pages).
+# Runs when a new entry in RELEASES.md reaches master, or by hand: Actions > "Publish the game" > Run workflow.
+name: Publish the game
+
+on:
+  push:
+    branches: [master]
+    paths: [RELEASES.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-web
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - name: Play it once, as a friend would
+        run: node scripts/playtest/check-web-build.mjs --out playtest
+      - name: Keep the pictures of that game
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest
+          path: playtest
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: The link shows this version
+        run: |
+          for try in $(seq 1 20); do
+            live=$(curl -fsS "${PAGE}version.json?try=$try-$GITHUB_RUN_ID" || true)
+            echo "$live"
+            case "$live" in *"$GITHUB_SHA"*) exit 0;; esac
+            sleep 15
+          done
+          echo "::error::$PAGE does not show $GITHUB_SHA yet"
+          exit 1
+        env:
+          PAGE: ${{ steps.deploy.outputs.page_url }}

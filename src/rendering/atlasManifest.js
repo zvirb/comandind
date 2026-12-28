@@ -2,8 +2,9 @@
  * Pure helpers for reading the manifest written by `npm run atlas`
  * (scripts/atlas/buildAtlases.js). No PIXI, so they can be unit tested.
  */
+import { BASE_URL } from "../utils/buildInfo.js";
 
-export const ATLAS_BASE_PATH = "/assets/atlases";
+export const ATLAS_BASE_PATH = `${BASE_URL}assets/atlases`;
 export const ATLAS_MANIFEST_VERSION = 1;
 
 /**
