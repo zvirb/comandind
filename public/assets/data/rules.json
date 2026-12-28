@@ -352,7 +352,11 @@
       "carries": [
         "diesel"
       ],
-      "perSecond": 0.5
+      "perSecond": 0.5,
+      "rigs": [
+        "oil-rig"
+      ],
+      "rigPerSecond": 1.5
     },
     "sea-pipe": {
       "name": "Undersea oil pipe",
@@ -371,7 +375,11 @@
       "carries": [
         "diesel"
       ],
-      "perSecond": 0.5
+      "perSecond": 0.5,
+      "rigs": [
+        "oil-rig"
+      ],
+      "rigPerSecond": 1.5
     },
     "railway": {
       "name": "Railway",

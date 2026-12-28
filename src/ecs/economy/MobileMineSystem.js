@@ -27,6 +27,7 @@ import { getOilSeepYieldPerMinute, pumpOilSeep, queryFreeDieselSeepTile } from "
 import { startOilFire } from "../combat/OilFireSystem.js";
 import { Component, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
+import { sideOf } from "../combat/targeting.js";
 
 export const MOBILE_MINE_UNIT_ID = "mobile-mine";
 export const OIL_RIG_UNIT_ID = "oil-rig";
@@ -79,6 +80,7 @@ export class MobileMineComponent extends Component {
             ? options.yieldPerMinute
             : null;
         this.exhausted = Boolean(options.exhausted);
+        this.piped = Boolean(options.piped); // a pipe takes what a rig pumps, so no tanker comes (TransportSystem)
         this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
         this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
         this.explicitInterval = Boolean(options.explicitInterval || options.digIntervalMs !== undefined);
@@ -460,6 +462,10 @@ export class MobileMineSystem extends System {
                 continue;
             }
 
+            if (!sideOf(entity)) {
+                if (mine.unpacked && mine.state !== "idle") mine.state = "idle";
+                continue;
+            }
             this.takeOrders(entity, mine, now);
             if (mine.unpacked) this.dig(entity, mine, now);
         }

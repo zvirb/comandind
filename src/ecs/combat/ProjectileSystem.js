@@ -1,6 +1,7 @@
 import { System } from "../System.js";
 import { ObjectPool } from "../ObjectPool.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import {
     TransformComponent,
     HealthComponent,
@@ -674,6 +675,17 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            const targetSide = sideOf(target);
+            if (
+                applied > 0
+                && shot.attackerSide
+                && targetSide
+                && shot.attackerSide !== targetSide
+                && shot.attackerSide !== NEUTRAL_FACTION
+                && this.world?.match?.lastAttackerBySide
+            ) {
+                this.world.match.lastAttackerBySide[targetSide] = shot.attackerSide;
+            }
             this.world?.emotionSystem?.recordDamage({
                 attackerId: shot.attackerId,
                 attackerSide: shot.attackerSide,
