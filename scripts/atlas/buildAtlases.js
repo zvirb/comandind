@@ -130,7 +130,7 @@ class FrameStore {
  *     loaded together share pages and no others; by default a group shares its pages
  * @returns {Promise<{manifest: object, report: object}>}
  */
-export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}, bundleFor = (group) => group, maxSize = 2048, padding = 2 }) {
+export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}, bundleFor = (group) => group, bundleForFrame = (group, id, _frame) => bundleFor(group, id), maxSize = 2048, padding = 2 }) {
     const errors = [];
     const manifest = { version: 1, pages: [], frames: [], sprites: {} };
     const output = [];
@@ -160,9 +160,6 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     continue;
                 }
 
-                const bundle = bundleFor(group, id);
-                if (!stores.has(bundle)) stores.set(bundle, new FrameStore(manifest.frames));
-                const store = stores.get(bundle);
                 const animations = {};
                 for (const [name, { fps, loop }] of Object.entries(config.animations)) {
                     const perFacing = () => Array.from({ length: config.facings }, () => []);
@@ -171,6 +168,9 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                 }
                 const expected = expectedFrames(config);
                 for (const frame of expected) {
+                    const frameBundle = bundleForFrame(group, id, frame);
+                    if (!stores.has(frameBundle)) stores.set(frameBundle, new FrameStore(manifest.frames));
+                    const store = stores.get(frameBundle);
                     const animation = animations[frame.animation];
                     animation.frames[frame.facing].push(store.add(await render(frame, "base")));
                     if (config.team) {
@@ -182,6 +182,8 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     size: config.size,
                     anchor: config.anchor,
                     facings: config.facings,
+                    ...(config.facingIds !== undefined ? { facingIds: config.facingIds } : {}),
+                    ...(config.doors !== undefined ? { doors: config.doors } : {}),
                     ...(config.density !== undefined ? { density: config.density } : {}),
                     ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
                     ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),

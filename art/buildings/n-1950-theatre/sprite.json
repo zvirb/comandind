@@ -1,13 +1,29 @@
 {
   "size": [
     160,
-    227
+    275
   ],
   "anchor": [
     0.5,
-    0.7533
+    0.7091
   ],
-  "facings": 1,
+  "facings": 2,
+  "facingIds": [
+    0,
+    2
+  ],
+  "doors": [
+    {
+      "facing": 0,
+      "dx": 0,
+      "dz": 1
+    },
+    {
+      "facing": 2,
+      "dx": 1,
+      "dz": 0
+    }
+  ],
   "team": false,
   "nightMask": true,
   "animations": {
