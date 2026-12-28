@@ -50,10 +50,7 @@ import { doesUnitFeel } from "./emotion/emotionDefaults.js";
 import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
-
-/** How far a guarding unit notices enemies, and how far it strays from its post, in tiles. */
-const GUARD_ALERT_TILES = 8;
-const GUARD_LEASH_TILES = 12;
+import { DEFAULT_GUARD_ALERT_TILES, DEFAULT_GUARD_LEASH_TILES } from "./combat/stances.js";
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
@@ -385,8 +382,8 @@ export class EntityFactory {
             ai.spawnX = x;
             ai.spawnY = y;
             const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
-            ai.alertRadius = GUARD_ALERT_TILES * tile;
-            ai.leashRadius = GUARD_LEASH_TILES * tile;
+            ai.alertRadius = DEFAULT_GUARD_ALERT_TILES * tile;
+            ai.leashRadius = DEFAULT_GUARD_LEASH_TILES * tile;
             entity.addComponent(ai);
         }
 

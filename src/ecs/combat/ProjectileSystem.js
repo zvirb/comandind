@@ -29,6 +29,7 @@ import {
     rollShotScatter,
     weaponAccurateRange
 } from "./accuracy.js";
+import { recordIncomingFire } from "./stances.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -795,6 +796,9 @@ export class ProjectileSystem extends System {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            if (applied > 0) {
+                recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
+            }
             const targetSide = sideOf(target);
             if (
                 applied > 0

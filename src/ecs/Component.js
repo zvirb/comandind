@@ -491,6 +491,9 @@ export class CombatComponent extends Component {
         this.stationaryFire = null;
         this.repositioning = false;
         this.nextRepositionTime = 0;
+        this.lastAttackerId = null;
+        this.lastAttackedAtMs = 0;
+        this.provokedBy = [];
     }
 
     get turretRotation() {
@@ -654,7 +657,7 @@ export class CommandComponent extends Component {
         this.commandQueue = []; // Queue of commands
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
-        this.stance = "guard"; // aggressive, guard, hold
+        this.stance = "guard"; // aggressive, guard, hold, return_fire
         this.formation = null; // Formation when moving in group
     }
     
