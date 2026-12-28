@@ -239,10 +239,10 @@ test("the card of units with guns shows their stance, and its buttons and keys c
     run(2);
     expect(pressed()).toEqual(["return_fire"]);
 
-    // Work vehicles have none
+    // Work vehicles have no stance controls (their UI03 unit card still opens with their orders)
     scene.selectionSystem.selectOnly([scene.selectionSystem.ownUnits().find(canUnpack)]);
     expect(pressed()).toEqual([]);
-    expect(document.querySelector("#base-panel").hidden).toBe(true);
+    expect(document.querySelector("#unit-stances")).toBeNull();
     key("G", { code: "KeyG", shiftKey: true });
     expect(notice()).toBe("Pick units with guns first.");
 });
@@ -254,7 +254,7 @@ test("? lists the player's own keys, and a key changed in the settings works at 
     key("?", { code: "Slash", shiftKey: true });
     const row = (id) => document.querySelector(`#key-list [data-action=${id}] kbd`).textContent;
     expect(row("home")).toBe("N");
-    expect(document.querySelector("#key-list [data-action=bigMap]")).toBeNull(); // not built yet
+    expect(document.querySelector("#key-list [data-action=talks]")).toBeNull(); // not built yet
     const { x } = camera;
     lookAway();
     key("Home"); // the list is open

@@ -126,6 +126,18 @@ export class CameoSheet {
                 ctx.drawImage(off, 0, 0, tw, th, dx + tox * scale, dy + toy * scale, tw * scale, th * scale);
             }
         }
+        // Uniform studio ground & backlight lift so dark 1950s cameo backdrops read cleanly on dark panels (UI54)
+        if (typeof ctx.createLinearGradient === "function" && typeof ctx.save === "function") {
+            ctx.save();
+            ctx.globalCompositeOperation = "screen";
+            const lift = ctx.createLinearGradient(0, 0, 0, height);
+            lift.addColorStop(0, "rgba(130, 148, 168, 0.16)");
+            lift.addColorStop(0.62, "rgba(92, 108, 126, 0.08)");
+            lift.addColorStop(1, "rgba(124, 142, 162, 0.22)");
+            ctx.fillStyle = lift;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+        }
         return true;
     }
 
