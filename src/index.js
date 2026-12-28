@@ -111,6 +111,7 @@ class CommandAndIndependentThought {
             this.updateLoadingProgress(95, "Finalizing...");
             
             this.eventManager.addEventListener(window, "resize", this.handleResize.bind(this));
+            this.handleResize(); // the window may have changed size while the game loaded
             
             // Hide loading screen and show main menu
             setTimeout(() => {
