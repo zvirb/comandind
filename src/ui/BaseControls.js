@@ -34,6 +34,7 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
+import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
 import { CARD_KINDS, pageOf } from "./cardKinds.js";
@@ -85,8 +86,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", onNotice = () => {}, onFocus = () => {}, onTrade = null, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, onNotice, onFocus, onTrade, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, isRadarShown, keyMap });
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
         this.page = "buildings"; // of the headquarters
@@ -195,15 +196,51 @@ export class BaseControls {
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
             .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
         this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
-        this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.strip.node, this.panel);
+        if (this.panelManager) {
+            this.frame = createPanelFrame({
+                id: "build",
+                elementId: "card-dock",
+                className: "card-dock",
+                title: "Build",
+                faction: this.faction,
+                closable: true,
+                resizable: true,
+                content: [this.strip.node, this.panel],
+                onDragStart: () => this.panelManager.beginDrag("build"),
+                onDragMove: (dx, dy) => this.panelManager.moveDrag("build", dx, dy),
+                onDragEnd: () => this.panelManager.endDrag("build"),
+                onKeyMove: (dx, dy) => this.panelManager.nudgePanel("build", dx, dy),
+                onResizeStart: () => this.panelManager.beginResize("build"),
+                onResizeMove: (dw, dh) => this.panelManager.moveResize("build", dw, dh),
+                onResizeEnd: () => this.panelManager.endResize("build"),
+                onResetSize: () => this.panelManager.resetPanelSize("build"),
+                onKeyResize: (dw, dh) => this.panelManager.resizeByKey("build", dw, dh),
+                onPinToggle: (next) => this.panelManager.setPinned("build", next),
+                onClose: () => this.panelManager.closePanel("build")
+            });
+            this.dock = this.frame.root;
+            document.body.appendChild(this.dock);
+            this.panelManager.register({
+                id: "build",
+                title: "Build",
+                element: this.dock,
+                frame: this.frame,
+                closable: true,
+                resizable: true
+            });
+        } else {
+            this.frame = null;
+            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.strip.node, this.panel);
+            document.body.appendChild(this.dock);
+        }
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.dock.addEventListener("mousedown", (event) => event.preventDefault());
         this.dock.addEventListener("click", () => this.onFocus());
-        document.body.appendChild(this.dock);
     }
 
     /** Under the map, or at the top while there is no radar to draw one. */
     placeDock() {
+        if (this.panelManager) return;
         const { minimap, topBar } = hudLayout(window.innerWidth, window.innerHeight, 1);
         const top = `${(this.isRadarShown() ? minimap.y + minimap.height : topBar.height) + DOCK_GAP}px`;
         if (this.dock.style.getPropertyValue("--dock-top") !== top) this.dock.style.setProperty("--dock-top", top);
@@ -291,6 +328,9 @@ export class BaseControls {
      * A building that waits for its place comes first: then the map waits for a click.
      */
     openKind(id) {
+        if (this.panelManager?.getPanelState("build")?.closed) {
+            this.panelManager.openPanel("build");
+        }
         const kind = this.kinds.find((one) => one.id === id);
         const makers = this.makersOf(kind);
         this.useTileKeys(false);
@@ -1366,6 +1406,8 @@ export class BaseControls {
         this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
         this.cameos?.destroy();
+        if (this.panelManager) this.panelManager.unregister("build");
+        this.frame?.destroy();
         for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
         this.dock.remove();
     }
