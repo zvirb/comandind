@@ -28,11 +28,13 @@ The top bar has its own font and blue colours in `GameScene.createResourceHud`. 
 
 ## 3. Panels
 
+Since 28 December 2026 the build panel and the selection panel are one, the card of what is selected, and the tabs are a thin strip that opens the right card from anywhere: see [Click a thing to get its own options](click-for-options.md). Below, "build" means the strip and "selection" the card.
+
 - Five: resource bar, map, build, selection, alerts. One frame: 24 px title with name, pin and close.
-- The build panel holds the five tabs (a sixth, Ships, on maps with a sea), each with an icon and its key ([tab-icons.js](tab-icons.js)) and with the name of the open one in words below, and above them the tools: repair, sell, power range and rally point. Power lines, cables, pipes and railways are tiles in the Base tab.
+- The strip holds the five tabs (a sixth, Ships, on maps with a sea), each with an icon and its key ([tab-icons.js](tab-icons.js)). The name of the open one stands in words on the card. Power lines, cables, pipes and railways are tiles on the Base page of the headquarters.
 - The selection panel holds the orders, with their keys. No order stands in the resource bar.
 - They snap within 26 px to edges, corners, the middle and each other. An outline shows where.
-- A corner resizes them. The map stays square, from 140 px to 60% of the window height. The build panel gets more columns, not larger tiles. Double click for the normal size.
+- A corner resizes them. The map stays square, from 140 px to 60% of the window height. The card gets more columns, not larger tiles. Double click for the normal size.
 - No overlaps, and never off the screen. Place and size are kept per player, not per match.
 - Only the resource bar can't be closed.
 - A resource stands in the bar only when the player's tier can use it and it comes in or is in stock. The power bars always show (`UI01`).
@@ -41,8 +43,8 @@ The top bar has its own font and blue colours in `GameScene.createResourceHud`. 
 
 | Layout | Map | Build | Selection |
 |---|---|---|---|
-| **Classic right** (default, Q11) | Top right | Below the map | Bottom |
-| **Bottom deck** | Bottom left | Bottom right, five columns | Between them |
+| **Classic right** (default, Q11) | Top right | Below the map | Below the strip |
+| **Bottom deck** | Bottom left | Beside the map | Bottom middle, five columns |
 | **Open field** | Hidden, right edge | Hidden, right edge | Hidden, bottom edge |
 
 Auto-hide is off until the player turns it on. A hidden panel leaves a tab of at least 24 px, which blinks once when something in it needs attention.
