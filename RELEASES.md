@@ -1,6 +1,6 @@
 # Versions for friends
 
-Play: <https://zvirb.github.io/comandind/>
+Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 115 MB.
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
 

@@ -172,6 +172,19 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
 .base-panel__line .is-refused, .base-panel__building .is-refused { color: var(--status-power-warn); }
 .base-panel__lines { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .base-panel__lines .ui-button, .base-panel__line .base-panel__row .ui-button { min-height: 1.75rem; padding: 0.2rem 0.3rem; font-size: 0.6875rem; line-height: 1.15; }
+.base-line__btn { display: inline-flex; align-items: center; justify-content: flex-start !important; gap: 4px !important; text-align: left; }
+.base-line__thumb { flex: none; width: 24px; height: 18px; border-radius: 2px; background: var(--hud-surface-sunken); }
+.base-panel__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.base-tile { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.base-tile .ui-cameo { width: 100%; --cameo-width: 100%; }
+.base-tile .ui-cameo__res { font-size: 9px; gap: 1px; }
+.base-tile .ui-cameo__res svg { width: 10px; height: 10px; }
+.base-tile .ui-cameo__band { font-size: 10px; padding: 2px; }
+.base-tile__name {
+  display: block; font-size: 10px; line-height: 1.15; color: var(--hud-ink-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+}
+.base-tile__another { top: 0 !important; right: 1.2rem !important; transform: none !important; z-index: 3; width: 1.125rem !important; height: 1.125rem !important; }
 .base-panel__line p, .base-panel__building p { margin: 0; }
 .base-panel__list h3 { margin: var(--space-2) 0 2px; font-size: 0.75rem; }
 .base-panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
