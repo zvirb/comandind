@@ -92,7 +92,25 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-customs-house": Object.freeze({ name: "Customs house", width: 2, height: 2, headroomTiles: 2.2 }),
     "n-1950-warehouse": Object.freeze({ name: "Harbour warehouse", width: 3, height: 2, headroomTiles: 2.2 }),
     "n-1950-lighthouse": Object.freeze({ name: "Lighthouse", width: 1, height: 1, headroomTiles: 3.2 }),
-    "n-1950-fishing-boats": Object.freeze({ name: "Moored fishing boats", width: 2, height: 1, headroomTiles: 1.4 })
+    "n-1950-fishing-boats": Object.freeze({ name: "Moored fishing boats", width: 2, height: 1, headroomTiles: 1.4 }),
+    // CV14: 1950s city: car yard, petrol station, buses, trains and planes
+    "n-1950-car-yard": Object.freeze({ name: "Car yard", width: 3, height: 2, headroomTiles: 1.7 }),
+    "n-1950-petrol-station": Object.freeze({
+        name: "Petrol station",
+        width: 2,
+        height: 2,
+        headroomTiles: 2.3,
+        extraAnims: Object.freeze({ burning: Object.freeze({ frames: 4, fps: 8, loop: true }) })
+    }),
+    "n-1950-garage": Object.freeze({ name: "Garage and car wash", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-bus-station": Object.freeze({ name: "Bus station", width: 3, height: 2, headroomTiles: 2.1 }),
+    "n-1950-taxi-rank": Object.freeze({ name: "Taxi rank", width: 2, height: 1, headroomTiles: 1.4 }),
+    "n-1950-railway-station": Object.freeze({ name: "Railway station", width: 4, height: 2, headroomTiles: 2.6 }),
+    "n-1950-civil-airfield": Object.freeze({ name: "Civil airfield", width: 4, height: 3, headroomTiles: 2.6 }),
+    "n-1950-gravel-runway": Object.freeze({ name: "Gravel runway", width: 4, height: 3, headroomTiles: 1.2 }),
+    "n-1950-parked-car": Object.freeze({ name: "Parked car (1950s)", width: 1, height: 1, headroomTiles: 1.0 }),
+    "n-1950-parked-bus": Object.freeze({ name: "Parked bus (1950s)", width: 1, height: 1, headroomTiles: 1.2 }),
+    "n-1950-parked-lorry": Object.freeze({ name: "Parked lorry (1950s)", width: 1, height: 1, headroomTiles: 1.2 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
@@ -142,15 +160,19 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
     const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
     const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
     if (isCivilian) {
+        const animEntries = Object.entries(CIVILIAN_BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }]);
+        if (spec.extraAnims) {
+            for (const [name, cfg] of Object.entries(spec.extraAnims)) {
+                animEntries.push([name, { ...cfg }]);
+            }
+        }
         return {
             size: frame.size,
             anchor: frame.anchor,
             facings,
             team: false,
             nightMask: true,
-            animations: Object.fromEntries(
-                Object.entries(CIVILIAN_BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
-            )
+            animations: Object.fromEntries(animEntries)
         };
     }
     return {
