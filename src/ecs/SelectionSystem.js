@@ -68,6 +68,7 @@ export class SelectionSystem extends System {
         this.formationDragEnd = { x: 0, y: 0 };
         this.formationShiftQueued = false;
         this.onPointPicked = null; // set while the player chooses a place on the map
+        this.deferEscape = false; // GameScene owns ordered Escape handling when true
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
         this.performanceStats = {
@@ -484,10 +485,8 @@ export class SelectionSystem extends System {
         }
         
         // Escape - Cancel active drag/pick or clear selection
-        if (event.key === "Escape") {
-            if (this.isFormationDragging) this.cancelFormationDrag();
-            else if (this.onPointPicked) this.onPointPicked = null;
-            else this.clearSelection();
+        if (event.key === "Escape" && !this.deferEscape) {
+            if (!this.cancelActiveOperation()) this.clearSelection();
         }
         
         // Delete - Destroy selected units (for testing)
@@ -508,6 +507,19 @@ export class SelectionSystem extends System {
         }
     }
     
+    /** Cancel any active formation drag or point pick; returns true if one was active. */
+    cancelActiveOperation() {
+        if (this.isFormationDragging) {
+            this.cancelFormationDrag();
+            return true;
+        }
+        if (this.onPointPicked) {
+            this.onPointPicked = null;
+            return true;
+        }
+        return false;
+    }
+
     /**
      * Get entity at world position using deterministic priority & distance hit testing.
      */

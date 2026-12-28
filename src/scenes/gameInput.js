@@ -7,9 +7,6 @@ export const KEY_SCROLL_SPEED = 10;
 export const EDGE_SCROLL_SPEED = 5;
 export const EDGE_THRESHOLD = EDGE_SCROLL_MARGIN_PX;
 
-/** Temporary way to end a match until game modes and the pause menu land. */
-export const END_MATCH_KEY = "End";
-
 const plainKey = (letter) => ({ key, ctrlKey, metaKey, altKey }) =>
     key?.toLowerCase() === letter && !ctrlKey && !metaKey && !altKey;
 
@@ -28,6 +25,29 @@ const KEY_AXES = {
     ArrowUp: ["y", -1], w: ["y", -1], W: ["y", -1],
     ArrowDown: ["y", 1], s: ["y", 1], S: ["y", 1]
 };
+
+/**
+ * Determine what `Escape` should do first in a match (UI10 / DS21).
+ * Cancels active modes/tools/selections one step at a time before opening the menu.
+ */
+export function resolveEscapeAction({
+    settingsOpen = false,
+    confirmOpen = false,
+    menuOpen = false,
+    placing = false,
+    activeTool = false,
+    bigMapOpen = false,
+    hasSelection = false
+} = {}) {
+    if (settingsOpen) return "close-settings";
+    if (confirmOpen) return "close-confirm";
+    if (menuOpen) return "close-menu";
+    if (placing) return "cancel-placing";
+    if (activeTool) return "cancel-tool";
+    if (bigMapOpen) return "close-big-map";
+    if (hasSelection) return "clear-selection";
+    return "open-menu";
+}
 
 /** Camera scroll for a key: { axis, value } or null when the key does not scroll. */
 export function keyScroll(key, speed = KEY_SCROLL_SPEED) {

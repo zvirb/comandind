@@ -1,6 +1,6 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
-import { MenuScreen } from "../ui/MenuScreen.js";
+import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
@@ -16,6 +16,7 @@ import {
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
+import { getLatestSaveMeta, loadMatchSlot } from "../core/saveStore.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
@@ -79,8 +80,20 @@ export class MainMenuScene extends ScreenScene {
     createScreen() {
         const app = this.services.application;
         this.settingsOverlay = null;
-        return new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+        this.disposed = false;
+        const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            onContinue: async () => {
+                const record = await loadMatchSlot();
+                if (!record?.payload || this.disposed) return;
+                this.go(SCENES.LOADING, {
+                    savedMatch: record.payload,
+                    biome: record.biome,
+                    playerFaction: record.faction,
+                    mapName: record.mapName
+                });
+            },
             onMapEditor: () => this.go(SCENES.EDITOR),
+            onReport: this.services.reportProblem,
             onSettings: () => {
                 if (this.settingsOverlay) return;
                 this.settingsOverlay = new SettingsScreen({
@@ -97,9 +110,14 @@ export class MainMenuScene extends ScreenScene {
                 this.settingsOverlay.show();
             }
         });
+        getLatestSaveMeta().then((meta) => {
+            if (!this.disposed && meta) menu.setContinueSave(meta);
+        }).catch(() => {});
+        return menu;
     }
 
     exit() {
+        this.disposed = true;
         if (this.settingsOverlay) {
             this.settingsOverlay.destroy();
             this.settingsOverlay = null;
@@ -257,7 +275,22 @@ export class LoadingScene extends ScreenScene {
             report("Battlefield art loaded");
         });
         const nextParams = { ...this.params };
-        if (!nextParams.christmas && !nextParams.mapData) {
+        if (nextParams.savedMatch) {
+            try {
+                const parsed = JSON.parse(nextParams.savedMatch);
+                const savedParams = parsed?.meta?.params || {};
+                if (!nextParams.biome && savedParams.biome) nextParams.biome = savedParams.biome;
+                if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
+                if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
+                if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
+                if (this.screen && savedParams.mapName) {
+                    this.screen.setSubtitle(`Restoring ${savedParams.mapName}...`);
+                }
+            } catch (error) {
+                log.error("Could not parse saved match metadata:", error);
+            }
+            progress.map = 1;
+        } else if (!nextParams.christmas && !nextParams.mapData) {
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
                 try {
                     nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
@@ -319,30 +352,9 @@ export class ResultsScene extends ScreenScene {
     }
 
     createScreen(params) {
-        const app = this.services.application;
-        const outcome = params.outcome || "ended";
-        const defaultTitles = {
-            won: "Victory",
-            lost: "Defeat",
-            draw: "Draw"
-        };
-        const reasonLabels = {
-            surrender: "Surrendered",
-            "destroy-hq": "HQ eliminated",
-            "destroy-buildings": "All buildings destroyed",
-            "destroy-all": "All forces destroyed",
-            "mutual-destruction": "Mutual destruction"
-        };
-        const seconds = Math.round((params.durationMs || 0) / 1000);
-        const seedNote = params.seed !== undefined ? ` | Seed: ${params.seed}` : "";
-        const reasonNote = reasonLabels[params.reason] ? ` | ${reasonLabels[params.reason]}` : "";
-        return new MenuScreen(app, app.layers.ui, {
-            title: params.title || defaultTitles[outcome] || "Match Over",
-            subtitle: params.subtitle || `Result: ${outcome}${reasonNote} | Time: ${seconds}s${seedNote}`,
-            items: [
-                { label: "Play Again", onSelect: () => this.choose(SCENES.SETUP) },
-                { label: "Main Menu", onSelect: () => this.choose(SCENES.MENU) }
-            ]
+        return new ResultsScreen(params, {
+            onPlayAgain: () => this.choose(SCENES.SETUP),
+            onMainMenu: () => this.choose(SCENES.MENU)
         });
     }
 }
