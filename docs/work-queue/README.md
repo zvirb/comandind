@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1998 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2010 rows.
 
 | File | What it is |
 |---|---|
@@ -91,6 +91,9 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Geneva's white arc lights (B30, GV89; edit to AI12):** an upgrade that lets its vehicles and buildings see further at night, seen from afar themselves, with a switch. Asked for by Markus, 28 December 2026.
 - **Clean power plants (EC60-EC62, M57, AI43, AU31, GV88, the last two `W` rows of each side and the last two 2050 `Y` rows of each side):** wind, water, steam, sun and small reactors, each true to its time and side, and where they can stand (docs/gameplay/clean-power.md). Asked for on 28 December 2026.
 - **From the ground to the stock (EC56-EC58, UI51, NV16, NV17, AI40, AU30, GV87, and unit rows for `oil-tanker`, `cargo-truck`, `container-ship`, `container-quay`):** the fitting truck, train wagon and ship for every material, trains that load at the mine, and what each deposit yields together (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
+- **Set your own transport (EC68):** for each line, what it brings, from which base to which, and how much to keep ready there, so that goods arrive before they are missing. Asked for by Markus, 28 December 2026.
+- **Trains and stations (EC70, GV90, EC42):** trains drive into the station along the platform and go back without turning round. Asked for by Markus, 28 December 2026.
+- **Faults in one picture of a second base (EC69, M59, M60, B31-B33, UI54, UI55, and edits to M51 and B19):** goods that don't arrive, striped pit ramps, hard ground borders, plain blue squares, wires, shadows, unreadable prices (docs/gameplay/second-base-beside-a-pit.jpg). Asked for by Markus, 28 December 2026.
 - **Trade for a stopped build (EC55, UI49, UI50):** a button on a build that waits for a material opens a trade menu that is already filled in, with the exchange or with another side (section 7 of docs/design-system/click-for-options.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.

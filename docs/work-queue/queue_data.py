@@ -1244,7 +1244,7 @@ J("NV12", "A slipway's length decides how big a ship you can build", "Base build
   gate="Tests: every ship at every length, a hit slipway, dock, berths, coast shapes, saves. GIF of a cruiser from keel to launch.")
 # Markus, 28 Dec 2026: "are train stations extendable so that we can unload more than one carriage at a time? how are trains added to a train line?
 # are they purchased or automatic? how are the limits set up? do we have a way to build two way train lines?" EC42 to EC44 answer that.
-J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22"],
+J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22", "EC70"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js"],
   goal="A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).",
   do=["The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.",
@@ -1252,8 +1252,10 @@ J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ec
       "Until EC43 is in, trains get the wagons their platforms have room for by themselves. Which kind of wagon carries what comes with EC56: keep a kind for each wagon in the data from the start, with one general kind for now.",
       "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
-      "Every wagon can be shot by itself. What it carried is lost or burns."],
-  gate="Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+      "Every wagon can be shot by itself. What it carried is lost or burns.",
+      "Markus, 28 Dec 2026: the train must go into the station, not sit on top of it, \"when the train stations and trains are rebuilt to allow longer platforms and trains\". Each piece of platform makes the bed of EC70 longer: every wagon stands beside the platform, under its roof, at every length and from every direction.",
+      "\"Trains also need to be double ended if traveling both ways\": a long train has an engine or a cab at both ends and goes back without turning. The wagons follow the bend one by one in both directions."],
+  gate="Arrival at stations of one to six pieces from 8 directions, with all wagons under the roof and none on top; the way back without turning. Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
 J("EC43", "Buy trains and wagons, and see how many a railway can take", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC42"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/game/lineOrders.js", "src/ui/BaseControls.js"],
   goal="The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.",
@@ -1268,7 +1270,7 @@ J("EC44", "Double track: trains in both directions at once", "Economy", "src/ecs
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js", "src/ecs/economy/TransportSystem.js", "src/ui/lineTool.js"],
   goal="A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.",
   do=["Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.",
-      "Each track has one direction, and trains change over at the stations. Nobody has to set signals.",
+      "Each track has one direction, and trains change over at the points in front of the stations, without turning round (EC70). Each track has a platform side of its own. Nobody has to set signals.",
       "It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.",
       "Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.",
       "Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders."],
@@ -1553,6 +1555,32 @@ J("B30", "Geneva's white arc lights: an upgrade that lets buildings and vehicles
       "Aircraft, ships and soldiers don't get it. A captured Geneva vehicle keeps its lamps.",
       "The computer player of Geneva buys it before its second night, keeps bases white until the first raid from the air, and drives raids with shaded lamps. The others aim night bombers and guns at white lights that they see."],
   gate="Tests: only Geneva can buy it, sight ahead, to the side and round buildings by day, night and moon, hidden units, seen from afar with white and shaded lamps, aircraft aim, the three settings and automatic, short power, a broken lamp, capture, saves and replays, computer player; under 1 ms per frame with 100 white vehicles. GIF of the same night drive before and after the upgrade, and with the lamps shaded.")
+J("B31", "No plain coloured squares in a match: a stand-in that looks built, and a list of what has no picture", "Base building", "src/rendering/GameDataLoader.js, src/ecs/EntityFactory.js, scripts", "S", [],
+  read=["src/rendering/GameDataLoader.js", "src/ecs/EntityFactory.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Whatever has no drawing yet appears as a flat square in the team colour with a tiny name on it. In Markus's match of 28 Dec 2026 that is every pylon and substation. The drawings are rows GA-B22, GA-B23 and their like for the other sides, which now come early; this covers everything else that is still to come.",
+  do=["A stand-in by size and kind instead of the square: a building gets a concrete slab, scaffolding under a tarpaulin and crates in the size of its ground plan; a mast a plain pole; a vehicle a covered shape on wheels. A small band of team colour, a shadow like everything else, damage as usual. No text on it: the name comes when it is pointed at.",
+      "If another side has the drawing, take that one with this side's team colour before the stand-in.",
+      "A script lists every unit, building and stage that can appear in a match without a drawing, by side and tier, with the row that draws it. It fails in the tests when something is on no row. The list goes into the docs by itself.",
+      "Debug pages keep the plain square with the name, since it is useful there."],
+  gate="Tests: nothing that a match can create gives the plain square; the script finds a drawing that was taken away. Screenshot of a base with every missing building of each side, and the list in the PR.")
+J("B32", "Wires that hang from the pylons", "Base building", "src/ui/kit/lineArt.js, src/rendering, src/ecs/building", "S", ["EC22"],
+  read=["src/ui/kit/lineArt.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="The yellow wires run from middle to middle of the posts, over the top of everything, and end in the middle of the substation. They should hang from the arms of a pylon.",
+  do=["Each drawing of a pylon and a substation says where wires are fixed, per direction (`wirePoints` in its `sprite.json`). Without it the numbers of today count: 8 px left and right, 14 px up, which the drawings were ordered for (GA-B23).",
+      "A pylon turns its arm across the line. The two wires stay side by side in a bend and never cross.",
+      "At a substation the wires end at the gantry on the side they come from.",
+      "Order: wires pass above ground, vehicles and low buildings, and below aircraft, smoke and all menus. A thin soft shadow on the ground shows that they hang high.",
+      "Dark metal by day, with a thin light edge so that they can be followed. Yellow only while power is being shown (key O), a line is being laid or is selected. A dead line is grey, and a torn one hangs down from the last pylon."],
+  gate="Tests: end points for 16 directions, bends, both kinds of ends, missing points in the data, drawing order. Screenshots by day, at night, with O, dead and torn, for three sides.")
+J("B33", "Buildings stand in the same sun as trees and tanks", "Base building", "scripts/art/hd, src/rendering", "M", ["RA04"],
+  read=["docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In Markus's picture of 28 Dec 2026 a tree throws a long shadow to the lower right, a truck a middling one, and the headquarters, several times as tall, almost none. The buildings look like stickers.",
+  do=["Measure first: direction and length of the shadow per height for trees, vehicles and buildings, in one table. One rule for all, taken from the trees unless the table speaks against it.",
+      "Give every building a shadow of its own outline by its height, falling on the ground, on walls next to it and on units. Make it from the 3D model as a picture of its own beside the building, so that no finished building has to be drawn again and M40 can fade it at night.",
+      "It may not hide what is selectable: soft edge, no darker than the shadow of a tree, and two shadows are no darker than one (M40).",
+      "Dark contact where the slab meets the ground, with a worn edge of trodden earth instead of a clean cut line.",
+      "Large areas in team colour keep light and shade. The ring round the dome of Geneva's headquarters is one flat blue, which makes it look like paper."],
+  gate="Test that direction and length follow the rule for every building, tree and vehicle. Atlas size before and after. The same base before and after at normal and half size, on grass, sand and snow, with a tree and a tank beside each building.")
 CLIFFS = "docs/gameplay/cliffs-and-slopes.md"
 DISTRICTS = "docs/gameplay/where-ore-lies.md"
 # Markus, 28 Dec 2026: slopes, cliffs like the original games built them, ores that lie near one another, and deep.
@@ -1563,7 +1591,8 @@ J("M51", "The walls of a pit stop vehicles", "Map", "src/map, src/pathfinding, s
       "Every wall, rim to bench and bench to floor, stops all ground units: vehicles, soldiers, animals. Only ramps join two levels, and a ramp is entered from its two ends, not from the side.",
       "Every level needs a way: from the ground to each bench with a patch and to the floor, at least 4 tiles wide for two 2x trucks. The generator adds a missing ramp, or drops that patch, evenly for all starts. `MapValidator` refuses a map with a patch that the widest vehicle can't reach.",
       "Units that already stand in a wall (old saves, a mine that grows by EC46, a unit pushed or dropped there) are moved to the nearest open tile of the level they are on. Vehicles stop at an edge and are never pushed over it.",
-      "Look again at what now changes: the sight and fire rules of C16, routes of metal trucks (they get longer), the computer player's choice of a patch, maps that grow, and how long finding a way takes."],
+      "Look again at what now changes: the sight and fire rules of C16, routes of metal trucks (they get longer), the computer player's choice of a patch, maps that grow, and how long finding a way takes.",
+      "Nothing hangs over the edge: a wide vehicle keeps its whole body on its own level. In Markus's picture of 28 Dec 2026 (docs/gameplay/second-base-beside-a-pit.jpg) a builder stands half on the ground and half over the pit."],
   gate="Tests: no path crosses a rim or a step except on a ramp, for 1x to 3x vehicles and soldiers, 10 seeds with 2, 4, 6 and 8 players; every patch reachable; old saves; grown maps; craters as before; same seed, same result. Metal per minute before and after. GIF of a tank sent across a pit that takes the ramp.")
 J("U44", "Vehicles tilt on slopes", "Unit behaviour", "src/rendering, src/ecs", "M", ["M51"],
   read=[CLIFFS, "src/rendering/vehicleMotion.js", "src/map/TileMap.js"],
@@ -1595,6 +1624,24 @@ J("M53", "Mining districts: ores that lie together in the real world", "Map", "s
       "The ground tells which country it is: rust-red soil and dark rocks, bare broken hills with cliffs (M52), or flat land with pale rock and salt patches. The minimap and the map preview show the three as light tints.",
       "The computer player chooses its next base by district. Missions and hand-made maps keep their pits where they are; the editor can place a whole district."],
   gate="10 seeds with 2, 4, 6 and 8 players on three map sizes: only allowed neighbours, value per material and way to it per start equal within 5 percent, all patches reachable, no metal in an oil basin; saves and grown maps. A map picture per seed with the districts coloured.")
+# Faults in Markus's picture of 28 Dec 2026, docs/gameplay/second-base-beside-a-pit.jpg.
+J("M59", "Ramps of a pit: no stripes, no loose pieces, joined to the ground, the walls and the floor", "Map", "src/map/stripMines.js, src/rendering/ChunkedTerrainRenderer.js", "S", ["RA04"],
+  read=[CLIFFS, "docs/gameplay/second-base-beside-a-pit.jpg", "src/rendering/ChunkedTerrainRenderer.js", "src/map/stripMines.js"],
+  goal="In Markus's match of 28 Dec 2026 the ramps are striped rectangles. They end in a blurred edge on the pit floor and on the grass, cut straight through the wall, and above the top one lies a loose row of stripes. M52 replaces them by whole ramp pieces later; this makes today's pits presentable, since every map has them.",
+  do=["The loose row: `_createStripMineSprites` gives the picture for the mouth, which fades out at its outer end, to the first step and to every other step at depth 0. Two of them in a row give a gap. Use it for the outermost step alone, and test it for all four directions.",
+      "One wheel track per lane and direction, as wide apart as the wheels of a 2x truck, worn unevenly and a little different per tile. Today four dark stripes repeat on every tile of the full width.",
+      "Shoulders: where a ramp passes through the wall, the wall ends in a slope of rubble on both sides. Outside, the ramp runs out into the ground as a track; inside, it spreads onto the floor. No straight cut edge and no blurred bar.",
+      "It gets darker with depth like the walls beside it, and the shadow of the wall falls on it.",
+      "The floor isn't one flat dark area: tracks from the ramps to the patches, puddles, loose rock, a few lighter areas, fixed by the seed. The wall shows light on the edges that face the sun."],
+  gate="Tests: each step of a ramp gets the right picture for four directions and 2 to 8 steps, at borders of map chunks too. Screenshots before and after of the same pit in three climates, with a 2x truck on each ramp, at normal and half size.")
+J("M60", "Soft borders between kinds of ground", "Map", "src/rendering/ChunkedTerrainRenderer.js, src/rendering/terrainVariety.js, src/map", "S", ["RA04"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Grass, dirt and grey rock meet in one sharp line with large flat areas on both sides, like pieces of coloured paper (Markus's picture of 28 Dec 2026).",
+  do=["A border one to two tiles wide, uneven by the seed: tufts of grass reach into the dirt, bare spots lie in the grass, stones lie along rock. No line that can be followed for more than about three tiles.",
+      "Inside a large area the ground changes slowly over 10 to 20 tiles in lightness and in how much grows there. Two kinds that share a border lie closer together in lightness.",
+      "It is only looks: which ground a unit drives on stays exactly the same, and the difference between good and slow ground can still be seen (M29).",
+      "Wet, burnt and worn ground (M19, M20) and the warming of PL25 use the same border."],
+  gate="Tests: same seed, same picture; no visible seam at the borders of map chunks; frame time and memory no higher than now by more than 3%. Screenshots before and after of three seeds in three climates, near and far.")
 J("M54", "Ore lies deep: signs on the ground instead of coloured tiles", "Economy", "src/map, src/ecs/economy, src/rendering, src/ui", "M", ["M51", "GV69"], decisions=["Q63"],
   read=[DISTRICTS, "src/map/stripMines.js", "src/ecs/economy/MobileMineSystem.js", "src/rendering/ChunkedTerrainRenderer.js"],
   goal="Markus, 28 Dec 2026: \"Mines shouldn't have tiles that just show copper on the surface like the crystals, they should be deep\". Today bright `seam-*` tiles lie on the benches. This replaces the visible seam of his message of 26 Dec; the mine that unpacks and the trucks stay.",
@@ -3115,6 +3162,39 @@ J("EC56", "The right vehicle for every material: one table for road, rail and se
       "Loads behave as what they are when hit: a tank wagon or tanker burns and may set light to the next one (C05), crystal leaks and harms people near it, animals run off, ore and steel lie about as crates (EC28). An empty one only breaks.",
       "Older saves: goods on a train stay on it until they are unloaded, then the wagons get their kinds."],
   gate="Tests: every material has a truck, a wagon and a box; wrong loads refused; diesel by train with and without a pipeline; wagons changed by itself and fixed by the player; each kind hit while full and empty; computer player; older saves with a loaded train; same result twice. Goods per minute between two bases before and after. GIF of a train with four kinds of wagon.")
+# Markus, 28 Dec 2026: lines wait until something is short, and that holds up building.
+J("EC68", "Tell a line what to bring, from where, to where, and how much to keep ready", "Economy", "src/game/lineOrders.js, src/ecs/economy, src/core/CommandSystem.js, src/ai/economy, src/ui, public/assets/data/rules.json, public/locales", "L", ["EC22"],
+  read=["docs/gameplay/power-and-transport.md", "src/game/lineOrders.js", "src/ecs/economy/TransportSystem.js", "src/ui/BaseControls.js", "src/ai/economy/BaseEconomist.js", CARDS],
+  goal="Markus, 28 Dec 2026: \"instead of selecting what you want transported from where and to where, the train/pipeline/electricity grid all wait till a requirement is found before deciding to ship... this delays building of units and buildings as the train or oil or diesal or whatever is moved to the correct locations\". Measured that day on a railway of 72 tiles: a building ordered at an empty base got its first goods 60 to 75 seconds later, because the train had to come back empty first. This changes his pick of 27 Dec, where lines first bring what a base is building with and otherwise only even out.",
+  do=["**Setting a line.** Click a railway, pipeline, undersea pipe or power line, or a base. For each material: from which base, to which base, and how much to keep ready there, as one readable line: `Bring steel from Headquarters 1 to Headquarters 2, keep 40 there`. Icons of the materials, plus and minus, and `as much as fits`. The two ends of the line are filled in already. `Leave at least` protects the base that gives.",
+      "**Ahead of time.** A set line ships whenever the target is below its mark, without waiting for a build. What is on its way counts, so nothing is sent twice. A train that has nothing to do waits loaded at the station of the base that gives, not empty at the other end.",
+      "**Longer ways.** From and to may be any two bases that are joined, also over a third one: the goods change trains or pipes there. If they aren't joined, the menu says so and offers to lay the line.",
+      "**A build that is short goes first**, within the same load: what a stopped or paused build at the target needs comes before the marks, and one trip mixes materials.",
+      "**Lines that nobody has set** still work by themselves, but no longer wait: they keep a small stock ready at each base, enough for one typical building of the present tier (numbers in `rules.json`), and even out the rest. The four settings of today (by itself, one way, back, off) and the materials that are switched off keep their meaning, also in older saves.",
+      "**Power** moves at once inside a network, so there is nothing to send ahead. For a power line the player sets instead who is fed first when there is too little, how much may cross at most, and how much the giving side keeps. EC27 decides what goes dark inside one base.",
+      "**What the player sees:** the line shows small marks for what is on the way and when it arrives, and the panel says how full each mark is and what holds it back: nothing to spare, track cut, train too small.",
+      "One plan for all: goods trucks (EC57), wagons of a kind (EC56), bought trains (EC43), ships (NV16) and the list of all routes (UI51) use the same orders. Setting a line is a command, so it works online and in replays.",
+      "Computer players set their lines by the same rules: stock for the next two things in their plan goes to the base that will build them. Easy leaves lines to themselves, Hard and Brutal plan further ahead."],
+  gate="Tests: each kind of line, mark reached and not passed, giving base protected, goods on the way counted, two marks that pull in opposite directions, a third base in between, cut line, base lost, build that is short goes first, unset lines, old saves and replays, computer players per level. Table: time from order to first payment and to a finished advanced power plant at an empty second base 40, 72 and 140 tiles away, before and after, with and without a set line. Screenshot of the menu at 1280 x 720 and GIF of a stock filling before anything is ordered.")
+J("EC69", "A stopped build at a second base says why nothing comes, and trains leave in time", "Economy", "src/game/lineOrders.js, src/ecs/economy/TransportSystem.js, src/ecs/building/BaseBuildingSystem.js, src/ui, public/locales", "S", ["EC22"],
+  read=["src/game/lineOrders.js", "src/ecs/economy/TransportSystem.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Seen in Markus's match on 28 Dec 2026, minute 28: Headquarters 2 has a railway, and its advanced power plant waits for steel and copper while all bases together hold 238 steel and 14 copper. The train had just brought exactly the 4 concrete and 3 crystal that the plant needs, but no steel or copper. In a test with the same goods and nothing else ordered, one trip brought all four, so something held the two back and the screen doesn't say what. The small fix before EC68.",
+  do=["Find the cause first, with a test that builds the match again. Suspects: the first base keeps goods for orders of its own (`needOf` counts everything in its lines, also what is far down the list), a material switched off for the line, or goods that lie at a third base without a station.",
+      "A base holds back only what the things it is making now and next need, not its whole list.",
+      "When a train stands empty at the far end and a build there is short, it leaves at once instead of after its waiting time.",
+      "Evening out mixes materials: today the one with the most to spare fills all 12 places, so in the test an empty base got a train of nothing but steel, twice.",
+      "The stopped build and the panel of the line name the reason: `Steel: Headquarters 1 needs its own`, `Copper: 4 on the way, 40 s`, `No line to Headquarters 2`. The warnings of EC52 use the same reasons."],
+  gate="Tests: the situation of the picture, each reason, long own list at the giving base, mixed loads, third base without a station, no goods lost or sent twice. Before and after: time until the plant is built. Screenshot of the reason on the build and on the line.")
+J("EC70", "Trains drive into the station, along the platform, and never turn round on the spot", "Economy", "src/ecs/economy/TransportSystem.js, src/ecs/economy/NetworkLines.js, src/ecs/building, src/rendering, src/ui/kit/lineArt.js, src/ui/lineTool.js", "M", ["EC22"],
+  read=["src/ecs/economy/TransportSystem.js", "src/ui/kit/lineArt.js", "docs/gameplay/buildings-from-parts.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Markus, 28 Dec 2026, with a picture: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended if traveling both ways\". The path of a train ends at the middle point of the station, half a tile beside the row of the track, so the rails kink just before the wall and stop there. The train is drawn on top of the roof, and when it leaves it turns by 180 degrees within one step.",
+  do=["A station has a track of its own: a straight bed along its longer side with two ends where a railway may join. The line runs to the nearer end, then along the platform. No kink within 3 tiles of the station; the last curve is outside.",
+      "The train stops with its whole length beside the platform, with the engine at the far end, not at the middle point of the building.",
+      "Drawing order: ground, bed and rails, platform edge, train, then roof, crane and signs. The station picture is split into a lower and an upper part (GV90). Until those pictures are in, the train is hidden under the roof of the present picture as far as the roof reaches, never on top of it.",
+      "The station can be turned before it is placed (key as for other buildings), and turns to the track by itself when a line is laid. Tracks come from left, right, top and bottom, and at a slant by a curve.",
+      "**Double ended:** a train that goes back drives the other way without turning. Engines of the UN and the Front have a cab or an engine at both ends, Geneva's railcar has one at each end anyway. Lights change over: white in front, red behind. The picture of today is turned round only while the train is out of sight under the roof, until GV90 is in.",
+      "Trains that are longer than their platform, second tracks and sidings follow the same bed, so that EC42, EC43 and EC44 only make it longer. Older saves: stations stay where they stand and get the nearest fitting track."],
+  gate="Tests: a track from each of 8 directions to a station in each position, no kink within 3 tiles, the train within the bed while it loads, drawing order of every part at every arrival, no turn of more than 15 degrees within one step, both stations of a line, older saves, torn track in front of the station, replays. Screenshots of all arrivals in one sheet for each side, and GIF of a train that arrives, loads and leaves backwards.")
 J("EC57", "Goods trucks: haul between your bases by road", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC56", "SA-U35"],
   read=[LASTING, "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md", "src/ecs/economy/BaseStockSystem.js", "src/game/lineOrders.js"],
   goal="Each base has its own stock, but without a railway nothing gets from one to the other. A road and a few trucks are the simplest answer, and the first thing a real army does.",
@@ -3824,6 +3904,7 @@ J("B19", "Streets between buildings", "Base building", "src/ai, src/ecs/building
   do=["Computer players leave a street of two tiles between buildings, three on the side where vehicles come out, and keep the way to mines and exits open. Walls and guns may touch. This is the plan for every computer player until AI46 gives each style its own; after that a messy one leaves out the streets and the order, but never the way out for vehicles.",
       "Order the base by use: power at the back, factories by the exit, guns outside, stores beside the railway.",
       "When a player places a building, show the way out for vehicles, and warn when the new building would close it. Placing it stays allowed.",
+      "The ghost snaps to a spot with a free lane of one tile to the next building when there is one within two tiles; holding a key puts it wall to wall. In Markus's picture of 28 Dec 2026 a power plant touches the headquarters, and a substation the station, so nobody gets between them. Walls, guns and light poles don't snap.",
       "After some use, streets show as worn ground (M19)."],
   gate="Tests: every vehicle leaves every building of ten computer bases, distances, no base stops growing for lack of room. Screenshots of a base after 15 minutes, before and after.")
 J("U36", "An army marches in order", "Unit behaviour", "src/ecs, src/pathfinding, src/game", "M", ["U04", "U27"],
@@ -3906,6 +3987,23 @@ J("AI47", "How each style fights, raids, trades and makes friends", "AI opponent
       "Where talks, towns, spies or sabotage aren't built yet or are switched off, those weights go to scouting and to attacks on weak spots, so the Schemer works in a match of two as well.",
       "Every style sees only what its units see, aims at the person no more than at other computer players (AI38), and shows how it plays by what it does, never by hidden rules."],
   gate="Tests: target order, group sizes and when to leave for the Raider; counterattack of the Defender; no attack by the Schemer during a pact; behaviour with talks and towns off. Six headless matches per style with 2 and 4 sides: first contact, kinds of targets, losses. A clip of a raid and of a Defender's counterattack.")
+J("UI54", "Prices on the build pictures that can be read", "Interface", "src/ui/kit/cameo.js, src/ui/kit/kit.css, docs/design-system/build-tiles.md", "S", ["UI34"],
+  read=["docs/design-system/build-tiles.md", "src/ui/kit/cameo.js", "src/ui/kit/kit.css", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In Markus's picture of 28 Dec 2026 the prices cover the lower half of the small pictures in two rows of 9 px figures. What is missing has a `!` in front that reads as a stray `:`, and with nearly everything missing the whole menu is orange. The pictures themselves are dark on dark.",
+  do=["The price goes below the picture, not over it, with the name above or below it. At most four materials per row, icons at 14 px and figures at 12 px or larger (DS22). When there are more, the tile grows by a row; nothing is cut off or runs out of the tile.",
+      "What is missing: the figure alone in the warning colour with a small mark that is still readable without colour, such as a line below it. No `!` in front. What the base has stays quiet white.",
+      "Pointing at the tile gives have and need per material: `Steel 0 of 3, 238 in other bases`.",
+      "Pictures: lift them off the background with a lighter ground or a thin edge light, by the same rule for all tiles, and check at the real size.",
+      "The panel's width, scrollbar and the text `Paused, waiting for` are being mended separately on 28 Dec 2026; build on what is there."],
+  gate="Real browser at 1280 x 720 and 1920 x 1080, interface size 80 to 150%: no price outside its tile, none over the picture, contrast at least 4.5 to 1. Screenshots for each side with nothing, some and everything missing, and in grey.")
+J("UI55", "The top bar says what its figures are", "Interface", "src/ui, public/locales", "S", ["UI34"],
+  read=["docs/design-system/in-play-menus.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In the match of 28 Dec 2026 the bar shows `L` and `G` beside two power bars, `42` twice, `18`, `24` and `0/  0`, and nothing says what they mean.",
+  do=["Everything in the bar explains itself when pointed at, touched or reached with the keyboard: name, this base, all bases, and what it is good for. `L` and `G` become a small picture of one base and of several, with `This base` and `All bases` in the text.",
+      "The same number may not stand twice for different things without a word: check what shield, sun and cloud show, and drop what a player can't act on.",
+      "Figures keep a fixed width without a gap in the middle: `0/0`, not `0/  0`. A stock that a stopped build waits for shows in the warning colour (EC52).",
+      "The bar stays as small as it is (Markus, 27 Dec 2026)."],
+  gate="Tests: every item has a text in the language files and can be reached by keyboard; no gap at 0, 99 and 12345. Screenshots at 1280 x 720 and 1920 x 1080 with each text open.")
 J("UI53", "Setup: pick a style for each computer player, or leave it to chance", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, public/locales", "S", ["AI45", "UI32"], read=[STYLES, "src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md"],
   goal="Choose who you want to play against, or find out as you go.",
   do=["Next to the level in each computer player's row: Style, with `Surprise me` first and as the default, then the six by name, each with a small picture of its base and one line on what to expect.",
@@ -4564,9 +4662,9 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
                                ("pylon", f"{_name} Pylon (holds high voltage wires)", [])]
 # Railways (Markus, 27 Dec 2026). Tracks, pipes and undersea lines are drawn by the game (src/ui/kit/lineArt.js) and need no art row.
 RAIL_ART = {
-    "rail-station": ["3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.",
+    "rail-station": ["3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails from one short side to the other. Two layers: bed and platform below, roof and crane above, so that the train goes in between (EC70, GV90).",
                      "Idle and loading looks. It needs no power."],
-    "train": ["3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.",
+    "train": ["3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways without turning, so it has a cab at both ends (EC70, GV90).",
               "Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.",
               "It sits on tracks 14 px apart, drawn by the game."],
 }
@@ -4976,6 +5074,7 @@ GSH = [
     ("GV83", "Recovery: planting, wetlands, meadows and land won from the sea", "For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch.", []),
     ("GV84", "Talks: envoys, inspectors, letters and seals", "For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons.", []),
     ("GV89", "Geneva's white arc lights on vehicles, buildings and poles", "For B30, beside GV09 and GV70. Cold white light with a slightly blue edge, clearly brighter and sharper than the yellow lamps of the others. A cone for headlamps in 16 directions with a soft end, long and narrow for one lamp, wide for two, and the glare seen from in front; a white pool for buildings and poles, and the glow of a white base from afar. A short flicker when a lamp strikes, a lamp that dies, one that hangs broken. Small round lamp housings with ribs and a thick front glass that fit on the 1950s vehicles and buildings of Geneva without redrawing them, and an icon for the upgrade and its three settings. It must light the ground without washing out side colours, health bars or the outline of units. A 2050 version with flat lamps.", []),
+    ("GV90", "Stations a train can drive into, and trains with two ends", "For EC70 and EC42, three sides. Markus, 28 Dec 2026: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended\". Every station as two pictures that fit exactly: below, a straight bed with rails from one short side to the other and the platform beside it; above, roof, crane, lamps and signs, with a see-through shadow on the train. Lying and standing (3x2 and 2x3 tiles), each with one end piece, one middle piece and one end piece, so that a platform can be longer. Geneva's station of today is a closed tank hall with no way in: open it on both short sides. Trains: a cab at both ends for the UN's and the Front's engine and for Geneva's railcar, also a driving wagon for the end of a long train, front and tail lamps, in 16 directions like the wagons of GV52, empty and loaded, damaged and as wreck. Curved rails for the way into the station, and buffers for an end that isn't used. The pictures of today stay in the files.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -5788,7 +5887,7 @@ UNITS_2050 = {
          "1x armoured 6x6 composite fuel bowser with retractable refuel booms and empty/full gauge.",
          "1x T1 field refueller (`FU01`).", [], []),
         ("train", "NCZM Composite Electro-Diesel & Armoured Railgun Consist", "vehicle on rails", 1, "a-2050-train", "draw",
-         "3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge.",
+         "3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge, with a cab or driving end at both ends (EC70).",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("oil-tanker", "NCZM Armoured Fuel Road Tanker", "vehicle", 2, "a-2050-oil-tanker", "draw",
          "2x armoured 8x8 composite road tanker with a sealed ribbed tank, foam nozzles and a hose boom.",
@@ -5891,7 +5990,7 @@ UNITS_2050 = {
          "1x nimble 4x4 tactical refuel pickup with baffled tank, hose reel and empty/full states.",
          "1x T1 field refueller (`FU01`).", [], []),
         ("train", "ERF Heavy Diesel-Electric Basin Consist", "vehicle on rails", 1, "b-2050-train", "draw",
-         "3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge.",
+         "3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge, with a cab or driving end at both ends (EC70).",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("oil-tanker", "ERF Bladder Tanker", "vehicle", 2, "b-2050-oil-tanker", "draw",
          "2x six-wheeled tanker with a patched steel tank and roped fuel bladders in slate and tan.",
@@ -5984,7 +6083,7 @@ UNITS_2050 = {
          "1x smooth white 6x6 autonomous battery-bank truck with charging cable boom and charge indicator. " + _GOS_CLEAN,
          "1x T1 field clean-energy/coolant resupply (`FU01`).", [], ["Q54"]),
         ("train", "GOS Autonomous White Mag-Traction Railcar", "vehicle on rails", 1, "c-2050-train", "draw",
-         "3x1 sleek windowless white electric rail locomotive + enclosed goods car (empty/loaded) on 14 px gauge. " + _GOS_CLEAN,
+         "3x1 sleek windowless white electric rail locomotive + enclosed goods car (empty/loaded) on 14 px gauge, with a cab or driving end at both ends (EC70). " + _GOS_CLEAN,
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("sabotage-team", "GOS Sabotage Team", "infantry", 2, "c-2050-sabotage-team", "CU02", "",
          "T2 stealth two-person sabotage team (`CU01`): switches off enemy buildings for 60 s.", [], []),
@@ -6041,7 +6140,7 @@ BUILDINGS_2050 = {
          "1x1 bolted galvanised composite lattice pylon with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.",
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "NCZM 2050 Intermodal Rail Terminal", 3, 2, 1, "a-2050-rail-station", "draw",
-         "3x2 concrete composite loading platform, overhead container hoist and open straight rail bed through the middle.",
+         "3x2 concrete composite loading platform, overhead container hoist and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70).",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "NCZM Fortified Container Terminal", 8, 5, 3, "a-2050-container-quay", "draw",
          "8x5 (4 shore facings) quay with two tall gantry cranes, blast walls between the stacks and rail lanes.",
@@ -6091,7 +6190,7 @@ BUILDINGS_2050 = {
          "1x1 angular dark-steel lattice mast with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.",
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "ERF 2050 Intermodal Rail Terminal", 3, 2, 1, "b-2050-rail-station", "draw",
-         "3x2 low corrugated-slate freight deck with container crane and open straight rail bed through the middle.",
+         "3x2 low corrugated-slate freight deck with container crane and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70).",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "ERF Salvaged Box Harbour", 8, 5, 3, "b-2050-container-quay", "draw",
          "8x5 (4 shore facings) quay of welded pontoons with two second-hand gantry cranes and floodlights.",
@@ -6176,7 +6275,7 @@ BUILDINGS_2050 = {
          "1x1 slim white/titanium tapered monopole pylon with flat cross-arm ending 8 px left/right, 14 px up for game-drawn wires. " + _GOS_CLEAN,
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "GOS 2050 Intermodal Rail Terminal", 3, 2, 1, "c-2050-rail-station", "draw",
-         "3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed through the middle. " + _GOS_CLEAN,
+         "3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70). " + _GOS_CLEAN,
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "GOS Automated Container Terminal", 8, 5, 3, "c-2050-container-quay", "draw",
          "8x5 (4 shore facings) white quay with two crewless gantry cranes and driverless box carriers. " + _GOS_CLEAN,
@@ -9008,6 +9107,18 @@ RUN_CHOICES = [
         "instead_of": ["Only an advantage", "Always on once bought"],
         "why": "It fits the night, blackout and bombing jobs, where light helps you see and gives you away. With no drawback every Geneva player would buy it and never think about light again.",
     },
+    {
+        "date": "2026-12-28", "job": "EC68", "question": "What does a railway or pipeline do that the player hasn't set?",
+        "chose": "It works by itself as before, but keeps a small stock ready at each base instead of waiting for a shortage",
+        "instead_of": ["It does nothing until it is set", "It waits for a shortage as today"],
+        "why": "Markus wants goods to be there before they are needed. Nobody should have to set up every line, and the first railway of a new player should be of use at once.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC68", "question": "What can the player set on a power line, where nothing travels?",
+        "chose": "Who is fed first, how much may cross, and how much the giving side keeps",
+        "instead_of": ["Leave power lines out", "Batteries that are filled ahead of time"],
+        "why": "Power crosses a network at once, so there is no delay to remove. What can go wrong is that one base drains the other.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -9060,7 +9171,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC69", "EC70", "M59", "UI54", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
