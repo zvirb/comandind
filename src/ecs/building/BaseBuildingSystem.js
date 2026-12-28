@@ -46,8 +46,6 @@ const MIN_BUILD_SECONDS = 3;
 export const BUILD_MESSAGES = Object.freeze({
     "no-headquarters": "Unpack your builder into a headquarters first.",
     "no-producer": "Build a production building for this unit first.",
-    "queue-full": "This headquarters has five buildings waiting already.",
-    "unit-queue-full": "That factory already has five units waiting.",
     [PLACEMENT_REASONS.OUT_OF_BOUNDS]: "That is off the map.",
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
     [PLACEMENT_REASONS.ELEVATION_MISMATCH]: "The ground is not level here.",
@@ -346,9 +344,8 @@ export class BaseBuildingSystem extends System {
             });
             return this.refuse(faction, `Build first: ${names.join(", ")}.`);
         }
-        const { queue, ready } = this.yardOf(faction);
+        const { queue } = this.yardOf(faction);
         const { id: payer } = yards.find(({ id }) => id === yardId) ?? yards[0];
-        if (this.lineOf(faction, payer).length + ready.length >= queue.maxLength) return this.refuse(faction, "queue-full");
         if (isUpgrade && queue.items.some((entry) => entry.itemId === itemId)) return false;
         const def = this.itemOf(itemId);
         return queue.enqueue({
@@ -380,9 +377,6 @@ export class BaseBuildingSystem extends System {
         const payer = producerId !== null && producerId !== undefined && producerIds.includes(producerId)
             ? producerId
             : queue.freeProducer(producerIds);
-        if (payer === null || this.unitLineOf(faction, capability, payer).length >= queue.maxLength) {
-            return this.refuse(faction, "unit-queue-full");
-        }
         const producerEntity = producers.find(({ id }) => id === payer) ?? producers[0];
         const at = producerEntity?.getComponent(TransformComponent);
         return queue.enqueue({

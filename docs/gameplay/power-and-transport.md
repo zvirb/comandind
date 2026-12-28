@@ -29,7 +29,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 ## Every base has its own stock
 
 - A headquarters or refinery and everything within 20 tiles is one **base**. What trucks and harvesters bring goes into the stock of that base, and only that base can spend it.
-- A headquarters builds one thing at a time and pays from its own base. A second one has its own line of up to five and builds at the same time.
+- A headquarters builds one thing at a time and pays from its own base. A second one has its own line, as long as you like, and builds at the same time.
 - **Global** is all bases added up. Goods on a train count in no stock.
 - Energy is one pool for all bases, since no line carries it.
 - When a base is destroyed, its goods are gone. The goods of the last base wait for the next one.

@@ -5,7 +5,7 @@ import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
-import { BaseEconomist, SKIP_AFTER_MS, chooseSeam, takeCensus } from "../BaseEconomist.js";
+import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const FACTION = "factionB";
@@ -167,4 +167,20 @@ test("orders one food-harvester once a completed farm and factory stand", () => 
     economist.executor.isComplete = () => true;
     economist.executor.getNextStep = () => null;
     expect(order()).toEqual({ itemId: "food-harvester", category: "unit" });
+});
+
+test("no level has a largest army; the easier two add to theirs more slowly", () => {
+    ["hq", "power", "refinery", "barracks", "factory"].forEach((type) => addBuilding(type));
+    const armed = [...unitDefs.values()].find(({ weapon }) => weapon).id;
+    for (let i = 0; i < 200; i++) addUnit(armed);
+    economist.unlocked = new Set(unitDefs.keys());
+    const rich = { ...PLENTY, food: 900, steel: 900 };
+    const armyOrder = (difficulty, minutes) => {
+        economist.profile = ECONOMY_BY_DIFFICULTY[difficulty];
+        return economist.armyOrder(takeCensus(world, economist.baseSystem, FACTION), rich, {}, {}, minutes * 60000);
+    };
+    expect(armyOrder("hard", 0)).not.toBeNull();
+    expect(armyOrder("brutal", 0)).not.toBeNull();
+    expect(armyOrder("normal", 10)).toBeNull();
+    expect(armyOrder("normal", 125)).not.toBeNull();
 });
