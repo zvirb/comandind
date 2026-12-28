@@ -27,6 +27,7 @@ Options:
   --name <file>         PNG name without .png, once per page in order (default: from the page)
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
+  --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --climate <name>      temperate, desert or winter, for setup and game (default temperate)
@@ -62,7 +63,7 @@ function options() {
             out: text, overwrite: flag, name: many, cheat: many, look: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -218,6 +219,11 @@ async function openPage(page, target, o) {
         if (target.page === "game") {
             await clickButton(page, "Start match");
             await waitForScene(page, "game", o.ms);
+            if (o["check-scroll"]) {
+                await lookAt(page, "128,128");
+                const { checkScroll } = await import("./check-scroll.mjs");
+                await checkScroll(page);
+            }
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
         }
