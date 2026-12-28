@@ -3024,6 +3024,39 @@ J("VO11", "Voices and radio for the race to win", "Audio", "scripts/audio, publi
       "The radio in towns talks about it in its own words (WL10), glad or worried by what the town thinks.",
       "A gavel and murmur in the council, church bells and ship's horns for a peace, a short tune for each kind of win in the style of the side. Low warnings and these never talk over each other (EC52)."],
   gate="Listening page with all lines; each warning once; loudness as VO06; every line with text in the language files.")
+# ---- Trade for a build that stands still (Markus, 28 Dec 2026: "have a trade menu pop up if you click asking for a trade on the stopped build that needs resources.  It should
+# automatically offer to trade the currently missing resource for the one you need"). Section 7 of the click-for-options page.
+J("EC55", "Work out the trade that gets a stopped build going again", "Economy", "src/ecs/economy, src/core/CommandSystem.js, src/ai/economy", "M", ["EC12"],
+  read=[CARDS, "src/ecs/economy/StockpileSpending.js", "src/ecs/economy/trade.js", "src/ai/economy/BaseEconomist.js", "docs/design-system/resources-economy.md"],
+  goal="One function that says what to give and what to get, so that the menu (UI49), the warnings (EC52) and the computer players all make the same sensible offer.",
+  do=["Asked with a base and a stopped build, it gives back the lines of a trade: get this much of each thing that is missing, give this much of something else, at the rate of that side (4, 3 or 2 for 1).",
+      "Count what the whole rest of the build still needs, not only the next payment. `advanceStagedBuild` reports the shortage of one step, and a trade for that alone would stop again a moment later.",
+      "Give what this base has most of to spare. To spare is what lies in its stock, less what this build and the others in line there still need, less a reserve for a few minutes of fuel and food. The reserves are in `rules.json`. If one thing isn't enough, take the next as well.",
+      "Several things missing make several lines of one trade, and nothing is promised twice. If there isn't enough to give, it offers the part that is possible and says how much is still missing.",
+      "First look whether another own base has the thing to spare and a line, train or truck joins the two: that costs nothing and is offered before the exchange. Each base has its own stock, so everything goes to the base that builds.",
+      "Energy can't be traded for. If it is what is missing, the offer is diesel to burn, or says that a power plant is needed.",
+      "One command takes all lines of a trade together, or none. If the stock has changed in the meantime, it is refused with the reason and worked out again. The build goes on by itself when the goods are there: at once until EC40 is built, by vehicle afterwards.",
+      "`BaseEconomist.trade` uses the same function for a stopped build in place of its own rule."],
+  gate="Tests: one, two and four things missing; nothing to spare; part of it possible; two stopped builds in one base; the reserve is never touched; rate changes while the menu is open; energy; another own base with and without a line; refused as a whole; same result twice, saves and replays. 200 random stocks: an accepted trade never stops another build, and a build with a full offer never stops again for the same thing unless something else took it.")
+J("UI49", "Ask for a trade: a filled-in trade menu on a stopped build", "Interface", "src/ui, public/locales", "M", ["EC55", "UI02", "DS-OK"],
+  read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/design-system/resource-icons.js"],
+  goal="Markus, 28 Dec 2026: \"have a trade menu pop up if you click asking for a trade on the stopped build that needs resources\". Two clicks and the build goes on. Mock-up: https://claude.ai/artifact/6tp8NfshAGnf7ZTKSm8wN4",
+  do=["A build that waits for a material shows what it waits for and the button `Ask for a trade`: on its picture in the card of the building that makes it, on the card of an unfinished building on the map, and on the warning line of EC52 when that exists.",
+      "A click opens the menu beside the card with the offer of EC55 filled in. Each line reads from left to right: what you give, what you get, with icon, name and amount. Below: the rate and why it is that, what is left in this base afterwards, when it arrives.",
+      "The player can choose another thing to give (each shows how much is to spare), change the amount, take a line out, accept or close. Things that the player has not met yet don't show. What would stop another build is marked and says which one.",
+      "If only part of it can be paid, or nothing, it says so in a sentence and names what helps: `Build a mine for steel`, `A refinery makes trades cheaper`, `The east base has steel, but no line joins them`.",
+      "After accepting, the build shows `4 steel on the way, 0:50` in place of the button, and goes on by itself. A lost delivery (EC40) brings the button back.",
+      "It never trades by itself without that click. The match goes on while it is open, only one is open at a time, and it closes when the build is cancelled or goes on for another reason. Enter accepts, Esc closes, everything works with keyboard and screen reader.",
+      "The quick trade in the drawer of the resource bar and the one on the refinery's card open the same menu, empty."],
+  gate="Tests: each way in, one and three things missing, changed amounts, nothing to spare, build cancelled while it is open, stock used up while it is open, two bases with the same shortage, keyboard alone, all texts from the language files, longest language at 1280 x 720. Played: a tank that stopped for steel goes on after two clicks. Screenshots beside the mock-up, video.")
+J("UI50", "Ask another side for what a stopped build needs", "Interface", "src/ui, src/game, src/ai", "S", ["UI49", "UI44", "AI36"],
+  read=[CARDS, TALKS],
+  goal="An ally with too much steel can be a better partner than the exchange.",
+  do=["A second page in the menu of UI49: the living sides that will talk to you, allies first. A click fills in the same trade as an offer of GM21, one for one to begin with, and sends it. `Change it` opens the table (UI44) with it already laid out.",
+      "Nobody is told more than the offer itself: not that a build stands still, nor what lies in your stock. You see what others have only if they share it with you or you have scouted it.",
+      "The build shows `Asked the Front, 2:40 left` while it waits. A yes sends goods to the base that builds, by the rules of GM21 for keeping goods until both sides have delivered; a no gives the reason, and the exchange is one click away.",
+      "A computer player answers by AI36 and may ask for something else. An ally that has the thing to spare mostly says yes. Computer players may ask people in the same way, by the limit of AI36."],
+  gate="Tests: yes, no, another offer, no answer in time, ally, rival, at war, nobody to ask, build cancelled while asked, two people online, nothing leaks. Played once with an ally played by the computer; screenshot.")
 # ---- Work vehicles by themselves (Markus, 27 Dec 2026: "harvester behaviour and all other similar units need to have behaviour programmed in... what they do automatically")
 WORK = "docs/gameplay/work-vehicles.md"
 J("U30", "Work vehicles: one set of rules for what they do by themselves", "Unit behaviour", "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["EC18", "FU01", "C08"], read=[WORK, "src/ecs/HarvesterAISystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ecs/economy/haulage.js", "src/ecs/supply/SupplySystem.js"],
@@ -8243,6 +8276,18 @@ RUN_CHOICES = [
         "chose": "Only destruction. With three or more sides the screen suggests War and talks",
         "instead_of": ["All of them", "War and talks by itself"],
         "why": "Same as for GM04: no new player should lose to a clock they have never heard of.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC55", "question": "Which way round does the filled-in trade go?",
+        "chose": "You get what the build is missing and give what that base has most of to spare",
+        "instead_of": ["Always the same thing given, chosen by the player once"],
+        "why": "Markus's sentence can be read two ways, but only this one gets the build going again.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI49", "question": "Does the game ever trade by itself?",
+        "chose": "No. It fills in the offer, and the player accepts it",
+        "instead_of": ["Trade at once when something is missing", "A switch for it in each base"],
+        "why": "He asked for a menu that offers. Goods given away can't be taken back.",
     },
 ]
 
