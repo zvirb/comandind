@@ -525,6 +525,71 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .ingame-menu__panels-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
 .ingame-menu__panels-row .ui-button { min-height: 1.875rem; padding: 0 var(--space-2); font-size: 0.75rem; }
 
+/* ---- Unit selection card & 8-slot order grid (UI03 / DS29) ---- */
+.unit-card {
+  display: flex; flex-direction: column; gap: 6px; padding-top: 4px;
+}
+.unit-card[hidden] { display: none; }
+.unit-card__single {
+  display: flex; align-items: center; gap: 8px;
+}
+.unit-card__thumb {
+  flex: none; border: 1px solid var(--hud-border); border-radius: var(--radius-sm);
+  background: var(--hud-surface-sunken);
+}
+.unit-card__stats {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px;
+}
+.unit-card__meter {
+  display: grid; grid-template-columns: 28px 1fr 30px; align-items: center; gap: 4px;
+  font: 600 10px/1 var(--font-mono); color: var(--hud-ink-secondary);
+}
+.unit-card__meter-track {
+  height: 6px; background: var(--status-hp-track); border: 1px solid var(--hud-border);
+  border-radius: 1px; overflow: hidden;
+}
+.unit-card__meter-track i { display: block; height: 100%; background: var(--status-hp-high); }
+.unit-card__meter[data-state="warn"] .unit-card__meter-track i { background: var(--status-hp-mid); }
+.unit-card__meter[data-state="low"] .unit-card__meter-track i { background: var(--status-hp-low); }
+.unit-card__meter--fuel .unit-card__meter-track i { background: var(--hud-accent); }
+.unit-card__meter--fuel[data-state="low"] .unit-card__meter-track i { background: var(--status-power-low); }
+.unit-card__meter-val { text-align: right; }
+.unit-card__rank {
+  font: 700 12px/1 var(--font-mono); color: var(--signal-vet-pip); letter-spacing: 2px;
+}
+.unit-card__feeling {
+  margin: 0; font: 600 11px/1.2 var(--font-ui); color: var(--status-power-warn);
+}
+.unit-card__grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px;
+}
+.unit-card__cell {
+  display: flex; flex-direction: column; gap: 2px; padding: 2px; cursor: pointer;
+  background: var(--hud-surface-sunken); border: 1px solid var(--hud-border); border-radius: var(--radius-sm);
+}
+.unit-card__cell:hover { border-color: var(--hud-accent); }
+.unit-card__cell .unit-card__thumb { width: 100%; height: auto; border: 0; }
+.unit-card__cell-hp {
+  display: block; height: 4px; background: var(--status-hp-track); overflow: hidden;
+}
+.unit-card__cell-hp i { display: block; height: 100%; background: var(--status-hp-high); }
+.unit-card__cell-hp[data-state="warn"] i { background: var(--status-hp-mid); }
+.unit-card__cell-hp[data-state="low"] i { background: var(--status-hp-low); }
+.unit-card__orders {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  padding-top: 4px; border-top: var(--border-hairline) solid var(--hud-border);
+}
+.unit-card__order-btn {
+  min-height: 26px !important; padding: 0 6px !important;
+  font-size: 11px !important; justify-content: flex-start !important; gap: 4px !important;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.unit-card__order-btn svg { width: 14px !important; height: 14px !important; flex: none; }
+.unit-card__slot-empty {
+  min-height: 26px; border: 1px dashed rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.14);
+}
+
 /* ---- Alert Feed & Announcer Toasts (UI05 / DS22) ---- */
 .alert-feed {
   position: fixed; top: 44px; left: 8px; z-index: 880;
@@ -570,3 +635,32 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   color: var(--hud-ink-muted); font: 700 0.875rem/1 var(--font-mono);
 }
 .alert-toast__close:hover { background: var(--hud-surface-sunken); color: var(--hud-ink-primary); }
+
+/* ---- Expandable Tactical Big Map (UI27 / DS28) ---- */
+.big-map-overlay {
+  position: fixed; inset: 0; z-index: 930;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--space-3); background: var(--color-scrim);
+}
+.big-map-overlay[hidden] { display: none; }
+.big-map__frame {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-2); max-width: 96vw; max-height: 94vh;
+}
+.big-map__header {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+}
+.big-map__title { margin: 0 auto 0 0; font-size: 0.9375rem; }
+.big-map__layers { display: inline-flex; align-items: center; gap: 4px; }
+.big-map__layer-btn { min-height: 1.75rem !important; padding: 0 var(--space-2) !important; font-size: 0.75rem !important; }
+.big-map__zoom {
+  padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--hud-surface-sunken); border: var(--border-hairline) solid var(--hud-border);
+  font: 600 0.75rem/1 var(--font-mono); color: var(--hud-ink-secondary);
+}
+.big-map__close { min-width: 1.75rem !important; min-height: 1.75rem !important; padding: 0 !important; font-size: 1rem !important; }
+.big-map__canvas {
+  display: block; background: #0B0D10; cursor: crosshair;
+  border: 1px solid var(--hud-border); border-radius: var(--radius-sm);
+  user-select: none; touch-action: none;
+}

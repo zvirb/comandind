@@ -60,6 +60,7 @@ import { ResourceBar } from "../ui/ResourceBar.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
+import { BigMapOverlay } from "../ui/BigMapOverlay.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
 import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
@@ -209,6 +210,7 @@ export class GameScene {
         this.alertManager = null;
         this.alertFeed = null;
         this._wasLowPower = false;
+        this.bigMap = null;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -532,9 +534,26 @@ export class GameScene {
                 contacts: this.contacts,
                 getSeeps,
                 reducedMotion,
+                onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
                 faction: this.playerFaction
             });
+            if (typeof document !== "undefined" && document.body) {
+                this.bigMap = new BigMapOverlay({
+                    grid: this.terrainRenderer.grid,
+                    world: this.world,
+                    camera,
+                    selectionSystem: this.selectionSystem,
+                    contacts: this.contacts,
+                    getSeeps,
+                    getAlertPings: () => this.minimap?.alertPings || [],
+                    isRadarAvailable: hasRadar,
+                    onRadarLost: () => this.showNotice("Radar lost — big map closed."),
+                    onClose: () => this.focusGame(),
+                    reducedMotion,
+                    faction: this.playerFaction
+                });
+            }
         }
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
@@ -595,6 +614,7 @@ export class GameScene {
                 repairs: this.repairs,
                 herds: this.economy.herds,
                 transport: this.transport,
+                supply: this.supply,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
@@ -605,6 +625,13 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOrder: (orderId) => {
+                    if (orderId === "unpack") this.orderUnpack();
+                    else if (orderId === "refuel") this.orderRefuel();
+                    else if (orderId === "hunt") this.orderHunt();
+                    else if (orderId === "airDrop") this.orderAirDrop();
+                    else this.shortcuts?.run({ id: orderId });
+                },
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
@@ -1012,6 +1039,10 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
+                if (this.bigMap?.isOpen()) {
+                    this.closeBigMap();
+                    return;
+                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
@@ -1281,6 +1312,28 @@ export class GameScene {
         this.baseControls?.showKeys();
         this.refreshPostDefeatUi();
         this.christmas?.showKeys(this.keyMap);
+    }
+
+    openBigMap() {
+        if (!this.bigMap) return false;
+        if (!this.bigMap.show()) {
+            this.showNotice("Build a radar to open the big map.");
+            return false;
+        }
+        this.stopScrolling();
+        return true;
+    }
+
+    closeBigMap() {
+        this.bigMap?.close();
+    }
+
+    toggleBigMap() {
+        if (!this.bigMap) {
+            this.showNotice("Build a radar to open the big map.");
+            return false;
+        }
+        return this.bigMap.isOpen() ? (this.closeBigMap(), false) : this.openBigMap();
     }
 
     openKeyList() {
@@ -2191,6 +2244,7 @@ export class GameScene {
             });
         }
         if (this.minimap) this.minimap.update();
+        if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
@@ -2201,6 +2255,10 @@ export class GameScene {
 
     resize() {
         if (this.minimap) this.minimap.resize();
+        if (this.bigMap?.isOpen()) {
+            this.bigMap.resize();
+            this.bigMap.render();
+        }
         if (this.christmas) this.christmas.fitCamera();
     }
 
@@ -2271,6 +2329,7 @@ export class GameScene {
             onHunt: () => this.orderHunt(),
             onAirDrop: () => this.orderAirDrop(),
             onFocus: () => this.focusGame(),
+            hideOrderBar: true,
             keyMap: this.keyMap,
             panelManager: this.panelManager
         });
@@ -2572,6 +2631,10 @@ export class GameScene {
         this.pollutionSystem = null;
         this.emotionSystem = null;
 
+        if (this.bigMap) {
+            this.bigMap.destroy();
+            this.bigMap = null;
+        }
         if (this.minimap) {
             this.minimap.destroy();
             this.minimap = null;
