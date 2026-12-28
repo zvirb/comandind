@@ -23,7 +23,7 @@ import {
     isMobileMineEntity,
     isSeamPocketOccupied
 } from "../ecs/economy/MobileMineSystem.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { baseAt, basesOf } from "../game/baseStocks.js";
@@ -31,6 +31,7 @@ import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
 import { BaseEconomist, chooseSeam } from "./economy/BaseEconomist.js";
+import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
@@ -115,18 +116,20 @@ function findRallyPoint(yard, tileMap) {
     return { x: t.x, y: t.y };
 }
 
-function resolveAiSlots(players, humanPlayerFaction) {
+function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null) {
     if (!Array.isArray(players) || players.length === 0) return [];
-    const hasHuman = players.some((p) => p && p.isHuman === true);
-    const seenFactions = new Set();
+    const hasHuman = Boolean(humanPlayerId) || players.some((p) => p && p.isHuman === true);
+    const seenIds = new Set();
     const out = [];
     for (const p of players) {
-        if (!p || !p.faction) continue;
-        const isComputer = Boolean(p.aiDifficulty || p.isHuman === false);
+        if (!p || !p.faction || p.type === "open") continue;
+        const sideId = p.id ? String(p.id) : p.faction;
+        const isComputer = Boolean(p.aiDifficulty || (p.type && p.type !== "human" && p.type !== "open") || p.isHuman === false);
         if (!isComputer) continue;
-        if (hasHuman && p.faction === humanPlayerFaction) continue;
-        if (seenFactions.has(p.faction)) continue;
-        seenFactions.add(p.faction);
+        if (humanPlayerId && sideId === humanPlayerId) continue;
+        if (!humanPlayerId && hasHuman && !p.id && p.faction === humanPlayerFaction) continue;
+        if (seenIds.has(sideId)) continue;
+        seenIds.add(sideId);
         out.push(p);
     }
     return out;
@@ -148,9 +151,11 @@ export class SkirmishMatchAI {
         stripMines = [],
         startingPositions = [],
         players = [],
+        humanPlayerId = null,
         humanPlayerFaction = null,
         seed = 1,
-        buildOrders = null
+        buildOrders = null,
+        applyStartingBonus = true
     }) {
         this.world = world;
         this.match = match;
@@ -163,12 +168,15 @@ export class SkirmishMatchAI {
         this.stripMines = stripMines;
         this.controllers = [];
 
-        const aiSlots = resolveAiSlots(players, humanPlayerFaction);
+        const aiSlots = resolveAiSlots(players, humanPlayerId, humanPlayerFaction);
         aiSlots.forEach((slot, idx) => {
             const faction = slot.faction;
+            const playerId = slot.id ? String(slot.id) : faction;
             const difficulty = getDifficultyProfile(slot.aiDifficulty || "normal");
             const cadence = CADENCE_BY_DIFFICULTY[difficulty.id] || CADENCE_BY_DIFFICULTY.normal;
-            applyDifficultyStartingBonus(match, faction, difficulty.id);
+            if (applyStartingBonus) {
+                applyDifficultyStartingBonus(match, playerId, difficulty.id);
+            }
 
             const opening = selectBuildOrder(faction, {
                 seed: Math.trunc(Number(seed) || 1) + idx * 31,
@@ -190,6 +198,7 @@ export class SkirmishMatchAI {
                 : cadence.microOverrides;
 
             this.controllers.push({
+                playerId,
                 faction,
                 difficulty,
                 cadence,
@@ -197,15 +206,15 @@ export class SkirmishMatchAI {
                 scoutIntel: new ScoutIntel(),
                 visibilityGrid: null,
                 ownVisibilityGrid: null,
-                logistics: new LineNetworkController({ faction, playerId: faction }),
-                fuelSupply: new FuelSupplyController({ faction }),
+                logistics: new LineNetworkController({ faction: playerId, playerId }),
+                fuelSupply: new FuelSupplyController({ faction: playerId, playerId }),
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
                     minWaveSize,
                     retreatArrivalDist: GATHERED_TILES * tileMap.tileSize
                 }),
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
-                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, executor, difficulty }),
+                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, playerId, executor, difficulty }),
                 finder: new EnemyFinder({
                     starts: startingPositions,
                     tileSize: tileMap.tileSize,
@@ -242,10 +251,10 @@ export class SkirmishMatchAI {
     /** The seam this mine drives to; it keeps its choice until someone else takes it. */
     _seamFor(ctrl, entity) {
         const chosen = ctrl.seamOf.get(entity.id);
-        if (chosen && !chosen.seam.depleted && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
+        if (chosen && !isSeamPocketOccupied(this.world, chosen.siteId, chosen.pocketId)) return chosen;
         const taken = new Set([...ctrl.seamOf].filter(([id]) => id !== entity.id && isAlive(this.world.getEntityById(id))).map(([, { pocketId }]) => pocketId));
         const { x, y } = entity.getComponent(TransformComponent);
-        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.faction), x, y, this.tileMap.tileSize, taken);
+        const seam = chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken);
         if (seam) ctrl.seamOf.set(entity.id, seam);
         else ctrl.seamOf.delete(entity.id);
         return seam;
@@ -254,7 +263,7 @@ export class SkirmishMatchAI {
     _enqueue(ctrl, type, payload, tick) {
         this.commandSystem.enqueue(type, payload, {
             tick: tick + 1,
-            playerId: ctrl.faction
+            playerId: ctrl.playerId
         });
     }
 
@@ -271,9 +280,9 @@ export class SkirmishMatchAI {
             if (!u && !b) continue;
             if (!isAlive(entity) || !entity.hasComponent(TransformComponent)) continue;
             const owner = sideOf(entity);
-            if (owner === ctrl.faction) {
+            if (owner === ctrl.playerId) {
                 if (own) own.push(entity);
-            } else if (owner !== null) {
+            } else if (owner !== null && areSidesEnemies(ctrl.playerId, owner, this.match)) {
                 candidates.push(entity);
             }
         }
@@ -300,7 +309,7 @@ export class SkirmishMatchAI {
             const t = entity.getComponent(TransformComponent);
             const tx = Math.floor(t.x / tileSize);
             const ty = Math.floor(t.y / tileSize);
-            if (!ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty)) continue;
+            if (!ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty)) continue;
             visibleEnemyIds.add(entity.id);
             const u = entity.getComponent(UnitComponent);
             const itemId = u?.unitType || b?.buildingType;
@@ -312,12 +321,12 @@ export class SkirmishMatchAI {
 
     _stepOpeningUnits(ctrl, simTimeMs, tick) {
         const { tileSize } = this.tileMap;
-        const yards = this.baseSystem.yardsOf(ctrl.faction).filter(isAlive);
+        const yards = this.baseSystem.yardsOf(ctrl.playerId).filter(isAlive);
 
         for (const entity of this.world.entities) {
             if (!isAlive(entity)) continue;
             const u = entity.getComponent(UnitComponent);
-            if (!u || u.faction !== ctrl.faction) continue;
+            if (!u || sideOf(entity) !== ctrl.playerId) continue;
 
             // Unpack starting MCV into an HQ.
             if (yards.length === 0 && isMcvEntity(entity)) {
@@ -363,17 +372,19 @@ export class SkirmishMatchAI {
     }
 
     _stepBaseBuilding(ctrl, simTimeMs, tick) {
-        const yards = this.baseSystem.yardsOf(ctrl.faction).filter(isAlive);
+        const yards = this.baseSystem.yardsOf(ctrl.playerId).filter(isAlive);
         if (yards.length === 0) return;
         const yard = yards[0];
         const yardPos = yard.getComponent(TransformComponent);
-        const yardBase = baseAt(this.match, ctrl.faction, yardPos.x, yardPos.y) || basesOf(this.match, ctrl.faction)[0];
-        const yardState = this.baseSystem.yardOf(ctrl.faction);
+        const yardBase = baseAt(this.match, ctrl.playerId, yardPos.x, yardPos.y) || basesOf(this.match, ctrl.playerId)[0];
+        const yardState = this.baseSystem.yardOf(ctrl.playerId);
 
         // Place any finished building waiting in the ready slot.
         if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
-            const spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.faction, buildingType, yardBase);
+            const isFarm = Boolean(this.baseSystem.buildingDefs.get(buildingType)?.buildDistance);
+            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, yardPos))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, yardBase);
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {
@@ -388,7 +399,7 @@ export class SkirmishMatchAI {
         }
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
-        const stock = getFactionResources(this.match, ctrl.faction);
+        const stock = getFactionResources(this.match, ctrl.playerId);
         const command = ctrl.economist.nextCommand(yard, simTimeMs, {
             seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
             hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize) !== null
@@ -399,7 +410,7 @@ export class SkirmishMatchAI {
     }
 
     _stepTactics(ctrl, visibleEnemyIds, simTimeMs, tick) {
-        const snap = extractMicroSnapshot(this.world, ctrl.faction, {
+        const snap = extractMicroSnapshot(this.world, ctrl.playerId, {
             visibleEnemyIds,
             tileSize: this.tileMap.tileSize
         });
@@ -408,14 +419,14 @@ export class SkirmishMatchAI {
             if (!isAlive(entity)) continue;
             const b = entity.getComponent(BuildingComponent);
             const t = entity.getComponent(TransformComponent);
-            if (b && t && b.faction === ctrl.faction) {
+            if (b && t && sideOf(entity) === ctrl.playerId) {
                 friendlyBuildings.push({ id: entity.id, type: b.buildingType, x: t.x, y: t.y });
             }
         }
-        const yard = this.baseSystem.yardsOf(ctrl.faction)[0];
+        const yard = this.baseSystem.yardsOf(ctrl.playerId)[0];
         const home = friendlyBuildings[0] ?? snap.friendlyUnits[0] ?? { x: 0, y: 0 };
         const rallyPoint = yard ? findRallyPoint(yard, this.tileMap) : { x: home.x, y: home.y };
-        const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.faction, tx, ty);
+        const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty);
         ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
         // Fuel & supply logistics (AI30): keep attack waves escorted, return before empty, rescue safe wrecks.
@@ -495,7 +506,7 @@ export class SkirmishMatchAI {
         const scout = ctrl.finder.scout({
             units: free,
             simTimeMs,
-            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.faction, tx, ty),
+            isExplored: (tx, ty) => ctrl.visibilityGrid.isTileExplored(ctrl.playerId, tx, ty),
             size: this.tileMap
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
@@ -539,13 +550,13 @@ export class SkirmishMatchAI {
             // Brutal-only economy cheat drip (Q25 / AI07).
             if (ctrl.difficulty.cheats && ctrl.difficulty.bonusResourcesPerSecond > 0) {
                 const gain = ctrl.difficulty.bonusResourcesPerSecond * Math.max(0, Number(dtSec) || 0);
-                addFactionResource(this.match, ctrl.faction, "food", gain);
-                addFactionResource(this.match, ctrl.faction, "concrete", gain);
-                addFactionResource(this.match, ctrl.faction, "steel", gain);
-                addFactionResource(this.match, ctrl.faction, "dirty-energy", gain * 0.5);
-                if (this.baseSystem?.producersOf(ctrl.faction, "build-vehicles").length > 0) {
-                    addFactionResource(this.match, ctrl.faction, "diesel", gain * 0.35);
-                    addFactionResource(this.match, ctrl.faction, "copper", gain * 0.25);
+                addFactionResource(this.match, ctrl.playerId, "food", gain);
+                addFactionResource(this.match, ctrl.playerId, "concrete", gain);
+                addFactionResource(this.match, ctrl.playerId, "steel", gain);
+                addFactionResource(this.match, ctrl.playerId, "dirty-energy", gain * 0.5);
+                if (this.baseSystem?.producersOf(ctrl.playerId, "build-vehicles").length > 0) {
+                    addFactionResource(this.match, ctrl.playerId, "diesel", gain * 0.35);
+                    addFactionResource(this.match, ctrl.playerId, "copper", gain * 0.25);
                 }
             }
 

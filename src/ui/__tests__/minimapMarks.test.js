@@ -21,7 +21,7 @@ test("headquarters lie on top of units, units on buildings, and hidden things ar
     const hidden = add(new UnitComponent("scout", "factionB"));
     const marks = marksFor(world.entities, (entity) => entity !== hidden);
     expect(marks.map((mark) => mark.kind)).toEqual(["small", "building", "unit", "hq"]);
-    expect(marks[3]).toEqual({ kind: "hq", x: 10, y: 20, faction: "factionA" });
+    expect(marks[3]).toEqual({ kind: "hq", x: 10, y: 20, faction: "factionA", side: "factionA", colorIndex: null });
 });
 
 test("each side's units have a colour and a shape of their own", () => {

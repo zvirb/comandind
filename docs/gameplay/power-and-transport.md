@@ -62,3 +62,22 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 All numbers are in `rules.json` under `lines` and `upgrades`.
 
 In code: `PowerNetwork.js` works out the networks, `NetworkLines.js` the lines, `PowerSystem.js` keeps them up to date, `BaseBuildingSystem.js` carries out the orders `baseStocks.js` keeps the stocks, `TransportSystem.js` moves the goods, and `BaseControls.js` draws it all.
+
+## Geneva's street lights
+
+Markus, 28 Dec 2026: "are street lights something that the geneva faction can offer towns". Yes: the lamps themselves are `TW25`, the offer is `EC45`, the pictures are `GV58`.
+
+```mermaid
+flowchart LR
+  A[Offer in the town panel] --> B{Does the town<br>trust Geneva a little?}
+  B -->|no| C[It says why not]
+  B -->|yes| D[Fitters put up lamps]
+  D --> E[Free light,<br>trust grows each night]
+  E --> F[The bill comes]
+  F -->|paid| E
+  F -->|not paid, or Geneva wants to| G[Lights go out,<br>trust falls fast]
+  G --> H[The UN or the Front<br>lights the town instead]
+```
+
+- One contract covers power and lamps (`EC24`). Geneva can switch off the lamps alone, or everything.
+- Lit streets show enemies who pass at night. They also show the town to bombers (`C12`), so its lamps go out in a blackout (`B12`).

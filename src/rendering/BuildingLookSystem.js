@@ -15,7 +15,8 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
-import { FACTION_IDS, coveredIdOf, matchSpriteIds } from "../data/gameData.js";
+import { coveredIdOf, matchSpriteIds } from "../data/gameData.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
 import { SteppedValue } from "./steppedValue.js";
@@ -115,7 +116,7 @@ export class BuildingLookSystem extends System {
 
         if (this.base?.match?.construction) {
             const match = this.base.match;
-            for (const faction of FACTION_IDS) {
+            for (const faction of Object.keys(match.construction)) {
                 if (!match.construction[faction]) continue;
                 const yard = this.base.yardOf(faction);
                 const yards = this.base.yardsOf(faction);
@@ -131,9 +132,9 @@ export class BuildingLookSystem extends System {
                     for (const entity of this.entities) {
                         if (!entity.active || entity.destroyed || entity.hasComponent(RubbleComponent)) continue;
                         const b = entity.getComponent(BuildingComponent);
-                        if (!b || b.faction !== faction || b.constructing) continue;
+                        if (!b || (b.playerId ?? b.faction) !== faction || b.constructing) continue;
                         const def = this.buildingDefs?.get?.(b.buildingType) ?? null;
-                        if (b.buildingType === "tech" || (def && coveredIdOf(def, faction) === "tech")) {
+                        if (b.buildingType === "tech" || (def && coveredIdOf(def, b.faction) === "tech")) {
                             workingIds.add(entity.id);
                         }
                     }
@@ -377,7 +378,7 @@ export class BuildingLookSystem extends System {
                 pts.upperX, topY + pts.upperY,
                 pts.tipX, topY + pts.tipY,
                 pts.lowerX, topY + pts.lowerY
-            ]).fill({ color: this.teamColor(building.faction) }).stroke({ width: 1, color: 0x0f172a, alpha: 0.65 });
+            ]).fill({ color: this.teamColor(sideOf(entity) ?? building.faction) }).stroke({ width: 1, color: 0x0f172a, alpha: 0.65 });
         }
         if (typeof flag.circle === "function") {
             flag.circle(0, -pts.mastHeight, 2).fill({ color: 0xe2e8f0 });
@@ -385,11 +386,11 @@ export class BuildingLookSystem extends System {
     }
 
     /** The building's own ruin, or the shared heap when it has none. */
-    ruinOf({ buildingType, faction, footprintWidth }) {
+    ruinOf({ buildingType, faction, playerId, footprintWidth }) {
         const own = matchSpriteIds(faction, buildingType)
             .find((id) => this.textures?.getSpriteConfig(id)?.animations.destroyed);
         if (own) {
-            const ruin = this.textures.createAnimatedSprite(own, "destroyed", { teamColor: this.teamColor(faction) });
+            const ruin = this.textures.createAnimatedSprite(own, "destroyed", { teamColor: this.teamColor(playerId ?? faction) });
             ruin.stop();
             return ruin;
         }

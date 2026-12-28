@@ -532,9 +532,9 @@ export function deserializeCommandBatch(json) {
 
 function getEntityOwner(entity) {
     const unit = entity.getComponent(UnitComponent);
-    if (unit && unit.faction) return unit.faction;
+    if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
     const building = entity.getComponent(BuildingComponent);
-    if (building && building.faction) return building.faction;
+    if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
     return null;
 }
 
@@ -905,9 +905,10 @@ export function executeCommand(command, context = {}) {
             emit({ type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id });
             return { ...base, ok: true, affectedIds: [entity.id], details: {} };
         }
+        const owner = getEntityOwner(entity);
         const refund = Math.floor((building.cost || 0) * sellRefundRate);
-        if (match && match.credits && building.faction in match.credits && refund > 0) {
-            addCredits(match, building.faction, refund);
+        if (match && match.credits && owner && owner in match.credits && refund > 0) {
+            addCredits(match, owner, refund);
         }
         entity.active = false;
         const event = { type: COMMAND_TYPES.SELL, tick, playerId, entityId: entity.id, refund };

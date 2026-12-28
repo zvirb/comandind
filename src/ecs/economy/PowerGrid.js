@@ -99,7 +99,7 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
-        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+        if (!b || (b.playerId ?? b.faction) !== faction || b.constructing || b.active === false) continue;
 
         const def = lookupBuildingDef(buildingDefs, b.buildingType);
         const produced = Math.max(0, Number(def?.power ?? b.powerOutput) || 0);
@@ -206,7 +206,7 @@ export function getDisabledBuildings(worldOrEntities, faction, buildingDefs = nu
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
-        if (!b || b.faction !== faction || b.constructing || b.active === false) continue;
+        if (!b || (b.playerId ?? b.faction) !== faction || b.constructing || b.active === false) continue;
 
         const status = isBuildingOnline(entity, grid, buildingDefs);
         if (!status.online) {

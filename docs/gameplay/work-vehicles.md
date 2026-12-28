@@ -31,6 +31,7 @@ flowchart TD
 - **Safe way.** Of two ways it takes the one away from known enemy guns, unless that is more than twice as long. It only knows what its side has seen.
 - **Fleeing.** It drives to the nearest guns, turret or base of its side, stays 20 seconds after the last shot, then returns to its work. If it is attacked again at the same place, it avoids that place for 3 minutes.
 - **No crowding.** Two vehicles don't take the same job while another job is free.
+- **It keeps out of the way:** an empty truck leaves the dock, idle vehicles clear docks, gates and ramps, and one that waits honks until the others make room (planned, `U45`, `U46`).
 - **It says why it waits:** no crystal, no refinery, no way through, no fuel, storage lost, too dangerous.
 - **The same for all three sides and for computer players.**
 
@@ -41,9 +42,9 @@ flowchart TD
 | Unit | By itself | Today | Click it on | Row |
 |---|---|---|---|---|
 | Crystal harvester | Finds crystal, fills up, unloads at the best refinery, goes again. Field empty: next field. Nothing left: waits at the refinery | Does the round trip. Looks only 41 tiles far for crystal and 83 for a refinery, stands still without a word beyond that, doesn't flee, and drives off again after Stop | Crystal, refinery | U30, U31, EC34 |
-| Food harvester | The same with ripe wheat, then animals. Leaves two animals of each herd, so that it grows back | Not built | Field, herd, refinery | HM03 |
+| Food harvester | The same with ripe wheat, then animals. Leaves two animals of each herd, so that it grows back | Does the round trip, to the refinery. Planned: to the food depot (EC54) | Field, herd, food depot | HM03, EC54 |
 | Metal truck | Goes to the mine or rig that needs it most, waits until it is at least half full, unloads, goes again | Does the round trip. Every truck picks the nearest mine that holds anything, and leaves with however little is there | Mine, rig, refinery | EC34 |
-| Mobile mine, oil rigs | Dig and fill their store. They choose no spot themselves, since that is final. A spent one tells you | Works, warning missing | Seam, seep | U33, EC16 |
+| Mobile mine, oil rigs | Dig and fill their store. They choose no spot themselves, since that is final. They never run out and grow by upgrades. A stopped one tells you why | Works, but seams still run out; warning missing | Seam, seep | EC23, EC46, U33, EC51, EC16 |
 | Tanker barge | As the metal truck, between sea rigs and a refinery | Not built | Sea rig, refinery | EC16 |
 | Supply truck | Drives to whoever is empty or low, reloads at the base, returns to its post | Works, but drives into enemy fire | Vehicle, place | U31 |
 | Train | Brings bases what they build with, evens out the stocks, fetches stranded vehicles near the track | Works | Line | Done |

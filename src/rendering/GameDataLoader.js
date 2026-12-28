@@ -163,18 +163,20 @@ export class GameDataLoader {
      * Placeholder texture for a unit, building or the resource, coloured by faction.
      * @param {"unit"|"building"|"resource"} kind
      */
-    getPlaceholderTexture(kind, id, factionId = NEUTRAL_FACTION) {
-        const key = placeholderKey(kind, id, factionId);
+    getPlaceholderTexture(kind, id, factionId = NEUTRAL_FACTION, colorOverride = null) {
+        const hasOverride = Number.isFinite(colorOverride);
+        const baseKey = placeholderKey(kind, id, factionId);
+        const key = hasOverride ? `${baseKey}:${colorToHex(colorOverride)}` : baseKey;
         if (this.textures.has(key)) return this.textures.get(key);
 
         let def;
         let color;
         if (kind === "resource") {
             def = { ...this.getResourceInfo(id), id };
-            color = parseColor(def.color);
+            color = hasOverride ? colorOverride : parseColor(def.color);
         } else {
             def = (kind === "building" ? this.getBuildingInfo(id) : this.getUnitInfo(id)) || { id };
-            color = this.getFactionColor(factionId);
+            color = hasOverride ? colorOverride : this.getFactionColor(factionId);
         }
 
         const texture = drawPlaceholder(placeholderShape(kind, def, color, this.getTileSize()));

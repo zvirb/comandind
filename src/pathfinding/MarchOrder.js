@@ -230,10 +230,10 @@ function hasNearbyEnemy(entity, transform, combat, unit, cells, tileSize) {
             const bucket = cells.get(`${cx + dx},${cy + dy}`);
             if (!bucket) continue;
             for (const other of bucket) {
-                if (other.entity === entity || other.faction === unit.faction) continue;
+                if (other.entity === entity || !areEnemies(entity, other.entity)) continue;
                 const ddx = other.x - transform.x;
                 const ddy = other.y - transform.y;
-                if (ddx * ddx + ddy * ddy <= detectSq && areEnemies(entity, other.entity)) {
+                if (ddx * ddx + ddy * ddy <= detectSq) {
                     return true;
                 }
             }

@@ -307,10 +307,13 @@ export class HealthComponent extends Component {
  * Unit Component - per-unit game data
  */
 export class UnitComponent extends Component {
-    constructor(unitType, faction, cost = 0) {
+    constructor(unitType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
@@ -326,10 +329,13 @@ export class UnitComponent extends Component {
  * Building Component - per-building game data
  */
 export class BuildingComponent extends Component {
-    constructor(buildingType, faction, cost = 0) {
+    constructor(buildingType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.buildingType = buildingType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.powerOutput = 0;
         this.powerRequired = 0;

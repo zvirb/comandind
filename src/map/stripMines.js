@@ -526,8 +526,7 @@ export function getSeamAtTile(siteOrSites, tx, ty) {
 }
 
 /**
- * EC13 query: check whether world tile `(tx, ty)` is a free (undepleted and
- * unoccupied) seam tile for a mobile mine to unpack on.
+ * EC13 query: check whether world tile `(tx, ty)` is a free (unoccupied) seam tile for a mobile mine to unpack on.
  */
 export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
     const hit = getSeamAtTile(siteOrSites, tx, ty);
@@ -535,9 +534,6 @@ export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
         return { free: false, resourceType: null, site: null, seam: null, reason: "not-a-seam" };
     }
     const { site, seam } = hit;
-    if (seam.depleted || seam.amount <= 0) {
-        return { free: false, resourceType: seam.resourceType, site, seam, reason: "depleted" };
-    }
     if (typeof isOccupied === "function" && isOccupied(tx, ty, site, seam)) {
         return { free: false, resourceType: seam.resourceType, site, seam, reason: "occupied" };
     }
@@ -549,46 +545,6 @@ export function queryFreeSeamTile(siteOrSites, tx, ty, isOccupied = null) {
         amount: seam.amount,
         maxAmount: seam.maxAmount,
         reason: null
-    };
-}
-
-/**
- * Harvest up to `requestedAmount` from the seam tile at `(tx, ty)`.
- * Exhausted seam tiles stay as bare rock (`surface = "rock"`).
- */
-export function harvestSeamTile(site, tx, ty, requestedAmount) {
-    if (!site || !Array.isArray(site.seamTiles) || requestedAmount <= 0) {
-        return { harvested: 0, remaining: 0, depleted: true, siteDepleted: Boolean(site?.depleted) };
-    }
-    const seam = site.seamTiles.find((s) => s.x === tx && s.y === ty);
-    if (!seam || seam.depleted || seam.amount <= 0) {
-        return { harvested: 0, remaining: seam?.amount ?? 0, depleted: true, siteDepleted: Boolean(site.depleted) };
-    }
-    const harvested = Math.min(seam.amount, requestedAmount);
-    seam.amount -= harvested;
-    if (seam.amount <= 0) {
-        seam.amount = 0;
-        seam.depleted = true;
-        seam.surface = "rock";
-    }
-    // Keep pocket tile view in sync if distinct objects exist
-    if (Array.isArray(site.seamPockets)) {
-        for (const pocket of site.seamPockets) {
-            const pTile = pocket.tiles?.find((t) => t.x === tx && t.y === ty);
-            if (pTile && pTile !== seam) {
-                pTile.amount = seam.amount;
-                pTile.depleted = seam.depleted;
-                pTile.surface = seam.surface;
-            }
-        }
-    }
-    site.amount = site.seamTiles.reduce((sum, s) => sum + s.amount, 0);
-    site.depleted = site.amount <= 0;
-    return {
-        harvested,
-        remaining: seam.amount,
-        depleted: seam.depleted,
-        siteDepleted: site.depleted
     };
 }
 

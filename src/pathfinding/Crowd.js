@@ -150,7 +150,7 @@ export class Crowd {
             body.y = transform.y;
             body.r = bodyRadius(movement, this.tileSize);
             body.air = movement.movementClass === "air";
-            body.faction = unit ? unit.faction : null;
+            body.faction = unit ? (unit.playerId ?? unit.faction) : null;
             body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;

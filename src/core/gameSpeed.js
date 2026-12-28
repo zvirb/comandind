@@ -9,10 +9,10 @@ import { DEFAULT_SIM_TICK_HZ } from "./GameLoop.js";
 import { MAX_SPEED, MIN_SPEED } from "../game/matchState.js";
 
 export const SPEED_PRESETS = Object.freeze([
-    Object.freeze({ id: "slow", label: "Slow", multiplier: 0.5 }),
+    Object.freeze({ id: "slow", label: "Slow", multiplier: 0.75 }),
     Object.freeze({ id: "medium", label: "Medium", multiplier: 1 }),
-    Object.freeze({ id: "fast", label: "Fast", multiplier: 2 }),
-    Object.freeze({ id: "very-fast", label: "Very Fast", multiplier: 4 })
+    Object.freeze({ id: "fast", label: "Fast", multiplier: 1.25 }),
+    Object.freeze({ id: "very-fast", label: "Very Fast", multiplier: 1.5 })
 ]);
 
 export const DEFAULT_SPEED_ID = "medium";

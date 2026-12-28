@@ -21,14 +21,14 @@
 |---|---|
 | **Match** | `Esc` one step back, and the menu when nothing is left to cancel · `P` or `Pause` pause · `F9` quick save · `?` list of all keys · `Shift` + `M` mute |
 | **Camera** | Arrow keys, screen edge or middle-drag scroll · `+` `-` or wheel zoom · `Home` headquarters · `Backspace` next base · `Space` last alert · `F1` to `F4` go to a saved place, with `Shift` save it |
-| **Panels** | `M` big map · `B` build panel · `O` power range · `N` more panels: `N`, then `1` map, `2` build, `3` selection, `4` alerts or `5` bases, shows or hides it |
-| **Build** | `Q` `W` `E` `R` `T` the tabs Base, Def, Inf, Veh and Air, then `1` to `9` a tile · `V` sell · `C` repair · while placing, `R` turns and `Enter` confirms a line |
+| **Panels** | `M` big map · `B` pin the card, so it stays open · `O` power range · `N` more panels: `N`, then `1` map, `2` build, `3` selection, `4` alerts or `5` bases, shows or hides it |
+| **Build** | `Q` `W` `E` `R` `T` open the card of the building for Base, Def, Inf, Veh and Air, wherever it stands; again for the next building of that kind; then `1` to `9` a tile · `V` sell · `C` repair · while placing, `R` turns and `Enter` confirms a line |
 | **Units** | `A` attack-move · `S` stop · `G` guard or escort · `H` hold position · `Y` hold fire · `L` patrol · `X` scatter · `U` unpack or unload · `F` refuel · `J` hunt · `K` air drop |
 | **Buildings** | right click goes inside, `Ctrl` + right click goes to the roof (`U39`) |
 | **Selection** | `1` to `9` group, with `Ctrl` set it, twice go there · `Ctrl` + `A` all units · `Tab` next type in the group · `.` next idle builder or truck · `Shift` + click add, or queue an order |
 | **Flares** | `I` fires a white flare at the pointer, `Shift` and `I` a green one (`U28`) |
 | **Ships** | `Z` the Ships tab, on maps with a sea (`UI02`) |
-| **Free** | `D` and `F6` to `F8`, `F10` |
+| **Free** | `F6` to `F8`, `F10`. `D` is kept for talks with other sides (`UI44`) |
 
 ## 3. Rules
 

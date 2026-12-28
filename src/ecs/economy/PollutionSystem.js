@@ -68,7 +68,7 @@ export class PollutionSystem extends System {
             if (!rate) continue;
             const needsPower = (Number(def?.powerRequired) || 0) > 0;
             if (needsPower && building.powered === false) continue;
-            addPollution(this.match, building.faction, rate);
+            addPollution(this.match, building.playerId ?? building.faction, rate);
         }
 
         this.match.pollution = (this.match.pollution || 0) * (1 - this.clearShare);

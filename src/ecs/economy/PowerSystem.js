@@ -5,6 +5,7 @@
 
 import { FACTION_IDS } from "../../data/gameData.js";
 import { addFactionResource, addPollution } from "../../game/matchState.js";
+import { resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { getSmogTier } from "../../game/resources.js";
 import { upgradeEffects } from "../../game/upgrades.js";
 import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
@@ -49,11 +50,13 @@ export class PowerSystem extends System {
     /** The faction's networks, see computePowerNetworks. */
     powerOf(faction) {
         if (this.dirty) this.refresh();
-        return this.byFaction.get(faction) ?? null;
+        const side = resolveSideId(this.match, faction);
+        return this.byFaction.get(side) ?? null;
     }
 
     statusOf(entity) {
-        const power = this.powerOf(entity.getComponent(BuildingComponent)?.faction);
+        const b = entity.getComponent(BuildingComponent);
+        const power = this.powerOf(b?.playerId ?? b?.faction);
         return power ? buildingPowerStatus(entity, power, this.buildingDefs) : { online: true, reason: "ok", message: "", speed: 1 };
     }
 
@@ -64,7 +67,7 @@ export class PowerSystem extends System {
         const ends = this.rules.lines["power-line"].ends;
         const stations = [...this.entities].filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return entity.active && building.faction === faction && !building.constructing && ends.includes(building.buildingType);
+            return entity.active && (building.playerId ?? building.faction) === faction && !building.constructing && ends.includes(building.buildingType);
         }).map((entity) => {
             const { x, y } = entity.getComponent(TransformComponent);
             return { id: entity.id, x, y };
@@ -87,7 +90,7 @@ export class PowerSystem extends System {
         this.dirty = false;
         const pollution = this.match?.pollution ?? 0;
         this.lastSmogTierId = getSmogTier(pollution).id;
-        for (const faction of this.factions) {
+        for (const faction of sidesOfMatch(this.match, this.factions)) {
             const airLinks = this.airLinksOf(faction);
             const power = computePowerNetworks({
                 world: this.entities,
@@ -151,9 +154,10 @@ export class PowerSystem extends System {
             building.dirtyEnergyCarryMs = (Number(building.dirtyEnergyCarryMs) || 0) + dtMs;
             while (building.dirtyEnergyCarryMs >= intervalMs) {
                 building.dirtyEnergyCarryMs -= intervalMs;
-                addFactionResource(this.match, building.faction, "dirty-energy", amount);
+                const ownerSide = building.playerId ?? building.faction;
+                addFactionResource(this.match, ownerSide, "dirty-energy", amount);
                 if (pollutionPerUnit > 0) {
-                    addPollution(this.match, building.faction, pollutionPerUnit * amount);
+                    addPollution(this.match, ownerSide, pollutionPerUnit * amount);
                 }
             }
         }

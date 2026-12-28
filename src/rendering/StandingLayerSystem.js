@@ -174,7 +174,8 @@ export class StandingLayerSystem extends System {
         this.usedShapes = 0;
         for (const { entity, sprite } of this.hidden) {
             if (!entity.active || sprite.destroyed) continue;
-            const color = this.teamColor(entity.getComponent(UnitComponent).faction);
+            const unit = entity.getComponent(UnitComponent);
+            const color = this.teamColor(unit.playerId ?? unit.faction);
             this.showShape(sprite, color);
             if (sprite.workLayers) {
                 for (const slot of ["load", "tool", "hose"]) {

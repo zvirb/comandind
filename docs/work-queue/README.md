@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1724 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1843 rows.
 
 | File | What it is |
 |---|---|
@@ -68,6 +68,21 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Middle Eastern buildings, rooftops and cursors (CV29, CV30, U39, GV51, UI13, UI40):** the desert countryside and old towns, soldiers on flat roofs, and order cursors in the match. Asked for by Markus, 28 December 2026.
 - **Bazaar streets (CV31, TW23, U40):** old quarters where houses share walls, stack up and climb over narrow lanes, and how to move, see and fight in them. Asked for by Markus, 28 December 2026.
 - **Terrace houses from recipes (CV32, CV33, M43):** one house model gives many houses with other roofs, fronts and colours. Asked for by Markus, 28 December 2026.
+- **People at work in every building (B26-B28, TW24, GV53-GV55, VO09):** mechanics, generals, guards, dock hands and shopkeepers who come with their building and show what it is doing (docs/gameplay/building-staff.md). Asked for by Markus, 28 December 2026.
+- **Small things that give way (M44, M45, GV56, GV57, AU21):** fences, lamp posts, stalls, shrubs, flowers and crops that bend, break and come back (docs/gameplay/small-things.md). Asked for by Markus, 28 December 2026.
+- **Street lights (TW25, EC45, GV58):** lamps that light up and go dark with a town's power, and Geneva's offer to put up its own. Asked for by Markus, 28 December 2026.
+- **Aircraft crashes (C27, C28, U41, GV59, GV60, AU22):** aircraft that fall, hurt what they land on and never come down twice the same way, and crews who get out (docs/gameplay/aircraft-crashes.md). Asked for by Markus, 28 December 2026.
+- **Sinking ships and sailors (M46, NV13-NV15, U42, U43, M47, M48, GV61-GV64, AU23):** wrecks that block shallow water, ships that run into them at night, salvage ships, sailors who swim ashore, sharks, and very rarely orcas and dolphins (docs/gameplay/sinking-ships.md). Asked for by Markus, 28 December 2026.
+- **Australian surprises and animal noises (M49, GV65, AU24):** drop bears, boxing kangaroos and kookaburras, and a voice for every bird and animal. Asked for by Markus, 28 December 2026.
+- **Mines that grow and resources that last (EC23, EC46-EC51, M50, GV66, GV67, AU25):** no seam or oil seep runs out; an oil rig on land pumps diesel; mines and oil fields go deeper by upgrades; fields rest, crystal keeps its root, and a new pair of animals comes out of the forest when a herd is gone (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
+- **Warnings when something runs low (EC52, AU27):** one line, one tone and one voice for each shortage, naming what is short and who stopped. Asked for by Markus, 28 December 2026.
+- **Slopes, cliffs and deep ore (M51-M54, U44, GV68, GV69):** pit walls stop vehicles, vehicles tilt on ramps, cliffs are built from large pieces as in the original games (docs/gameplay/cliffs-and-slopes.md), ores lie together as in real mining areas and deep under signs on the ground (docs/gameplay/where-ore-lies.md). Asked for by Markus, 28 December 2026.
+- **Room for the base and fields further out (M55, M56):** the first crystal field moves away from the headquarters, and every start gets second and third fields. Asked for by Markus, 28 December 2026.
+- **Traffic in the base (U45, U46, AU28):** trucks clear the dock, idle vehicles make room, and waiting ones honk. Asked for by Markus, 28 December 2026.
+- **Light poles (B29, GV70):** cheap light for bases of all sides, with the lamps of TW25 and the switch of B12. Asked for by Markus, 28 December 2026.
+- **Loads, heaps and food (EC36, EC53, EC54, GV71, GV72):** trucks show how full they are and tip, the refinery has a place and a heap for each material, and food goes to a food depot. Page `docs/gameplay/refinery-and-food.md`. Asked for by Markus, 28 December 2026.
+- **Warming and disasters (PL08, PL13-PL31, UI43, AI35, AU29, GV73-GV83):** what all sides burn warms the world in four steps within one long skirmish: ice, rivers, grass, woods, farms and coast change slowly, and floods, cyclones, drought, dry thunderstorms with fires, dust and slides get more likely; forecast, protection, rescue, and cooling the world again (docs/gameplay/warming-and-disasters.md). Asked for by Markus, 28 December 2026.
+- **Climate talks (GM20-GM26, UI44, UI45, AI36, AI37, TW26, MP14, VO10, GV84):** offers with conditions, kept and broken promises, ultimatums, wars with an aim and peace over the warming, in skirmishes with 2 to 8 sides (docs/gameplay/climate-talks.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

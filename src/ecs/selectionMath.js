@@ -32,9 +32,9 @@ const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
 export function getEntityFaction(entity) {
     if (!entity) return null;
     const unit = entity.getComponent(UnitComponent);
-    if (unit && unit.faction) return unit.faction;
+    if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
     const building = entity.getComponent(BuildingComponent);
-    if (building && building.faction) return building.faction;
+    if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
     return null;
 }
 
