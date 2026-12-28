@@ -393,6 +393,8 @@ test("legacy faction-keyed save migrates to player ids and mirror-match save/loa
         { faction: "factionB", isHuman: false, aiDifficulty: "normal" }
     ];
 
+    legacyRaw.version = 1;
+    delete legacyRaw.envelope;
     scene = createScene().scene;
     scene.enter({ savedMatch: JSON.stringify(legacyRaw) });
     expect(scene.match.resources.player1.steel).toBe(777);

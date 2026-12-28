@@ -137,7 +137,7 @@ describe("Replay recording and playback (E07 gate)", () => {
         const tampered = JSON.parse(live.json);
         tampered.checkpoints[0].hash = "deadbeef";
         const { world, match } = setupMatchWorld(SEED);
-        const player = new ReplayPlayer(tampered);
+        const player = new ReplayPlayer(tampered, { verifyChecksum: false });
         const result = player.runToEnd({ world, match });
         expect(result.desyncs.length).toBeGreaterThanOrEqual(1);
         expect(result.desyncs[0].expected).toBe("deadbeef");

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "width": 4,
+  "height": 4,
+  "tileSize": 48,
+  "biome": "temperate",
+  "layers": {
+    "encoding": "rle-v1",
+    "terrain": [
+      0,
+      16
+    ],
+    "elevation": [
+      0,
+      16
+    ],
+    "flags": [
+      0,
+      16
+    ]
+  },
+  "resources": [],
+  "stripMines": [],
+  "dieselSeeps": [],
+  "marineOilSeeps": [],
+  "wildHerds": [],
+  "blossomTrees": [],
+  "startingPositions": [
+    {
+      "playerId": 0,
+      "x": 1,
+      "y": 1
+    },
+    {
+      "playerId": 1,
+      "x": 2,
+      "y": 2
+    }
+  ],
+  "props": [],
+  "neutralBuildings": [],
+  "meta": {
+    "name": "Golden 4x4",
+    "era": "classic"
+  }
+}
