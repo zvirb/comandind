@@ -62,7 +62,9 @@ export const ROSTER_1950 = {
             "garrison-blockhouse": { "name": "Garrison Blockhouse", "width": 2, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null },
             "barrage-battery": { "name": "Rocket Barrage Battery", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
             "counter-battery-post": { "name": "Counter-Battery Post", "width": 3, "height": 2, "headroomTiles": 2.0, "facings": 1, "covers": null },
-            "air-defence-missile-site": { "name": "Air Defence Missile Site", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null }
+            "air-defence-missile-site": { "name": "Air Defence Missile Site", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
+            "battleship-turret": { "name": "Battleship Turret", "width": 3, "height": 3, "headroomTiles": 1.6, "facings": 1, "covers": null },
+            "dragons-teeth": { "name": "Dragon's Teeth", "width": 1, "height": 1, "headroomTiles": 0.5, "facings": 1, "covers": null }
         }
     },
     "b": {
@@ -122,7 +124,9 @@ export const ROSTER_1950 = {
             "mortar-nest": { "name": "Mortar Nest", "width": 1, "height": 1, "headroomTiles": 0.6, "facings": 1, "covers": null },
             "log-bunker": { "name": "Log and Earth Bunker", "width": 1, "height": 1, "headroomTiles": 0.5, "facings": 1, "covers": null },
             "crate-rockets": { "name": "Crate Rockets", "width": 1, "height": 1, "headroomTiles": 0.6, "facings": 1, "covers": null },
-            "fuel-drum-trap": { "name": "Fuel Drum Trap", "width": 1, "height": 1, "headroomTiles": 0.2, "facings": 1, "covers": null }
+            "fuel-drum-trap": { "name": "Fuel Drum Trap", "width": 1, "height": 1, "headroomTiles": 0.2, "facings": 1, "covers": null },
+            "torpedo-boathouse": { "name": "Torpedo Boathouse", "width": 2, "height": 3, "headroomTiles": 1.3, "facings": 4, "covers": null },
+            "buried-tank": { "name": "Buried Tank", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null }
         }
     },
     "c": {
@@ -184,7 +188,9 @@ export const ROSTER_1950 = {
             "observation-post": { "name": "Telephone Observation Post", "width": 1, "height": 1, "headroomTiles": 1.2, "facings": 1, "covers": null },
             "disguised-gun-house": { "name": "Gun Chalet", "width": 2, "height": 2, "headroomTiles": 1.8, "facings": 1, "covers": null },
             "wire-guided-post": { "name": "Wire-Guided Missile Post", "width": 1, "height": 1, "headroomTiles": 1.0, "facings": 1, "covers": null },
-            "upright-missile-battery": { "name": "Upright Missile Battery", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null }
+            "upright-missile-battery": { "name": "Upright Missile Battery", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null },
+            "harbour-mine-station": { "name": "Harbour Mine Station", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
+            "rising-turret": { "name": "Rising Turret", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null }
         }
     }
 };
