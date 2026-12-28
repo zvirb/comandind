@@ -44,9 +44,11 @@ import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
-import { formatCountdown } from "../game/dayNight.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
-import { BaseControls } from "../ui/BaseControls.js";
+import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { ResourceBar } from "../ui/ResourceBar.js";
+import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
+import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
@@ -65,12 +67,11 @@ import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveSto
 import { InGameMenu } from "../ui/InGameMenu.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
-import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
+import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
     getFactionResources,
-    getMatchSmogTier,
     setMatchPaused,
     toggleMatchPause,
     takeWorldSteps,
@@ -84,7 +85,7 @@ import {
     resolvePlayer,
     sidesOfMatch
 } from "../game/players.js";
-import { STORED_IDS } from "../game/baseStocks.js";
+import { basesOf } from "../game/baseStocks.js";
 import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
@@ -99,8 +100,6 @@ import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
-/** Half a unit in one base and half in another read as one, not as 0.99999. */
-const ROUNDING = 1e-6;
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -152,15 +151,11 @@ export class GameScene {
         this.winCondition = "destroy-buildings";
         this.superweaponsEnabled = true;
         this.matchPlayers = null;
+        this.resourceBar = null;
+        this.incomeTracker = new ResourceIncomeTracker();
         this.resourceHud = null;
-        this.resourceHudValues = {};
-        this.resourceHudLocal = {};
-        this.smogHudBadge = null;
-        this.clockHudBadge = null;
-        this.windHudBadge = null;
         this.pauseButton = null;
         this.menuButton = null;
-        this.surrenderButton = null;
         this.surrenderDialog = null;
         this.inGameMenu = null;
         this.settingsOverlay = null;
@@ -515,6 +510,8 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
                 playerId: this.playerId,
+                textures: this.services.textureAtlasManager,
+                teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame()
             });
@@ -836,6 +833,10 @@ export class GameScene {
 
         bind("keydown", (event) => {
             if (event.key === "Escape") {
+                if (!this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && this.resourceBar?.isDrawerOpen()) {
+                    this.resourceBar.closeDrawer();
+                    return;
+                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
@@ -1417,306 +1418,64 @@ export class GameScene {
     createResourceHud() {
         if (typeof document === "undefined" || !document.body) return;
         this.removeResourceHud();
-
-        const bar = document.createElement("div");
-        bar.id = "resource-hud";
-        bar.style.cssText = [
-            "position:fixed",
-            "top:8px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "display:flex",
-            "flex-wrap:wrap",
-            "justify-content:center",
-            "align-items:center",
-            "gap:8px 12px",
-            "max-width:96vw",
-            "padding:6px 12px",
-            "background:rgba(15,23,42,0.9)",
-            "border:1px solid rgba(148,163,184,0.45)",
-            "border-radius:8px",
-            "color:#f8fafc",
-            "font-family:monospace",
-            "font-size:12px",
-            "z-index:900",
-            "user-select:none",
-            "backdrop-filter:blur(4px)"
-        ].join(";");
+        this.incomeTracker.reset();
 
         const resourceDefs = this.services.gameData?.rules?.resources || {};
-        this.resourceHudValues = {};
-        this.resourceHudLocal = {};
-        if (this.base) {
-            const legend = document.createElement("span");
-            legend.id = "stock-legend";
-            legend.title = "Local is the base in the middle of the screen, global is all your bases together. Energy is shared by all bases.";
-            const local = document.createElement("span");
-            local.style.color = "#fde68a";
-            local.textContent = "Local";
-            const all = document.createElement("strong");
-            all.textContent = "Global";
-            legend.append(local, " | ", all);
-            bar.appendChild(legend);
-        }
-        for (const id of RESOURCE_IDS) {
-            const def = resourceDefs[id] || { name: id, color: "#94a3b8" };
-            const item = document.createElement("span");
-            item.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
-
-            const swatch = document.createElement("span");
-            swatch.style.cssText = `width:9px;height:9px;border-radius:2px;background:${def.color};display:inline-block;border:1px solid rgba(255,255,255,0.35);`;
-
-            const label = document.createElement("span");
-            const shortName = def.name.replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
-            label.textContent = `${shortName}:`;
-            label.style.opacity = "0.85";
-
-            const val = document.createElement("strong");
-            val.dataset.resourceValue = id;
-            val.textContent = "0";
-            this.resourceHudValues[id] = val;
-
-            // Local, the base in view, before global
-            let local = null;
-            if (this.base && STORED_IDS.includes(id)) {
-                local = document.createElement("span");
-                local.dataset.localValue = id;
-                local.style.color = "#fde68a";
-                this.resourceHudLocal[id] = local;
-            }
-
-            item.appendChild(swatch);
-            item.appendChild(label);
-            if (local) item.append(local, " | ");
-            item.appendChild(val);
-            bar.appendChild(item);
-        }
-
-        const smogBadge = document.createElement("span");
-        smogBadge.id = "smog-badge";
-        smogBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;border:1px solid rgba(255,255,255,0.25);background:rgba(34,197,94,0.22);color:#86efac;";
-        smogBadge.textContent = "Smog: 0/100 (Clean Skies)";
-        this.smogHudBadge = smogBadge;
-        bar.appendChild(smogBadge);
-
-        const clockBadge = document.createElement("span");
-        clockBadge.id = "day-night-clock";
-        clockBadge.setAttribute("aria-label", "Match time and next light change");
-        clockBadge.style.cssText = "padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(234,179,8,0.2);color:#fef08a;";
-        clockBadge.textContent = "05:00 Day · Dusk in 14:00";
-        this.clockHudBadge = clockBadge;
-        bar.appendChild(clockBadge);
-
-        const windBadge = document.createElement("span");
-        windBadge.id = "wind-hud";
-        windBadge.setAttribute("aria-label", "Wind direction, strength, and next turn");
-        windBadge.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:4px;font-weight:bold;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,0.28);background:rgba(148,163,184,0.2);color:#e2e8f0;";
-        const svgNS = "http://www.w3.org/2000/svg";
-        const windSvg = document.createElementNS(svgNS, "svg");
-        windSvg.setAttribute("width", "18");
-        windSvg.setAttribute("height", "18");
-        windSvg.setAttribute("viewBox", "0 0 18 18");
-        windSvg.style.cssText = "flex:none;display:block;";
-        const nextGroup = document.createElementNS(svgNS, "g");
-        nextGroup.setAttribute("data-role", "wind-next");
-        nextGroup.style.display = "none";
-        const nextPath = document.createElementNS(svgNS, "path");
-        nextPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
-        nextPath.setAttribute("fill", "none");
-        nextPath.setAttribute("stroke", "#fbbf24");
-        nextPath.setAttribute("stroke-width", "1.6");
-        nextPath.setAttribute("stroke-dasharray", "2 1.5");
-        nextPath.setAttribute("stroke-linecap", "round");
-        nextPath.setAttribute("stroke-linejoin", "round");
-        nextGroup.appendChild(nextPath);
-        const nowGroup = document.createElementNS(svgNS, "g");
-        nowGroup.setAttribute("data-role", "wind-now");
-        const nowPath = document.createElementNS(svgNS, "path");
-        nowPath.setAttribute("d", "M3 9 H14 M10 5 L14.5 9 L10 13");
-        nowPath.setAttribute("fill", "none");
-        nowPath.setAttribute("stroke", "currentColor");
-        nowPath.setAttribute("stroke-width", "2.1");
-        nowPath.setAttribute("stroke-linecap", "round");
-        nowPath.setAttribute("stroke-linejoin", "round");
-        nowGroup.appendChild(nowPath);
-        windSvg.appendChild(nextGroup);
-        windSvg.appendChild(nowGroup);
-        const windText = document.createElement("span");
-        windText.setAttribute("data-role", "wind-text");
-        windText.textContent = "E Breeze";
-        windBadge.appendChild(windSvg);
-        windBadge.appendChild(windText);
-        this.windHudBadge = windBadge;
-        bar.appendChild(windBadge);
-
-        const sep = document.createElement("span");
-        sep.style.cssText = "width:1px;height:14px;background:rgba(148,163,184,0.35);";
-        bar.appendChild(sep);
-
-        const giveSelect = document.createElement("select");
-        giveSelect.setAttribute("aria-label", "Commodity to give");
-        const receiveSelect = document.createElement("select");
-        receiveSelect.setAttribute("aria-label", "Commodity to receive");
-        const selectStyle = "background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:4px;font-family:monospace;font-size:11px;padding:1px 4px;";
-        giveSelect.style.cssText = selectStyle;
-        receiveSelect.style.cssText = selectStyle;
-        for (const id of COMMODITY_IDS) {
-            const name = (resourceDefs[id]?.name || id).replace("Rolled ", "").replace("Crude ", "").replace(" & Tubes", "").replace("Resonance ", "");
-            const optA = document.createElement("option");
-            optA.value = id;
-            optA.textContent = name;
-            giveSelect.appendChild(optA);
-
-            const optB = document.createElement("option");
-            optB.value = id;
-            optB.textContent = name;
-            receiveSelect.appendChild(optB);
-        }
-        receiveSelect.value = COMMODITY_IDS[1];
-
-        const btnStyle = "background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-family:monospace;font-size:11px;padding:2px 7px;cursor:pointer;";
-
-        const tradeBtn = document.createElement("button");
-        tradeBtn.id = "trade-btn";
-        tradeBtn.type = "button";
-        tradeBtn.textContent = `Trade ${DEFAULT_TRADE_RATIO}:1`;
-        tradeBtn.style.cssText = btnStyle;
-        tradeBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            if (giveSelect.value === receiveSelect.value) {
-                this.showNotice("Pick two different commodities to trade.");
-                return;
-            }
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.TRADE_RESOURCES, {
-                giveType: giveSelect.value,
-                receiveType: receiveSelect.value,
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-        this.tradeButton = tradeBtn;
-
-        const dirtyBtn = document.createElement("button");
-        dirtyBtn.id = "convert-dirty-btn";
-        dirtyBtn.type = "button";
-        dirtyBtn.textContent = "Diesel→Dirty⚡";
-        dirtyBtn.style.cssText = btnStyle;
-        dirtyBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
-                mode: "dirty",
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-
-        const cleanBtn = document.createElement("button");
-        cleanBtn.id = "convert-clean-btn";
-        cleanBtn.type = "button";
-        cleanBtn.textContent = "Cherenkovite→Clean⚡";
-        cleanBtn.style.cssText = btnStyle;
-        cleanBtn.addEventListener("click", () => {
-            if (!this.match || !this.commandSystem) return;
-            const baseId = this.baseControls?.tradingBase()?.id;
-            this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
-                mode: "clean",
-                ...(baseId ? { baseId } : {})
-            }, { tick: this.world.tick + 1 });
-        });
-
-        const arrow = document.createElement("span");
-        arrow.textContent = "→";
-        arrow.style.opacity = "0.7";
-
-        const pauseBtn = document.createElement("button");
-        pauseBtn.id = "pause-toggle-btn";
-        pauseBtn.type = "button";
-        pauseBtn.textContent = "Pause";
-        pauseBtn.style.cssText = btnStyle;
-        pauseBtn.addEventListener("click", () => {
-            this.togglePause();
-        });
-        this.pauseButton = pauseBtn;
-
-        bar.appendChild(giveSelect);
-        bar.appendChild(arrow);
-        bar.appendChild(receiveSelect);
-        bar.appendChild(tradeBtn);
-        bar.appendChild(dirtyBtn);
-        bar.appendChild(cleanBtn);
-        if (this.economy) {
-            const unpackBtn = document.createElement("button");
-            unpackBtn.id = "unpack-btn";
-            unpackBtn.type = "button";
-            unpackBtn.textContent = "Unpack (U)";
-            unpackBtn.style.cssText = btnStyle;
-            unpackBtn.addEventListener("click", () => this.orderUnpack());
-            bar.appendChild(unpackBtn);
-
-            const refuelBtn = document.createElement("button");
-            refuelBtn.id = "refuel-btn";
-            refuelBtn.type = "button";
-            refuelBtn.textContent = "Refuel (F)";
-            refuelBtn.title = "Send the selected vehicles to the nearest fuel";
-            refuelBtn.style.cssText = btnStyle;
-            refuelBtn.addEventListener("click", () => this.orderRefuel());
-            bar.appendChild(refuelBtn);
-
-            const huntBtn = document.createElement("button");
-            huntBtn.id = "hunt-btn";
-            huntBtn.type = "button";
-            huntBtn.textContent = "Hunt (H)";
-            huntBtn.title = "Send the selected units with guns to the nearest wild herd. What they shoot is food.";
-            huntBtn.style.cssText = btnStyle;
-            huntBtn.addEventListener("click", () => this.orderHunt());
-            bar.appendChild(huntBtn);
-
-            this.airDropButton = document.createElement("button");
-            this.airDropButton.id = "air-drop-btn";
-            this.airDropButton.type = "button";
-            this.airDropButton.title = "A plane drops fuel where you click";
-            this.airDropButton.style.cssText = `${btnStyle}min-width:112px;`;
-            this.airDropButton.addEventListener("click", () => this.orderAirDrop());
-            bar.appendChild(this.airDropButton);
-        }
-        bar.appendChild(pauseBtn);
-        if (this.services.reportProblem) {
-            const reportBtn = document.createElement("button");
-            reportBtn.id = "report-problem-btn";
-            reportBtn.type = "button";
-            reportBtn.textContent = "Report a problem";
-            reportBtn.style.cssText = btnStyle;
-            reportBtn.addEventListener("click", () => this.services.reportProblem());
-            bar.appendChild(reportBtn);
-        }
-        const menuBtn = document.createElement("button");
-        menuBtn.id = "menu-btn";
-        menuBtn.type = "button";
-        menuBtn.textContent = "Menu";
-        menuBtn.title = "Open match menu (Esc)";
-        menuBtn.style.cssText = btnStyle;
-        menuBtn.addEventListener("click", () => this.openInGameMenu());
-        this.menuButton = menuBtn;
-        bar.appendChild(menuBtn);
-
-        if (this.params?.fromEditor) {
-            const editorBtn = document.createElement("button");
-            editorBtn.id = "back-to-editor-btn";
-            editorBtn.type = "button";
-            editorBtn.textContent = "Back to Editor";
-            editorBtn.style.cssText = `${btnStyle}background:#1e3a5f;border-color:#38bdf8;color:#e0f2fe;`;
-            editorBtn.addEventListener("click", () => {
+        this.resourceBar = new ResourceBar({
+            faction: this.playerFaction,
+            resources: resourceDefs,
+            hasBases: Boolean(this.base),
+            hasEconomy: Boolean(this.economy),
+            fromEditor: Boolean(this.params?.fromEditor),
+            onTrade: (giveType, receiveType) => {
+                if (!this.match || !this.commandSystem) return;
+                if (giveType === receiveType) {
+                    this.showNotice("Pick two different commodities to trade.");
+                    return;
+                }
+                const baseId = this.baseControls?.tradingBase()?.id;
+                this.commandSystem.enqueue(COMMAND_TYPES.TRADE_RESOURCES, {
+                    giveType,
+                    receiveType,
+                    ...(baseId ? { baseId } : {})
+                }, { tick: this.world.tick + 1 });
+            },
+            onConvertEnergy: (mode) => {
+                if (!this.match || !this.commandSystem) return;
+                const baseId = this.baseControls?.tradingBase()?.id;
+                this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
+                    mode,
+                    ...(baseId ? { baseId } : {})
+                }, { tick: this.world.tick + 1 });
+            },
+            onTogglePause: () => this.togglePause(),
+            onOpenMenu: () => {
+                this.resourceBar?.closeDrawer();
+                this.openInGameMenu();
+            },
+            onReport: this.services.reportProblem ? () => this.services.reportProblem() : null,
+            onBackToEditor: () => {
                 this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
-            });
-            bar.appendChild(editorBtn);
-        }
+            },
+            onUnpack: () => this.orderUnpack(),
+            onRefuel: () => this.orderRefuel(),
+            onHunt: () => this.orderHunt(),
+            onAirDrop: () => this.orderAirDrop(),
+            onFocus: () => this.focusGame()
+        });
+
+        this.resourceHud = this.resourceBar.barEl;
+        this.pauseButton = this.resourceBar.pauseBtn;
+        this.menuButton = this.resourceBar.menuBtn;
+        this.airDropButton = this.resourceBar.airDropBtn;
+        this.tradeButton = this.resourceBar.tradeBtn;
 
         const banner = document.createElement("div");
         banner.id = "pause-banner";
         banner.textContent = "PAUSED";
         banner.style.cssText = [
             "position:fixed",
-            "top:116px",
+            "top:48px",
             "left:50%",
             "transform:translateX(-50%)",
             "padding:6px 18px",
@@ -1734,105 +1493,63 @@ export class GameScene {
         document.body.appendChild(banner);
         this.pauseBanner = banner;
 
-        // Game keys are read from the canvas, so using the bar must not keep the focus
-        bar.addEventListener("mousedown", (event) => {
-            if (event.target.tagName === "BUTTON") event.preventDefault();
-        });
-        for (const select of [giveSelect, receiveSelect]) {
-            select.addEventListener("change", () => this.focusGame());
-        }
-
-        document.body.appendChild(bar);
-        this.resourceHud = bar;
         this.updateResourceHud();
         this.updatePauseUi();
     }
 
     updateResourceHud() {
-        if (!this.resourceHud || !this.match) return;
+        if (!this.resourceBar || !this.match) return;
         const pool = getFactionResources(this.match, this.playerId);
-        for (const id of RESOURCE_IDS) {
-            const el = this.resourceHudValues[id];
-            if (el) el.textContent = String(Math.floor((pool[id] ?? 0) + ROUNDING));
+        const nowMs = this.world?.simTimeMs ?? 0;
+        this.incomeTracker.sample(pool, nowMs);
+        const incomePerMin = this.incomeTracker.incomePerMin(nowMs);
+        const activeSources = detectActiveIncomeSources({
+            world: this.world,
+            playerId: this.playerId,
+            transport: this.transport
+        });
+
+        const techTiers = this.services.gameData?.rules?.techTiers;
+        let techTier = 1;
+        if (techTiers && this.world?.entities) {
+            const owned = ownedBuildings(this.world.entities, this.playerId, this.services.gameData?.buildings);
+            techTier = currentTier(techTiers, owned);
         }
-        const base = this.baseControls?.localBase();
-        for (const [id, el] of Object.entries(this.resourceHudLocal)) {
-            el.textContent = base ? String(Math.floor(base.goods[id] + ROUNDING)) : "none";
-        }
-        if (this.tradeButton) {
-            const ratio = getFactionTradeRatio(this.world, this.playerId, {
+
+        const power = this.baseControls
+            ? this.baseControls.powerReadings()
+            : { local: powerReading(null), global: powerReading(null) };
+        const selected = this.selectionSystem?.selectedEntities;
+        const selectedList = selected ? [...selected] : [];
+        const hasFuelSelected = selectedList.some((entity) => entity.hasComponent?.(FuelComponent));
+        const airDropInfo = this.supply ? this.supply.airDropStatus(this.playerId) : { base: null, waitMs: 0 };
+
+        this.resourceBar.update({
+            pool,
+            localBase: this.baseControls?.localBase() ?? null,
+            baseCount: this.base ? basesOf(this.match, this.playerId).length : 0,
+            techTier,
+            incomePerMin,
+            activeSources,
+            nowMs,
+            pollution: this.match.pollution || 0,
+            power,
+            armyCount: countPlayerArmy(this.world, this.playerId),
+            simTimeSeconds: nowMs / 1000,
+            clock: this.dayNight ? this.dayNight.getClock() : null,
+            wind: this.windSystem ? this.getWind() : null,
+            tradeRatio: getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
-            });
-            const text = `Trade ${ratio}:1`;
-            if (this.tradeButton.textContent !== text) this.tradeButton.textContent = text;
-        }
-        if (this.airDropButton) {
-            const { base, waitMs } = this.supply.airDropStatus(this.playerId);
-            const wait = Math.ceil(waitMs / 1000);
-            const text = wait > 0 ? `Air drop ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "Air drop (G)";
-            if (this.airDropButton.textContent !== text) this.airDropButton.textContent = text;
-            this.airDropButton.style.opacity = base && wait === 0 ? "1" : "0.55";
-        }
-        if (this.smogHudBadge) {
-            const tier = getMatchSmogTier(this.match);
-            const p = Math.round(this.match.pollution || 0);
-            this.smogHudBadge.textContent = `Smog: ${p}/100 (${tier.label})`;
-            const colors = {
-                "clean-skies": ["rgba(34,197,94,0.22)", "#86efac"],
-                "industrial-haze": ["rgba(234,179,8,0.24)", "#fde047"],
-                "acid-smog": ["rgba(249,115,22,0.26)", "#fdba74"],
-                "blackout-crisis": ["rgba(239,68,68,0.3)", "#fca5a5"]
-            };
-            const [bg, fg] = colors[tier.id] || colors["clean-skies"];
-            this.smogHudBadge.style.background = bg;
-            this.smogHudBadge.style.color = fg;
-        }
-        if (this.clockHudBadge && this.dayNight) {
-            const clock = this.dayNight.getClock();
-            if (this.clockHudBadge.textContent !== clock.hudText) {
-                this.clockHudBadge.textContent = clock.hudText;
-            }
-            const phaseColors = {
-                day: ["rgba(234,179,8,0.22)", "#fef08a"],
-                dusk: ["rgba(192,132,252,0.24)", "#e9d5ff"],
-                dawn: ["rgba(251,146,60,0.24)", "#fed7aa"],
-                night: ["rgba(56,189,248,0.22)", "#bae6fd"]
-            };
-            const [bg, fg] = phaseColors[clock.phase] || phaseColors.day;
-            this.clockHudBadge.style.background = bg;
-            this.clockHudBadge.style.color = fg;
-        }
-        if (this.windHudBadge && this.windSystem) {
-            const wind = this.getWind();
-            const nowGroup = this.windHudBadge.querySelector("[data-role='wind-now']");
-            const nextGroup = this.windHudBadge.querySelector("[data-role='wind-next']");
-            const textEl = this.windHudBadge.querySelector("[data-role='wind-text']");
-            if (nowGroup) {
-                nowGroup.setAttribute("transform", `rotate(${wind.angleDeg}, 9, 9)`);
-                nowGroup.setAttribute("opacity", wind.strengthIndex === 0 ? "0.45" : "1");
-            }
-            if (nextGroup) {
-                nextGroup.style.display = wind.noticeActive ? "inline" : "none";
-                if (wind.noticeActive) {
-                    nextGroup.setAttribute("transform", `rotate(${wind.next.angleDeg}, 9, 9)`);
-                }
-            }
-            const nextText = wind.noticeActive
-                ? `${wind.direction} ${wind.strengthLabel} → ${wind.next.direction} ${wind.next.strengthLabel} (${formatCountdown(wind.secondsUntilChange)})`
-                : wind.hudText;
-            if (textEl && textEl.textContent !== nextText) {
-                textEl.textContent = nextText;
-            }
-            const windColors = {
-                calm: ["rgba(148,163,184,0.18)", "#cbd5e1"],
-                breeze: ["rgba(45,212,191,0.20)", "#99f6e4"],
-                strong: ["rgba(245,158,11,0.24)", "#fde68a"]
-            };
-            const [bg, fg] = windColors[wind.strength] || windColors.breeze;
-            this.windHudBadge.style.background = bg;
-            this.windHudBadge.style.color = fg;
-            this.windHudBadge.style.borderColor = wind.noticeActive ? "rgba(251,191,36,0.75)" : "rgba(255,255,255,0.28)";
-        }
+            }) || DEFAULT_TRADE_RATIO,
+            orders: this.economy ? {
+                canUnpack: selectedList.some(canTakeDeployOrder),
+                canRefuel: Boolean(this.supply) && hasFuelSelected,
+                canHunt: Boolean(this.selectionSystem?.selectedHunters?.().length > 0),
+                canAirDrop: Boolean(this.supply) && hasFuelSelected,
+                airDropReady: Boolean(airDropInfo.base),
+                airDropWaitMs: airDropInfo.waitMs || 0
+            } : null
+        });
     }
 
     /** Toggle match pause/resume and update the pause UI indicators. */
@@ -1936,11 +1653,7 @@ export class GameScene {
 
     updatePauseUi() {
         const paused = Boolean(this.match?.paused);
-        if (this.pauseButton) {
-            this.pauseButton.textContent = paused ? "Resume" : "Pause";
-            this.pauseButton.style.background = paused ? "#b45309" : "#334155";
-            this.pauseButton.style.borderColor = paused ? "#f59e0b" : "#64748b";
-        }
+        this.resourceBar?.setPaused(paused);
         if (this.pauseBanner) {
             if (paused && this.resourceHud && typeof this.resourceHud.getBoundingClientRect === "function") {
                 const bottom = Math.ceil(this.resourceHud.getBoundingClientRect().bottom);
@@ -1960,20 +1673,16 @@ export class GameScene {
             this.inGameMenu.destroy();
             this.inGameMenu = null;
         }
-        if (this.resourceHud && this.resourceHud.parentNode) {
-            this.resourceHud.parentNode.removeChild(this.resourceHud);
+        if (this.resourceBar) {
+            this.resourceBar.destroy();
+            this.resourceBar = null;
         }
         if (this.pauseBanner && this.pauseBanner.parentNode) {
             this.pauseBanner.parentNode.removeChild(this.pauseBanner);
         }
         this.resourceHud = null;
-        this.resourceHudValues = {};
-        this.smogHudBadge = null;
-        this.clockHudBadge = null;
-        this.windHudBadge = null;
         this.pauseButton = null;
         this.menuButton = null;
-        this.surrenderButton = null;
         this.airDropButton = null;
         this.tradeButton = null;
         this.pauseBanner = null;

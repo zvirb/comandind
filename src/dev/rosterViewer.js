@@ -356,12 +356,13 @@ export async function openRosterViewer() {
         }
 
         if (state.view === "buildings") {
+            const filter = new URLSearchParams(window.location.search).get("filter") || "";
             const bSprites = Object.entries(manifest.sprites)
-                .filter(([, s]) => s.group === "buildings")
+                .filter(([id, s]) => s.group === "buildings" && (!filter || id.startsWith(filter)))
                 .sort(([a], [b]) => a.localeCompare(b));
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
-            const states = [
+            const militaryStates = [
                 ["build", 0, "Build 0"],
                 ["build", 3, "Build 3"],
                 ["build", 7, "Build 7"],
@@ -372,9 +373,21 @@ export async function openRosterViewer() {
                 ["critical", 0, "Critical"],
                 ["destroyed", 0, "Rubble"]
             ];
+            const civilianStates = [
+                ["lit", 0, "Lit (0)"],
+                ["lit", 2, "Lit (2)"],
+                ["dark", 0, "Dark"],
+                ["damaged", 0, "Damaged"],
+                ["ruined", 0, "Ruined"]
+            ];
             for (const [id, sprite] of bSprites) {
+                const isCiv = Boolean(sprite.animations.lit);
+                const states = isCiv ? civilianStates : militaryStates;
                 const row = document.createElement("div");
                 row.className = "rv-facing-row";
+                if (isCiv) {
+                    row.style.gridTemplateColumns = "220px repeat(5, minmax(0, 1fr))";
+                }
                 const lbl = document.createElement("div");
                 lbl.className = "rv-facing-label";
                 lbl.textContent = `${id} (${sprite.size[0]}×${sprite.size[1]})`;
@@ -384,7 +397,7 @@ export async function openRosterViewer() {
                     const wrap = document.createElement("div");
                     wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#b7b8aa;";
                     const c = document.createElement("canvas");
-                    const scale = Math.min(1, 140 / Math.max(sprite.size[0], sprite.size[1]));
+                    const scale = Math.min(1, (isCiv ? 180 : 140) / Math.max(sprite.size[0], sprite.size[1]));
                     c.width = Math.round(sprite.size[0] * scale);
                     c.height = Math.round(sprite.size[1] * scale);
                     const ctx = c.getContext("2d");

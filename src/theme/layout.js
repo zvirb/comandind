@@ -42,7 +42,7 @@ export function hudLayout(width, height, scale = 1) {
     const pad = px(SPACE[3]);
     const row = px(SPACE[2]);
 
-    const topBar = rect(0, 0, width, px(40));
+    const topBar = rect(0, 0, width, px(32));
     const sidebarWidth = px(width >= 1600 ? 268 : 240);
     const sidebar = rect(width - sidebarWidth, topBar.height, sidebarWidth, height - topBar.height);
     const world = rect(0, topBar.height, sidebar.x, sidebar.height);

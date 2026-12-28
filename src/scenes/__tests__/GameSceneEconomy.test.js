@@ -315,3 +315,22 @@ test("free and bought trucks still reach a refinery with a building in front of 
     expect(steelPerMinute(60)).toBeGreaterThan(45);
     expect(trucks.map((truck) => truck.getComponent(MetalTruckComponent).homeRefineryId)).toEqual([refinery.id, refinery.id]);
 });
+
+test("a new refinery brings a harvester that fetches crystal without an order", () => {
+    start();
+    openForBusiness();
+    const { base, tileMap: { tileSize } } = scene;
+    const hq = find(BuildingComponent).getComponent(TransformComponent);
+    const [hx, hy] = [Math.round(hq.x / tileSize), Math.round(hq.y / tileSize)];
+    for (const [id, tx] of [["power", hx + 2], ["refinery", hx + 4]]) {
+        const { valid, footprint } = base.evaluate("factionA", id, tx, hy - 4);
+        expect(valid).toBe(true);
+        scene.progress.start(base.putUp(id, "factionA", footprint));
+    }
+    run(10);
+    const harvesters = scene.world.getEntitiesWith(HarvesterComponent).filter((e) => e.getComponent(UnitComponent).faction === "factionA");
+    expect(harvesters).toHaveLength(1);
+    harvesters[0].getComponent(HarvesterComponent).maxCapacity = 100; // a short trip
+    run(180);
+    expect(getFactionResources(scene.match, "factionA").crystal).toBeGreaterThan(0);
+});
