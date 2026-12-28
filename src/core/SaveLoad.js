@@ -95,7 +95,8 @@ function extractSavePayload(data) {
         dieselSeeps: data.dieselSeeps ?? [],
         marineOilSeeps: data.marineOilSeeps ?? [],
         bolideCraters: data.bolideCraters ?? [],
-        meta: data.meta ?? null
+        meta: data.meta ?? null,
+        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {})
     };
 }
 

@@ -179,9 +179,6 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knotResolver);
         const eastDone = east.every((e) => at(e).x > 27 * T);
         const westDone = west.every((e) => at(e).x < 17 * T);
-        if (!eastDone || !westDone || res.seconds > 90) {
-            console.log(`FAIL lane=${laneWidth} count=${count}: sec=${res.seconds} worst=${res.worst.toFixed(2)} eastX=${east.map((e) => (at(e).x / T).toFixed(1))} westX=${west.map((e) => (at(e).x / T).toFixed(1))}`);
-        }
         expect(res.worst).toBeLessThan(0.5);
         expect(eastDone).toBe(true);
         expect(westDone).toBe(true);
@@ -212,9 +209,6 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         const res = runUntil(world, [...east, ...west], 90, null, pathfinding.knotResolver);
         const eastDone = east.every((e) => at(e).x > 28 * T);
         const westDone = west.every((e) => at(e).x < 18 * T);
-        if (!eastDone || !westDone || res.seconds > 90) {
-            console.log(`FAIL mixed lane=${laneWidth}: sec=${res.seconds} worst=${res.worst.toFixed(2)} eastX=${east.map((e) => (at(e).x / T).toFixed(1))} westX=${west.map((e) => (at(e).x / T).toFixed(1))}`);
-        }
         expect(res.worst).toBeLessThan(0.5);
         expect(eastDone).toBe(true);
         expect(westDone).toBe(true);
@@ -236,9 +230,6 @@ describe("U64: knots untangle in narrow passes and crossings", () => {
         const eastDone = east.every((e) => at(e).x > 24 * T);
         const westDone = west.every((e) => at(e).x < 12 * T);
         const northDone = north.every((e) => at(e).y < 12 * T);
-        if (!eastDone || !westDone || !northDone || res.seconds > 90) {
-            console.log(`FAIL crossing: sec=${res.seconds} worst=${res.worst.toFixed(2)} e=${east.map((e) => (at(e).x / T).toFixed(1))} w=${west.map((e) => (at(e).x / T).toFixed(1))} n=${north.map((e) => (at(e).y / T).toFixed(1))}`);
-        }
         expect(res.worst).toBeLessThan(0.5);
         expect(eastDone).toBe(true);
         expect(westDone).toBe(true);
@@ -302,11 +293,13 @@ describe("U64: proactive waiting, bypasses, base knots, allies, hold, and overri
     test("allied players untangle a base jam from the outside in, and enemies do not yield", () => {
         const rows = Array.from({ length: 28 }, () => ".".repeat(28));
         const { world, pathfinding, addUnit, addBuilding, send } = createSim(mapFrom(rows));
-        // Buildings forming a tight 2-tile alley (y = 11..12) inside a base
-        addBuilding(8, 8, 3, 3, "factionA", "hq");
-        addBuilding(12, 8, 3, 3, "factionA", "factory");
-        addBuilding(8, 13, 3, 3, "factionA", "barracks");
-        addBuilding(12, 13, 3, 3, "factionA", "refinery");
+        // Buildings forming a tight 9-tile x 2-tile alley (x = 7..15, y = 11..12) inside a base
+        addBuilding(7, 8, 3, 3, "factionA", "hq");
+        addBuilding(10, 8, 3, 3, "factionA", "factory");
+        addBuilding(13, 8, 3, 3, "factionA", "power");
+        addBuilding(7, 13, 3, 3, "factionA", "barracks");
+        addBuilding(10, 13, 3, 3, "factionA", "refinery");
+        addBuilding(13, 13, 3, 3, "factionA", "power");
 
         const allies = [];
         for (let i = 0; i < 6; i++) {
@@ -478,7 +471,53 @@ describe("U64: determinism, save/load mid-untangle, and 1,000-unit performance",
 
         const beforeMs = bench(false);
         const afterMs = bench(true);
-        console.log(`U64 1000-unit step time: before=${beforeMs.toFixed(2)}ms after=${afterMs.toFixed(2)}ms delta=${(afterMs - beforeMs).toFixed(2)}ms`);
         expect(afterMs - beforeMs).toBeLessThan(5.0);
     }, 60000);
+
+    test("QA27 traffic criteria: zero units stuck >= 30 s across multi-wave swaps", () => {
+        const { map, midY } = makeLaneMap(44, 24, 3, 16, 27);
+        const { world, pathfinding, block, send } = createSim(map);
+        const east = block(6, 3, 6, midY - 1);
+        const west = block(6, 3, 33, midY - 1);
+        const all = [...east, ...west];
+        world.update(DT);
+        send(east, 35, midY);
+        send(west, 8, midY);
+
+        const trackers = new Map(all.map((e) => [e.id, { ax: at(e).x, ay: at(e).y, stuckSec: 0, maxStuckSec: 0 }]));
+        const maxTicks = 90 * DEFAULT_SIM_TICK_HZ;
+        let secondWaveSent = false;
+        for (let tick = 1; tick <= maxTicks; tick++) {
+            world.update(DT);
+            if (!secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knotResolver.isUnderManeuver(e.id))) {
+                secondWaveSent = true;
+                send(east, 8, midY);
+                send(west, 35, midY);
+                for (const tr of trackers.values()) {
+                    tr.stuckSec = 0;
+                }
+            }
+            for (const e of all) {
+                const tr = trackers.get(e.id);
+                const wantsMove = mover(e).isMoving || pathfinding.knotResolver.isUnderManeuver(e.id);
+                const pos = at(e);
+                if (!wantsMove || Math.hypot(pos.x - tr.ax, pos.y - tr.ay) >= 0.5 * T) {
+                    tr.ax = pos.x;
+                    tr.ay = pos.y;
+                    tr.stuckSec = 0;
+                } else {
+                    tr.stuckSec += DT;
+                    if (tr.stuckSec > tr.maxStuckSec) tr.maxStuckSec = tr.stuckSec;
+                }
+            }
+            if (secondWaveSent && all.every((e) => !mover(e).isMoving && !pathfinding.knotResolver.isUnderManeuver(e.id))) {
+                break;
+            }
+        }
+        const stuck30 = [...trackers.values()].filter((tr) => tr.maxStuckSec >= 30).length;
+        expect(secondWaveSent).toBe(true);
+        expect(stuck30).toBe(0);
+        expect(east.every((e) => at(e).x < 17 * T)).toBe(true);
+        expect(west.every((e) => at(e).x > 27 * T)).toBe(true);
+    }, 30000);
 });

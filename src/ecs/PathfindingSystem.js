@@ -46,6 +46,8 @@ export class PathfindingSystem extends System {
 
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
+            groupIdOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
+            hasMultipleGroups: () => this.groups.size > 1,
             onReroute: (entity, points) => this.reroute(entity, points),
             speedOf: (entity, movement, transform) => {
                 const base = typeof this.world?.getSpeedMultiplier === "function"

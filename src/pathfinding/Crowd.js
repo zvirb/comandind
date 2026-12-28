@@ -119,14 +119,33 @@ export class Crowd {
      * `onReroute(entity, points)`: the unit has a new route, or needs one from
      * the planner if `points` is null.
      */
-    update(entities, deltaTime, { rankOf, onReroute, speedOf = null }) {
+    update(entities, deltaTime, { rankOf, onReroute, speedOf = null, groupIdOf = null, hasMultipleGroups = null }) {
         this.deltaTime = deltaTime;
         this.onReroute = onReroute;
         this.collect(entities, rankOf, speedOf);
+        const knotActive = Boolean(
+            this.knotResolver && (this.knotResolver.maneuvers.size > 0 || this.knotResolver.passLocks.size > 0)
+        );
+        const checkSameGroup = knotActive || Boolean(hasMultipleGroups && hasMultipleGroups());
         for (const body of this.list) {
-            if (body.moving && !body.free && body.velocity && (body.velocity.vx !== 0 || body.velocity.vy !== 0)) {
+            if (!body.moving || body.free || !body.velocity) continue;
+            if (body.velocity.vx === 0 && body.velocity.vy === 0) continue;
+            if (body.entity.deployed || body.unit?.canMove === false) {
                 body.velocity.vx = body.velocity.vy = 0;
+                continue;
             }
+            const myGroup = groupIdOf ? groupIdOf(body.entity) : null;
+            const nx = body.x + body.velocity.vx * deltaTime;
+            const ny = body.y + body.velocity.vy * deltaTime;
+            const step = Math.hypot(nx - body.x, ny - body.y);
+            let hits = false;
+            this.near(body, step + 1, (other) => {
+                if (hits) return;
+                if (!checkSameGroup && myGroup !== null && myGroup === (groupIdOf ? groupIdOf(other.entity) : null)) return;
+                const room = body.r + other.r;
+                if (squareTo(nx, ny, other.x, other.y) < room * room) hits = true;
+            });
+            if (hits) body.velocity.vx = body.velocity.vy = 0;
         }
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
@@ -626,8 +645,11 @@ export class Crowd {
         for (const body of movers) {
             if (left === 0) return;
             if (!body.movement.isMoving) continue;
-            const underManeuver = Boolean(this.knotResolver?.isUnderManeuver?.(body.id));
-            if (!underManeuver && this.goesInCircles(body)) {
+            const knotProtected = Boolean(
+                this.knotResolver?.isUnderManeuver?.(body.id)
+                || this.knotResolver?.isWinner?.(body.id)
+            );
+            if (!knotProtected && this.goesInCircles(body)) {
                 body.movement.stop(); // it still finishes this step: the others counted on that
                 continue;
             }
@@ -644,7 +666,7 @@ export class Crowd {
             body.slow = body.calm = 0;
             body.held = true;
             if (this.nav && this.isBuiltOver(body)) body.strayed = false; // its route is the way out
-            if (!underManeuver && this.nearEnough(body)) {
+            if (!knotProtected && this.nearEnough(body)) {
                 body.movement.stop();
                 continue;
             }

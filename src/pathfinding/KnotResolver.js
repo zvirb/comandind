@@ -21,7 +21,6 @@
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { DIR_X, DIR_Y } from "./NavMap.js";
-import { bodyRadius } from "./Crowd.js";
 
 export const KNOT_STALL_SECONDS = 3.0;
 const HARDLY_MOVED_TILES = 0.65;
@@ -550,6 +549,7 @@ export class KnotResolver {
                 const transform = entity.getComponent(TransformComponent);
                 if (transform && Math.hypot(transform.x - m.resumeX, transform.y - m.resumeY) > HOLD_RETURN_TOLERANCE_PX) {
                     movement.setTarget(m.resumeX, m.resumeY);
+                    this.pathfinding?.plans?.delete(entityId);
                     this.maneuvers.set(entityId, {
                         ...m,
                         kind: "hold_return",
@@ -567,6 +567,7 @@ export class KnotResolver {
 
         // Restore real order without mutating CommandComponent.
         movement.setTarget(m.resumeX, m.resumeY);
+        this.pathfinding?.plans?.delete(entityId);
         movement.arrivalHeading = m.savedArrivalHeading ?? null;
         movement.groupArrivalDistance = m.savedGroupArrivalDistance ?? 0;
         if (m.savedRank > 0) movement.planRank = m.savedRank;
@@ -1739,14 +1740,20 @@ export class KnotResolver {
     }
 
     _assignManeuver(entity, movement, transform, spec) {
-        const prevPlan = this.pathfinding?.plans?.get(entity.id);
+        const rawPlan = this.pathfinding?.plans?.get(entity.id);
+        const prevPlan = rawPlan && rawPlan.path === movement.path ? rawPlan : null;
+        const prevManeuver = this.maneuvers.get(entity.id) || null;
         const cmd = entity.getComponent(CommandComponent);
         const body = this.crowd?.bodies?.get(entity.id);
-        const wasIdle = !movement.isMoving;
-        const wasHold = wasIdle && cmd?.stance === "hold";
-        let resumeX = wasIdle ? transform.x : (prevPlan?.targetX ?? movement.targetX ?? transform.x);
-        let resumeY = wasIdle ? transform.y : (prevPlan?.targetY ?? movement.targetY ?? transform.y);
-        if (wasHold && body && Number.isFinite(body.holdHomeX) && Number.isFinite(body.holdHomeY)) {
+        const wasIdle = prevManeuver ? prevManeuver.wasIdle : !movement.isMoving;
+        const wasHold = prevManeuver ? prevManeuver.wasHold : (wasIdle && cmd?.stance === "hold");
+        let resumeX = prevManeuver
+            ? prevManeuver.resumeX
+            : (wasIdle ? transform.x : (prevPlan?.targetX ?? movement.targetX ?? transform.x));
+        let resumeY = prevManeuver
+            ? prevManeuver.resumeY
+            : (wasIdle ? transform.y : (prevPlan?.targetY ?? movement.targetY ?? transform.y));
+        if (!prevManeuver && wasHold && body && Number.isFinite(body.holdHomeX) && Number.isFinite(body.holdHomeY)) {
             resumeX = body.holdHomeX;
             resumeY = body.holdHomeY;
             body.holdHomeX = null;
@@ -1763,12 +1770,12 @@ export class KnotResolver {
             resumeY,
             wasIdle,
             wasHold,
-            savedRank: prevPlan?.rank ?? movement.planRank ?? 0,
-            savedArrivalHeading: movement.arrivalHeading ?? null,
-            savedGroupArrivalDistance: movement.groupArrivalDistance ?? 0,
-            savedGroupId: prevPlan?.group?.id ?? null,
-            savedSlot: prevPlan?.slot ? { ...prevPlan.slot } : null,
-            cmdSnapshot: cloneCmdSnapshot(snapshotCommand(entity)),
+            savedRank: prevManeuver ? prevManeuver.savedRank : (prevPlan?.rank ?? movement.planRank ?? 0),
+            savedArrivalHeading: prevManeuver ? prevManeuver.savedArrivalHeading : (movement.arrivalHeading ?? null),
+            savedGroupArrivalDistance: prevManeuver ? prevManeuver.savedGroupArrivalDistance : (movement.groupArrivalDistance ?? 0),
+            savedGroupId: prevManeuver ? prevManeuver.savedGroupId : (prevPlan?.group?.id ?? null),
+            savedSlot: prevManeuver ? (prevManeuver.savedSlot ? { ...prevManeuver.savedSlot } : null) : (prevPlan?.slot ? { ...prevPlan.slot } : null),
+            cmdSnapshot: prevManeuver ? cloneCmdSnapshot(prevManeuver.cmdSnapshot) : cloneCmdSnapshot(snapshotCommand(entity)),
             avoidOnResume: spec.avoidOnResume ?? null,
             priorityBias: spec.priorityBias ?? 0,
             arriveRadius: spec.arriveRadius ?? 18,
