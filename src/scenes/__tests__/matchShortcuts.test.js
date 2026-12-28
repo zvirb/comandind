@@ -215,7 +215,7 @@ test("? lists the player's own keys, and a key changed in the settings works at 
     saveSettings(settings);
     key("?", { code: "Slash", shiftKey: true });
     const row = (id) => document.querySelector(`#key-list [data-action=${id}] kbd`).textContent;
-    expect(row("home")).toBe("Home");
+    expect(row("home")).toBe("N");
     expect(document.querySelector("#key-list [data-action=bigMap]")).toBeNull(); // not built yet
     const { x } = camera;
     lookAway();
