@@ -23,6 +23,62 @@ export const DIESEL_SEEP_DEFAULTS = Object.freeze({
     regrows: false
 });
 
+export const DEFAULT_SEEP_MINING_RULES = Object.freeze({
+    digRate: 90,
+    referenceSeepAmount: 220,
+    minRichness: 0.45,
+    maxRichness: 2.5
+});
+
+/** Convert an oil seep's richness amount into output per minute around `rules.digRate` (90). */
+export function computeSeepYieldPerMinute(amount, rules = DEFAULT_SEEP_MINING_RULES) {
+    const base = Number(rules?.digRate) > 0 ? Number(rules.digRate) : DEFAULT_SEEP_MINING_RULES.digRate;
+    const ref = Number(rules?.referenceSeepAmount) > 0 ? Number(rules.referenceSeepAmount) : DEFAULT_SEEP_MINING_RULES.referenceSeepAmount;
+    const minR = Number.isFinite(rules?.minRichness) ? rules.minRichness : DEFAULT_SEEP_MINING_RULES.minRichness;
+    const maxR = Number.isFinite(rules?.maxRichness) ? rules.maxRichness : DEFAULT_SEEP_MINING_RULES.maxRichness;
+    const richness = Math.max(minR, Math.min(maxR, Math.max(0, Number(amount) || 0) / ref));
+    return Math.max(1, Math.round(base * richness));
+}
+
+/** Effective diesel yield per minute for a land or marine oil seep (EC23). */
+export function getOilSeepYieldPerMinute(seep, rules = DEFAULT_SEEP_MINING_RULES) {
+    if (!seep) return 0;
+    if (Number.isFinite(seep.yieldPerMinute) && seep.yieldPerMinute > 0 && rules === DEFAULT_SEEP_MINING_RULES) {
+        return Math.max(1, Math.round(seep.yieldPerMinute));
+    }
+    const amt = Math.max(Number(seep.maxAmount) || 0, Number(seep.amount) || 0);
+    if (amt <= 0 && Number.isFinite(seep.yieldPerMinute) && seep.yieldPerMinute > 0) {
+        return Math.max(1, Math.round(seep.yieldPerMinute));
+    }
+    return computeSeepYieldPerMinute(amt, rules);
+}
+
+/**
+ * Pump up to `requestedAmount` from a land or marine oil seep.
+ * Endless seeps (EC23 default) take nothing away and heal legacy depletion flags.
+ * Scripted `finite: true` seeps deduct down to 0 and mark `depleted: true`.
+ */
+export function pumpOilSeep(seep, requestedAmount) {
+    if (!seep || requestedAmount <= 0) {
+        return { pumped: 0, remaining: Math.max(0, seep?.amount ?? 0), depleted: false };
+    }
+    if (seep.finite !== true) {
+        seep.depleted = false;
+        if (!(seep.amount > 0)) seep.amount = Math.max(1, seep.maxAmount || DIESEL_SEEP_DEFAULTS.amount);
+        return { pumped: requestedAmount, remaining: seep.amount, depleted: false };
+    }
+    if (seep.depleted || seep.amount <= 0) {
+        return { pumped: 0, remaining: 0, depleted: true };
+    }
+    const pumped = Math.min(seep.amount, requestedAmount);
+    seep.amount -= pumped;
+    if (seep.amount <= 0) {
+        seep.amount = 0;
+        seep.depleted = true;
+    }
+    return { pumped, remaining: seep.amount, depleted: Boolean(seep.depleted) };
+}
+
 export const WILD_HERD_DEFAULTS = Object.freeze({
     resourceType: "food",
     animalCount: 4,
@@ -79,13 +135,25 @@ function rectsOverlap(a, b, pad = 0) {
 }
 
 /**
- * Create a single level (non-pit) diesel seep tile that a mobile mine unpacks
- * on, surrounded by clear level ground (HM06).
+ * Create a single level (non-pit) diesel seep tile that an oil rig unpacks on,
+ * surrounded by clear level ground (HM06, EC23). Endless by default unless `finite: true`.
  */
-export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIESEL_SEEP_DEFAULTS.amount }) {
+export function createDieselSeep({
+    id,
+    x,
+    y,
+    ownerPlayerId = null,
+    amount = DIESEL_SEEP_DEFAULTS.amount,
+    finite = false,
+    yieldPerMinute = null
+}) {
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
     const r = DIESEL_SEEP_DEFAULTS.levelRadius;
+    const amt = Math.max(1, Math.trunc(amount));
+    const ypm = Number.isFinite(yieldPerMinute) && yieldPerMinute > 0
+        ? Math.max(1, Math.round(yieldPerMinute))
+        : computeSeepYieldPerMinute(amt);
     return {
         id: id || `diesel-${tx}-${ty}`,
         resourceType: "diesel",
@@ -98,10 +166,12 @@ export function createDieselSeep({ id, x, y, ownerPlayerId = null, amount = DIES
         centerY: ty,
         seepTile: { x: tx, y: ty },
         levelArea: { x: tx - r, y: ty - r, width: r * 2 + 1, height: r * 2 + 1 },
-        amount: Math.max(1, Math.trunc(amount)),
-        maxAmount: Math.max(1, Math.trunc(amount)),
+        amount: amt,
+        maxAmount: amt,
+        yieldPerMinute: ypm,
         value: DIESEL_SEEP_DEFAULTS.value,
         regrows: false,
+        finite: Boolean(finite),
         depleted: false,
         ownerPlayerId
     };
@@ -119,8 +189,7 @@ export function shiftDieselSeep(seep, shift) {
 }
 
 /**
- * EC13 query: check whether world tile `(tx, ty)` is a free diesel seep tile
- * for a mobile mine to unpack on.
+ * EC13 / EC23 query: check whether world tile `(tx, ty)` is a free diesel seep tile.
  */
 export function queryFreeDieselSeepTile(seeps = [], tx, ty, isOccupied = null) {
     const list = Array.isArray(seeps) ? seeps : (seeps ? [seeps] : []);
@@ -129,13 +198,23 @@ export function queryFreeDieselSeepTile(seeps = [], tx, ty, isOccupied = null) {
         const sx = seep.seepTile ? seep.seepTile.x : seep.x;
         const sy = seep.seepTile ? seep.seepTile.y : seep.y;
         if (sx !== tx || sy !== ty) continue;
-        if (seep.depleted || seep.amount <= 0) {
+        const finite = seep.finite === true;
+        if (finite && (seep.depleted || seep.amount <= 0)) {
             return { free: false, resourceType: "diesel", seep, reason: "depleted" };
         }
         if (typeof isOccupied === "function" && isOccupied(tx, ty, seep)) {
             return { free: false, resourceType: "diesel", seep, reason: "occupied" };
         }
-        return { free: true, resourceType: "diesel", seep, amount: seep.amount, maxAmount: seep.maxAmount, reason: null };
+        return {
+            free: true,
+            resourceType: "diesel",
+            seep,
+            amount: seep.amount,
+            maxAmount: seep.maxAmount,
+            yieldPerMinute: getOilSeepYieldPerMinute(seep),
+            finite,
+            reason: null
+        };
     }
     return { free: false, resourceType: null, seep: null, reason: "not-a-seep" };
 }
@@ -201,13 +280,18 @@ export function createMarineOilSeep({
     ownerPlayerId = null,
     amount = MARINE_OIL_SEEP_DEFAULTS.amount,
     heliumMultiplier = MARINE_OIL_SEEP_DEFAULTS.heliumMultiplier,
-    discovered = true
+    discovered = true,
+    finite = false,
+    yieldPerMinute = null
 }) {
     const tx = Math.trunc(x);
     const ty = Math.trunc(y);
     const w = Math.max(1, Math.trunc(width));
     const h = Math.max(1, Math.trunc(height));
     const amt = Math.max(1, Math.trunc(amount));
+    const ypm = Number.isFinite(yieldPerMinute) && yieldPerMinute > 0
+        ? Math.max(1, Math.round(yieldPerMinute))
+        : computeSeepYieldPerMinute(amt);
     return {
         id: id || `marine-oil-${tx}-${ty}`,
         resourceType: "diesel",
@@ -223,9 +307,11 @@ export function createMarineOilSeep({
         shoreLanding: shoreLanding ? { ...shoreLanding } : null,
         amount: amt,
         maxAmount: amt,
+        yieldPerMinute: ypm,
         value: MARINE_OIL_SEEP_DEFAULTS.value,
         heliumMultiplier,
         regrows: false,
+        finite: Boolean(finite),
         depleted: false,
         discovered: discovered !== false,
         ownerPlayerId
@@ -254,7 +340,8 @@ export function queryFreeMarineOilSeepTile(seeps = [], tx, ty, isOccupied = null
         if (tx < seep.x || tx >= seep.x + seep.width || ty < seep.y || ty >= seep.y + seep.height) {
             continue;
         }
-        if (seep.depleted || seep.amount <= 0) {
+        const finite = seep.finite === true;
+        if (finite && (seep.depleted || seep.amount <= 0)) {
             return {
                 free: false,
                 resourceType: "diesel",
@@ -279,6 +366,8 @@ export function queryFreeMarineOilSeepTile(seeps = [], tx, ty, isOccupied = null
             seep,
             amount: seep.amount,
             maxAmount: seep.maxAmount,
+            yieldPerMinute: getOilSeepYieldPerMinute(seep),
+            finite,
             heliumMultiplier: seep.heliumMultiplier,
             reason: null
         };
@@ -1070,21 +1159,30 @@ export function computeBolideCraterFairness(bolideCraters = [], startingPosition
     return { values: vals, average: avg, maxDiffPct, ok: vals.every((v) => v > 0) && maxDiffPct <= tolerancePct };
 }
 
-/** Compute per-player diesel, food, marine oil, and bolide crater fairness (<= tolerancePct). */
-export function computeMapFeatureFairness({ dieselSeeps = [], wildHerds = [], marineOilSeeps = [], bolideCraters = [] }, startingPositions = [], tolerancePct = 5) {
-    const calc = (items) => {
+/** Compute per-player diesel (by yield/min), food, marine oil (by yield/min), and bolide crater fairness (<= tolerancePct). */
+export function computeMapFeatureFairness(
+    { dieselSeeps = [], wildHerds = [], marineOilSeeps = [], bolideCraters = [] },
+    startingPositions = [],
+    tolerancePct = 5,
+    options = {}
+) {
+    const terrain = options?.terrain ?? null;
+    const miningRules = options?.miningRules ?? DEFAULT_SEEP_MINING_RULES;
+    const calc = (items, valueOf, reachable = null) => {
         const vals = startingPositions.map((pos) => {
             const pid = pos.playerId ?? pos.id ?? 0;
-            return items.filter((it) => it.ownerPlayerId === pid).reduce((sum, it) => sum + (it.value || 0), 0);
+            return items
+                .filter((it) => it.ownerPlayerId === pid && (!reachable || !terrain || reachable(terrain, pos, it)))
+                .reduce((sum, it) => sum + valueOf(it), 0);
         });
         const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
         const maxDiffPct = avg > 0 ? ((Math.max(...vals) - Math.min(...vals)) / avg) * 100 : 0;
         return { values: vals, average: avg, maxDiffPct, ok: vals.every((v) => v > 0) && maxDiffPct <= tolerancePct };
     };
-    const diesel = calc(dieselSeeps);
-    const food = calc(wildHerds);
+    const diesel = calc(dieselSeeps, (s) => getOilSeepYieldPerMinute(s, miningRules), isTileReachableByGround);
+    const food = calc(wildHerds, (h) => h.value || 0);
     const marine = marineOilSeeps.length > 0
-        ? calc(marineOilSeeps)
+        ? calc(marineOilSeeps, (m) => getOilSeepYieldPerMinute(m, miningRules), isMarineSeepAmphibiouslyReachable)
         : { values: [], average: 0, maxDiffPct: 0, ok: true };
     const craters = bolideCraters.length > 0
         ? computeBolideCraterFairness(bolideCraters, startingPositions, tolerancePct)

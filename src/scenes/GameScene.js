@@ -58,7 +58,8 @@ import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
-import { keyScroll, edgeScrollVelocity, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
+import { cameraScroll } from "./cameraScroll.js";
+import { keyScroll, END_MATCH_KEY, isAirDropKey, isHuntKey, isRefuelKey, isUnpackKey } from "./gameInput.js";
 import { FACTION_IDS, COMMODITY_IDS, RESOURCE_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
@@ -206,7 +207,7 @@ export class GameScene {
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
             startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
-            startingResources: gameData.rules.startingResources,
+            startingResources: params.startingResources ?? gameData.rules.startingResources,
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle"
@@ -255,7 +256,11 @@ export class GameScene {
             const worldW = tileGrid.width * tileGrid.tileSize;
             const worldH = tileGrid.height * tileGrid.tileSize;
             camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
-            const start = this.mapData?.startingPositions?.[0];
+            const startList = this.mapData?.startingPositions || [];
+            const startIdx = Number.isInteger(localPlayer?.startIndex) && localPlayer.startIndex >= 0 && localPlayer.startIndex < startList.length
+                ? localPlayer.startIndex
+                : 0;
+            const start = startList[startIdx] ?? startList[0];
             const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
             if (view) {
                 camera.centerOn(view.x, view.y);
@@ -688,6 +693,7 @@ export class GameScene {
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
                 features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -698,7 +704,7 @@ export class GameScene {
 
     /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
     restoreMatch(json) {
-        const { match } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
         if (this.match.players) {
             for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
@@ -708,6 +714,7 @@ export class GameScene {
             }
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
+        if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
         this.economy?.restore();
         this.dayNight?.refreshNow();
     }
@@ -739,8 +746,11 @@ export class GameScene {
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
             const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
+            const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
+                ? player.startIndex
+                : i;
             const specs = getStartingUnitSpecs({
-                startPosition: starts[i],
+                startPosition: starts[startIdx],
                 faction,
                 playerId: sideId,
                 team: player?.team ?? null,
@@ -808,21 +818,8 @@ export class GameScene {
             this.inputBindings.push([event, handler]);
         };
 
-        bind("mousemove", (event) => {
-            if (this.baseControls) this.baseControls.onMouseMove(event);
-            const playableWidth = Math.max(0, window.innerWidth - (camera.sidebarWidthPx || 0));
-            const speed = camera.getEffectiveEdgeSpeed();
-            const v = edgeScrollVelocity(
-                event.clientX,
-                event.clientY,
-                playableWidth,
-                window.innerHeight,
-                speed,
-                camera.edgeScrollMarginPx
-            );
-            camera.velocity.x = v.x;
-            camera.velocity.y = v.y;
-        });
+        this.scrollInput = cameraScroll(camera, this.services.application.view);
+        bind("mousemove", (event) => this.baseControls?.onMouseMove(event));
 
         bind("keydown", (event) => {
             if (this.surrenderDialog && event.key === "Escape") {
@@ -833,7 +830,7 @@ export class GameScene {
             if (this.baseControls?.onKeyDown(event)) return;
             const scroll = keyScroll(event.key, camera.getEffectiveKeySpeed());
             if (scroll) {
-                camera.velocity[scroll.axis] = scroll.value;
+                this.scrollInput.key(scroll.axis, scroll.value);
                 return;
             }
             if (isPauseKey(event.key, this.services.debug)) {
@@ -858,7 +855,7 @@ export class GameScene {
 
         bind("keyup", (event) => {
             const scroll = keyScroll(event.key);
-            if (scroll) camera.velocity[scroll.axis] = 0;
+            if (scroll) this.scrollInput.key(scroll.axis, 0);
         });
 
         // Bound after the selection system's handler, so its orders are already given
@@ -1855,6 +1852,8 @@ export class GameScene {
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
 
+        this.scrollInput?.destroy();
+        this.scrollInput = null;
         for (const [event, handler] of this.inputBindings) {
             inputHandler.off(event, handler);
         }

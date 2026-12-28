@@ -13,6 +13,7 @@ import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { MobileMineComponent, isSeamPocketOccupied } from "../../ecs/economy/MobileMineSystem.js";
+import { getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { hasBuildingCapability, producerCapabilityForUnit, resolveForFaction } from "../../data/capabilities.js";
@@ -38,10 +39,10 @@ const NO_ENERGY = 0.5;
  * The easier two only add to theirs more slowly: `armyStart` units, and `armyPerMinute` more each minute.
  */
 export const ECONOMY_BY_DIFFICULTY = Object.freeze({
-    easy: Object.freeze({ maxMines: 1, maxTrucks: 1, wantedHarvesters: 0, maxFactories: 1, armyStart: 4, armyPerMinute: 0.5, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
+    easy: Object.freeze({ maxMines: 1, maxTrucks: 2, wantedHarvesters: 0, maxFactories: 1, armyStart: 4, armyPerMinute: 0.5, unitsInLine: 1, allowTechTrade: false, proactiveTechTrade: false }),
     normal: Object.freeze({ maxMines: 2, maxTrucks: 3, wantedHarvesters: 1, maxFactories: 1, armyStart: 14, armyPerMinute: 1.5, unitsInLine: 1, allowTechTrade: true, proactiveTechTrade: false }),
-    hard: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 1, maxFactories: 2, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
-    brutal: Object.freeze({ maxMines: 3, maxTrucks: 4, wantedHarvesters: 2, maxFactories: 2, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
+    hard: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 1, maxFactories: 2, unitsInLine: 2, allowTechTrade: true, proactiveTechTrade: true }),
+    brutal: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 2, maxFactories: 2, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
 });
 const TECH_TRADE_LEVEL = Object.freeze({ diesel: 4, copper: 3 });
 const SURPLUS_GOODS = Object.freeze(["food", "steel", "concrete", "copper", "crystal"]);
@@ -80,28 +81,91 @@ export function takeCensus(world, baseSystem, side) {
     return census;
 }
 
-/** The free patch of seam this base should dig next: what it is shortest of, unless that lies much further away. `taken` holds patches that other mines drive to. */
-export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, taken = new Set()) {
-    const nearest = new Map();
+function nearestDropoffTile(world, side, fallbackTx, fallbackTy, tileSize) {
+    if (!world || !side) return { tx: fallbackTx, ty: fallbackTy };
+    let bestRefinery = null;
+    let bestRefDist = Infinity;
+    let bestHq = null;
+    let bestHqDist = Infinity;
+    for (const entity of world.entities || []) {
+        if (!isAlive(entity)) continue;
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || b.constructing || (b.playerId ?? b.faction) !== side) continue;
+        const t = entity.getComponent(TransformComponent);
+        if (!t) continue;
+        const tx = t.x / tileSize;
+        const ty = t.y / tileSize;
+        const d = Math.hypot(tx - fallbackTx, ty - fallbackTy);
+        if (b.buildingType === "refinery" && d < bestRefDist) {
+            bestRefDist = d;
+            bestRefinery = { tx, ty };
+        } else if (b.buildingType === "hq" && d < bestHqDist) {
+            bestHqDist = d;
+            bestHq = { tx, ty };
+        }
+    }
+    return bestRefinery ?? bestHq ?? { tx: fallbackTx, ty: fallbackTy };
+}
+
+function haulWayTiles(site, seam, dropoff, tileMap) {
+    let best = Math.hypot(seam.x - dropoff.tx, seam.y - dropoff.ty);
+    if (Array.isArray(site?.ramps) && site.ramps.length > 0) {
+        best = Infinity;
+        for (const ramp of site.ramps) {
+            const exit = ramp?.tiles?.[0];
+            if (!exit) continue;
+            let len = Math.hypot(seam.x - exit.x, seam.y - exit.y) + Math.hypot(exit.x - dropoff.tx, exit.y - dropoff.ty);
+            if (tileMap && typeof tileMap.isPassable === "function") {
+                const steps = Math.max(1, Math.ceil(Math.hypot(dropoff.tx - exit.x, dropoff.ty - exit.y)));
+                let blocked = 0;
+                for (let s = 1; s < steps; s++) {
+                    const sx = Math.floor(exit.x + ((dropoff.tx - exit.x) * s) / steps);
+                    const sy = Math.floor(exit.y + ((dropoff.ty - exit.y) * s) / steps);
+                    if (!tileMap.isPassable(sx, sy, "wheeled")) blocked++;
+                }
+                len += blocked * 2;
+            }
+            if (len < best) best = len;
+        }
+    }
+    return Math.max(1, Number.isFinite(best) ? best : 1);
+}
+
+/**
+ * The free patch of seam this base should dig next, judged by yield per minute
+ * and haul way to the refinery (EC23), while favouring what the base is shortest of.
+ * `taken` holds patches that other mines drive to.
+ */
+export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, taken = new Set(), options = {}) {
+    const dropoff = options.dropoff
+        ? { tx: options.dropoff.x / tileSize, ty: options.dropoff.y / tileSize }
+        : nearestDropoffTile(world, options.side, fromX / tileSize, fromY / tileSize, tileSize);
+    const bestPerType = new Map();
     for (const site of stripMines || []) {
         for (const seam of site?.seamTiles || []) {
+            const finite = isFiniteStripMineSite(site, seam);
+            if (finite && (seam.depleted || seam.amount <= 0)) continue;
             const type = seam.resourceType ?? site.resourceType;
             if (!(type in LIKED_STOCK)) continue;
+            const pocketId = seam.pocketId ?? site.pocketId ?? `${site.id}:${seam.x},${seam.y}`;
+            if (taken.has(pocketId) || isSeamPocketOccupied(world, site.id, pocketId)) continue;
             const x = (seam.x + 0.5) * tileSize;
             const y = (seam.y + 0.5) * tileSize;
             const distance = Math.hypot(x - fromX, y - fromY);
-            if (distance >= (nearest.get(type)?.distance ?? Infinity)) continue;
-            const pocketId = seam.pocketId ?? site.pocketId ?? `${site.id}:${seam.x},${seam.y}`;
-            if (taken.has(pocketId) || isSeamPocketOccupied(world, site.id, pocketId)) continue;
-            nearest.set(type, { x, y, tx: seam.x, ty: seam.y, type, pocketId, siteId: site.id, seam, distance });
+            const wayTiles = haulWayTiles(site, seam, dropoff, options.tileMap);
+            const yieldPerMinute = getPocketYieldPerMinute(site, pocketId, options.miningRules);
+            const timeCost = (wayTiles + 0.25 * (distance / tileSize)) / (yieldPerMinute / 90);
+            const prev = bestPerType.get(type);
+            if (prev && timeCost >= prev.timeCost) continue;
+            bestPerType.set(type, { x, y, tx: seam.x, ty: seam.y, type, pocketId, siteId: site.id, seam, distance, wayTiles, yieldPerMinute, timeCost });
         }
     }
-    const byNeed = [...nearest.values()].sort((a, b) => (
+    const byNeed = [...bestPerType.values()].sort((a, b) => (
         (stock[a.type] || 0) / LIKED_STOCK[a.type] - (stock[b.type] || 0) / LIKED_STOCK[b.type] || (a.type < b.type ? -1 : 1)
     ));
     let best = null;
     byNeed.forEach((seam, rank) => {
-        const cost = seam.distance / tileSize + rank * TILES_PER_RANK;
+        const cost = seam.timeCost + rank * TILES_PER_RANK;
         if (!best || cost < best.cost) best = { ...seam, cost };
     });
     return best;
@@ -218,7 +282,7 @@ export class BaseEconomist {
         const mineId = this.unitId("mobile-mine");
         const truckId = this.unitId("mine-truck");
         const coming = census.queued[mineId] || 0;
-        const working = census.mines.length + coming;
+        const working = census.mines.filter((mine) => !mine.isSpent?.()).length + coming;
         const trucks = census.trucks + (census.queued[truckId] || 0);
 
         // Without a mine and a truck nothing comes in: they go before everything a factory could make
@@ -240,7 +304,7 @@ export class BaseEconomist {
             const order = this.unitOrder(mineId, stock);
             if (order) return order;
         }
-        if (trucks < Math.min(this.profile.maxTrucks, working + 1)) {
+        if (trucks < Math.min(this.profile.maxTrucks, Math.max(working + 1, working * 2))) {
             const order = this.unitOrder(truckId, stock, keep);
             if (order) return order;
         }
