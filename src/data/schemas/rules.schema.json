@@ -448,7 +448,7 @@
     },
     "mining": {
       "type": "object",
-      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "minRichness", "maxRichness", "truck"],
+      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "crystalFieldUnits", "minRichness", "maxRichness", "truck"],
       "additionalProperties": false,
       "description": "Endless mining and oil-seep yield-per-minute tuning (EC23).",
       "properties": {
@@ -457,6 +457,7 @@
         "storeCapacity": { "type": "integer", "minimum": 1 },
         "referencePatchAmount": { "type": "number", "exclusiveMinimum": 0 },
         "referenceSeepAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "crystalFieldUnits": { "type": "number", "exclusiveMinimum": 0, "description": "How much of a crystal field makes one crystal in the stock: a harvester carries 700, prices are 1 to 8 crystals." },
         "minRichness": { "type": "number", "exclusiveMinimum": 0 },
         "maxRichness": { "type": "number", "exclusiveMinimum": 0 },
         "truck": {

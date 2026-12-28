@@ -1025,8 +1025,8 @@ NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13"
     do=do, gate=gate, decisions=decisions)
 NV("NV01", "Ship and dock rules and numbers", "Unit behaviour", "docs/gameplay, public/assets/data", "S", ["F08", "C02", "DS20"],
    "One short page of rules (`docs/gameplay/ships-and-docks.md`) and the shared data that every ship, naval yard and pier row builds on.",
-   ["Five ship roles per faction: `gunboat` (tier 1, fast and cheap, near-shore fights), `landing-craft` (tier 1, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away), `aircraft-carrier` (tier 4, slow and dear, a floating airfield with little to defend itself; its own rules are NV11).",
-    "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3, aircraft carrier 10x3.",
+   ["Five warship roles per faction: `gunboat` (tier 1, fast and cheap, near-shore fights), `landing-craft` (tier 1, carries units, barely armed), `frigate` (tier 3, anti-air and anti-ship escort), `cruiser` (tier 4, slow, shells the shore from far away), `aircraft-carrier` (tier 4, slow and dear, a floating airfield with little to defend itself; its own rules are NV11). Then one working ship: `container-ship` (tier 3, unarmed, carries goods between container quays; its own rules are NV16).",
+    "Real size on the water in tiles, length x width: gunboat 3x1, landing craft 5x3, frigate 5x2, cruiser 8x3, aircraft carrier 10x3, container ship 12x3 (16x4 in 2050).",
     "Two buildings: `naval-yard` (tier 1, 6x4 tiles, half on the shore and half in the water, makes and repairs ships) and `pier` (tier 2, 2x6 tiles, the first 2 on land and the other 4 over water, loads and unloads).",
     "Tier 1 ships and the naval yard are only offered on maps with a sea (Q75), and need no building above tier 1.",
     "Add a `naval` armour class to armour.json and its multipliers to warheads.json. Give target cost, health, speed, range and damage bands per role, costing only resources their tier has unlocked (Q59).",
@@ -1249,7 +1249,7 @@ J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ec
   goal="A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).",
   do=["The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.",
       "Loading and unloading take time per wagon (first number 6 seconds, in the data) instead of happening at once. Every wagon beside a platform is worked on at the same time. When a piece is lost, the train moves forward and the remaining wagons follow in turn. The engine's own tank fills meanwhile.",
-      "Until EC43 is in, trains get the wagons their platforms have room for by themselves.",
+      "Until EC43 is in, trains get the wagons their platforms have room for by themselves. Which kind of wagon carries what comes with EC56: keep a kind for each wagon in the data from the start, with one general kind for now.",
       "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
       "Every wagon can be shot by itself. What it carried is lost or burns."],
@@ -1568,7 +1568,9 @@ J("M53", "Mining districts: ores that lie together in the real world", "Map", "s
   read=[DISTRICTS, "src/map/stripMines.js", "src/map/mapFeatures.js", "src/mapgen/MapValidator.js"],
   goal="Markus, 28 Dec 2026: \"please do research on what materials appear near one another for mining operations and set it up like that instead\". Today every pit has one material, and pits and oil seeps are spread by distance alone.",
   do=["The map is divided into kinds of country, and each kind brings its materials. Ironstone country: iron ore for steel with limestone close by. Copper mountain: copper in the middle, iron ore round it, limestone at the edge. Oil basin: flat land with several seeps close together and limestone at its border, no metal pits.",
-      "A pit may hold patches of two materials where the country has both, by shares in a data file: about 70 to 30 in ironstone country, 60 copper, 25 iron and 15 limestone at a copper mountain. Each patch has one material.",
+      "A pit may hold patches of two materials where the country has both, by shares in a data file: about 70 to 30 in ironstone country, 60 copper, 25 iron and 15 limestone at a copper mountain. Each patch has one main material.",
+      "Some of a second one comes up with it, as in the real places on the page: about a tenth limestone with iron ore, a tenth iron ore with copper, helium with oil once EC17 can catch it, and stone from every pit while it is widened. It goes into the mine's store as its own material, and trucks bring it in loads of its own (section 'From the ground to the stock' of docs/gameplay/where-resources-come-from.md).",
+      "Leave room to haul: from every district one way with gentle slopes, wide enough for a road beside a railway, towards the nearest start; on maps with a sea, at least one stretch of deep shore for a container quay (NV17) near a start and one near a district.",
       "Every start lies in ironstone country, so steel and concrete are near, as today. Copper mountains and oil basins lie between players and further out, one of each closest to every start at the same distance. An oil basin is at least 40 tiles from a copper mountain on large maps, less on small ones. At sea, seeps follow the same basins.",
       "The ground tells which country it is: rust-red soil and dark rocks, bare broken hills with cliffs (M52), or flat land with pale rock and salt patches. The minimap and the map preview show the three as light tints.",
       "The computer player chooses its next base by district. Missions and hand-made maps keep their pits where they are; the editor can place a whole district."],
@@ -3080,6 +3082,76 @@ J("UI50", "Ask another side for what a stopped build needs", "Interface", "src/u
       "The build shows `Asked the Front, 2:40 left` while it waits. A yes sends goods to the base that builds, by the rules of GM21 for keeping goods until both sides have delivered; a no gives the reason, and the exchange is one click away.",
       "A computer player answers by AI36 and may ask for something else. An ally that has the thing to spare mostly says yes. Computer players may ask people in the same way, by the limit of AI36."],
   gate="Tests: yes, no, another offer, no answer in time, ally, rival, at war, nobody to ask, build cancelled while asked, two people online, nothing leaks. Played once with an ally played by the computer; screenshot.")
+# ---- From the ground to the stock (Markus, 28 Dec 2026: "we do not use the metal trucks, we need oil tankers and we also need trains to use oil tanker carriages.  This sort of thing
+# needs to be done for all material types hauled.  We should also add giant shipping container ships to the roster so that we can ship materials that way", and "remember how I asked you to
+# investigate similar materials in mines... please consider this as part of that investigation"). The plan is the section "From the ground to the stock" of LASTING. The oil tanker itself is EC51.
+J("EC56", "The right vehicle for every material: one table for road, rail and sea", "Economy", "src/ecs/economy, src/game, public/assets/data", "M", ["EC51", "EC36"],
+  read=[LASTING, "docs/gameplay/refinery-and-food.md", "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/ecs/economy/MetalTruckSystem.js"],
+  goal="Oil goes in tanks, ore in tippers, meat in the cold. Today a train has one wagon for everything and carries no oil at all.",
+  do=["Put the table of the page into the data: for each material the truck, the train wagon and the box at sea that may carry it, and how each is filled and emptied. Truck, train and ship code all ask it. A new material is one new line, and a test fails when one has no way to travel.",
+      "Trains get wagons of a kind: tank wagon (diesel), open hopper wagon (iron ore, copper ore, stone), closed hopper wagon (cement and grain), flat wagon (steel, copper plate, tanks), cooled wagon (food), stock wagon (animals), shielded wagon (crystal), tube wagon (helium), closed wagon (plastics, crates). A wagon carries only its kind.",
+      "Diesel joins the goods of a railway. A pipeline is still faster and needs nobody to load it; where both join two bases, the pipeline goes first and the train takes what it can't.",
+      "A train is put together by itself: a station changes empty wagons for the kinds that are needed next. The player can fix the kinds in the panel of EC43. Wagons that find nothing to carry back run empty. The one free wagon of today changes its kind in the same way, so nobody has to buy one to go on playing.",
+      "Loads behave as what they are when hit: a tank wagon or tanker burns and may set light to the next one (C05), crystal leaks and harms people near it, animals run off, ore and steel lie about as crates (EC28). An empty one only breaks.",
+      "Older saves: goods on a train stay on it until they are unloaded, then the wagons get their kinds."],
+  gate="Tests: every material has a truck, a wagon and a box; wrong loads refused; diesel by train with and without a pipeline; wagons changed by itself and fixed by the player; each kind hit while full and empty; computer player; older saves with a loaded train; same result twice. Goods per minute between two bases before and after. GIF of a train with four kinds of wagon.")
+J("EC57", "Goods trucks: haul between your bases by road", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC56", "SA-U35"],
+  read=[LASTING, "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md", "src/ecs/economy/BaseStockSystem.js", "src/game/lineOrders.js"],
+  goal="Each base has its own stock, but without a railway nothing gets from one to the other. A road and a few trucks are the simplest answer, and the first thing a real army does.",
+  do=["`cargo-truck`, tier 1, from the vehicle factory. Click it, then another base of yours: it drives between the two until told otherwise. Without an order it helps the base it stands in, by the rule for trains: first what the other base is building with, then evening out, never what a base needs itself.",
+      "Its body fits the load, as with real lorries that carry one of several bodies on the same frame: flat bed for steel and copper plate, closed hopper for cement and grain, cooled box for food, slatted box for animals, shielded box for crystal, closed box for plastics and crates. It changes body at a refinery, food depot or headquarters in about ten seconds, by itself, and goes back empty rather than with the wrong body.",
+      "Diesel and helium go by oil tanker, which takes the same order. Ore isn't hauled between bases: it goes to the nearest refinery as today.",
+      "It carries about half a wagon. Roads make it faster (M29). Several going the same way keep together, so that an escort can guard them, and wait for an armed escort only when told to.",
+      "It uses fuel like any vehicle. If it is lost, the load falls as crates that anybody can take (EC28).",
+      "Deliveries that come by road for a trade (EC40) and to towns (TW20) use the same truck and bodies."],
+  gate="Tests: order, without an order, each body, change of body, a base lost on the way, nothing to spare, two trucks that don't bring the same thing twice, fuel gone, crates, computer player, saves and replays. Played: two bases without a railway build a tank from each other's goods. GIF.")
+J("EC58", "Trains that load at the mine, the oil field and the farm", "Economy", "src/ecs/economy, src/ecs/building, src/ui, src/mapgen", "M", ["EC56", "EC43", "M53"],
+  read=[LASTING, "docs/gameplay/where-ore-lies.md", "docs/gameplay/power-and-transport.md", "src/ecs/building/BaseBuildingSystem.js"],
+  goal="Ore lies in districts far from most bases, and real mines sent it out by rail. Today a railway only joins two bases.",
+  do=["A loading siding: 3x1 tiles, tier 2, about 3 steel and 2 concrete. It can stand within 8 tiles of an own mine, oil rig or farm, away from any base, and it starts no base. A railway may begin there and end at a station.",
+      "What the mine, rig or farm makes goes to the siding by a short conveyor or pipe that is drawn with it, instead of waiting for trucks. Trucks already at work go on, and both share the store fairly.",
+      "The wagons fit what lies there: hopper wagons at a mine, tank wagons at a rig, stock wagons and closed hoppers at a farm. In a district with two ores one train has some of each.",
+      "The train unloads at the refinery or food depot if a station stands within 6 tiles of it, by the spots of the yard (EC53). Otherwise at the station, and trucks take it from there.",
+      "The computer player lays such a line when a mine is more than about 60 tiles away and already has all the trucks it can load."],
+  gate="Tests: siding allowed and refused, each source, two ores, siding or station lost while loading, mine that grows (EC46), oil rig on fire, computer player, saves. Ore per minute at 40, 80 and 160 tiles by truck and by train, as a table. GIF from the pit to the refinery.")
+J("UI51", "Transport at a glance: all roads, rails, pipes and sea routes in one list", "Interface", "src/ui, public/locales", "S", ["EC57", "EC43", "UI41"],
+  read=[MENUS, CARDS, "src/ui/BaseControls.js"],
+  goal="With trucks, trains, pipes and ships at work, a player must see what goes where, and what is stuck, without clicking each one.",
+  do=["A page of the big map (`M`): every route drawn in its own way for road, rail, pipe and sea, with the icons of what it carries and small marks for what is on the way.",
+      "Beside it a list: from, to, materials with amounts per minute, vehicles, and the one thing that holds it back: `No tank wagon`, `Track cut`, `Ship waits for the crane`. A click selects the route and opens its card, where orders are given as now.",
+      "What stands still is on top. The low-stock line of EC52 names a route that would bring the missing thing, if there is one."],
+  gate="Tests: each kind of route, each reason, 40 routes, keyboard, screen reader words, all texts from the language files. Screenshots with two and with twenty routes.")
+NV("NV16", "Giant container ship: every material across the sea in one go", "Unit behaviour", "src/ecs, src/ecs/economy, public/assets/data", "L",
+   ["NV09", "NV12", "NV17", "EC56", "SA-U36"],
+   "Markus, 28 Dec 2026: \"We should also add giant shipping container ships to the roster so that we can ship materials that way\". The first voyage of a ship with containers was in April 1956, with 58 of them on a converted wartime tanker, so it belongs at the very end of the first war.",
+   ["`container-ship`, tier 3, unarmed, slow and dear, made in a naval yard with the longest slipway (NV12). It is the biggest unit in the game: 12x3 tiles in the 1950s, 16x4 in 2050. It carries about as much as ten wagons.",
+    "It sails between two quays of yours (NV17) like a train between two stations: click it and then the other quay. By itself it brings what the other base is building with and then evens out the stocks, by the same orders and panel as a railway.",
+    "Every material goes aboard in its own box by the table of EC56: closed, open top for steel and ore, tank for diesel and helium, cooled for food, slatted for animals, shielded for crystal. The boxes on deck are what is really aboard, in rows that fill and empty.",
+    "It needs an escort: it turns in a wide arc, stops slowly, and can't leave deep water. Hit hard, it loses boxes first. They float for two minutes, and any ship or shore unit can fish them out (EC28).",
+    "Sunk in a strait it is the biggest wreck there is and closes it (NV13, NV15). With its engine shot out it drifts and may lie across a channel until a ship tows it.",
+    "On maps whose sea reaches the edge, a large trade (EC40) or tribute (GM16) can come to a quay with a neutral container ship. Shooting at it angers every town and every side that trades.",
+    "Refuse to order one on a map where no water is wide and deep enough between two possible quays, and say so."],
+   "Tests: there and back with six materials, orders, boxes per kind, quay lost while unloading, sunk in deep and shallow water, boxes fished out by both sides, drifting ship towed, narrow channel refused, neutral ship, computer player, saves and replays. Goods per minute over 200 tiles by ship, train and goods trucks. GIF of a ship that unloads.")
+NV("NV17", "Container quay: cranes, stacks, trucks and rails at the water", "Base building", "src/ecs/building, src/ecs/economy, public/assets/data", "M",
+   ["NV03", "NV06", "EC56", "SA-B25"],
+   "A pier of 2x6 tiles is no place for the biggest ship in the game. Boxes need a crane, room to stand and a way out by road and rail.",
+   ["`container-quay`: 8x5 tiles, 3 rows on land and 2 in the water, tier 3, on a coast with deep water in front. One ship at a time.",
+    "Two cranes unload about one box in three seconds each. In the 1950s they are turning harbour cranes on rails, since the first crane made for containers came in 1959; in 2050 tall gantries. Without power they work at a third of the speed.",
+    "Boxes stand in stacks on the quay, up to one shipload. If the quay lies within the reach of a base, its goods count there at once. If not, goods trucks and trains take them on (EC57, EC58): a railway may end at the quay.",
+    "Amphibious tankers (EC16) can unload here as at a pier. The pier stays the cheap place for landing craft and warships.",
+    "It can be taken by engineers with everything that stands on it. Hit, stacks fall and burn by what is in them."],
+   "Tests: four shore directions, refused in shallow water, crane times with and without power, full quay, inside and outside a base, by road and by rail, taken over with goods, saves; screenshots in each direction.")
+J("AI40", "Computer players haul by road, rail and sea", "AI opponent", "src/ai", "M", ["EC57", "EC58", "NV16", "AI03", "NV10"], read=[LASTING, "docs/gameplay/work-vehicles.md", "src/ai/economy/BaseEconomist.js"],
+  goal="An opponent that moves its goods sensibly, and knows that the other side's fuel comes on wheels.",
+  do=["It runs its transport by the same table and rules as a person: the first goods truck when it has a second base, a tanker for each oil rig, tank wagons once its railway joins an oil field, a siding at a far mine, and a container ship only when two of its bases lie across water and it can spare a frigate to go along.",
+      "It guards what it can't replace, sends no truck twice into the same ambush, and looks for the other side's tankers, trains and container ships when it wants to starve an army of fuel."],
+  gate="Tests: each kind chosen and not chosen for the right reason, reaction to a cut route; 5 headless matches on land maps and 5 with a sea, with goods moved per kind and losses in a table.")
+J("AU30", "Sounds of hauling: tankers, wagons and the container quay", "Audio", "src/audio", "S", ["AU10", "EC56", "NV17"], read=["docs/design-system/audio-language.md", "docs/gameplay/working-animations.md"],
+  goal="You hear what goes by before you see it.",
+  do=["Oil slopping in a half full tanker, hose couplings, pump; ore rattling into and out of a hopper wagon; the clank that runs through a train of mixed wagons; cooling engine of the food wagon; animals in the stock wagon; hollow ring of an empty tank.",
+      "Quay: crane bell, winch, box set down on box, chains, ship's horn that carries over half a map, slow engine, creak of the stacks; a stack that falls; boxes knocking in the water.",
+      "Fewer at a time when many vehicles pass, by the limits of the audio page."],
+  gate="Listening page with each sound; 30 vehicles at a quay stay below the voice limit; loudness as VO06.")
 # ---- Work vehicles by themselves (Markus, 27 Dec 2026: "harvester behaviour and all other similar units need to have behaviour programmed in... what they do automatically")
 WORK = "docs/gameplay/work-vehicles.md"
 J("U30", "Work vehicles: one set of rules for what they do by themselves", "Unit behaviour", "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["EC18", "FU01", "C08"], read=[WORK, "src/ecs/HarvesterAISystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ecs/economy/haulage.js", "src/ecs/supply/SupplySystem.js"],
@@ -3144,7 +3216,7 @@ J("EC36", "Filling and emptying in steps that picture and sound can follow", "Ec
       "Unload in portions while the dock runs, so that the load falls as the stock rises. A refinery lost halfway keeps what was handed over, and the vehicle keeps the rest. The total and the time stay as they are.",
       "In a dock, at a mine and at a crane, vehicles back up to their place instead of turning on the spot. If there is no room, they do it as now.",
       "Draw the load as a layer above the vehicle in four steps for the kind of cargo, the working tool and hose as layers too, and a simple stand-in where a picture is missing. A bucket of the mine lands in the truck that stands there.",
-      "Every vehicle that carries something has the five looks from empty to full (Markus, 28 Dec 2026: \"a few versions that show them different levels of full and empty\"): crystal and food harvesters, metal trucks, tanker barges, supply and scrap trucks, train wagons, landing craft. The list is in docs/gameplay/refinery-and-food.md; a test fails when a unit with a hold has no loads.",
+      "Every vehicle that carries something has the five looks from empty to full (Markus, 28 Dec 2026: \"a few versions that show them different levels of full and empty\"): crystal and food harvesters, metal trucks, oil tankers, goods trucks with each of their bodies, tanker barges, supply and scrap trucks, every kind of train wagon (EC56), landing craft, container ships. The list is in docs/gameplay/refinery-and-food.md; a test fails when a unit with a hold has no loads.",
       "Whoever can tip does so when unloading: tailgate, bed up, load slides, bed down, in time with the portions, shorter for a half load. Ore, stone, grain, scrap and the crystal of UN and Front are tipped; drums, animals, liquids and crates are not. A truck that is hit or ordered away lowers its bed before it drives.",
       "Send an event for each step and each portion, for sounds (AU18) and effects (GV37)."],
   gate="Tests: steps in order for each kind of vehicle, portions add up to the load, loss of either side halfway, save in the middle, same income as before. GIF of one full trip of a harvester and of a metal truck.")
@@ -3534,7 +3606,7 @@ J("EC39", "A small steady source of dirty energy", "Economy", "src/ecs/economy, 
 J("EC40", "Goods you trade for arrive by vehicle", "Economy", "src/game, src/ecs/economy, src/ecs/supply", "M", ["EC12", "EC22"],
   read=["docs/gameplay/power-and-transport.md", "docs/design-system/resources-economy.md", "src/core/CommandSystem.js"],
   goal="Trade is something that happens on the map. Today a button turns 4 of one material into 1 of another at once, at any distance and under siege.",
-  do=["What you give leaves the stock at once. What you get arrives about a minute later: by truck from the edge of the map, by train where a line reaches the edge, by air drop when no road leads to the base.",
+  do=["What you give leaves the stock at once. What you get arrives about a minute later: by truck from the edge of the map, by train where a line reaches the edge, by air drop when no road leads to the base, and by container ship once NV16 is built. The vehicle fits the goods by the table of EC56: diesel comes in a tanker, food in a cooled truck.",
       "Enemies can stop the delivery; its load then falls as crates. A base that is cut off can still trade, but at more risk.",
       "Turning clean into dirty energy, or back, takes time in a power plant and is not instant.",
       "Computer players trade by the same rule. The trade panel shows what is on its way and when it arrives."],
@@ -4306,22 +4378,40 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_UNITS[_fk] += [("train", f"{_name} Goods Train", "vehicle on rails", [])]
 # Aircraft carriers (Markus, 27 Dec 2026: "I also want aircraft carriers"). Appended last, so no id moves. How they work is NV11.
 SHIP_ART["aircraft-carrier"] = [
-    "10x3 tiles, the biggest unit in the game: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.",
+    "10x3 tiles, the biggest warship: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.",
     "Leave the deck empty in the sprite: the game puts the real planes on it. Mark the places where they stand and the start and landing point in the sprite's data.",
     "Animations: the aircraft lift goes down and up. A second look with a holed, smoking deck for when no plane can land."]
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_UNITS[_fk] += [("aircraft-carrier", f"{_name} Aircraft Carrier", "ship", ["Q13"])]
+# Hauling (Markus, 28 Dec 2026: "we need oil tankers ... for all material types hauled ... giant shipping container ships"). Appended last, so no id moves.
+SHIP_ART["container-ship"] = [
+    "12x3 tiles, the biggest unit in the game: a long high-sided cargo ship, bridge and funnel at the back, and a wide flat deck marked out in rows for boxes. No guns.",
+    "Leave the deck empty in the sprite: the game puts the boxes of GV87 on it, so the load that shows is the load it has. Mark every place for a box in the sprite's data, in three layers.",
+    "Animations: a deck crane or lashing crew at work while it loads. A second look for lying deep when full, and one drifting without its engine."]
+DOCK_ART["container-quay"] = [
+    "8x5 tiles: 3 rows of paved quay on land with rails and lanes for trucks, 2 rows in the water where the ship lies. Stacks are the boxes of GV87, so draw the ground empty with marked places.",
+    "Two cranes as separate parts that move along the quay, turn, lift and lower. Draw it for each of the 4 shore directions; lamps on masts at night."]
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_UNITS[_fk] += [("oil-tanker", f"{_name} Oil Tanker (oil rig to refinery)", "vehicle", ["Q68"]),
+                           ("cargo-truck", f"{_name} Goods Truck (between bases)", "vehicle", []),
+                           ("container-ship", f"{_name} Container Ship", "ship", ["Q13"])]
+    FACTION_BUILDINGS[_fk] += [("container-quay", f"{_name} Container Quay (container ships load here)", ["Q13"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
              "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
              "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
              "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest gun ship", "aircraft-carrier": "an airfield that sails",
+             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here",
              "train": "carries goods between bases", "rail-station": "trains load here", "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
              "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
 BARGES = ["offshore-oil-rig", "tanker-barge"]
 UNIT_SCALE = {"builder": 3, "harvester": 1.5, "food-harvester": 1, "supply-truck": 1, "mine-truck": 2, "mobile-mine": 2,
-              "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2}
+              "oil-rig": 2, "offshore-oil-rig": 2, "tanker-barge": 2, "oil-tanker": 2, "cargo-truck": 1.5}
 NEW_UNIT_ART = {
+    "oil-tanker": ["Twice the size of the first harvester (2x), on wheels: a long round tank from the cab to the tail, a walkway and hatches on top, hoses along the side. It must never be taken for the ore truck, nor for the small supply truck that refuels vehicles. EC51 shows it with the ore truck's picture until this is drawn.",
+                   "Animations: `load` and `unload` (hose out, a man at the valve), a gauge on the side in five steps, a leaking and a burning look. A rack of steel bottles for helium behind the cab as a layer of its own."],
+    "cargo-truck": ["One and a half times the size of the first harvester (1.5x), on wheels: one frame and cab, with the body as a separate layer that the game changes: flat bed with stakes (steel beams, copper plates), closed hopper with round hatches (cement, grain), white cooled box, slatted box for animals, thick shielded box with a blue slit, closed canvas or wooden box (plastics, crates), and bare frame with a container of GV87.",
+                    "Each open body in five steps from empty to full. Animations: `load` and `unload` for flat bed, hopper and box, and the change of body."],
     "supply-truck": ["One tile, the size of the first harvester (1x), on wheels. It must read as the fuel truck at a glance: a tank body with hoses for diesel, or for Faction C a battery bank with cables, since its vehicles run on clean energy.",
                      "Animations: `refuel` (hoses or cables out), plus an empty and a full look."],
     "food-harvester": ["Same size as the first harvester (1x), so clearly smaller than the crystal harvester beside it.",
@@ -4647,7 +4737,7 @@ GSH = [
     ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
     ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
     ("GV51", "Roofs that soldiers can stand on", "For U39: the front edge of every flat roof that takes soldiers as a layer of its own, so that they stand behind it and not on the picture; marks for places and height in the building's data; a door or hatch and the last steps of a stair; sandbags, a net and a crate that appear while a roof is held. Soldiers of all three sides kneeling, lying at the edge, firing down, spotting with field glasses and falling back, in 16 directions. First for the houses of CV02, the headquarters, barracks and bunkers; later rows add their own roofs. Pictures of a house empty and held, by day and night.", ["CV02"]),
-    ("GV52", "Engines, wagons and double track, three sides", "For EC42 to EC44. The train is drawn as one picture with one wagon (the train rows of each side), so a longer train needs its parts: engine alone, closed wagon, open wagon, tank wagon and flat wagon for tanks, each about 1.5 tiles long, in 16 directions so that they follow a bend, empty and loaded, damaged, burning and as wreck. Track pieces for a second track beside the first, for the points at a station and a siding, and for one track cut beside one that is whole. Same look and size as the train that exists, which stays.", []),
+    ("GV52", "Engines, wagons and double track, three sides", "For EC42 to EC44 and EC56. The train is drawn as one picture with one wagon (the train rows of each side), so a longer train needs its parts: engine alone and every kind of wagon of EC56, each at once clear from above: long round tank wagon with a dome and hose, open hopper wagon heaped with ore or stone, closed hopper wagon with round hatches, flat wagon with steel beams, copper plates or a tank on it, white cooled wagon with ice hatches, slatted stock wagon with heads behind the bars, shielded wagon with thick lead walls and a faint blue slit, tube wagon with a bundle of long steel bottles for helium, and closed wagon. Each about 1.5 tiles long, in 16 directions so that they follow a bend, empty and loaded, damaged, burning and as wreck. Track pieces for a second track beside the first, for the points at a station and a siding, and for one track cut beside one that is whole. Same look and size as the train that exists, which stays.", []),
     ("GV53", "Staff of base buildings, three sides", "For B26 to B28 (docs/gameplay/building-staff.md), on the infantry rig, in the clothes and manner of each side: general or leader, staff officer, signaller, messenger, guards at the door (stand, salute, relieve, challenge, fire), drill sergeant, recruit, cook, fitter, welder, mechanic, foreman, dock hand, furnace worker, person in protective clothing, stoker, electrician, radar operator, scientist, ground crew, marshaller, armourer, shipwright, docker, storeman, station master, stretcher bearer, sweeper, bomb crew, winch man, launch director, gun loader, printer, interpreter, sales manager, hostess, digger, driller, shift foreman. Share bodies and movements and change clothes, headgear and tools. Movements: walk, carry, push a trolley, kneel and work, lie under a vehicle, work overhead, shovel, wave in, write, point, telephone, sit, eat, sleep, run, crouch, fall. Smaller and plainer than soldiers who fight, no weapon except the guards, and told apart from units at a glance. No red cross.", []),
     ("GV54", "Open gates, windows and work places", "For B27 and TW24: places where work can be seen, as layers that fit the buildings: open factory gate with a hull on the crane, repair bay with a pit, map table with a lamp and awning, plotting table, dock with hose and flap, bench, tool chest, blackboard, field kitchen, trolley with bombs, ladder and scaffold, sentry box, trench and cellar door. For towns: open shop front with a counter, baker's oven, barber's chair, anvil, tailor's machine, market scales, shutters up and down, ticket window, teacher's yard. By day, by lamp and in the dark. A list in the building's data says where each place, door and window is.", ["CV32"]),
     ("GV55", "Clothes and tools for the trades of a town", "For TW24 (docs/gameplay/building-staff.md): on the rig of GV30, so that only clothes, hats and things in the hand are new. Baker, cook, waiter, barber, tailor, smith, dyer, laundry and bath attendant, butcher, hotel porter, maid, doorman, bank clerk, broker, typist, judge, usher, teacher, librarian, curator, postman, telegraphist, printer, newsboy, station master, conductor, ticket seller, docker, net mender, harbour master, lighthouse keeper, pump attendant, foundry worker, stoker, meter reader, dustman, gardener, zoo keeper, lifeguard, projectionist, ride operator, mason, hod carrier, camp warden. Desert, green and winter clothes. Two or three movements of their trade each. Only those who are not in GV43, GV44, GV45 or TW07 already: compare the lists first.", ["GV30", "GV45"]),
@@ -4680,6 +4770,7 @@ GSH = [
     ("GV82", "Dry thunderstorms: lightning without rain", "For PL31. High anvil clouds as moving shadows, grey rain veils that end in the air, gusts through grass and trees; lightning in at least 12 shapes, inside clouds, between clouds and to the ground, forked and single, with a flash of light on the land and long shadows, by day, dusk and night, and a soft version for reduced motion; a struck tree that splits and smokes, struck mast, chimney and pylon with sparks, a smoulder below the ground that breaks out; first flames join on to GV18 and GV19; lightning rods for the three sides, a fire watch on a tower with field glasses.", []),
     ("GV83", "Recovery: planting, wetlands, meadows and land won from the sea", "For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch.", []),
     ("GV84", "Talks: envoys, inspectors, letters and seals", "For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons.", []),
+    ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
     ("GV86", "How it ended: one picture for each way to win", "For UI48 and the last seconds on the map (docs/gameplay/ways-to-win.md). Large pictures in the style of the storyboard, for each side: the last headquarters falls, junctions lit from coast to coast, a town square with lamps, the closed ring, the rising, the three towers, a vote with raised hands, enemies who lay down their arms, a flag lowered and another beside it, a full harbour, the first healed ward, the town that held out with the relief train; and one quiet picture for losing. On the map: flags that go up, soldiers who cheer or sit down, bells, lights that come on, people in the street. Small signs for all ways to win in the solid style of the resource icons, readable at 20 px.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
@@ -5399,6 +5490,15 @@ UNITS_2050 = {
         ("train", "NCZM Composite Electro-Diesel & Armoured Railgun Consist", "vehicle on rails", 1, "a-2050-train", "draw",
          "3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge.",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
+        ("oil-tanker", "NCZM Armoured Fuel Road Tanker", "vehicle", 2, "a-2050-oil-tanker", "draw",
+         "2x armoured 8x8 composite road tanker with a sealed ribbed tank, foam nozzles and a hose boom.",
+         "2x T2 hauler of onshore oil and helium from `oil-rig` to the refinery (`EC51`).", ["EC51"], ["Q68"]),
+        ("cargo-truck", "NCZM Modular Goods Hauler", "vehicle", 1, "a-2050-cargo-truck", "draw",
+         "1.5x armoured 6x6 hauler with a hook that lifts swap bodies, all bodies of the 1950s goods truck in olive-slate composite.",
+         "1.5x T1 goods truck between bases with a body for each kind of goods (`EC57`).", ["EC57"], []),
+        ("container-ship", "NCZM Armoured Container Ship", "ship", 3, "a-2050-container-ship", "draw",
+         "16x4 ice-strengthened container ship with a citadel bridge, five empty rows for boxes and slim stack guides.",
+         "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
     ],
     "B": [
         ("builder", "ERF Stealth Crawler MCV", "vehicle", 1, "b-builder", "reuse", "", "3x builder, deploys into ERF HQ.", [], []),
@@ -5493,6 +5593,15 @@ UNITS_2050 = {
         ("train", "ERF Heavy Diesel-Electric Basin Consist", "vehicle on rails", 1, "b-2050-train", "draw",
          "3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge.",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
+        ("oil-tanker", "ERF Bladder Tanker", "vehicle", 2, "b-2050-oil-tanker", "draw",
+         "2x six-wheeled tanker with a patched steel tank and roped fuel bladders in slate and tan.",
+         "2x T2 hauler of onshore oil and helium from `oil-rig` to the refinery (`EC51`).", ["EC51"], ["Q68"]),
+        ("cargo-truck", "ERF Swap-Body Lorry", "vehicle", 1, "b-2050-cargo-truck", "draw",
+         "1.5x long-nosed hauler with tarpaulin, slatted, cooled and hopper bodies that look used and repaired.",
+         "1.5x T1 goods truck between bases with a body for each kind of goods (`EC57`).", ["EC57"], []),
+        ("container-ship", "ERF Reflagged Box Ship", "ship", 3, "b-2050-container-ship", "draw",
+         "16x4 old rusty giant container ship under new colours, with ship-mounted cranes and uneven empty rows for boxes.",
+         "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
     ],
     "C": [
         ("builder", "GOS Crawler Factory", "vehicle", 1, "c-2050-builder", SY_BY_ROLE["builder"], "", "3x uncrewed four-track builder (`SY12`), deploys into GOS HQ.", [], ["Q54"]),
@@ -5579,6 +5688,15 @@ UNITS_2050 = {
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("sabotage-team", "GOS Sabotage Team", "infantry", 2, "c-2050-sabotage-team", "CU02", "",
          "T2 stealth two-person sabotage team (`CU01`): switches off enemy buildings for 60 s.", [], []),
+        ("oil-tanker", "GOS Autonomous Fuel Shuttle", "vehicle", 2, "c-2050-oil-tanker", "draw",
+         "2x white cabless eight-wheel tanker with a recessed tank and copper cooling strips. " + _GOS_CLEAN,
+         "2x T2 hauler of onshore oil and helium from `oil-rig` to the refinery (`EC51`).", ["EC51"], ["Q68"]),
+        ("cargo-truck", "GOS Autonomous Freight Sled", "vehicle", 1, "c-2050-cargo-truck", "draw",
+         "1.5x white cabless wheeled flat carrier that takes flush swap bodies for every kind of goods. " + _GOS_CLEAN,
+         "1.5x T1 goods truck between bases with a body for each kind of goods (`EC57`).", ["EC57"], []),
+        ("container-ship", "GOS Autonomous Container Ship", "ship", 3, "c-2050-container-ship", "draw",
+         "16x4 long white crewless container ship without a bridge, flush deck with marked rows for boxes. " + _GOS_CLEAN,
+         "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
     ],
 }
 
@@ -5625,6 +5743,9 @@ BUILDINGS_2050 = {
         ("rail-station", "NCZM 2050 Intermodal Rail Terminal", 3, 2, 1, "a-2050-rail-station", "draw",
          "3x2 concrete composite loading platform, overhead container hoist and open straight rail bed through the middle.",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
+        ("container-quay", "NCZM Fortified Container Terminal", 8, 5, 3, "a-2050-container-quay", "draw",
+         "8x5 (4 shore facings) quay with two tall gantry cranes, blast walls between the stacks and rail lanes.",
+         "8x5 quay where container ships load and unload, with places for a railway and trucks (`NV17`).", ["EX03", "NV17"], ["Q13"]),
     ],
     "B": [
         ("hq", "ERF Construction Yard", 5, 5, 1, "b-hq", "reuse", "", "5x5 HQ (`Q56`).", [], []),
@@ -5663,6 +5784,9 @@ BUILDINGS_2050 = {
         ("rail-station", "ERF 2050 Intermodal Rail Terminal", 3, 2, 1, "b-2050-rail-station", "draw",
          "3x2 low corrugated-slate freight deck with container crane and open straight rail bed through the middle.",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
+        ("container-quay", "ERF Salvaged Box Harbour", 8, 5, 3, "b-2050-container-quay", "draw",
+         "8x5 (4 shore facings) quay of welded pontoons with two second-hand gantry cranes and floodlights.",
+         "8x5 quay where container ships load and unload, with places for a railway and trucks (`NV17`).", ["EX03", "NV17"], ["Q13"]),
     ],
     "C": [
         ("hq", "GOS Construction Yard", 5, 5, 1, "c-2050-hq", "draw",
@@ -5736,6 +5860,9 @@ BUILDINGS_2050 = {
         ("rail-station", "GOS 2050 Intermodal Rail Terminal", 3, 2, 1, "c-2050-rail-station", "draw",
          "3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed through the middle. " + _GOS_CLEAN,
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
+        ("container-quay", "GOS Automated Container Terminal", 8, 5, 3, "c-2050-container-quay", "draw",
+         "8x5 (4 shore facings) white quay with two crewless gantry cranes and driverless box carriers. " + _GOS_CLEAN,
+         "8x5 quay where container ships load and unload, with places for a railway and trucks (`NV17`).", ["EX03", "NV17"], ["Q13"]),
     ],
 }
 
@@ -8374,6 +8501,30 @@ RUN_CHOICES = [
         "instead_of": ["Trade at once when something is missing", "A switch for it in each base"],
         "why": "He asked for a menu that offers. Goods given away can't be taken back.",
     },
+    {
+        "date": "2026-12-28", "job": "EC56", "question": "Does every material get a truck of its own to order?",
+        "chose": "Oil, crystal, food and ore each have their own vehicle at the source. Goods between bases go by one goods truck that changes its body",
+        "instead_of": ["Nine kinds of truck in the factory", "One truck for everything"],
+        "why": "It looks right for each material, and the player doesn't have to buy and look after nine kinds.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC56", "question": "Do iron ore, copper ore and stone still share a truck?",
+        "chose": "Yes, a tipper for rock. Oil no longer goes in it",
+        "instead_of": ["A truck for each ore"],
+        "why": "Real pits load ore and stone into the same dump trucks. Markus's objection was to oil in them.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC56", "question": "Do trains now carry diesel as well?",
+        "chose": "Yes, in tank wagons",
+        "instead_of": ["Only pipelines, as chosen on 27 December"],
+        "why": "Markus asked for tank wagons on 28 December, which replaces that part of his earlier choice.",
+    },
+    {
+        "date": "2026-12-28", "job": "NV16", "question": "Do container ships fit the 1950s?",
+        "chose": "Yes, at tier 3 as a converted tanker, 12 tiles long; the 2050 one has 16",
+        "instead_of": ["Only in 2050"],
+        "why": "The first one sailed in April 1956, the last year of the first war.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -8431,7 +8582,7 @@ FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC23", "M55", 
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
-               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "substation": 2, "pylon": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
                "train": 1, "rail-station": 1}
 DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
              for i, entry in enumerate(lists[f], 1) if entry}

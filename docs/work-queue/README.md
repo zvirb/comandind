@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1873 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1930 rows.
 
 | File | What it is |
 |---|---|
@@ -84,6 +84,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Warming and disasters (PL08, PL13-PL31, UI43, AI35, AU29, GV73-GV83):** what all sides burn warms the world in four steps within one long skirmish: ice, rivers, grass, woods, farms and coast change slowly, and floods, cyclones, drought, dry thunderstorms with fires, dust and slides get more likely; forecast, protection, rescue, and cooling the world again (docs/gameplay/warming-and-disasters.md). Asked for by Markus, 28 December 2026.
 - **Climate talks (GM20-GM26, UI44, UI45, AI36, AI37, TW26, MP14, VO10, GV84):** offers with conditions, kept and broken promises, ultimatums, wars with an aim and peace over the warming, in skirmishes with 2 to 8 sides (docs/gameplay/climate-talks.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Ways to win for 2 to 8 sides (GM27-GM37, UI46-UI48, AI38, AI39, MP15, QA19, VO11, GV85, GV86):** the wins of GM04 to GM10 with numbers for many sides, wins by council, peace, protection, trade, a cure, a set end, secret aims and holding out together, who shares a win, and what a beaten player does (docs/gameplay/ways-to-win.md). Asked for by Markus, 28 December 2026.
+- **From the ground to the stock (EC56-EC58, UI51, NV16, NV17, AI40, AU30, GV87, and unit rows for `oil-tanker`, `cargo-truck`, `container-ship`, `container-quay`):** the fitting truck, train wagon and ship for every material, trains that load at the mine, and what each deposit yields together (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Trade for a stopped build (EC55, UI49, UI50):** a button on a build that waits for a material opens a trade menu that is already filled in, with the exchange or with another side (section 7 of docs/design-system/click-for-options.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
