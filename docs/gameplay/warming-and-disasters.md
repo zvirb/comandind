@@ -69,6 +69,8 @@ Farms, animals and townspeople follow the land (`PL26`): herds walk to green gro
 
 **Why start alone?** Your own valleys heal first and are safer from floods, dust and slides. Your people stay healthy. Towns send volunteers, food and grants. Clean plants need no fuel convoys.
 
+Deals with conditions, broken promises and war over the warming are in [climate-talks.md](climate-talks.md).
+
 **What comes back** (`PL29`):
 
 | Quick: about 5 minutes | Slower: 10 to 20 minutes | Only with work | Not at all |
