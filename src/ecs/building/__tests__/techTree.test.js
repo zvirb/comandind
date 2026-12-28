@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { buildOptions, currentTier, missingBuildings, ownedBuildings, unlockedResources } from "../techTree.js";
+import { buildOptions, currentTier, missingBuildings, nextTierResearch, ownedBuildings, unlockedResources } from "../techTree.js";
 import { formatDataError, validateGameData } from "../../../data/dataValidation.js";
 import { DATA_FILES, RESOURCE_IDS, normalizeDefinitions } from "../../../data/gameData.js";
 import { canAfford, createResourcePool, spendResources } from "../../../game/resources.js";
@@ -18,20 +18,25 @@ const { techTiers, resources } = rules;
 const items = [...units.values(), ...buildings.values()];
 
 describe("tiers", () => {
-    test("open one after another as buildings are added", () => {
+    test("stay at tier 1 until researched, and climb only once buildings and research are present", () => {
         const owned = new Set(["hq"]);
-        const climb = ["refinery", "factory", "radar", "tech", "repair"].map((id) => currentTier(techTiers, owned.add(id)));
+        const unresearchedClimb = ["refinery", "factory", "radar", "tech", "repair"].map((id) => currentTier(techTiers, owned.add(id)));
+        expect(unresearchedClimb).toEqual([1, 1, 1, 1, 1]);
+
+        const researchedOwned = new Set(["hq"]);
+        const allResearched = new Set([1, 2, 3, 4]);
+        const climb = ["refinery", "factory", "radar", "tech", "repair"].map((id) => currentTier(techTiers, researchedOwned.add(id), allResearched));
         expect(climb).toEqual([1, 2, 3, 3, 4]);
     });
 
     test("a later tier's building does not skip the tiers before it", () => {
-        expect(currentTier(techTiers, new Set(["radar", "tech", "repair"]))).toBe(1);
+        expect(currentTier(techTiers, new Set(["radar", "tech", "repair"]), new Set([1, 2, 3, 4]))).toBe(1);
     });
 
-    test("losing a building closes the tier it opened", () => {
+    test("losing a building closes the tier it opened even after research", () => {
         const owned = new Set(["refinery", "factory", "radar"]);
         owned.delete("factory");
-        expect(currentTier(techTiers, owned)).toBe(1);
+        expect(currentTier(techTiers, owned, new Set([1, 2, 3, 4]))).toBe(1);
     });
 });
 
@@ -40,11 +45,17 @@ describe("build options", () => {
         expect(missingBuildings(units.get("artillery"), techTiers, new Set(["refinery"]))).toEqual(["factory", "radar", "tech"]);
     });
 
-    test("with only an HQ, the power plant can be built and the tank cannot", () => {
+    test("with only an HQ, the power plant can be built and the tank needs buildings and tier 2 research", () => {
         const options = buildOptions(items, techTiers, new Set(["hq"]));
         const of = (id) => options.find((option) => option.id === id);
-        expect(of("power")).toEqual({ id: "power", tier: 1, unlocked: true, missing: [] });
-        expect(of("main-tank")).toEqual({ id: "main-tank", tier: 2, unlocked: false, missing: ["refinery", "factory"] });
+        expect(of("power")).toEqual({ id: "power", tier: 1, unlocked: true, missing: [], missingTier: null });
+        expect(of("main-tank")).toEqual({ id: "main-tank", tier: 2, unlocked: false, missing: ["refinery", "factory"], missingTier: 2 });
+    });
+
+    test("with prerequisite buildings standing but no research, build options report missingTier", () => {
+        const options = buildOptions(items, techTiers, new Set(["hq", "refinery", "factory"]));
+        const tank = options.find((option) => option.id === "main-tank");
+        expect(tank).toEqual({ id: "main-tank", tier: 2, unlocked: false, missing: [], missingTier: 2 });
     });
 
     test("only a faction's own finished buildings count", () => {
@@ -108,17 +119,31 @@ describe("resources by tier (Q59, Q69, Q71)", () => {
             "units.json: rifle.costs.crystal uses a resource from tier 2, but the item is tier 1"
         ]);
     });
+
+    test("tier research costing a resource from that tier or higher is refused at load", () => {
+        const raw = loadAll();
+        raw.rules.techTiers["2"].costs.crystal = 5;
+        expect(validateGameData(raw).map(formatDataError)).toEqual([
+            "rules.json: techTiers.2.costs.crystal uses a resource from tier 2, but researching tier 2 can only spend resources from tier 1 or lower"
+        ]);
+    });
 });
 
 describe("the shipped tech tree", () => {
-    test("every item can be reached from an HQ, and each tier's items wait for that tier", () => {
+    test("every item can be reached from an HQ by building and researching each tier in order", () => {
         const owned = new Set(["hq"]);
+        const researched = new Set([1]);
         const reached = new Map();
         for (let grew = true; grew;) {
             grew = false;
-            for (const { id, unlocked, tier } of buildOptions(items, techTiers, owned)) {
+            const next = nextTierResearch(techTiers, owned, researched);
+            if (next?.canStart) {
+                researched.add(next.tier);
+                grew = true;
+            }
+            for (const { id, unlocked, tier } of buildOptions(items, techTiers, owned, researched)) {
                 if (!unlocked || reached.has(id)) continue;
-                expect(tier).toBeLessThanOrEqual(currentTier(techTiers, owned));
+                expect(tier).toBeLessThanOrEqual(currentTier(techTiers, owned, researched));
                 reached.set(id, tier);
                 if (buildings.has(id)) owned.add(id);
                 grew = true;

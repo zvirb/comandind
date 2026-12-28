@@ -63,9 +63,16 @@ export function cursorSvg(id) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}"><g stroke-linejoin="round" stroke-linecap="round"${turn}>${halo.join("")}${line.join("")}</g></svg>`;
 }
 
-/** CSS `cursor` value, with the browser's own nearest cursor as fallback. */
+const CSS_CACHE = new Map();
+
+/** CSS `cursor` value, built once per id and cached, with the browser's own nearest cursor as fallback. */
 export function cursorCss(id) {
     const spec = CURSORS[id];
     if (!spec) throw new Error(`Unknown cursor: ${id}`);
-    return `url("data:image/svg+xml,${encodeURIComponent(cursorSvg(id))}") ${spec.hotspot.join(" ")}, ${spec.fallback}`;
+    let cached = CSS_CACHE.get(id);
+    if (!cached) {
+        cached = `url("data:image/svg+xml,${encodeURIComponent(cursorSvg(id))}") ${spec.hotspot.join(" ")}, ${spec.fallback}`;
+        CSS_CACHE.set(id, cached);
+    }
+    return cached;
 }
