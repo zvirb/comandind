@@ -30,27 +30,29 @@ Custom slices are supported for diagnosis: `--seeds 4,11 --players 4 --minutes 1
 
 ## Baseline (28 Dec 2026)
 
-Measured with `U64` on `master` `3b2ba2ed`. Wall time for all five matches in parallel: about `80 s` on 4 cores.
+Measured with `U64` on `master` `3bb10b81`. Wall time for all five matches in parallel: about `80 s` on 4 cores.
 
 > **History:**
 > - Early 28 Dec 2026 (prior to `PR #617`): `4p seed 4, 10 m` lost `2,660` unit-seconds across `23` stuck events (`12` `>= 30 s`).
 > - Commit `2037eea0` (after `PR #617` + `EC59`, before `B34`/`U07`): `32` stuck (`15` `>= 30 s`, `890` unit-s lost), `6` inside-building events (`B34`), `0` moving-no-way.
 > - Commit `aa20e162` (after `B34` + `U07`): **`0` inside-building events** across all five matches; `43` stuck (`31` `>= 30 s`, `1,587` unit-s lost), `0` moving-no-way.
 > - Commit `3b2ba2ed` (before `U64`): `26` stuck (`18` `>= 30 s`, `800` unit-s lost).
+> - Commit `3bb10b81` (before `U64`; computer players now field about 40% more units): `28` stuck (`2` `>= 30 s`, `871` unit-s lost, `415` of them by one scout beside a parked mine).
 
 | Seed | Players | Min | Map | Living | Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4 | 4 | 10 | 384x384 | 99 | 0 | 0 | 0 | 0 | 0 |
-| 11 | 4 | 10 | 384x384 | 101 | 1 | 0 | 11 | 0 | 0 |
-| 12 | 4 | 10 | 384x384 | 85 | 0 | 0 | 0 | 0 | 0 |
-| 3 | 2 | 15 | 256x256 | 43 | 0 | 0 | 0 | 0 | 0 |
-| 9 | 2 | 15 | 256x256 | 41 | 0 | 0 | 0 | 0 | 0 |
+| 4 | 4 | 10 | 384x384 | 145 | 2 | 0 | 33 | 0 | 0 |
+| 11 | 4 | 10 | 384x384 | 150 | 4 | 4 | 162 | 0 | 0 |
+| 12 | 4 | 10 | 384x384 | 141 | 6 | 0 | 106 | 0 | 0 |
+| 3 | 2 | 15 | 256x256 | 90 | 1 | 0 | 27 | 0 | 0 |
+| 9 | 2 | 15 | 256x256 | 83 | 6 | 0 | 80 | 0 | 0 |
 
-**Totals across 5 matches:** `1` stuck event (an oil rig for `11 s`), `0` inside-building events, `0` moving-no-way events.
+**Totals across 5 matches:** `19` stuck events (`4` `>= 30 s`, `408` unit-s lost), `0` inside-building events, `0` moving-no-way events. The four long ones are two rocket soldiers of a marching group who wait for a scout that is far behind. The check can't tell that from a jam.
 
 ### What `U64` mended
 
 - **Vehicles held beside a parked rig or mine for 30 to 60 seconds**, the biggest group in the history above. The way round began at a tile that the parked vehicle covered, or was not looked for at all when the vehicle had been pushed onto ground too narrow for it (`src/pathfinding/Detour.js`).
+- **Marching groups that got split up and then stood still**, each vehicle waiting for another. The one with the longest way to go now never waits (`src/pathfinding/MarchOrder.js`).
 - **Groups of one side, or of allies, that block each other** (`src/pathfinding/Knots.js`). Computer players seldom send two groups through one pass, so these five matches hardly show that. `src/pathfinding/__tests__/Knots.test.js` does.
 
 ```mermaid

@@ -728,8 +728,8 @@ export class SkirmishMatchAI {
                 }
             }
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
-                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer }))
-                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer });
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps });
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {
