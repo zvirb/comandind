@@ -189,10 +189,49 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-utility-poles": Object.freeze({ name: "Telegraph and power poles", width: 1, height: 1, headroomTiles: 2.4 }),
     "n-1950-stone-bridge": Object.freeze({ name: "Small stone bridge", width: 2, height: 1, headroomTiles: 1.3 }),
     "n-1950-culvert": Object.freeze({ name: "Stone culvert", width: 1, height: 1, headroomTiles: 1.1 }),
-    "n-1950-checkpoint-booth": Object.freeze({ name: "Checkpoint booth", width: 2, height: 1, headroomTiles: 1.9, team: true })
+    "n-1950-checkpoint-booth": Object.freeze({ name: "Checkpoint booth", width: 2, height: 1, headroomTiles: 1.9, team: true }),
+    // CV29: 1950s Middle Eastern countryside: oasis, river village and desert road
+    "n-1950-mudbrick-house-1": Object.freeze({ name: "Mud-brick house (1)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-mudbrick-house-2": Object.freeze({ name: "Mud-brick house (2)", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-mudbrick-house-3": Object.freeze({ name: "Mud-brick house (3)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-walled-farm": Object.freeze({ name: "Walled oasis farm", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-pigeon-tower": Object.freeze({ name: "Pigeon tower", width: 1, height: 1, headroomTiles: 2.8 }),
+    "n-1950-ox-waterwheel": Object.freeze({ name: "Ox-driven waterwheel", width: 2, height: 2, headroomTiles: 1.6 }),
+    "n-1950-shaduf-well": Object.freeze({ name: "Lifting pole well", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-village-oven": Object.freeze({ name: "Domed village oven", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-palm-hut": Object.freeze({ name: "Palm grove hut", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-threshing-floor": Object.freeze({ name: "Threshing floor", width: 2, height: 2, headroomTiles: 1.2 }),
+    "n-1950-caravan-inn": Object.freeze({ name: "Caravan inn", width: 3, height: 3, headroomTiles: 2.4 }),
+    "n-1950-domed-tomb": Object.freeze({ name: "Domed tomb", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-police-fort": Object.freeze({ name: "Desert police fort", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-roadside-tea-stall": Object.freeze({ name: "Roadside tea stall", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-petrol-drum-stand": Object.freeze({ name: "Petrol drum stand", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-goat-tent-open": Object.freeze({ name: "Goat-hair tent (open)", width: 2, height: 1, headroomTiles: 1.5 }),
+    "n-1950-goat-tent-closed": Object.freeze({ name: "Goat-hair tent with pen", width: 2, height: 2, headroomTiles: 1.5 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
+
+/** Region & U39 flat-roof garrison metadata for CV29 Middle Eastern countryside buildings (consumed by CV09/U39). */
+export const MIDDLE_EAST_COUNTRY_META_1950 = Object.freeze({
+    "n-1950-mudbrick-house-1": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-mudbrick-house-2": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-mudbrick-house-3": Object.freeze({ region: "levant", roofGarrison: true }),
+    "n-1950-walled-farm": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-pigeon-tower": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-ox-waterwheel": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-shaduf-well": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-village-oven": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-palm-hut": Object.freeze({ region: "gulf", roofGarrison: false }),
+    "n-1950-threshing-floor": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-caravan-inn": Object.freeze({ region: "levant", roofGarrison: true }),
+    "n-1950-domed-tomb": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-police-fort": Object.freeze({ region: "desert", roofGarrison: true }),
+    "n-1950-roadside-tea-stall": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-petrol-drum-stand": Object.freeze({ region: "desert", roofGarrison: false }),
+    "n-1950-goat-tent-open": Object.freeze({ region: "desert", roofGarrison: false }),
+    "n-1950-goat-tent-closed": Object.freeze({ region: "desert", roofGarrison: false })
+});
 
 /** Mapping of capturable neutral tech/economy buildings (M13) to CV08 realistic sprites (GT06 files retained). */
 export const CAPTURABLE_CIVILIAN_SPRITES_1950 = Object.freeze({
