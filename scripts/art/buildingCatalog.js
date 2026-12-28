@@ -161,10 +161,25 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-newspaper-office": Object.freeze({ name: "Newspaper office (The Cairo Lantern)", width: 3, height: 2, headroomTiles: 2.5 }),
     "n-1950-city-cafe": Object.freeze({ name: "Cairo street cafe", width: 1, height: 1, headroomTiles: 1.7 }),
     "n-1950-city-block": Object.freeze({ name: "Cairo apartment block", width: 2, height: 2, headroomTiles: 3.3 }),
-    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 })
+    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 }),
+    // CV08: capturable neutral buildings (M13) — only civilian buildings with an owner-colour capture flag
+    "n-1950-town-hospital": Object.freeze({ name: "Town hospital", width: 2, height: 2, headroomTiles: 2.6, team: true }),
+    "n-1950-university-lab": Object.freeze({ name: "University laboratory", width: 2, height: 2, headroomTiles: 2.5, team: true }),
+    "n-1950-oil-derrick": Object.freeze({ name: "Oil derrick", width: 1, height: 1, headroomTiles: 3.1, team: true }),
+    "n-1950-grain-silo": Object.freeze({ name: "Grain silo", width: 1, height: 1, headroomTiles: 2.5, team: true }),
+    "n-1950-trade-depot": Object.freeze({ name: "Trade depot", width: 2, height: 2, headroomTiles: 2.2, team: true })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
+
+/** Mapping of capturable neutral tech/economy buildings (M13) to CV08 realistic sprites (GT06 files retained). */
+export const CAPTURABLE_CIVILIAN_SPRITES_1950 = Object.freeze({
+    hospital: "n-1950-town-hospital",
+    "university-lab": "n-1950-university-lab",
+    "oil-derrick": "n-1950-oil-derrick",
+    "grain-silo": "n-1950-grain-silo",
+    "trade-depot": "n-1950-trade-depot"
+});
 
 export const BUILDING_SPECS = Object.freeze({
     hq: Object.freeze({ name: "Headquarters", width: 5, height: 5, headroomTiles: 3.0 }),
@@ -221,7 +236,7 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
             size: frame.size,
             anchor: frame.anchor,
             facings,
-            team: false,
+            team: Boolean(spec.team),
             nightMask: true,
             animations: Object.fromEntries(animEntries)
         };

@@ -24,6 +24,7 @@ import {
     NEUTRAL_UNIT_SPECS,
     SPLIT_TURRET_UNITS,
     UNIT_ROLES,
+    UNIT_SIZE_FACTORS,
     UNIT_SPECS,
     WORKING_UNIT_ROLES,
     getSheetLayout,
@@ -151,7 +152,7 @@ function createSceneAndLights() {
     shadowPlane.visible = false;
     scene.add(shadowPlane);
 
-    return { scene, shadowPlane };
+    return { scene, shadowPlane, shadowMat };
 }
 
 function makeCamera(fw, fh, ppm, anchorY, pitchDeg = 50) {
@@ -278,7 +279,7 @@ function autoTagLegacyTeamMeshes(unit, role) {
 
 window.renderHdUnit = async function(cfg) {
     const mod = await import("/hd/models/" + cfg.id + ".mjs?v=" + Date.now());
-    const { scene, shadowPlane } = createSceneAndLights();
+    const { scene, shadowPlane, shadowMat } = createSceneAndLights();
 
     const paletteKey = cfg.faction === "factionA" ? "gdi" : cfg.faction === "factionB" ? "nod" : "voltaic";
     const unit = mod.buildUnit(THREE, materials, {
@@ -627,7 +628,7 @@ window.renderHdUnit = async function(cfg) {
         return charLevel;
     }
 
-    function setPassMode(mode, charLevel) {
+    function setPassMode(mode, charLevel, forCameo = false) {
         if (mode === "color") {
             shadowPlane.visible = false;
             if (deckShadowCatcher) deckShadowCatcher.visible = false;
@@ -652,6 +653,8 @@ window.renderHdUnit = async function(cfg) {
                 }
             }
         } else if (mode === "shadow") {
+            // The game itself draws the shadow of an aircraft, far below it on the ground (AircraftLookSystem)
+            shadowMat.opacity = cfg.isAir && !forCameo ? 0 : 0.42;
             fxObj.fx.visible = false;
             if (layers.fx) layers.fx.visible = false;
             if (partMode === "turret" && deckShadowCatcher) {
@@ -780,7 +783,7 @@ window.renderHdUnit = async function(cfg) {
         renderer.render(scene, cameoCam);
         cameoColor = glCanvas.toDataURL("image/png");
 
-        setPassMode("shadow", 0);
+        setPassMode("shadow", 0, true);
         renderer.clear();
         renderer.render(scene, cameoCam);
         cameoShadow = glCanvas.toDataURL("image/png");
@@ -897,8 +900,8 @@ async function main() {
             if (/colIdx <= 6\b/.test(source)) throw new Error(`${t.id}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
             const spec = UNIT_SPECS[t.role] ?? NEUTRAL_UNIT_SPECS[t.role];
             const isNeutral = t.faction === "neutral" || spec.team === false;
-            const renderSpec = applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role) : null;
-            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes });
+            const renderSpec = applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role, t.id) : null;
+            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes, id: t.id });
             const layout = getSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.cols * spriteJson.size[0] * layout.rows * spriteJson.size[1] * 4;
@@ -951,7 +954,7 @@ async function main() {
 
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             const drawOpts = applyNewSizes && !isNeutral
-                ? `{ faction: "${t.faction}", applyNewSizes: true }`
+                ? `{ faction: "${t.faction}", applyNewSizes: true${UNIT_SIZE_FACTORS[t.id] ? `, id: "${t.id}"` : ""} }`
                 : `{ faction: "${t.faction}" }`;
             fs.writeFileSync(
                 path.join(outUnitDir, "draw.js"),

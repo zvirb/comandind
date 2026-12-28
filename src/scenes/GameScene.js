@@ -34,6 +34,7 @@ import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { getSpeedPreset, isPauseKey } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
@@ -624,6 +625,9 @@ export class GameScene {
             wreckLooks
         });
         this.world.addSystem(this.vehicleLooks);
+        this.world.addSystem(new AircraftLookSystem(this.world, {
+            application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
+        }));
         if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
