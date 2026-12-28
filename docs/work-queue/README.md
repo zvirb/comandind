@@ -28,7 +28,7 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 | Held | Listed in `HOLDS` until its reason is gone |
 | Done | A merged `job/` PR names it in the title, or it is listed in `CLOSED` |
 
-`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. Merged `job/` branches stay on GitHub and don't block anything.
+`next` offers the rows in `FIRST` before all others, each with what it waits for, then the groups in `PRIORITY`, then the rows that free the most others. The first sixteen in `FIRST` make a match playable to the end and come before everything else (Markus, 28 Dec 2026). Merged `job/` branches stay on GitHub and don't block anything.
 
 When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
