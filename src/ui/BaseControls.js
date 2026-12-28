@@ -18,7 +18,9 @@ import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent }
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
-import { LinePostComponent, distanceToPath, linesOf } from "../ecs/economy/NetworkLines.js";
+import { sideOf } from "../ecs/combat/targeting.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
@@ -46,6 +48,8 @@ const PIECES = {
 };
 /** How near a click must be to a pipe or a track, in tiles. */
 const PICK_TILES = 0.8;
+/** From the middle of an oil rig to where a click still takes it as the start of a pipe. */
+const RIG_REACH_TILES = 1.4;
 /** Frames between two looks at the base; the pointer is followed on every move. */
 const REFRESH_FRAMES = 10;
 
@@ -577,13 +581,14 @@ export class BaseControls {
 
     updateLineBox() {
         const { kind, fromId, toId, manual, plan, via } = this.lineTool;
-        const end = this.base.rules.lines[kind].ends
-            .map((id) => {
-                const resolved = resolveForFaction(id, "buildings", this.faction, this.base.buildingDefs) || id;
-                return (this.base.buildingDefs.get(resolved)?.name || id).toLowerCase();
-            })
-            .join(" or ");
-        const hint = fromId === null ? `Click the first ${end}.`
+        const { ends, rigs = [] } = this.base.rules.lines[kind];
+        const nameOf = (id, category, defs) => {
+            const resolved = resolveForFaction(id, category, this.faction, defs) || id;
+            return (defs.get(resolved)?.name || id).toLowerCase();
+        };
+        const end = ends.map((id) => nameOf(id, "buildings", this.base.buildingDefs)).join(" or ");
+        const start = rigs.map((id) => ` or an unpacked ${nameOf(id, "units", this.base.unitDefs)}`).join("");
+        const hint = fromId === null ? `Click the first ${end}${start}.`
             : toId === null ? (manual ? `Click the map for each of the ${PIECES[kind]}, then the second ${end}. ${via.length} set.` : `Click the second ${end}.`)
                 : !plan.ok ? BUILD_MESSAGES[plan.reason]
                     : `${plan.posts.length} ${PIECES[kind]}: ${this.costText(plan.costs)}. Drag the line to move it.`;
@@ -824,12 +829,14 @@ export class BaseControls {
         const set = (change) => {
             this.send(COMMAND_TYPES.SET_LINE, { kind: line.kind, fromId: line.from, toId: line.to, mode, stopped, ...change });
         };
-        const modes = { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
+        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
+        const modes = fromRig ? { auto: "Pump", off: "Stop" }
+            : { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
         const goods = rule.carries.length > 1 ? rule.carries : [];
         this.lineBox.replaceChildren(
             el("strong", {}, rule.name),
             el("p", { class: line.stands ? undefined : "is-refused", role: "status" },
-                line.stands ? "Which way do goods go?" : "This line is torn. Lay it again to mend it."),
+                line.stands ? (fromRig ? "Oil runs from the rig to the base. No tanker needed." : "Which way do goods go?") : "This line is torn. Lay it again to mend it."),
             el("div", { class: "base-panel__row", id: "line-modes" }, ...Object.entries(modes).map(([id, label]) => {
                 const node = button({ label, pressed: id === mode, onClick: () => set({ mode: id }) });
                 node.dataset.mode = id;
@@ -849,10 +856,17 @@ export class BaseControls {
         );
     }
 
-    /** The player's buildings that can end the line being laid. */
+    /** The player's buildings that can end the line being laid, and the rigs it can start at. */
     lineEnds() {
-        const { ends } = this.base.rules.lines[this.lineTool.kind];
-        return this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
+        const rule = this.base.rules.lines[this.lineTool.kind];
+        const { ends } = rule;
+        const rigs = this.world.getEntitiesWith(MobileMineComponent, TransformComponent)
+            .filter((entity) => sideOf(entity) === this.playerId && isPumpingRig(entity, rule))
+            .map((entity) => {
+                const { x, y } = entity.getComponent(TransformComponent);
+                return { entity, x, y, halfWidth: RIG_REACH_TILES * this.tileMap.tileSize, halfHeight: RIG_REACH_TILES * this.tileMap.tileSize };
+            });
+        const buildings = this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
             return (building.playerId ?? building.faction) === this.playerId && !building.constructing
                 && canEndLine(building, ends, this.base.buildingDefs, building.faction);
@@ -861,6 +875,7 @@ export class BaseControls {
             const { x, y } = entity.getComponent(TransformComponent);
             return { entity, x, y, halfWidth: footprintWidth / 2, halfHeight: footprintHeight / 2 };
         });
+        return [...buildings, ...rigs];
     }
 
     lineEndAt(x, y) {

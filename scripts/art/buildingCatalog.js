@@ -136,6 +136,21 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-sawmill": Object.freeze({ name: "Sawmill", width: 3, height: 2, headroomTiles: 1.9 }),
     "n-1950-building-site": Object.freeze({ name: "Building site", width: 3, height: 3, headroomTiles: 3.0 }),
     "n-1950-waterworks": Object.freeze({ name: "Waterworks", width: 3, height: 2, headroomTiles: 1.8 }),
+    // CV15: 1950s city: zoo, park, cinema and other days out (amusement park is CV36)
+    "n-1950-zoo": Object.freeze({
+        name: "City zoo",
+        width: 6,
+        height: 5,
+        headroomTiles: 2.5,
+        extraAnims: Object.freeze({ empty: Object.freeze({ frames: 1, fps: 1, loop: true }) })
+    }),
+    "n-1950-cinema": Object.freeze({ name: "Cinema", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-theatre": Object.freeze({ name: "Theatre", width: 3, height: 2, headroomTiles: 2.4 }),
+    "n-1950-hotel": Object.freeze({ name: "City hotel", width: 3, height: 3, headroomTiles: 3.6 }),
+    "n-1950-sports-ground": Object.freeze({ name: "Sports ground", width: 5, height: 3, headroomTiles: 2.8 }),
+    "n-1950-swimming-pool": Object.freeze({ name: "Swimming pool", width: 3, height: 2, headroomTiles: 1.8 }),
+    "n-1950-park": Object.freeze({ name: "City park", width: 3, height: 3, headroomTiles: 2.2 }),
+    "n-1950-camp-site": Object.freeze({ name: "Camp site", width: 2, height: 2, headroomTiles: 1.6 }),
     // CV07: refugee camp and a street in Cairo
     "n-1950-family-tent-1": Object.freeze({ name: "Refugee family tent (1)", width: 1, height: 1, headroomTiles: 1.3 }),
     "n-1950-family-tent-2": Object.freeze({ name: "Refugee family tent (2)", width: 1, height: 1, headroomTiles: 1.3 }),

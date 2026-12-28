@@ -1211,6 +1211,53 @@ export function addTownHallFlag(THREE, parent, stateParts, { x, y, z, color = "#
     stateParts.flagPivot = flagPivot;
 }
 
+/** Vertical cast-iron drainpipe along a building corner. */
+export function addDrainpipe(THREE, parent, { x, y0 = 0.10, z, height }) {
+    const mat = new THREE.MeshStandardMaterial({ color: "#3A3F44", roughness: 0.52, metalness: 0.72 });
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, height, 6), mat);
+    pipe.position.set(x, y0 + height * 0.5, z);
+    parent.add(pipe);
+}
+
+/**
+ * Adds a back service door (-Z), side windows (±X), and corner drainpipes so
+ * every walled building is modelled on all four sides and ready to turn to its
+ * street (CV34).
+ */
+export function addRearAndSideDetails(THREE, body, parts, { x = 0, y0 = 0.10, z = 0, w, d, h, kit, sideWindows = 1, backDoor = true }) {
+    const halfW = w * 0.5;
+    const halfD = d * 0.5;
+    if (backDoor) {
+        const backDoorGrp = new THREE.Group();
+        backDoorGrp.rotation.y = Math.PI;
+        backDoorGrp.position.set(x, 0, z - halfD - 0.01);
+        body.add(backDoorGrp);
+        addDoor(THREE, backDoorGrp, parts, {
+            x: 0, y: y0 + Math.min(0.22, h * 0.25), z: 0,
+            width: Math.min(0.28, w * 0.22), height: Math.min(0.38, h * 0.48),
+            kit, withLamp: false
+        });
+    }
+    const count = Math.max(1, sideWindows);
+    for (const side of [-1, 1]) {
+        for (let i = 0; i < count; i++) {
+            const frac = count === 1 ? 0 : (i / (count - 1) - 0.5) * 0.62;
+            const winGrp = new THREE.Group();
+            winGrp.rotation.y = side * (Math.PI / 2);
+            winGrp.position.set(x + side * (halfW + 0.01), 0, z + frac * d);
+            body.add(winGrp);
+            addWindow(THREE, winGrp, parts, {
+                x: 0, y: y0 + Math.min(0.46, h * 0.52), z: 0,
+                width: Math.min(0.28, d * 0.30 / Math.max(1, count * 0.7)),
+                height: Math.min(0.26, h * 0.34),
+                kit, withShutters: false
+            });
+        }
+        addDrainpipe(THREE, body, { x: x + side * (halfW - 0.02), y0, z: z - halfD - 0.02, height: h });
+        addDrainpipe(THREE, body, { x: x + side * (halfW - 0.02), y0, z: z + halfD + 0.02, height: h });
+    }
+}
+
 /** Damage scorch & masonry crack overlays. */
 export function createDamageOverlays(THREE, w, d, h) {
     const scorch = new THREE.Group();

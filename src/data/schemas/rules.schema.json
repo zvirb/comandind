@@ -282,6 +282,18 @@
           "ground": { "enum": ["land", "water"], "description": "What its posts stand on." },
           "carries": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Resources it moves between bases. Without it, the line carries power." },
           "perSecond": { "type": "number", "exclusiveMinimum": 0, "description": "Units a pipe moves in a second." },
+          "rigs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "x-ref": "units" },
+            "description": "Unpacked rigs that can stand at one end. Their pipe runs from the rig's own store to the base at the other end."
+          },
+          "rigPerSecond": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Units a pipe takes from a rig in a second."
+          },
           "train": {
             "type": "object",
             "required": ["unit", "capacity", "tilesPerSecond", "loadSeconds", "replaceSeconds"],
