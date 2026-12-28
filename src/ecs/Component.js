@@ -477,6 +477,7 @@ export class CombatComponent extends Component {
         this.lastAttackTime = 0;
         this.target = null;
         this.nextChaseTime = 0; // when to look again where an ordered target went
+        this.alarmedUntil = 0; // simulation time until which it knows of a fight nearby (see combat/stances.js)
         this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
         this.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : false;
         this.ammo = -1; // -1 = unlimited
@@ -651,7 +652,8 @@ export class CommandComponent extends Component {
         this.commandQueue = []; // Queue of commands
         this.commandTarget = null; // Target entity or position
         this.rallyPoint = null; // For buildings that produce units
-        this.stance = "guard"; // aggressive, guard, hold
+        this.stance = "guard"; // see combat/stances.js
+        this.stanceAfterHold = null; // what it goes back to when its hold ends
         this.formation = null; // Formation when moving in group
     }
     

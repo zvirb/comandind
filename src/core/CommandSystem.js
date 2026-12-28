@@ -45,6 +45,7 @@ import {
 } from "../game/winConditions.js";
 import { resolveSideId } from "../game/players.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import { STANCES, endHold, setStance } from "../ecs/combat/stances.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -86,7 +87,6 @@ export const MAX_MAP_MARKS = 8;
 const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
-export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
 /** Orders after which a unit no longer holds its position. */
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
@@ -387,7 +387,7 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.STANCE:
         validateEntityIds(p, errors);
-        if (!VALID_STANCES.includes(p.stance)) {
+        if (!STANCES.includes(p.stance)) {
             errors.push(`Invalid stance: ${String(p.stance)}`);
         }
         break;
@@ -693,8 +693,7 @@ export function executeCommand(command, context = {}) {
     // Units that hold their position do so until the next order
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
-            const orders = entity.getComponent(CommandComponent);
-            if (orders?.stance === "hold") orders.stance = "guard";
+            endHold(entity.getComponent(CommandComponent));
         }
     }
 
@@ -897,7 +896,7 @@ export function executeCommand(command, context = {}) {
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
-            cmdComp.stance = payload.stance;
+            setStance(cmdComp, payload.stance);
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
