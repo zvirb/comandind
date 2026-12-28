@@ -1,4 +1,5 @@
 import { MainMenu } from "../ui/MainMenu.js";
+import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { MenuScreen } from "../ui/MenuScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
@@ -202,17 +203,26 @@ function mapHasSea({ mapData, savedMatch }) {
  */
 export class LoadingScene extends ScreenScene {
     createScreen(params = {}) {
-        const app = this.services.application;
-        const seedNote = params.seed !== undefined ? ` (Seed ${normalizeSeed(params.seed)})` : "";
-        return new MenuScreen(app, app.layers.ui, {
-            title: "Loading",
-            subtitle: `Preparing the battlefield...${seedNote}`
+        return new LoadingScreen(params, {
+            onCancel: () => this.cancelLoad()
         });
     }
 
     enter(params = {}) {
-        super.enter(params);
+        this.cancelled = false;
         this.started = false;
+        super.enter(params);
+    }
+
+    cancelLoad() {
+        if (this.cancelled) return;
+        this.cancelled = true;
+        this.go(this.params?.fromEditor ? SCENES.EDITOR : SCENES.SETUP);
+    }
+
+    exit() {
+        this.cancelled = true;
+        super.exit();
     }
 
     update() {
@@ -233,8 +243,19 @@ export class LoadingScene extends ScreenScene {
     }
 
     async load() {
+        const progress = { art: 0, map: 0, extraArt: 1 };
+        const report = (statusText) => {
+            if (!this.cancelled && this.screen) {
+                this.screen.setProgress(combineLoadProgress(progress), statusText);
+            }
+        };
+        report("Loading battlefield art...");
+
         // While the map is made, load what every map needs. Ships and docks follow if it has a sea.
-        const art = this.loadArt(false);
+        const art = Promise.resolve(this.loadArt(false)).then(() => {
+            progress.art = 1;
+            report("Battlefield art loaded");
+        });
         const nextParams = { ...this.params };
         if (!nextParams.christmas && !nextParams.mapData) {
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
@@ -245,6 +266,8 @@ export class LoadingScene extends ScreenScene {
                     log.error("Hand-made map load failed:", error);
                     nextParams.mapData = null;
                 }
+                progress.map = 1;
+                report("Map loaded");
             } else {
                 const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
                 const playerCount = nextParams.playerCount ?? 2;
@@ -258,20 +281,33 @@ export class LoadingScene extends ScreenScene {
                 try {
                     const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
                     nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
-                        if (this.screen) this.screen.setSubtitle(`Building the battlefield: ${Math.round(done * 100)}%`);
+                        progress.map = done;
+                        report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });
                 } catch (error) {
                     log.error("Map generation failed:", error);
                     nextParams.mapData = null;
                 }
+                progress.map = 1;
+                report("Battlefield ready");
             }
+        } else {
+            progress.map = 1;
         }
 
         await art;
+        if (this.cancelled || !this.screen) return;
         // The player may have left in the meantime. The climate of a hand-made map is only known now.
         const sea = mapHasSea(nextParams);
-        if (this.screen && (sea || matchClimate(nextParams) !== matchClimate(this.params))) await this.loadArt(sea, nextParams);
-        if (this.screen) this.go(SCENES.GAME, nextParams);
+        if (sea || matchClimate(nextParams) !== matchClimate(this.params)) {
+            progress.extraArt = 0;
+            report("Loading naval & climate art...");
+            await this.loadArt(sea, nextParams);
+            progress.extraArt = 1;
+        }
+        if (this.cancelled || !this.screen) return;
+        report("Entering battlefield...");
+        this.go(SCENES.GAME, nextParams);
     }
 }
 
