@@ -13,10 +13,16 @@ import {
     SelectionSystem,
     TransformComponent,
     UnitComponent,
+    BuildingComponent,
     EmotionComponent,
     EmotionSystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
+import { AlertFeed } from "../ui/AlertFeed.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -190,6 +196,9 @@ export class GameScene {
         this.mapMarksGraphic = null;
         this._sightRoleKey = null;
         this._markArmed = false;
+        this.alertManager = null;
+        this.alertFeed = null;
+        this._wasLowPower = false;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -412,15 +421,21 @@ export class GameScene {
                     this.services.audio?.play("ui-blocked");
                     return message;
                 }),
-                onReady: (faction, id, category) => toPlayer(() => {
-                    this.services.audio?.play(category === "upgrade" ? "ui-upgrade" : "ui-ready");
+                onReady: (faction, id, category) => {
+                    if (faction !== this.playerId) return;
                     if (category === "unit") {
-                        return `${gameData.units.get(id)?.name || id} is ready.`;
+                        const name = gameData.units.get(id)?.name || id;
+                        this.emitAlert({ kind: "unit-ready", detail: name });
+                        return;
                     }
-                    return category === "upgrade"
-                        ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
-                        : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`;
-                })(faction)
+                    if (category === "upgrade") {
+                        const upg = rules.upgrades[id];
+                        this.emitAlert({ kind: "upgrade-complete", title: `${upg?.name || id} complete`, detail: upg?.text || "" });
+                        return;
+                    }
+                    const bName = buildingDefs.get(id)?.name || id;
+                    this.emitAlert({ kind: "building-complete", title: `${bName} ready`, detail: "Pick it in the build list to place." });
+                }
             });
             this.world.addSystem(this.base);
             this.transport = new TransportSystem(this.world, {
@@ -625,6 +640,18 @@ export class GameScene {
             });
         }
         this.createResourceHud();
+        this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        this._wasLowPower = false;
+        if (typeof document !== "undefined" && document.body) {
+            this.alertFeed = new AlertFeed({
+                faction: this.playerFaction,
+                onJump: (pt) => this.shortcuts?.goTo(pt),
+                onDismiss: (id) => {
+                    this.alertManager?.dismiss(id);
+                    this.refreshAlertFeed();
+                }
+            });
+        }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
     }
@@ -701,6 +728,23 @@ export class GameScene {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
             this.shortcuts?.shotLanded(impact);
+            if (impact.attackerSide !== this.playerId && Array.isArray(impact.hits)) {
+                for (const { target } of impact.hits) {
+                    if (!target) continue;
+                    const owner = target.getComponent?.(UnitComponent) ?? target.getComponent?.(BuildingComponent);
+                    const side = owner?.playerId ?? owner?.faction;
+                    if (side !== this.playerId) continue;
+                    const at = target.getComponent?.(TransformComponent);
+                    if (this.isHarvesterEntity(target)) {
+                        this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                        break;
+                    }
+                    if (target.hasComponent?.(BuildingComponent)) {
+                        this.emitAlert({ kind: "base-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                        break;
+                    }
+                }
+            }
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
@@ -709,11 +753,25 @@ export class GameScene {
                 if (!death.isInfantry) {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }
+                const side = death.playerId ?? death.faction;
+                if (side === this.playerId) {
+                    const name = gameData.units.get(death.unitType)?.name || death.unitType || "Unit";
+                    if (this.isHarvesterEntity(death.entity, death.unitType)) {
+                        this.emitAlert({ kind: "harvester-lost", detail: name, x: death.x, y: death.y });
+                    } else {
+                        this.emitAlert({ kind: "unit-lost", detail: name, x: death.x, y: death.y });
+                    }
+                }
             };
         }
         this.buildingDamageSystem.onDestroy = (fall) => {
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
+            const side = fall.playerId ?? fall.faction;
+            if (side === this.playerId) {
+                const name = gameData.buildings.get(fall.buildingType)?.name || fall.buildingType || "Building";
+                this.emitAlert({ kind: "building-lost", detail: name, x: fall.x, y: fall.y });
+            }
         };
     }
 
@@ -1132,6 +1190,40 @@ export class GameScene {
             tileSize: this.tileMap.tileSize
         });
         if (hint) this.showNotice(hint, ORE_HINT_MS);
+    }
+
+    isHarvesterEntity(entity, unitType = null) {
+        if (entity?.hasComponent) {
+            if (entity.hasComponent(HarvesterComponent)
+                || entity.hasComponent(MetalTruckComponent)
+                || entity.hasComponent(FoodHarvesterComponent)) {
+                return true;
+            }
+        }
+        const type = String(unitType || entity?.getComponent?.(UnitComponent)?.unitType || "").toLowerCase();
+        return type.includes("harvester") || type.includes("ore-truck") || type.includes("metal-truck");
+    }
+
+    /** Emit a throttled alert with optional toast, minimap ping, and tone/voice audio (UI05). */
+    emitAlert(spec) {
+        if (!this.alertManager) {
+            this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        }
+        const result = this.alertManager.push(spec);
+        this.refreshAlertFeed();
+        if (result.emitted) {
+            if (result.ping && Number.isFinite(result.alert.x) && Number.isFinite(result.alert.y)) {
+                this.minimap?.addPing({ x: result.alert.x, y: result.alert.y });
+                this.shortcuts?.alert({ x: result.alert.x, y: result.alert.y });
+            }
+            playAlertAudio(this.services?.audio, result);
+        }
+        return result;
+    }
+
+    refreshAlertFeed() {
+        if (!this.alertFeed || !this.alertManager) return;
+        this.alertFeed.render(this.alertManager.getVisible());
     }
 
     /** A short message to the player that goes away by itself. */
@@ -1763,6 +1855,15 @@ export class GameScene {
         }
         if (!this.world) return;
         this.updateResourceHud();
+        this.refreshAlertFeed();
+        if (this.power) {
+            const total = this.power.powerOf(this.playerId)?.total;
+            const isLow = Boolean(total && total.totalProduced > 0 && total.totalConsumed > total.totalProduced);
+            if (isLow && !this._wasLowPower) {
+                this.emitAlert({ kind: "low-power", detail: `${total.totalConsumed} / ${total.totalProduced} MW` });
+            }
+            this._wasLowPower = isLow;
+        }
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
@@ -2201,6 +2302,10 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.alertFeed?.destroy();
+        this.alertFeed = null;
+        this.alertManager?.clear();
+        this.alertManager = null;
         this.postDefeatOverlay?.destroy();
         this.postDefeatOverlay = null;
         if (this.mapMarksGraphic) {

@@ -586,3 +586,49 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   min-height: 26px; border: 1px dashed rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.14);
 }
+
+/* ---- Alert Feed & Announcer Toasts (UI05 / DS22) ---- */
+.alert-feed {
+  position: fixed; top: 44px; left: 8px; z-index: 880;
+  display: flex; flex-direction: column; gap: 6px;
+  width: min(19rem, calc(100vw - 16px));
+  pointer-events: none;
+}
+.alert-toast {
+  display: flex; align-items: stretch; overflow: hidden;
+  pointer-events: auto;
+  background: var(--hud-surface);
+  border: var(--border-hairline) solid var(--hud-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-float);
+  color: var(--hud-ink-primary);
+}
+.alert-toast--critical { border-left-color: var(--status-power-low); }
+.alert-toast--warn { border-left-color: var(--status-power-warn); }
+.alert-toast--info { border-left-color: var(--status-hp-high); }
+.alert-toast__main {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  padding: 6px 8px; text-align: left; cursor: pointer;
+  background: transparent; border: 0; color: inherit;
+}
+.alert-toast__main:hover { background: var(--hud-tab-active-bg); }
+.alert-toast__head { display: flex; align-items: center; gap: 6px; }
+.alert-toast__title {
+  font: 700 0.75rem/1.2 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase;
+}
+.alert-toast__count {
+  padding: 1px 4px; border-radius: 2px;
+  background: var(--hud-surface-sunken); color: var(--hud-accent);
+  font: 700 0.6875rem/1 var(--font-mono);
+}
+.alert-toast__detail {
+  font: 500 0.6875rem/1.25 var(--font-ui); color: var(--hud-ink-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.alert-toast__close {
+  flex: none; width: 24px; cursor: pointer;
+  background: transparent; border: 0; border-left: var(--border-hairline) solid var(--hud-border);
+  color: var(--hud-ink-muted); font: 700 0.875rem/1 var(--font-mono);
+}
+.alert-toast__close:hover { background: var(--hud-surface-sunken); color: var(--hud-ink-primary); }
