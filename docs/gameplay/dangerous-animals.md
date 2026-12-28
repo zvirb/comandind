@@ -2,7 +2,7 @@
 
 > "please add dangerous animals as well, whatever is appropriate for each region... wolves, aligators, crocodiles, panthas, bears, polar bears, and anything else you can think of" (Markus, 27 Dec 2026)
 
-Rows: `M35` how they behave, `M36` which ones live where, `M37` a new wetland and jungle region, `GV25` and `GV26` pictures, `AU16` sounds. Farm animals and wild herds are in [farms-and-herds.md](farms-and-herds.md).
+Rows: `M35` how they behave, `M36` which ones live where, `M37` a new wetland and jungle region, `GV25` and `GV26` pictures, `AU16` sounds. Farm animals and wild herds are in [farms-and-herds.md](farms-and-herds.md), the far north and the peaceful animals of the jungle in [arctic-and-jungle.md](arctic-and-jungle.md).
 
 ## Five ways of living
 
@@ -31,7 +31,7 @@ The list comes from general knowledge. `M36` checks real ranges before it is bui
 | | Horned viper, cobra | Small biter | Sand, ruins |
 | | Scorpion | Small biter | Tents and trenches at night |
 | **Winter** | **Wolf**, white coat | Pack of 4 to 8 | Open snow, bolder when hungry |
-| | **Polar bear** | Ambusher and guard | Only on frozen coasts and pack ice |
+| | **Polar bear** | Ambusher and guard | Only on frozen coasts and pack ice (the arctic of `M62`, once it is there) |
 | | **Brown bear** | Guard | Asleep in a den; an explosion nearby wakes it |
 | | Wolverine | Guard | Takes meat from anybody |
 | | Walrus | Charger | Beaches; only if you land among them |

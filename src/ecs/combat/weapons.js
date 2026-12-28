@@ -5,6 +5,8 @@
  * seconds, as in the data files. Damage against armour is a separate step.
  */
 
+import { weaponAccurateRange, formatCombatItemTooltip } from "./accuracy.js";
+
 export const LAYERS = Object.freeze({ GROUND: "ground", AIR: "air" });
 export const PROJECTILES = Object.freeze({ INSTANT: "instant", BALLISTIC: "ballistic", HOMING: "homing" });
 export const TRAJECTORIES = Object.freeze({ DIRECT: "direct", BALLISTIC: "ballistic" });
@@ -59,6 +61,9 @@ export function weaponFieldErrors(def) {
     if (def?.minRange >= def?.range) {
         errors.push({ path: "minRange", message: `must be less than range (${def.range}), got ${def.minRange}` });
     }
+    if (typeof def?.accurateRange === "number" && typeof def?.range === "number" && def.accurateRange > def.range) {
+        errors.push({ path: "accurateRange", message: `must be at most range (${def.range}), got ${def.accurateRange}` });
+    }
     const { type, speed } = def?.projectile ?? {};
     if (type === PROJECTILES.INSTANT && speed !== undefined) {
         errors.push({ path: "projectile.speed", message: "must be left out for an instant weapon" });
@@ -104,8 +109,22 @@ export function resolveWeapons(defs, weapons) {
     for (const [id, def] of defs) {
         const weapon = def.weapon ? weapons.get(def.weapon) : null;
         out.set(id, weapon
-            ? { ...def, damage: weapon.damage, range: weapon.range, attackSpeed: fireRate(weapon), weaponInfo: weapon }
+            ? {
+                ...def,
+                damage: weapon.damage,
+                range: weapon.range,
+                accurateRange: weaponAccurateRange(weapon),
+                attackSpeed: fireRate(weapon),
+                weaponInfo: weapon,
+                text: def.text ?? formatCombatItemTooltip({ ...def, weaponInfo: weapon })
+            }
             : { ...def, damage: 0, range: 0, attackSpeed: 0, weaponInfo: null });
     }
     return out;
 }
+
+export {
+    weaponAccurateRange,
+    formatWeaponAccuracyTooltip,
+    formatCombatItemTooltip
+} from "./accuracy.js";
