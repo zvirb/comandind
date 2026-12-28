@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
+import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
@@ -25,6 +26,10 @@ import {
     computeOrientedFormationSlots
 } from "./formationMath.js";
 import { log } from "../utils/logger.js";
+
+/** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
+const LINK_DASH_PX = 6;
+const LINK_FROM_PX = 24;
 
 /**
  * Unified Selection System (U01 / DS11).
@@ -680,8 +685,7 @@ export class SelectionSystem extends System {
             drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, spec.haloAlpha);
             drawBrackets(spec.strokeWidth, ringColor, spec.alpha);
         } else {
-            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth + 1.5, color: 0x0b0d10, alpha: spec.haloAlpha });
-            selectionBox.ellipse(0, 0, spec.rx, spec.ry).stroke({ width: spec.strokeWidth, color: ringColor, alpha: spec.alpha });
+            this.drawRing(selectionBox, spec, liftOf(entity));
         }
         selectionBox.position.set(transform.x, transform.y);
         selectable.selectionBox = selectionBox;
@@ -705,13 +709,25 @@ export class SelectionSystem extends System {
 
             healthBar.addChild(bgBar);
             healthBar.addChild(fillBar);
-            healthBar.position.set(transform.x, transform.y);
+            healthBar.position.set(transform.x, transform.y - liftOf(entity));
             healthBar.alpha = barAlpha(pct);
             selectable.healthBar = healthBar;
             this.selectionGraphics.addChild(healthBar);
         }
     }
     
+    /** The ring lies on the ground. A dashed line leads from it up to an aircraft that is `lift` px high (DS11). */
+    drawRing(ring, spec, lift = 0) {
+        const { color } = toPixi(spec.color);
+        for (const [width, tint, alpha] of [[spec.strokeWidth + 1.5, 0x0b0d10, spec.haloAlpha], [spec.strokeWidth, color, spec.alpha]]) {
+            ring.ellipse(0, 0, spec.rx, spec.ry).stroke({ width, color: tint, alpha });
+            if (lift < LINK_FROM_PX) continue;
+            for (let y = 0; y < lift; y += LINK_DASH_PX * 2) ring.moveTo(0, -y).lineTo(0, -Math.min(lift, y + LINK_DASH_PX));
+            ring.stroke({ width, color: tint, alpha: alpha * 0.7 });
+        }
+        ring.shownLift = lift;
+    }
+
     /**
      * Remove selection visuals for an entity
      */
@@ -947,11 +963,16 @@ export class SelectionSystem extends System {
                 // Update selection box position
                 if (selectable.selectionBox) {
                     selectable.selectionBox.position.set(transform.x, transform.y);
+                    const lift = liftOf(entity);
+                    if (lift !== (selectable.selectionBox.shownLift ?? 0)) {
+                        selectable.selectionBox.clear();
+                        this.drawRing(selectable.selectionBox, getSelectionShapeSpec(entity), lift);
+                    }
                 }
                 
                 // Update health bar
                 if (selectable.healthBar) {
-                    selectable.healthBar.position.set(transform.x, transform.y);
+                    selectable.healthBar.position.set(transform.x, transform.y - liftOf(entity));
                     
                     // Update health bar fill
                     const health = entity.getComponent(HealthComponent);

@@ -29,6 +29,10 @@ export const STRIP_MINE_DEFAULTS = Object.freeze({
     copper: Object.freeze({ amount: 180, value: 1440, color: 0xd97b4f, label: "Copper Strip Mine" })
 });
 
+/** How far the nearest copper lies from a start on large maps, and at which angle from the way outwards. */
+export const NEAR_COPPER_TILES = 40;
+const NEAR_COPPER_TURN = (2 * Math.PI) / 3;
+
 export const DEFAULT_MINING_RULES = Object.freeze({
     digRate: 90,
     referencePatchAmount: 110,
@@ -173,6 +177,7 @@ function pickShapeSpec(roleKey, seed, compact = false) {
         const variants = {
             steel: { shapeId: "compact-lobed-steel", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
             concrete: { shapeId: "compact-lobed-concrete", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
+            "copper-near": { shapeId: "compact-near-copper", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
             "copper-exp": { shapeId: "compact-basin-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "cross" },
             "copper-outer": { shapeId: "compact-canyon-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "canyon" }
         };
@@ -194,6 +199,9 @@ function pickShapeSpec(roleKey, seed, compact = false) {
         };
     }
     const rng = createSeededRng(hashRoleSeed(seed, roleKey));
+    if (roleKey === "copper-near") {
+        return { shapeId: "copper-near-14x14", width: 14, height: 14, rampCount: 1, pocketCount: 2, lobeMode: "wings" };
+    }
     if (roleKey === "copper-outer") {
         const width = rng.nextInt(20, 27);
         const height = rng.nextInt(18, 22);
@@ -946,6 +954,23 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
                 expansion: true,
                 rampTargetX: centerX,
                 rampTargetY: centerY
+            });
+        }
+
+        // One copper pit near every start where the ring above is a long way off: past the steel, towards the centre
+        if (minDim >= 192) {
+            startingPositions.forEach((pos, i) => {
+                const away = (site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y);
+                if (sites.some((site) => site.resourceType === "copper" && away(site) <= NEAR_COPPER_TILES * 1.25)) return;
+                const outwards = Math.atan2(pos.y - centerY, pos.x - centerX);
+                const angle = outwards + NEAR_COPPER_TURN;
+                tryPlace(
+                    pos.x + symRound(Math.cos(angle) * NEAR_COPPER_TILES),
+                    pos.y + symRound(Math.sin(angle) * NEAR_COPPER_TILES),
+                    "copper",
+                    "copper-near",
+                    { id: `copper-near-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }
+                );
             });
         }
 

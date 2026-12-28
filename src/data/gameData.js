@@ -195,6 +195,12 @@ export function movementClassOf(unitInfo) {
     return unitInfo.class === "infantry" || unitInfo.class === "air" ? unitInfo.class : "tracked";
 }
 
+/** Length and width in tiles where this faction's version of a unit is an airship, else null. */
+export function airshipSizeOf(unitInfo, faction) {
+    const { factions = [], ...size } = unitInfo?.airship ?? {};
+    return factions.includes(faction) ? size : null;
+}
+
 /** Tiles of free ground a unit needs from side to side: a 2.5 tile wide vehicle takes a 3 tile gap, not a 2 tile one. */
 export function navWidthOf(unitInfo) {
     return unitInfo.navWidth || Math.max(1, Math.ceil(unitInfo.size?.width ?? 1));

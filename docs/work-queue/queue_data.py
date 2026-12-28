@@ -1680,6 +1680,109 @@ J("EC29", "Cherenkovite field encroachment, spore wind-drift and concrete wall c
   gate="Deterministic sim tests for windward seeding, wall containment and gradual cracking, flame/neutraliser pushback and coverage cap; screenshot of encroaching Blueglass held by a wall.")
 
 # ---------------------------------------------------------------- Fog
+# ---------------------------------------------------------------- More defences for each side (Markus, 28 Dec 2026)
+DEFENCES = "docs/gameplay/base-defences.md"
+B50_DEFENCES = "docs/gameplay/buildings-1950.md"
+J("C29", "Defences that fire over walls and hills", "Combat", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["B07", "C16", "C05", "AB02"],
+  read=[DEFENCES, B50_DEFENCES, "src/ecs/combat/targeting.js", "src/ecs/combat/ProjectileSystem.js"],
+  goal="Markus, 28 Dec 2026: \"we also need more defensive buildings, like pill boxes and rocket launchers\", and \"something like mortor shells for the cheaper faction\". This row builds what the NALF Mortar Nest and the UNCC Rocket Barrage Battery need, and AB23 to AB25 stand on it.",
+  do=["A defence whose weapon flies in an arc fires at anything its own side sees within range (AB02), over walls, houses and hills. It never fires at what stands nearer than its `minRange`.",
+      "Selecting or placing one shows two rings: how far it reaches, and the inner circle where it can't hit. The ground between that no friend sees is shaded.",
+      "Salvo as data: number of shots, time between them, width of the patch, time to reload. The Rocket Barrage Battery throws 24 rockets in 4 seconds over a patch 5 tiles wide and reloads for 45. It waits for a group: at least three enemies or one vehicle in the patch.",
+      "The Mortar Nest's panel switches the shell: explosive, smoke once AB04 is in, light once AB18 is in. Its crew stands in the open: splash, flames and aircraft hurt it more than the pit. An empty pit stays and is manned again for a quarter of the price.",
+      "Standard: fires by itself. Buttons for hold fire, and for shelling a chosen spot in range.",
+      "It doesn't fire by itself where the shells would hit its own units or a neutral town. The player can order it all the same.",
+      "Until the drawings are there, plain stand-ins in the team colour."],
+  gate="Tests: inner circle, over a wall and a hill, seen and unseen target, salvo and reload, waiting for a group, own units and town in the patch, empty pit, orders, saves and replays. 100 mortar pits cost less than 1 ms a step. GIF of mortars that shell attackers behind a wall.")
+J("AB23", "Upright Missile Battery: lifts off, turns over, comes down where a spotter looks", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["C29", "EC05"],
+  read=[DEFENCES, B50_DEFENCES, "src/ecs/combat/ProjectileSystem.js"],
+  goal="Markus, 28 Dec 2026: \"I like the idea of a vertical lift off defence missile that uses spotters to find the target for the geneva team\".",
+  do=["GEC, tier 3, once the Crystal Electronics Laboratory stands. Four tubes, one shot in 12 seconds, reaches 16 tiles, nothing nearer than 5. Needs power. Ground targets and ships, never aircraft.",
+      "It fires only at what a unit or building of the same side sees at that moment. The panel names the spotter, and a thin line on the map joins battery, spotter and target while it is selected.",
+      "Flight in three parts, about 5 seconds in all: straight up, over, down. It passes over walls, hills and houses. All sides see the plume and hear it, so that they can run or look for the battery.",
+      "While somebody of the side still sees the target, the missile follows it. If the last spotter is lost or smoke hides the target, it goes on to the last place that was seen.",
+      "Orders: by itself at tanks, guns, launchers and siege units (standard), only on my order, never. By itself it never takes single soldiers or canvas decoys that have been found out, and two batteries don't fire at the same target unless one missile isn't enough.",
+      "Each missile costs its base material (first number: 2 steel, 2 copper, 1 diesel). An empty tube is filled in 30 seconds. The panel shows the tubes and what is missing.",
+      "A battery hit with full tubes burns and may burst (AB09)."],
+  gate="Tests: no spotter no shot, spotter lost in flight, smoke, moving target, inner circle, wall and hill, decoy, each order, two batteries, price and empty stock, no power, capture, saves and replays. GIF: observation post sees a tank, the missile lifts off, turns over and hits it behind a hill.")
+J("AB24", "Counter-Battery Post: finds the gun by its shell and shoots back", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/fog, src/ui, public/assets/data", "M", ["C29", "EC05"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="The UN's own answer to being shelled (Markus, 28 Dec 2026: \"something else for the UN team\"). Its radar sees shells in the air, works back to where they came from, and two howitzers answer.",
+  do=["UNCC, tier 3, needs power. The radar watches a half circle of 14 tiles. The player turns it, and the ghost shows it when placing.",
+      "It sees everything that flies in an arc through the half circle: mortar shells, howitzer shells, rockets. Not bullets, tank shells, bombs, Geneva's Upright Missile or superweapons. For the missile it gives a warning only.",
+      "The first shell draws a wide circle on the map, the second a smaller one, the third the exact spot. The mark is there for the whole side, also for its bombers, and fades after 20 seconds.",
+      "At the exact spot its two howitzers fire six shells each, into fog too, and hurt whoever is there now. Whoever has moved away since gets off. Not nearer than 4 tiles.",
+      "Orders: answer by itself (standard) or mark only. It doesn't answer into a town that isn't hostile, but asks the player with one click.",
+      "Without power the howitzers still fire at what somebody sees, slowly."],
+  gate="Tests: one, two and three shells, each kind of shot, half circle and turning, gun that moves on, fog, town, no power, two posts and one mortar, saves and replays. No information leaks to the other side. GIF: mortar pit fires, circles close in, howitzers answer.")
+J("AB25", "One-shot defences: Crate Rockets and Fuel Drum Trap", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "S", ["C29", "U14", "C20"],
+  read=[DEFENCES, B50_DEFENCES, "docs/gameplay/fuel-and-supply.md"],
+  goal="Markus, 28 Dec 2026: \"make the leberation front ones that only last the one turn to be incredibly effective and very cheap to keep them ballanced\". They work once, cost next to nothing and wreck what they catch.",
+  do=["First numbers, on today's scale where a main tank has 450 health and costs 900: Crate Rockets cost 150 (3 steel, 1 diesel), four rockets of 400 damage each in a circle of 2.5 tiles. Three that land on a factory level it. Fuel Drum Trap costs 50 (1 steel, 1 diesel), 500 damage over 3 seconds to everything in the fan: a main tank that drives into it is lost, the heaviest tank loses more than half. DS20 keeps them out of its cost for damage limits.",
+      "Crate Rockets: 10 tiles, wide spread, nothing nearer than 4. The player gives the order. By themselves (standard) they fire at a group of three vehicles or more within 7 tiles, at a siege unit, or when they are about to be lost.",
+      "Fuel Drum Trap: hidden like a mine (U14). A fan of burning oil 3 tiles long burns for 8 seconds and sets grass, trees and houses alight (C20). By itself (standard) it lets scouts and single soldiers pass and waits for a tank, a truck or three soldiers within 2.5 tiles, so that one car can't waste it; or it takes anything, or only on order. Turn it before placing.",
+      "One use, then only splintered crates or burnt drums are left, which block nothing. One click on them, or one button for all used ones in the base, sets new ones in the same place for the same price. Rockets take 20 seconds to set up, drums 8.",
+      "What holds them back is not the price: one use, a place chosen beforehand, and danger to their owner. Hit while full, both burst with all their force and set off others within 3 tiles, so a stack of them is a bomb in one's own base. The fire doesn't ask who is in it. Those who clear mines find and clear the trap. They stand only where the base can build."],
+  gate="Tests: order and by itself, a scout doesn't set them off, damage to each class of vehicle and to a factory, direction, once only, set again with and without stock, hidden and found, fire that spreads, one hit that sets off its neighbours, own units in the fire, saves and replays. In 20 matches between equal computer players the Front wins between 40 and 60 percent. GIF of each.")
+J("AB26", "Bunkers with soldiers in them: Garrison Blockhouse and Log and Earth Bunker", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/ui, public/assets/data", "S", ["U25", "U14", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="Pillboxes whose crew the player chooses.",
+  do=["Uses the rules of U25 for going in, firing from inside and getting out. UNCC Garrison Blockhouse: 6 places, slits on every side. NALF Log and Earth Bunker: 3 places, one slit with a wide view to the front, turned before placing.",
+      "Each soldier fires his own weapon from inside, a quarter further than outside. Rockets, mortars and engineers fit too: mortars can't fire from inside, engineers mend it. Crew signs over the building show who is in and how many places are free.",
+      "A button calls soldiers from the nearest barracks to fill it; a rally point on it does the same (B05). Empty, it doesn't shoot, and an enemy squad can walk in.",
+      "The Log and Earth Bunker is hidden until it fires (U14) and burns. Beside a Tunnel Entrance (AB06) its crew leaves through the tunnel instead of dying in it.",
+      "Flames, gas, breaching charges and squash-head shells clear both, as in U25."],
+  gate="Tests: places, weapons and reach by soldier, direction, call, rally point, enemy walks in, hidden and seen, tunnel, fire, saves and replays; GIF.")
+J("AB27", "Geneva's watchers and hidden guns: observation post, Gun Chalet, wire-guided post", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/fog, src/ui, public/assets/data", "M", ["AB02", "U14", "AB13", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="GEC sees first and is seen last.",
+  do=["Telephone Observation Post: no gun, sees 12 tiles, and further from high ground (C16). It may stand up to 25 tiles from the base, joined by a telephone wire that is laid by itself and can be cut by shells, vehicles and saboteurs. With a cut wire it still sees, but no longer spots for guns; an engineer mends it. Without a base in reach it uses a radio that the NALF Listening Post can hear.",
+      "Gun Chalet: other sides see a neutral house with its lamp on, computer players too. It is found out when it fires, when an enemy soldier stands beside it, or by a detector (U14). A minute after its last shot the shutters are down again, but whoever saw it fire keeps a mark on the map.",
+      "Nobody loses trust for shooting back at a chalet that has fired. For firing out of one within 10 tiles of a town, Geneva loses trust there (GM05), since every house is now suspect.",
+      "Wire-Guided Missile Post: the missile of AB13 in a building. One at a time, follows a moving vehicle, must keep it in sight, can't shoot at aircraft or over walls. It is lost when the post is hit hard while steering."],
+  gate="Tests: sight and spotting, cut and mended wire, radio heard, what each side is told about the chalet, found out in three ways, trust, missile with sight lost, saves and replays; computer player is fooled by the same rules. GIF of a chalet that opens fire.")
+J("AB28", "Air Defence Missile Site", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "S", ["C09", "EC05", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="UNCC's far reach against bombers, jets and airships, with a gap that flak has to fill.",
+  do=["Tier 3, needs power. Reaches 18 tiles and nothing nearer than 5. Three missiles stand ready, and a new one is loaded every 20 seconds.",
+      "Only at aircraft that fly high: bombers, jets, attack planes, cargo planes, airships. Helicopters and planes that start or land are too low for it.",
+      "The missile steers after its target and can miss a jet that turns hard, seldom a bomber. A missed one bursts in the air and hurts nobody on the ground. An aircraft that is hit falls by C27.",
+      "One radar leads one missile at a time, so a wave of many planes gets some through. With a Radar Station in reach it is warned and ready when they arrive."],
+  gate="Tests: each kind of aircraft, low and high, range and inner circle, stock and reload, a wave of ten, no power, with and without radar, saves and replays; GIF.")
+J("AB29", "Guns, torpedoes and mines that guard a coast", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["C29", "NV03", "NV07", "U14", "EC05"],
+  read=[DEFENCES, B50_DEFENCES, "docs/gameplay/sinking-ships.md"],
+  goal="Ships can shell a base, and no side had a building against them (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\"). Each side guards its coast in its own way.",
+  do=["UNCC Battleship Turret, tier 3: three shells in one salvo every 25 seconds, 18 tiles, nothing nearer than 5. Fires at what its own side sees: big ships first, then heavy vehicles and buildings on land, never by itself at soldiers or small boats. A half turn takes 15 seconds. It needs power to turn; without it it still fires where it points.",
+      "NALF Torpedo Boathouse, tier 2, on the shore like NV03, turned to the water. Other sides see a neutral boathouse until it fires, a soldier stands beside it, or a detector is near (U14). Two torpedoes, one after the other, 10 tiles straight ahead in a lane 2 tiles wide. Very cheap and deadly once (Markus, 28 Dec 2026: \"make the leberation front ones that only last the one turn to be incredibly effective and very cheap to keep them ballanced\"): the first number is 200 with both torpedoes, one sinks anything up to a frigate, two a cruiser, and a carrier is left crippled. A gunboat may turn out of the way since the wake shows, and by itself the boathouse waits for a frigate or larger. The hut stays, two new torpedoes cost 100 and take 60 seconds. Hit with torpedoes inside, it blows up.",
+      "GEC Harbour Mine Station, tier 2, within 4 tiles of the shore, needs power. The player draws a field of up to 6 mines on water within 12 tiles, joined to the station by cable. A ship over the loop is reported even if nobody sees it. By itself (standard) the station fires the nearest mine at an enemy ship and lets own, allied and civilian ships pass; or only on order. A used mine is laid again for its price in 40 seconds.",
+      "Against them: aircraft and landings from the side for the turret, scouts and coming in from an angle for the boathouse, a power cut, or a saboteur on the cable for the mines.",
+      "The boathouse and the mine station can only be placed where a sea or lake is open to ships, and are greyed out with the reason on maps without one. The turret can stand anywhere."],
+  gate="Tests: each at each ship size, spotter and none, slow turning, power cut, lane and dodging, disguise found out in three ways, own and civilian ship over a mine, cable cut, refilling, land map, saves and replays. A cruiser with an escort can still win against one of each. GIF of each.")
+J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/pathfinding, src/ui, public/assets/data", "M", ["B07", "U14", "EC10", "EC05"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="The second new defence of each side, for the land (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\").",
+  do=["UNCC Dragon's Teeth, tier 1: placed by dragging like a wall. Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
+      "NALF Buried Tank, tier 2: build it for its price, or cheaper by ordering a Salvage Mechanic to a tank wreck (EC10): he digs it in where it lies, or within 6 tiles of it. It keeps the gun and range of the tank it was, turns all round, takes half damage from the front and full from behind and above. Hidden until it fires (U14). It can't be dug out again. A Front tank that is badly damaged can be dug in as well.",
+      "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
+      "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
+  gate="Tests: route round and through a gap, soldiers through, clearing, own vehicles shut in, wreck of each side becomes a buried tank with its gun, damage by direction, hidden and seen, turret up and down with damage, jam, no power, driving over, each order, saves and replays. GIF of each.")
+J("AI50", "Computer players build and use the new defences, and get past them", "AI opponent", "src/ai", "M", ["AI41", "AI06", "AB23", "AB24", "AB25", "AB26", "AB27", "AB28", "AB29", "AB30"],
+  read=[DEFENCES, "src/ai/economy/BaseEconomist.js", "docs/gameplay/computer-player-styles.md"],
+  goal="Each side defends in its own way, and attacks the weak spot of the others.",
+  do=["UN: blockhouses at the gates with rifles and bazookas, rocket batteries behind the wall, a Counter-Battery Post after it was shelled, missiles once it has seen bombers, always with flak. Front: mortar pits behind hills and houses, hidden bunkers on the approaches, traps on roads. Geneva: observation posts in front first, batteries far back, no battery without at least two spotters.",
+      "Attacking: hunt spotters before driving at Geneva, move guns after two shots against the UN radar, send flame or shells against bunkers, come in low where missiles stand, come close to what can't hit near. Against the Front: a scout or engineers ahead, vehicles well apart so that one trap doesn't take three, shells on crates that have been seen.",
+      "On maps with a sea each side guards the water in front of its base and yard with its own building (AB29) once it has seen an enemy ship or yard, and none on land maps. UN: Dragon's Teeth across open ground, with a gap in front of its guns. Front: digs in tank wrecks near its base and sets used traps, crates and torpedoes again before anything else, since they cost so little. Geneva: Rising Turrets where shells fall often. Attacking: engineers clear teeth, ships don't sail twice into a lane where one was sunk.",
+      "By what it has seen, never by what is hidden. The styles of AI45 set how much goes into defence. Easy builds mostly pillboxes and mortar pits, Hard and Brutal use all of it."],
+  gate="Tests per rule. In 20 minutes on 3 seeds each side builds at least three kinds, and no Upright Missile Battery stands without a spotter. In 10 matches with these defences attackers still win some, and none ends in a standstill. Pictures of one base per side.")
+J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
+  goal="You know by ear what is firing, and whether to run.",
+  do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
+      "Counter-battery: motor of the dish, clicks that come closer together as the place gets clearer, two howitzers. Missile site: rails that rise, a sharp start.",
+      "Battleship turret: grinding of the drum, then the deepest gun of the match, and shells that pass like trains. Torpedo: doors, splash, a hiss that runs away. Mine: click, dull blow under water, falling spray. Buried tank: shovels while it is dug in. Rising turret: electric motor up, two quick cracks, down, clank.",
+      "Chalet shutters, field telephone ringing in the observation post, dead line when the wire is cut.",
+      "Captions for the missile and the barrage with their direction. The missile's start is heard further than its hit."],
+  gate="All on one page to listen to; each is told from the others with eyes closed; loudness and number of voices by AU07.")
+
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
 FW("FW02", "Shroud and fog rendering", "M", ["FW01", "DS15"], "Unexplored/out-of-sight rendering per Q41, smoothed.", "Screenshot; 60 FPS with 200 units.", ["Q41"])
@@ -4747,7 +4850,8 @@ BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5
 # Buildings every side needs, whose rules are shared: their stats rows stay SA-B18 and so on, and the 1950s drawing is a W row.
 SHARED_BUILDINGS = ["farm", "petrochem", "naval-yard", "pier"]
 ERA_1950 = ("It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, "
-            "missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.")
+            "missiles other than plain rockets, wire-guided ones and those of the UNCC Air Defence Missile Site, the GEC Upright Missile Battery and the superweapons, "
+            "lasers, rail guns, VTOL, drones or screens.")
 
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -5084,6 +5188,7 @@ GSH = [
     ("GV82", "Dry thunderstorms: lightning without rain", "For PL31. High anvil clouds as moving shadows, grey rain veils that end in the air, gusts through grass and trees; lightning in at least 12 shapes, inside clouds, between clouds and to the ground, forked and single, with a flash of light on the land and long shadows, by day, dusk and night, and a soft version for reduced motion; a struck tree that splits and smokes, struck mast, chimney and pylon with sparks, a smoulder below the ground that breaks out; first flames join on to GV18 and GV19; lightning rods for the three sides, a fire watch on a tower with field glasses.", []),
     ("GV83", "Recovery: planting, wetlands, meadows and land won from the sea", "For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch.", []),
     ("GV84", "Talks: envoys, inspectors, letters and seals", "For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons.", []),
+    ("GV95", "Upright missile, rocket salvo, shell tracks and burning drums", "For C29 and AB23 to AB30 (docs/gameplay/base-defences.md). Upright missile: lid opens, gas and dust out of the tube, slim ivory missile straight up on a white plume, leaning over, a thin crooked trail that the wind takes away, coming down nose first; as pictures for each part of the flight with its shadow on the ground. Salvo: 24 small rockets one after the other with a wall of smoke behind the launcher. Four heavy crate rockets with a ragged tail and splintering crates. Mortar: flash and smoke ring over the pit, the shell small at the top of its arc. Anti-aircraft missile: start from the rail, first stage that falls off, burst in the air. Fan of burning oil from a bank, 8 seconds, then black ground. Radar circles on the map in three steps, and a thin line from spotter to battery. Telephone wire on thin posts, whole and cut. Muzzle blast of three battleship guns that flattens the grass, and three tall splashes in the water. Torpedo wake, and a column of water where it or a mine goes off. Earth thrown up while a tank is dug in, dust from the rising turret. At least 3 versions of each burst and plume, simulated as in scripts/art/hd/fx.", []),
     ("GV89", "Geneva's white arc lights on vehicles, buildings and poles", "For B30, beside GV09 and GV70. Cold white light with a slightly blue edge, clearly brighter and sharper than the yellow lamps of the others. A cone for headlamps in 16 directions with a soft end, long and narrow for one lamp, wide for two, and the glare seen from in front; a white pool for buildings and poles, and the glow of a white base from afar. A short flicker when a lamp strikes, a lamp that dies, one that hangs broken. Small round lamp housings with ribs and a thick front glass that fit on the 1950s vehicles and buildings of Geneva without redrawing them, and an icon for the upgrade and its three settings. It must light the ground without washing out side colours, health bars or the outline of units. A 2050 version with flat lamps.", []),
     ("GV90", "Stations a train can drive into, and trains with two ends", "For EC70 and EC42, three sides. Markus, 28 Dec 2026: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended\". Every station as two pictures that fit exactly: below, a straight bed with rails from one short side to the other and the platform beside it; above, roof, crane, lamps and signs, with a see-through shadow on the train. Lying and standing (3x2 and 2x3 tiles), each with one end piece, one middle piece and one end piece, so that a platform can be longer. Geneva's station of today is a closed tank hall with no way in: open it on both short sides. Trains: a cab at both ends for the UN's and the Front's engine and for Geneva's railcar, also a driving wagon for the end of a long train, front and tail lamps, in 16 directions like the wagons of GV52, empty and loaded, damaged and as wreck. Curved rails for the way into the station, and buffers for an end that isn't used. The pictures of today stay in the files.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
@@ -9119,6 +9224,42 @@ RUN_CHOICES = [
         "why": "It fits the night, blackout and bombing jobs, where light helps you see and gives you away. With no drawback every Geneva player would buy it and never think about light again.",
     },
     {
+        "date": "2026-12-28", "job": "AB25", "question": "What keeps the Front's cheap, deadly one-shot defences fair?",
+        "chose": "One use, a place chosen beforehand, and a blast that sets off its neighbours when hit",
+        "instead_of": ["A limit on how many", "A long wait before a new one"],
+        "why": "Markus wants them incredibly effective and very cheap. The danger to their owner stops anyone from stacking twenty of them, without a rule that forbids it.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB29", "question": "What are the two more defences for each side for?",
+        "chose": "One against ships and one for the land",
+        "instead_of": ["Two more guns for the land", "One against aircraft and one for the land"],
+        "why": "Ships that shell a base are queued, but no side had a building against them. More guns for the land would be close to what is there.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB30", "question": "Which wrecks can the Front dig in?",
+        "chose": "Tank wrecks of every side, and each keeps its own gun",
+        "instead_of": ["Only the Front's own tanks", "No wrecks, one standard gun"],
+        "why": "The Front lives on what others leave behind. An enemy who loses tanks at its gates then makes the gates stronger, which no other side can do.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB24", "question": "What is the UN's special defence, beside Geneva's missile and the Front's mortars?",
+        "chose": "A radar that finds the gun by its shell, with two howitzers that answer",
+        "instead_of": ["A turret from a scrapped warship in concrete", "Only the rocket battery"],
+        "why": "The UN is about caution and protection, so it answers fire instead of starting it. It is a real device of the Korean War, and it gives the three big defences a circle in which each beats another.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB23", "question": "Does Geneva's upright missile also shoot at aircraft?",
+        "chose": "No, only at the ground and at ships",
+        "instead_of": ["Both", "Aircraft only"],
+        "why": "Markus wants spotters to find the target, which fits the ground. Geneva already has radar flak, and one building that does everything would leave no gap to attack.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB27", "question": "What is the price of a gun hidden in a house?",
+        "chose": "Trust in towns nearby falls when it fires, and whoever saw it keeps a mark",
+        "instead_of": ["No price", "Leave the disguise out"],
+        "why": "Swiss forts really looked like chalets. The price keeps it from being the best gun for every place, and fits the story, where towns decide whom they trust.",
+    },
+    {
         "date": "2026-12-28", "job": "EC68", "question": "What does a railway or pipeline do that the player hasn't set?",
         "chose": "It works by itself as before, but keeps a small stock ready at each base instead of waiting for a shortage",
         "instead_of": ["It does nothing until it is set", "It waits for a shortage as today"],
@@ -9129,6 +9270,24 @@ RUN_CHOICES = [
         "chose": "Who is fed first, how much may cross, and how much the giving side keeps",
         "instead_of": ["Leave power lines out", "Batteries that are filled ahead of time"],
         "why": "Power crosses a network at once, so there is no delay to remove. What can go wrong is that one base drains the other.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Which finished buildings may a headquarters put in another base?",
+        "chose": "Substations and railway stations, which join bases, and whatever a lost headquarters left ready. Farms go up to 40 tiles from their own base. An outpost without a headquarters belongs to the nearest base with one",
+        "instead_of": ["Nothing at all outside its own base"],
+        "why": "Markus: a headquarters at base 1 should not build in base 2. A new base has no materials until a line reaches it, so the line must be able to come from the old base",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "What does the letter W do until the camera keys change (UI12)?",
+        "chose": "It opens the headquarters at its defences. A, S, D and the arrow keys still scroll",
+        "instead_of": ["Keep W for scrolling and leave defences without a key"],
+        "why": "The keys Q, W, E, R and T belong together, and the arrow keys and the screen edge scroll up as well",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Does the strip show a Ships icon before there is a naval yard?",
+        "chose": "No, it appears as soon as a side can build one",
+        "instead_of": ["A grey icon that can never work"],
+        "why": "A button that cannot do anything yet only takes room",
     },
 ]
 
@@ -9253,5 +9412,6 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }

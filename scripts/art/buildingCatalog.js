@@ -161,10 +161,86 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-newspaper-office": Object.freeze({ name: "Newspaper office (The Cairo Lantern)", width: 3, height: 2, headroomTiles: 2.5 }),
     "n-1950-city-cafe": Object.freeze({ name: "Cairo street cafe", width: 1, height: 1, headroomTiles: 1.7 }),
     "n-1950-city-block": Object.freeze({ name: "Cairo apartment block", width: 2, height: 2, headroomTiles: 3.3 }),
-    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 })
+    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 }),
+    // CV08: capturable neutral buildings (M13) — only civilian buildings with an owner-colour capture flag
+    "n-1950-town-hospital": Object.freeze({ name: "Town hospital", width: 2, height: 2, headroomTiles: 2.6, team: true }),
+    "n-1950-university-lab": Object.freeze({ name: "University laboratory", width: 2, height: 2, headroomTiles: 2.5, team: true }),
+    "n-1950-oil-derrick": Object.freeze({ name: "Oil derrick", width: 1, height: 1, headroomTiles: 3.1, team: true }),
+    "n-1950-grain-silo": Object.freeze({ name: "Grain silo", width: 1, height: 1, headroomTiles: 2.5, team: true }),
+    "n-1950-trade-depot": Object.freeze({ name: "Trade depot", width: 2, height: 2, headroomTiles: 2.2, team: true }),
+    // CV21: 1950s villages: small trades, faith, water and the edge of the village
+    "n-1950-smithy": Object.freeze({ name: "Village smithy", width: 2, height: 1, headroomTiles: 1.8 }),
+    "n-1950-village-grocer": Object.freeze({ name: "Village grocer", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-village-butcher": Object.freeze({ name: "Village butcher", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-tea-house": Object.freeze({ name: "Tea house", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-fuel-kiosk": Object.freeze({ name: "Fuel pump and kiosk", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-cold-store": Object.freeze({ name: "Cold store", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-village-barn": Object.freeze({ name: "Village barn", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-windmill": Object.freeze({ name: "Windmill", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-pump-house": Object.freeze({ name: "Pump house", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-wooden-jetty": Object.freeze({ name: "Short wooden jetty", width: 2, height: 1, headroomTiles: 1.2 }),
+    "n-1950-duplex": Object.freeze({ name: "Village duplex", width: 2, height: 1, headroomTiles: 2.0 }),
+    "n-1950-one-room-school": Object.freeze({ name: "One-room school", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-tiny-post-office": Object.freeze({ name: "Tiny post office", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-roadside-shrine": Object.freeze({ name: "Roadside shrine", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-chapel": Object.freeze({ name: "Village chapel", width: 2, height: 1, headroomTiles: 2.4 }),
+    "n-1950-cistern": Object.freeze({ name: "Square cistern", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-cemetery-wall": Object.freeze({ name: "Cemetery with wall", width: 2, height: 2, headroomTiles: 1.4 }),
+    "n-1950-utility-poles": Object.freeze({ name: "Telegraph and power poles", width: 1, height: 1, headroomTiles: 2.4 }),
+    "n-1950-stone-bridge": Object.freeze({ name: "Small stone bridge", width: 2, height: 1, headroomTiles: 1.3 }),
+    "n-1950-culvert": Object.freeze({ name: "Stone culvert", width: 1, height: 1, headroomTiles: 1.1 }),
+    "n-1950-checkpoint-booth": Object.freeze({ name: "Checkpoint booth", width: 2, height: 1, headroomTiles: 1.9, team: true }),
+    // CV29: 1950s Middle Eastern countryside: oasis, river village and desert road
+    "n-1950-mudbrick-house-1": Object.freeze({ name: "Mud-brick house (1)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-mudbrick-house-2": Object.freeze({ name: "Mud-brick house (2)", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-mudbrick-house-3": Object.freeze({ name: "Mud-brick house (3)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-walled-farm": Object.freeze({ name: "Walled oasis farm", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-pigeon-tower": Object.freeze({ name: "Pigeon tower", width: 1, height: 1, headroomTiles: 2.8 }),
+    "n-1950-ox-waterwheel": Object.freeze({ name: "Ox-driven waterwheel", width: 2, height: 2, headroomTiles: 1.6 }),
+    "n-1950-shaduf-well": Object.freeze({ name: "Lifting pole well", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-village-oven": Object.freeze({ name: "Domed village oven", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-palm-hut": Object.freeze({ name: "Palm grove hut", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-threshing-floor": Object.freeze({ name: "Threshing floor", width: 2, height: 2, headroomTiles: 1.2 }),
+    "n-1950-caravan-inn": Object.freeze({ name: "Caravan inn", width: 3, height: 3, headroomTiles: 2.4 }),
+    "n-1950-domed-tomb": Object.freeze({ name: "Domed tomb", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-police-fort": Object.freeze({ name: "Desert police fort", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-roadside-tea-stall": Object.freeze({ name: "Roadside tea stall", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-petrol-drum-stand": Object.freeze({ name: "Petrol drum stand", width: 1, height: 1, headroomTiles: 1.4 }),
+    "n-1950-goat-tent-open": Object.freeze({ name: "Goat-hair tent (open)", width: 2, height: 1, headroomTiles: 1.5 }),
+    "n-1950-goat-tent-closed": Object.freeze({ name: "Goat-hair tent with pen", width: 2, height: 2, headroomTiles: 1.5 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
+
+/** Region & U39 flat-roof garrison metadata for CV29 Middle Eastern countryside buildings (consumed by CV09/U39). */
+export const MIDDLE_EAST_COUNTRY_META_1950 = Object.freeze({
+    "n-1950-mudbrick-house-1": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-mudbrick-house-2": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-mudbrick-house-3": Object.freeze({ region: "levant", roofGarrison: true }),
+    "n-1950-walled-farm": Object.freeze({ region: "egypt", roofGarrison: true }),
+    "n-1950-pigeon-tower": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-ox-waterwheel": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-shaduf-well": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-village-oven": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-palm-hut": Object.freeze({ region: "gulf", roofGarrison: false }),
+    "n-1950-threshing-floor": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-caravan-inn": Object.freeze({ region: "levant", roofGarrison: true }),
+    "n-1950-domed-tomb": Object.freeze({ region: "egypt", roofGarrison: false }),
+    "n-1950-police-fort": Object.freeze({ region: "desert", roofGarrison: true }),
+    "n-1950-roadside-tea-stall": Object.freeze({ region: "levant", roofGarrison: false }),
+    "n-1950-petrol-drum-stand": Object.freeze({ region: "desert", roofGarrison: false }),
+    "n-1950-goat-tent-open": Object.freeze({ region: "desert", roofGarrison: false }),
+    "n-1950-goat-tent-closed": Object.freeze({ region: "desert", roofGarrison: false })
+});
+
+/** Mapping of capturable neutral tech/economy buildings (M13) to CV08 realistic sprites (GT06 files retained). */
+export const CAPTURABLE_CIVILIAN_SPRITES_1950 = Object.freeze({
+    hospital: "n-1950-town-hospital",
+    "university-lab": "n-1950-university-lab",
+    "oil-derrick": "n-1950-oil-derrick",
+    "grain-silo": "n-1950-grain-silo",
+    "trade-depot": "n-1950-trade-depot"
+});
 
 export const BUILDING_SPECS = Object.freeze({
     hq: Object.freeze({ name: "Headquarters", width: 5, height: 5, headroomTiles: 3.0 }),
@@ -221,7 +297,7 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
             size: frame.size,
             anchor: frame.anchor,
             facings,
-            team: false,
+            team: Boolean(spec.team),
             nightMask: true,
             animations: Object.fromEntries(animEntries)
         };

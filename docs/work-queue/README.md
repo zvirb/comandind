@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2011 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2059 rows.
 
 | File | What it is |
 |---|---|
@@ -90,6 +90,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Six styles of computer player (AI45-AI47, UI53, QA20; edits to B19, AI38, AI41, AI44):** messy, defender, architect, raider, tycoon and schemer, each with its own base, way to fight and weakness, on any level (docs/gameplay/computer-player-styles.md). Asked for by Markus, 28 December 2026.
 - **Geneva's white arc lights (B30, GV89; edit to AI12):** an upgrade that lets its vehicles and buildings see further at night, seen from afar themselves, with a switch. Asked for by Markus, 28 December 2026.
 - **Clean power plants (EC60-EC62, M57, AI43, AU31, GV88, the last two `W` rows of each side and the last two 2050 `Y` rows of each side):** wind, water, steam, sun and small reactors, each true to its time and side, and where they can stand (docs/gameplay/clean-power.md). Asked for on 28 December 2026.
+- **More base defences (C29, AB23-AB30, AI50, GV95, AU36, the last six `W` rows of each side):** manned bunkers, mortars, rocket batteries, a radar that shoots back, one-shot rockets and fire, hidden guns, Geneva's upright missile that needs a spotter, and for each side one building against ships and one more for the land (docs/gameplay/base-defences.md). Asked for by Markus, 28 December 2026.
 - **From the ground to the stock (EC56-EC58, UI51, NV16, NV17, AI40, AU30, GV87, and unit rows for `oil-tanker`, `cargo-truck`, `container-ship`, `container-quay`):** the fitting truck, train wagon and ship for every material, trains that load at the mine, and what each deposit yields together (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Set your own transport (EC68):** for each line, what it brings, from which base to which, and how much to keep ready there, so that goods arrive before they are missing. Asked for by Markus, 28 December 2026.
 - **Trains and stations (EC70, GV90, EC42):** trains drive into the station along the platform and go back without turning round. Asked for by Markus, 28 December 2026.

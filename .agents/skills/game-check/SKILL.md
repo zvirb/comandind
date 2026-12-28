@@ -17,7 +17,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 |---|---|
 | Menus | `menu`, `setup` |
 | A match | `game` (the same map every time; `--seed` picks another, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
-| Edge scroll | `game --check-scroll` enters the build list and resource bar from four sides and checks all four window edges. |
+| Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
 | A part of the map | `game` with `--look 128,90` (a tile) |
 | Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a"` or `--cheat "herd cow 3"` |
 | Sample units and a building | `"game?debug=sprites"` |

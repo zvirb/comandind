@@ -23,7 +23,7 @@ flowchart LR
 
 Some of a second material comes up with the main one: limestone with iron ore, iron ore with copper, helium with oil. How much, and what takes it away: [from the ground to the stock](where-resources-come-from.md#from-the-ground-to-the-stock).
 
-The shares are chosen for the game. Every start lies in ironstone country, so steel and concrete are close, as today. Coal isn't a material in the game, so it shows only as dark bands in the ironstone pits. Row: `M53`.
+The shares are chosen for the game. Every start lies in ironstone country, so steel and concrete are close, as today. The nearest copper lies about 40 tiles from every start (`NEAR_COPPER_TILES`), so that nobody has to trade for the first of it: until 28 Dec 2026 it was 114 tiles away on maps for two, and Markus took it that skirmishes had none. The first time a build waits for steel, concrete or copper that the player doesn't dig, the game says how far off and which way the nearest free pit lies. Coal isn't a material in the game, so it shows only as dark bands in the ironstone pits. Row: `M53`.
 
 ## How you find ore that lies deep
 

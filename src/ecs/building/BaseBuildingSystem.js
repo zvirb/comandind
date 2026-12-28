@@ -53,6 +53,7 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
+    [PLACEMENT_REASONS.OTHER_BASE]: "This was built at another base. Place it there, or order one at the headquarters of this base.",
     [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
     [LINE_REASONS.SAME_END]: "Pick two different buildings for the line.",
     [LINE_REASONS.WRONG_END]: "This line can't end at that building.",
@@ -297,15 +298,50 @@ export class BaseBuildingSystem extends System {
     }
 
     /**
+     * Finds the base with a headquarters that a point belongs to: `(x, y) => base`, the nearest one.
+     * An outpost with only a refinery belongs to it too.
+     */
+    homeBaseFinder(faction) {
+        const yardIds = new Set(this.yardsOf(faction).map(({ id }) => id));
+        const homes = basesOf(this.match, faction).filter(({ depots }) => depots.some(({ id }) => yardIds.has(id)));
+        return (x, y) => {
+            let best = null;
+            let bestDistance = Infinity;
+            for (const base of homes) {
+                for (const depot of base.depots) {
+                    const distance = Math.hypot(depot.x - x, depot.y - y);
+                    if (distance < bestDistance) [best, bestDistance] = [base, distance];
+                }
+            }
+            return best;
+        };
+    }
+
+    /** Substations and stations are the ends of lines that join two bases, so any headquarters may put them at another base. */
+    joinsBases(buildingType) {
+        return Object.values(this.rules.lines || {}).some(({ ends }) => canEndLine(buildingType, ends, this.buildingDefs)
+            && !ends.some((id) => DEPOT_TYPES.includes(id)));
+    }
+
+    /**
      * Where this building type may be put: near any own building; a substation also within a line of another source.
      * A farm (`buildDistance`) goes much further out, and nothing else can be built next to it in turn.
+     * With `yardId`, the headquarters that built it, only the buildings of its own base count, except for what joins bases.
      */
-    footprintsNear(sideOrFaction, buildingType) {
+    footprintsNear(sideOrFaction, buildingType, yardId = null) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
-        const own = extractFriendlyBuildingFootprints(this.entities, side, this.tileMap.tileSize, this.buildingDefs);
-        const bases = own.filter((building) => this.buildingDefs.get(building.buildingType)?.buildMenu !== false
+        const { tileSize } = this.tileMap;
+        const own = extractFriendlyBuildingFootprints(this.entities, side, tileSize, this.buildingDefs);
+        let bases = own.filter((building) => this.buildingDefs.get(building.buildingType)?.buildMenu !== false
             && !this.buildingDefs.get(building.buildingType)?.buildDistance);
+        // A headquarters that is gone leaves what it built to every base
+        const home = yardId === null || yardId === undefined || !this.yardsOf(side).some(({ id }) => id === yardId) || this.joinsBases(buildingType)
+            ? null : baseOfDepot(this.match, side, yardId);
+        if (home) {
+            const homeAt = this.homeBaseFinder(side);
+            bases = bases.filter(({ tx, ty, width, height }) => homeAt((tx + width / 2) * tileSize, (ty + height / 2) * tileSize) === home);
+        }
         const { buildDistance } = this.buildingDefs.get(buildingType) || {};
         if (buildDistance) return bases.map((building) => ({ ...building, buildRadiusTiles: buildDistance }));
         const reach = Object.values(this.rules.lines || {})
@@ -318,12 +354,21 @@ export class BaseBuildingSystem extends System {
             : building));
     }
 
-    evaluate(faction, buildingType, tx, ty) {
+    /** Whether a building type may stand here. `yardId` is the headquarters that built it (see `footprintsNear`). */
+    evaluate(faction, buildingType, tx, ty, yardId = null) {
         const { width, height } = this.buildingDefs.get(buildingType);
-        const friendlyBuildings = this.footprintsNear(faction, buildingType);
-        return this.refine(buildingType, friendlyBuildings, evaluateBuildingPlacement({
+        const friendlyBuildings = this.footprintsNear(faction, buildingType, yardId);
+        const check = this.refine(buildingType, friendlyBuildings, evaluateBuildingPlacement({
             tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings
         }));
+        return this.explainOtherBase(faction, buildingType, check, yardId);
+    }
+
+    /** Too far from its own base, but right at another one of the player: say that, or the refusal makes no sense. */
+    explainOtherBase(faction, buildingType, check, yardId) {
+        if (check.reason !== PLACEMENT_REASONS.TOO_FAR_FROM_BASE || yardId === null || yardId === undefined) return check;
+        const friendlyBuildings = this.footprintsNear(faction, buildingType);
+        return isNearFriendlyBuilding({ ...check.footprint, friendlyBuildings }) ? { ...check, reason: PLACEMENT_REASONS.OTHER_BASE } : check;
     }
 
     /** What the ground itself doesn't tell: tracks and pipes in the way, or a far farm that no harvester can reach. */
@@ -398,7 +443,7 @@ export class BaseBuildingSystem extends System {
                 : this.startBuilding(faction, order.itemId, order.category, order.buildingId);
         }
         if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId, order.buildingId);
-        if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY);
+        if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY, order.buildingId);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
@@ -505,19 +550,28 @@ export class BaseBuildingSystem extends System {
         return true;
     }
 
-    placeBuilding(faction, buildingType, tx, ty) {
+    /** Put down a finished building: the one that headquarters `yardId` made, else the first one that may stand here. */
+    placeBuilding(faction, buildingType, tx, ty, yardId = null) {
         const yard = this.yardOf(faction);
         this.syncReadyEntries(faction, yard);
         const { ready, readyEntries } = yard;
-        const index = ready.indexOf(buildingType);
-        if (index < 0 || !Number.isInteger(tx) || !Number.isInteger(ty)) return false;
-        const check = this.evaluate(faction, buildingType, tx, ty);
-        if (!check.valid) return this.refuse(faction, check.reason);
-        ready.splice(index, 1);
-        readyEntries.splice(index, 1);
-        const entity = this.putUp(buildingType, faction, check.footprint);
-        this.progress?.start(entity);
-        return true;
+        if (!Number.isInteger(tx) || !Number.isInteger(ty)) return false;
+        const named = yardId !== null && yardId !== undefined;
+        let refusal = null;
+        for (const [index, { itemId, payer }] of readyEntries.entries()) {
+            if (itemId !== buildingType || (named && payer !== yardId)) continue;
+            const check = this.evaluate(faction, buildingType, tx, ty, payer);
+            if (!check.valid) {
+                refusal ??= check.reason;
+                continue;
+            }
+            ready.splice(index, 1);
+            readyEntries.splice(index, 1);
+            const entity = this.putUp(buildingType, faction, check.footprint);
+            this.progress?.start(entity);
+            return true;
+        }
+        return refusal ? this.refuse(faction, refusal) : false;
     }
 
     putUp(buildingType, faction, { tx, ty, width, height }) {
