@@ -61,12 +61,14 @@ export class ResourceBar {
         onHunt = null,
         onAirDrop = null,
         onFocus = () => {},
+        hideOrderBar = false,
         keyMap = new KeyMap(),
         panelManager = null,
         doc = document,
         parent = null
     } = {}) {
         this.faction = faction;
+        this.hideOrderBar = Boolean(hideOrderBar);
         this.keyMap = keyMap;
         this.panelManager = panelManager;
         this.resources = resources;
@@ -439,7 +441,9 @@ export class ResourceBar {
         this.showKeys(this.keyMap);
         this.parent.appendChild(this.barEl);
         this.parent.appendChild(this.drawerEl);
-        this.parent.appendChild(this.orderBarEl);
+        if (!this.hideOrderBar) {
+            this.parent.appendChild(this.orderBarEl);
+        }
         if (this.panelManager) {
             this.panelManager.register({
                 id: "resource-bar",
@@ -739,8 +743,8 @@ export class ResourceBar {
         const tradeLabel = `Trade ${tradeRatio}:1`;
         if (this.tradeBtn.textContent !== tradeLabel) this.tradeBtn.textContent = tradeLabel;
 
-        // Temporary bottom unit-order bar (until UI03)
-        if (this.hasEconomy && orders) {
+        // Temporary bottom unit-order bar (until UI03 moves orders onto the unit card)
+        if (!this.hideOrderBar && this.hasEconomy && orders) {
             this.unpackBtn.hidden = !orders.canUnpack;
             this.refuelBtn.hidden = !orders.canRefuel;
             this.huntBtn.hidden = !orders.canHunt;

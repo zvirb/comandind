@@ -1,0 +1,152 @@
+/**
+ * Pure model for the unit selection card and its 8-slot order grid (UI03 / DS29).
+ *
+ * Zero DOM or PixiJS imports so mixed selections, unit metadata extraction,
+ * and every order slot rule are unit-tested directly in Node.
+ */
+
+import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
+import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
+
+/** Fixed 8-slot order layout on the unit card (DS29 / UI03). */
+export const UNIT_ORDER_SLOTS = Object.freeze([
+    Object.freeze({ id: "attackMove", elementId: "order-attack-move-btn", label: "Attack", iconId: "attack", action: "attackMove", title: "Attack-move to a point" }),
+    Object.freeze({ id: "stop", elementId: "order-stop-btn", label: "Stop", iconId: "stop", action: "stop", title: "Stop current orders" }),
+    Object.freeze({ id: "guard", elementId: "order-guard-btn", label: "Guard", iconId: "guard", action: "guard", title: "Guard a spot or unit" }),
+    Object.freeze({ id: "hold", elementId: "order-hold-btn", label: "Hold", iconId: "stop", action: "hold", title: "Hold position" }),
+    Object.freeze({ id: "unpack", elementId: "unpack-btn", label: "Unpack", iconId: "deploy", action: "unpack", title: "Unpack builder or mobile mine, or pack HQ" }),
+    Object.freeze({ id: "refuel", elementId: "refuel-btn", label: "Refuel", iconId: "res-diesel", action: "refuel", title: "Send selected vehicles to the nearest fuel" }),
+    Object.freeze({ id: "hunt", elementId: "hunt-btn", label: "Hunt", iconId: "attack", action: "hunt", title: "Send selected armed units to the nearest wild herd" }),
+    Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" })
+]);
+
+function sideOfEntity(entity) {
+    const owner = entity?.getComponent?.(UnitComponent) ?? entity?.getComponent?.(BuildingComponent);
+    return owner ? (owner.playerId ?? owner.faction) : null;
+}
+
+/**
+ * Determine which own units are selected. Per UI03, when both units and
+ * buildings are selected together, the card shows the units.
+ */
+export function selectCardMode(selectedEntities, playerId) {
+    const units = [];
+    for (const entity of selectedEntities || []) {
+        if (!entity || entity.destroyed || entity.active === false) continue;
+        if (!entity.hasComponent?.(UnitComponent)) continue;
+        if (playerId && sideOfEntity(entity) !== playerId) continue;
+        units.push(entity);
+    }
+    if (units.length > 0) return { kind: "units", units };
+    return { kind: "none", units: [] };
+}
+
+/**
+ * Extract display metadata for one selected unit: name, health, fuel, rank,
+ * and morale/feeling text.
+ */
+export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } = {}) {
+    const unit = entity?.getComponent?.(UnitComponent);
+    const unitType = unit?.unitType || "unit";
+    const def = unitDefs?.get ? unitDefs.get(unitType) : null;
+    const name = def?.name || unitType;
+
+    const health = entity?.getComponent?.(HealthComponent);
+    const hpRaw = health?.getHealthPercentage ? health.getHealthPercentage() : 1;
+    const hpPct = Math.max(0, Math.min(100, Math.round(hpRaw * 100)));
+    const hpState = hpPct > 60 ? "ok" : hpPct > 25 ? "warn" : "low";
+
+    const fuel = entity?.getComponent?.(FuelComponent);
+    let fuelPct = null;
+    if (fuel) {
+        if (typeof fuel.level === "function" && Number(fuel.capacity) > 0) {
+            fuelPct = Math.max(0, Math.min(100, Math.round(fuel.level() * 100)));
+        } else if (Number(fuel.capacity) > 0) {
+            fuelPct = Math.max(0, Math.min(100, Math.round((Number(fuel.amount ?? 0) / Number(fuel.capacity)) * 100)));
+        }
+    }
+
+    const rank = Math.max(0, Number(unit?.rank ?? unit?.veterancy ?? 0) | 0);
+    const feeling = formatUnitPanicStatus(entity, simTimeMs) || "";
+
+    return {
+        id: entity?.id ?? null,
+        unitType,
+        name,
+        hpPct,
+        hpState,
+        fuelPct,
+        rank,
+        feeling
+    };
+}
+
+/**
+ * Evaluate the 8 fixed order slots for the current unit selection.
+ * Unsupported orders return `supported: false` so their grid slot stays empty.
+ */
+export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
+    const list = Array.isArray(units) ? units : [];
+    const hasAny = list.length > 0;
+    const hasArmed = list.some(isHunter);
+    const canUnpack = list.some(canTakeDeployOrder);
+    const hasFuel = list.some((entity) => Boolean(entity?.hasComponent?.(FuelComponent)));
+    const canFuel = Boolean(supply) && hasFuel;
+    const airDropInfo = canFuel && playerId && typeof supply.airDropStatus === "function"
+        ? supply.airDropStatus(playerId)
+        : { base: null, waitMs: 0 };
+    const waitSec = Math.max(0, Math.ceil((airDropInfo?.waitMs || 0) / 1000));
+
+    return UNIT_ORDER_SLOTS.map((slot) => {
+        let supported = false;
+        let disabled = false;
+        let label = keyMap?.hint ? keyMap.hint(slot.label, slot.action) : slot.label;
+        const title = keyMap?.hint ? keyMap.hint(slot.title, slot.action) : slot.title;
+        let opacity = "1";
+
+        switch (slot.id) {
+        case "attackMove":
+        case "guard":
+        case "hold":
+        case "hunt":
+            supported = hasArmed;
+            break;
+        case "stop":
+            supported = hasAny;
+            break;
+        case "unpack":
+            supported = canUnpack;
+            break;
+        case "refuel":
+            supported = canFuel;
+            break;
+        case "airDrop":
+            supported = canFuel;
+            if (supported) {
+                if (waitSec > 0) {
+                    label = `Air drop ${Math.floor(waitSec / 60)}:${String(waitSec % 60).padStart(2, "0")}`;
+                    opacity = "0.55";
+                } else if (!airDropInfo?.base) {
+                    opacity = "0.55";
+                }
+            }
+            break;
+        default:
+            supported = false;
+        }
+
+        return {
+            ...slot,
+            supported,
+            disabled,
+            label,
+            title,
+            opacity,
+            airDropWaitSec: slot.id === "airDrop" ? waitSec : 0,
+            airDropReady: slot.id === "airDrop" ? Boolean(airDropInfo?.base && waitSec === 0) : true
+        };
+    });
+}
