@@ -332,7 +332,8 @@ describe("Magnetic compass/radar/guidance anomaly vs optical immunity (M17 gate)
         const projSys = new ProjectileSystem(world, {
             tileSize: TILE,
             getCraters: () => craters,
-            anomalyRules: bolideAnomaly
+            anomalyRules: bolideAnomaly,
+            combatRules: { accuracyEnabled: false }
         });
         const pBallistic = projSys.fire(shooterA, target);
         expect(Math.hypot(pBallistic.targetX - centerPx, pBallistic.targetY - centerPx)).toBeGreaterThan(0);
