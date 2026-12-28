@@ -412,6 +412,7 @@ export class EntityFactory {
         const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         buildingComp.footprintWidth = (buildingInfo.width || 1) * tileSize;
         buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
+        buildingComp.flat = Boolean(buildingInfo.flat);
         buildingComp.blocksGround = buildingInfo.blocksGround !== false;
         entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority

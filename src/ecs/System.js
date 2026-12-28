@@ -13,8 +13,13 @@ import {
     BuildingComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, threatOf } from "./combat/targeting.js";
-import { buildWallLookup } from "./combat/lineOfFire.js";
+import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
+import {
+    buildWallLookup,
+    getWorldObstacleLookup,
+    packTileKey,
+    traceDirectFireObstacle
+} from "./combat/lineOfFire.js";
 import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
@@ -448,6 +453,21 @@ export class UnitMovementSystem extends System {
 
 /** How often a unit with an attack order looks again where its target went. */
 const CHASE_INTERVAL_MS = 500;
+/** How often a blocked unit searches for a nearby firing position. */
+const REPOSITION_INTERVAL_MS = 400;
+
+/** Precomputed tile offsets (1..4.5 tiles) sorted nearest-first for stepping around cover. */
+const REPOSITION_OFFSETS = (() => {
+    const offsets = [];
+    for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+            const dist = Math.hypot(dx, dy);
+            if (dist >= 1 && dist <= 4.5) offsets.push({ dx, dy, dist });
+        }
+    }
+    offsets.sort((a, b) => (a.dist - b.dist) || (Math.abs(a.dy) - Math.abs(b.dy)) || (a.dx - b.dx) || (a.dy - b.dy));
+    return offsets;
+})();
 /** This close to the place of an attack-move, a unit has arrived. */
 const ATTACK_MOVE_ARRIVED_PX = 48;
 /** And this close when it can get no further, because the others stand there. */
@@ -467,6 +487,7 @@ export class CombatSystem extends System {
         this.rimRangeBonusTiles = rimRangeBonusTiles;
         this.combatRules = combatRules;
         this.wallLookup = null;
+        this.obstacleLookup = null;
     }
 
     getWallLookup() {
@@ -477,12 +498,20 @@ export class CombatSystem extends System {
         return this.wallLookup;
     }
 
+    getObstacleLookup() {
+        if (!this.obstacleLookup) {
+            const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+            this.obstacleLookup = getWorldObstacleLookup(this.world, this.tileMap, tileSize);
+        }
+        return this.obstacleLookup;
+    }
+
     canFireAt(attacker, target) {
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
         return hasDirectLineOfFire(attacker, target, {
             tileMap: this.tileMap,
             world: this.world,
-            wallLookup: this.getWallLookup(),
+            obstacleLookup: this.getObstacleLookup(),
             tileSize
         });
     }
@@ -503,6 +532,7 @@ export class CombatSystem extends System {
     update(deltaTime = 0) {
         this.targets = null; // positions changed since the last step
         this.wallLookup = null;
+        this.obstacleLookup = null;
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         for (const entity of this.entities) {
             if (!entity.active) continue;
@@ -511,15 +541,27 @@ export class CombatSystem extends System {
             // Out of fuel, or a gun without power (see PowerSystem) or still going up
             if (!hasPower(entity) || building?.powered === false || building?.constructing) {
                 combat.target = null; // an attack order stays, for when it has fuel again
+                combat.repositioning = false;
                 continue;
             }
             // Actively fleeing units stop shooting; cornered panicking units fight back (EM04).
             if (isUnitFleeingInPanic(entity, this.world?.simTimeMs ?? 0)) {
                 combat.target = null;
+                combat.repositioning = false;
                 continue;
             }
             const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
-            if (!ordered) combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
+            if (!ordered) {
+                combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
+                if (combat.target) {
+                    if (combat.repositioning) {
+                        entity.getComponent(MovementComponent)?.stop();
+                        combat.repositioning = false;
+                    }
+                } else {
+                    this.repositionForLineOfFire(entity, combat, speedThresholdPx);
+                }
+            }
 
             this.aimAndAttack(entity, combat, ordered, deltaTime);
         }
@@ -638,6 +680,8 @@ export class CombatSystem extends System {
         if (!movement) return inClearRange;
         if (inClearRange) {
             if (movement.isMoving) movement.stop();
+        } else if (command?.stance === "hold") {
+            if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
             const { x, y } = target.getComponent(TransformComponent);
             if (!movement.isMoving || movement.targetX !== x || movement.targetY !== y) movement.setTarget(x, y);
@@ -699,6 +743,142 @@ export class CombatSystem extends System {
             if (!this.canFireAt(entity, target)) return Infinity;
             return targetCost(entity, target, distance);
         });
+    }
+
+    /**
+     * Step a few tiles laterally when the only nearby enemy is blocked by a
+     * building, wall, or cliff, unless the unit's stance is `hold` (C22).
+     */
+    repositionForLineOfFire(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
+        const movement = entity.getComponent(MovementComponent);
+        if (!movement || movement.movementClass === "air") return false;
+        const command = entity.getComponent(CommandComponent);
+        if (!canChaseInStance(stanceOf(entity))) return false;
+        if (command?.currentCommand && command.currentCommand !== "guard") return false;
+        if (movement.isMoving) return false;
+        combat.repositioning = false;
+
+        const now = combat.simNow();
+        if (now < (combat.nextRepositionTime || 0)) return false;
+
+        const obsLookup = this.getObstacleLookup();
+        const tileMap = this.tileMap;
+        const tileSize = tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const transform = entity.getComponent(TransformComponent);
+        if (!transform) return false;
+
+        if (!this.targets) this.targets = new TargetGrid(this.world.entities);
+        const side = sideOf(entity);
+        const myTeamKey = teamKeyForSide(side, this.world);
+        const canSee = typeof this.world?.canSeeEntity === "function";
+        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        const searchRadius = combat.range + statBonus + tileSize * 1.5;
+
+        const blockedEnemy = this.targets.bestEnemy(side, transform.x, transform.y, searchRadius, (target, distance) => {
+            if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
+            if (!canAutoTargetInStance(entity, target, now)) return Infinity;
+            const cost = targetCost(entity, target, Math.min(distance, combat.range));
+            if (!Number.isFinite(cost)) return Infinity;
+            const tPos = target.getComponent(TransformComponent);
+            if (!tPos) return Infinity;
+            const obs = traceDirectFireObstacle({
+                startX: transform.x,
+                startY: transform.y,
+                endX: tPos.x,
+                endY: tPos.y,
+                attacker: entity,
+                target,
+                tileMap,
+                world: this.world,
+                obstacleLookup: obsLookup,
+                checkWoods: false,
+                tileSize
+            });
+            if (!obs) return Infinity;
+            if (obs.kind === "wall" && obs.blocker && myTeamKey !== null && teamKeyForSide(sideOf(obs.blocker), this.world) === myTeamKey) return Infinity;
+            return cost;
+        });
+
+        combat.nextRepositionTime = now + REPOSITION_INTERVAL_MS;
+        if (!blockedEnemy) return false;
+
+        const tPos = blockedEnemy.getComponent(TransformComponent);
+        if (!tPos) return false;
+        const targetBounds = { x: tPos.x, y: tPos.y, ...halfSize(blockedEnemy) };
+        const startTx = Math.floor(transform.x / tileSize);
+        const startTy = Math.floor(transform.y / tileSize);
+        const hasPathfinder = Boolean(this.world?.systems?.some((s) => s && (s.planner || s.constructor?.name === "PathfindingSystem")));
+
+        const isInsideObstacle = (tx, ty, x, y) => {
+            const entries = obsLookup?.byTile?.get(packTileKey(tx, ty));
+            if (!entries) return false;
+            for (let i = 0; i < entries.length; i++) {
+                const e = entries[i];
+                if (x >= e.minX && x <= e.maxX && y >= e.minY && y <= e.maxY) return true;
+            }
+            return false;
+        };
+
+        const passes = hasPathfinder ? [true, false] : [true];
+        for (const requireClearLeg of passes) {
+            for (let i = 0; i < REPOSITION_OFFSETS.length; i++) {
+                const { dx, dy } = REPOSITION_OFFSETS[i];
+                const candTx = startTx + dx;
+                const candTy = startTy + dy;
+                if (tileMap) {
+                    if (!tileMap.inBounds(candTx, candTy)) continue;
+                    if (!tileMap.isPassable(candTx, candTy, movement.movementClass)) continue;
+                    if (typeof tileMap.getBuildingAt === "function" && tileMap.getBuildingAt(candTx, candTy)) continue;
+                }
+                const candX = (candTx + 0.5) * tileSize;
+                const candY = (candTy + 0.5) * tileSize;
+                if (isInsideObstacle(candTx, candTy, candX, candY)) continue;
+
+                const dist = distanceToEdge(candX, candY, targetBounds);
+                if (dist > combat.range || dist < combat.minRange) continue;
+
+                const blocked = traceDirectFireObstacle({
+                    startX: candX,
+                    startY: candY,
+                    endX: tPos.x,
+                    endY: tPos.y,
+                    attacker: entity,
+                    target: blockedEnemy,
+                    tileMap,
+                    world: this.world,
+                    obstacleLookup: obsLookup,
+                    checkWoods: false,
+                    tileSize
+                });
+                if (blocked !== null) continue;
+
+                if (requireClearLeg) {
+                    const legBlocked = traceDirectFireObstacle({
+                        startX: transform.x,
+                        startY: transform.y,
+                        endX: candX,
+                        endY: candY,
+                        attacker: entity,
+                        target: blockedEnemy,
+                        tileMap,
+                        world: this.world,
+                        obstacleLookup: obsLookup,
+                        checkWoods: false,
+                        tileSize
+                    });
+                    if (legBlocked !== null) continue;
+                }
+
+                movement.setTarget(candX, candY);
+                combat.repositioning = true;
+                const ai = entity.getComponent(AIComponent);
+                if (ai && (ai.behaviorType === "guard" || ai.behaviorType === "idle")) {
+                    ai.setPost({ x: candX, y: candY });
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     performAttack(attacker, target, options = {}) {
@@ -863,7 +1043,7 @@ export class AISystem extends System {
             if (movement) {
                 if (combat?.target && isInRange(entity, combat.target, this.world?.tileMap)) {
                     if (movement.isMoving) movement.stop();
-                } else if (!combat?.target) {
+                } else if (!combat?.target && !combat?.repositioning) {
                     const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
                     movement.setTarget(enemyTransform.x, enemyTransform.y);
                 }
@@ -904,7 +1084,7 @@ export class AISystem extends System {
         if (nearbyEnemy) {
             ai.behaviorType = "attack";
             markTrail(ai, nearbyEnemy, ai.simNow());
-            if (movement && !(combat?.target)) {
+            if (movement && !(combat?.target) && !combat?.repositioning) {
                 const enemyTransform = nearbyEnemy.getComponent(TransformComponent);
                 let tx = enemyTransform.x;
                 let ty = enemyTransform.y;
@@ -943,6 +1123,7 @@ export class AISystem extends System {
         if (ai.trailId === null || !movement) return false;
         const { trailX: x, trailY: y } = ai;
         const at = entity.getComponent(TransformComponent);
+        if (entity.getComponent(CombatComponent)?.repositioning) return true; // it is moving to a clear line of fire
         const isOnTheWay = movement.isMoving && movement.targetX === x && movement.targetY === y;
         if (!this.world.getEntityById(ai.trailId)?.active
             || (!isOnTheWay && ai.simNow() > ai.trailUntil)

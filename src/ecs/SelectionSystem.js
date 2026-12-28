@@ -3,6 +3,7 @@ import { System } from "./System.js";
 import { SelectableComponent, TransformComponent, HealthComponent, CommandComponent, MovementComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
@@ -57,6 +58,7 @@ export class SelectionSystem extends System {
         this.canvasElement = canvasElement;
         this.commandSystem = commandSystem;
         this.playerFaction = options.playerFaction ?? null;
+        this.tileSize = options.tileSize || 48;
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
         this.nowFn = typeof options.nowFn === "function" ? options.nowFn : () => performance.now();
@@ -225,7 +227,7 @@ export class SelectionSystem extends System {
         if (isDoubleClick) {
             this.selectSameType(clickedEntity, event.shiftKey);
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
-            this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
+        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
             return;
         }
 
@@ -270,7 +272,7 @@ export class SelectionSystem extends System {
             const maxY = Math.max(worldStart.y, worldEnd.y);
             this.selectEntitiesInBox(minX, minY, maxX, maxY, Boolean(event.shiftKey));
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
-            this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
+        this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
         }
 
         this.isBoxSelecting = false;
@@ -771,6 +773,9 @@ export class SelectionSystem extends System {
             if (selectable) {
                 selectable.isHovered = true;
             }
+        }
+        if (this.canvasElement) {
+            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : "";
         }
     }
     
