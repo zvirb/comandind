@@ -1,9 +1,9 @@
 /**
  * Gate tests for EC13, EC19 and EC20: a mobile mine unpacks on a seam for good,
  * and digs the whole patch.
- * - Refused off a solid seam, on a taken seam, on a depleted seam, and on an oil seep.
+ * - Refused off a solid seam, on a taken seam, and on an oil seep.
  * - Unpacks off-grid (0 base power), digs into its own store until full, and stops.
- * - Digs every tile of its patch, leaves bare rock, and is spent in `seam_depleted`.
+ * - Digs at the same pace for good: a seam does not run out.
  * - One mine per patch, own or rival; the next patch of the same pit is free.
  * - Refuses to pack up or drive off once unpacked.
  * - Digging ends immediately and frees the patch when destroyed.
@@ -24,6 +24,8 @@ import {
     World
 } from "../../index.js";
 import {
+    DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
+    DEFAULT_MOBILE_MINE_DIG_RATE,
     MOBILE_MINE_REASONS,
     MobileMineComponent,
     MobileMineSystem,
@@ -85,11 +87,10 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
         pocketCount: 2
     });
 
-    test("refuses unpacking off a solid seam, on a taken seam, on a depleted seam, and on an oil seep", () => {
+    test("refuses unpacking off a solid seam, on a taken seam, and on an oil seep", () => {
         const site = makeSite("steel-p0", "steel");
         const seep = createDieselSeep({ id: "seep-0", x: 35, y: 12 });
         const seam0 = site.seamTiles[0];
-        const seam1 = site.seamTiles[1];
         const { world } = setupWorld({ stripMines: [site], dieselSeeps: [seep] });
 
         const mineA = spawnMobileMine(world, 2, 2, { faction: "factionA" });
@@ -118,19 +119,11 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
         expect(canUnpackMobileMine({ entity: mineB, world, stripMines: [site], dieselSeeps: [seep], tx: seam0.x, ty: seam0.y }))
             .toMatchObject({ valid: false, reason: MOBILE_MINE_REASONS.SEAM_OCCUPIED });
 
-        // 5. Depleted seam refused
-        seam1.amount = 0;
-        seam1.depleted = true;
-        seam1.surface = "rock";
-        expect(canUnpackMobileMine({ entity: mineB, world, stripMines: [site], dieselSeeps: [seep], tx: seam1.x, ty: seam1.y }))
-            .toMatchObject({ valid: false, reason: MOBILE_MINE_REASONS.SEAM_DEPLETED });
     });
 
     test("unpacks off-grid, digs into its own store until full, and stops without over-digging", () => {
         const site = makeSite("steel-p0", "steel");
         const seam0 = site.seamTiles[0];
-        seam0.amount = 200;
-        const initialAmount = seam0.amount;
         const { world, events } = setupWorld({ stripMines: [site] });
 
         const mine = spawnMobileMine(world, seam0.x, seam0.y, {
@@ -146,41 +139,49 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
 
         expect(mc.storedAmount).toBe(100);
         expect(mc.state).toBe("full");
-        expect(seam0.amount).toBe(initialAmount - 100);
         expect(events.some((e) => e.type === "mobile-mine:full")).toBe(true);
 
         // Further ticks must not dig past capacity
         for (let i = 0; i < 3 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(mc.storedAmount).toBe(100);
-        expect(seam0.amount).toBe(initialAmount - 100);
     });
 
-    test("one mine empties its whole patch, takes exactly what lies there, and is spent (EC19, EC20)", () => {
+    test("a seam does not run out: the mine digs at the same pace for hours", () => {
         const site = makeSite("steel-p0", "steel");
+        const before = JSON.stringify(site);
         const [seam0] = site.seamTiles;
-        const patch = site.seamTiles.filter((seam) => seam.pocketId === seam0.pocketId);
-        const others = site.seamTiles.filter((seam) => seam.pocketId !== seam0.pocketId).map((seam) => seam.amount);
-        const total = patch.reduce((sum, seam) => sum + seam.amount, 0);
-        const { world, events } = setupWorld({ stripMines: [site] });
-        const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 1000, digRate: 25, digIntervalMs: 100 });
+        const { world, system } = setupWorld({ stripMines: [site] });
+        const mine = spawnMobileMine(world, seam0.x, seam0.y);
         const mc = mine.getComponent(MobileMineComponent);
+        Object.assign(mc, { digRate: DEFAULT_MOBILE_MINE_DIG_RATE, digIntervalMs: DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS });
         unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
-        for (let i = 0; i < 20 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        const minute = () => {
+            mc.storedAmount = 0; // as if trucks fetched it
+            for (let i = 0; i < 30; i++) {
+                world.simTimeMs += DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS;
+                system.update();
+            }
+            return mc.storedAmount;
+        };
+        expect(minute()).toBe(90);
+        for (let i = 0; i < 4 * 60; i++) minute();
+        expect(minute()).toBe(90);
+        expect(JSON.stringify(site)).toBe(before);
+    });
 
-        expect(patch.length).toBeGreaterThan(1);
-        expect(patch.every((seam) => seam.depleted && seam.surface === "rock")).toBe(true);
-        expect(site.seamTiles.filter((seam) => seam.pocketId !== seam0.pocketId).map((seam) => seam.amount)).toEqual(others);
-        expect(mc).toMatchObject({ storedAmount: total, state: "seam_depleted", unpacked: true });
-        expect(events.filter((e) => e.type === "mobile-mine:tile_depleted")).toHaveLength(patch.length);
-        expect(events.filter((e) => e.type === "mobile-mine:seam_depleted")).toHaveLength(1);
-
-        // Trucks still fetch what is left; an empty store does not start it digging again
-        expect(mc.isSpent()).toBe(false);
-        mc.storedAmount = 0;
-        for (let i = 0; i < DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
-        expect(mc.isSpent()).toBe(true);
-        expect(mc.storedAmount).toBe(0);
+    test("a mine that had run out in an older save digs again", () => {
+        const site = makeSite("steel-p0", "steel");
+        const [seam0] = site.seamTiles;
+        const { world } = setupWorld({ stripMines: [site] });
+        const mine = spawnMobileMine(world, seam0.x, seam0.y);
+        const mc = mine.getComponent(MobileMineComponent);
+        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        for (const seam of site.seamTiles) Object.assign(seam, { amount: 0, depleted: true, surface: "rock" });
+        mc.state = "seam_depleted";
+        for (let i = 0; i < 5 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        expect(mc.storedAmount).toBeGreaterThan(0);
+        expect(mc.state).not.toBe("seam_depleted");
     });
 
     test.each(["factionA", "factionB"])("a patch with a mine on it refuses another mine of %s, the next patch takes it (EC19)", (faction) => {
@@ -253,14 +254,13 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
     test("digging ends immediately and frees the seam tile when destroyed", () => {
         const site = makeSite("steel-p0", "steel");
         const seam0 = site.seamTiles[0];
-        seam0.amount = 200;
         const { world } = setupWorld({ stripMines: [site] });
 
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 250, digRate: 25, digIntervalMs: 250 });
         unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         for (let i = 0; i < 1 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
-        const remainingAtDeath = seam0.amount;
+        const { storedAmount } = mine.getComponent(MobileMineComponent);
 
         // Destroy mine by killing HP
         const health = mine.getComponent(HealthComponent);
@@ -273,7 +273,7 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
 
         // Advance further: no more ore harvested
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
-        expect(seam0.amount).toBe(remainingAtDeath);
+        expect(mine.getComponent(MobileMineComponent).storedAmount).toBe(storedAmount);
 
         // Replacement mobile mine can immediately unpack on the freed seam tile
         const replacement = spawnMobileMine(world, seam0.x, seam0.y, { faction: "factionA" });
@@ -316,6 +316,5 @@ describe("MobileMineSystem (EC13 / Q63 gate)", () => {
             freshWorld.update(dt);
         }
         expect(loadedMc.storedAmount).toBe(mc.storedAmount);
-        expect(loaded.stripMines[0].seamTiles[0].amount).toBe(site.seamTiles[0].amount);
     });
 });

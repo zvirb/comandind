@@ -85,7 +85,6 @@ export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, tak
     const nearest = new Map();
     for (const site of stripMines || []) {
         for (const seam of site?.seamTiles || []) {
-            if (seam.depleted || seam.amount <= 0) continue;
             const type = seam.resourceType ?? site.resourceType;
             if (!(type in LIKED_STOCK)) continue;
             const x = (seam.x + 0.5) * tileSize;
@@ -218,7 +217,7 @@ export class BaseEconomist {
         const mineId = this.unitId("mobile-mine");
         const truckId = this.unitId("mine-truck");
         const coming = census.queued[mineId] || 0;
-        const working = census.mines.filter((mine) => mine.state !== "seam_depleted").length + coming;
+        const working = census.mines.length + coming;
         const trucks = census.trucks + (census.queued[truckId] || 0);
 
         // Without a mine and a truck nothing comes in: they go before everything a factory could make

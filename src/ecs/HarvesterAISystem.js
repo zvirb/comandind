@@ -7,7 +7,8 @@ import {
 } from "./Component.js";
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
-import { chooseDropoff, createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
+import { chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
+import { createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
@@ -44,6 +45,7 @@ export class HarvesterAISystem extends System {
         this.dockQueues = new Map(); // refineryEntityId -> RefineryDockQueue
         this.economyManager = economyManager;
         this.matchState = options.matchState || null;
+        this.pathfinding = options.pathfinding || null;
         this.tileSize = options.tileSize ?? tileMap?.tileSize ?? 48;
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
 
@@ -226,6 +228,11 @@ export class HarvesterAISystem extends System {
         return this.dockQueues.get(refineryId) ?? null;
     }
 
+    /** Where the harvester drives up to a drop-off, or null when buildings or terrain shut it off. */
+    findDock(entity, refinery) {
+        return findDock(entity, refinery, this.dockQueues.get(refinery.id).geometry, this.pathfinding?.nav);
+    }
+
     _getFaction(entity) {
         const unit = entity.getComponent(UnitComponent);
         if (unit && unit.faction) return unit.faction;
@@ -294,7 +301,12 @@ export class HarvesterAISystem extends System {
                 x,
                 y
             }));
-        const best = chooseDropoff(candidates, transform, entity.getComponent(HarvesterComponent).dropoffTypes);
+        const best = chooseReachableDropoff(
+            candidates,
+            transform,
+            entity.getComponent(HarvesterComponent).dropoffTypes,
+            (refinery) => this.findDock(entity, refinery)
+        );
         return best ? best.entity : null;
     }
 
@@ -328,6 +340,12 @@ export class HarvesterAISystem extends System {
         } else if (harvester.currentLoad > 0) {
             // No remaining matching fields, but we are carrying cargo — bring it home!
             harvester.state = "returning";
+        } else {
+            const base = this.findNearestRefinery(entity);
+            if (base) {
+                const dock = this.findDock(entity, base) ?? this.dockQueues.get(base.id).geometry;
+                waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
+            }
         }
 
         harvester.updateSearchTime(now);
@@ -412,7 +430,8 @@ export class HarvesterAISystem extends System {
             : null;
         // A better kind of drop-off, such as the first refinery, takes over from the headquarters
         if (!this._isValidRefineryFor(entity, refinery)
-            || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]) {
+            || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+            || !this.findDock(entity, refinery)) {
             refinery = this.findNearestRefinery(entity);
             harvester.homeRefineryId = refinery ? refinery.id : null;
         }
@@ -458,13 +477,6 @@ export class HarvesterAISystem extends System {
                 harvester.dockQueueSlot = request.slot;
                 harvester.unloadProgress = 0;
                 harvester.unloadPhase = null;
-                if (request.position) {
-                    const slotDist = Math.hypot(
-                        transform.x - request.position.x,
-                        transform.y - request.position.y
-                    );
-                    if (slotDist > 4) driveTo(harvester, movement, request.position.x, request.position.y, now);
-                }
             } else {
                 harvester.state = "waiting_for_refinery";
                 harvester.dockQueueSlot = -1;
@@ -474,7 +486,7 @@ export class HarvesterAISystem extends System {
             return;
         }
 
-        const { dockPoint } = this.dockQueues.get(refinery.id).geometry;
+        const { dockPoint } = this.findDock(entity, refinery) ?? this.dockQueues.get(refinery.id).geometry;
         driveTo(harvester, movement, dockPoint.x, dockPoint.y, this.world?.simTimeMs ?? 0);
     }
 
@@ -546,7 +558,7 @@ export class HarvesterAISystem extends System {
             harvester.dockQueueSlot = position;
         }
 
-        const slotPoint = queue.geometry.getQueueSlotPoint(harvester.dockQueueSlot);
+        const slotPoint = (this.findDock(entity, refinery) ?? queue.geometry).getQueueSlotPoint(harvester.dockQueueSlot);
         const dist = Math.hypot(transform.x - slotPoint.x, transform.y - slotPoint.y);
         if (dist > 4) {
             driveTo(harvester, movement, slotPoint.x, slotPoint.y, now);
