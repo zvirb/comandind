@@ -522,9 +522,21 @@ export class BaseBuildingSystem extends System {
     putUp(buildingType, faction, { tx, ty, width, height }) {
         const { tileSize } = this.tileMap;
         this.tileMap?.ground?.clearRect(tx, ty, width, height);
-        return this.entityFactory.createBuilding(
+        const entity = this.entityFactory.createBuilding(
             buildingType, (tx + width / 2) * tileSize, (ty + height / 2) * tileSize, faction
         );
+        const { bringsUnit } = this.buildingDefs.get(buildingType) ?? {};
+        if (entity && bringsUnit) entity.getComponent(BuildingComponent).unitToBring = bringsUnit;
+        return entity;
+    }
+
+    /** The free unit of each new building that stands complete, such as a refinery's harvester. Without room to come out it waits. */
+    bringUnits() {
+        for (const entity of this.entities) {
+            const building = entity.getComponent(BuildingComponent);
+            if (!building.unitToBring || building.constructing || !entity.active || entity.getComponent(HealthComponent)?.isDead) continue;
+            if (this.trySpawnProducedUnit(building.playerId ?? building.faction, building.unitToBring, entity)) building.unitToBring = null;
+        }
     }
 
     /** Power state for a unit producer building (stops at 0 speed when unpowered). */
@@ -685,6 +697,7 @@ export class BaseBuildingSystem extends System {
     }
 
     update(deltaTime) {
+        if (this.world.tick % 15 === 0) this.bringUnits();
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
             if (!this.match.construction[faction]) continue;

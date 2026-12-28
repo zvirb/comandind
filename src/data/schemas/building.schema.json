@@ -93,6 +93,11 @@
       "exclusiveMinimum": 0,
       "description": "Tiles from the base that this may stand, instead of the usual six. Nothing else can be built next to it in turn."
     },
+    "bringsUnit": {
+      "type": "string",
+      "x-ref": "units",
+      "description": "Unit that comes free with a newly built one, once it stands complete."
+    },
     "buildMenu": {
       "type": "boolean",
       "description": "False for parts that are not ordered by themselves, such as the pylons of a power line."
