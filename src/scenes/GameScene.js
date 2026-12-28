@@ -206,7 +206,7 @@ export class GameScene {
             : getSpeedPreset(params.speedId ?? this.services.speedId).multiplier;
         this.match = createMatchState({
             startingCredits: params.startingCredits ?? gameData.rules.startingCredits,
-            startingResources: gameData.rules.startingResources,
+            startingResources: params.startingResources ?? gameData.rules.startingResources,
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle"
@@ -255,7 +255,11 @@ export class GameScene {
             const worldW = tileGrid.width * tileGrid.tileSize;
             const worldH = tileGrid.height * tileGrid.tileSize;
             camera.bounds = { x: 0, y: 0, width: worldW, height: worldH };
-            const start = this.mapData?.startingPositions?.[0];
+            const startList = this.mapData?.startingPositions || [];
+            const startIdx = Number.isInteger(localPlayer?.startIndex) && localPlayer.startIndex >= 0 && localPlayer.startIndex < startList.length
+                ? localPlayer.startIndex
+                : 0;
+            const start = startList[startIdx] ?? startList[0];
             const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
             if (view) {
                 camera.centerOn(view.x, view.y);
@@ -739,8 +743,11 @@ export class GameScene {
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
             const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
+            const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
+                ? player.startIndex
+                : i;
             const specs = getStartingUnitSpecs({
-                startPosition: starts[i],
+                startPosition: starts[startIdx],
                 faction,
                 playerId: sideId,
                 team: player?.team ?? null,
