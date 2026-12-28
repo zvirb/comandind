@@ -302,31 +302,84 @@ export const BUILDING_SPECS_1950 = Object.freeze(Object.fromEntries(Object.entri
 /** Spec of a 2050 building role (`hq`), a 1950s faction building (`a-1950-command-post`), or a 1950s civilian building (`n-1950-desert-house-1`). */
 export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role] ?? CIVILIAN_BUILDING_SPECS_1950[role];
 
+const ROUND_OR_OPEN_CIVILIAN_RE = /(?:^|-)((?:desert-)?well|shaduf-well|cistern|water-tower|pigeon-tower|windmill|lighthouse|domed-tomb|roadside-shrine|park|sports-ground|swimming-pool|threshing-floor|utility-poles|cemetery-wall|culvert|camp-water-tank|ox-waterwheel|village-oven|petrol-drum-stand|scrapyard|landfill|recycling-yard|builders-yard|coal-merchant|camp-site|bicycle-shed)(?:$|-snow$)/;
+const LANDMARK_CIVILIAN_RE = /(?:^|-)(town-hall|city-hall|opera|cathedral|grand-mosque|university|university-lab|stadium|zoo|airport|main-station|train-station|cinema|theatre|hotel|town-hospital|hospital)(?:$|-snow$)/;
+const LINEAR_4_FACING_CIVILIAN_IDS = new Set([
+    "n-1950-stone-bridge",
+    "n-1950-wooden-jetty",
+    "n-1950-estate-gate",
+    "n-1950-estate-weighbridge",
+    "n-1950-checkpoint-booth",
+    "n-1950-estate-siding"
+]);
+
+/**
+ * CV34 facing assignment rule for 1950s neutral civilian buildings:
+ *  - 1 facing  ([0]):             round/open/symmetric structures (wells, towers, parks, yards)
+ *  - 2 facings ([0, 2]):          unique city landmarks (halls, cathedral, hospital, station, cinema)
+ *  - 4 facings ([0, 2, 4, 6]):    large (3x3+) or wide linear directional structures
+ *  - 8 facings ([0..7]):          walled homes, shops, workshops, small public buildings (<=2x2)
+ */
+export function civilianFacingsFor(id, spec) {
+    if (Array.isArray(spec?.facingIds) && spec.facingIds.length > 0) return [...spec.facingIds];
+    if (Number.isInteger(spec?.facings)) {
+        if (spec.facings === 1) return [0];
+        if (spec.facings === 2) return [0, 2];
+        if (spec.facings === 4) return [0, 2, 4, 6];
+        if (spec.facings === 8) return [0, 1, 2, 3, 4, 5, 6, 7];
+    }
+    if (ROUND_OR_OPEN_CIVILIAN_RE.test(id)) return [0];
+    if (LANDMARK_CIVILIAN_RE.test(id)) return [0, 2];
+    if (LINEAR_4_FACING_CIVILIAN_IDS.has(id) || Math.max(spec.width, spec.height) >= 3) return [0, 2, 4, 6];
+    return [0, 1, 2, 3, 4, 5, 6, 7];
+}
+
 /** Build the DS14 sprite.json object for a building role, 1950s faction building or 1950s civilian building. */
 export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
     const spec = buildingSpec(role);
     if (!spec) throw new Error(`Unknown building role: ${role}`);
     const isCivilian = role in CIVILIAN_BUILDING_SPECS_1950;
-    const facings = spec.facings ?? 1;
-    const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;
-    const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
-    const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
     if (isCivilian) {
+        const facingIds = civilianFacingsFor(role, spec);
+        const facings = facingIds.length;
+        const hasDiagonal = facingIds.some((f) => f % 2 === 1);
+        const frameSpan = hasDiagonal
+            ? Math.ceil((spec.width + spec.height) * Math.SQRT1_2)
+            : facings > 1
+                ? Math.max(spec.width, spec.height)
+                : null;
+        const frameW = frameSpan ?? spec.width;
+        const frameH = frameSpan ?? spec.height;
+        const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
         const animEntries = Object.entries(CIVILIAN_BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }]);
         if (spec.extraAnims) {
             for (const [name, cfg] of Object.entries(spec.extraAnims)) {
                 animEntries.push([name, { ...cfg }]);
             }
         }
+        const doors = facingIds.map((f) => {
+            const a = (f * Math.PI) / 4;
+            return {
+                facing: f,
+                dx: Number(((spec.height / 2) * Math.sin(a)).toFixed(3)) || 0,
+                dz: Number(((spec.height / 2) * Math.cos(a)).toFixed(3)) || 0
+            };
+        });
         return {
             size: frame.size,
             anchor: frame.anchor,
             facings,
+            facingIds,
+            doors,
             team: Boolean(spec.team),
             nightMask: true,
             animations: Object.fromEntries(animEntries)
         };
     }
+    const facings = spec.facings ?? 1;
+    const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;
+    const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
+    const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
     return {
         size: frame.size,
         anchor: frame.anchor,

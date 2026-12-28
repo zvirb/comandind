@@ -57,6 +57,21 @@ export function normalizeSpriteConfig(raw) {
             errors.push("turretPivot must be [rightPx, backPx] finite numbers");
         }
     }
+    if (src.facingIds !== undefined) {
+        if (Array.isArray(src.facingIds) && src.facingIds.length === facings && src.facingIds.every((v) => Number.isInteger(v) && v >= 0 && v <= 7)) {
+            config.facingIds = [...src.facingIds];
+        } else {
+            errors.push("facingIds must be an array of integers (0..7) matching facings length");
+        }
+    }
+    if (src.doors !== undefined) {
+        const validDoor = (d) => d && typeof d === "object" && Number.isInteger(d.facing) && d.facing >= 0 && d.facing <= 7 && Number.isFinite(d.dx) && Number.isFinite(d.dz);
+        if (Array.isArray(src.doors) && src.doors.length === facings && src.doors.every(validDoor)) {
+            config.doors = src.doors.map((d) => ({ facing: d.facing, dx: d.dx, dz: d.dz }));
+        } else {
+            errors.push("doors must be an array of { facing, dx, dz } objects matching facings length");
+        }
+    }
 
     return { config, errors };
 }
