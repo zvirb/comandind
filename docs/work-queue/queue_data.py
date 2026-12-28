@@ -1822,7 +1822,7 @@ J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "sr
       "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
       "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
   gate="Tests: route round and through a gap, soldiers through, clearing, own vehicles shut in, wreck of each side becomes a buried tank with its gun, damage by direction, hidden and seen, turret up and down with damage, jam, no power, driving over, each order, saves and replays. GIF of each.")
-J('AI53', 'Computer players leave ways through their own lines', 'AI opponent', 'src/ai', 'S', ['EC72', 'AI10'],
+J('AI54', 'Computer players leave ways through their own lines', 'AI opponent', 'src/ai', 'S', ['EC72', 'AI10'],
   read=['docs/gameplay/power-and-transport.md'],
   goal="A computer player that fences itself in with its own railway loses its harvesters' time and its attack.",
   do=["When it lays a line, it raises or buries the stretches that cross its roads, its harvesters' ways and its attack route, or puts a level crossing there when it is short of steel.",

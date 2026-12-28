@@ -6814,7 +6814,7 @@
    "decisions": []
   },
   {
-   "id": "AI53",
+   "id": "AI54",
    "order": 403,
    "kind": "job",
    "title": "Computer players leave ways through their own lines",
@@ -6825,7 +6825,7 @@
     "EC72",
     "AI10"
    ],
-   "prompt": "## AI53 | Computer players leave ways through their own lines\n\n**Goal:** A computer player that fences itself in with its own railway loses its harvesters' time and its attack.\n\n**Read first:** `docs/gameplay/power-and-transport.md`\n\n**Do:**\n1. When it lays a line, it raises or buries the stretches that cross its roads, its harvesters' ways and its attack route, or puts a level crossing there when it is short of steel.\n2. The suggestion of EC71 is its start. Easy takes it as it is, Hard and Brutal bury what the enemy has shot at before.\n3. In an attack it goes for bridges with a train on them, and uses crossings it has seen.\n\n**Gate:** Headless matches on 5 seeds: no unit of a computer player waits more than 30 seconds at its own line, and its income isn't lower than without lines.\n\n**Starts after:** EC72, AI10",
+   "prompt": "## AI54 | Computer players leave ways through their own lines\n\n**Goal:** A computer player that fences itself in with its own railway loses its harvesters' time and its attack.\n\n**Read first:** `docs/gameplay/power-and-transport.md`\n\n**Do:**\n1. When it lays a line, it raises or buries the stretches that cross its roads, its harvesters' ways and its attack route, or puts a level crossing there when it is short of steel.\n2. The suggestion of EC71 is its start. Easy takes it as it is, Hard and Brutal bury what the enemy has shot at before.\n3. In an attack it goes for bridges with a train on them, and uses crossings it has seen.\n\n**Gate:** Headless matches on 5 seeds: no unit of a computer player waits more than 30 seconds at its own line, and its income isn't lower than without lines.\n\n**Starts after:** EC72, AI10",
    "decisions": []
   },
   {
