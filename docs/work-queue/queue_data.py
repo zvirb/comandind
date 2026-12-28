@@ -1164,6 +1164,19 @@ J("U39", "Soldiers on the roofs of some buildings", "Unit behaviour", "src/ecs, 
       "Computer players put lookouts and rocket soldiers on roofs by a crossing or their own gate, and shell roofs that hurt them."],
   gate="Tests: places, times, sight and range by height, cover from each direction, storming, fire, collapse, trust, saves and replays; computer player uses a roof in one of 5 seeds or more. Real browser: up, fire over a wall, down again. GIF at day and at night.")
 
+J("U40", "Moving, seeing and fighting in narrow lanes", "Unit behaviour", "src/ecs, src/pathfinding, src/rendering, src/fog", "M", ["U39", "M28", "TW23"],
+  read=["src/mapgen/townRules.js", "src/pathfinding", "docs/gameplay/life-in-towns.md"],
+  goal="An old quarter belongs to people on foot. The player can always see and command soldiers in it, though houses stand close on both sides.",
+  do=["Lanes of 1 tile carry soldiers, donkeys and carts, never a car or tank; the cursor says so. A squad walks in a file and spreads out again behind the lane.",
+      "Things above a lane (arches, cloths, bridging rooms) never block the way. Cloths hide who walks below from planes and roofs, tear and burn; a stone arch falls and closes the lane when it is destroyed, until rubble is cleared (C24).",
+      "When the player's own soldiers, or the pointer with soldiers selected, are in a lane, the houses in front and the things above turn see-through there within a quarter of a second. Enemies only show as the fog allows.",
+      "Roofs that touch are joined: soldiers on one walk to the next, over steps of up to one floor, and jump a lane of 1 tile. More than that needs the stairs.",
+      "Sight ends at the corner, so soldiers meet at a few tiles. Shotguns, grenades, flamethrowers and submachine guns are at their best, long guns gain nothing.",
+      "A burning house spreads to the one it touches more easily (C21), and a collapse hurts who stands beside it.",
+      "Tanks may shoot into a quarter from its edge. Each house lost costs the town's trust as usual.",
+      "Computer players send only soldiers in, hold corners and roofs, and go around with everything else."],
+  gate="Tests: who fits, file and spreading, arch down and cleared, roofs joined and jumped, sight at corners, fire between joined houses, nobody stuck after 10 minutes with 60 soldiers, computer player on 5 seeds, saves and replays. Time per path in a quarter within today's budget. GIF of a squad through a covered lane and one over the roofs.")
+
 J("B23", "Parts for barracks, headquarters, hospital and laboratory", "Base building", "src/ecs/building, public/assets/data", "M", ["B20", "U15", "AB20"],
   read=[PARTS],
   goal="Where people live and work, more room and better places make them better.",
@@ -2372,6 +2385,16 @@ J("AI32", "Computer players deal with the civilian side", "AI opponent", "src/ai
   do=["The UN accepts most requests and keeps them, the Front helps where a rival is trusted, Geneva pays for buildings that need its power. They refuse what they can't afford, and guard carts and evacuations of towns that trust them.",
       "By level: easy ones answer late, hard ones plan a town as a stop for supply."],
   gate="Tests per side; 5 headless matches with at least five kept promises each and no side ruined by them.")
+J("TW23", "Old quarters and terraces: houses wall to wall", "Map", "src/mapgen, public/assets/data", "M", ["CV09", "CV31", "CV33"],
+  read=["docs/gameplay/life-in-towns.md", "src/mapgen/townRules.js", "public/assets/data/town-rules.json"],
+  goal="Desert towns and cities have an old heart, packed and crooked, that looks like one body and not like a grid of single houses. This is for civilian towns only; streets between the buildings of a base stay as in B19.",
+  do=["A new way to grow in town-rules.json, `old-quarter`, beside the three that exist: blocks of 6 to 20 houses that share walls, with lanes of 1 tile that bend and fork, a few dead ends, small yards inside a block and a tiny square with a fountain.",
+      "Neighbours differ in height by a floor or more. Taller houses stand to the back as the player sees them and lower ones in front, so that lanes stay visible. About one lane in three is covered by arches, cloths or a lattice.",
+      "On a slope the quarter climbs in steps along the heights of the map, roofs above roofs, with the mosque or an old fort on top.",
+      "A side street of 2 tiles or a main road of 3 runs around every quarter, and no more than 12 tiles lie between two ways out, so tanks go around it and nobody is caught in it. No goal, oil well or helper of CV04 is reached only by a 1-tile lane.",
+      "Small towns get one quarter of 6 to 10 houses around the market, big towns one or two, and a major city in the desert up to four around the grand bazaar. In green and winter towns the houses of CV33 stand in straight rows of 4 to 12 along side streets instead, with yards behind and a passage at least every 12 houses. `checkTown` learns the new rules.",
+      "Every house stays a building of its own with its own health, but a quarter counts as few buildings in the ratios, so that a town doesn't need 40 more people, cars or shops."],
+  gate="Tests: same seed gives the same quarter, no gap and no overlap between houses, every house has a door on a lane, ways out, routes for foot, tank and builder on 5 seeds, `checkTown`, saves. 60 FPS with 7 towns and one desert city. Screenshots flat and on a hill.")
 J("GM18", "A person in the mayor's chair", "Game modes", "src/game, src/ui", "M", ["TW22", "UI39", "MP03", "GM02"], read=[MAYOR, "docs/design-system/screen-flows.md"],
   goal="Play a match as the civilians: no army, only towns, people and talk.",
   do=["A seat in skirmish and online setup, besides the armies. The player places buildings from the town's list, sets priorities, gives the orders of TW21 and answers requests. What isn't decided, the mayor's rules decide.",
@@ -3773,7 +3796,7 @@ CV("CV01", "Civilian buildings: shared parts, four states and the look of each p
     "Ordinary people built these. They are smaller, plainer and more worn than any side's buildings, carry no team colour and never look like a military target. Only the town hall has a flag.",
     "No red cross or red crescent anywhere: a pale blue flag and a lamp stand for medicine."],
    gate="One three-storey block as four different buildings in each 1950s kit, and one test house in four states, by day and by night, beside a barracks in colour and in solid black; screenshot in the PR.")
-CV("CV02", "1950s civilian buildings: homes of a desert coast town", "M", ["CV01"],
+CV("CV02", "1950s civilian buildings: homes of a desert coast town", "M", ["CV01", "CV32"],
    "Marsa Zarqa's streets, and the homes of every town on a desert map.",
    ["Draw `n-1950-desert-house` (1x1, three variants), `n-1950-terrace-house` (2x2, outside stairs to the roof), `n-1950-courtyard-house` (2x2, a tree inside), `n-1950-coffee-house` (1x1, awning and chairs) and `n-1950-store-shed` (1x1).",
     "White and ochre plaster, flat roofs with a low edge, small windows with blue or green shutters, oil lamps and washing on the roofs.", ERA_1950])
@@ -3791,7 +3814,7 @@ CV("CV05", "1950s civilian buildings: a small harbour", "M", ["CV01"],
    "The harbour of Marsa Zarqa, and the small one further west where the night trucks meet the ship (panels 1.1 and 3.3).",
    ["Draw `n-1950-quay` (tiles that join along a shore), `n-1950-boat-shed` (2x2), `n-1950-net-loft` (1x1), `n-1950-customs-house` (2x2, with a weighbridge a truck can stand on), `n-1950-warehouse` (3x2), `n-1950-lighthouse` (1x1, lamp turning at night) and `n-1950-fishing-boats` (moored).",
     "The big port of GT10 is a junction that sides fight over. This one belongs to fishermen and is a quarter of the size.", ERA_1950])
-CV("CV06", "1950s civilian buildings: green and Alpine villages, with snow", "M", ["CV01"],
+CV("CV06", "1950s civilian buildings: green and Alpine villages, with snow", "M", ["CV01", "CV32"],
    "Towns for green and winter maps, and for the Front's last mission in the Alps.",
    ["Draw `n-1950-farmhouse` (2x2, stone and barn under one roof), `n-1950-chalet` (2x2, timber on a stone base), `n-1950-village-shop` (1x1), `n-1950-inn` (2x2), `n-1950-village-hall` (2x2, clock and flag mast), `n-1950-village-church` (2x2, pointed tower), `n-1950-covered-well` (1x1) and `n-1950-town-power-plant` (3x2, coal, cold, a chain on the gate, panel 4.7).",
     "Every one has a second version with snow on the roof.", ERA_1950])
@@ -3826,7 +3849,7 @@ GFX_IDS += [f"CV{i:02d}" for i in range(1, 9)]
 # Markus, 27 Dec 2026: "I also want things like a car yard, office building, laundrymat, zoo, pet shop, amusement park, waste management
 # building and grounds, fishing village, industrial port, ferry port, and all other similar buildings commonly found as "Lego city" buildings"
 CITY_LOOK = "Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design."
-CV("CV12", "1950s city: main street with laundromat, pet shop and homes", "L", ["CV01"],
+CV("CV12", "1950s city: main street with laundromat, pet shop and homes", "L", ["CV01", "CV32"],
    "A shopping street of the early 1950s and the homes behind it.",
    ["Build shops as fronts for one shared street block (1x2 tiles, two or three floors, flats above), so that all these shops need one model and different windows, awnings and signs: laundromat, pet shop, grocer, butcher, baker, barber, chemist, clothes shop, toy shop, restaurant and news kiosk, plus a flower stall and a department store (3x3) of their own.",
     "Homes: `n-1950-row-house` (1x2), `n-1950-flats` (2x2, four floors) and `n-1950-suburban-house` (2x2 with a garden and a fence).",
@@ -4049,7 +4072,46 @@ CV("CV30", "1950s Middle Eastern old town and new streets", "L", ["CV01", "CV02"
     "Faiths side by side, all cared for: neighbourhood mosque with another shape of minaret than CV03, Greek or Armenian church, small synagogue.",
     "Signs carry invented names in Arabic and Latin letters. Let somebody who reads Arabic check them, or use none.",
     "They come in the four states of CV01, and CV18 uses them for the districts of desert cities instead of the European blocks.", CITY_LOOK, ERA_1950])
-GFX_IDS += ["CV29", "CV30"]
+# Markus, 28 Dec 2026: "do we have a way to have an "Aladin" style street with that style buildings stacked next to one another?" No: every
+# house stands alone on its own tiles, and the plan for a desert town has gaps between all of them. CV31 draws it, TW23 lays it out, U40 makes it playable.
+CV("CV31", "1950s bazaar street: houses that share walls and stack up over narrow lanes", "L", ["CV01", "CV02", "CV30", "CV32"],
+   "A crowded old lane as in Cairo, Fez or Aleppo, where houses lean on each other, climb over the lane and end in roofs at every height.",
+   ["House pieces that touch without a seam: 1x1, 1x2 and 2x2, of 1 to 4 floors, with a plain wall on every side that a neighbour can cover. At least 12 fronts (door, shop opening, workshop, carved bay window, blind wall, stair) and 8 tops (terrace, dome, small room on the roof, washing, pigeon loft, water jars), so that 20 houses in a row don't repeat.",
+    "Stacking: upper floors that stand out half a tile over the lane on wooden beams, smaller boxes set on larger ones, outside stairs from one roof to the next, and end pieces for corners and dead ends.",
+    "Over the lane, as a layer of its own above people: stone arch, room that bridges the lane, wooden lattice roof with stripes of light, and cloths hung from house to house in faded red, blue and ochre.",
+    "In the lane: carpet, spice, copper, lamp, cloth and fruit stalls, sacks, pots, a cart, cats, and lanterns that glow at night (GV09).",
+    "Steps and low walls for lanes that climb a hill, in steps of half a floor.",
+    "The four states of CV01 per house, and a ruined house leaves its neighbours' inner walls showing.",
+    "Take real photographs of the 1940s and 1950s as the model and name them in the PR. Copy no picture, building or character from a film.", CITY_LOOK, ERA_1950],
+   gate="A street of 30 houses on flat ground and one that climbs a hill, by day and by night, beside a main tank and a squad, at 100% and 50% zoom: no seams, no two equal neighbours, all four states, people in the lane can be seen. Screenshots in the PR.")
+# Markus, 28 Dec 2026: "do we have terrace houses, that can be easily generated using the same or similar models with colours and roof styles
+# changed to get a good collection of different looking buildings?" There was one row house (CV12), and variants were to be drawn by hand.
+CV("CV32", "One house model gives many different houses", "M", ["CV01"],
+   "Write a short recipe instead of a new model. The parts of CV01 fit together; this makes the houses out of them, and every civilian drawing row uses it.",
+   ["`civilian-house.mjs`: a house is built from a list of choices: width and depth in tiles, floors (1 to 4), kit, roof (flat with edge, gable to the street, gable to the side, hipped, mansard, stepped or curved gable, dome), front (door left or right, steps, bay window, balcony, shop), windows and shutters, chimneys and roof things, age and wear.",
+    "A recipe file per kit says which choices go together and how often, so that no stepped gable stands in the desert. A seed makes the same house again. One command draws a set: `node scripts/art/hd/render-hd-buildings.mjs --recipe terrace-brick --count 12`.",
+    "Colours cost no pictures. Paint on walls and paint on doors, shutters and awnings go into two mask channels, as with clothes in GV30, and the game colours them (M43). Palettes per kit, made of real paint colours of the time: never the clear colours of teams.",
+    "Sort out houses that look too much alike: compare them in small size and in solid black, and drop one of a pair.",
+    "Parts that a player reads, such as a police lamp or a doctor's door, never come from chance."], read=(WAR1, "scripts/art/hd/building-parts.mjs"),
+   gate="From one command each: 12 European terrace houses and 12 desert houses, in four states, on one contact sheet, plain and in five colours, with the drawing time and atlas space per house in the PR. Tests: same seed gives the same house, recipes only allow what fits, no two too alike.")
+CV("CV33", "1950s terrace houses in whole rows", "M", ["CV32"],
+   "Streets of houses that share walls, alike in shape and each one a little different, for green and winter towns and cities.",
+   ["Rows of 4 to 12 houses, one tile wide and two deep, made with CV32: middle houses with plain side walls, end houses with a gable wall and windows, corner houses with a shop. They touch without a seam and step down a slope by half a floor.",
+    "Five families, 8 to 12 houses each: plain brick workers' terrace, taller plastered town terrace with steps and railings, narrow gabled canal houses, terrace with iron lace balconies, and grey stone houses of an Alpine town. All with snow too.",
+    "Each house has its own door, curtains, chimney pots and paint. Some are neglected, one in ten has a bricked-up window or a repaired roof.",
+    "Backyards as pieces: wall, shed, washing line, coal bunker, vegetables, bicycle.",
+    "`n-1950-row-house` of CV12 comes from here instead of being drawn twice.",
+    "A bombed house leaves a gap with wallpaper and fireplaces on its neighbours' walls.", CITY_LOOK, ERA_1950],
+   gate="A street of 24 houses from each family, flat and on a slope: no seams, no two equal neighbours, all four states and snow, at 100% and 50% zoom. Table with drawing time and atlas space. Screenshots in the PR.")
+GFX_IDS += ["CV29", "CV30", "CV31", "CV32", "CV33"]
+J("M43", "The game paints houses in different colours", "Map", "src/rendering, public/assets/data", "S", ["CV32"],
+  read=["src/rendering/AtlasSprite.js", "src/rendering/BuildingLookSystem.js"],
+  goal="One picture of a house serves for ten houses of other colours, without more download or memory for pictures.",
+  do=["Colour the two mask channels of CV32 (walls; doors, shutters and awnings) from the palette of the house's kit, in the light and shade of the picture, not as a flat patch. The same drawing code serves clothes (GV30).",
+      "Each house's colours follow from the match seed and its place. Neighbours never share a wall colour, and a street keeps to three or four that go together.",
+      "Damage, night, snow and dirt lie over the paint. Colours never change the match and are the same for every player.",
+      "The lowest graphics level (P04) may leave out the second channel."],
+  gate="Tests: same seed gives the same colours, neighbours differ, no team colour in any palette, lowest level. A street of 24 houses from 6 pictures as a screenshot by day and night. Frame time with a whole city in view no more than 0.5 ms above today's.")
 
 J("ST-ALL", "Roster complete: all stats rows merged", "Stats milestone", "milestone", "-", STAT_IDS,
   goal="All unit and building stats rows done; triggers the balance report (QA03).", gate="All S* rows merged.")
@@ -6866,6 +6928,24 @@ RUN_CHOICES = [
         "chose": "No. It uses the 25 that are drawn, and nine more follow in GU-CURSORS and UI40",
         "instead_of": ["Wait for GU-CURSORS as before"],
         "why": "Markus sees none today, and the approved drawings only have to be connected.",
+    },
+    {
+        "date": "2026-12-28", "job": "TW23", "question": "Is a packed bazaar street one large picture or many houses?",
+        "chose": "Many small houses that share walls, each a building of its own",
+        "instead_of": ["One large picture per block", "Single houses with gaps, as in the plan so far"],
+        "why": "Every street looks different, houses can be damaged and entered one by one, and lanes can bend and climb.",
+    },
+    {
+        "date": "2026-12-28", "job": "U40", "question": "How does a player see soldiers between tall houses?",
+        "chose": "Houses in front turn see-through where the player's soldiers are",
+        "instead_of": ["Only low houses beside lanes", "Only an outline of the soldier through the wall"],
+        "why": "The houses may stand high and close, as Markus asked, and the lane stays playable.",
+    },
+    {
+        "date": "2026-12-28", "job": "CV32", "question": "How do many different houses come from one model?",
+        "chose": "Shapes and roofs are drawn from recipes, colours are painted by the game",
+        "instead_of": ["Draw every colour as a picture of its own", "Draw variants by hand per row"],
+        "why": "A roof changes the outline and has to be drawn, but a colour doesn't, so 12 pictures give over 100 looks without more memory.",
     },
 ]
 
