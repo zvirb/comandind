@@ -1,10 +1,11 @@
+import { EDGE_SCROLL_MARGIN_PX } from "../core/cameraMath.js";
 /**
  * Pure input mapping for the game scene (no DOM, unit tested).
  */
 
 export const KEY_SCROLL_SPEED = 10;
 export const EDGE_SCROLL_SPEED = 5;
-export const EDGE_THRESHOLD = 50;
+export const EDGE_THRESHOLD = EDGE_SCROLL_MARGIN_PX;
 
 /** Temporary way to end a match until game modes and the pause menu land. */
 export const END_MATCH_KEY = "End";
@@ -40,8 +41,8 @@ export function edgeScrollVelocity(x, y, width, height, speed = EDGE_SCROLL_SPEE
     let vx = 0;
     let vy = 0;
     if (x < threshold) vx = -speed;
-    else if (x > width - threshold) vx = speed;
+    else if (x >= width - threshold) vx = speed;
     if (y < threshold) vy = -speed;
-    else if (y > height - threshold) vy = speed;
+    else if (y >= height - threshold) vy = speed;
     return { x: vx, y: vy };
 }

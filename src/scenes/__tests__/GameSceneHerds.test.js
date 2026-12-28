@@ -8,6 +8,7 @@ import { CommandComponent, TransformComponent } from "../../ecs/index.js";
 import { AnimalComponent } from "../../ecs/ResourceComponents.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { addFactionResource, getFactionResources } from "../../game/matchState.js";
+import { TERRAIN } from "../../map/TileMap.js";
 import { GameScene } from "../GameScene.js";
 
 const T = 48;
@@ -115,3 +116,21 @@ test("H sends the selected guns hunting, a right click shoots one animal, and an
     run(90);
     expect(food()).toBeGreaterThan(before);
 }, 30000);
+
+test("a building put on young crystals takes them off the map for good", () => {
+    start();
+    const { economy, tileMap, terrainRenderer: { grid } } = scene;
+    const tx = 20;
+    let ty = 20;
+    while (!tileMap.isBuildable(tx, ty, 3, 3)) ty++;
+    const drawn = () => grid.tiles[(ty + 1) * grid.width + tx + 1];
+    const ground = drawn();
+    economy.addCrystal(tx + 1, ty + 1, { amount: 50 });
+    economy.drawCrystal(tx + 1, ty + 1, false);
+    expect(drawn()).toBe(TERRAIN.CRYSTAL);
+    scene.base.putUp("farm", "factionA", { tx, ty, width: 3, height: 3 });
+    run(1);
+    expect(drawn()).toBe(ground);
+    economy.drawCrystals();
+    expect(drawn()).toBe(ground);
+});

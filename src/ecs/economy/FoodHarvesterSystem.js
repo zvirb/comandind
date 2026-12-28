@@ -33,10 +33,10 @@ import { AnimalComponent, FarmComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
+import { chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
-    chooseDropoff,
     createDockQueue,
     distanceToEdge,
     driveTo,
@@ -251,6 +251,7 @@ export class FoodHarvesterSystem extends System {
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
         this.disableSelfDeliver = options.disableSelfDeliver !== false;
         this.onEvent = options.onEvent || null;
+        this.pathfinding = options.pathfinding || null;
         this.priority = 4.15; // Between HarvesterAISystem (4.0) and MetalTruckSystem (4.2)
         this.dockQueues = new Map();
         this.stats = {
@@ -292,9 +293,9 @@ export class FoodHarvesterSystem extends System {
 
     _getFaction(entity) {
         const unit = entity?.getComponent(UnitComponent);
-        if (unit && unit.faction) return unit.faction;
+        if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
         const building = entity?.getComponent(BuildingComponent);
-        if (building && building.faction) return building.faction;
+        if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
         return null;
     }
 
@@ -328,6 +329,11 @@ export class FoodHarvesterSystem extends System {
         return queue;
     }
 
+    /** Where the vehicle drives up to a drop-off, or null when buildings or terrain shut it off. */
+    _findDock(vehicle, refinery) {
+        return findDock(vehicle, refinery, this._getDockQueue(refinery).geometry, this.pathfinding?.nav);
+    }
+
     findNearestRefinery(harvesterEntity) {
         const tr = harvesterEntity.getComponent(TransformComponent);
         if (!tr || !this.world) return null;
@@ -347,10 +353,11 @@ export class FoodHarvesterSystem extends System {
                 y
             });
         }
-        const best = chooseDropoff(
+        const best = chooseReachableDropoff(
             candidates,
             tr,
-            harvesterEntity.getComponent(FoodHarvesterComponent).dropoffTypes
+            harvesterEntity.getComponent(FoodHarvesterComponent).dropoffTypes,
+            (refinery) => this._findDock(harvesterEntity, refinery)
         );
         return best ? best.entity : null;
     }
@@ -428,7 +435,8 @@ export class FoodHarvesterSystem extends System {
 
     _farmOwner(farmId) {
         if (farmId === null || farmId === undefined) return null;
-        return this.world?.getEntityById(farmId)?.getComponent(BuildingComponent)?.faction ?? null;
+        const b = this.world?.getEntityById(farmId)?.getComponent(BuildingComponent);
+        return b?.playerId ?? b?.faction ?? null;
     }
 
     _isRipeFriendlyFarm(farmEntity, faction) {
@@ -437,7 +445,8 @@ export class FoodHarvesterSystem extends System {
         const farm = farmEntity.getComponent(FarmComponent);
         if (!building || !farm || building.constructing) return false;
         if (building.powered === false) return false;
-        if (faction && building.faction && building.faction !== faction) return false;
+        const owner = building.playerId ?? building.faction;
+        if (faction && owner && owner !== faction) return false;
         return farm.ripe >= 1;
     }
 
@@ -633,12 +642,8 @@ export class FoodHarvesterSystem extends System {
                 harvester.state = "waiting_for_food";
                 const base = this.findNearestRefinery(entity);
                 if (base) {
-                    if (distanceToEdge(tr, base) > harvester.dropoffRadius) {
-                        const { dockPoint } = this._getDockQueue(base).geometry;
-                        driveTo(harvester, move, dockPoint.x, dockPoint.y, now);
-                    } else {
-                        move.stop();
-                    }
+                    const dock = this._findDock(entity, base) ?? this._getDockQueue(base).geometry;
+                    waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
                 } else {
                     move.stop();
                 }
@@ -770,7 +775,8 @@ export class FoodHarvesterSystem extends System {
         case "waiting_for_refinery": {
             let refinery = harvester.homeRefineryId ? this.world.getEntityById(harvester.homeRefineryId) : null;
             if (!this._isValidRefinery(entity, refinery)
-                || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]) {
+                || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+                || !this._findDock(entity, refinery)) {
                 refinery = this.findNearestRefinery(entity);
                 harvester.homeRefineryId = refinery ? refinery.id : null;
             }
@@ -800,12 +806,11 @@ export class FoodHarvesterSystem extends System {
                     harvester.dockQueueSlot = req.slot;
                     harvester.unloadProgress = 0;
                     harvester.unloadPhase = null;
-                    if (req.position) driveTo(harvester, move, req.position.x, req.position.y, now);
                 } else {
                     harvester.state = "waiting_for_refinery";
                 }
             } else {
-                const { dockPoint } = this._getDockQueue(refinery).geometry;
+                const { dockPoint } = this._findDock(entity, refinery) ?? this._getDockQueue(refinery).geometry;
                 driveTo(harvester, move, dockPoint.x, dockPoint.y, now);
             }
             break;
@@ -834,7 +839,7 @@ export class FoodHarvesterSystem extends System {
                 harvester.state = "returning";
             } else {
                 harvester.dockQueueSlot = pos;
-                const pt = queue.geometry.getQueueSlotPoint(pos);
+                const pt = (this._findDock(entity, refinery) ?? queue.geometry).getQueueSlotPoint(pos);
                 if (Math.hypot(tr.x - pt.x, tr.y - pt.y) > 4) {
                     driveTo(harvester, move, pt.x, pt.y, now);
                 } else {

@@ -18,6 +18,7 @@
 
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { addFactionResource } from "./matchState.js";
+import { attachUniqueFactionAliases, resolveSideId, sidesOfMatch } from "./players.js";
 import { createResourcePool } from "./resources.js";
 
 export const DEPOT_TYPES = Object.freeze(["hq", "refinery"]);
@@ -29,7 +30,8 @@ export const BASE_REACH_TILES = 20;
 
 /** The faction's bases, the oldest first. */
 export function basesOf(match, faction) {
-    return match.bases?.[faction] ?? [];
+    const side = resolveSideId(match, faction);
+    return match.bases?.[side] ?? [];
 }
 
 /** The base that a depot belongs to, or null. */
@@ -60,12 +62,14 @@ export function baseAt(match, faction, x, y, reach = Infinity) {
  */
 export function atBase(match, faction, base, change) {
     if (!base) return change(match);
-    const total = match.resources[faction];
+    const side = resolveSideId(match, faction);
+    const total = match.resources[side];
     for (const id of ENERGY) base.goods[id] = total[id];
     const before = { ...base.goods };
     const view = Object.create(match, {
-        resources: { value: { ...match.resources, [faction]: base.goods }, enumerable: true }
+        resources: { value: { ...match.resources, [side]: base.goods }, enumerable: true }
     });
+    if (match.players) attachUniqueFactionAliases(view.resources, match.players);
     const result = change(view);
     // The view keeps what is written to it, such as smog from burnt fuel, so hand that on
     for (const key of Object.keys(view)) {
@@ -109,9 +113,13 @@ function groupDepots(depots, reach) {
  * @param {Set<number>} [destroyed] - ids of depots that were shot down
  */
 export function updateBases(match, faction, depots, reach, destroyed = new Set()) {
-    if (!match.bases) match.bases = Object.fromEntries(FACTION_IDS.map((id) => [id, []]));
-    const total = match.resources[faction];
-    const old = basesOf(match, faction);
+    const side = resolveSideId(match, faction);
+    if (!match.bases) {
+        match.bases = Object.fromEntries(sidesOfMatch(match, FACTION_IDS).map((id) => [id, []]));
+        if (match.players) attachUniqueFactionAliases(match.bases, match.players);
+    }
+    const total = match.resources[side];
+    const old = basesOf(match, side);
     const bases = groupDepots(depots, reach).map((group) => ({ id: group[0].id, depots: group, goods: createResourcePool() }));
     const move = (goods, base) => {
         for (const id of STORED_IDS) base.goods[id] += goods[id] || 0;
@@ -123,7 +131,7 @@ export function updateBases(match, faction, depots, reach, destroyed = new Set()
             for (const id of STORED_IDS) total[id] = Math.max(0, total[id] - (goods[id] || 0));
         } else if (bases.length > 0) move(goods, bases[0]);
     }
-    match.bases[faction] = bases;
+    match.bases[side] = bases;
     if (bases.length === 0) return bases;
 
     // Whatever changed the total alone, such as goods from before the first base, lands in the oldest base

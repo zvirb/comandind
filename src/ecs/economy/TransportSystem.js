@@ -15,6 +15,7 @@ import { FACTION_IDS } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot } from "../../game/baseStocks.js";
 import { lineKey, lineOrder, planFlow } from "../../game/lineOrders.js";
 import { addFactionResource } from "../../game/matchState.js";
+import { factionOfSide, sidesOfMatch } from "../../game/players.js";
 import { upgradeEffects } from "../../game/upgrades.js";
 import {
     AIComponent, BuildingComponent, CommandComponent, Component, HealthComponent, MovementComponent, SelectableComponent,
@@ -160,7 +161,7 @@ export class TransportSystem extends System {
     keepTrains(faction, lines) {
         const running = new Map();
         for (const entity of this.entities) {
-            if (entity.active && entity.getComponent(UnitComponent).faction === faction) {
+            if (entity.active && sideOf(entity) === faction) {
                 running.set(lineKey(entity.getComponent(TrainComponent)), entity);
             }
         }
@@ -234,8 +235,9 @@ export class TransportSystem extends System {
         const station = this.world.getEntityById(train.heading > 0 ? line.from : line.to);
         if (!station || !this.baseOf(faction, station.id)) return;
         const { fuel } = this.rules.supply;
+        const fuelResource = fuel[factionOfSide(this.match, faction)] ?? "diesel";
         tank.buffer = Math.min(tank.buffer + tank.capacity * seconds / line.rule.train.loadSeconds, tank.capacity - tank.stock);
-        while (tank.buffer >= 1 && takeBaseFuel(this.match, faction, fuel[faction], 1, station)) {
+        while (tank.buffer >= 1 && takeBaseFuel(this.match, faction, fuelResource, 1, station)) {
             tank.stock += 1;
             tank.buffer -= 1;
         }
@@ -265,7 +267,7 @@ export class TransportSystem extends System {
     runTrain(entity, line, seconds) {
         const train = entity.getComponent(TrainComponent);
         const transform = entity.getComponent(TransformComponent);
-        const { faction } = entity.getComponent(UnitComponent);
+        const faction = sideOf(entity) ?? entity.getComponent(UnitComponent).faction;
         transform.storePrevious();
         if (!line?.stands) return; // a torn track stops it until it is mended
         const { tilesPerSecond, loadSeconds } = line.rule.train;
@@ -296,7 +298,7 @@ export class TransportSystem extends System {
         this.sinceStroke += deltaTime;
         const stroke = this.world.tick % CHECK_STEPS === 0 || this.lines.size === 0;
         if (stroke) {
-            for (const faction of FACTION_IDS) {
+            for (const faction of sidesOfMatch(this.match, FACTION_IDS)) {
                 const lines = this.readLines(faction);
                 for (const line of lines) line.stranded = this.readStranded(faction, line);
                 this.lines.set(faction, lines);
@@ -311,7 +313,8 @@ export class TransportSystem extends System {
         for (const entity of [...this.entities].sort((a, b) => a.id - b.id)) {
             if (!entity.active) continue;
             const key = lineKey(entity.getComponent(TrainComponent));
-            const line = this.lines.get(entity.getComponent(UnitComponent).faction)?.find((candidate) => lineKey(candidate) === key);
+            const ownerSide = sideOf(entity) ?? entity.getComponent(UnitComponent).faction;
+            const line = this.lines.get(ownerSide)?.find((candidate) => lineKey(candidate) === key);
             this.runTrain(entity, line, deltaTime);
         }
     }

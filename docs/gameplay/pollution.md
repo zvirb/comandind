@@ -32,7 +32,7 @@ flowchart LR
 | **Feelings** | Soldiers lose loyalty, towns lose trust; cleaning up makes people proud | `PL04` |
 | **Politics** | The towns' council votes on rules; inspectors, fines, secret readings | `PL05` |
 | **Nature** | Acid rain, dead fish, bare woods, rusty tanks | `PL06`, `PL07` |
-| **Everyone** | A warmer world: heat, thin ice, high water | `PL08` |
+| **Everyone** | A warmer world in four steps, which changes the land and brings disasters: [warming-and-disasters.md](warming-and-disasters.md) | `PL08`, `PL13` to `PL31` |
 
 ## The three sides
 

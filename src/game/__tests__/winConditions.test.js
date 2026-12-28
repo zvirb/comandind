@@ -68,6 +68,21 @@ describe("winConditions (GM02 / Q24)", () => {
         expect(normalizeWinCondition("bogus")).toBe(WIN_CONDITION_IDS.DESTROY_BUILDINGS);
     });
 
+    test("a side with nothing left but farms is beaten, also in destroy-all", () => {
+        const world = new World();
+        const match = createMatchState({ factions: ["factionA", "factionB"] });
+        addBuilding(world, "factionA", "hq");
+        const barracks = addBuilding(world, "factionB", "barracks");
+        addBuilding(world, "factionB", "farm");
+        const knownSides = new Set(["factionA", "factionB"]);
+        const verdict = (winCondition) => evaluateMatchOutcome({
+            world, match, winCondition, knownSides, playerFaction: "factionA", buildingDefs, unitDefs
+        });
+        expect(verdict("destroy-buildings").over).toBe(false);
+        killEntity(barracks);
+        for (const mode of ["destroy-buildings", "destroy-all"]) expect(verdict(mode).defeatedSides).toEqual(["factionB"]);
+    });
+
     test("starting loadout (MCV + mine + truck, 0 buildings) is alive in all 3 modes", () => {
         const world = new World();
         const match = createMatchState({ factions: ["factionA", "factionB"] });

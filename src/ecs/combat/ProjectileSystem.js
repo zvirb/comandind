@@ -8,7 +8,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
+import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -285,7 +285,7 @@ export class ProjectileSystem extends System {
                 const wallHit = obs.kind === "wall"
                     && obs.blocker
                     && isTargetAlive(obs.blocker, obs.blocker.id)
-                    && sideOf(obs.blocker) !== attackerSide
+                    && areSidesEnemies(sideOf(obs.blocker), attackerSide, this.world)
                     ? obs.blocker
                     : null;
                 const impact = this._resolveImpact(snapshot, wallHit);
@@ -487,7 +487,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -524,7 +524,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -565,7 +565,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;
@@ -616,7 +616,7 @@ export class ProjectileSystem extends System {
                         p.z = 0;
                         p.blockedBy = obs.kind;
                         p.blocker = obs.blocker ?? null;
-                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && sideOf(obs.blocker) !== p.attackerSide)
+                        hitEntity = (obs.kind === "wall" && obs.blocker && isTargetAlive(obs.blocker, obs.blocker.id) && areSidesEnemies(sideOf(obs.blocker), p.attackerSide, this.world))
                             ? obs.blocker
                             : null;
                         impacted = true;

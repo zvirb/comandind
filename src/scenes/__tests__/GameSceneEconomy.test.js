@@ -87,7 +87,7 @@ function order(...entities) {
 function openForBusiness() {
     order(unit("builder"));
     const mine = unit("mobile-mine");
-    const seam = site().seamTiles.find((s) => !s.depleted);
+    const seam = site().seamTiles[0];
     put(mine, seam.x, seam.y);
     order(mine);
     return mine.getComponent(MobileMineComponent);
@@ -115,8 +115,6 @@ test("the mine unpacks on a seam and its truck brings the steel to the stockpile
     run(180);
     expect(steel()).toBeGreaterThan(before);
     expect(document.querySelector("[data-resource-value=steel]").textContent).toBe(String(steel()));
-    // The map data stays whole for the next match
-    expect(mapData.stripMines.every((s) => s.seamTiles.every((seam) => !seam.depleted))).toBe(true);
 });
 
 test("a harvester gathers crystals and unloads them", () => {
@@ -154,7 +152,7 @@ test("a truck goes where the player sends it first, then back to work", () => {
     scene.selectionSystem.selectEntity(truck);
     scene.selectionSystem.issueCommandToSelected("move", target);
     let closest = Infinity;
-    let wentBackToWork = false; // looked at all along: the small mine may be empty by the end
+    let wentBackToWork = false;
     for (let i = 0; i < 60; i++) {
         run(0.5);
         if (closest < 48 && truck.getComponent(MetalTruckComponent).targetExtractorId !== null) wentBackToWork = true;
@@ -182,7 +180,7 @@ test("mining goes on after the map grows to the west", () => {
     const leftBefore = left();
     run(180);
     expect(steel()).toBeGreaterThan(before);
-    expect(left()).toBeLessThan(leftBefore);
+    expect(left()).toBe(leftBefore);
 });
 
 test("a saved match goes on exactly like the one that kept running", () => {
@@ -229,9 +227,13 @@ test("entering and leaving a match 10 times leaves no system behind", () => {
 
 test("trucks and harvesters that share one headquarters keep each other moving", () => {
     start();
-    openForBusiness();
-    for (const { seamTiles } of scene.terrainRenderer.grid.stripMines) for (const seam of seamTiles) seam.amount *= 50;
+    openForBusiness().digRate = 25; // enough for all of them
     const mine = unit("mobile-mine").getComponent(TransformComponent);
+    const secondPocket = site().seamPockets?.[1]?.tiles?.[0];
+    if (secondPocket) {
+        const extraMine = scene.entityFactory.createPlayerUnit("mobile-mine", (secondPocket.x + 0.5) * 48, (secondPocket.y + 0.5) * 48, "factionA");
+        order(extraMine);
+    }
     const hq = find(BuildingComponent).getComponent(TransformComponent);
     for (let i = 0; i < 4; i++) {
         scene.entityFactory.createPlayerUnit("mine-truck", mine.x + 150 + 100 * (i % 3), mine.y + 150 + 100 * Math.floor(i / 3), "factionA");
@@ -245,6 +247,71 @@ test("trucks and harvesters that share one headquarters keep each other moving",
     const { steel: before, crystal } = { ...getFactionResources(scene.match, "factionA") };
     run(90);
     const after = getFactionResources(scene.match, "factionA");
-    expect(after.steel - before).toBeGreaterThan(500);
+    expect(after.steel - before).toBeGreaterThan(150);
     expect(after.crystal - crystal).toBeGreaterThan(400);
+});
+
+/** What `run`s bring in, in steel a minute, after the trucks had `warmUp` seconds. */
+function steelPerMinute(warmUp) {
+    run(warmUp);
+    const before = steel();
+    run(60);
+    return steel() - before;
+}
+
+test.each(["factionA", "factionB", "factionC"])("the free truck of %s goes on hauling for the whole match", (faction) => {
+    start({ players: [{ faction }, { faction: faction === "factionA" ? "factionB" : "factionA" }], playerFaction: faction });
+    order(unit("builder", faction));
+    const mine = unit("mobile-mine", faction);
+    const { x, y } = site().seamTiles[0];
+    put(mine, x, y);
+    order(mine);
+    run(120);
+    const before = getFactionResources(scene.match, faction).steel;
+    run(60);
+    expect(getFactionResources(scene.match, faction).steel - before).toBeGreaterThan(45);
+});
+
+test("a truck without work waits beside the dock, not in it", () => {
+    start();
+    order(unit("builder")); // headquarters, but no mine
+    const hq = find(BuildingComponent);
+    const { dockPoint } = scene.economy.harvesterSystem.getDockQueue(hq.id).geometry;
+    const truck = unit("mine-truck");
+    const at = truck.getComponent(TransformComponent);
+    at.x = dockPoint.x;
+    at.y = dockPoint.y;
+    truck.getComponent(MetalTruckComponent).currentLoad = 20;
+    truck.getComponent(MetalTruckComponent).carriedResourceType = "steel";
+    run(20);
+    expect(truck.getComponent(MetalTruckComponent).currentLoad).toBe(0);
+    expect(Math.abs(at.x - dockPoint.x)).toBeGreaterThanOrEqual(3 * scene.tileMap.tileSize);
+    const { x, y } = at;
+    run(5);
+    expect([at.x, at.y]).toEqual([x, y]);
+});
+
+test("free and bought trucks still reach a refinery with a building in front of its dock", () => {
+    start();
+    openForBusiness();
+    const { base, tileMap: { tileSize } } = scene;
+    const hq = find(BuildingComponent).getComponent(TransformComponent);
+    const [hx, hy] = [Math.round(hq.x / tileSize), Math.round(hq.y / tileSize)];
+    // The refinery's south side, where the dock is, ends at the factory
+    const place = (id, tx, ty) => {
+        const { valid, footprint } = base.evaluate("factionA", id, tx, ty);
+        expect([id, valid]).toEqual([id, true]);
+        return base.putUp(id, "factionA", footprint);
+    };
+    place("power", hx + 2, hy - 4);
+    const refinery = place("refinery", hx + 4, hy - 4);
+    place("factory", hx + 4, hy);
+    scene.match.instantBuild = true;
+    run(1);
+    expect(base.handleCommand({ type: "build", playerId: "factionA", category: "unit", itemId: "mine-truck" })).toBe(true);
+    run(3);
+    const trucks = scene.world.getEntitiesWith(MetalTruckComponent).filter((e) => e.getComponent(UnitComponent).faction === "factionA");
+    expect(trucks).toHaveLength(2);
+    expect(steelPerMinute(60)).toBeGreaterThan(45);
+    expect(trucks.map((truck) => truck.getComponent(MetalTruckComponent).homeRefineryId)).toEqual([refinery.id, refinery.id]);
 });

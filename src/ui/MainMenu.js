@@ -10,6 +10,7 @@
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
 import { loadSettings } from "./settingsStore.js";
+import { BUILD_VERSION } from "../utils/buildInfo.js";
 
 const STYLE_ID = "main-menu-styles";
 
@@ -230,6 +231,7 @@ export class MainMenu {
         onMapEditor = null,
         onSettings = null,
         onQuit = null,
+        onReport = null,
         doc = document
     } = {}) {
         this.doc = doc;
@@ -240,6 +242,7 @@ export class MainMenu {
         this.onMapEditor = onMapEditor;
         this.onSettings = onSettings;
         this.onQuit = onQuit;
+        this.onReport = onReport;
 
         this.root = null;
         this.primaryBtn = null;
@@ -315,6 +318,12 @@ export class MainMenu {
                 onClick: () => this.openCredits()
             }),
             button({
+                label: "Report a problem",
+                wide: true,
+                disabled: typeof this.onReport !== "function",
+                onClick: () => this.onReport?.()
+            }),
+            button({
                 label: "Quit",
                 wide: true,
                 onClick: () => {
@@ -332,7 +341,7 @@ export class MainMenu {
             { class: "mainmenu-content" },
             wordmark,
             card,
-            el("span", { class: "mainmenu-version" }, "OPEN-SOURCE DIESELPUNK RTS  •  MIT LICENCE")
+            el("span", { class: "mainmenu-version" }, `OPEN-SOURCE DIESELPUNK RTS  •  MIT LICENCE  •  VERSION ${BUILD_VERSION.toUpperCase()}`)
         );
 
         this.root = el(

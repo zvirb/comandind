@@ -150,7 +150,7 @@ export class Crowd {
             body.y = transform.y;
             body.r = bodyRadius(movement, this.tileSize);
             body.air = movement.movementClass === "air";
-            body.faction = unit ? unit.faction : null;
+            body.faction = unit ? (unit.playerId ?? unit.faction) : null;
             body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
@@ -637,6 +637,116 @@ export class Crowd {
         } else if (lost) {
             body.strayed = false;
             this.onReroute(body.entity, null);
+        }
+    }
+
+    toJSON() {
+        return {
+            detours: this.stats.detours ?? 0,
+            listOrder: this.list.map((b) => b.id),
+            bodies: [...this.bodies.values()].map((b) => ({
+                id: b.id,
+                x: b.x,
+                y: b.y,
+                moving: Boolean(b.moving),
+                rank: Number.isFinite(b.rank) ? b.rank : null,
+                left: Number.isFinite(b.left) ? b.left : 0,
+                side: b.side,
+                sideTime: b.sideTime,
+                slow: b.slow,
+                tries: b.tries,
+                calm: b.calm,
+                closest: Number.isFinite(b.closest) ? b.closest : null,
+                circling: b.circling,
+                spot: b.spot ? { x: b.spot.x, y: b.spot.y } : null,
+                mark: Number.isFinite(b.mark) ? b.mark : null,
+                hasPath: Boolean(b.path),
+                index: b.index ?? 0,
+                yieldTime: b.yieldTime,
+                yieldX: b.yieldX,
+                yieldY: b.yieldY,
+                yieldForId: b.yieldFor?.id ?? null,
+                yieldFromId: b.yieldFrom?.id ?? null,
+                yieldSide: b.yieldSide,
+                held: Boolean(b.held),
+                strayed: Boolean(b.strayed),
+                stopped: Boolean(b.stopped),
+                goalX: b.goalX ?? null,
+                goalY: b.goalY ?? null
+            }))
+        };
+    }
+
+    restoreFromJSON(snapshot, world) {
+        if (!snapshot || typeof snapshot !== "object" || !world) return;
+        this.stats.detours = snapshot.detours ?? 0;
+        this.bodies.clear();
+        this.list.length = 0;
+
+        const entries = Array.isArray(snapshot.bodies) ? snapshot.bodies : [];
+        for (const entry of entries) {
+            const entity = world.getEntityById(entry.id);
+            const movement = entity?.getComponent(MovementComponent);
+            const transform = entity?.getComponent(TransformComponent);
+            if (!entity || !entity.active || !movement || !transform) continue;
+            const unit = entity.getComponent(UnitComponent);
+            const velocity = entity.getComponent(VelocityComponent);
+            const body = {
+                entity,
+                id: entity.id,
+                side: entry.side ?? 0,
+                sideTime: entry.sideTime ?? 0,
+                slow: entry.slow ?? 0,
+                tries: entry.tries ?? 0,
+                calm: entry.calm ?? 0,
+                closest: entry.closest === null || entry.closest === undefined ? Infinity : entry.closest,
+                circling: entry.circling ?? 0,
+                spot: entry.spot ? { x: entry.spot.x, y: entry.spot.y } : null,
+                mark: entry.mark === null || entry.mark === undefined ? Infinity : entry.mark,
+                path: entry.hasPath ? movement.path : null,
+                index: entry.index ?? 0,
+                yieldTime: entry.yieldTime ?? 0,
+                yieldX: entry.yieldX ?? 0,
+                yieldY: entry.yieldY ?? 0,
+                yieldFor: null,
+                yieldFrom: null,
+                yieldSide: entry.yieldSide ?? 1,
+                held: Boolean(entry.held),
+                strayed: Boolean(entry.strayed),
+                stopped: Boolean(entry.stopped),
+                goalX: entry.goalX ?? null,
+                goalY: entry.goalY ?? null,
+                movement,
+                transform,
+                unit,
+                velocity,
+                x: Number.isFinite(entry.x) ? entry.x : transform.x,
+                y: Number.isFinite(entry.y) ? entry.y : transform.y,
+                r: bodyRadius(movement, this.tileSize),
+                air: movement.movementClass === "air",
+                faction: unit ? (unit.playerId ?? unit.faction) : null,
+                moving: Boolean(entry.moving),
+                rank: entry.rank === null || entry.rank === undefined ? Infinity : entry.rank,
+                left: entry.left ?? 0,
+                blocker: null
+            };
+            this.bodies.set(entity.id, body);
+        }
+
+        for (const entry of entries) {
+            const body = this.bodies.get(entry.id);
+            if (!body) continue;
+            body.yieldFor = entry.yieldForId !== null && entry.yieldForId !== undefined
+                ? (this.bodies.get(entry.yieldForId) || null)
+                : null;
+            body.yieldFrom = entry.yieldFromId !== null && entry.yieldFromId !== undefined
+                ? (this.bodies.get(entry.yieldFromId) || null)
+                : null;
+        }
+
+        for (const id of Array.isArray(snapshot.listOrder) ? snapshot.listOrder : []) {
+            const body = this.bodies.get(id);
+            if (body) this.list.push(body);
         }
     }
 }

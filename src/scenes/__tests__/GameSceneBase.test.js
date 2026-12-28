@@ -136,7 +136,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     const from = scene.base.yardsOf("factionA")[0].id;
     scene.base.buildLine("factionA", { kind: "pipeline", fromId: from, toId: far.id });
     run(30);
-    const [pipe] = scene.transport.lines.get("factionA");
+    const [pipe] = scene.transport.lines.get(scene.playerId);
     expect(pipe.stands).toBe(true);
     const middle = pipe.points[1];
     const click = { ...at(middle.x / T, middle.y / T) };

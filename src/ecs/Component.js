@@ -307,10 +307,13 @@ export class HealthComponent extends Component {
  * Unit Component - per-unit game data
  */
 export class UnitComponent extends Component {
-    constructor(unitType, faction, cost = 0) {
+    constructor(unitType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.unitType = unitType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
@@ -326,10 +329,13 @@ export class UnitComponent extends Component {
  * Building Component - per-building game data
  */
 export class BuildingComponent extends Component {
-    constructor(buildingType, faction, cost = 0) {
+    constructor(buildingType, faction, cost = 0, playerId = null, team = null, colorIndex = null) {
         super();
         this.buildingType = buildingType;
         this.faction = faction;
+        this.playerId = typeof playerId === "string" && playerId.length > 0 ? playerId : faction;
+        this.team = typeof team === "string" ? team : null;
+        this.colorIndex = Number.isInteger(colorIndex) ? colorIndex : null;
         this.cost = cost;
         this.powerOutput = 0;
         this.powerRequired = 0;
@@ -377,6 +383,8 @@ export class MovementComponent extends Component {
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
+        this.pathPlanned = false;
+        this.planRank = 0;
     }
     
     /**
@@ -390,6 +398,7 @@ export class MovementComponent extends Component {
         this.isMoving = true;
         this.braking = false;
         this.arrivalHeading = null;
+        this.pathPlanned = false;
     }
     
     shiftPosition(shift) {
@@ -408,6 +417,7 @@ export class MovementComponent extends Component {
         this.pathIndex = 0;
         this.isMoving = false;
         this.braking = false;
+        this.pathPlanned = false;
     }
 
     /**
@@ -419,6 +429,7 @@ export class MovementComponent extends Component {
         this.path = [];
         this.pathIndex = 0;
         this.isMoving = false;
+        this.pathPlanned = false;
         this.arrivalHeading = null;
         const velMag = velocity ? Math.hypot(velocity.vx || 0, velocity.vy || 0) : 0;
         if (this.turnRate > 0 && this.brakeTime > 0 && (Math.abs(this.pace) > 1 || velMag > 1)) {

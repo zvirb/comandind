@@ -58,11 +58,12 @@ function drawPlane(g, x, y, altitude, right) {
 }
 
 export class SupplyOverlay {
-    constructor(application, { supply, selection, playerFaction }) {
+    constructor(application, { supply, selection, playerFaction, playerId = playerFaction }) {
         this.supply = supply;
         this.selection = selection;
         this.playerFaction = playerFaction;
-        this.electric = supply.resourceFor(playerFaction) !== "diesel";
+        this.playerId = playerId ?? playerFaction;
+        this.electric = supply.resourceFor(this.playerId) !== "diesel";
         this.graphics = new PIXI.Graphics();
         this.graphics.label = "supply";
         application.addToLayer(this.graphics, "effects");
@@ -73,7 +74,7 @@ export class SupplyOverlay {
         g.clear();
         const { world } = this.supply;
         const view = this.selection.getViewportWorldBounds();
-        const electric = this.electric || (this.supply.hasCleanFuelFallback?.(this.playerFaction) ?? false);
+        const electric = this.electric || (this.supply.hasCleanFuelFallback?.(this.playerId) ?? false);
         const bright = world.simTimeMs % (2 * BLINK_MS) < BLINK_MS;
         const planes = [];
         for (const entity of this.supply.entities) {
@@ -87,7 +88,7 @@ export class SupplyOverlay {
             }
             const source = entity.getComponent(SupplySourceComponent);
             if (source?.expiresAt > 0) drawCrate(g, x, y, source.stock / source.capacity);
-            if ((sideOf(entity) ?? source?.faction) !== this.playerFaction) continue;
+            if ((sideOf(entity) ?? source?.faction) !== this.playerId) continue;
 
             const selected = entity.getComponent(SelectableComponent)?.isSelected;
             if (source && !source.fromStockpile && (selected || source.expiresAt !== null)) {

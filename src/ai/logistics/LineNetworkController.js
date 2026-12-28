@@ -27,7 +27,7 @@ import {
 } from "../../ecs/Component.js";
 import { LinePostComponent, linesOf, standingLinks } from "../../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
-import { sideOf } from "../../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../../fog/VisibilityGrid.js";
 import { sightOf } from "../../fog/RadarContacts.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, basesOf } from "../../game/baseStocks.js";
@@ -235,7 +235,7 @@ function buildingsNearBase(world, faction, base, types, tileSize, reachTiles = B
         if (!isAlive(entity)) continue;
         const b = entity.getComponent(BuildingComponent);
         const t = entity.getComponent(TransformComponent);
-        if (!b || !t || b.faction !== faction || b.constructing || !typeSet.has(b.buildingType)) continue;
+        if (!b || !t || (b.playerId ?? b.faction) !== faction || b.constructing || !typeSet.has(b.buildingType)) continue;
         const near = base.depots.some((d) => dist(t.x, t.y, d.x, d.y) <= reachPx);
         if (near) matched.push(entity);
     }
@@ -381,7 +381,7 @@ export class LineNetworkController {
             const t = entity.getComponent(TransformComponent);
             if (!building || !t) continue;
             const owner = sideOf(entity);
-            if (owner === null || owner === this.faction) continue;
+            if (owner === null || !areSidesEnemies(this.faction, owner, world)) continue;
 
             const tx = Math.floor(t.x / tileSize);
             const ty = Math.floor(t.y / tileSize);
@@ -542,7 +542,7 @@ export class LineNetworkController {
         if (line.kind === "railway") {
             const trains = world.getEntitiesWith(TrainComponent, UnitComponent, TransformComponent);
             const hasActiveMovingTrain = trains.some((e) => {
-                if (!isAlive(e) || e.getComponent(UnitComponent).faction !== this.faction) return false;
+                if (!isAlive(e) || (e.getComponent(UnitComponent).playerId ?? e.getComponent(UnitComponent).faction) !== this.faction) return false;
                 const tr = e.getComponent(TrainComponent);
                 return tr && tr.kind === line.kind && tr.from === line.from && tr.to === line.to && tr.moving;
             });
@@ -564,7 +564,7 @@ export class LineNetworkController {
             const unit = entity.getComponent(UnitComponent);
             const move = entity.getComponent(MovementComponent);
             const t = entity.getComponent(TransformComponent);
-            if (!unit || !move || !t || unit.faction !== this.faction) continue;
+            if (!unit || !move || !t || (unit.playerId ?? unit.faction) !== this.faction) continue;
             if (busyDefenderIds.has(entity.id)) continue;
             // Skip trains and harvesters/miners.
             if (["harvester", "food-harvester", "mobile-mine", "mine-truck", "train", "builder", "mcv", "salvage-crawler"].includes(unit.unitType)) {
@@ -628,7 +628,7 @@ export class LineNetworkController {
             if (!isAlive(entity)) continue;
             const unit = entity.getComponent(UnitComponent);
             const t = entity.getComponent(TransformComponent);
-            if (!unit || !t || unit.faction !== this.faction) continue;
+            if (!unit || !t || (unit.playerId ?? unit.faction) !== this.faction) continue;
             if (dist(t.x, t.y, cutX, cutY) <= this.mendArrivalTiles * tileSize) {
                 unitNearBreak = true;
                 break;
@@ -692,7 +692,7 @@ export class LineNetworkController {
         for (const entity of world.entities) {
             if (!isAlive(entity)) continue;
             const owner = sideOf(entity);
-            if (owner === null || owner === this.faction) continue;
+            if (owner === null || !areSidesEnemies(this.faction, owner, world)) continue;
             const b = entity.getComponent(BuildingComponent);
             if (b?.buried) continue;
             const t = entity.getComponent(TransformComponent);
@@ -832,7 +832,7 @@ export class LineNetworkController {
                     const existingRelays = [...world.entities].filter((e) => {
                         if (!isAlive(e)) return false;
                         const b = e.getComponent(BuildingComponent);
-                        if (!b || b.faction !== this.faction || b.constructing || b.buildingType !== "substation") return false;
+                        if (!b || (b.playerId ?? b.faction) !== this.faction || b.constructing || b.buildingType !== "substation") return false;
                         if (e.id === subA.id || e.id === subB.id) return false;
                         const p = e.getComponent(TransformComponent);
                         return p && dist(p.x, p.y, posA.x, posA.y) / tileSize <= maxPowerTiles - 2;
@@ -936,7 +936,7 @@ export class LineNetworkController {
             const unit = e.getComponent(UnitComponent);
             const combat = e.getComponent(CombatComponent);
             const move = e.getComponent(MovementComponent);
-            if (!unit || !combat || !move || unit.faction !== this.faction) return false;
+            if (!unit || !combat || !move || (unit.playerId ?? unit.faction) !== this.faction) return false;
             if (busyDefenderIds.has(e.id) || busyMenderIds.has(e.id) || alreadyAssigned.has(e.id)) return false;
             const cmd = e.getComponent(CommandComponent)?.currentCommand;
             return !cmd || cmd === "guard" || cmd === "stop";
@@ -995,7 +995,7 @@ export class LineNetworkController {
             const unit = e.getComponent(UnitComponent);
             const combat = e.getComponent(CombatComponent);
             const move = e.getComponent(MovementComponent);
-            if (!unit || !combat || !move || unit.faction !== this.faction) return false;
+            if (!unit || !combat || !move || (unit.playerId ?? unit.faction) !== this.faction) return false;
             if (busyDefenderIds.has(e.id) || busyMenderIds.has(e.id) || guardIds.has(e.id)) return false;
             const cmd = e.getComponent(CommandComponent);
             // Don't pull units already attacking an enemy line post.

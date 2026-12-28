@@ -159,13 +159,15 @@ export class PathfindingSystem extends System {
     reroute(entity, points) {
         const plan = this.plans.get(entity.id);
         if (!plan) return;
+        const movement = entity.getComponent(MovementComponent);
         if (!points) {
+            if (movement) movement.pathPlanned = false;
             plan.stale = true;
             return;
         }
-        const movement = entity.getComponent(MovementComponent);
         plan.path = movement.path = points;
         movement.pathIndex = 0;
+        movement.pathPlanned = true;
     }
 
     /**
@@ -316,6 +318,25 @@ export class PathfindingSystem extends System {
                 continue;
             }
             const old = this.plans.get(entity.id);
+            if (!old && movement.pathPlanned && Array.isArray(movement.path) && movement.path.length > 0) {
+                const restoredRank = Number.isInteger(movement.planRank) && movement.planRank > 0
+                    ? movement.planRank
+                    : this.nextRank++;
+                if (restoredRank >= this.nextRank) this.nextRank = restoredRank + 1;
+                this.plans.set(entity.id, {
+                    targetX: movement.targetX,
+                    targetY: movement.targetY,
+                    group: null,
+                    slot: null,
+                    marchRole: null,
+                    speedCap: null,
+                    rank: restoredRank,
+                    path: movement.path,
+                    index: movement.pathIndex,
+                    stale: false
+                });
+                continue;
+            }
             // setTarget() swaps in a new path array, which is how an order shows
             const ordered = !old || movement.path !== old.path;
             if (!ordered && !old.stale) continue;
@@ -358,6 +379,7 @@ export class PathfindingSystem extends System {
                 index: 0,
                 stale: false
             };
+            movement.planRank = rank;
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
         }
@@ -369,6 +391,7 @@ export class PathfindingSystem extends System {
         // Stand still until the route is there, normally within this same tick
         plan.path = movement.path = [];
         movement.pathIndex = 0;
+        movement.pathPlanned = false;
         movement.arrivalDistance = WAYPOINT_DISTANCE;
         movement.groupArrivalDistance = plan.group?.arrivalRadius ?? 0;
         const velocity = entity.getComponent(VelocityComponent);
@@ -406,6 +429,7 @@ export class PathfindingSystem extends System {
                     : points;
                 plan.path = movement.path = shaped;
                 movement.pathIndex = 0;
+                movement.pathPlanned = true;
             }
         });
     }
@@ -719,6 +743,71 @@ export class PathfindingSystem extends System {
                 g.stroke({ width, color, alpha });
             }
             for (const point of rest) g.circle(point.x, point.y, 4).fill({ color: 0xffff00, alpha: 0.9 });
+        }
+    }
+
+    toJSON() {
+        return {
+            nextRank: this.nextRank,
+            nextGroupId: this.nextGroupId,
+            groups: [...this.groups.values()].map((g) => ({ ...g })),
+            plans: [...this.plans.entries()].map(([id, p]) => ({
+                id,
+                targetX: p.targetX,
+                targetY: p.targetY,
+                groupId: p.group?.id ?? null,
+                groupSnapshot: p.group && !this.groups.has(p.group.id) ? { ...p.group } : null,
+                slot: p.slot ? { ...p.slot } : null,
+                marchRole: p.marchRole ?? null,
+                speedCap: p.speedCap ?? null,
+                rank: p.rank,
+                index: p.index ?? 0,
+                stale: Boolean(p.stale),
+                parking: Boolean(p.parking),
+                hasPath: Array.isArray(p.path) && p.path.length > 0
+            })),
+            crowd: this.crowd ? this.crowd.toJSON() : null
+        };
+    }
+
+    restoreFromJSON(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return;
+        this.nextRank = Number.isInteger(snapshot.nextRank) ? snapshot.nextRank : 1;
+        this.nextGroupId = Number.isInteger(snapshot.nextGroupId) ? snapshot.nextGroupId : 1;
+        this.groups.clear();
+        for (const group of Array.isArray(snapshot.groups) ? snapshot.groups : []) {
+            if (group && group.id !== undefined) {
+                this.groups.set(group.id, { ...group });
+            }
+        }
+        this.plans.clear();
+        this.groupOrders.clear();
+        for (const entry of Array.isArray(snapshot.plans) ? snapshot.plans : []) {
+            const entity = this.world?.getEntityById(entry.id);
+            const movement = entity?.getComponent(MovementComponent);
+            if (!entity || !movement) continue;
+            const group = entry.groupId !== null && entry.groupId !== undefined
+                ? (this.groups.get(entry.groupId) || (entry.groupSnapshot ? { ...entry.groupSnapshot } : null))
+                : null;
+            const hasRestoredPath = Boolean(entry.hasPath) && Array.isArray(movement.path) && movement.path.length > 0;
+            movement.pathPlanned = hasRestoredPath;
+            movement.planRank = entry.rank ?? 0;
+            this.plans.set(entry.id, {
+                targetX: entry.targetX,
+                targetY: entry.targetY,
+                group,
+                slot: entry.slot ? { ...entry.slot } : null,
+                marchRole: entry.marchRole ?? null,
+                speedCap: entry.speedCap ?? null,
+                rank: entry.rank,
+                path: hasRestoredPath ? movement.path : [],
+                index: entry.index ?? movement.pathIndex ?? 0,
+                stale: hasRestoredPath ? Boolean(entry.stale) : true,
+                parking: Boolean(entry.parking)
+            });
+        }
+        if (this.crowd && snapshot.crowd) {
+            this.crowd.restoreFromJSON(snapshot.crowd, this.world);
         }
     }
 

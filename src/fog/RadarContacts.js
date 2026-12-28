@@ -67,8 +67,7 @@ export class RadarContacts {
 
     /** Whether the player may see this on the radar: all of their own, others only while in sight. */
     shows(entity) {
-        const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-        return owner?.faction === this.faction || this.visible.has(entity.id);
+        return sideOf(entity) === this.faction || this.visible.has(entity.id);
     }
 
     /** Displayed radar/minimap world position for an entity, applying bolide magnetic anomaly jitter when unhardened. */
@@ -111,7 +110,7 @@ export class RadarContacts {
         for (const entity of this.world.entities) {
             if (!entity.active || entity.destroyed || !entity.hasComponent(TransformComponent)) continue;
             const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-            if (owner) (owner.faction === this.faction ? ours : others).push(entity);
+            if (owner) ((owner.playerId ?? owner.faction) === this.faction ? ours : others).push(entity);
         }
         if (this.dayNight) {
             this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(this.faction, entity)).map((entity) => entity.id));

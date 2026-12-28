@@ -649,7 +649,7 @@ _Queue position 61 · size - · area decision_
 A. Yes, it packs up like the builder
 B. No, it stays once unpacked  (recommended)
 
-Why the recommendation: Choosing a spot is final, for mines and for oil rigs. When a seam runs out the mine is spent, and you build a new one for the next seam; to tap another oil seep you build another rig. Both run off-grid.
+Why the recommendation: Choosing a spot is final, for mines and for oil rigs. A seam or a seep lasts the whole match (Markus, 28 Dec 2026, EC23, EC48): a mine or rig grows with upgrades instead of moving on. To work another one you build another mine or rig. Both run off-grid.
 
 **Markus's answer:** No, it stays once unpacked
 
@@ -2032,6 +2032,55 @@ _Queue position 162 · size M · area src/rendering, src/scenes/GameScene.js_
 
 _Queue position 163 · size M · area src/map, src/mapgen_
 
+## M55 | The first crystal field leaves room for the base
+
+**Goal:** Markus, 28 Dec 2026: "maps seem to be putting crystalls to close to bases in skirmish". Measured that day on 8 skirmish maps for 2, 4 and 8 players: at every start the first field's middle is 5 tiles away (`targetStep = 5`) and its nearest crystal 3, so it touches the headquarters, which is 5x5 now. A 5x5 factory and a 4x4 refinery no longer fit on that side. The number is older than the big buildings.
+
+**Decisions this job follows:** Q07, Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `src/mapgen/ResourcePlacer.js`; `src/mapgen/SkirmishTerrain.js`; `src/mapgen/MapValidator.js`; `src/ai/headless/HeadlessMatchRunner.js`
+
+**Do:**
+1. No crystal within 10 tiles of the start, and none that grows closer: fields that spread stop there. The middle of the first field lies about 14 tiles away, still inside the cleared ground (`START_CLEARING` 18) and towards the middle of the map.
+2. Room for a refinery (4x4) with its dock and waiting line between base and field, on ground within build range. A straight way for harvesters that doesn't lead through the base.
+3. Give the first field 25 tiles instead of 13, so that the longer way costs nothing over the first ten minutes. Its Blossom Tree stands on the far side.
+4. Keep clear of the first two pits (12 tiles from the start) and the oil seep (16): the three lie on different sides, the same for every start, at every number of players and also at the map's edge.
+5. `MapValidator` checks the free ground. Hand-made maps and missions stay as they are; the editor warns.
+
+**Gate:** 10 seeds with 2, 4, 6 and 8 players on 128 to 512 tiles: free ring of 10 tiles, same distance and amount for every start, headquarters, factory, refinery, power and barracks fit without touching a crystal. Crystal per minute after 5 and 15 minutes at most 5 percent below today. The computer player builds its refinery and harvests on all of them. Map pictures before and after.
+
+**Starts after:** M05
+
+**Decisions made:**
+- Q07 What is the harvestable resource? → Glowing crystal fields
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
+
+_Queue position 164 · size S · area src/mapgen, src/ai/headless_
+
+## M56 | More crystal fields further out, worth a second base
+
+**Goal:** Markus, 28 Dec 2026: "we need more fields further away from bases as secondary fields". Measured that day: on 256 tiles a start has two fields 26 tiles away, then nothing until 59, where only rich crystal lies that never grows back. On 128 tiles the next common field is 52 tiles away.
+
+**Decisions this job follows:** Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `src/mapgen/SkirmishTerrain.js`; `src/ecs/HarvesterAISystem.js`; `src/ai/SkirmishMatchAI.js`
+
+**Do:**
+1. Rings round each start: second fields at about 28 to 34 tiles (two), third ones at 45 to 60 (two or three), and shared ones halfway between neighbours. The further out, the bigger: 25, 35, 50 tiles. At least one common field in each ring; rich ones only from the third ring on.
+2. Small maps get at least one second and one shared field per start, large ones more by area, so that no large stretch of open land is without a field. Never in a pit, on a road, in a town or blocking a passage.
+3. Next to second and third fields is open, level ground for a refinery with its dock and a few guards, sometimes with a pit or seep close by, so that a second base pays (B10 to B12, EC22).
+4. Harvesters look only 2,000 pixels far, about 41 tiles. When their field is bare, they go to the next one with a refinery nearer to it, then to one within that range, and otherwise stop and say `No crystal in reach`, with a line on the screen (EC52). They never cross the map into the enemy by themselves.
+5. The computer player counts the way: it builds a refinery at a second field when harvesters travel too long, guards it, and raids the enemy's.
+
+**Gate:** 10 seeds with 2, 4, 6 and 8 players on 128 to 512 tiles: fields per ring, distance and amount per start equal within 5 percent, way to each field for harvesters, free ground beside it. 30-minute matches on 5 seeds: the computer player holds a second field by minute 15 in most. A map picture per size with the rings.
+
+**Starts after:** M55
+
+**Decisions made:**
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
+
+_Queue position 165 · size M · area src/mapgen, src/ecs, src/ai_
+
 ## TW01 | Work out how towns are laid out, and how many people, cars and other things belong in one
 
 **Goal:** One table of rules and ratios that every town follows, so that a village, a town and a city each look right, and nobody guesses numbers in code. CV09 and CV18 build towns from it.
@@ -2049,7 +2098,7 @@ _Queue position 163 · size M · area src/map, src/mapgen_
 
 **Starts after:** DS-OK
 
-_Queue position 164 · size M · area docs/gameplay, public/assets/data_
+_Queue position 166 · size M · area docs/gameplay, public/assets/data_
 
 ## M23 | Vehicle tracks, footprints and worn trails
 
@@ -2071,7 +2120,7 @@ _Queue position 164 · size M · area docs/gameplay, public/assets/data_
 
 **Starts after:** M19, M20, U03
 
-_Queue position 168 · size M · area src/map, src/ecs_
+_Queue position 170 · size M · area src/map, src/ecs_
 
 ## M22 | Ground touched by crystal
 
@@ -2089,7 +2138,7 @@ _Queue position 168 · size M · area src/map, src/ecs_
 
 **Starts after:** M19, EC01
 
-_Queue position 200 · size S · area src/map, src/ecs/economy_
+_Queue position 202 · size S · area src/map, src/ecs/economy_
 
 ## HM05 | Diesel seeps, wild herds and Blossom Trees on maps
 
@@ -2114,7 +2163,7 @@ _Queue position 200 · size S · area src/map, src/ecs/economy_
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 201 · size S · area src/map, src/mapgen_
+_Queue position 203 · size S · area src/map, src/mapgen_
 
 ## HM06 | Seams in strip mines
 
@@ -2125,12 +2174,12 @@ _Queue position 201 · size S · area src/map, src/mapgen_
 **Read first:** `src/map/stripMines.js`; `src/map/mapFeatures.js`; `src/map/mapFormat.js`; `src/map/growMap.js`; `src/mapgen/MapValidator.js`
 
 **Do:**
-1. Give each site seam tiles: bands of steel, copper or concrete along the benches and floor of the pit. The site's amount is split over them, and a used-up seam tile stays as bare rock.
+1. Give each site seam tiles: bands of steel, copper or concrete along the benches and floor of the pit. The site's amount is split over them, (since 28 Dec 2026 that amount is how rich the site is, not how much is left: EC23).
 2. Vehicles can drive down the ramp and across the pit floor. Leave room for a mobile mine (2x) on a seam while two metal trucks pass each other on the way in and out (Q55), and make the pit bigger than 8x8 if it needs that. Ordinary buildings are still refused in the pit.
 3. Remove the pad on the rim (`minePad`, `canPlaceMineAtStripMine`, the 3-tile reach) and its tests. Add a query for "is this a free seam tile, and of what" for EC13.
 4. Steel, copper and concrete are placed only in strip mines, never as loose deposits. The number of sites grows with the map: `placeStripMineSites` still gives 2 players 6 sites on a 256x256 map, the same as on 48x36.
 5. Diesel seeps (`createDieselSeep` in src/map/mapFeatures.js) were built with a pad for a Mine building too: replace it with one seep tile that a mobile mine unpacks on and level ground around it.
-6. Keep seams in saved matches, in the map file format (src/map/mapFormat.js, now without `minePad`) and when the map grows (LM02), and draw them so that they stand out from the pit.
+6. Keep seams in saved matches, in the map file format (src/map/mapFormat.js, now without `minePad`) and when the map grows (LM02), and draw them so that they stand out from the pit. (Since 28 Dec 2026 Markus wants ore to lie deep, without coloured tiles: M54.)
 
 **Gate:** 10 seeds across 2, 4, 6 and 8 players: every seam can be reached by the widest vehicle that uses it; metal value per start is equal within 5%; no steel, copper or concrete lies outside a strip mine; seams survive growing the map; screenshot of a pit with its seams.
 
@@ -2140,7 +2189,7 @@ _Queue position 201 · size S · area src/map, src/mapgen_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 
-_Queue position 202 · size M · area src/map, src/mapgen_
+_Queue position 204 · size M · area src/map, src/mapgen_
 
 ## HM07 | Organic, variable-shape strip mine excavations (>= 12x12) with multi-seam benches
 
@@ -2153,7 +2202,7 @@ _Queue position 202 · size M · area src/map, src/mapgen_
 **Do:**
 1. Generate non-rectangular, organic stepped terraces with varied widths, lobes and depths (minimum bounding box 12x12, up to ~20x28 for larger central quarries).
 2. Carve 1 to 3 wide haul ramps (>= 4 tiles wide) so two 2x metal trucks pass cleanly without jamming, and place 2 to 4 distinct seam pockets along the benches and pit floor so multiple (including rival) mobile mines can unpack in the same pit.
-3. Keep ordinary buildings refused inside the excavation while allowing vehicles to drive down ramps and across the floor. Exhausted seam tiles remain bare rock.
+3. Keep ordinary buildings refused inside the excavation while allowing vehicles to drive down ramps and across the floor. No seam tile runs out (EC23).
 4. Preserve organic pit silhouettes and seam pockets in mapFormat.js, save/load, growMap.js (LM02), minimap rendering and ChunkedTerrainRenderer.js.
 
 **Gate:** 10 seeds across 2, 4, 6 and 8 players: every pit has bounding size >= 12x12, varied organic shapes (not identical squares), 2+ passing lanes on ramps, reachable seams for 2x vehicles, <= 5% value fairness per start, and survives growMap; screenshot.
@@ -2165,7 +2214,77 @@ _Queue position 202 · size M · area src/map, src/mapgen_
 - Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 203 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 205 · size M · area src/map, src/mapgen, src/rendering_
+
+## M51 | The walls of a pit stop vehicles
+
+**Goal:** Vehicles drive straight over the walls of strip mines. Pit tiles know how deep they are (`depth` 1 bench, 2 floor), but `TileMap.fromTileGrid` never turns that into height, so `isCliffEdge` sees flat ground. Measured on 28 Dec 2026 on seeds 5 and 9: 0 of 582 rim edges and 0 of 486 steps inside the pits block anything, and `NavMap` finds no way round because it sees no wall.
+
+**Decisions this job follows:** Q55, Q70 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/cliffs-and-slopes.md`; `src/map/TileMap.js`; `src/map/stripMines.js`; `src/pathfinding/NavMap.js`; `src/map/growMap.js`
+
+**Do:**
+1. Pit depth becomes real height: ground, bench and floor are three levels. `elevation` holds no numbers below zero, so choose a way that also fits craters, whose rims are raised, and give the game one question for the height of a tile that pathfinding, sight, fire and drawing all use.
+2. Every wall, rim to bench and bench to floor, stops all ground units: vehicles, soldiers, animals. Only ramps join two levels, and a ramp is entered from its two ends, not from the side.
+3. Every level needs a way: from the ground to each bench with a patch and to the floor, at least 4 tiles wide for two 2x trucks. The generator adds a missing ramp, or drops that patch, evenly for all starts. `MapValidator` refuses a map with a patch that the widest vehicle can't reach.
+4. Units that already stand in a wall (old saves, a mine that grows by EC46, a unit pushed or dropped there) are moved to the nearest open tile of the level they are on. Vehicles stop at an edge and are never pushed over it.
+5. Look again at what now changes: the sight and fire rules of C16, routes of metal trucks (they get longer), the computer player's choice of a patch, maps that grow, and how long finding a way takes.
+
+**Gate:** Tests: no path crosses a rim or a step except on a ramp, for 1x to 3x vehicles and soldiers, 10 seeds with 2, 4, 6 and 8 players; every patch reachable; old saves; grown maps; craters as before; same seed, same result. Metal per minute before and after. GIF of a tank sent across a pit that takes the ramp.
+
+**Starts after:** HM07
+
+**Decisions made:**
+- Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
+- Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
+
+_Queue position 206 · size M · area src/map, src/pathfinding, src/mapgen_
+
+## M53 | Mining districts: ores that lie together in the real world
+
+**Goal:** Markus, 28 Dec 2026: "please do research on what materials appear near one another for mining operations and set it up like that instead". Today every pit has one material, and pits and oil seeps are spread by distance alone.
+
+**Decisions this job follows:** Q62, Q70 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/where-ore-lies.md`; `src/map/stripMines.js`; `src/map/mapFeatures.js`; `src/mapgen/MapValidator.js`
+
+**Do:**
+1. The map is divided into kinds of country, and each kind brings its materials. Ironstone country: iron ore for steel with limestone close by. Copper mountain: copper in the middle, iron ore round it, limestone at the edge. Oil basin: flat land with several seeps close together and limestone at its border, no metal pits.
+2. A pit may hold patches of two materials where the country has both, by shares in a data file: about 70 to 30 in ironstone country, 60 copper, 25 iron and 15 limestone at a copper mountain. Each patch has one material.
+3. Every start lies in ironstone country, so steel and concrete are near, as today. Copper mountains and oil basins lie between players and further out, one of each closest to every start at the same distance. An oil basin is at least 40 tiles from a copper mountain on large maps, less on small ones. At sea, seeps follow the same basins.
+4. The ground tells which country it is: rust-red soil and dark rocks, bare broken hills with cliffs (M52), or flat land with pale rock and salt patches. The minimap and the map preview show the three as light tints.
+5. The computer player chooses its next base by district. Missions and hand-made maps keep their pits where they are; the editor can place a whole district.
+
+**Gate:** 10 seeds with 2, 4, 6 and 8 players on three map sizes: only allowed neighbours, value per material and way to it per start equal within 5 percent, all patches reachable, no metal in an oil basin; saves and grown maps. A map picture per seed with the districts coloured.
+
+**Starts after:** HM07, M51
+
+**Decisions made:**
+- Q62 Which resources should always lie in strip mines? → Steel, copper and concrete
+- Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
+
+_Queue position 207 · size L · area src/map, src/mapgen, public/assets/data_
+
+## M50 | A pair comes out of the forest when a herd is gone
+
+**Goal:** Animals never die out for good. Markus, 28 Dec 2026: "every time a herd is removed, one of the forrests or similar map feature should spawn a pair of herd animals". Today a herd with fewer than two grown animals never recovers.
+
+**Read first:** `docs/gameplay/farms-and-herds.md`; `src/ecs/economy/HerdSystem.js`; `src/game/livestock.js`
+
+**Do:**
+1. Every wild herd that a map starts with is remembered. When its last animal has been hunted, killed, carried off or taken in by a farm, two grown animals of the kind that lives there walk out of a forest about two minutes later and go to the old grazing ground. They breed as wild herds do, up to six.
+2. A single survivor doesn't wait alone: after the same time a pair joins it.
+3. Which forest: the nearest one to the old ground that is at least 8 tiles deep in trees, not burnt, with no unit or building within 10 tiles, and from which they can walk there. Where there is none: a thicket, reeds, an oasis or rocks by the climate, and at last the edge of the map. They always step out from between the trees and never appear in open ground, also when somebody is looking.
+4. Hunting a new pair at once is allowed, but the forest takes longer each time it happens on the same ground: 2, 4, then 8 minutes, back to 2 once the herd has grown to four. If somebody has built on the old ground, they choose the nearest free pasture.
+5. Never more wild herds than the map started with. It is the same for all players: ground near each start gets its herd back by the same rule. Farm herds breed on the farm as before. Maps that grow (campaigns) add their herds.
+6. Food harvesters and the computer player count on it: they go on to the next herd and look again later.
+
+**Gate:** Tests: hunted, bombed, carried off, taken in by a farm; single survivor; burnt and built-up forest, desert without trees, island, no way there; waiting times; never more herds than at the start; saves in between; same seed same animals. An hour of hunting on 5 seeds: no map without animals for more than ten minutes. GIF of a pair coming out of the trees.
+
+**Starts after:** EC14
+
+_Queue position 243 · size S · area src/ecs/economy, src/map_
 
 ## M11 | Map pool and map picker
 
@@ -2175,14 +2294,14 @@ _Queue position 203 · size M · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** M09, UI08
 
-_Queue position 277 · size S · area src/ui_
+_Queue position 287 · size S · area src/ui_
 
 ## M15 | Weather with a forecast
 
 **Goal:** Weather changes the war for everybody alike, and is announced a few minutes ahead, so it is a chance to plan and not bad luck.
 
 **Do:**
-1. Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: the ground gets wet and muddy, which slows wheels (M20 has the rules, call it), and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16). Dry storm: lightning can start fires (M32). Rain puts fires out and washes gas away (C18). The wind is M31; a sandstorm makes it strong.
+1. Sandstorm (desert): aircraft stay grounded or turn back, and everyone sees less far, which suits raiders. Snow (winter): wheels slow down and burn more, tracks a little, trains not at all. Rain: the ground gets wet and muddy, which slows wheels (M20 has the rules, call it), and crystal grows faster, as in the story. Overcast: nothing by day, but no moon at night (M16). Dry thunderstorms have a row of their own (PL31). Rain puts fires out and washes gas away (C18). The wind is M31; a sandstorm makes it strong.
 2. The whole match's weather follows from the map's seed. A forecast on the screen shows what comes in the next minutes. At setup: on or off.
 3. Each effect is one number that movement, sight, fuel and growth ask for. Don't write weather into each of those systems.
 
@@ -2190,7 +2309,7 @@ _Queue position 277 · size S · area src/ui_
 
 **Starts after:** M20, LM01, U13, FU01, EC01, FW01
 
-_Queue position 304 · size M · area src/map, src/game_
+_Queue position 317 · size M · area src/map, src/game_
 
 ## M16 | Night and day
 
@@ -2207,7 +2326,7 @@ _Queue position 304 · size M · area src/map, src/game_
 
 **Starts after:** E01, FW01, UI08
 
-_Queue position 305 · size M · area src/game, src/rendering_
+_Queue position 318 · size M · area src/game, src/rendering_
 
 ## M03 | Autotiling and terrain transitions
 
@@ -2217,7 +2336,7 @@ _Queue position 305 · size M · area src/game, src/rendering_
 
 **Starts after:** M02, GT01
 
-_Queue position 355 · size M · area src/mapgen/AutoTiler.js_
+_Queue position 370 · size M · area src/mapgen/AutoTiler.js_
 
 ## M10 | Map editor
 
@@ -2232,7 +2351,7 @@ _Queue position 355 · size M · area src/mapgen/AutoTiler.js_
 **Decisions made:**
 - Q20 Where do maps come from? → Generated plus a hand-made map editor
 
-_Queue position 356 · size L · area src/editor_
+_Queue position 371 · size L · area src/editor_
 
 ## M14 | Draw the real terrain tiles in matches
 
@@ -2249,7 +2368,7 @@ _Queue position 356 · size L · area src/editor_
 
 **Starts after:** M03, GT01
 
-_Queue position 357 · size S · area src/rendering, src/scenes/GameScene.js_
+_Queue position 372 · size S · area src/rendering, src/scenes/GameScene.js_
 
 ## M29 | Water that moves
 
@@ -2267,7 +2386,7 @@ _Queue position 357 · size S · area src/rendering, src/scenes/GameScene.js_
 
 **Starts after:** M14
 
-_Queue position 358 · size S · area src/rendering_
+_Queue position 373 · size S · area src/rendering_
 
 ## M30 | Roads that read as roads
 
@@ -2285,7 +2404,7 @@ _Queue position 358 · size S · area src/rendering_
 
 **Starts after:** M14
 
-_Queue position 359 · size S · area src/rendering, src/map, src/mapgen_
+_Queue position 374 · size S · area src/rendering, src/map, src/mapgen_
 
 ## HM08 | Offshore water bodies and Marine Oil Seeps on maps
 
@@ -2309,7 +2428,7 @@ _Queue position 359 · size S · area src/rendering, src/map, src/mapgen_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 360 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 375 · size M · area src/map, src/mapgen, src/rendering_
 
 ## NV08 | Maps with a sea that ships can use
 
@@ -2332,7 +2451,7 @@ _Queue position 360 · size M · area src/map, src/mapgen, src/rendering_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 361 · size M · area src/map, src/mapgen_
+_Queue position 376 · size M · area src/map, src/mapgen_
 
 ## M27 | Map editor: never lose work, real map sizes, pits and symmetry
 
@@ -2350,7 +2469,24 @@ _Queue position 361 · size M · area src/map, src/mapgen_
 
 **Starts after:** M10, HM07
 
-_Queue position 362 · size M · area src/editor_
+_Queue position 377 · size M · area src/editor_
+
+## M46 | Water has a depth: shallow, middle and deep
+
+**Goal:** The game knows how deep the water is at every tile, and a player can see it by its colour.
+
+**Read first:** `docs/gameplay/sinking-ships.md`; `src/map/TileMap.js`; `src/rendering/waterMath.js`
+
+**Do:**
+1. Every water tile gets one of three depths, worked out from its distance to the shore and from sandbanks that the generator lays in open water, a few per sea. Harbours, river mouths and narrow channels are shallow. The map editor can paint it; old maps get it by distance.
+2. One function tells it to others: wrecks (NV13), swimmers (U42), animals (M47), wading. It changes no route by itself: every ship may still sail everywhere that NV02 allows.
+3. Shallow water is lighter, with the ground showing through, deep water dark, softly blended, in all climates.
+
+**Gate:** Tests: depth by distance, sandbanks, editor, old maps, growing maps, same seed same depth, saves. Screenshot of a coast in each climate.
+
+**Starts after:** HM08
+
+_Queue position 378 · size S · area src/map, src/mapgen, src/rendering_
 
 ## WL17 | Tides
 
@@ -2368,7 +2504,7 @@ _Queue position 362 · size M · area src/editor_
 
 **Starts after:** M16, M29, M20, LM02
 
-_Queue position 363 · size M · area src/map, src/mapgen, src/pathfinding_
+_Queue position 379 · size M · area src/map, src/mapgen, src/pathfinding_
 
 ## M41 | Fair maps without mirrors
 
@@ -2386,7 +2522,7 @@ _Queue position 363 · size M · area src/map, src/mapgen, src/pathfinding_
 
 **Starts after:** HM06, M14
 
-_Queue position 364 · size L · area src/map, src/mapgen_
+_Queue position 380 · size L · area src/map, src/mapgen_
 
 ## M42 | A working opponent in matches from the map editor
 
@@ -2408,7 +2544,7 @@ _Queue position 364 · size L · area src/map, src/mapgen_
 **Decisions made:**
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 365 · size S · area src/editor, src/scenes/menuScenes.js_
+_Queue position 381 · size S · area src/editor, src/scenes/menuScenes.js_
 
 ## M12 | Props and decorations
 
@@ -2418,7 +2554,7 @@ _Queue position 365 · size S · area src/editor, src/scenes/menuScenes.js_
 
 **Starts after:** M02, GT04
 
-_Queue position 373 · size S · area src/rendering_
+_Queue position 389 · size S · area src/rendering_
 
 ## M25 | Flowers and small plants crushed by vehicles
 
@@ -2436,7 +2572,7 @@ _Queue position 373 · size S · area src/rendering_
 
 **Starts after:** M12, M23
 
-_Queue position 374 · size S · area src/map, src/rendering_
+_Queue position 390 · size S · area src/map, src/rendering_
 
 ## M28 | Units go behind buildings and trees, not over them
 
@@ -2456,7 +2592,7 @@ _Queue position 374 · size S · area src/map, src/rendering_
 
 **Starts after:** M12, M14
 
-_Queue position 375 · size M · area src/rendering, src/core/Application.js, src/scenes/GameScene.js_
+_Queue position 391 · size M · area src/rendering, src/core/Application.js, src/scenes/GameScene.js_
 
 ## M40 | Sun shadows that fade at night
 
@@ -2475,7 +2611,7 @@ _Queue position 375 · size M · area src/rendering, src/core/Application.js, sr
 
 **Starts after:** M16, M28
 
-_Queue position 376 · size M · area src/rendering, scripts/atlas_
+_Queue position 392 · size M · area src/rendering, scripts/atlas_
 
 ## M17 | Bolide impact craters and magnetic compass-anomaly zones
 
@@ -2498,7 +2634,7 @@ _Queue position 376 · size M · area src/rendering, scripts/atlas_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 386 · size M · area src/map, src/mapgen, src/rendering_
+_Queue position 402 · size M · area src/map, src/mapgen, src/rendering_
 
 ## M13 | Neutral tech buildings
 
@@ -2513,7 +2649,7 @@ _Queue position 386 · size M · area src/map, src/mapgen, src/rendering_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 397 · size M · area src/ecs_
+_Queue position 413 · size M · area src/ecs_
 
 ## M21 | Shelled and burnt ground
 
@@ -2531,7 +2667,7 @@ _Queue position 397 · size M · area src/ecs_
 
 **Starts after:** M19, C05, C17
 
-_Queue position 413 · size S · area src/map, src/ecs/combat_
+_Queue position 429 · size S · area src/map, src/ecs/combat_
 
 ## M26 | Grass, snow, rain and waves cover marks again
 
@@ -2552,7 +2688,65 @@ _Queue position 413 · size S · area src/map, src/ecs/combat_
 
 **Starts after:** M15, M21, M23
 
-_Queue position 414 · size S · area src/map_
+_Queue position 430 · size S · area src/map_
+
+## PL08 | A warming world: four steps within one long skirmish
+
+**Goal:** The dirt of all sides together warms the world slowly, and nobody can shoot at it, but it can be turned round. Markus, 28 Dec 2026: "slower changes caused by global warming to work within a single long skirmish" and "consider how to reverse global warming". Only the clock is built here; what each step does is in PL13 to PL26.
+
+**Read first:** `docs/gameplay/pollution.md`; `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. The warmth of PL01 rises with everything that all players burn, and falls when more is taken out of the air than goes in (PL27). It is counted per side and by map size, as smog is, so that more players don't warm it faster. Four steps, with the times of the page as targets for a match of two hours: all dirty about 30, 55, 80 and 105 minutes, mixed two steps, all clean none. Cooling is slower: one step back in about 45 minutes when all sides help. A step ends only when the warmth is a little below where it began, so that it doesn't flicker.
+2. At each step one function tells everybody who asks: the step, how far into it, and the minutes to the next at today's pace. A step is announced 6 minutes before by the weather report, then shows over about 10 minutes.
+3. Weather (M15) changes with it: hotter and drier summers with more dry storms and grass fires, heavier rain when it rains, less snow.
+4. It hits all alike, so that sides which fight each other have one reason to agree on something (PL05, PL27). It shows as a thermometer in the weather report and on the results page, not as a new bar.
+5. Shorter matches: at setup the pace is normal, slow, off, or fitted to a match of one hour.
+
+**Gate:** Tests: headless two-hour runs, all dirty, mixed and all clean, reach the steps within 10 minutes of the page; 2 and 8 players alike; a dirty hour followed by a clean one goes back by one step; no flicker at the edge; announced before; off; one-hour pace; old saves start at zero; saves and replays.
+
+**Starts after:** PL01, M15
+
+_Queue position 498 · size S · area src/game, src/map, public/assets/data_
+
+## PL13 | Natural disasters: one set of rules for chance, strength, warning and limits
+
+**Goal:** Dirty energy makes disasters more likely and stronger, everybody is warned, and none decides a match alone. PL14 to PL19 only add what each one does.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/pollution.md`; `src/map/wind.js`
+
+**Do:**
+1. Each disaster is data: climates and ground it needs, chance for a clean world and for each step of warmth (PL08), strengths, season, how long, how wide. First numbers are in the page.
+2. The match seed draws in advance when something could happen. Whether it does, and how strong, is decided by the warmth at the moment of the first warning and then stays fixed. Same seed and same orders give the same disaster in saves, replays and online.
+3. Three stages for all: watch (3 minutes ahead: something is coming, about where), warning (1 minute: path and strength), and now. A forecast can be wrong about the strength by one step, never about the place at the last stage.
+4. The limits of the page: not in the first 15 minutes, centre at least 12 tiles from a starting headquarters, one at a time, 10 minutes apart, largest damage per side. They hold in one place that every disaster asks.
+5. Afterwards one sentence says what the dirt had to do with it ('twice as likely in a world this warm'), and the results page lists them all. PL19 never gets such a sentence.
+6. Disasters: rare, normal or off at setup. Missions can call one at a set time. Matches in 2050 start warmer.
+
+**Gate:** Tests: 1,000 seeds per climate and step give the chances of the page within 3 points, each limit, stages and their times, same seed same disaster, off, missions, growing maps, saves and replays in every stage.
+
+**Starts after:** M15, PL08
+
+_Queue position 499 · size M · area src/map, src/game, public/assets/data_
+
+## PL21 | Land that changes slowly: one safe way to turn tiles into others
+
+**Goal:** Within one skirmish the map becomes another land, tile by tile, without a jump, a stuck unit or a slow frame. PL22 to PL26 only say what turns into what.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `src/map/TileMap.js`; `src/map/GroundState.js`; `src/pathfinding/NavMap.js`; `src/rendering/ChunkedTerrainRenderer.js`
+
+**Do:**
+1. When the map is made or loaded, each kind of change gets an order of its tiles (height, distance to water, forest edge, latitude, with a little noise), so that it creeps and never appears as squares. A step of warmth sets how far along the list it may go, over about 10 minutes. The list also runs backward when the world cools (PL29).
+2. A tile goes through a look in between before it changes for play. The new state lies over the map as part of the match, so the map file, saves and replays stay small and right.
+3. Before a tile gets blocked: is a way between starts, or to a resource, cut? Then it stays, or a ford or causeway remains. Units on it walk off by themselves; a builder can't be asked to build there any more.
+4. A building on such ground gets a sign 6 minutes before. In that time it can be protected (PL20), packed up where it can, or sold for its full price. Without that it stands idle, but isn't destroyed. A starting headquarters is never reached.
+5. At most a few tiles per step change, and routes are planned again once for a whole patch. It works on growing maps and with old saves.
+
+**Gate:** Tests: order without squares, all starts and resources stay connected on 30 seeds and in 3 climates, units and buildings on changing tiles, sell price, saves at each step, replay, growing map; under 0.2 ms per step and no frame above 16 ms on 512x512. There and back gives the original map again, apart from what PL29 says stays. Time-lapse GIF of one map from step 0 to 4.
+
+**Starts after:** PL08, M19, M20
+
+_Queue position 500 · size M · area src/map, src/pathfinding, src/rendering_
 
 ## M32 | Grass fires
 
@@ -2561,7 +2755,7 @@ _Queue position 414 · size S · area src/map_
 **Read first:** `docs/gameplay/flares-gas-smog-and-fire.md`; `docs/design-system/effects.md`
 
 **Do:**
-1. What starts it: flamethrowers, napalm, burning wrecks, exploding fuel and its burning rubble (C21), a burning building (C20), large blasts, a flare that lands, and lightning in a dry storm (M15). Rifles and tank shells don't.
+1. What starts it: flamethrowers, napalm, burning wrecks, exploding fuel and its burning rubble (C21), a burning building (C20), large blasts, a flare that lands, and lightning in a dry thunderstorm (PL31). Rifles and tank shells don't.
 2. It runs over grass, dry brush and ripe wheat. Each burning tile lights its neighbours with a chance that rises with dryness (M20) and with the wind behind it. With a breeze it moves about 1 tile in 3 seconds, always slower than a walking soldier. A tile burns about 8 seconds and is then burnt ground (M21), which can't burn again until it has grown back.
 3. It stops at roads, water, wet ground, mud, sand, rock, snow, paved base ground and burnt ground. In winter it never starts; in the temperate climate only after about 3 dry minutes.
 4. It can't burn down the map: one fire goes out after about 150 tiles, and at most 300 tiles burn at once in a match. These are numbers in the data. At setup: fires that spread, on (default) or off.
@@ -2573,7 +2767,7 @@ _Queue position 414 · size S · area src/map_
 
 **Starts after:** M20, M21, M31, GV18
 
-_Queue position 472 · size M · area src/map, src/rendering_
+_Queue position 509 · size M · area src/map, src/rendering_
 
 ## PL07 | Oil spills and dirty rivers
 
@@ -2590,7 +2784,7 @@ _Queue position 472 · size M · area src/map, src/rendering_
 
 **Starts after:** PL01, C23, EC16
 
-_Queue position 476 · size S · area src/map, src/rendering_
+_Queue position 513 · size S · area src/map, src/rendering_
 
 ## M34 | Birds fly out of trees when somebody walks through
 
@@ -2608,7 +2802,7 @@ _Queue position 476 · size S · area src/map, src/rendering_
 
 **Starts after:** FW04, GV24
 
-_Queue position 481 · size S · area src/game, src/rendering_
+_Queue position 518 · size S · area src/game, src/rendering_
 
 ## WL03 | Stampedes
 
@@ -2625,7 +2819,7 @@ _Queue position 481 · size S · area src/game, src/rendering_
 
 **Starts after:** EC14, M34
 
-_Queue position 482 · size S · area src/game_
+_Queue position 519 · size S · area src/game_
 
 ## M35 | Dangerous animals: how they hunt, attack and flee
 
@@ -2645,7 +2839,7 @@ _Queue position 482 · size S · area src/game_
 
 **Starts after:** EC14, M16, EM05, GV25
 
-_Queue position 484 · size M · area src/game, src/ecs/combat_
+_Queue position 521 · size M · area src/game, src/ecs/combat_
 
 ## M37 | A wetland and jungle region
 
@@ -2662,7 +2856,177 @@ _Queue position 484 · size M · area src/game, src/ecs/combat_
 
 **Starts after:** M20, GV26
 
-_Queue position 486 · size M · area src/mapgen, src/map, public/assets/data_
+_Queue position 523 · size M · area src/mapgen, src/map, public/assets/data_
+
+## M44 | Fences, lamp posts, stalls and other small things give way to vehicles
+
+**Goal:** A tank that cuts through a garden leaves a flat fence, a bent lamp post and a broken stall behind it.
+
+**Read first:** `docs/gameplay/small-things.md`; `docs/gameplay/life-in-towns.md`; `src/rendering/StandingLayerSystem.js`
+
+**Do:**
+1. One list in the data for all small things: size, how heavy a vehicle must be to bend, topple or flatten it, what it breaks into, whether it burns (C20), how it sounds, and how long until it is put back. Start with the table in docs/gameplay/small-things.md: fences and gates, low walls, lamp posts, signposts, telegraph poles, stalls, carts, tables, benches, bins, letter boxes, crates, barrels, hydrants, troughs, washing lines, tents, sheds and bicycles.
+2. It gives way under the real width of the vehicle (Q55) and falls the way the vehicle drives. Only the piece that was hit falls: a fence loses two panels, not the whole row.
+3. Shots, shells and blasts break the same things by the same list. Bullets hole or knock over light ones, a shell clears the spot.
+4. They slow a tank by a tenth at most and never close a way. Cars and soldiers go round what they can't pass, and soldiers climb fences and open gates.
+5. What follows from it: a fallen lamp is dark (TW25), a broken pole takes its wire down, a hydrant sprays for a minute, a fuel barrel burns. Crushed belongings cost a little trust in that town (GM05), with a limit per minute.
+6. Units on a normal order keep to streets and gaps when the way is hardly longer, so nobody ruins a village by accident. Townspeople put things back in a day or two, staff of a base (B26) within minutes, once those rows are built.
+7. One small state per thing, kept in saves, replays and map growth. Players see things as they last saw them, never through the fog. Walls and wire of a base stay with B06. Vehicles drive round gravestones, monuments and places of worship.
+
+**Gate:** Tests: each kind against soldier, truck, tank, bullet and shell; only the piece that was hit; direction; no way closed or opened; trust and its limit; putting back; saves, replays, fog. A test fails when a thing in the list has no broken picture. 60 FPS while 20 tanks cross a town. GIF of a tank through a garden and a market.
+
+**Starts after:** M12, U03, C17, GV56
+
+_Queue position 554 · size M · area src/map, src/ecs, src/rendering, public/assets/data_
+
+## M52 | Cliffs built from large matching pieces
+
+**Goal:** Markus, 28 Dec 2026: the walls "don't look like cliffs -> please look at how the original command and conquer games made them and update the methodology for the tiles". The originals build a cliff from templates: pieces several tiles large, drawn as one rock face, that fit end to end. Ours puts one small round piece on each tile, so a cliff looks like a brown pipe and a pit like a flat stain.
+
+**Read first:** `docs/gameplay/cliffs-and-slopes.md`; `docs/design-system/terrain-art-spec.md`; `src/rendering/ChunkedTerrainRenderer.js`
+
+**Do:**
+1. A cliff is a line with a high and a low side. The generator lays large pieces along it: straight ones 2 to 4 tiles long, slanted ones, outer and inner corners, two kinds of end, and a gap or ramp piece with shoulders. It takes the longest piece that fits and never the same one twice in a row.
+2. Each piece says for each of its tiles: height, blocked or free, ramp or not. The way units go and what is drawn come from the same piece, so they can't differ again.
+3. The face is seen where it looks towards the viewer (south, east and west sides, 1 to 2 tiles tall). On the far side only the edge and its shadow show, and a unit close behind a tall cliff is partly hidden with its outline showing through.
+4. The same pieces make natural cliffs, pit walls, benches and crater rims. Deeper levels are darker. The old single tiles stay for what no piece fits.
+5. Generated maps get some high ground with one or two ramps, the same for each start, never beside a start. Today a map has cliffs but nothing on top of them.
+6. The map editor lays a cliff by drawing a line, and shows where a ramp fits. Old maps and saves keep their shape and get the new look.
+
+**Gate:** Tests: every line of cliff is covered without a gap or overlap, blocked tiles equal the drawn face, ramps passable for 2x trucks, fair per start, 10 seeds in three climates, old maps. Screenshots of a natural cliff, a pit and a crater beside today's, in colour and in grey, and a tank in front of, on and behind each.
+
+**Starts after:** M51, GV68
+
+_Queue position 569 · size L · area src/map, src/mapgen, src/rendering, src/editor_
+
+## PL14 | River floods after long rain, and water that rises and falls
+
+**Goal:** A river leaves its bed and takes the low ground beside it for some minutes.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `src/map/TileMap.js`; `src/pathfinding/NavMap.js`
+
+**Do:**
+1. One rule for rising water: every land tile near water has a height above it, from the generator or by distance on old maps. A level goes up or down, and the tiles below it are damp, ankle deep, deep or free. The dam (WL14), the surge (PL15) and the slow sea (PL22) use the same rule.
+2. Long heavy rain swells the river in steps, brown and with driftwood. Ankle deep slows wheels and soldiers. Deep stops vehicles and lifts light ones and small boats; soldiers climb on roofs and vehicles and wait.
+3. Buildings in deep water stand still, lose health slowly to 60% at most, and work again after 1 minute of drying. Fuel tanks leak (PL07), power lines fail, trenches and pits fill, mines drift away, fords and low bridges close, weak bridges break.
+4. After about 5 minutes the water goes, and leaves mud (M20), a line on the walls, fish, branches and rich earth: farms there give a quarter more for 15 minutes.
+5. Water passages are checked before each step, a few tiles per game step, so that no route is planned twice for one flood.
+
+**Gate:** Tests: level by rain, each depth and kind of unit, building stops and starts, bridges, fords, trenches, mud and rich earth afterwards, nobody lost by being trapped, old and growing maps, saves in mid-flood; step time and 60 FPS on 512x512. GIF of a river town from the rain to the mud.
+
+**Starts after:** PL13, M20, M29, M46, GV73
+
+_Queue position 578 · size M · area src/map, src/mapgen, src/pathfinding_
+
+## PL15 | Cyclones and storm surge
+
+**Goal:** On warm coasts the biggest storm of the match comes from the sea, and a warmer world makes strong ones common.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. It is a turning storm about 80 tiles wide that crosses the map in 6 to 8 minutes on a slightly bent path from the sea. Wind blows round it (M31 gives it the direction for each place), strongest beside the calm eye, which gives 40 seconds of blue sky.
+2. Three strengths. Wind: aircraft in the air must land or are blown off and lose fuel, those outside a hangar can tip over; soldiers walk half as fast against it and shoot worse; tall masts, radar, pylons, light poles and trees bend, break and lie on roads; tents and tin roofs fly off.
+3. Ships run for harbour or turn their bows to the sea; small boats at sea can sink (NV13). Landings stop.
+4. With it comes a surge: the sea rises over the low coast by the rule of PL14 for 3 to 4 minutes, highest where the wind blows ashore, higher still with high tide (WL17) and with each step of PL22.
+5. Wind turbines stop above gale force, solar gives little, and dirty plants need dry coal: no kind of power is safe by itself.
+
+**Gate:** Tests: path and eye, wind direction at 8 places, aircraft in air, parked and in a hangar, ships at sea and in harbour, falling trees and pylons, surge with and without tide, the limits of PL13, computer players, saves; 60 FPS over a harbour town in the storm. GIF from the first swell to the clearing sky.
+
+**Starts after:** PL13, PL14, M31, U13, NV02, GV74
+
+_Queue position 580 · size M · area src/map, src/ecs/air, src/ecs_
+
+## PL17 | Tornadoes and hail
+
+**Goal:** A narrow, frightening strike on open plains that can be seen and avoided.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. Out of a green-black thunderstorm a funnel comes down, 1 to 3 tiles wide, moves for 1 to 2 minutes at the speed of a truck, in a wandering line, and lifts again. Over water it is a waterspout.
+2. It takes roofs, fences, crops, trees and light vehicles, which it sets down up to 6 tiles away, damaged. Tanks stay. Soldiers lie down in ditches, trenches and cellars by themselves (TW03 has the shelter for townspeople).
+3. Its track stays: a scar in wheat and wood that can be read afterwards.
+4. Hail falls beside it: dents on aircraft and glass, flat fields, a white ground for a minute.
+5. Its number hardly rises with the warmth, because science isn't sure of it. The page has the source.
+
+**Gate:** Tests: path and speed, each thing it can lift, tanks stay, never through a starting headquarters, shelter, scar, hail on farms, chance per step of warmth, saves and replays. GIF of a funnel crossing a farm.
+
+**Starts after:** PL13, M31, C07, GV74
+
+_Queue position 581 · size S · area src/map, src/ecs_
+
+## PL16 | Heat waves, drought and the wall of dust
+
+**Goal:** Too little water is a disaster as well: it comes quietly and hits farms, engines and people.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/farms-and-herds.md`
+
+**Do:**
+1. Heat wave (about 6 minutes): engines run hot, so that vehicles pushed at full speed slow down and steam; soldiers tire by day and are fresh at night; more power is used; grass can catch fire (M32). A well, shade and rest help.
+2. Drought (about 12 minutes): ground goes to cracked dry (M20), farms without a well give half, herds walk to water, rivers sink one depth so that new fords open, water power gives half. Towns ask for water (WL15).
+3. Dust wall: only where ground is bare, ploughed, dried out or churned up by vehicles, so what players did counts. A brown wall as high as a hill crosses the map in about 3 minutes. Sight 3 tiles, aircraft down, engines without filters wear, radios crackle. It leaves drifts on roads and against walls. The ordinary sandstorm of M15 stays as it is.
+4. Hedges and trees (WL05) break the dust and hold the earth.
+
+**Gate:** Tests: each effect with its beginning and end, wells, night, fords that open and close with units on them, dust only from bare ground, hedges, food per minute in a drought, saves and replays. GIFs of a dust wall that reaches a base and of a field that dries.
+
+**Starts after:** PL13, M20, M32, EC14, GV75
+
+_Queue position 583 · size M · area src/map, src/ecs/economy, src/ecs_
+
+## PL19 | Earthquakes and volcanoes: rare, and nobody's fault
+
+**Goal:** Two very rare disasters that don't come from pollution, for the maps where they belong.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. Earthquake (2% of matches in mountain and coast country): birds fly up and dogs bark 20 seconds before; then two shocks of 5 seconds. Old, tall and damaged buildings lose up to a third of their health, chimneys fall, cracks open that can be driven round, a slope may slide (PL18), gas mains leak (C19). On a coast the sea goes out and comes back as a wave after a minute (rule of PL14).
+2. Volcano (volcanic maps only): the ground smokes, then ash falls for 4 minutes, dims the light, grounds aircraft and turns fields grey, richer later. A slow stream of lava follows a marked valley at a walking pace, and hardens into new ground that can be driven on.
+3. Radio and results say plainly that nobody caused it. The warmth never changes these chances.
+4. In shake and flicker the settings for reduced motion are respected.
+
+**Gate:** Tests: chances unchanged at every step of warmth, only on fitting maps, damage limits, wave, lava never reaches a start and closes no only way, ash on farms and aircraft, reduced motion, saves. GIF of each.
+
+**Starts after:** PL13, C07, GV76
+
+_Queue position 585 · size S · area src/map, src/ecs/building_
+
+## PL22 | The sea creeps up the shore
+
+**Goal:** Low coast is lost in steps. It is the last change to come and the one that cooling doesn't bring back.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. Step 1 higher waves; step 2 the lowest tile of the shore is wet and salty; step 3 two to three tiles under shallow water; step 4 up to five, only on low ground. Cliffs hold, beaches move inland, sandbars vanish, a spit can become an island with a ford.
+2. Each step also lifts storm surges (PL15) and tides (WL17). Fields near it give less because of salt, and shore wells turn salty.
+3. Shipyards, piers and sea rigs rise with it: a pier gets a new head, and ships can get closer to what lay inland. Landing places move, which opens new ways to attack.
+4. A dike (PL20) keeps the land behind it dry, needs a pump, and is a target. Starts are laid out so that each loses about the same.
+
+**Gate:** Tests: each step on 20 seeds, equal loss per start within 10%, cliffs, piers and yards still work, new landing places, dikes with and without pump, salt, saves. Time-lapse GIF of one bay.
+
+**Starts after:** PL21, PL14, GV78
+
+_Queue position 588 · size S · area src/map, src/pathfinding_
+
+## PL23 | Snow line, lake ice and frozen ground give way
+
+**Goal:** On winter maps the warmth is seen first: white turns to brown and the frozen roads of the war disappear.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. The snow draws back from low ground to the heights: tracks (M23) show for a shorter time, wheels get faster on bare ground, then slower in mud. White winter paint stands out on brown land, and light troops lose their hiding there.
+2. Ice by step: carries all; carries people and light vehicles only; people near the edge only; open water. It cracks and groans first, darkens where it is thin, and warns whoever drives onto it. What breaks through is lost, its crew swims ashore (U42). Boats can use the lake afterwards.
+3. Permanently frozen ground lies under parts of a winter map, marked in the build view. Thawed, it is soft: heavy vehicles sink in, roads and rails buckle and need repair, and buildings on it lean and lose health to 60% at most, once. Piles under a new building or a repair by an engineer stop it.
+4. Meltwater fills the streams at steps 1 and 2 (more floods, PL14), and later they run low (PL24).
+
+**Gate:** Tests: each step for ice, snow and ground, by kind of vehicle, a tank column on thinning ice with the warning, buildings with and without piles, rails, no start cut off, saves. Time-lapse GIF of a frozen lake with a road over it.
+
+**Starts after:** PL21, GV79
+
+_Queue position 590 · size M · area src/map, src/pathfinding, src/ecs/building_
 
 ## TW04 | Fire brigade that drives out to fires and keeps away from fighting
 
@@ -2680,7 +3044,7 @@ _Queue position 486 · size M · area src/mapgen, src/map, public/assets/data_
 
 **Starts after:** C20, CV13, TW07, GM05
 
-_Queue position 544 · size M · area src/game, src/ecs_
+_Queue position 633 · size M · area src/game, src/ecs_
 
 ## M24 | Trees torn up by bullets, shells and blasts
 
@@ -2701,7 +3065,7 @@ _Queue position 544 · size M · area src/game, src/ecs_
 
 **Starts after:** M12, C05, C17, RA02, M28
 
-_Queue position 552 · size M · area src/map, src/ecs/combat, src/rendering_
+_Queue position 641 · size M · area src/map, src/ecs/combat, src/rendering_
 
 ## M18 | Destructible and engineer-repairable road bridges and clearable forest/brush props
 
@@ -2718,7 +3082,27 @@ _Queue position 552 · size M · area src/map, src/ecs/combat, src/rendering_
 
 **Starts after:** M03, M12, U12, C05, M24
 
-_Queue position 553 · size M · area src/map, src/ecs, src/rendering_
+_Queue position 642 · size M · area src/map, src/ecs, src/rendering_
+
+## M45 | Shrubs, tall grass, crops, leaves and puddles react to whoever touches them
+
+**Goal:** Nature notices: grass parts for a soldier, a shrub shakes when somebody pushes through, and a blast lays flowers flat in a ring.
+
+**Read first:** `docs/gameplay/small-things.md`; `src/rendering/terrainVariety.js`; `src/rendering/StandingLayerSystem.js`
+
+**Do:**
+1. Soldiers and animals: tall grass, reeds and flowers part and close again behind them, shrubs shake and lose a few leaves, snow falls off branches, puddles splash, dry leaves are kicked up.
+2. Vehicles: shrubs bend under trucks and break under tanks, reeds and crops lie flat in a lane, water sprays to both sides, leaves swirl behind. M25 does flowers and grass; use its wear, don't store a second one.
+3. Shots and blasts: leaves and petals fly at a hit, a blast lays plants flat in a ring that points away from it, and fire leaves bare burnt stalks (M32).
+4. Shrubs have four looks: whole, bent, bare and stump. They grow back as trees do (M24), in about 10 minutes, and faster in rain.
+5. Ripe wheat and vegetables that vehicles flatten are lost to the farm, tile by tile, and the field shows it. Farmers mind: a little trust when it is a town's field.
+6. A shrub that shakes can give away a hidden soldier to somebody who looks that way from close by. Soldiers who creep shake nothing. Everything else here changes the look only, runs only on the screen, and is thinned out by the graphics levels (P04) and by reduced motion.
+
+**Gate:** Tests: soldier, creeping soldier, truck, tank and blast on each kind; growing back; lost harvest adds up; a hidden soldier seen by a near enemy only, the same in a replay; nothing shown through fog; under 1 ms per frame with 300 units in a meadow. GIF in all three climates.
+
+**Starts after:** M25, M24, GV57
+
+_Queue position 643 · size M · area src/map, src/rendering_
 
 ## M33 | Bush fires
 
@@ -2739,7 +3123,7 @@ _Queue position 553 · size M · area src/map, src/ecs, src/rendering_
 
 **Starts after:** M32, M24, GV19
 
-_Queue position 554 · size M · area src/map, src/rendering_
+_Queue position 644 · size M · area src/map, src/rendering_
 
 ## BR01 | Steel truss bridge: long, strong and lost one span at a time
 
@@ -2755,7 +3139,7 @@ _Queue position 554 · size M · area src/map, src/rendering_
 
 **Starts after:** M18, LM02
 
-_Queue position 555 · size M · area src/map, src/mapgen_
+_Queue position 645 · size M · area src/map, src/mapgen_
 
 ## BR03 | Lifting bridge: opens for ships, closes for trucks
 
@@ -2773,7 +3157,7 @@ _Queue position 555 · size M · area src/map, src/mapgen_
 
 **Starts after:** M18, NV02
 
-_Queue position 556 · size M · area src/map, src/ecs_
+_Queue position 646 · size M · area src/map, src/ecs_
 
 ## WL14 | Break the dam, flood the valley
 
@@ -2784,7 +3168,7 @@ _Queue position 556 · size M · area src/map, src/ecs_
 **Do:**
 1. Maps with a dam get a lake above and a marked valley below, which the player sees before building there. Starts are never in it.
 2. The dam stands a lot: heavy bombs, siege guns or a big charge by engineers. It cracks first, and everyone is warned a minute before it breaks.
-3. A wave runs down the valley at the speed of a truck. It takes soldiers and light vehicles along, breaks bridges, puts out fires, and stops tanks and buildings for as long as they stand in water. After about 5 minutes the water runs off and leaves mud (M20). The lake is empty for the rest of the match and its power is gone.
+3. A wave runs down the valley at the speed of a truck, by the rule for rising water of PL14 (whichever row comes first builds it). It takes soldiers and light vehicles along, breaks bridges, puts out fires, and stops tanks and buildings for as long as they stand in water. After about 5 minutes the water runs off and leaves mud (M20). The lake is empty for the rest of the match and its power is gone.
 4. Whoever broke it loses trust in every town, most in those below. People go up to the hills if they were warned.
 5. Opening the gates a little is the gentle way: the holder can raise the river for 2 minutes, so that fords are closed.
 
@@ -2792,7 +3176,7 @@ _Queue position 556 · size M · area src/map, src/ecs_
 
 **Starts after:** GM07, M14, M20, M29, M18, GV27
 
-_Queue position 557 · size L · area src/map, src/mapgen, src/rendering_
+_Queue position 647 · size L · area src/map, src/mapgen, src/rendering_
 
 ## WL20 | The same place, years later
 
@@ -2810,7 +3194,7 @@ _Queue position 557 · size L · area src/map, src/mapgen, src/rendering_
 
 **Starts after:** E06, M11, M24, M26, C07, WL12
 
-_Queue position 558 · size M · area src/map, src/game, src/ui_
+_Queue position 648 · size M · area src/map, src/game, src/ui_
 
 ## PL06 | Acid rain
 
@@ -2826,27 +3210,67 @@ _Queue position 558 · size M · area src/map, src/game, src/ui_
 
 **Gate:** Tests: where it falls by wind, each effect and its limit, roofs, lime, recovery, forecast, saves and replays. GIF of a wood through three acid rains and back.
 
-**Starts after:** PL01, M15, M24, WL16
+**Starts after:** PL01, M15, M24, WL16, GV28, GV81
 
-_Queue position 559 · size S · area src/map, src/rendering_
+_Queue position 649 · size S · area src/map, src/rendering_
 
-## PL08 | A warming world
+## PL18 | Landslides and avalanches
 
-**Goal:** The dirt of all sides together changes the climate slowly, and nobody can shoot at it.
+**Goal:** Slopes come down when they are soaked, stripped or shelled, and a clever player can make it happen.
 
-**Read first:** `docs/gameplay/pollution.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/cliffs-and-slopes.md`
 
 **Do:**
-1. The warmth of PL01 rises with everything that all players burn, and never falls within a match. It shows as a thermometer on the results page and in the weather report, not as a new bar.
-2. Three marks, reached only in long and dirty matches: hotter summers, with more heat, dry storms and grass fires; less snow and thinner ice on winter maps, where a frozen lake no longer carries tanks; and high water, where the lowest strip of coast and the tide flats (WL17) stay under.
-3. It hits all alike, so that sides which fight each other have one reason to agree on something (PL05). A shared clean-up slows it.
-4. Between matches and missions it counts more: 'the same place, years later' (WL20) gets drier, hotter or wetter by how it was played, and the First War campaigns hand their number on to 2050, as a line in the opening and as a warmer map. Scientists of the 1950s already wrote about it; a lone Geneva researcher warns, and is told to wait.
+1. Each slope has a hold. Long rain, thaw (PL23), cut or burnt woods and shells take from it, trees and time give back. Danger slopes are marked in the map view, and cracks, small stones and leaning trees show one that is close.
+2. Landslide: earth, stones and trees run down in about 6 seconds and stop where it is flat. Roads, rails and one pass at most are blocked until builders or a bulldozer clear them (M18); a dammed stream becomes a small lake.
+3. Avalanche: snow slides or a powder cloud that also hits a little uphill on the other side. Soldiers inside can be dug out by friends within a minute, faster with dogs (WL01). Where warmth has taken the snow (PL23), there are none.
+4. Guns can set one off on purpose, onto an enemy or early while nobody is below. That is what mountain troops do.
+5. Every map keeps a second way between starts, so that a slide never cuts anyone off for good.
 
-**Gate:** Tests: rise, the three marks and that a clean match reaches none, paths over ice and coast before and after, warning beforehand, equal for all starts, WL20 and campaign hand-over, saves and replays.
+**Gate:** Tests: hold by each cause, warning signs before every natural slide, runout, blocked and cleared roads, ways between starts on 20 seeds, digging out, set off by shells, no snow no avalanche, saves. GIFs of both.
 
-**Starts after:** PL01, M15, WL17, WL20
+**Starts after:** PL13, M52, M24, M20, C05, GV76
 
-_Queue position 560 · size M · area src/game, src/map, src/campaign_
+_Queue position 650 · size M · area src/map, src/pathfinding, src/ecs/combat_
+
+## PL25 | Grass turns to steppe, steppe to sand, and woods die back
+
+**Goal:** The colour of the whole map changes while the war goes on.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/design-system/terrain-art-spec.md`
+
+**Do:**
+1. Grass goes from green through dry patches to yellow steppe, then to bare earth, from sunny slopes and worn, shelled or grazed places outward. In desert country sand creeps over grass, tracks and lonely roads with the wind (M31); a road that is driven on or swept stays free.
+2. Woods: thirsty leaves and early autumn, single dead trees at the edge, beetle-brown patches, then bare trunks, over steps 2 to 4. Damp valleys and shaded sides stay green longest. New young trees are of kinds that like it dry.
+3. For play: dry land burns more easily (M32, M33) and raises more dust, which shows moving columns from afar; dying woods hide less and let more shots through; bare slopes slide more easily (PL18); wheels run faster on hard steppe.
+4. Trees that players plant and water (WL05) hold a patch green. What was burnt or shelled turns first, so where the war was fought hurts most.
+5. The same ground stays readable: units, ore signs and roads keep their contrast at every step.
+
+**Gate:** Tests: order of change, protected patches, cover, fire and dust numbers per step, sand and used roads, contrast of units on each step (DS22), saves. Time-lapse GIFs of one temperate and one desert map, and a screenshot per step.
+
+**Starts after:** PL21, M24, M32, GV80
+
+_Queue position 651 · size M · area src/map, src/rendering_
+
+## PL31 | Dry thunderstorms that set the land on fire
+
+**Goal:** Markus, 28 Dec 2026: "dry thunder storms causing grass fires". Lightning and thunder, but the rain dries up on its way down, so that nothing puts the fires out.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/flares-gas-smog-and-fire.md`; `docs/design-system/effects.md`
+
+**Do:**
+1. When: temperate and desert maps after at least 3 dry minutes, most in heat and drought (PL16). Its chance grows with each step of warmth: 20% in a clean match of two hours, 70% at step 4, and there up to three storms. It uses the warnings and limits of PL13.
+2. How it goes: high dark clouds with grey veils of rain that end in the air; gusts that turn the wind for about a minute (M31 announces it); then 10 to 30 strokes over 3 to 4 minutes along the storm's path. At most a few big drops fall.
+3. Where it strikes: by the match seed, tall things first: lone trees, hilltops, masts, pylons, chimneys, radar. About one stroke in four into dry grass starts a grass fire (M32), one in six into dry wood a smoulder that breaks out up to 5 minutes later (M33). So a fire can start after the storm has gone.
+4. Damage: a struck building without a lightning rod loses a tenth of its health and power for 20 seconds; a fuel tank can burn (C20). Soldiers in the open are only stunned, a vehicle protects its crew. Aircraft go round it.
+5. What helps: lightning rods on buildings (cheap part), a mown or bare strip round the base, fire watch on a tower that sees smoke early, Foam Tenders and hoses on alert (WL06), and counterfires. Real rain or a wetland (PL30) ends it.
+6. The limits of M32 and M33 hold for all fires together, at most three new ones per storm near one side, and as many near each side as near the other, give or take one.
+
+**Gate:** Tests: dryness, chance per step, strokes and what they hit, fires started and delayed, rods, strips, no rain on the ground, wind notice, equal for all, limits, setting 'fires off' and 'disasters off', flashes softened with reduced motion, saves and replays. GIF from the first flash to a burning hillside, by day and by night.
+
+**Starts after:** PL13, M32, M33, M31, C20, GV82
+
+_Queue position 652 · size M · area src/map, src/rendering, src/game_
 
 ## M43 | The game paints houses in different colours
 
@@ -2864,7 +3288,7 @@ _Queue position 560 · size M · area src/game, src/map, src/campaign_
 
 **Starts after:** CV32
 
-_Queue position 578 · size S · area src/rendering, public/assets/data_
+_Queue position 672 · size S · area src/rendering, public/assets/data_
 
 ## CV09 | Towns laid out from civilian buildings: streets, a square and a set per climate
 
@@ -2883,7 +3307,28 @@ _Queue position 578 · size S · area src/rendering, public/assets/data_
 
 **Starts after:** GM05, CV02, CV03, CV04, CV06, TW01
 
-_Queue position 583 · size M · area src/mapgen, public/assets/data_
+_Queue position 679 · size M · area src/mapgen, public/assets/data_
+
+## TW25 | Street lamps that light up, go dark and can be broken
+
+**Goal:** At dusk the lamps of a town come on one after another. Until now the code knows only one soft glow for a whole town, and no lamps.
+
+**Read first:** `docs/gameplay/power-and-transport.md`; `docs/gameplay/life-in-towns.md`; `public/assets/data/town-rules.json`; `src/game/dayNight.js`; `src/rendering/NightLookSystem.js`
+
+**Do:**
+1. Lamps stand along the streets by the spacing in `town-rules.json` (every 4 tiles on main streets, every 6 on side streets), and never in a doorway or on a crossing.
+2. Three kinds by place and time: oil or gas lamps that a lamplighter walks round to light, few and dim; electric lamps; Geneva's lamps (EC45). A village without power has only oil lamps on its square.
+3. Electric lamps burn from dusk to dawn while the town has power. When it runs short they flicker, then go out street by street, the main street last. This is the `streetLampsLit` of the town rules.
+4. Each lamp lights the ground around it through the one light function of M16, so soldiers and vehicles under it are seen from afar and shadows between lamps are worth using. The town's single glow becomes the sum of its lamps and windows.
+5. Lamps can be shot out, run over (M44) or switched off with the whole town for the blackout (B12): fewer planes find it (C12), and people stumble and complain. The town mends broken ones by day.
+6. Under the lamps: people stay out later, moths, a cat, a policeman on his round, drunks who hug the post (TW06). In dark streets people hurry home and trouble grows.
+7. Lamps are drawn as pooled sprites. The lowest graphics levels (P04) draw every second glow, but never change who is seen.
+
+**Gate:** Tests: spacing, dusk and dawn, no power, flicker and order of going out, shot out, blackout, who is seen under a lamp, saves, replays; the same result on every graphics level; under 1 ms per frame with 400 lamps. GIF of a town from dusk to night, and one of the power failing.
+
+**Starts after:** GM05, CV09, M16, GV58
+
+_Queue position 680 · size M · area src/game, src/rendering, src/mapgen_
 
 ## TW02 | Townspeople with a day of their own
 
@@ -2902,7 +3347,7 @@ _Queue position 583 · size M · area src/mapgen, public/assets/data_
 
 **Starts after:** TW01, CV09, M16, TW07
 
-_Queue position 584 · size L · area src/game, src/rendering_
+_Queue position 681 · size L · area src/game, src/rendering_
 
 ## TW03 | People run for cover, hide around corners, and cheer when they are saved
 
@@ -2921,7 +3366,7 @@ _Queue position 584 · size L · area src/game, src/rendering_
 
 **Starts after:** TW02, GM05, EM05
 
-_Queue position 585 · size M · area src/game, src/rendering_
+_Queue position 682 · size M · area src/game, src/rendering_
 
 ## TW05 | Cars, buses and carts in towns, and accidents
 
@@ -2940,7 +3385,7 @@ _Queue position 585 · size M · area src/game, src/rendering_
 
 **Starts after:** TW02, TW07, M30
 
-_Queue position 586 · size M · area src/game, src/rendering_
+_Queue position 683 · size M · area src/game, src/rendering_
 
 ## TW06 | Weddings, drunks at night and other small events
 
@@ -2958,7 +3403,7 @@ _Queue position 586 · size M · area src/game, src/rendering_
 
 **Starts after:** TW02, TW07
 
-_Queue position 587 · size S · area src/game, src/rendering_
+_Queue position 684 · size S · area src/game, src/rendering_
 
 ## TW08 | Everyday events and feast days in towns
 
@@ -2975,7 +3420,7 @@ _Queue position 587 · size S · area src/game, src/rendering_
 
 **Starts after:** TW06, GV23
 
-_Queue position 588 · size M · area public/assets/data, src/rendering_
+_Queue position 685 · size M · area public/assets/data, src/rendering_
 
 ## TW09 | Town troubles that a player can help with
 
@@ -2992,7 +3437,7 @@ _Queue position 588 · size M · area public/assets/data, src/rendering_
 
 **Starts after:** TW06, TW04, GM05, GV23
 
-_Queue position 589 · size M · area src/game, public/assets/data_
+_Queue position 686 · size M · area src/game, public/assets/data_
 
 ## TW10 | Events that the war brings to towns
 
@@ -3009,7 +3454,7 @@ _Queue position 589 · size M · area src/game, public/assets/data_
 
 **Starts after:** TW03, TW06, TW09, CM10, GV23
 
-_Queue position 590 · size M · area src/game, public/assets/data_
+_Queue position 687 · size M · area src/game, public/assets/data_
 
 ## M36 | The right dangerous animals for each region
 
@@ -3027,7 +3472,26 @@ _Queue position 590 · size M · area src/game, public/assets/data_
 
 **Starts after:** M35, TW09
 
-_Queue position 591 · size S · area src/mapgen, public/assets/data_
+_Queue position 688 · size S · area src/mapgen, public/assets/data_
+
+## M49 | Very rare in Australia: drop bears, boxing kangaroos and kookaburras
+
+**Goal:** Every Australian will grin, and everybody else will look it up.
+
+**Read first:** `docs/gameplay/dangerous-animals.md`
+
+**Do:**
+1. Only on Australian maps (RA11, the bonus missions, and the editor's Australia setting).
+2. Drop bear, about once in 15 matches: like a koala, but far too big. It falls from a gum tree onto the last soldier of a small group. He is stunned and hurt, his friends chase it off, and it climbs up again, offended. Whoever has a town's guide with him is warned: 'Look up.' Afterwards soldiers walk round gum trees for a while.
+3. Boxing kangaroos, about once in 10: two big reds stand up, lean on their tails and box, and soldiers nearby stop to watch and feel better (EM05). Very seldom one boxes a soldier who came too close; he loses, gets up and salutes.
+4. Kookaburras: they sit on wires, posts and gun barrels and laugh at dawn and dusk as any bird does. The rare event, about once in 10: a whole family laughs just after the player's attack fails or a building falls down, or one steals a sausage from the field kitchen and is chased.
+5. Funny, never decisive: nobody dies of it. At most two such events in a match, noted in the page after it. Chances are in the data, from the match seed; a dev command starts each.
+
+**Gate:** Tests: Australian maps only, chances over 20,000 seeds, limits, nobody killed, guide's warning, saves and replays. GIF of each.
+
+**Starts after:** M36, GV65
+
+_Queue position 689 · size S · area src/game, src/ecs_
 
 ## TW12 | Pets, stray animals and village chickens
 
@@ -3045,7 +3509,7 @@ _Queue position 591 · size S · area src/mapgen, public/assets/data_
 
 **Starts after:** TW02, GV21
 
-_Queue position 592 · size S · area src/game, src/rendering_
+_Queue position 690 · size S · area src/game, src/rendering_
 
 ## TW13 | Standard civilian archetypes and deterministic visual and behavioural variations
 
@@ -3062,7 +3526,7 @@ _Queue position 592 · size S · area src/game, src/rendering_
 
 **Starts after:** TW01, TW02, GV30
 
-_Queue position 593 · size M · area src/game, src/rendering, public/assets/data_
+_Queue position 691 · size M · area src/game, src/rendering, public/assets/data_
 
 ## WL04 | The man-eater: one famous animal with a name
 
@@ -3079,7 +3543,7 @@ _Queue position 593 · size M · area src/game, src/rendering, public/assets/dat
 
 **Starts after:** M35, M36, TW09
 
-_Queue position 594 · size S · area src/game, public/assets/data_
+_Queue position 692 · size S · area src/game, public/assets/data_
 
 ## VO03 | Overhear what townspeople say
 
@@ -3097,7 +3561,7 @@ _Queue position 594 · size S · area src/game, public/assets/data_
 
 **Starts after:** VO01, TW02, TW13
 
-_Queue position 595 · size S · area src/game, src/audio, src/ui_
+_Queue position 693 · size S · area src/game, src/audio, src/ui_
 
 ## PL02 | Dirty air and water make towns sick
 
@@ -3114,7 +3578,7 @@ _Queue position 595 · size S · area src/game, src/audio, src/ui_
 
 **Starts after:** PL01, TW02, GM05, GM13
 
-_Queue position 596 · size M · area src/game_
+_Queue position 694 · size M · area src/game_
 
 ## PL10 | The great smog: still air and four dark days
 
@@ -3129,9 +3593,9 @@ _Queue position 596 · size M · area src/game_
 
 **Gate:** Tests: only when smog and calm meet, warning, switching off, sight, aircraft, towns, at most once in 40 minutes, saves and replays; units can still be told apart (DS22). GIF from the warning to the first wind.
 
-**Starts after:** PL02, PL03, EC32, M15
+**Starts after:** PL02, PL03, EC32, M15, GV28, GV81
 
-_Queue position 597 · size S · area src/map, src/game_
+_Queue position 695 · size S · area src/map, src/game_
 
 ## TW14 | Ambulances, hospitals and the people who work there
 
@@ -3150,7 +3614,7 @@ _Queue position 597 · size S · area src/map, src/game_
 
 **Starts after:** TW03, TW04, TW13, GM13, GV43, GV44
 
-_Queue position 598 · size M · area src/game, src/ecs_
+_Queue position 696 · size M · area src/game, src/ecs_
 
 ## TW15 | Police: patrols, traffic, thieves and crowds
 
@@ -3168,7 +3632,7 @@ _Queue position 598 · size M · area src/game, src/ecs_
 
 **Starts after:** TW05, TW13, GM05, GV43, GV45
 
-_Queue position 599 · size M · area src/game, src/ecs_
+_Queue position 697 · size M · area src/game, src/ecs_
 
 ## TW16 | Civil flights: airliners, small planes and helicopters
 
@@ -3188,7 +3652,7 @@ _Queue position 599 · size M · area src/game, src/ecs_
 
 **Starts after:** CV14, U13, GM05, TW13, GV42, GV45
 
-_Queue position 600 · size M · area src/ecs/air, src/game_
+_Queue position 698 · size M · area src/ecs/air, src/game_
 
 ## TW17 | People at work: town works, station, port, shops and days out
 
@@ -3206,7 +3670,45 @@ _Queue position 600 · size M · area src/ecs/air, src/game_
 
 **Starts after:** TW02, TW05, TW13, GV45, GV46
 
-_Queue position 601 · size M · area src/game, src/rendering_
+_Queue position 699 · size M · area src/game, src/rendering_
+
+## TW24 | Staff in the buildings of towns
+
+**Goal:** Every shop, office and workshop of a town has people who work in it, from the baker before dawn to the night watchman.
+
+**Read first:** `docs/gameplay/building-staff.md`; `docs/gameplay/life-in-towns.md`; `docs/gameplay/characters-and-civilians.md`
+
+**Do:**
+1. TW17 brings the trades, their rounds and repairs in the streets. This row fills the buildings themselves; use its workplaces and hours and store nothing twice.
+2. The town table of the page as data, for every civilian building of the CV rows, homes too. Like headquarters, each has somebody in charge, people at work, somebody at the door, shifts, and a scene for busy, quiet and dark. The 24 kinds of people in TW13 take the jobs; doctors, police, firemen and airport crews come from TW14 to TW16.
+3. Opening hours: shutters up, goods out, customers served in the open door or at a stall, shutters down. Offices fill at eight and empty at five, factories change shift with a siren.
+4. Staff are residents: whoever works in the bakery lives in the town and walks home. The number of people drawn stays within TW02's limit.
+5. It shows how the town is: no goods and the shop stays shut, no power and work goes on by lamp or stops, danger and shutters close (TW03), a new building gets its people (TW19).
+6. A town that is cared for has nearly everybody at work, and gives more for it, by the numbers GM05 already has.
+
+**Gate:** Tests: every civilian building has staff or a written reason, hours, shut shops, same people at home and at work, limits, saves and replays. A test finds a new building without staff. GIF of a main street from 5 in the morning to 9 at night, and of a bazaar lane.
+
+**Starts after:** TW02, TW13, TW17, B26, GV54, GV55
+
+_Queue position 700 · size M · area src/game, src/rendering, public/assets/data_
+
+## PL24 | Rivers, lakes and wells run low
+
+**Goal:** Water that was a wall becomes a way, and water that was free becomes worth fighting for.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. Step 2: streams get narrow with dry stones at the edge, and marked shallow places become fords. Step 3: small streams dry out but for pools; lakes draw back and leave cracked mud, boats and an old wreck. Step 4: only the large rivers stay.
+2. Water power gives less with each step. A plant that needs cooling slows down in the hot hours when its river is low.
+3. Wells and the oasis (WL15) give less from step 1 in the desert; a deep well costs more and lasts. Towns share, trade or quarrel about water, and guard their wells.
+4. New fords count for paths and computer players at once, and the map view marks them for all.
+
+**Gate:** Tests: fords open for each kind of unit, boats that lie dry and can be fetched, water power, wells, computer players use a new ford, floods still come after long rain, saves. Time-lapse GIF of a river from full to stony.
+
+**Starts after:** PL21, PL14, WL15, GV78
+
+_Queue position 705 · size S · area src/map, src/pathfinding, src/ecs/economy_
 
 ## TW21 | The mayor gives orders: shelter, leave, return, curfew, all hands
 
@@ -3225,7 +3727,7 @@ _Queue position 601 · size M · area src/game, src/rendering_
 
 **Starts after:** TW18, TW02, TW03, TW09
 
-_Queue position 607 · size M · area src/game_
+_Queue position 707 · size M · area src/game_
 
 ## TW23 | Old quarters and terraces: houses wall to wall
 
@@ -3245,7 +3747,44 @@ _Queue position 607 · size M · area src/game_
 
 **Starts after:** CV09, CV31, CV33
 
-_Queue position 617 · size M · area src/mapgen, public/assets/data_
+_Queue position 719 · size M · area src/mapgen, public/assets/data_
+
+## M47 | Sharks
+
+**Goal:** A fin beside the swimmers, and a race to the beach.
+
+**Read first:** `docs/gameplay/dangerous-animals.md`; `docs/gameplay/sinking-ships.md`
+
+**Do:**
+1. Sharks live in middle and deep water of the warm climates, none in winter seas. One to three come to a sinking after 20 to 60 seconds, more likely after a big one and when people stay long in the water; often none comes at all.
+2. They circle first, with the fin showing, then take one swimmer at a time with half a minute between. Those in a rubber boat are safe. A ship nearby, a shot or an explosion drives them off for a while.
+3. Without a wreck they show only as a fin now and then, and take a seal or a big fish. They never enter shallow water.
+4. They follow the rules of M35: no blood, equal for all players, and the setup choice normal, few or off.
+
+**Gate:** Tests: climates, chance, circling, pause between attacks, boats, driven off, shallow water, off means none, same seed same sharks, saves and replays. GIF of a swimmer who just makes it.
+
+**Starts after:** M35, U42, GV64
+
+_Queue position 1143 · size S · area src/game, src/ecs_
+
+## M48 | Extremely rare at sea: orcas and dolphins
+
+**Goal:** Something that most players only hear about from others.
+
+**Read first:** `docs/gameplay/dangerous-animals.md`; `docs/gameplay/sinking-ships.md`
+
+**Do:**
+1. Orcas after a sinking (about 1 in 60): two or three black fins, sharks flee, and they take several swimmers.
+2. Dolphins after a sinking (about 1 in 40): a small school rings the swimmers, drives sharks off, and tows them to the beach at twice their speed, so that even far out most live. Then they leap and are gone. Never together with orcas.
+3. An orca at the beach (about once in 25 matches with a sea): it rides a wave onto the shore and takes one person or animal that stands within a tile of the water. A dark shape in the surf shows for 3 seconds before; who walks away is safe. Never a hero, a builder or somebody in a boat.
+4. At most one such event in a match. The chances are in the data and come from the match seed, so all players see the same. Seeing one is noted in the page after the match. It is the game's own tall story, with no claim that real orcas do so.
+5. Name the animal `killer-whale` in code: `orca` is an aircraft of the 2050 game. A dev command starts each event, so that it can be tested and filmed.
+
+**Gate:** Tests: chances over 20,000 seeds, one per match, warning before the beach attack, who is spared, dolphins against sharks, towing, setup off, saves in the middle, replays. GIF of each of the three.
+
+**Starts after:** M47
+
+_Queue position 1144 · size S · area src/game, src/ecs_
 
 ## CV18 | Big towns and major cities laid out from districts
 
@@ -3265,7 +3804,7 @@ _Queue position 617 · size M · area src/mapgen, public/assets/data_
 
 **Starts after:** CV09, CV12, CV13, CV14, CV15, CV16, CV17, CV22, CV23, CV24, CV25
 
-_Queue position 1039 · size M · area src/mapgen, public/assets/data_
+_Queue position 1148 · size M · area src/mapgen, public/assets/data_
 
 ## TW11 | Winning over towns: liaison, propaganda and advertising
 
@@ -3285,7 +3824,44 @@ _Queue position 1039 · size M · area src/mapgen, public/assets/data_
 
 **Starts after:** GM05, EC24, TW03, SA-V23, SA-W25, SB-V23, SB-W24, SC-V24, SC-W23, GV22
 
-_Queue position 1199 · size M · area src/game, src/ui_
+_Queue position 1309 · size M · area src/game, src/ui_
+
+## PL29 | The land recovers, step by step
+
+**Goal:** When the world cools, the map shows it: quick things first, slow ones later, and one not at all.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. Quick, within 5 minutes of a step back: calmer weather, fewer disasters (PL13), streams and wells fill, fords close again after a warning, grass turns green from the valleys outward.
+2. Slower, 10 to 20 minutes: snow and lake ice return on winter maps, thin at first; sand stops creeping, and a road that is swept stays free; farms go back to their yield; herds and families come home if somebody protects their place.
+3. Slowest: dead woods don't stand up again. Seedlings come by themselves only beside living trees, elsewhere somebody has to plant (PL30). Thawed ground freezes again without straightening what leans; that needs repair.
+4. The sea stops rising and stays. Lost land comes back only behind a dike with a pump (PL20): about 10 minutes until it is dry, first salty and grey, then the best field of the map, as in the Netherlands in 1956 and 1957.
+5. It begins in valleys whose holder planted and kept clean, up to 5 minutes before the rest of the map. Water that returns never traps a unit or building: the rules of PL21 hold backward as well.
+
+**Gate:** Tests: order and times, there and back on 10 seeds in 3 climates, fords that close with units near them, ice that carries again only when thick, woods only beside trees or planted, sea stays, land won by dike and pump and lost when the pump breaks, helper's valleys first, saves. Time-lapse GIF from step 3 back to 2.
+
+**Starts after:** PL21, PL22, PL23, PL24, PL25, PL26, PL27, GV83
+
+_Queue position 1313 · size M · area src/map, src/rendering, src/pathfinding_
+
+## TW26 | What towns and soldiers think of talks, broken words and climate wars
+
+**Goal:** People have an opinion about who is right, and it matters.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/gameplay/what-people-say.md`
+
+**Do:**
+1. Towns: a signed deal is a small feast, a kept one brings volunteers, a proven breach brings signs and pots before the culprit's gate. Towns whose land suffers call for action first. Radios (WL10) report the talks, each side's papers in their own words.
+2. Soldiers: a just war makes them steadier, one without a reason takes loyalty, most in the UN. Fighting last year's ally troubles them. The Front's soldiers from drowned or dried-out villages fight hardest.
+3. A mayor can offer the town as a place for talks: an hour's truce around it, and trust for both who come.
+4. Every effect names its cause in the panel.
+
+**Gate:** Tests: each cause and side, with and without proof, truce around the town, fading, names of causes, saves. Screenshot of a town before and after a breach.
+
+**Starts after:** GM23, TW10, PL04, VO01
+
+_Queue position 1316 · size S · area src/game_
 
 # Unit behaviour
 
@@ -3297,7 +3873,7 @@ _Queue position 1199 · size M · area src/game, src/ui_
 
 **Starts after:** M01, DS11
 
-_Queue position 165 · size M · area src/ecs_
+_Queue position 167 · size M · area src/ecs_
 
 ## U02 | Control groups and camera jump
 
@@ -3307,7 +3883,7 @@ _Queue position 165 · size M · area src/ecs_
 
 **Starts after:** U01
 
-_Queue position 166 · size S · area src/ecs_
+_Queue position 168 · size S · area src/ecs_
 
 ## U03 | Pathfinding: A* for single units, flow fields for groups
 
@@ -3322,7 +3898,7 @@ _Queue position 166 · size S · area src/ecs_
 **Decisions made:**
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 
-_Queue position 167 · size L · area src/ecs_
+_Queue position 169 · size L · area src/ecs_
 
 ## U04 | Group movement and formations
 
@@ -3337,7 +3913,7 @@ _Queue position 167 · size L · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 169 · size M · area src/ecs_
+_Queue position 171 · size M · area src/ecs_
 
 ## U05 | Waypoints and command queueing
 
@@ -3352,7 +3928,7 @@ _Queue position 169 · size M · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 170 · size S · area src/ecs_
+_Queue position 172 · size S · area src/ecs_
 
 ## U06 | Unit separation and collision
 
@@ -3362,7 +3938,7 @@ _Queue position 170 · size S · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 171 · size M · area src/ecs_
+_Queue position 173 · size M · area src/ecs_
 
 ## U09 | Transports: load and unload
 
@@ -3372,7 +3948,7 @@ _Queue position 171 · size M · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 172 · size M · area src/ecs_
+_Queue position 174 · size M · area src/ecs_
 
 ## U10 | Deploy: MCV into Construction Yard and back
 
@@ -3382,7 +3958,7 @@ _Queue position 172 · size M · area src/ecs_
 
 **Starts after:** U03
 
-_Queue position 173 · size S · area src/ecs_
+_Queue position 175 · size S · area src/ecs_
 
 ## U11 | Infantry crushing
 
@@ -3397,7 +3973,7 @@ _Queue position 173 · size S · area src/ecs_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 174 · size S · area src/ecs_
+_Queue position 176 · size S · area src/ecs_
 
 ## U13 | Aircraft and air support
 
@@ -3412,7 +3988,7 @@ _Queue position 174 · size S · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 175 · size L · area src/ecs_
+_Queue position 177 · size L · area src/ecs_
 
 ## EM01 | Emotion rules and numbers
 
@@ -3429,7 +4005,7 @@ _Queue position 175 · size L · area src/ecs_
 
 **Starts after:** F08, E01
 
-_Queue position 176 · size S · area src/ecs/emotion_
+_Queue position 178 · size S · area src/ecs/emotion_
 
 ## NV01 | Ship and dock rules and numbers
 
@@ -3456,7 +4032,7 @@ _Queue position 176 · size S · area src/ecs/emotion_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q75 When do players on maps with a sea get their first ships? → Basic ships from the start
 
-_Queue position 179 · size S · area docs/gameplay, public/assets/data_
+_Queue position 181 · size S · area docs/gameplay, public/assets/data_
 
 ## NV02 | Ships sail: water routes, turning and collisions
 
@@ -3478,7 +4054,7 @@ _Queue position 179 · size S · area docs/gameplay, public/assets/data_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 180 · size M · area src/pathfinding, src/ecs_
+_Queue position 182 · size M · area src/pathfinding, src/ecs_
 
 ## U07 | Stances: aggressive, guard, hold, return fire
 
@@ -3488,7 +4064,7 @@ _Queue position 180 · size M · area src/pathfinding, src/ecs_
 
 **Starts after:** C03
 
-_Queue position 182 · size S · area src/ecs_
+_Queue position 184 · size S · area src/ecs_
 
 ## U08 | Attack-move and force-fire
 
@@ -3498,7 +4074,7 @@ _Queue position 182 · size S · area src/ecs_
 
 **Starts after:** C03
 
-_Queue position 183 · size S · area src/ecs_
+_Queue position 185 · size S · area src/ecs_
 
 ## U15 | Veterancy
 
@@ -3513,7 +4089,7 @@ _Queue position 183 · size S · area src/ecs_
 **Decisions made:**
 - Q27 Unit veterancy? → Five ranks
 
-_Queue position 184 · size S · area src/ecs_
+_Queue position 186 · size S · area src/ecs_
 
 ## U17 | Saboteur, vehicle theft and the three heroes
 
@@ -3523,7 +4099,7 @@ _Queue position 184 · size S · area src/ecs_
 
 **Starts after:** U03, C03
 
-_Queue position 185 · size M · area src/ecs_
+_Queue position 187 · size M · area src/ecs_
 
 ## U24 | Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix
 
@@ -3546,7 +4122,7 @@ _Queue position 185 · size M · area src/ecs_
 **Decisions made:**
 - Q43 Unit movement extras? → Both
 
-_Queue position 186 · size M · area src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js_
+_Queue position 188 · size M · area src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js_
 
 ## EM02 | Units feel what happens around them
 
@@ -3564,7 +4140,7 @@ _Queue position 186 · size M · area src/ecs, src/core/CommandSystem.js, src/sc
 
 **Starts after:** EM01, C03
 
-_Queue position 187 · size M · area src/ecs/emotion_
+_Queue position 189 · size M · area src/ecs/emotion_
 
 ## EM03 | Feelings change how units fight
 
@@ -3580,7 +4156,7 @@ _Queue position 187 · size M · area src/ecs/emotion_
 
 **Starts after:** EM02, U15
 
-_Queue position 188 · size S · area src/ecs/emotion_
+_Queue position 190 · size S · area src/ecs/emotion_
 
 ## AB09 | Unstable chemical compounds: cook-off, breech misfire and volatile blast
 
@@ -3592,7 +4168,7 @@ _Queue position 188 · size S · area src/ecs/emotion_
 
 **Starts after:** C04, C05
 
-_Queue position 191 · size S · area src/ecs_
+_Queue position 193 · size S · area src/ecs_
 
 ## AB14 | Foam Tender: fires, cook-offs and slowed vehicles
 
@@ -3604,7 +4180,7 @@ _Queue position 191 · size S · area src/ecs_
 
 **Starts after:** C04, AB09
 
-_Queue position 192 · size S · area src/ecs_
+_Queue position 194 · size S · area src/ecs_
 
 ## U22 | Run 1950s runway, loitering and hovering aircraft in matches, with air-to-air interception
 
@@ -3626,7 +4202,26 @@ _Queue position 192 · size S · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 194 · size M · area src/ecs/air, src/scenes/GameScene.js_
+_Queue position 196 · size M · area src/ecs/air, src/scenes/GameScene.js_
+
+## U44 | Vehicles tilt on slopes
+
+**Goal:** Markus, 28 Dec 2026: "vehicles need to show when they are going up and down a slope". Today a vehicle on a ramp is drawn exactly as on flat ground. In the second generation of the original games, vehicles tilted on slopes.
+
+**Read first:** `docs/gameplay/cliffs-and-slopes.md`; `src/rendering/vehicleMotion.js`; `src/map/TileMap.js`
+
+**Do:**
+1. A ramp has a smooth height from one end to the other. A vehicle on it is lifted or lowered on the screen by that height, without a jump at either end.
+2. It leans with the slope, by the ground under its front and back and its two sides: nose up going up, nose down going down, leaning sideways when it crosses. The lean goes in and out over about a third of a second, and at the crest the nose tips over.
+3. Try two ways and show both in the PR: bending the pictures there are (squeeze, shear, shift), and extra pictures for the four slopes. Use the first if it looks right at game size, since it costs no memory. Turret, load, shadow, dust, tracks, health bar and selection ring go with the vehicle.
+4. Slower uphill (about 80 percent, 65 for a loaded truck), a little faster downhill, by numbers in `rules.json`. Engines work harder uphill in sound and smoke.
+5. Soldiers lean into the hill. Trains, ships and aircraft are left out. Bridges with a ramp use the same rule.
+
+**Gate:** Tests: height without a jump on ramps in four directions, crossing sideways, turning and stopping on a ramp, loaded and empty, speed. Same result for the same seed: the lean is only drawn. 200 vehicles on ramps inside the frame budget. GIF of a tank, a loaded truck and a mobile mine going down and up in 1x and 4x.
+
+**Starts after:** M51
+
+_Queue position 208 · size M · area src/rendering, src/ecs_
 
 ## AB10 | Rocket-Assisted Chemical Mortar residue and Crystal Burner
 
@@ -3638,7 +4233,7 @@ _Queue position 194 · size M · area src/ecs/air, src/scenes/GameScene.js_
 
 **Starts after:** C05, EC02
 
-_Queue position 205 · size S · area src/ecs_
+_Queue position 210 · size S · area src/ecs_
 
 ## EM04 | Panic: run for cover, then obey again
 
@@ -3661,7 +4256,7 @@ _Queue position 205 · size S · area src/ecs_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 207 · size M · area src/ecs/emotion_
+_Queue position 212 · size M · area src/ecs/emotion_
 
 ## EM06 | Units without orders act on their feelings
 
@@ -3678,7 +4273,26 @@ _Queue position 207 · size M · area src/ecs/emotion_
 
 **Starts after:** EM03, EM04, U07
 
-_Queue position 208 · size S · area src/ecs/emotion_
+_Queue position 213 · size S · area src/ecs/emotion_
+
+## U45 | Trucks clear the dock, and idle vehicles make room
+
+**Goal:** Markus, 28 Dec 2026: "we need logic that moves unloaded trucks away from the refinery, and other blockers". Another pull request of that day already makes an empty truck or harvester without work wait beside the dock, clear of the lane, and sends vehicles to another side when a building covers the dock; this row is the rest. `Crowd` already lets a vehicle ask friends in its way to step aside, but nobody clears a dock, a gate or a ramp before that, and those who can't move only block.
+
+**Read first:** `src/ecs/economy/RefineryDockQueue.js`; `src/ecs/economy/MetalTruckSystem.js`; `src/ecs/HarvesterAISystem.js`; `src/pathfinding/Crowd.js`; `docs/gameplay/work-vehicles.md`
+
+**Do:**
+1. Keep what is there for docks, and check it with ten vehicles: the way out doesn't cross the waiting line, and those without work park side by side, not on a road, ramp or gate.
+2. Places that must stay free: docks and their waiting lines, factory and repair doors, gates, ramps, bridges, the loading place of a mine. A vehicle that has stood idle there for 3 seconds moves out by itself. So does one that was just built. Buildings can't be placed on a dock.
+3. A vehicle ordered to stand in such a place obeys, but makes way when somebody needs to pass and then returns to its spot. Guards and dug-in units do the same if they can.
+4. Blockers that can't move: an unpacked mine or builder, a wreck, a vehicle without fuel, somebody else's unit. The one waiting looks for a way round, then for another dock or refinery. If there is none within 15 seconds, the player hears once what is in the way and where. A vehicle without fuel calls a supply truck. An enemy in the way is a target for armed units; trucks turn back.
+5. Two trucks nose to nose in a narrow lane: the empty one backs up, at the same load the one with the later order.
+
+**Gate:** Real matches without drawing: ten trucks and harvesters on one refinery for 15 minutes, with parked tanks, an unpacked builder, a wreck, a truck without fuel and an enemy in the dock's way; no dock stays blocked by a friend for more than 5 seconds; income per minute before and after; same seed, same result, saves. GIF of a busy refinery before and after.
+
+**Starts after:** EC03
+
+_Queue position 214 · size M · area src/ecs/economy, src/ecs, src/pathfinding_
 
 ## U18 | Wild Visceroids: spawning, merging and roaming near Cherenkovite
 
@@ -3693,7 +4307,7 @@ _Queue position 208 · size S · area src/ecs/emotion_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 215 · size S · area src/ecs_
+_Queue position 221 · size S · area src/ecs_
 
 ## AB11 | Volatile Charge Sapper and Alpine Hazmat Trooper
 
@@ -3705,7 +4319,7 @@ _Queue position 215 · size S · area src/ecs_
 
 **Starts after:** C04, EC09
 
-_Queue position 216 · size S · area src/ecs_
+_Queue position 222 · size S · area src/ecs_
 
 ## FU01 | Vehicle fuel and resupply
 
@@ -3715,7 +4329,7 @@ _Queue position 216 · size S · area src/ecs_
 
 **Starts after:** U03, C03, EC18
 
-_Queue position 228 · size L · area src/ecs_
+_Queue position 234 · size L · area src/ecs_
 
 ## AB06 | Tunnels for soldiers
 
@@ -3727,7 +4341,7 @@ _Queue position 228 · size L · area src/ecs_
 
 **Starts after:** B02, U09
 
-_Queue position 231 · size M · area src/ecs_
+_Queue position 239 · size M · area src/ecs_
 
 ## AB21 | Council Tent: courage comes back sooner
 
@@ -3739,7 +4353,7 @@ _Queue position 231 · size M · area src/ecs_
 
 **Starts after:** EM04, B02
 
-_Queue position 232 · size S · area src/ecs_
+_Queue position 240 · size S · area src/ecs_
 
 ## AB16 | Saboteur taps an enemy pipeline
 
@@ -3755,7 +4369,7 @@ _Queue position 232 · size S · area src/ecs_
 
 **Starts after:** U17, EC22
 
-_Queue position 241 · size S · area src/ecs_
+_Queue position 251 · size S · area src/ecs_
 
 ## AB01 | Wall Layer: concrete walls laid while driving
 
@@ -3767,7 +4381,19 @@ _Queue position 241 · size S · area src/ecs_
 
 **Starts after:** B06, U03
 
-_Queue position 250 · size S · area src/ecs_
+_Queue position 262 · size S · area src/ecs_
+
+## AB22 | Crystal left behind by the Splinter Missile
+
+**Goal:** Where a dart of the GEC Splinter Missile lands, a small patch of Cherenkovite grows (Markus, 27 Dec 2026: it hurts infrastructure and needs to be cleaned up by harvesters). It slowly damages buildings, walls, power lines, pipes and tracks beside it, whoever owns them, and hurts soldiers like any crystal (EC09). It does not spread and never goes away by itself. A crystal harvester of any side can be sent to clear it and keeps the crystal; a UNCC Crystal Burner destroys it. The owner of a damaged building is told once where the patches are, and idle harvesters nearby take them first. Repairs hold only once the patch is gone.
+
+**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
+
+**Gate:** Tests: damage beside a patch and none further away, clearing by harvester and burner, the notice, computer players clearing it, saves and replays; GIF.
+
+**Starts after:** C10, AB10, EC29
+
+_Queue position 265 · size S · area src/ecs_
 
 ## U37 | The length of a runway decides which planes can use it
 
@@ -3787,19 +4413,7 @@ _Queue position 250 · size S · area src/ecs_
 
 **Starts after:** B20, U22
 
-_Queue position 257 · size M · area src/ecs/air, public/assets/data_
-
-## AB22 | Crystal left behind by the Splinter Missile
-
-**Goal:** Where a dart of the GEC Splinter Missile lands, a small patch of Cherenkovite grows (Markus, 27 Dec 2026: it hurts infrastructure and needs to be cleaned up by harvesters). It slowly damages buildings, walls, power lines, pipes and tracks beside it, whoever owns them, and hurts soldiers like any crystal (EC09). It does not spread and never goes away by itself. A crystal harvester of any side can be sent to clear it and keeps the crystal; a UNCC Crystal Burner destroys it. The owner of a damaged building is told once where the patches are, and idle harvesters nearby take them first. Repairs hold only once the patch is gone.
-
-**Read first:** `docs/gameplay/units-1950.md`; `docs/gameplay/buildings-1950.md`
-
-**Gate:** Tests: damage beside a patch and none further away, clearing by harvester and burner, the notice, computer players clearing it, saves and replays; GIF.
-
-**Starts after:** C10, AB10, EC29
-
-_Queue position 267 · size S · area src/ecs_
+_Queue position 271 · size M · area src/ecs/air, public/assets/data_
 
 ## U14 | Hidden units and detection
 
@@ -3809,7 +4423,7 @@ _Queue position 267 · size S · area src/ecs_
 
 **Starts after:** FW01
 
-_Queue position 306 · size M · area src/ecs_
+_Queue position 319 · size M · area src/ecs_
 
 ## AB02 | Spotting for artillery
 
@@ -3821,7 +4435,7 @@ _Queue position 306 · size M · area src/ecs_
 
 **Starts after:** FW01, C03
 
-_Queue position 307 · size S · area src/ecs_
+_Queue position 320 · size S · area src/ecs_
 
 ## AB03 | Decoys: canvas tanks and factories
 
@@ -3833,7 +4447,7 @@ _Queue position 307 · size S · area src/ecs_
 
 **Starts after:** FW01, B02, C03
 
-_Queue position 308 · size M · area src/ecs_
+_Queue position 321 · size M · area src/ecs_
 
 ## AB04 | Smoke screens
 
@@ -3845,7 +4459,7 @@ _Queue position 308 · size M · area src/ecs_
 
 **Starts after:** FW01, C03
 
-_Queue position 309 · size S · area src/ecs_
+_Queue position 322 · size S · area src/ecs_
 
 ## AB05 | Mines: lay, find and clear
 
@@ -3857,7 +4471,7 @@ _Queue position 309 · size S · area src/ecs_
 
 **Starts after:** C05, U14
 
-_Queue position 310 · size M · area src/ecs_
+_Queue position 323 · size M · area src/ecs_
 
 ## AB08 | Geneva precision rangefinders and autoloader fire-control
 
@@ -3869,7 +4483,7 @@ _Queue position 310 · size M · area src/ecs_
 
 **Starts after:** C03, AB02
 
-_Queue position 311 · size M · area src/ecs_
+_Queue position 324 · size M · area src/ecs_
 
 ## AB13 | Squash-head shells and the wire-guided missile
 
@@ -3881,7 +4495,7 @@ _Queue position 311 · size M · area src/ecs_
 
 **Starts after:** C04, AB08
 
-_Queue position 312 · size S · area src/ecs_
+_Queue position 325 · size S · area src/ecs_
 
 ## AB19 | Geneva's small computers and batteries
 
@@ -3893,7 +4507,7 @@ _Queue position 312 · size S · area src/ecs_
 
 **Starts after:** AB08, C04
 
-_Queue position 313 · size M · area src/ecs_
+_Queue position 326 · size M · area src/ecs_
 
 ## U20 | Guards get tired at night, veterans less so
 
@@ -3912,7 +4526,7 @@ _Queue position 313 · size M · area src/ecs_
 
 **Starts after:** M16, U07, U14, U15, EM02
 
-_Queue position 314 · size M · area src/ecs_
+_Queue position 327 · size M · area src/ecs_
 
 ## AB17 | Trip flares
 
@@ -3929,7 +4543,7 @@ _Queue position 314 · size M · area src/ecs_
 
 **Starts after:** M16, AB05
 
-_Queue position 315 · size S · area src/ecs_
+_Queue position 328 · size S · area src/ecs_
 
 ## U26 | Soldiers who spot strange tracks become more vigilant
 
@@ -3948,7 +4562,7 @@ _Queue position 315 · size S · area src/ecs_
 
 **Starts after:** M23, U20, U14, FW01
 
-_Queue position 316 · size S · area src/ecs_
+_Queue position 329 · size S · area src/ecs_
 
 ## U21 | Night drops beside three lamps
 
@@ -3965,7 +4579,7 @@ _Queue position 316 · size S · area src/ecs_
 
 **Starts after:** M16, U13, FU01, U09
 
-_Queue position 317 · size M · area src/ecs_
+_Queue position 330 · size M · area src/ecs_
 
 ## AB18 | Star shells: artillery that fires light
 
@@ -3981,7 +4595,7 @@ _Queue position 317 · size M · area src/ecs_
 
 **Starts after:** C12, AB02
 
-_Queue position 324 · size S · area src/ecs_
+_Queue position 338 · size S · area src/ecs_
 
 ## SZ05 | Big vehicles take their real room
 
@@ -3997,7 +4611,7 @@ _Queue position 324 · size S · area src/ecs_
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 346 · size M · area src/ecs_
+_Queue position 361 · size M · area src/ecs_
 
 ## U23 | Airborne troop transport and heavy-lift vehicle carryall
 
@@ -4018,7 +4632,7 @@ _Queue position 346 · size M · area src/ecs_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 347 · size M · area src/ecs/air, src/ecs_
+_Queue position 362 · size M · area src/ecs/air, src/ecs_
 
 ## NV05 | Landing craft: load, land on a beach and unload
 
@@ -4031,7 +4645,7 @@ _Queue position 347 · size M · area src/ecs/air, src/ecs_
 **Do:**
 1. A craft holds 6 soldiers, or 2 heavy vehicles, or 3 light ones. A builder fills a whole craft.
 2. It pushes its ramp onto a `shore` tile. Units drive off one after another to free ground. If there is no room they stay aboard and the player is told.
-3. Soldiers and vehicles load at a beach the same way. If the craft sinks, everyone aboard is lost.
+3. Soldiers and vehicles load at a beach the same way. If the craft sinks, vehicles aboard are lost, and soldiers too until U42 lets them swim.
 
 **Gate:** Tests per kind of cargo, for a full beach and for a sunk craft; GIF of a landing.
 
@@ -4040,7 +4654,7 @@ _Queue position 347 · size M · area src/ecs/air, src/ecs_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 348 · size M · area src/ecs_
+_Queue position 363 · size M · area src/ecs_
 
 ## U27 | Vehicles that turn, speed up and brake
 
@@ -4060,7 +4674,7 @@ _Queue position 348 · size M · area src/ecs_
 
 **Starts after:** U03, U06, SZ05
 
-_Queue position 349 · size M · area src/ecs, src/pathfinding, public/assets/data_
+_Queue position 364 · size M · area src/ecs, src/pathfinding, public/assets/data_
 
 ## U36 | An army marches in order
 
@@ -4078,7 +4692,7 @@ _Queue position 349 · size M · area src/ecs, src/pathfinding, public/assets/da
 
 **Starts after:** U04, U27
 
-_Queue position 350 · size M · area src/ecs, src/pathfinding, src/game_
+_Queue position 365 · size M · area src/ecs, src/pathfinding, src/game_
 
 ## U38 | Helicopters bring people and goods by themselves
 
@@ -4098,7 +4712,7 @@ _Queue position 350 · size M · area src/ecs, src/pathfinding, src/game_
 
 **Starts after:** B22, U23
 
-_Queue position 352 · size M · area src/ecs/air, src/ecs/supply, src/ecs/economy_
+_Queue position 367 · size M · area src/ecs/air, src/ecs/supply, src/ecs/economy_
 
 ## U12 | Engineers: capture and repair
 
@@ -4114,7 +4728,7 @@ _Queue position 352 · size M · area src/ecs/air, src/ecs/supply, src/ecs/econo
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 396 · size M · area src/ecs_
+_Queue position 412 · size M · area src/ecs_
 
 ## U25 | Building garrisoning, bunker clearing and APC firing slits
 
@@ -4131,7 +4745,7 @@ _Queue position 396 · size M · area src/ecs_
 
 **Starts after:** U09, C03, M13
 
-_Queue position 398 · size M · area src/ecs_
+_Queue position 414 · size M · area src/ecs_
 
 ## AB12 | Stratospheric Railway Gun
 
@@ -4143,7 +4757,7 @@ _Queue position 398 · size M · area src/ecs_
 
 **Starts after:** C04, C07, AB02
 
-_Queue position 399 · size S · area src/ecs_
+_Queue position 415 · size S · area src/ecs_
 
 ## AB15 | The railway gun travels on your own track
 
@@ -4159,7 +4773,7 @@ _Queue position 399 · size S · area src/ecs_
 
 **Starts after:** AB12, EC22
 
-_Queue position 400 · size M · area src/ecs_
+_Queue position 416 · size M · area src/ecs_
 
 ## U19 | Stolen train timetables
 
@@ -4175,7 +4789,7 @@ _Queue position 400 · size M · area src/ecs_
 
 **Starts after:** U12, EC22, B08, FW01
 
-_Queue position 401 · size S · area src/ecs_
+_Queue position 417 · size S · area src/ecs_
 
 ## EM05 | Loyalty: what makes units steadier or shakier
 
@@ -4192,7 +4806,7 @@ _Queue position 401 · size S · area src/ecs_
 
 **Starts after:** EM04, C05, C07, C08, EC04
 
-_Queue position 403 · size M · area src/ecs/emotion_
+_Queue position 419 · size M · area src/ecs/emotion_
 
 ## AB07 | Field repair vehicle
 
@@ -4204,7 +4818,7 @@ _Queue position 403 · size M · area src/ecs/emotion_
 
 **Starts after:** C08
 
-_Queue position 404 · size S · area src/ecs_
+_Queue position 420 · size S · area src/ecs_
 
 ## AB20 | Crystal sickness, UN Doctors and the Field Hospital
 
@@ -4216,7 +4830,7 @@ _Queue position 404 · size S · area src/ecs_
 
 **Starts after:** EC09, C08, EM05
 
-_Queue position 405 · size M · area src/ecs_
+_Queue position 421 · size M · area src/ecs_
 
 ## VO01 | Opinions: what people think about what happens in the match
 
@@ -4234,7 +4848,7 @@ _Queue position 405 · size M · area src/ecs_
 
 **Starts after:** GM05, EM05, E07
 
-_Queue position 406 · size M · area src/game_
+_Queue position 422 · size M · area src/game_
 
 ## U30 | Work vehicles: one set of rules for what they do by themselves
 
@@ -4253,7 +4867,7 @@ _Queue position 406 · size M · area src/game_
 
 **Starts after:** EC18, FU01, C08
 
-_Queue position 407 · size M · area src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js_
+_Queue position 423 · size M · area src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js_
 
 ## U31 | Work vehicles flee from fire, come back, and avoid places where they were shot at
 
@@ -4272,7 +4886,7 @@ _Queue position 407 · size M · area src/ecs, src/core/CommandSystem.js, src/sc
 
 **Starts after:** U30
 
-_Queue position 408 · size M · area src/ecs_
+_Queue position 424 · size M · area src/ecs_
 
 ## U32 | Repair units go to work by themselves, and damaged vehicles go to be repaired
 
@@ -4290,7 +4904,7 @@ _Queue position 408 · size M · area src/ecs_
 
 **Starts after:** U30, C08, U12, AB07
 
-_Queue position 409 · size M · area src/ecs/combat, src/ecs_
+_Queue position 425 · size M · area src/ecs/combat, src/ecs_
 
 ## U33 | Workers say why they stand still
 
@@ -4299,15 +4913,15 @@ _Queue position 409 · size M · area src/ecs/combat, src/ecs_
 **Read first:** `docs/gameplay/work-vehicles.md`; `src/ui/Minimap.js`
 
 **Do:**
-1. Each work vehicle knows why it waits: no crystal (or food, metal, wreck) in reach, no refinery, no way through, no fuel, field too dangerous, parked. A mine or rig says when its patch is spent, and when its store is full because no truck comes.
-2. Send one event when it begins, at most one a minute for the same reason in one base, with place and unit, for alerts (UI05), the sign and button (UI38) and computer players.
+1. Each work vehicle knows why it waits: no crystal (or food, metal, wreck) in reach, no refinery, no way through, no fuel, field too dangerous, parked. A mine or rig says when its store is full because no truck comes, and when it could dig deeper but lacks room, water pumps or goods (EC46, EC47).
+2. Send one event when it begins, at most one a minute for the same reason in one base, with place and unit, for the warnings of EC52 and alerts (UI05), the sign and button (UI38) and computer players.
 3. Give the number of working and waiting vehicles per base and kind, for the panel and for tests.
 
 **Gate:** Tests: every reason, begins and ends, no flood of messages, counts right after losses, capture and loading a save.
 
 **Starts after:** U30
 
-_Queue position 410 · size S · area src/ecs/economy, src/ecs_
+_Queue position 426 · size S · area src/ecs/economy, src/ecs_
 
 ## WL02 | Hide your own tracks
 
@@ -4324,7 +4938,7 @@ _Queue position 410 · size S · area src/ecs/economy, src/ecs_
 
 **Starts after:** M23, M26, U26
 
-_Queue position 415 · size S · area src/ecs, src/map_
+_Queue position 431 · size S · area src/ecs, src/map_
 
 ## U34 | Fault: vehicles and buildings never play most of the animations they have
 
@@ -4343,7 +4957,7 @@ _Queue position 415 · size S · area src/ecs, src/map_
 
 **Starts after:** C17
 
-_Queue position 416 · size M · area src/rendering, src/ecs/EntityFactory.js_
+_Queue position 432 · size M · area src/rendering, src/ecs/EntityFactory.js_
 
 ## U35 | Crews do something: getting in, loading, digging in, and passing time
 
@@ -4362,7 +4976,7 @@ _Queue position 416 · size M · area src/rendering, src/ecs/EntityFactory.js_
 
 **Starts after:** U34, U09, U07
 
-_Queue position 417 · size M · area src/ecs, src/rendering_
+_Queue position 433 · size M · area src/ecs, src/rendering_
 
 ## WL08 | Retired heroes in towns
 
@@ -4379,7 +4993,7 @@ _Queue position 417 · size M · area src/ecs, src/rendering_
 
 **Starts after:** U15, GM05, GM11, WL12
 
-_Queue position 446 · size S · area src/ecs, src/game_
+_Queue position 470 · size S · area src/ecs, src/game_
 
 ## U28 | Soldiers and crews fire flares when in trouble or when they spot an enemy at night
 
@@ -4400,7 +5014,7 @@ _Queue position 446 · size S · area src/ecs, src/game_
 
 **Starts after:** M16, U07, U14, GV15
 
-_Queue position 461 · size M · area src/ecs, src/rendering_
+_Queue position 490 · size M · area src/ecs, src/rendering_
 
 ## PL03 | Sick soldiers and sick staff
 
@@ -4410,7 +5024,7 @@ _Queue position 461 · size M · area src/ecs, src/rendering_
 
 **Do:**
 1. Soldiers who stand in thick smog or on poisoned ground for more than about 3 minutes get a cough: slower, shorter breath on long runs, less aim, and they give themselves away to hidden enemies near by. It passes in clean air or with a doctor, by the rules of crystal sickness (AB20) but milder.
-2. Buildings have staff, shown as one small sign and not as units to manage: up to a third is off sick in thick smog, and the building works that much slower. Barracks and labs suffer most, sealed Geneva labs least.
+2. Buildings have staff (B26), never units to manage: a small sign on the building says how many are off sick, and the shift has gaps: up to a third is off sick in thick smog, and the building works that much slower. Barracks and labs suffer most, sealed Geneva labs least.
 3. Sick ones rest by themselves in a field hospital, a friendly town or clean air. Masks help for a while, and slow them.
 4. Where barracks and plants stand to each other and to the wind becomes a real choice. The build cursor shows the wind over the place.
 
@@ -4418,7 +5032,7 @@ _Queue position 461 · size M · area src/ecs, src/rendering_
 
 **Starts after:** PL01, AB20, EM05
 
-_Queue position 469 · size M · area src/ecs, src/ecs/building_
+_Queue position 501 · size M · area src/ecs, src/ecs/building_
 
 ## WL07 | Turned road signs
 
@@ -4435,7 +5049,7 @@ _Queue position 469 · size M · area src/ecs, src/ecs/building_
 
 **Starts after:** M16, FU01, GV27
 
-_Queue position 488 · size S · area src/ecs, src/map_
+_Queue position 525 · size S · area src/ecs, src/map_
 
 ## WL11 | Soldiers who surrender, and prisoners
 
@@ -4453,7 +5067,7 @@ _Queue position 488 · size S · area src/ecs, src/map_
 
 **Starts after:** EM04, EM05, GM05, GM16, GV27
 
-_Queue position 489 · size M · area src/ecs, src/game, src/ui_
+_Queue position 526 · size M · area src/ecs, src/game, src/ui_
 
 ## WL16 | Breakdowns and maintenance
 
@@ -4471,7 +5085,25 @@ _Queue position 489 · size M · area src/ecs, src/game, src/ui_
 
 **Starts after:** FU01, C08, GV27
 
-_Queue position 490 · size S · area src/ecs_
+_Queue position 527 · size S · area src/ecs_
+
+## U41 | Crews who jump out or climb out of the wreck
+
+**Goal:** A parachute above the wood after a dogfight: somebody has to be fetched.
+
+**Read first:** `docs/gameplay/aircraft-crashes.md`; `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. When there is time and height, one to three of the crew jump. The parachute drifts with the wind (M31, once built) and lands within 10 tiles. In a hard landing one or two climb out of the wreck. Never both from every aircraft: about one crash in two has survivors, fewer in a dive or a break-up.
+2. They are unarmed, slow and frightened, hide by themselves in the nearest cover and wait. Any unit of their side with a free place, or an ambulance or helicopter, picks them up; or they walk home when it is quiet.
+3. A crew that comes home makes the next aircraft of that kind start with part of the old one's rank. The enemy can take them prisoner, where the camp row is built, but nobody shoots at people under a parachute by itself.
+4. Townspeople who trust that side hide them and give a sign; others call the enemy.
+
+**Gate:** Tests: chance by kind of fall, drift, landing on water and on roofs, hiding, picking up, rank carried over once only, no automatic fire, saves and replays. GIF of a jump and a pick-up.
+
+**Starts after:** C27, GV60
+
+_Queue position 558 · size S · area src/ecs, src/ecs/air_
 
 ## C24 | Soldiers clear away rubble
 
@@ -4489,7 +5121,7 @@ _Queue position 490 · size S · area src/ecs_
 
 **Starts after:** C07, B17, GV27
 
-_Queue position 515 · size S · area src/ecs, src/ecs/building_
+_Queue position 600 · size S · area src/ecs, src/ecs/building_
 
 ## WL06 | Soldiers fight fires: hoses in a base, bucket chains elsewhere
 
@@ -4507,7 +5139,7 @@ _Queue position 515 · size S · area src/ecs, src/ecs/building_
 
 **Starts after:** C20, TW04, GV27
 
-_Queue position 545 · size S · area src/ecs_
+_Queue position 634 · size S · area src/ecs_
 
 ## U29 | Military planes land at civilian airports to refuel and repair
 
@@ -4528,7 +5160,7 @@ _Queue position 545 · size S · area src/ecs_
 
 **Starts after:** U13, GM05, FU01, CV14
 
-_Queue position 547 · size M · area src/ecs/air, src/game_
+_Queue position 636 · size M · area src/ecs/air, src/game_
 
 ## BR02 | Pontoon bridge: engineers lay a crossing where there is none
 
@@ -4545,7 +5177,7 @@ _Queue position 547 · size M · area src/ecs/air, src/game_
 
 **Starts after:** M18, U12, EC04
 
-_Queue position 561 · size M · area src/ecs, src/map_
+_Queue position 653 · size M · area src/ecs, src/map_
 
 ## U39 | Soldiers on the roofs of some buildings
 
@@ -4567,7 +5199,7 @@ _Queue position 561 · size M · area src/ecs, src/map_
 
 **Starts after:** U25, M28, C25, GV51
 
-_Queue position 581 · size M · area src/ecs, src/ecs/combat, src/fog, public/assets/data_
+_Queue position 677 · size M · area src/ecs, src/ecs/combat, src/fog, public/assets/data_
 
 ## WL01 | War dogs
 
@@ -4584,7 +5216,7 @@ _Queue position 581 · size M · area src/ecs, src/ecs/combat, src/fog, public/a
 
 **Starts after:** TW12, U20, AB05, GV27
 
-_Queue position 602 · size S · area src/ecs, src/game_
+_Queue position 701 · size S · area src/ecs, src/game_
 
 ## WL09 | Messenger pigeons
 
@@ -4601,7 +5233,7 @@ _Queue position 602 · size S · area src/ecs, src/game_
 
 **Starts after:** TW12, WL13, GV27
 
-_Queue position 603 · size S · area src/ecs, src/game_
+_Queue position 702 · size S · area src/ecs, src/game_
 
 ## PL04 | What people feel about dirt
 
@@ -4619,7 +5251,7 @@ _Queue position 603 · size S · area src/ecs, src/game_
 
 **Starts after:** PL02, PL03, TW10, EM05
 
-_Queue position 604 · size S · area src/ecs, src/game_
+_Queue position 703 · size S · area src/ecs, src/game_
 
 ## U40 | Moving, seeing and fighting in narrow lanes
 
@@ -4641,7 +5273,7 @@ _Queue position 604 · size S · area src/ecs, src/game_
 
 **Starts after:** U39, M28, TW23
 
-_Queue position 618 · size M · area src/ecs, src/pathfinding, src/rendering, src/fog_
+_Queue position 720 · size M · area src/ecs, src/pathfinding, src/rendering, src/fog_
 
 ## NV09 | Ships and docks run in a real match
 
@@ -4663,7 +5295,73 @@ _Queue position 618 · size M · area src/ecs, src/pathfinding, src/rendering, s
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1037 · size M · area src/scenes, src/ecs_
+_Queue position 1139 · size M · area src/scenes, src/ecs_
+
+## NV15 | Salvage ships clear wrecks out of the water
+
+**Goal:** Special equipment opens a harbour again, and brings home some of the steel.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/ships-and-docks.md`
+
+**Do:**
+1. One salvage ship per side from the naval yard, tier 2, unarmed and slow: the UN's lifting barge with a big crane, the Front's old tug with divers and saws, Geneva's pontoon with lifting bags. Working beside a wreck takes 20 seconds for a gunboat up to 2 minutes for a cruiser, in three steps that can be seen.
+2. The crane lifts it whole and gets the most steel; the tug cuts it up, slowly and cheaply; the pontoon floats it and tows it away. About a third of the ship's materials come back to the nearest pier or yard, as with EC33.
+3. Without such a ship: engineers or sailors blow a wreck up from a boat or from the shore if it lies within 2 tiles. It is quick and noisy, gives nothing back, and clears only small ships at once, big ones in three charges.
+4. It also tows damaged ships home, and picks people out of the water. A storm stops the work.
+5. Order by right click on a wreck or an area, as with the reclamation vehicles. Computer players send one when a wreck shuts a channel that they need.
+
+**Gate:** Tests: each side's way, each ship size, materials, charges, interrupted work, towing, storm, area order, computer players, saves and replays. GIF of a harbour mouth being opened.
+
+**Starts after:** NV13, NV04, EC10, GV62
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1141 · size M · area src/ecs, src/ecs/economy, public/assets/data_
+
+## U42 | Abandon ship: sailors swim for the shore
+
+**Goal:** How many live depends on how far the shore is, and on whether somebody comes for them.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/sinking-ships.md`; `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. When a ship is lost, part of its crew and the soldiers aboard jump: numbers in the page, fewer if it blew up. A big ship has one or two rubber boats for four each. Vehicles are lost.
+2. Every swimmer has strength of a different size, drawn from the match's own random numbers, and swims by himself to the nearest shore, away from enemies when there is a choice. Strength runs out with distance, faster in winter water and storms. So near the coast nearly all arrive, at 20 tiles fewer than half, far out nobody.
+3. They can't shoot, are slow and hard to see. Nobody shoots at them by himself; a player who orders it loses trust in coastal towns.
+4. Any ship with a free place, own or neutral fishing boat (once towns have them), picks up those near its way, and a right click sends it. An enemy ship takes them prisoner, once WL11 is built.
+5. Whoever comes ashore sits exhausted for a few seconds and is then a sailor (U43) or the soldier he was. The player sees how many got away.
+
+**Gate:** Tests: average of 200 sinkings at 5, 10, 20, 30 and 45 tiles against the table, within a tenth; winter, storm, explosion, boats, soldiers aboard, picking up, island, no shore at all, saves and replays. GIF from the hit to the beach.
+
+**Starts after:** NV13, M46, GV63
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1142 · size M · area src/ecs, src/ecs/combat_
+
+## U43 | Sailors on land: a pistol, and an engineer's hands
+
+**Goal:** A handful of wet sailors on an enemy beach can still steal a power station.
+
+**Read first:** `docs/gameplay/sinking-ships.md`; `docs/gameplay/units-1950.md`
+
+**Do:**
+1. They are ordinary units under orders, armed with a pistol: short range, weak, little health. They are not in any build menu.
+2. They do all that the engineer of their side does (U12, C08), at half his speed: repair, take buildings, blow up wrecks (NV15). On their own ships they stop leaks and put out fires.
+3. A new ship that takes them aboard starts with part of the lost ship's rank, once.
+4. Computer players bring them home, or let them take an unguarded building if one is close by.
+
+**Gate:** Tests: pistol, each engineer's work at half speed for all three sides, rank carried once, not buildable, computer players, saves and replays. GIF of sailors who take a building.
+
+**Starts after:** U42, U12, C03
+
+_Queue position 1145 · size S · area src/ecs, public/assets/data_
 
 ## NV11 | Aircraft carriers: planes start, land and rearm at sea
 
@@ -4688,7 +5386,7 @@ _Queue position 1037 · size M · area src/scenes, src/ecs_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1141 · size M · area src/ecs, src/ecs/air_
+_Queue position 1250 · size M · area src/ecs, src/ecs/air_
 
 ## PL11 | Smoke as a weapon, and false blame
 
@@ -4705,7 +5403,7 @@ _Queue position 1141 · size M · area src/ecs, src/ecs/air_
 
 **Starts after:** PL05, PL09, U17
 
-_Queue position 1201 · size S · area src/ecs, src/game_
+_Queue position 1311 · size S · area src/ecs, src/game_
 
 ## U16 | Unit acknowledgement hooks
 
@@ -4715,7 +5413,7 @@ _Queue position 1201 · size S · area src/ecs, src/game_
 
 **Starts after:** U01, AU01
 
-_Queue position 1214 · size S · area src/ecs_
+_Queue position 1340 · size S · area src/ecs_
 
 ## VO04 | Soldiers talk when they have nothing to do
 
@@ -4733,7 +5431,27 @@ _Queue position 1214 · size S · area src/ecs_
 
 **Starts after:** VO01, EM05, U16
 
-_Queue position 1215 · size S · area src/ecs, src/audio_
+_Queue position 1341 · size S · area src/ecs, src/audio_
+
+## U46 | Waiting vehicles honk, and everyone reacts
+
+**Goal:** Markus, 28 Dec 2026: "vehicles should honk or toot one another if they are waiting and then everyone reacts to that". The horn shows the player where traffic is stuck, and it is what makes others move.
+
+**Read first:** `src/pathfinding/Crowd.js`; `docs/design-system/audio-language.md`; `docs/gameplay/work-vehicles.md`
+
+**Do:**
+1. A vehicle that wants to go on and has stood behind another for 2 seconds toots once, shortly. After 5 seconds, twice. After 10 seconds, one long horn, and the player sees a small horn sign over it.
+2. Friends within 4 tiles that are in the way, or that keep those from moving, start their engine and make room, the furthest from the blocked one first, so that a whole knot loosens. Soldiers jump aside, civil cars pull over, cattle trot off, people on the road look round. Those in a fight or on a hidden post don't answer.
+3. Who can't move answers: two short toots and a sign for why (no fuel, unpacked, damaged). The honking one then goes round (U45) and stops honking at it.
+4. Limits: one vehicle toots at most three times per jam and every 20 seconds after that; one horn sounds at a time in a place, and at most three on the screen. Vehicles in a waiting line at a dock don't honk while the line moves.
+5. Nobody honks at an enemy, in an ambush, with lights off at night (B12) or in radio silence. Enemies near enough hear a horn like an engine.
+6. The horn only starts what U45 decides; with the sound off everything works the same. Options has a volume for horns.
+
+**Gate:** Tests: times and limits, a knot of 12 vehicles that comes loose, blocker without fuel, unpacked and enemy, soldiers and civil cars, silence in ambush, same result with sound off, replays. At most one horn per second on a busy base. GIF with sound of a jam at a gate.
+
+**Starts after:** U45, AU28
+
+_Queue position 1369 · size S · area src/ecs, src/pathfinding, src/audio, src/rendering_
 
 # Combat
 
@@ -4745,7 +5463,7 @@ _Queue position 1215 · size S · area src/ecs, src/audio_
 
 **Starts after:** F08
 
-_Queue position 177 · size S · area src/ecs/combat_
+_Queue position 179 · size S · area src/ecs/combat_
 
 ## C02 | Armour classes and damage matrix
 
@@ -4755,7 +5473,7 @@ _Queue position 177 · size S · area src/ecs/combat_
 
 **Starts after:** C01, DS20
 
-_Queue position 178 · size S · area src/ecs/combat_
+_Queue position 180 · size S · area src/ecs/combat_
 
 ## C03 | Target acquisition and auto-targeting
 
@@ -4765,7 +5483,7 @@ _Queue position 178 · size S · area src/ecs/combat_
 
 **Starts after:** C02, E04
 
-_Queue position 181 · size M · area src/ecs/combat_
+_Queue position 183 · size M · area src/ecs/combat_
 
 ## C04 | Projectiles: instant, ballistic, homing
 
@@ -4775,7 +5493,7 @@ _Queue position 181 · size M · area src/ecs/combat_
 
 **Starts after:** C03
 
-_Queue position 189 · size M · area src/ecs/combat_
+_Queue position 191 · size M · area src/ecs/combat_
 
 ## C05 | Splash damage and friendly fire rules
 
@@ -4785,7 +5503,7 @@ _Queue position 189 · size M · area src/ecs/combat_
 
 **Starts after:** C04
 
-_Queue position 190 · size S · area src/ecs/combat_
+_Queue position 192 · size S · area src/ecs/combat_
 
 ## C09 | Anti-air rules
 
@@ -4800,7 +5518,7 @@ _Queue position 190 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 193 · size S · area src/ecs/combat_
+_Queue position 195 · size S · area src/ecs/combat_
 
 ## C11 | Napalm, and support powers
 
@@ -4815,7 +5533,7 @@ _Queue position 193 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 195 · size S · area src/ecs/combat_
+_Queue position 197 · size S · area src/ecs/combat_
 
 ## C14 | Infantry suppression and going prone under fire
 
@@ -4831,7 +5549,7 @@ _Queue position 195 · size S · area src/ecs/combat_
 
 **Starts after:** C03, C05
 
-_Queue position 196 · size S · area src/ecs/combat, src/ecs_
+_Queue position 198 · size S · area src/ecs/combat, src/ecs_
 
 ## C15 | Independent turret traverse, casemate hull-aiming, stationary accuracy and flank armour
 
@@ -4854,7 +5572,7 @@ _Queue position 196 · size S · area src/ecs/combat, src/ecs_
 **Decisions made:**
 - Q52 How many facing directions for units? → 16
 
-_Queue position 197 · size M · area src/ecs/combat, src/rendering_
+_Queue position 199 · size M · area src/ecs/combat, src/rendering_
 
 ## NV07 | Ship combat: sea, shore and air
 
@@ -4867,7 +5585,7 @@ _Queue position 197 · size M · area src/ecs/combat, src/rendering_
 **Do:**
 1. Gunboats and frigates shoot ships and near-shore targets, frigates also aircraft. A cruiser shells buildings from outside the range of base defences, needs a spotter to see that far, and can't hit anything close by.
 2. Tanks, artillery, base defences and aircraft can hit ships in range; soldiers with small arms do next to nothing.
-3. Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds and leaves no wreck in the way.
+3. Several turrets on one ship aim on their own. A destroyed ship sinks over a few seconds. Until NV13 is built it leaves nothing behind; then a ship lost in shallow water leaves a wreck in the way.
 
 **Gate:** Tests per ship role against a ship, a building, a tank and an aircraft; a cruiser alone loses to two gunboats; GIF.
 
@@ -4876,7 +5594,7 @@ _Queue position 197 · size M · area src/ecs/combat, src/rendering_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 198 · size M · area src/ecs_
+_Queue position 200 · size M · area src/ecs_
 
 ## C10 | Superweapons
 
@@ -4892,7 +5610,7 @@ _Queue position 198 · size M · area src/ecs_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q77 Which superweapons does the 1950s game have? → A different 1950s weapon per side
 
-_Queue position 233 · size M · area src/ecs/combat_
+_Queue position 241 · size M · area src/ecs/combat_
 
 ## C13 | Directional cover behind walls, sandbags and trenches
 
@@ -4908,7 +5626,7 @@ _Queue position 233 · size M · area src/ecs/combat_
 
 **Starts after:** C02, C05, B06
 
-_Queue position 251 · size S · area src/ecs/combat_
+_Queue position 263 · size S · area src/ecs/combat_
 
 ## C16 | High-ground sight advantage, cliff occlusion and direct vs indirect ballistic fire
 
@@ -4924,7 +5642,7 @@ _Queue position 251 · size S · area src/ecs/combat_
 
 **Starts after:** M01, FW01, C03, C04
 
-_Queue position 318 · size M · area src/ecs/combat, src/fog_
+_Queue position 331 · size M · area src/ecs/combat, src/fog_
 
 ## C22 | Shots that can miss, and that hit what stands in the way
 
@@ -4943,7 +5661,7 @@ _Queue position 318 · size M · area src/ecs/combat, src/fog_
 
 **Starts after:** C03, C04, C16
 
-_Queue position 319 · size M · area src/ecs/combat_
+_Queue position 332 · size M · area src/ecs/combat_
 
 ## C25 | Each unit has its own sight
 
@@ -4961,7 +5679,7 @@ _Queue position 319 · size M · area src/ecs/combat_
 
 **Starts after:** C16, FW01
 
-_Queue position 320 · size S · area public/assets/data, src/fog, src/ecs/combat_
+_Queue position 333 · size S · area public/assets/data, src/fog, src/ecs/combat_
 
 ## C26 | Rifles blind a tank and don't shoot it to pieces
 
@@ -4979,7 +5697,7 @@ _Queue position 320 · size S · area public/assets/data, src/fog, src/ecs/comba
 
 **Starts after:** C15, C22
 
-_Queue position 321 · size S · area src/ecs/combat, public/assets/data_
+_Queue position 334 · size S · area src/ecs/combat, public/assets/data_
 
 ## C12 | Bombing at night
 
@@ -4999,7 +5717,7 @@ _Queue position 321 · size S · area src/ecs/combat, public/assets/data_
 
 **Starts after:** B12, U13, C04, C09, FW01, AB03
 
-_Queue position 323 · size M · area src/ecs/combat_
+_Queue position 337 · size M · area src/ecs/combat_
 
 ## C07 | Building damage states and destruction
 
@@ -5009,7 +5727,7 @@ _Queue position 323 · size M · area src/ecs/combat_
 
 **Starts after:** C04, GV04
 
-_Queue position 395 · size S · area src/ecs/combat_
+_Queue position 411 · size S · area src/ecs/combat_
 
 ## C08 | Repair
 
@@ -5024,7 +5742,7 @@ _Queue position 395 · size S · area src/ecs/combat_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 402 · size S · area src/ecs/combat_
+_Queue position 418 · size S · area src/ecs/combat_
 
 ## C20 | Buildings and other things that catch fire
 
@@ -5043,7 +5761,7 @@ _Queue position 402 · size S · area src/ecs/combat_
 
 **Starts after:** C07, C08, M31, GV04
 
-_Queue position 411 · size M · area src/ecs/combat, src/ecs/building, public/assets/data_
+_Queue position 427 · size M · area src/ecs/combat, src/ecs/building, public/assets/data_
 
 ## C17 | Show shots, explosions and building damage in a match
 
@@ -5053,7 +5771,7 @@ _Queue position 411 · size M · area src/ecs/combat, src/ecs/building, public/a
 
 **Starts after:** C04, C07, GV01, GV02, GV03, GV04
 
-_Queue position 412 · size M · area src/ecs/combat_
+_Queue position 428 · size M · area src/ecs/combat_
 
 ## C06 | Death, wrecks and debris
 
@@ -5063,7 +5781,28 @@ _Queue position 412 · size M · area src/ecs/combat_
 
 **Starts after:** C04, GV05
 
-_Queue position 453 · size S · area src/ecs/combat_
+_Queue position 481 · size S · area src/ecs/combat_
+
+## C27 | Aircraft that are shot down fall and hurt what they land on
+
+**Goal:** A downed bomber is still a danger until it lies on the ground. Today it blows up in the air, its wreck lies under it at once, and nobody below is hurt.
+
+**Read first:** `docs/gameplay/aircraft-crashes.md`; `src/ecs/combat/UnitDeathSystem.js`; `src/ecs/air/AirUnits.js`; `src/ecs/combat/splash.js`
+
+**Do:**
+1. At zero health an aircraft becomes a falling one: no orders, no shots, no target for guns, no place in the count of units. It keeps its speed and direction, loses height for 1 to 6 seconds by kind, and lands where that takes it. The match's own random numbers choose the place, so every player and replay sees the same.
+2. On landing it does damage by the table in docs/gameplay/aircraft-crashes.md: by weight, fuel left and bombs left, greatest at the hit and less along the slide, through the area damage of C05. It hurts friend, enemy and town alike, but always less than its own bombs would.
+3. What it hits matters: buildings take it on the roof, a wood breaks (M24), water swallows it, a runway or road is blocked by the wreck until it is cleared. It leaves a furrow or a crater (M21). Fuel on board starts fires once C20 is built.
+4. A shadow and smoke show where it is going to fall, and idle soldiers below run aside. Units with orders carry on.
+5. The same for every other way down: no fuel left, a sunk carrier, a runway that is gone, an accident. Aircraft shot on the ground burn where they stand. Passengers of a transport are lost, except those whom U41 saves.
+6. Trust: a warplane that falls on a town costs the shooter little, a civil one costs much (TW16). The atom bomb never goes off; it is lost, as C10 says.
+7. The wreck lies at the place of the landing, not under the hit, and gives its materials there (EC10, EC33).
+
+**Gate:** Tests: each kind of aircraft on a field, building, wood, water and unit; damage by fuel and bombs and never above its own load; friend and enemy; not a target while falling; map edge; no fuel; victory is counted at once; saves in the middle of a fall; replays. GIF of a bomber that falls into a base.
+
+**Starts after:** U13, C05, C06, C17
+
+_Queue position 482 · size M · area src/ecs/combat, src/ecs/air, public/assets/data_
 
 ## C18 | Poison gas that drifts with the wind
 
@@ -5083,7 +5822,7 @@ _Queue position 453 · size S · area src/ecs/combat_
 
 **Starts after:** M31, C05, EC09, GV16
 
-_Queue position 463 · size M · area src/ecs/combat, src/rendering_
+_Queue position 492 · size M · area src/ecs/combat, src/rendering_
 
 ## C19 | Gas leaks from damaged buildings that roll out like a wall
 
@@ -5104,7 +5843,7 @@ _Queue position 463 · size M · area src/ecs/combat, src/rendering_
 
 **Starts after:** C18, C07, C08, AB20, GV16
 
-_Queue position 464 · size M · area src/ecs/combat, src/ecs/building, public/assets/data_
+_Queue position 493 · size M · area src/ecs/combat, src/ecs/building, public/assets/data_
 
 ## C23 | Broken oil and diesel pipelines burn
 
@@ -5123,7 +5862,7 @@ _Queue position 464 · size M · area src/ecs/combat, src/ecs/building, public/a
 
 **Starts after:** C20, EC22, GV20
 
-_Queue position 475 · size S · area src/ecs/combat, src/ecs/economy, src/rendering_
+_Queue position 512 · size S · area src/ecs/combat, src/ecs/economy, src/rendering_
 
 ## C21 | Big explosions throw burning rubble
 
@@ -5142,7 +5881,75 @@ _Queue position 475 · size S · area src/ecs/combat, src/ecs/economy, src/rende
 
 **Starts after:** C20, C05, GV12, GV20
 
-_Queue position 531 · size M · area src/ecs/combat, src/rendering_
+_Queue position 618 · size M · area src/ecs/combat, src/rendering_
+
+## C28 | Many versions of each crash
+
+**Goal:** Ten planes come down and no two look the same.
+
+**Read first:** `docs/gameplay/aircraft-crashes.md`; `src/rendering/WreckLookSystem.js`; `docs/design-system/effects.md`
+
+**Do:**
+1. Put every crash together from four lists in the data: where it was hit (engine, wing, tail, fuel, bombs, crew), how it falls, how it lands and how the wreck lies. The page has the lists for propeller planes, jets, large planes, helicopters and the airship: at least 6 falls and 4 landings for each family.
+2. The hit and the ground narrow the choice, so it makes sense: a lost wing rolls to that side, a hit helicopter without its tail rotor spins, a belly slide needs open ground, a nose stands up only in soft earth.
+3. The path of C27 belongs to the version: a glide goes far, a dive falls close by. So the version comes from the match's random numbers. Small differences that change nothing in the game, such as smoke, pieces, speed of turning and mirror image, are made on the screen.
+4. Never the same version twice in a row on one screen, and none of the last three for the same kind of aircraft while others fit.
+5. Badly damaged aircraft show it before: thin smoke below half health, thick smoke and a cough of the engine below a quarter, so a fall doesn't come from nothing.
+6. In a fall with pieces, each piece draws its own trail and hurts a little where it lands, at most 5 for one aircraft. The limits of docs/design-system/effects.md hold, and reduced motion gets a plain short glide.
+
+**Gate:** Tests: 200 crashes per family use every version, no repeat in a row, only versions that fit the hit and the ground, same seed same crash, reduced motion, limits; 60 FPS with 10 falling at once. A page in `?debug=roster` that plays every version. GIF with twelve different crashes side by side.
+
+**Starts after:** C27, GV59
+
+_Queue position 620 · size M · area src/rendering, src/ecs/combat, public/assets/data_
+
+## NV13 | Sunk ships block shallow water
+
+**Goal:** A ship lost in a harbour mouth is a cork in a bottle.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/ships-and-docks.md`
+
+**Do:**
+1. A ship goes down over 5 to 30 seconds by size, in one of several ways: over the bow, over the stern, rolling over, breaking in two, or burning first. The hit decides which ones fit, and the match's own random numbers choose.
+2. In deep water it is gone. In shallow water it settles on the bottom, turned the way it lay, and its hull blocks ships over the real size of the ship. In middle depth it blocks only cruisers and carriers. Soldiers can take cover on what stands out of the water, and it has no owner.
+3. It stays for the whole match until it is cleared (NV15), unlike wrecks on land. Routes of NV02 go round it, and if a channel is shut for a ship's width the order says so and shows the wreck.
+4. A player may sink an own ship on purpose with a confirmed order, to shut a channel: a block ship. The setup's validator does not count on that; there is always a way to clear it.
+5. It leaves oil (PL07, once built), driftwood and a few crates that anybody can pick up for a little steel or food.
+
+**Gate:** Tests: each depth and ship size, direction, a channel that is shut and opened, block ship, sinking while turning or in a yard's exit, map growth, saves in the middle of sinking, replays. GIF of a frigate lost in a harbour mouth.
+
+**Starts after:** NV07, NV09, M46, C06, GV61
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1140 · size M · area src/ecs, src/map, src/pathfinding_
+
+## NV14 | Ships that run into a wreck can sink too
+
+**Goal:** At night, in a channel where something went down unseen, the next captain finds out the hard way.
+
+**Decisions this job follows:** Q13 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/ships-and-docks.md`
+
+**Do:**
+1. Each player knows a wreck only if one of their units saw it go down or has seen it since. Routes go round known wrecks. Unknown ones are simply not in the plan, and nothing in the interface gives them away.
+2. On the way a lookout sees an unknown wreck from about 6 tiles by day and 1 to 2 at night, in mist or in a storm, a little further under a flare, a searchlight or the light of a burning ship. The ship brakes and turns by its real turning circle, so a fast or big one may be too late.
+3. Hitting it does damage by speed and size: a scrape when slow, a hole that lets water in when fast. A holed ship lies lower, slows down and sinks after a while unless a yard or a sailor stops it. A badly damaged one goes down at once, and in shallow water makes the obstacle bigger.
+4. After the first knock the player hears a warning, sees the place on the radar, and other ships of theirs know it. A buoy with a lamp, set by any gunboat or by the salvage ship, warns everybody, friend or enemy.
+5. An order `Slow ahead` for ships: half speed, twice as much time to see. Computer players use it at night where fighting has been, set buoys in their own waters, and don't know of wrecks that they haven't seen.
+
+**Gate:** Tests: known and unknown, day, night, mist, flare, speeds and sizes, leak and repair, buoy, slow ahead, two ships in line, no hint given away in play or in saves, replays; over 200 crossings the night rate of hits is several times the day rate. GIF of the same channel by day and by night.
+
+**Starts after:** NV13, M16, FW01
+
+**Decisions made:**
+- Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
+
+_Queue position 1146 · size M · area src/ecs, src/fog, src/pathfinding_
 
 # Economy
 
@@ -5160,7 +5967,7 @@ _Queue position 531 · size M · area src/ecs/combat, src/rendering_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 199 · size S · area src/ecs/economy_
+_Queue position 201 · size S · area src/ecs/economy_
 
 ## EC02 | Harvester behaviour loop
 
@@ -5170,7 +5977,7 @@ _Queue position 199 · size S · area src/ecs/economy_
 
 **Starts after:** EC01, U03
 
-_Queue position 204 · size M · area src/ecs/economy_
+_Queue position 209 · size M · area src/ecs/economy_
 
 ## EC03 | Refinery docking and unload queue
 
@@ -5180,7 +5987,7 @@ _Queue position 204 · size M · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 206 · size S · area src/ecs/economy_
+_Queue position 211 · size S · area src/ecs/economy_
 
 ## EC04 | Stockpiles, recipe costs and spending
 
@@ -5190,7 +5997,7 @@ _Queue position 206 · size S · area src/ecs/economy_
 
 **Starts after:** EC02
 
-_Queue position 209 · size S · area src/ecs/economy_
+_Queue position 215 · size S · area src/ecs/economy_
 
 ## EC05 | Power system
 
@@ -5205,7 +6012,7 @@ _Queue position 209 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 210 · size M · area src/ecs/economy_
+_Queue position 216 · size M · area src/ecs/economy_
 
 ## EC06 | Sell buildings
 
@@ -5215,7 +6022,7 @@ _Queue position 210 · size M · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 211 · size S · area src/ecs/economy_
+_Queue position 217 · size S · area src/ecs/economy_
 
 ## EC07 | Upkeep or population cap
 
@@ -5232,7 +6039,7 @@ _Queue position 211 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q18 Is there a unit cap? → No cap
 
-_Queue position 212 · size S · area src/ecs/economy_
+_Queue position 218 · size S · area src/ecs/economy_
 
 ## EC08 | Cherenkovite storage: Refineries and Cherenkovite Silos
 
@@ -5242,7 +6049,7 @@ _Queue position 212 · size S · area src/ecs/economy_
 
 **Starts after:** EC04
 
-_Queue position 213 · size S · area src/ecs/economy_
+_Queue position 219 · size S · area src/ecs/economy_
 
 ## EC09 | Cherenkovite infantry hazard
 
@@ -5257,7 +6064,7 @@ _Queue position 213 · size S · area src/ecs/economy_
 **Decisions made:**
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 214 · size S · area src/ecs/economy_
+_Queue position 220 · size S · area src/ecs/economy_
 
 ## EC11 | Pollution and smog
 
@@ -5267,11 +6074,11 @@ _Queue position 214 · size S · area src/ecs/economy_
 
 **Starts after:** EC05, DS27
 
-_Queue position 217 · size M · area src/ecs/economy_
+_Queue position 223 · size M · area src/ecs/economy_
 
 ## EC13 | Mobile mine: unpack on a seam and dig
 
-**Goal:** The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full or the seam is used up. It runs off-grid (0 base power). Once unpacked it stays (Q63): when the seam runs out the mine is spent, and the player builds a new one for the next seam (EC20 takes out the packing up that was built first). Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.
+**Goal:** The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full. It runs off-grid (0 base power). Once unpacked it stays (Q63): the seam lasts the whole match (EC23), and the mine grows deeper with upgrades (EC46). EC20 takes out the packing up that was built first. Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.
 
 **Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5282,21 +6089,21 @@ _Queue position 217 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 218 · size M · area src/ecs/economy_
+_Queue position 224 · size M · area src/ecs/economy_
 
 ## HM04 | Metal truck: from Mobile Mines and onshore Oil Rigs to the refinery
 
-**Goal:** Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed or spent, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.
+**Goal:** Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13) AND loads onshore `diesel` (plus co-extracted `helium` once EC17 is active) from unpacked onshore `oil-rig` units (EC16), drives to the nearest friendly refinery, unloads and returns. Several trucks can share one mine or rig. If the mine/rig is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.
 
-**Gate:** Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed or spent, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.
+**Gate:** Tests: full round trips from both a mobile mine and an onshore oil rig; two trucks sharing one rig; mine/rig destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.
 
 **Starts after:** EC03, EC13
 
-_Queue position 219 · size M · area src/ecs/economy_
+_Queue position 225 · size M · area src/ecs/economy_
 
 ## EC20 | Mobile mine stays once unpacked: take packing up out
 
-**Goal:** Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10).
+**Goal:** Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10). Since 28 Dec 2026 a seam no longer runs out (EC23), so what this row says about spent mines is history.
 
 **Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5307,7 +6114,7 @@ _Queue position 219 · size M · area src/ecs/economy_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 220 · size S · area src/ecs/economy_
+_Queue position 226 · size S · area src/ecs/economy_
 
 ## EC19 | One mobile mine per patch of seam
 
@@ -5317,7 +6124,7 @@ _Queue position 220 · size S · area src/ecs/economy_
 
 **Starts after:** EC20, HM07
 
-_Queue position 221 · size S · area src/ecs/economy_
+_Queue position 227 · size S · area src/ecs/economy_
 
 ## EC38 | Smog that fits long matches
 
@@ -5333,7 +6140,7 @@ _Queue position 221 · size S · area src/ecs/economy_
 
 **Starts after:** EC11
 
-_Queue position 222 · size S · area src/ecs/economy, src/game, public/assets/data_
+_Queue position 228 · size S · area src/ecs/economy, src/game, public/assets/data_
 
 ## EC39 | A small steady source of dirty energy
 
@@ -5349,7 +6156,7 @@ _Queue position 222 · size S · area src/ecs/economy, src/game, public/assets/d
 
 **Starts after:** EC04
 
-_Queue position 223 · size S · area src/ecs/economy, public/assets/data_
+_Queue position 229 · size S · area src/ecs/economy, public/assets/data_
 
 ## EC15 | Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap
 
@@ -5366,7 +6173,7 @@ _Queue position 223 · size S · area src/ecs/economy, public/assets/data_
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 - Q71 How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory? → Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel
 
-_Queue position 225 · size M · area src/ecs/economy_
+_Queue position 231 · size M · area src/ecs/economy_
 
 ## EC12 | Trading between resources
 
@@ -5376,7 +6183,7 @@ _Queue position 225 · size M · area src/ecs/economy_
 
 **Starts after:** EC04, EC15
 
-_Queue position 226 · size S · area src/ecs/economy_
+_Queue position 232 · size S · area src/ecs/economy_
 
 ## EC18 | Run mining, hauling, harvesting and unpacking in a real match
 
@@ -5386,7 +6193,59 @@ _Queue position 226 · size S · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC04, EC13, HM04, EC15, U10
 
-_Queue position 227 · size M · area src/ecs/economy_
+_Queue position 233 · size M · area src/ecs/economy_
+
+## EC23 | Mines and oil that last the whole match
+
+**Goal:** No seam runs out any more (PR #529); this row makes what they give fair and steady, also for oil seeps. Before, a patch held about 126 steel, which one mine dug out in 10 to 15 seconds; on 28 Dec 2026 a computer player had emptied every seam it could reach after about 8 minutes and never left tier 1.
+
+**Decisions this job follows:** Q72, Q73 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/design-system/click-for-options.md`; `docs/gameplay/where-resources-come-from.md`; `src/map/stripMines.js`; `src/ecs/economy/MobileMineSystem.js`; `src/ecs/economy/MetalTruckSystem.js`; `src/ai/economy/BaseEconomist.js`
+
+**Do:**
+1. Done in PR #529 on 28 Dec 2026: digging takes nothing away, a spent mine in an old save digs again, and every mine digs 90 a minute (`digRate` on the mine). This row is the rest.
+2. The amount of a patch becomes how rich it is: it sets how much a mine digs per minute, around that 90. The same for oil seeps. A site that a mission script wants to be small can still say so in its data.
+3. What limits income is how fast a mine digs, its store and the trucks. Set these three in `rules.json` from what a base spends per minute, so that one mine and two trucks per metal carry tier 1 and later tiers need deeper mines (EC46) or more of them. A mine alone, with the store full, stands still.
+4. Start positions stay fair (HM06): compare what the reachable patches give per minute instead of how much they hold.
+5. The computer player judges a patch by what it gives per minute and by the way to the refinery. Crystal fields and wheat keep their own rules (Q08, EC49).
+
+**Gate:** Tests: four hours of digging on 5 seeds and no patch or seep stops; an old save with a spent mine; full store; fairness by minute; saves and replays. Existing tests about running out are rewritten, not deleted without a new one. A table of income and spending per minute for 5 seeds, and at least 4 of 5 computer players reach tier 2 in 45 minutes.
+
+**Starts after:** HM07, EC13, EC18
+
+**Decisions made:**
+- Q72 How long should a normal match against one opponent last? → Two hours or more
+- Q73 What should fill a match of two hours or more? → A slow climb through the tiers
+
+_Queue position 235 · size M · area public/assets/data, src/map, src/ecs/economy, src/ai_
+
+## EC51 | The oil rig on land pumps diesel
+
+**Goal:** Markus, 28 Dec 2026: "what vehicle pumps oil out of the ground?" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused, and the metal truck already knows how to load at a rig.
+
+**Decisions this job follows:** Q63, Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `docs/gameplay/work-vehicles.md`; `src/ecs/economy/MobileMineSystem.js`; `src/ecs/economy/MetalTruckSystem.js`; `src/map/mapFeatures.js`
+
+**Do:**
+1. `oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).
+2. It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.
+3. The metal truck fetches the diesel and brings it to the refinery of its base. A new rig comes with a truck if EC31 is built.
+4. A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.
+5. Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.
+6. The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.
+7. Measure whether tier 1 gets by without oil: play 30 minutes per side. If its vehicles stand still for lack of diesel, give a match a starting stock in `rules.json` that lasts until a normal player has tier 2, and write the numbers in the PR.
+
+**Gate:** Tests: unpacks only on a seep, refuses to pack up, pumps, full store, truck and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.
+
+**Starts after:** EC13, HM04, HM05, EC15, C05
+
+**Decisions made:**
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+- Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
+
+_Queue position 236 · size M · area src/ecs/economy, src/map, src/ai, public/assets/data_
 
 ## EC30 | A little crystal in the fuel tank
 
@@ -5402,7 +6261,7 @@ _Queue position 227 · size M · area src/ecs/economy_
 
 **Starts after:** FU01, EC15
 
-_Queue position 229 · size S · area src/ecs/supply, public/assets/data_
+_Queue position 237 · size S · area src/ecs/supply, public/assets/data_
 
 ## EC14 | Farms, wheat, livestock and hunting
 
@@ -5412,7 +6271,7 @@ _Queue position 229 · size S · area src/ecs/supply, public/assets/data_
 
 **Starts after:** EC01, B02, HM05
 
-_Queue position 234 · size M · area src/ecs/economy_
+_Queue position 242 · size M · area src/ecs/economy_
 
 ## HM03 | Food harvester: wheat and animals
 
@@ -5422,7 +6281,31 @@ _Queue position 234 · size M · area src/ecs/economy_
 
 **Starts after:** EC02, EC03, EC14
 
-_Queue position 235 · size M · area src/ecs/economy_
+_Queue position 244 · size M · area src/ecs/economy_
+
+## EC49 | Fields that rest, soil that is fed, crystal that needs its root
+
+**Goal:** What grows comes back if you treat it well. Nothing here runs out for good, except the rich deep blue crystal, which stays as decided (Q08).
+
+**Decisions this job follows:** Q08 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `docs/gameplay/farms-and-herds.md`; `src/ecs/economy/ResourceFieldSystem.js`; `src/ecs/economy/HerdSystem.js`
+
+**Do:**
+1. Wheat: each farm rests one of its fields in turn by itself, shown as brown earth, already counted in today's harvest numbers. A switch on the farm sows all of them: more food at once, then less and less over ten minutes, down to about three fifths, until the fields have rested.
+2. Manure: animals on the farm feed its fields, up to a quarter more harvest with a full herd. So farm levels 2 and 3 help the wheat too.
+3. Burnt, shelled, oily or crystal-touched field tiles give less until they have recovered (M19, M22, PL01 where built). Drought and well come with M15 and EC41.
+4. Common crystal: a harvester leaves the last fifth of every cluster, its root, and goes on to the next one; from a root the field grows back at full speed. The player can order it cut to the ground: then only a Blossom Tree or a neighbour cluster can start it again, slowly. Splinter crystal (AB22) is always cleared completely.
+5. Rich crystal shows how much is left, so that it is seen as the one thing to race for. Computer players leave roots and rest fields, except when they are about to lose.
+
+**Gate:** Tests: rest and full sowing over 30 minutes, herd and harvest, damaged ground, root and full cut, Blossom Tree, Splinter crystal, rich deposits still end, player's order wins, saves and replays. Food and crystal per minute for 5 seeds of an hour, before and after.
+
+**Starts after:** EC01, EC14, HM03
+
+**Decisions made:**
+- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
+
+_Queue position 245 · size M · area src/ecs/economy, src/map, src/ai_
 
 ## EC21 | Power by distance: substations, high voltage lines and the split power bar
 
@@ -5432,7 +6315,7 @@ _Queue position 235 · size M · area src/ecs/economy_
 
 **Starts after:** EC05, EC18, B01, B02, B04
 
-_Queue position 239 · size L · area src/ecs/economy_
+_Queue position 249 · size L · area src/ecs/economy_
 
 ## EC22 | Base stocks, pipelines, undersea lines, railways and transport upgrades
 
@@ -5442,7 +6325,28 @@ _Queue position 239 · size L · area src/ecs/economy_
 
 **Starts after:** EC21
 
-_Queue position 240 · size L · area src/ecs/economy_
+_Queue position 250 · size L · area src/ecs/economy_
+
+## EC52 | Low on something: one clear warning, never a hundred
+
+**Goal:** Markus, 28 Dec 2026: "when vehicles cant refuel there should be a voice that says 'low diesal' and when a building or unit is stopped it should tell the player what they are low on when that stop is triggered. Make sure we don't repeat it hundreds of times". Today a line of text appears for every single vehicle, and a building that waits for steel says nothing.
+
+**Read first:** `src/scenes/GameScene.js`; `src/ecs/supply/SupplySystem.js`; `src/ecs/building/ProductionQueue.js`; `src/audio/MatchSounds.js`; `docs/gameplay/fuel-and-supply.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. One place collects everything that stops or slows for lack of something: a vehicle that can't refuel or stands empty, production and construction that wait for a material, a building without power, guns without ammunition, a farm or plant without what it needs. Each gives: what is short, which base, who stopped.
+2. It warns the moment something stops, and names what is short: `Low on diesel. 3 vehicles stopped.` It also warns once before that, when a stock will be gone in about two minutes at the present use. Only things the player has met: nothing about helium in tier 1.
+3. One shortage is one warning, per resource and base. Everything else that stops for the same reason only raises the number in the line that is already there. Trying again and again to refuel is not a new event.
+4. It may speak again only after the shortage was really over: stock well above the line for 30 seconds. If it goes on, one quiet reminder after five minutes, then no more. Two different warnings are at least eight seconds apart, the most serious first, and while a base is under attack only what stops its defence. The numbers are in `rules.json`.
+5. What the player sees and hears: the line with the resource's icon, that icon in the resource bar pulsing until it is over, and a short warning tone. A click on the line or a key goes to the place and selects who stopped. What helps stands beside it: `Build an oil rig or trade for diesel.`
+6. Each warning has an id such as `low-diesel`. If a voice file for it is there (AU27), it plays instead of the tone; without one everything works. Geneva's vehicles run on power, so they say so. A setting: voice and text, text only, or off.
+7. The present messages for single vehicles go through this. Computer players get the same events without text, and act on them. Online, each player hears only his own.
+
+**Gate:** Tests: 200 empty vehicles that try to refuel for ten minutes give one warning and one reminder; each kind of stop names the right thing; over and short again; two bases; two resources at once; under attack; tier 1; settings; saves in the middle of a shortage; the match's state is the same with warnings on or off. A list in the PR of all warnings heard in 30 minutes of a real match. Video with sound of a base that runs out of diesel.
+
+**Starts after:** EC04, FU01, B04
+
+_Queue position 252 · size M · area src/game, src/ecs, src/ui_
 
 ## EC31 | Every refinery comes with a harvester, every mine with a truck
 
@@ -5461,7 +6365,28 @@ _Queue position 240 · size L · area src/ecs/economy_
 
 **Starts after:** B04, EC18
 
-_Queue position 242 · size S · area src/ecs/economy, src/ecs/building, src/scenes/GameScene.js_
+_Queue position 253 · size S · area src/ecs/economy, src/ecs/building, src/scenes/GameScene.js_
+
+## EC54 | The food depot: farm goods no longer go to the refinery
+
+**Goal:** Markus, 28 Dec 2026: "we need to rethink the farm stuff going to the refinery because you are unlikely to process food and mining raw materials at a refinery". Food gets a tier 1 building of its own with silo, oven, butcher and cold store.
+
+**Read first:** `docs/gameplay/refinery-and-food.md`; `docs/gameplay/farms-and-herds.md`; `src/ecs/economy/FoodHarvesterSystem.js`; `src/game/baseStocks.js`; `src/ecs/building/BaseBuildingSystem.js`; `src/ai/economy/BaseEconomist.js`
+
+**Do:**
+1. `food-depot`: 3x3, tier 1, needs a farm, about 3 concrete, 3 steel and 1 food, for all three sides, with a stand-in picture until GV72. It stands in the base like other buildings (6 tiles), starts no base of its own, and works without power at half the unloading speed.
+2. The food harvester, hunted animals and later food from towns, trade and trains (TW20, EC40, EC22) go to the nearest food depot. Grain is tipped into the pit, animals walk down a ramp into the pen. The headquarters takes food too, at half the speed, so that nobody is stuck without a depot. The refinery takes none.
+3. It brings one free food harvester when it is finished, by the rule of EC31, once per building.
+4. A far farm (up to 40 tiles) is allowed where a harvester can drive to a food depot or headquarters: `canDriveTo` in BaseBuildingSystem asks for those instead of the refinery.
+5. A harvester says "no food depot" when it has nowhere to go (EC52, U31). Losing the depot takes nothing out of the stock.
+6. Computer players of every level build one right after the first farm, before the second. Build orders and the tutorial texts name it.
+7. Older saves: refineries of a side go on taking food until its first food depot is finished; trips under way end where they were going, and no load is lost.
+
+**Gate:** Tests: grain, farm animals and wild ones to depot and headquarters, refinery refuses, depot lost on the way, no power, free harvester once, far farm with a way to the depot only, computer players on 5 seeds, saves from before this row with a loaded harvester, replays. Food per minute over 15 minutes for near and far farms before and after: at most 10% less in the first ten minutes. GIF of a harvester that tips at the depot.
+
+**Starts after:** EC14, HM03, EC31
+
+_Queue position 254 · size M · area src/ecs/economy, src/game, src/ai, src/ui, public/assets/data_
 
 ## EC25 | Forward fuel depots
 
@@ -5479,7 +6404,7 @@ _Queue position 242 · size S · area src/ecs/economy, src/ecs/building, src/sce
 
 **Starts after:** FU01, EC22, C05
 
-_Queue position 243 · size M · area src/ecs/supply_
+_Queue position 255 · size M · area src/ecs/supply_
 
 ## EC40 | Goods you trade for arrive by vehicle
 
@@ -5497,105 +6422,7 @@ _Queue position 243 · size M · area src/ecs/supply_
 
 **Starts after:** EC12, EC22
 
-_Queue position 244 · size M · area src/game, src/ecs/economy, src/ecs/supply_
-
-## EC27 | What goes dark first when power runs short
-
-**Goal:** When a base has too little power, the player's own order decides what is switched off, instead of everything slowing down.
-
-**Read first:** `docs/gameplay/power-and-transport.md`
-
-**Do:**
-1. Per base, drag five groups into an order: lights, factories, research, radar, guns. The last in the list goes dark first. Without an order it works as today.
-2. Lights (B12) are one of the groups. Buildings come back in the reverse order, and don't flicker when power is just about enough.
-3. The panel says what is dark and why. Changing the order is a command (E03).
-
-**Gate:** Tests for the order, for coming back without flicker, for two bases with different orders and for saves; screenshot.
-
-**Starts after:** EC05, EC21, B07
-
-_Queue position 253 · size S · area src/ecs/economy, src/ui_
-
-## EC42 | Longer platforms, longer trains
-
-**Goal:** A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).
-
-**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/TransportSystem.js`
-
-**Do:**
-1. The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.
-2. Loading and unloading take time per wagon (first number 6 seconds, in the data) instead of happening at once. Every wagon beside a platform is worked on at the same time. When a piece is lost, the train moves forward and the remaining wagons follow in turn. The engine's own tank fills meanwhile.
-3. Until EC43 is in, trains get the wagons their platforms have room for by themselves.
-4. A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.
-5. A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.
-6. Every wagon can be shot by itself. What it carried is lost or burns.
-
-**Gate:** Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.
-
-**Starts after:** B20, EC22
-
-_Queue position 258 · size M · area src/ecs/economy, src/ecs/building, public/assets/data_
-
-## EC43 | Buy trains and wagons, and see how many a railway can take
-
-**Goal:** The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.
-
-**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/TransportSystem.js`; `src/game/lineOrders.js`; `src/ui/BaseControls.js`
-
-**Do:**
-1. The first train with one wagon still comes free with the track, and comes back free 30 seconds after it is lost. More trains and wagons are bought in the panel of the line, and are paid for by the base of the station where they appear. The train's price is already in `units.json` but was never charged; add one for a wagon. Bought ones that are lost must be bought again.
-2. The panel shows trains and wagons as `2 of 3` with a button to add and one to remove (half the price back, once unloaded), and why it is full: `Add a siding for another train`, `Station North needs a longer platform`.
-3. Limits come only from what is built, and their numbers are in `rules.json`: a single track takes one train and one more for each siding; a double track (EC44) takes two and one more for each full 30 tiles; platforms limit the wagons. There is no limit on railways, stations or trains in all.
-4. Trains on one track keep their distance and wait instead of running into each other. When a siding is lost, the train that no longer fits waits at a station and is not taken away.
-5. Orders of the line (forward, back, off, materials) hold for all its trains; goods already on the way count, so that two trains don't bring the same thing.
-6. Computer players buy a second train when goods pile up at a station.
-
-**Gate:** Tests: price and paying base, free first train, lost bought train, each limit with its reason, siding lost with two trains out, refund, orders, no double deliveries, older saves with one train, replays. Goods moved in 10 minutes with one, two and three trains. Real browser: buy a train and a wagon; screenshot of the panel when full.
-
-**Starts after:** EC42
-
-_Queue position 259 · size M · area src/ecs/economy, src/game, src/ui, public/assets/data_
-
-## EC44 | Double track: trains in both directions at once
-
-**Goal:** A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.
-
-**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/NetworkLines.js`; `src/ecs/economy/TransportSystem.js`; `src/ui/lineTool.js`
-
-**Do:**
-1. Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.
-2. Each track has one direction, and trains change over at the stations. Nobody has to set signals.
-3. It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.
-4. Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.
-5. Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders.
-
-**Gate:** Tests: laying at once and later, no room, single stretch, both directions, each track cut and mended with trains out, cut at both, taking up, saves and replays, older saves. Goods moved in 10 minutes over 100 tiles: single, single with siding, double. GIF of two trains passing each other.
-
-**Starts after:** EC43
-
-_Queue position 260 · size M · area src/ecs/economy, src/ecs/building, src/ui, public/assets/data_
-
-## EC23 | Seam, seep and field amounts for long matches
-
-**Goal:** Resources last for a match of two hours or more. On 26 Dec 2026 a generated steel patch held about 126 steel, which one mobile mine dug out in about 10 seconds (seed 5, 2 players). On 28 Dec a computer player had emptied every seam it could reach after about 8 minutes of a real match, and never left tier 1.
-
-**Decisions this job follows:** Q08, Q72, Q73 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
-
-**Do:**
-1. Set amounts, digging speed, truck loads and field regrowth together, in data, from what a base spends per minute.
-2. Aim: the patches near a start last about one tier (30 minutes) with one mine each, and the richer ones further out last longer, so that every tier gives a reason to expand.
-3. Amounts stay fair per start position (HM06).
-
-**Gate:** A table in the PR with minutes until empty per patch for 5 seeds, measured with the real mining systems; the fairness tests still pass.
-
-**Starts after:** HM07, EC13, EC18, B10
-
-**Decisions made:**
-- Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
-- Q72 How long should a normal match against one opponent last? → Two hours or more
-- Q73 What should fill a match of two hours or more? → A slow climb through the tiers
-
-_Queue position 265 · size M · area public/assets/data, src/map, src/mapgen_
+_Queue position 256 · size M · area src/game, src/ecs/economy, src/ecs/supply_
 
 ## EC29 | Cherenkovite field encroachment, spore wind-drift and concrete wall cracking
 
@@ -5618,26 +6445,120 @@ _Queue position 265 · size M · area public/assets/data, src/map, src/mapgen_
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 
-_Queue position 266 · size M · area src/ecs/economy, src/map_
+_Queue position 264 · size M · area src/ecs/economy, src/map_
 
-## EC16 | Onshore Mobile Drilling Rig, Offshore Amphibious Rig, Amphibious Tanker and oil-fire hazard
+## EC27 | What goes dark first when power runs short
 
-**Goal:** Implement player-built oil extraction vehicles (Q68): (1) Onshore `oil-rig` (2x land vehicle, Tier 2 at Vehicle Factory) drives to a land diesel seep (HM05), unpacks off-grid (0 base power) into a pumping derrick, fills its store for `mine-truck` pickup, and stays there for good (Q63); (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `oil-rig`, `offshore-oil-rig`, or loaded `tanker-barge` triggers a multi-second burning oil-fire / slick AoE hazard (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.
+**Goal:** When a base has too little power, the player's own order decides what is switched off, instead of everything slowing down.
+
+**Read first:** `docs/gameplay/power-and-transport.md`
+
+**Do:**
+1. Per base, drag five groups into an order: lights, factories, research, radar, guns. The last in the list goes dark first. Without an order it works as today.
+2. Lights (B12) are one of the groups. Buildings come back in the reverse order, and don't flicker when power is just about enough.
+3. The panel says what is dark and why. Changing the order is a command (E03).
+
+**Gate:** Tests for the order, for coming back without flicker, for two bases with different orders and for saves; screenshot.
+
+**Starts after:** EC05, EC21, B07
+
+_Queue position 267 · size S · area src/ecs/economy, src/ui_
+
+## EC42 | Longer platforms, longer trains
+
+**Goal:** A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).
+
+**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/TransportSystem.js`
+
+**Do:**
+1. The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.
+2. Loading and unloading take time per wagon (first number 6 seconds, in the data) instead of happening at once. Every wagon beside a platform is worked on at the same time. When a piece is lost, the train moves forward and the remaining wagons follow in turn. The engine's own tank fills meanwhile.
+3. Until EC43 is in, trains get the wagons their platforms have room for by themselves.
+4. A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.
+5. A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.
+6. Every wagon can be shot by itself. What it carried is lost or burns.
+
+**Gate:** Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.
+
+**Starts after:** B20, EC22
+
+_Queue position 272 · size M · area src/ecs/economy, src/ecs/building, public/assets/data_
+
+## EC43 | Buy trains and wagons, and see how many a railway can take
+
+**Goal:** The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.
+
+**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/TransportSystem.js`; `src/game/lineOrders.js`; `src/ui/BaseControls.js`
+
+**Do:**
+1. The first train with one wagon still comes free with the track, and comes back free 30 seconds after it is lost. More trains and wagons are bought in the panel of the line, and are paid for by the base of the station where they appear. The train's price is already in `units.json` but was never charged; add one for a wagon. Bought ones that are lost must be bought again.
+2. The panel shows trains and wagons as `2 of 3` with a button to add and one to remove (half the price back, once unloaded), and why it is full: `Add a siding for another train`, `Station North needs a longer platform`.
+3. Limits come only from what is built, and their numbers are in `rules.json`: a single track takes one train and one more for each siding; a double track (EC44) takes two and one more for each full 30 tiles; platforms limit the wagons. There is no limit on railways, stations or trains in all.
+4. Trains on one track keep their distance and wait instead of running into each other. When a siding is lost, the train that no longer fits waits at a station and is not taken away.
+5. Orders of the line (forward, back, off, materials) hold for all its trains; goods already on the way count, so that two trains don't bring the same thing.
+6. Computer players buy a second train when goods pile up at a station.
+
+**Gate:** Tests: price and paying base, free first train, lost bought train, each limit with its reason, siding lost with two trains out, refund, orders, no double deliveries, older saves with one train, replays. Goods moved in 10 minutes with one, two and three trains. Real browser: buy a train and a wagon; screenshot of the panel when full.
+
+**Starts after:** EC42
+
+_Queue position 273 · size M · area src/ecs/economy, src/game, src/ui, public/assets/data_
+
+## EC44 | Double track: trains in both directions at once
+
+**Goal:** A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.
+
+**Read first:** `docs/gameplay/buildings-from-parts.md`; `docs/gameplay/power-and-transport.md`; `src/ecs/economy/NetworkLines.js`; `src/ecs/economy/TransportSystem.js`; `src/ui/lineTool.js`
+
+**Do:**
+1. Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.
+2. Each track has one direction, and trains change over at the stations. Nobody has to set signals.
+3. It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.
+4. Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.
+5. Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders.
+
+**Gate:** Tests: laying at once and later, no room, single stretch, both directions, each track cut and mended with trains out, cut at both, taking up, saves and replays, older saves. Goods moved in 10 minutes over 100 tiles: single, single with siding, double. GIF of two trains passing each other.
+
+**Starts after:** EC43
+
+_Queue position 274 · size M · area src/ecs/economy, src/ecs/building, src/ui, public/assets/data_
+
+## EC50 | Power that needs feeding, wind and sun that change
+
+**Goal:** Electricity never runs out as a resource. What runs out is what is burnt for it, and a player sees it coming.
+
+**Read first:** `docs/design-system/click-for-options.md`; `docs/gameplay/where-resources-come-from.md`; `docs/gameplay/power-and-transport.md`; `src/game/resources.js`
+
+**Do:**
+1. A dirty power station always keeps going on its own coal, as today, at its normal output (EC39). No match can get stuck on that.
+2. Oil is the extra: burning diesel gives more, from a tank at the station that holds about three minutes. The panel shows for how long it lasts, and a warning comes at one minute. The fuel heap of B25 makes both longer.
+3. Clean power follows its source, by a little, and always around the same average as today: wind mills by the wind, solar panels by the hour, water power hardly at all. Bases with two kinds feel it less. A battery house, where a side has one, evens it out.
+4. Before the lights go out they get dimmer, street lamps and radar first, guns last, in an order that a base can change.
+
+**Gate:** Tests: coal never ends, tank empties and warns, wind and hours average out over a day, two kinds of clean power, order of switching off, computer player keeps its tank filled, saves and replays. Power over 30 minutes for each side, before and after.
+
+**Starts after:** EC04, EC39, M16, M31
+
+_Queue position 335 · size S · area src/ecs/economy, src/ui, public/assets/data_
+
+## EC16 | Offshore Amphibious Rig, Amphibious Tanker and burning slicks
+
+**Goal:** Oil from the sea (Q68). The rig on land is EC51 and comes first; build on it. (1) The land rig exists already; (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `offshore-oil-rig` or loaded `tanker-barge` triggers a multi-second burning slick with the fire rules of EC51 (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.
 
 **Decisions this job follows:** Q68 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** Tests: onshore rig unpacks, pumps and refuses to pack up; offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.
+**Gate:** Tests: offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.
 
-**Starts after:** EC13, HM04, HM08, EC15, C05
+**Starts after:** EC51, HM08
 
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 366 · size L · area src/ecs/economy_
+_Queue position 382 · size L · area src/ecs/economy_
 
 ## EC17 | Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)
 
-**Goal:** Put back the plastics and helium costs listed in PR 251, which took them out because nothing made those two yet. Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a second deep-core reserve on depleted land seeps); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).
+**Goal:** Put back the plastics and helium costs listed in PR 251, which took them out because nothing made those two yet. Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a deeper well on land seeps that lifts their flow, by the levels of EC48 once they exist); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).
 
 **Decisions this job follows:** Q69 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -5648,7 +6569,7 @@ _Queue position 366 · size L · area src/ecs/economy_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 367 · size L · area src/ecs/economy_
+_Queue position 383 · size L · area src/ecs/economy_
 
 ## EC24 | Geneva's power contracts
 
@@ -5660,13 +6581,13 @@ _Queue position 367 · size L · area src/ecs/economy_
 1. A town that Geneva lights with clean power pays nothing at first and likes Geneva more for it. After a free period, set in `rules.json`, the bill starts by itself. The town panel shows how long the light is still free.
 2. The pay follows the power delivered and stops with it. Only clean power counts.
 3. The Geneva player can switch a town off and on again at any time. A town that was switched off stops paying and likes Geneva less, and another side that lights it can win it over.
-4. It works whether or not Win the towns is ticked.
+4. It works whether or not Win the towns is ticked. Street lights that Geneva puts up (EC45) belong to the same contract.
 
 **Gate:** Tests for the free period, pay, switching off and on, the town's opinion, dirty power, a cut line and saves.
 
 **Starts after:** GM05, EC21
 
-_Queue position 378 · size S · area src/ecs/economy_
+_Queue position 394 · size S · area src/ecs/economy_
 
 ## EC41 | Parts for refineries, farms and stores
 
@@ -5676,7 +6597,7 @@ _Queue position 378 · size S · area src/ecs/economy_
 
 **Do:**
 1. Refinery: more unloading docks (one more vehicle at a time each), a tank farm (room for diesel, burns long and black) and a settling pond (less dirt in ground and water).
-2. Farm: more fields (food by the number of fields), barn (a store for bad weather), well (works through a drought), mill (more food from the same wheat).
+2. Farm: more fields (food by the number of fields), barn (a store for bad weather), well (works through a drought). Food depot (EC54): mill (more food from the same wheat), bigger cold store, second grain pit.
 3. Stores: sheds for steel, copper, concrete and ammunition, each with a size. When all is full, trucks wait with their load and the panel says so. The headquarters keeps enough room that no early match gets stuck.
 4. Earth banks between sheds keep a fire or an explosion to one shed. Without them it goes on to the next.
 5. Computer players and headless matches follow the same rules.
@@ -5685,7 +6606,7 @@ _Queue position 378 · size S · area src/ecs/economy_
 
 **Starts after:** B20, EC08, C20
 
-_Queue position 418 · size M · area src/ecs/economy, src/ecs/building, public/assets/data_
+_Queue position 434 · size M · area src/ecs/economy, src/ecs/building, public/assets/data_
 
 ## EC26 | Rail bridges and tunnels
 
@@ -5702,7 +6623,7 @@ _Queue position 418 · size M · area src/ecs/economy, src/ecs/building, public/
 
 **Starts after:** EC22, U12, C07
 
-_Queue position 419 · size M · area src/ecs/economy, src/map_
+_Queue position 435 · size M · area src/ecs/economy, src/map_
 
 ## EC34 | Harvesters and trucks choose better: next field, best refinery, fair share of mines
 
@@ -5722,7 +6643,7 @@ _Queue position 419 · size M · area src/ecs/economy, src/map_
 
 **Starts after:** U30
 
-_Queue position 420 · size M · area src/ecs/HarvesterAISystem.js, src/ecs/economy_
+_Queue position 436 · size M · area src/ecs/HarvesterAISystem.js, src/ecs/economy_
 
 ## EC35 | An hour of work without a single order
 
@@ -5739,7 +6660,7 @@ _Queue position 420 · size M · area src/ecs/HarvesterAISystem.js, src/ecs/econ
 
 **Starts after:** U31, U32, U33, EC34, EC31
 
-_Queue position 421 · size S · area tests, scripts_
+_Queue position 437 · size S · area tests, scripts_
 
 ## EC36 | Filling and emptying in steps that picture and sound can follow
 
@@ -5752,13 +6673,15 @@ _Queue position 421 · size S · area tests, scripts_
 2. Unload in portions while the dock runs, so that the load falls as the stock rises. A refinery lost halfway keeps what was handed over, and the vehicle keeps the rest. The total and the time stay as they are.
 3. In a dock, at a mine and at a crane, vehicles back up to their place instead of turning on the spot. If there is no room, they do it as now.
 4. Draw the load as a layer above the vehicle in four steps for the kind of cargo, the working tool and hose as layers too, and a simple stand-in where a picture is missing. A bucket of the mine lands in the truck that stands there.
-5. Send an event for each step and each portion, for sounds (AU18) and effects (GV37).
+5. Every vehicle that carries something has the five looks from empty to full (Markus, 28 Dec 2026: "a few versions that show them different levels of full and empty"): crystal and food harvesters, metal trucks, tanker barges, supply and scrap trucks, train wagons, landing craft. The list is in docs/gameplay/refinery-and-food.md; a test fails when a unit with a hold has no loads.
+6. Whoever can tip does so when unloading: tailgate, bed up, load slides, bed down, in time with the portions, shorter for a half load. Ore, stone, grain, scrap and the crystal of UN and Front are tipped; drums, animals, liquids and crates are not. A truck that is hit or ordered away lowers its bed before it drives.
+7. Send an event for each step and each portion, for sounds (AU18) and effects (GV37).
 
 **Gate:** Tests: steps in order for each kind of vehicle, portions add up to the load, loss of either side halfway, save in the middle, same income as before. GIF of one full trip of a harvester and of a metal truck.
 
 **Starts after:** U34, U30
 
-_Queue position 422 · size M · area src/ecs/economy, src/ecs/HarvesterAISystem.js, src/rendering_
+_Queue position 438 · size M · area src/ecs/economy, src/ecs/HarvesterAISystem.js, src/rendering_
 
 ## EC10 | Wrecks: salvage, towing and recycling
 
@@ -5768,7 +6691,7 @@ _Queue position 422 · size M · area src/ecs/economy, src/ecs/HarvesterAISystem
 
 **Starts after:** EC02, C06
 
-_Queue position 454 · size S · area src/ecs/economy_
+_Queue position 483 · size S · area src/ecs/economy_
 
 ## EC28 | Convoy raiding: recoverable haulage crates from destroyed harvesters and trucks
 
@@ -5785,7 +6708,7 @@ _Queue position 454 · size S · area src/ecs/economy_
 
 **Starts after:** EC18, FU01, C06
 
-_Queue position 455 · size S · area src/ecs/economy_
+_Queue position 484 · size S · area src/ecs/economy_
 
 ## EC37 | Every resource behaves like itself
 
@@ -5803,7 +6726,7 @@ _Queue position 455 · size S · area src/ecs/economy_
 
 **Starts after:** EC36, C18, C19, EC28
 
-_Queue position 465 · size M · area src/ecs/economy, src/game_
+_Queue position 494 · size M · area src/ecs/economy, src/game_
 
 ## EC32 | Smog that you can see, and hide in
 
@@ -5822,7 +6745,7 @@ _Queue position 465 · size M · area src/ecs/economy, src/game_
 
 **Starts after:** EC11, M31, FW01, GV17
 
-_Queue position 467 · size M · area src/ecs/economy, src/rendering_
+_Queue position 496 · size M · area src/ecs/economy, src/rendering_
 
 ## PL01 | Pollution of air, water and ground: one set of rules
 
@@ -5831,7 +6754,7 @@ _Queue position 467 · size M · area src/ecs/economy, src/rendering_
 **Read first:** `docs/gameplay/pollution.md`; `docs/gameplay/flares-gas-smog-and-fire.md`; `src/game/resources.js`
 
 **Do:**
-1. Keep the match-wide smog of EC11 and the banks of EC32 as they are: that is the air. Add dirty water, which starts at works, refineries, spills and dumps and flows downstream, and poisoned ground, which stays where it is. Also one number for the whole match that only rises: warmth (PL08).
+1. Keep the match-wide smog of EC11 and the banks of EC32 as they are: that is the air. Add dirty water, which starts at works, refineries, spills and dumps and flows downstream, and poisoned ground, which stays where it is. Also one number for the whole match, warmth (PL08): it rises with dirt and falls slowly by what PL27 lists.
 2. Sources as data with their real order of size: dirty power plants, refinery, petrochemical works, burning wells, pipelines and forests, dumps, shelled chemical works, and crystal burnt in fuel (EC30). Vehicles count for little.
 3. Sinks: wind and rain for air, distance and time for water, trees and clean-up for ground. Remember for each part which side made it.
 4. Coarse squares of 8x8 tiles and one step a second, so that it costs almost nothing.
@@ -5840,7 +6763,110 @@ _Queue position 467 · size M · area src/ecs/economy, src/rendering_
 
 **Starts after:** EC11, EC32, M31, M29
 
-_Queue position 468 · size M · area src/ecs/economy, src/map, public/assets/data_
+_Queue position 497 · size M · area src/ecs/economy, src/map, public/assets/data_
+
+## EC46 | Dig deeper: a mine grows into a large operation
+
+**Goal:** You don't leave a mine, you make it bigger. Real pits are dug in rings: to go one bench deeper, the whole edge first has to move outwards.
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `src/map/stripMines.js`; `src/ecs/economy/MobileMineSystem.js`; `docs/gameplay/buildings-from-parts.md`
+
+**Do:**
+1. Four levels, bought on the mine's panel, each one needs the tier of the same number: 1 Cut (the shovel as today), 2 Benches (a wider pit, second shovel, wider ramp), 3 Deep pit (drills, pumps, a crusher at the rim), 4 Shaft mine for steel and copper (winding tower and tunnels under the pit), and for stone a second quarry face instead. Output about 1, 2, 3.5 and 5 times the first; the PR measures and sets it.
+2. The mine never moves (Q63). Going deeper takes minutes and costs steel, concrete and later diesel and copper, more for every level. The shovel works on meanwhile at half speed, since the crew is clearing the rock on top.
+3. The pit really grows: a ring of about two tiles becomes pit, with new benches and a longer ramp. It never swallows a building, a road, water or another patch. Where one side is blocked it grows to the others; where there is no room the panel says so, and the mine can still go down at three quarters of the gain. The generator leaves room round every pit, also in old maps where it can.
+4. More loading places: 1, 2, 3 and 4 trucks at once, and a bigger store. The way out gets longer with depth, so deeper mines need more trucks; from level 3 a conveyor carries the ore to the rim, and trucks load there.
+5. The pit remembers its depth. If the mine is destroyed, whoever unpacks on that patch pays half to get the works of each level going again. So a deep pit is worth fighting for.
+6. The computer player goes deeper when it runs short of that metal, or opens a second mine when that is cheaper. The panel shows level, output per minute, trucks and what stops it from giving more.
+
+**Gate:** Tests: four levels for each of the three metals, costs and tiers, blocked on one side and on all, neighbour patch of a rival, ring under units and wrecks, destroyed and taken over, ways in and out for 2x trucks at each level, computer player, old saves and maps, same result for the same seed. Income per minute by level for 5 seeds. GIF of a pit that grows through all levels.
+
+**Starts after:** EC23, GV66
+
+_Queue position 564 · size L · area src/ecs/economy, src/map, src/ui, src/ai, public/assets/data_
+
+## EC47 | What holds a big mine back: water, waste rock and slides
+
+**Goal:** A deep mine gives a lot and needs care, as real ones do. It gives a raider more to do than shoot at one vehicle.
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `docs/gameplay/pollution.md`
+
+**Do:**
+1. Water: below level 2 pumps run all the time. If they are destroyed, the pit floor fills over about three minutes and output falls to that of level 2, until pumps are repaired and the water is out. Rain (M15) makes it faster, a desert slower.
+2. Waste rock: every new ring leaves a heap beside the pit. Up to four heaps, low enough to drive round and high enough to block sight and shots, and they take room. An engineer or builder can turn a heap into road stone: a little concrete, once.
+3. Slides: after heavy shelling of the edge, or long rain on a level 3 pit, cracks show and the crew warns a minute ahead; then part of the wall comes down and blocks one ramp until it is cleared. Never without the warning, never at levels 1 and 2.
+4. A shaft mine keeps its tunnels when bombed: only the winding tower has to be rebuilt. Buildings right above old tunnels may crack slowly, and a town nearby gets angry about it.
+5. Dust and dirty water count as pollution (PL01) if that is built. All of it can be read on the mine's panel, and the computer player protects its pumps and repairs them first.
+
+**Gate:** Tests: flood and pump out, rain, desert, heaps and sight, warning always before a slide, blocked ramp with a second one free, trucks caught below, tower rebuilt, cracks, computer player, saves and replays. GIF of a flood and of a slide.
+
+**Starts after:** EC46, C08
+
+_Queue position 565 · size M · area src/ecs/economy, src/map, src/ecs/combat_
+
+## EC48 | Oil wells that settle, and fields that grow
+
+**Goal:** Oil behaves like oil: it gushes at first, settles, and then goes on for ever. A rig becomes an oil field by upgrades and never runs dry in a match.
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `docs/design-system/resources-economy.md`
+
+**Do:**
+1. A new rig gives half as much again for its first five minutes, falls in steps to its steady flow over the next ten, and stays there for the rest of the match. The panel draws that curve.
+2. Levels on the same rig, which never moves (Q63): 1 One well, 2 More wells round the seep (two pump beams on the free tiles beside it), 3 Water pressed into the ground (a pump house; brings the flow back above its first day), 4 Deep well (the Deep-Drill technology of EC17, also twice the helium). At sea, once EC16 is built: a second well, water, a deep well.
+3. Gas comes with the oil: without the separator it is burnt off as a flare, which is seen at night and makes smog; with it, helium.
+4. A burning well stops all wells of that field until the fire is out. The seep and its wells stay, and repairing costs a part of the price (as in EC46).
+5. A rig may be taken over with its level. The computer player adds levels as for mines. The neutral oil derricks (M13) stay a small steady extra.
+
+**Gate:** Tests: the curve, each level on land and at sea, no free tile beside the seep, fire, taken over, flare and helium, computer player, saves and replays; four hours without a dry well. Diesel per minute by level for 5 seeds. GIF of a field with three wells.
+
+**Starts after:** EC51, EC23, GV67
+
+_Queue position 567 · size M · area src/ecs/economy, src/ui, src/ai, public/assets/data_
+
+## M54 | Ore lies deep: signs on the ground instead of coloured tiles
+
+**Goal:** Markus, 28 Dec 2026: "Mines shouldn't have tiles that just show copper on the surface like the crystals, they should be deep". Today bright `seam-*` tiles lie on the benches. This replaces the visible seam of his message of 26 Dec; the mine that unpacks and the trucks stay.
+
+**Decisions this job follows:** Q63 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/gameplay/where-ore-lies.md`; `src/map/stripMines.js`; `src/ecs/economy/MobileMineSystem.js`; `src/rendering/ChunkedTerrainRenderer.js`
+
+**Do:**
+1. Take the coloured seam tiles away. Patches lie under the deepest floor of the pit, which looks like plain dark rock there.
+2. Signs that miners go by show the place: a rust-red or bleached stain where the ore below has weathered, survey stakes with ribbons, a drill rig and boxes of stone cores, an old test shaft. Iron stains dark red, copper rust and yellow with a trace of green in the cores only, limestone is pale. Two or three signs per patch, never the same set side by side.
+3. The player still finds it at once: when a mobile mine is selected or about to be built, every free patch in sight gets an outline with the solid icon of its material (UI33). Pointing at a patch says material, how rich it is and whether it is free. The large map can show patches as icons. All of this hides again.
+4. A mine first digs through the rock on top: about 20 seconds with dust and plain rock, then ore comes. The shovel, the trucks' load and the store show the ore's colour, and so does the lowest wall of a pit from level 2 on, in thin broken bands (EC46).
+5. Patches not seen yet stay unknown under the fog, as today. The computer player gets no extra knowledge. The computer's and the player's mines dig through at the same speed.
+6. Correct whatever says that seams stand out along the benches: `resources-economy.md`, `where-resources-come-from.md`, help texts and tips.
+
+**Gate:** Tests: patch found by selecting, by pointing and on the large map, colour-blind safe icon, taken and free, time until the first ore, computer player finds patches, old saves. No orange or green ore tile on 10 seeds. Screenshots of a pit without and with a mine selected, and GIF of a mine digging through to the ore.
+
+**Starts after:** M51, GV69
+
+**Decisions made:**
+- Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
+
+_Queue position 571 · size M · area src/map, src/ecs/economy, src/rendering, src/ui_
+
+## EC53 | The refinery yard: a place for each material, heaps that grow, and people who work them
+
+**Goal:** Markus, 28 Dec 2026: "the refinery should have different spots to unload each resource and show piles which the staff are able to process in different ways (and maybe they need equipment like mini diggers to process each depending on what they are)". Today every vehicle uses the same dock, and what it brings vanishes.
+
+**Read first:** `docs/gameplay/refinery-and-food.md`; `docs/gameplay/working-animations.md`; `docs/gameplay/building-staff.md`; `src/ecs/economy/RefineryDockQueue.js`; `src/ecs/economy/dockAccess.js`
+
+**Do:**
+1. The table of the page as data: for each material its spot on the refinery's tiles, its way of unloading (tip, hopper, hose, hands), its heap, the steps of its work and who does them. A refinery of any side and size reads it.
+2. Two different materials unload at the same time, two loads for the same spot wait in line as now, for each spot its own line. A covered spot is reached from another side (PR #529). More spots of a kind stay a part to build (EC41).
+3. A heap grows by the load that was really tipped and shrinks while it is worked, about 40 seconds for a full truck, up to a largest size. The stock rises on unloading as today: the heap never holds anything back, isn't stored apart in the match and can't be stolen.
+4. The staff of B26 work the heap that is there, each material its own way: loader to crusher and furnace, froth troughs, screen and sacks, long tongs behind the wall, gauge and pump. Without power they shovel and the heaps stay longer. No heap, no work: they sweep.
+5. Small machines by time and side: tracked loader (UN), shovels and a rope scraper (Front), belts and a crane (Geneva) in the 1950s; mini diggers only in 2050. They belong to the building, make way for trucks, and can't be selected.
+6. Refinery hit: machines stop, heaps burn or lie about as rubble. Sold or lost: gone.
+
+**Gate:** Tests: each material at its spot for all three sides, two at once, line per spot, covered spot, heap by load and time, no power, half load, 60 trucks, saves and replays; picture work outside the match rules, same result with it switched off. Income of ten matches before and after, with the change reported. GIF of a yard with ore, stone, crystal and diesel arriving.
+
+**Starts after:** EC36, B26, GV71
+
+_Queue position 575 · size M · area src/ecs/economy, src/rendering, public/assets/data_
 
 ## WL15 | Drinking water in the desert
 
@@ -5858,7 +6884,26 @@ _Queue position 468 · size M · area src/ecs/economy, src/map, public/assets/da
 
 **Starts after:** FU01, M15, CV09, GV27
 
-_Queue position 605 · size S · area src/ecs/supply, src/game_
+_Queue position 704 · size S · area src/ecs/supply, src/game_
+
+## PL26 | Farms, animals and people follow the land
+
+**Goal:** A warmer map moves the economy and the towns, so that an old plan stops working and a new one pays.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/farms-and-herds.md`; `docs/gameplay/life-in-towns.md`
+
+**Do:**
+1. Farms: each field asks its ground. On drying ground it gives 10% less at step 2, 25% at 3, half at 4; a well, trees or dry-land grain bring back about half of that. On winter maps farms get better at steps 1 and 2 before they get worse.
+2. Herds walk by themselves towards green ground and water, fish leave warm shallows, birds change, and other dangerous animals turn up (M36). Crystal likes warmth: fields spread a little faster at steps 3 and 4 (EC01).
+3. Townspeople: heat empties the streets at noon, food gets dearer, and from step 3 families move to towns with water, by cart and bus. Towns that take them in grow and need food and beds; leaving ones stand half empty. Showing them with respect matters.
+4. Who gives them water, food and a safe road gains trust and volunteers. Who shuts them out keeps his stores and loses trust. It joins the mood about dirt of PL04.
+5. A side that lives from one far farm gets a hint early enough to change it (EC52).
+
+**Gate:** Tests: yield per step, climate and remedy, herds find green ground, towns that grow and shrink without losing count of people, trust, crystal, hint; food per minute over two hours in a clean and a dirty match: the dirty one gets 25 to 40% less at the end, and no side starves by it alone. GIF of a family's move.
+
+**Starts after:** PL21, EC54, TW18, M50
+
+_Queue position 708 · size M · area src/ecs/economy, src/game_
 
 ## TW20 | What towns live on: stock, work and trade
 
@@ -5876,7 +6921,28 @@ _Queue position 605 · size S · area src/ecs/supply, src/game_
 
 **Starts after:** TW18, EC14, EC22
 
-_Queue position 608 · size M · area src/game, src/ecs/economy_
+_Queue position 709 · size M · area src/game, src/ecs/economy_
+
+## EC45 | Geneva offers a town street lights
+
+**Goal:** The Geneva player gives a town bright new street lights. The town loves them, and from then on it hangs on Geneva's switch.
+
+**Read first:** `docs/gameplay/power-and-transport.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/units-1950.md`
+
+**Do:**
+1. The offer: with a Sales Representative in the town or the town's panel open, the Geneva player picks `Offer street lights` and sees the price in copper and steel, the power it takes and the trust it brings. A town that trusts Geneva very little, or lives under another side's guard, says no and gives the reason.
+2. Putting them up: a van and two fitters come by road from Geneva's nearest base, dig, set the posts and pull the cable, street by street, main street first, in about 3 minutes. They can be stopped or shot, which costs the shooter trust. The last lamp is a small feast on the square.
+3. What the town gets: brighter light than any other, fewer accidents and thefts, longer opening hours, people out in the evening, and trust in Geneva each night they burn. It shares the free period and the bill of EC24; there is one contract, not two.
+4. What Geneva gets: the pay, a reason for the town to stay, and light that shows enemies who come through at night. What it costs: the town is easy to find from the air (C12), and the lamps draw clean power.
+5. Switching off: the lamps go out street by street and the town falls darker than before, because its old lamps were taken down. Trust falls twice as fast as it rose (TW11). The switch can be used on the lamps alone or on all the town's power.
+6. The others answer: the UN brings a generator and puts plain lamps on Geneva's posts, slowly and for nothing; the Front can cut the cable, or tap it so that the lights stay on without Geneva. Both win the trust that Geneva loses.
+7. Computer players: Geneva offers lights to towns it can feed and protect, sends no bill it couldn't enforce, and switches off a town that turned to an enemy. The others light up a town that Geneva left dark.
+
+**Gate:** Tests: offer, refusal and its reason, price, van stopped and shot, one bill only, trust up and down, switching off lamps alone and everything, UN and Front answers, all three computer players, saves and replays. GIF: dark town, fitters at work, lit town, switched off.
+
+**Starts after:** EC24, TW25, SC-V24
+
+_Queue position 1278 · size M · area src/ecs/economy, src/ui, src/ai_
 
 ## EC33 | Reclamation vehicles: materials from the wreckage of tanks
 
@@ -5895,7 +6961,7 @@ _Queue position 608 · size M · area src/game, src/ecs/economy_
 
 **Starts after:** EC10, EC04, SA-V24, SB-V24, SC-V25
 
-_Queue position 1170 · size M · area src/ecs/economy, src/ecs_
+_Queue position 1280 · size M · area src/ecs/economy, src/ecs_
 
 # Base building
 
@@ -5913,7 +6979,7 @@ _Queue position 1170 · size M · area src/ecs/economy, src/ecs_
 - Q17 How deep is the tech tree? → Four tiers
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 224 · size S · area src/ecs/building, src/ui_
+_Queue position 230 · size S · area src/ecs/building, src/ui_
 
 ## B02 | Placement rules and ghost
 
@@ -5923,7 +6989,7 @@ _Queue position 224 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M01, DS12
 
-_Queue position 230 · size M · area src/ecs/building, src/ui_
+_Queue position 238 · size M · area src/ecs/building, src/ui_
 
 ## NV03 | Build on the coast: naval yard and pier placement
 
@@ -5945,7 +7011,7 @@ _Queue position 230 · size M · area src/ecs/building, src/ui_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 236 · size M · area src/ecs/building, src/ui_
+_Queue position 246 · size M · area src/ecs/building, src/ui_
 
 ## B03 | Construction progress and animation
 
@@ -5955,7 +7021,7 @@ _Queue position 236 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B02
 
-_Queue position 237 · size S · area src/ecs/building, src/ui_
+_Queue position 247 · size S · area src/ecs/building, src/ui_
 
 ## B04 | Production queues
 
@@ -5965,7 +7031,7 @@ _Queue position 237 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** EC04
 
-_Queue position 238 · size M · area src/ecs/building, src/ui_
+_Queue position 248 · size M · area src/ecs/building, src/ui_
 
 ## B15 | Fault: no visible way to cancel a building, and none at all once it is ready to place
 
@@ -5983,7 +7049,7 @@ _Queue position 238 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B04
 
-_Queue position 245 · size S · area src/ecs/building, src/ui_
+_Queue position 257 · size S · area src/ecs/building, src/ui_
 
 ## B16 | Barracks train infantry and vehicle factories build vehicles in a match
 
@@ -6003,7 +7069,7 @@ _Queue position 245 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B04, B15, E03
 
-_Queue position 246 · size M · area src/ecs/building, src/ui, src/scenes/GameScene.js_
+_Queue position 258 · size M · area src/ecs/building, src/ui, src/scenes/GameScene.js_
 
 ## B05 | Rally points
 
@@ -6013,7 +7079,7 @@ _Queue position 246 · size M · area src/ecs/building, src/ui, src/scenes/GameS
 
 **Starts after:** B04, B16
 
-_Queue position 247 · size S · area src/ecs/building, src/ui_
+_Queue position 259 · size S · area src/ecs/building, src/ui_
 
 ## NV04 | Naval yard makes and repairs ships
 
@@ -6036,7 +7102,7 @@ _Queue position 247 · size S · area src/ecs/building, src/ui_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 248 · size M · area src/ecs/building, src/ui_
+_Queue position 260 · size M · area src/ecs/building, src/ui_
 
 ## B06 | Walls, wire and barricades
 
@@ -6046,7 +7112,7 @@ _Queue position 248 · size M · area src/ecs/building, src/ui_
 
 **Starts after:** B02, EC05
 
-_Queue position 249 · size S · area src/ecs/building, src/ui_
+_Queue position 261 · size S · area src/ecs/building, src/ui_
 
 ## B07 | Base defences
 
@@ -6056,7 +7122,7 @@ _Queue position 249 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** C03, EC05
 
-_Queue position 252 · size S · area src/ecs/building, src/ui_
+_Queue position 266 · size S · area src/ecs/building, src/ui_
 
 ## B08 | What each side's radar building does besides the minimap
 
@@ -6066,7 +7132,7 @@ _Queue position 252 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** M07, EC05
 
-_Queue position 254 · size S · area src/ecs/building, src/ui_
+_Queue position 268 · size S · area src/ecs/building, src/ui_
 
 ## B09 | Smugglers' Airstrip: vehicles delivered by cargo plane
 
@@ -6076,7 +7142,7 @@ _Queue position 254 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B04, U13
 
-_Queue position 255 · size S · area src/ecs/building, src/ui_
+_Queue position 269 · size S · area src/ecs/building, src/ui_
 
 ## B20 | Buildings grow by parts: runway pieces, hangars and other parts
 
@@ -6096,13 +7162,13 @@ _Queue position 255 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B02, B04
 
-_Queue position 256 · size M · area src/ecs/building, src/ui, public/assets/data_
+_Queue position 270 · size M · area src/ecs/building, src/ui, public/assets/data_
 
 ## B21 | Hangars, open stands and the bomb store
 
 **Goal:** More hangars store and repair more planes (Markus, 28 Dec 2026).
 
-**Read first:** `docs/gameplay/buildings-from-parts.md`; `src/ecs/air/AirUnits.js`
+**Read first:** `docs/design-system/click-for-options.md`; `docs/gameplay/buildings-from-parts.md`; `src/ecs/air/AirUnits.js`
 
 **Do:**
 1. The airfield building has 2 places, each hangar 2 more, each open stand 1, each helipad 1 for a helicopter. A plane keeps its place while it is in the air. Without a free place none can be ordered, and the menu says so. There is no other limit on aircraft.
@@ -6115,7 +7181,7 @@ _Queue position 256 · size M · area src/ecs/building, src/ui, public/assets/da
 
 **Starts after:** B20, U22
 
-_Queue position 261 · size M · area src/ecs/building, src/ecs/air_
+_Queue position 275 · size M · area src/ecs/building, src/ecs/air_
 
 ## B25 | Parts for power stations, radar and gun posts
 
@@ -6132,7 +7198,7 @@ _Queue position 261 · size M · area src/ecs/building, src/ecs/air_
 
 **Starts after:** B20, EC21, B08
 
-_Queue position 262 · size M · area src/ecs/building, src/ecs/economy, src/fog, public/assets/data_
+_Queue position 276 · size M · area src/ecs/building, src/ecs/economy, src/fog, public/assets/data_
 
 ## NV12 | A slipway's length decides how big a ship you can build
 
@@ -6150,7 +7216,7 @@ _Queue position 262 · size M · area src/ecs/building, src/ecs/economy, src/fog
 
 **Starts after:** B20, NV04
 
-_Queue position 263 · size M · area src/ecs/building, src/ecs_
+_Queue position 277 · size M · area src/ecs/building, src/ecs_
 
 ## B10 | Research the next tier with resources
 
@@ -6158,7 +7224,7 @@ _Queue position 263 · size M · area src/ecs/building, src/ecs_
 
 **Decisions this job follows:** Q17, Q59, Q73, Q74 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `public/assets/data/rules.json`; `src/ecs/building`; `src/ai/buildOrders/buildOrders.js`
+**Read first:** `docs/design-system/click-for-options.md`; `public/assets/data/rules.json`; `src/ecs/building`; `src/ai/buildOrders/buildOrders.js`
 
 **Do:**
 1. The buildings in `techTiers` (rules.json) stay as the condition for starting the research. Add cost per resource and time per tier to the data. A tier's research costs only resources that are already unlocked (Q59).
@@ -6177,24 +7243,24 @@ _Queue position 263 · size M · area src/ecs/building, src/ecs_
 - Q73 What should fill a match of two hours or more? → A slow climb through the tiers
 - Q74 What must a player do to reach the next tier? → Research it with resources
 
-_Queue position 264 · size M · area src/ecs/building, src/ui, src/ai/buildOrders_
+_Queue position 278 · size M · area src/ecs/building, src/ui, src/ai/buildOrders_
 
-## B14 | Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets
+## B14 | Production ergonomics: build hold/resume, repeat queue and smart rally targets
 
-**Goal:** Give multi-base players classic RTS control over which factory spawns units and pays from its local stockpile, pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.
+**Goal:** Give multi-base players classic RTS control over their production: pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.
 
 **Read first:** `src/ecs/building/ProductionQueue.js`; `src/ecs/building/BaseBuildingSystem.js`; `docs/gameplay/power-and-transport.md`
 
 **Do:**
-1. Add `SET_PRIMARY_BUILDING` command (double-click or button on an already-selected factory/barracks/airfield/naval yard) displaying a `PRIMARY` badge (`DS10`/`DS11`) and routing new unit builds + local `EC22` stock spending there.
+1. No Primary factory: since 28 Dec 2026 an order always goes to the building on the open card (UI02), so there is nothing left for a Primary badge to decide. Hold, repeat and the rally target belong to one building and stand on its card.
 2. Support right-click **Hold / Resume** on an active build tile (pausing recipe deduction without refund loss; second right-click cancels with pro-rata refund) and a **Repeat Queue** toggle on factories.
 3. Upgrade `SET_RALLY` (`B05`) for contextual targets: rallying onto a crystal field/farm/mine sends new harvesters/trucks straight to work; rallying onto a transport/pier/tunnel auto-boards; rallying onto a friendly unit assigns `GUARD` escort.
 
-**Gate:** Deterministic command tests for Primary factory selection & local stock payment, Hold/Resume/Cancel accounting, Repeat Queue and contextual rally actions.
+**Gate:** Deterministic command tests for Hold/Resume/Cancel accounting per building, Repeat Queue and contextual rally actions.
 
 **Starts after:** B04, B05, EC22
 
-_Queue position 268 · size S · area src/ecs/building, src/ui_
+_Queue position 279 · size S · area src/ecs/building, src/ui_
 
 ## B18 | Build times that fit a long match
 
@@ -6212,7 +7278,7 @@ _Queue position 268 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** B03, EC23
 
-_Queue position 269 · size S · area public/assets/data, src/game_
+_Queue position 280 · size S · area public/assets/data, src/game_
 
 ## B12 | Lights on or off for each base
 
@@ -6230,7 +7296,7 @@ _Queue position 269 · size S · area public/assets/data, src/game_
 
 **Starts after:** M16, EC21
 
-_Queue position 322 · size S · area src/ecs/building, src/ui_
+_Queue position 336 · size S · area src/ecs/building, src/ui_
 
 ## B19 | Streets between buildings
 
@@ -6248,7 +7314,7 @@ _Queue position 322 · size S · area src/ecs/building, src/ui_
 
 **Starts after:** AI18, B15
 
-_Queue position 338 · size S · area src/ai, src/ecs/building, src/map_
+_Queue position 352 · size S · area src/ai, src/ecs/building, src/map_
 
 ## B22 | Helipads on other buildings
 
@@ -6266,7 +7332,7 @@ _Queue position 338 · size S · area src/ai, src/ecs/building, src/map_
 
 **Starts after:** B20, U23
 
-_Queue position 351 · size S · area src/ecs/building, src/ecs/air, public/assets/data_
+_Queue position 366 · size S · area src/ecs/building, src/ecs/air, public/assets/data_
 
 ## NV06 | Pier: fast loading and a drop-off for tanker barges
 
@@ -6289,7 +7355,7 @@ _Queue position 351 · size S · area src/ecs/building, src/ecs/air, public/asse
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 368 · size M · area src/ecs/building, src/ecs/economy_
+_Queue position 384 · size M · area src/ecs/building, src/ecs/economy_
 
 ## B23 | Parts for barracks, headquarters, hospital and laboratory
 
@@ -6308,7 +7374,7 @@ _Queue position 368 · size M · area src/ecs/building, src/ecs/economy_
 
 **Starts after:** B20, U15, AB20
 
-_Queue position 423 · size M · area src/ecs/building, public/assets/data_
+_Queue position 439 · size M · area src/ecs/building, public/assets/data_
 
 ## B24 | Parts for the vehicle factory and the repair building
 
@@ -6325,13 +7391,15 @@ _Queue position 423 · size M · area src/ecs/building, public/assets/data_
 
 **Starts after:** B20, C08
 
-_Queue position 424 · size M · area src/ecs/building, src/ecs/combat, public/assets/data_
+_Queue position 440 · size M · area src/ecs/building, src/ecs/combat, public/assets/data_
 
 ## B11 | Standing orders for bases
 
 **Goal:** The player tells each base to defend, supply or build up, and it looks after itself while the player fights elsewhere. It never expands or attacks: the player sets the goal, and the computer doesn't play the match.
 
 **Decisions this job follows:** Q76 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Read first:** `docs/design-system/click-for-options.md`
 
 **Do:**
 1. A base is what the power and materials bars already treat as one. Without an order a base does only what the player clicks, as now.
@@ -6347,7 +7415,7 @@ _Queue position 424 · size M · area src/ecs/building, src/ecs/combat, public/a
 **Decisions made:**
 - Q76 What do your other bases do while you fight elsewhere? → Follow a standing order you set
 
-_Queue position 425 · size L · area src/ecs/building, src/ui_
+_Queue position 441 · size L · area src/ecs/building, src/ui_
 
 ## B13 | Per-building power toggle, safe vaults, stealthed caches, bomb-resistant caves and volatile reactor ruptures
 
@@ -6368,7 +7436,66 @@ _Queue position 425 · size L · area src/ecs/building, src/ui_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 426 · size M · area src/ecs/building, src/ecs/economy, src/core/CommandSystem.js_
+_Queue position 442 · size M · area src/ecs/building, src/ecs/economy, src/core/CommandSystem.js_
+
+## B26 | Every building of a base has its staff
+
+**Goal:** A base is full of people who belong there. They come with the building, by themselves, and cost nothing.
+
+**Read first:** `docs/gameplay/building-staff.md`; `docs/gameplay/buildings-1950.md`; `src/rendering/BuildingLookSystem.js`
+
+**Do:**
+1. The table of the page as data: per building and side who works there, how many (2 to 12, more with parts of B23 to B25), at which places, by day and by night. Every building follows the logic of headquarters (Markus: "use that same logic for all other buildings"): somebody in charge, people at work, somebody at the door, shifts, and a scene for busy, waiting and dark. A test goes through all buildings of buildings.json and the 1950s roster and fails when one lacks any of these without a reason written in the data.
+2. They come out of the real door when the building is finished and has power, work at their places, take breaks, eat at the mess, and change shifts with the hour (M16). Some carry things from one building to another.
+3. They are no units: no selecting, no orders, no counting, no blocking, and automatic fire ignores them. They step aside for vehicles, keep out of the way of builders and never walk through walls or fire.
+4. Where they are follows from match seed and step without being stored or sent. Only what is in view is worked out. How many are drawn is a column in the table of graphics levels (P04), at first 10 / 25 / 60 / 100 / 150.
+5. Enemy staff show only where the player sees at that moment. A captured building gets the staff of its new owner.
+6. Use one walking and scene code for base staff and townspeople (TW02), whichever is built first.
+
+**Gate:** Tests: every building and side, day and night, no blocking, no effect on the match (same state hash with staff switched off), fog, capture, saves and replays. 60 FPS with four full bases on a 512x512 map. GIF of each side's base in the morning.
+
+**Starts after:** GV53, M28
+
+_Queue position 551 · size M · area src/game, src/rendering, public/assets/data_
+
+## B28 | Alarm: staff take shelter, and the guards at headquarters stand to
+
+**Goal:** Staff react to danger like people, and the pair at the door is there for a reason.
+
+**Read first:** `docs/gameplay/building-staff.md`; `docs/gameplay/unit-emotions.md`
+
+**Do:**
+1. Shots, bombs, gas or fire near: a siren or a gong, tools fall, people run to the nearest trench, cellar or concrete building. 20 seconds after the last shot they come back.
+2. They can be hurt or killed by what hits their place. No blood, and stretcher bearers fetch them. New ones come after two minutes. The building works on as before, so nobody wins anything by shooting at them.
+3. When a building falls, those inside get out by the door, or are dug out of the rubble (C24).
+4. The two guards see saboteurs and hidden soldiers within 4 tiles, warn the player, and shoot as one rifleman does. They never leave the door and can't be commanded. If they fall, two others take over after two minutes.
+5. Firing on a hospital's staff costs trust in every town that hears of it (GM05).
+
+**Gate:** Tests: shelter really covers, return, replacements, guard sight, shots and relief, saboteur against guards, trust, saves and replays. GIF of an air raid on a base.
+
+**Starts after:** B26, C07
+
+_Queue position 552 · size S · area src/game, src/ecs_
+
+## B29 | Light poles: cheap light anywhere in the base
+
+**Goal:** Markus, 28 Dec 2026: "we need cheap light sources like light poles that we can add to bases in case we don't want to build guard towers or similar everywhere". So far only the UN's Searchlight Tower lights a chosen spot.
+
+**Read first:** `docs/gameplay/small-things.md`; `docs/gameplay/buildings-1950.md`; `docs/gameplay/power-and-transport.md`
+
+**Do:**
+1. `light-pole` for all three sides from tier 1, on one tile or on top of a wall piece. Costs next to nothing (about 10 steel; the cheapest thing on the list) and takes about 3 seconds. Drag to set a row: one every 7 tiles, as with walls (B06). Turned poles light a road or a gate further to one side.
+2. It lights about 5 tiles round it by the one light function of M16. In that light your units and buildings see and shoot as by day, and so does the enemy. Hidden units stay hidden: finding them is the work of the Searchlight Tower and other detectors (U14).
+3. It belongs to its base: it needs that base's power (very little), goes on and off with the light switch of B12, and dims and fails with a blackout. Any pole can also be switched by itself, so the road to a mine can be lit while the base is dark. Outside power range it stands dark; the Front's pole burns oil there, with a smaller light.
+4. Easy to lose: a few shots put it out, a heavy vehicle flattens it (M44). Soldiers can shoot out enemy poles before a raid. Repair crews mend it with the walls.
+5. The lamp itself is the one of TW25, lit, flickering, shot out and lying flat: one system for towns and bases. Geneva can put the same pole in a town (EC45).
+6. The computer player sets poles at gates, docks, power stations and on roads to mines from the first night on, more at higher levels, and goes dark when bombers come.
+
+**Gate:** Tests: placing one and a row, on a wall, price, light and sight for both sides, hidden units, base switch and single switch, no power, oil lamp, shot out, run over, saves, computer player; under 1 ms per frame with 400 lamps together with TW25. Screenshots of a base at night with no poles, with poles, and dark.
+
+**Starts after:** B02, B12, GV70
+
+_Queue position 573 · size S · area public/assets/data, src/ecs/building, src/ui, src/ai_
 
 ## B17 | Moss and dirt on buildings that nobody maintains
 
@@ -6384,7 +7511,7 @@ _Queue position 426 · size M · area src/ecs/building, src/ecs/economy, src/cor
 
 **Starts after:** C17, EC21, GV14
 
-_Queue position 514 · size S · area src/ecs/building, src/rendering_
+_Queue position 599 · size S · area src/ecs/building, src/rendering_
 
 ## WL05 | Plant trees and hedges
 
@@ -6401,7 +7528,7 @@ _Queue position 514 · size S · area src/ecs/building, src/rendering_
 
 **Starts after:** M24, M31, M32, C18, GV27
 
-_Queue position 562 · size S · area src/ecs/building, src/map_
+_Queue position 654 · size S · area src/ecs/building, src/map_
 
 ## PL09 | Clean up: filters, tall chimneys, trees and a day's work
 
@@ -6419,7 +7546,66 @@ _Queue position 562 · size S · area src/ecs/building, src/map_
 
 **Starts after:** PL01, WL05
 
-_Queue position 563 · size S · area src/ecs/building, src/ecs_
+_Queue position 655 · size S · area src/ecs/building, src/ecs_
+
+## PL30 | Bring back woods, wetlands and meadows
+
+**Goal:** The tools with which a player cools the world, and each is useful for the war as well.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/war-and-life.md`
+
+**Do:**
+1. Wood: mark an area, and a planting crew with a truck of seedlings fills it, a tile every few seconds, for a little food. It grows in about 10 minutes (WL05), takes warmth out as long as it grows, and a little after. Works on burnt, dead and shelled ground, where it is needed most.
+2. Wetland: engineers close old drains with a low weir. In 3 minutes the ground is wet, with reeds and birds. It takes out the most for its size, swallows a flood (PL14), can't burn, and stops tanks; soldiers and boats get through.
+3. Meadow: sown where grass has gone; it holds dust and feeds herds, and gives least.
+4. A burning wood gives back what it had stored, so guarding it counts, and an enemy can aim at it. Towns are angry at whoever burns one on purpose.
+5. Work vehicles do it by themselves when told to (rules of U30), and towns send school classes and pensioners with spades on quiet days (TW08).
+
+**Gate:** Tests: each kind on each ground, take-out over time, burning, flood swallowed, ways for tanks, crew without orders, towns, cost against gain, computer players, saves; 60 FPS with 2,000 planted tiles. GIF of a burnt hill from ash to young wood.
+
+**Starts after:** WL05, PL21, GV83
+
+_Queue position 656 · size S · area src/ecs/building, src/ecs, src/map, public/assets/data_
+
+## B27 | Staff do the work that is really going on
+
+**Goal:** Look at a building and you know what it is doing, without a menu.
+
+**Read first:** `docs/gameplay/building-staff.md`; `docs/gameplay/working-animations.md`
+
+**Do:**
+1. Tie scenes to what the game knows: mechanics round the vehicle in repair, fitters and sparks while something is built and the foreman waving it out, a dock hand for every truck that unloads (EC36), drill while soldiers train, ground crew at each plane, a plotter who points when radar finds something, a messenger running to the general when the base is attacked.
+2. Headquarters: general or leader with staff at the map, two guards at the door who are relieved every five minutes, a car that waits.
+3. The special buildings of each side have scenes of their own: bomber field, gas rocket, missile site, railway gun, Civil Affairs Office, Council Tent, print shop, pavilion, vaults, tunnels, mines and rigs.
+4. Without work they wait, sweep or play cards. Without power they carry lamps; without supplies the dock stands empty. A busy factory looks busy.
+5. Press repair, and maintenance people come with ladders and tools. The welding sparks of the repair picture are theirs. They patch pylons and pipes too.
+6. Smog leaves gaps in the shift, by the numbers of PL03 once it is in.
+7. At most three scenes per building at once, never two the same side by side.
+
+**Gate:** Tests: each scene starts and ends with its cause within a second, nothing shown that isn't happening, no change to any time or cost. GIFs: headquarters with a change of guard, repair building empty and busy, refinery with two trucks, blackout.
+
+**Starts after:** B26, GV54
+
+_Queue position 674 · size M · area src/game, src/ecs/building, src/rendering_
+
+## PL20 | Dikes, shelters, sirens and rescue: what helps against disasters
+
+**Goal:** For every disaster there is something to do before, during and after it.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/life-in-towns.md`
+
+**Do:**
+1. Before: sandbags (soldiers lay them in a minute, last one flood), earth or concrete dike in pieces drawn as a line, storm ropes for aircraft and masts, a cellar under barracks and houses, snow fences, piles under buildings on thawing ground, a deep well. Each side builds in its way: UN concrete, Front earth and hands, Geneva steel gates that close by themselves.
+2. Warning has to reach people: a siren mast, the radio of the towns by day, a rider or police car at night. Towns that were warned go to high ground or the cellar (TW21); in unwarned ones more get hurt. After 1953, when telegrams reached hardly anyone.
+3. One button per base answers a warning: bring in aircraft and boats, men into cellars, harvesters home, sandbags on the river side. It can be set to do so by itself (B11 where built).
+4. After: boats, helicopters and trucks take people off roofs, engineers dig, doctors and food trucks help. Helping any town wins trust, helping an enemy's town more. A cease-fire of 5 minutes can be offered to all.
+5. Dikes can be shelled or blown up, and everybody knows who did it.
+
+**Gate:** Tests: each protection against each disaster, sirens by day and night, cost against what it saves, the button, rescue and trust, cease-fire, broken dike, computer players, saves. Screenshots of a base before, during and after a flood with and without a dike.
+
+**Starts after:** PL14, TW21, WL05, GV77
+
+_Queue position 710 · size M · area src/ecs/building, src/ecs, src/game, public/assets/data_
 
 ## TW19 | Towns build new buildings
 
@@ -6438,7 +7624,7 @@ _Queue position 563 · size S · area src/ecs/building, src/ecs_
 
 **Starts after:** TW18, TW20, TW01, CV01, GV47
 
-_Queue position 609 · size L · area src/ecs/building, src/game, src/mapgen_
+_Queue position 711 · size L · area src/ecs/building, src/game, src/mapgen_
 
 # Game modes
 
@@ -6450,7 +7636,7 @@ _Queue position 609 · size L · area src/ecs/building, src/game, src/mapgen_
 
 **Starts after:** UI08
 
-_Queue position 278 · size S · area src/game_
+_Queue position 288 · size S · area src/game_
 
 ## GM19 | Several players can choose the same faction
 
@@ -6468,7 +7654,7 @@ _Queue position 278 · size S · area src/game_
 
 **Starts after:** UI08, AI18
 
-_Queue position 339 · size L · area src/game, src/ecs, src/ai, src/ui, src/scenes_
+_Queue position 353 · size L · area src/game, src/ecs, src/ai, src/ui, src/scenes_
 
 ## GM05 | Neutral towns that can be fed and lit
 
@@ -6477,7 +7663,7 @@ _Queue position 339 · size L · area src/game, src/ecs, src/ai, src/ui, src/sce
 **Read first:** `docs/gameplay/power-and-transport.md`
 
 **Do:**
-1. The generator places 3 to 7 towns by map size, as far from one player as from the next, with room for a station and a substation beside them.
+1. The generator places 5 to 11 towns by the number of starts (GM27), as far from one player as from the next, with room for a station and a substation beside them.
 2. A town uses food and power all the time. A truck, a train or a power line of any side can bring them, and the panel shows what the town still has and for how long.
 3. Supply raises a town's trust in the side that brings it. Hunger and darkness lower it slowly. Shelling or bombing a town lowers the attacker's trust in every town at once.
 4. Townspeople can't be commanded and are no targets for automatic fire. The town's houses can be damaged.
@@ -6486,7 +7672,7 @@ _Queue position 339 · size L · area src/game, src/ecs, src/ai, src/ui, src/sce
 
 **Starts after:** M12, EC21, EC22
 
-_Queue position 377 · size M · area src/game, src/ui_
+_Queue position 393 · size M · area src/game, src/ui_
 
 ## GM12 | Friendly towns: lookouts
 
@@ -6500,7 +7686,7 @@ _Queue position 377 · size M · area src/game, src/ui_
 
 **Starts after:** GM05, FW04
 
-_Queue position 379 · size S · area src/game, src/ui_
+_Queue position 395 · size S · area src/game, src/ui_
 
 ## GM13 | Friendly towns: beds and a doctor
 
@@ -6514,7 +7700,7 @@ _Queue position 379 · size S · area src/game, src/ui_
 
 **Starts after:** GM05, U20
 
-_Queue position 380 · size S · area src/game, src/ui_
+_Queue position 396 · size S · area src/game, src/ui_
 
 ## GM14 | Friendly towns: local guides
 
@@ -6529,7 +7715,7 @@ _Queue position 380 · size S · area src/game, src/ui_
 
 **Starts after:** GM05, U03, FW01
 
-_Queue position 381 · size M · area src/game, src/ui_
+_Queue position 397 · size M · area src/game, src/ui_
 
 ## GM15 | Friendly towns: repair gangs
 
@@ -6543,7 +7729,7 @@ _Queue position 381 · size M · area src/game, src/ui_
 
 **Starts after:** GM05, EC22
 
-_Queue position 382 · size S · area src/game, src/ui_
+_Queue position 398 · size S · area src/game, src/ui_
 
 ## GM02 | Win and lose conditions
 
@@ -6558,7 +7744,7 @@ _Queue position 382 · size S · area src/game, src/ui_
 **Decisions made:**
 - Q24 What wins a match? → Pick per match
 
-_Queue position 427 · size S · area src/game_
+_Queue position 443 · size S · area src/game_
 
 ## GM03 | Free-for-all and teams
 
@@ -6574,7 +7760,7 @@ _Queue position 427 · size S · area src/game_
 - Q22 How many players per match? → Up to 8
 - Q23 Teams and alliances? → Teams plus in-game alliances
 
-_Queue position 428 · size S · area src/game_
+_Queue position 444 · size S · area src/game_
 
 ## GM16 | In-game diplomacy, dynamic alliances, shared vision toggles and resource tribute
 
@@ -6586,7 +7772,7 @@ _Queue position 428 · size S · area src/game_
 
 **Do:**
 1. Add deterministic `DIPLOMACY` (propose/accept/break alliance, toggle shared vision; disabled when lobby `Lock Teams` is on) and `TRIBUTE` (send amounts of any unlocked commodity from local/global stock to an ally) commands to `CommandSystem`.
-2. Breaking an active alliance triggers a short announced ceasefire-expiry countdown (`5 s`) so units cannot instant-backstab on the same tick.
+2. Breaking an active alliance triggers a short announced ceasefire-expiry countdown (`5 s`, 60 s once GM20 is in) so units cannot instant-backstab on the same tick.
 3. Build a compact **Diplomacy & Tribute** modal/drawer (`DS08` controls) accessible from the top bar showing all 2-8 players, stance, shared-vision toggle and quick tribute selectors.
 
 **Gate:** Deterministic lockstep tests for alliance proposal/acceptance, shared vision update, ceasefire break countdown, commodity tribute accounting and Locked Teams enforcement; screenshot.
@@ -6597,11 +7783,11 @@ _Queue position 428 · size S · area src/game_
 - Q22 How many players per match? → Up to 8
 - Q23 Teams and alliances? → Teams plus in-game alliances
 
-_Queue position 429 · size M · area src/game, src/ui, src/core/CommandSystem.js_
+_Queue position 445 · size M · area src/game, src/ui, src/core/CommandSystem.js_
 
 ## GM17 | Selectable match win modes: Commander Regicide, Total Annihilation and HQ/MCV Sudden Death
 
-**Goal:** Add classic RTS elimination win modes (Commander Regicide, Total Annihilation, HQ & MCV Sudden Death) selectable in Skirmish Setup and Multiplayer Lobby alongside the existing win conditions.
+**Goal:** Add classic RTS elimination win modes (Commander Regicide, Total Annihilation, HQ & MCV Sudden Death) selectable in Skirmish Setup and Multiplayer Lobby alongside the existing win conditions. Since GM02 the last two are there as `destroy-all` and `destroy-hq`: check them with 3 to 8 sides, don't build them again. Commander Regicide is the new one.
 
 **Decisions this job follows:** Q24 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -6618,7 +7804,7 @@ _Queue position 429 · size M · area src/game, src/ui, src/core/CommandSystem.j
 **Decisions made:**
 - Q24 What wins a match? → Pick per match
 
-_Queue position 430 · size M · area src/game, src/ui_
+_Queue position 446 · size M · area src/game, src/ui_
 
 ## GM04 | Several ways to win in one match
 
@@ -6641,17 +7827,18 @@ _Queue position 430 · size M · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 431 · size M · area src/game, src/ui_
+_Queue position 447 · size M · area src/game, src/ui_
 
 ## GM06 | Win the towns
 
-**Goal:** A side wins when it keeps more than half of the towns fed and lit for 20 minutes.
+**Goal:** A side wins when it keeps enough of the towns fed and lit for 20 minutes: more than half with two sides, fewer with more.
 
 **Decisions this job follows:** Q79 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Do:**
-1. A town joins the side it trusts most, once that trust passes a mark, and shows that side's flag. It drifts back when it goes hungry or dark.
-2. Losing the majority runs the clock back at the speed it ran forward, so one late train doesn't undo everything.
+1. How many towns are enough follows the number of sides (GM27, table in docs/gameplay/ways-to-win.md): 3 of 5 with two sides, 5 of 11 with eight, and always two more than the next side. An alliance adds up its towns.
+2. A town joins the side it trusts most, once that trust passes a mark, and shows that side's flag. It drifts back when it goes hungry or dark.
+3. Losing the majority runs the clock back at the speed it ran forward, so one late train doesn't undo everything.
 
 **Gate:** Tests: win by supply alone, a stopped train loses a town, the clock runs back; a headless match that ends this way.
 
@@ -6660,21 +7847,21 @@ _Queue position 431 · size M · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 432 · size S · area src/game, src/ui_
+_Queue position 448 · size S · area src/game, src/ui_
 
 ## GM07 | Hold the junctions
 
-**Goal:** The map has five neutral prizes: a rail junction, a port, a dam, an oil terminal and a radio station. While a side holds most of them, the others' score runs down. At zero they lose.
+**Goal:** The map has five neutral prizes: a rail junction, a port, a dam, an oil terminal and a radio station. While a side holds more of them than anyone else, it earns points. The first with full points wins.
 
 **Decisions this job follows:** Q79 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
 **Read first:** `docs/gameplay/power-and-transport.md`
 
 **Do:**
-1. Always an odd number, so that somebody holds more. A map without a sea gets a road depot in place of the port.
+1. Five for up to four sides, seven for six and nine for eight (GM27). With more than five, some kinds come twice. Always an odd number. A side needs at least three with two sides, two with more, and more than any other; if two are level, nobody earns. A map without a sea gets a road depot in place of the port.
 2. Engineers capture them. One counts only while the holder's own railway, pipeline or power line links it to a base of theirs, so cutting a line is as good as taking the prize.
 3. Each gives a small gift while it counts: faster trains, sea supplies, clean power, diesel, or a wider view.
-4. The score runs down faster the more a side holds. Aim for about 25 minutes with three of five.
+4. Points come faster the more a side holds, and are never lost. Aim for about 25 minutes with three of five. Allies hold and earn together.
 
 **Gate:** Tests: a captured but unlinked prize doesn't count; a cut link stops it counting in the same step; the score; five prizes placed fairly on 5 seeds. Screenshot.
 
@@ -6683,7 +7870,7 @@ _Queue position 432 · size S · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 433 · size M · area src/game, src/ui_
+_Queue position 449 · size M · area src/game, src/ui_
 
 ## GM08 | UN Command's own win: close the ring
 
@@ -6706,7 +7893,7 @@ _Queue position 433 · size M · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 434 · size M · area src/game, src/ui_
+_Queue position 450 · size M · area src/game, src/ui_
 
 ## GM09 | Liberation Front's own win: the rising
 
@@ -6717,7 +7904,7 @@ _Queue position 434 · size M · area src/game, src/ui_
 **Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/units-1950.md`
 
 **Do:**
-1. A Saboteur who enters a town sets up a cell. A town that is well fed and lit by another side refuses. Only the Front sees its cells.
+1. A Saboteur who enters a town sets up a cell. A town that is well fed and lit by another side refuses. Only the Front sees its cells. Two Front sides have their own cells, and only one can be in a town.
 2. Enemy soldiers in the town or a searchlight on it find the cell after a while and remove it. Finding one doesn't show the others.
 3. The Front can call the rising from tier 3, with cells in more than half of the towns, once per match. Every side is told.
 4. During the rising, enemy trains, pipelines and power lines within reach of a town with a cell stand still. They are not destroyed, and go on when the cell is found.
@@ -6729,7 +7916,7 @@ _Queue position 434 · size M · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 435 · size L · area src/game, src/ui_
+_Queue position 451 · size L · area src/game, src/ui_
 
 ## GM10 | Geneva's own win: the ninety seconds
 
@@ -6751,7 +7938,7 @@ _Queue position 435 · size L · area src/game, src/ui_
 **Decisions made:**
 - Q79 Which new ways to win does the game get? → Everything but Cut off
 
-_Queue position 436 · size L · area src/game, src/ui_
+_Queue position 452 · size L · area src/game, src/ui_
 
 ## GM11 | Towns you protect send free soldiers
 
@@ -6768,7 +7955,214 @@ _Queue position 436 · size L · area src/game, src/ui_
 
 **Starts after:** GM05, U15, EM05
 
-_Queue position 437 · size M · area src/game, src/ui_
+_Queue position 453 · size M · area src/game, src/ui_
+
+## GM20 | How sides stand to each other: war, cease-fire, neutral, deal, alliance
+
+**Goal:** Today everybody who isn't a friend is shot at. Talks need something in between: sides that leave each other alone, for now.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `src/ecs/combat/targeting.js`; `src/game/winConditions.js`
+
+**Do:**
+1. One state for each pair of sides, by the table of the page, and one function that everybody asks: may I shoot, pass, see, trade, repair. Targeting, guards, mines, towers, fog, docks and paths use it; nobody compares sides for himself any more.
+2. From peace to shots there is always a notice of 60 seconds that both hear. It takes the place of the 5 seconds of GM16. Troops on the other's land in that time leave by themselves or stay at their own risk.
+3. Neutral troops at a base are watched and warned, not shot. A stray shell is a quarrel (a line in the talks), not a war.
+4. An attack order on a side with which there is no war asks once: 'This breaks the deal with Geneva. Give notice?'
+5. Winning: allies win together as in GM03; neutral sides don't count as allies. The match goes on while two sides that aren't allied stand, so nobody wins by keeping quiet (GM26, GM30 and GM31 have their own rules, and GM29 says who shares a win).
+
+**Gate:** Tests: each state against each kind of weapon, tower, mine, plane and ship, change with shells in the air, notice, passing, sight, stray hits, 2 to 8 sides, locked teams, saves from before (all at war), replays.
+
+**Starts after:** GM16, GM19
+
+_Queue position 454 · size M · area src/game, src/ecs/combat, src/fog, src/core/CommandSystem.js_
+
+## GM27 | Every way to win counts for 2 to 8 sides
+
+**Goal:** The wins of GM06 to GM10 were thought out for two sides. With eight, some can't be reached and others have no clear winner.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `src/game/winConditions.js`; `src/mapgen/townRules.js`
+
+**Do:**
+1. Put the table 'What changes with the number of sides' in rules.json: towns and prizes on the map, and how many a side needs. One function gives the numbers for a match; every win asks it, and none has a number of its own.
+2. The numbers follow the sides at the start. An alliance counts as one side and adds up what its members hold.
+3. The generator places that many towns and prizes, no start nearer to them than another. Maps made by hand say how many they have; a win that needs more can't be ticked there, and setup says why.
+4. Two sides with the same faction can go for the same own win (GM08 to GM10). Each has its own ring, cells or towers, and the first counts.
+
+**Gate:** Tests: the numbers for 2 to 8 sides, with and without alliances, hand-made maps, two sides of one faction; 5 seeds each with 2, 4 and 8 starts.
+
+**Starts after:** GM04
+
+_Queue position 455 · size S · area src/game, src/mapgen, public/assets/data_
+
+## GM28 | Beaten in a match that goes on: place, watching, helping allies
+
+**Goal:** Fault, seen on 28 Dec 2026 in `evaluateMatchOutcome`: a person who loses everything while two or more rivals still fight gets no message and no end. The match goes on until one of the others has won.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `src/game/winConditions.js`; `src/scenes/GameScene.js`
+
+**Do:**
+1. The moment a side is out it is told so, with its place, the way it ended and who did it. Everybody else gets a line too.
+2. The person then chooses: watch, leave, or, with living allies, stay as a helper. A watcher sees the whole map and can change speed in a match against the computer. In online matches with living allies he sees only what they see.
+3. A helper sees with his allies, sets marks and hands over what is left in his stores. He commands nothing.
+4. What a beaten side leaves: units without a commander surrender (WL11, until then they stop), buildings stand empty and can be taken by engineers, mines and lines go to nobody.
+5. Surrender works the same with many sides: the match goes on for the others.
+
+**Gate:** Tests with 3, 4 and 8 sides: beaten first, in the middle and last, by destruction and surrender, with and without allies, helper can't command, saves, replays. Played once with three sides; screenshot of the message.
+
+**Starts after:** GM02, GM19
+
+_Queue position 456 · size M · area src/game, src/scenes/GameScene.js, src/ui_
+
+## GM29 | Who shares a win: alliances, their size, and late changes of side
+
+**Goal:** With alliances that change during a match it must be clear at any moment who would win with whom.
+
+**Read first:** `docs/gameplay/ways-to-win.md`
+
+**Do:**
+1. Alliances share a win when they are at least 10 minutes old. Teams set before the match always do. A beaten member wins with the others.
+2. Setup: an alliance can win with up to half of the sides (default), only a single side can win, or any size. An alliance that is too big is told so when it forms, and its clocks stand still until somebody leaves.
+3. One function answers 'who wins together now' for the end of the match, for all clocks and for the race board (UI47).
+4. Leaving an alliance takes your towns, prizes, votes and contracts out of its count at once. A clock that no longer has enough follows its own rule for a break.
+
+**Gate:** Tests: joining late, leaving in the last minute, three alliances, each setup choice with 2 to 8 sides, beaten member, two clocks in one step, saves and replays.
+
+**Starts after:** GM20, GM27
+
+_Queue position 457 · size S · area src/game, src/ui_
+
+## GM34 | Win by the cure: a remedy for crystal sickness
+
+**Goal:** A race that is won in the laboratory and on the road. Any side can run it, two can run it together, and no shot is needed.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/pollution.md`
+
+**Do:**
+1. Four steps: samples from three different crystal fields and from sick people; work in the laboratory (time, power, crystal and copper); trials in three towns that agree, with a doctor and a guard, for 5 minutes each; then medicine by truck, train or plane to two thirds of the towns.
+2. Everybody hears when a side finishes a step. From step 3 the map shows the towns where trials run.
+3. Rivals can steal the notes with a Saboteur, which saves them one step at most, block the trucks, or be faster. A trial that is attacked starts again, and the attacker loses trust in every town.
+4. Partners can share the work by a deal (GM21): they share samples and steps, and win together.
+5. It helps during the match too: a side that has reached step 3 heals sick soldiers twice as fast.
+6. It does not change the story: in the campaigns nobody finds it.
+
+**Gate:** Tests: each step, break and restart, stolen notes, partners, enough towns for 2 to 8 sides, saves, replays, online; a headless match that ends this way after minute 60. GIF of a trial in a town.
+
+**Starts after:** GM04, GM27, AB20, GM05
+
+_Queue position 458 · size M · area src/game, src/ecs, public/assets/data_
+
+## GM35 | A match with a set end: most points when the clock stops
+
+**Goal:** Two hours or more is the normal match. An evening with friends sometimes has only one.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `src/ui/skirmishSetupModel.js`
+
+**Do:**
+1. Setup: no end (default), 30, 60, 90 or 120 minutes. The tiers come faster in a short match, by one factor in rules.json.
+2. Points come from what everybody can see on one list: bases and land held, towns that trust you, goods made, enemy losses, promises kept. No part gives more than a third.
+3. The points of all sides show all the time. In the last 10 minutes they are counted every minute, so there is no trick in the last second.
+4. A tie goes on until somebody leads for one minute. Other ticked wins can still end the match earlier.
+
+**Gate:** Tests: each length, tie, alliance, a side beaten before the end, points add up from the list, saves in the last minute, 2 to 8 sides. In 10 headless matches the side with the biggest army doesn't win more than 7.
+
+**Starts after:** GM04, GM27, UI32
+
+_Queue position 459 · size S · area src/game, src/ui, public/assets/data_
+
+## GM36 | Secret aims: each side draws three cards and keeps one
+
+**Goal:** With many sides nobody knows what the neighbour is really after. Made for three and more.
+
+**Read first:** `docs/gameplay/ways-to-win.md`
+
+**Do:**
+1. At the start each side gets three aims and keeps one. At least 24, in the four kinds force, land, talks and work: 'Hold the port and the dam at once for 10 minutes', 'Be allied with the two strongest sides', 'Five towns trust you and you never shelled one', 'Beat the side with the red flag'.
+2. Each must be possible on this map with these sides, take about 60 to 90 minutes, and not need somebody else's mistake. Aims against one side go to somebody else if that side is already beaten.
+3. The others only see that you have one. When three quarters are reached, all hear which kind it is; in the last 10 minutes they see the aim itself.
+4. A spy or a captured officer can find it out earlier. Computer players get aims by the same draw and play for them.
+5. Off by default, and not offered with two sides.
+
+**Gate:** Tests: every aim can be reached and is measured, impossible ones aren't dealt, when the others learn what, saves and online play don't give it away, 3 to 8 sides; 10 headless matches: no aim wins in more than a third of the times it is held.
+
+**Starts after:** GM04, GM27, GM28
+
+_Queue position 460 · size M · area src/game, src/ui, public/assets/data_
+
+## GM37 | Hold out together: friends against waves from the computer
+
+**Goal:** A way to win in which all people win or lose together: one to seven players hold a town until the relief comes.
+
+**Read first:** `docs/gameplay/ways-to-win.md`
+
+**Do:**
+1. The players share one town with a harbour or a station. The computer attacks from outside, stronger each time, from other sides and in other ways: armour, raiders, aircraft, ships, night attacks, a flood or a dry storm if disasters are on.
+2. 10 to 14 waves in 60 or 90 minutes, with 4 minutes in between to mend and build. The next direction is told one minute ahead, by lookouts if a town has them.
+3. Won when the relief train or ship arrives and the town still stands; lost when the town falls. Medals for people saved, not for kills.
+4. Strength follows the number of players and the level. A player who loses his base goes on from the base of another.
+
+**Gate:** Tests: waves for 1, 4 and 7 players, every kind of wave, relief, loss, player without a base, saves, online; headless runs: Easy won in 9 of 10, Hard in 3 to 6 of 10.
+
+**Starts after:** GM03, GM35, AI07, UI32
+
+_Queue position 461 · size M · area src/game, src/ai, src/ui_
+
+## GM21 | Offers with conditions: ask, give, until when, and what if it is broken
+
+**Goal:** "like becoming an ally and x, y or z being a condition": any promise can be tied to any other.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `src/core/CommandSystem.js`
+
+**Do:**
+1. A deal is data: the two sides, what each promises, the end, the price of breaking it. Each term of the page is one entry with its amount, how to measure it, how to begin and end it, and its sentence. A new term is one new entry.
+2. Commands: offer, answer with another offer, accept, refuse, take back, end with notice. An offer is open for 3 minutes. One open offer per pair, and 3 minutes' rest after a no.
+3. Conditions first or at once: 'when you have closed them, we become allies', or both from the start with 5 minutes to do it. Goods wait in a store in between and go back if it fails.
+4. It is checked before sending that a side can do what it promises: a plant it has, steel in stock, a line that reaches. What can't be done shows why.
+5. Deals of three and more sides: one text, each with its own promises, in force when all have signed.
+6. All of it goes through the same commands for people, computer players and online matches, so replays and saves hold it.
+
+**Gate:** Tests: each term begins, is measured and ends; conditions first and at once, goods kept and returned, counter-offers, rest, impossible promises, three sides, a side beaten while a deal is in force, online play in step, saves and replays in every state.
+
+**Starts after:** GM20, PL08, EC12
+
+_Queue position 502 · size L · area src/game, src/core/CommandSystem.js, public/assets/data_
+
+## GM30 | Win by council: two thirds of the votes, twice in a row
+
+**Goal:** Win by diplomacy: the other sides and the towns choose you to lead the valley.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. From tier 3 the council meets every 20 minutes in a neutral council house in the middle of the map. Each living side has one vote and so has each town. Towns vote for the side they trust most, if that trust is high enough, and otherwise not at all.
+2. Any side can stand, alone or for its alliance. A vote is open for 2 minutes. Two thirds of the votes cast are needed; who doesn't vote isn't counted, but at least half of all votes must be cast.
+3. Elected once is only a warning: all have 20 minutes to change it, by talks, by helping towns or by war. Elected twice in a row wins.
+4. Votes are a term at the table (GM21): 'Your vote for clean power', 'We stay out if you don't stand'. A promised vote that isn't given is a proven breach.
+5. Nobody can be voted out of the match, and nobody votes for a side that he is at war with unless he wants to. If the council house is shot at, the shooter loses the trust of all towns, and the council meets in a tent.
+
+**Gate:** Tests with 2, 3, 5 and 8 sides: counting, no vote, too few votes, ties, promised votes kept and broken, elected once and then lost, alliance elected, house shelled, towns that change their mind, online, saves; 5 headless matches in which votes change hands.
+
+**Starts after:** GM21, GM27, GM05, GM29
+
+_Queue position 503 · size M · area src/game, src/core/CommandSystem.js, public/assets/data_
+
+## GM33 | Win by trade: the league with the most contracts
+
+**Goal:** A side can win because the others live from its goods. It needs partners who are alive, so it is the opposite of destruction.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/gameplay/climate-talks.md`; `docs/gameplay/where-resources-come-from.md`
+
+**Do:**
+1. A contract: so much of one material to a side or a town every few minutes, for a price in other goods or power. Made at the table; towns offer theirs in their panel (UI39) to whoever supplies best.
+2. It counts while the goods arrive in time, by truck, train, ship or line. Late once is a warning, twice ends it.
+3. Win: as many running contracts as the table says, in at least 4 kinds of goods, for 20 minutes. Losing one below the number runs the clock back as fast as it ran.
+4. How others stop it: better prices, raids on convoys, a blockade, or refusing to trade. Whoever ends a contract looks for the goods elsewhere, so it hurts him too.
+5. No tricks: goods sent in a circle, and more than two contracts between the same two sides, don't count.
+
+**Gate:** Tests: on time, late, every kind of transport, clock back, underselling, circles, the numbers for 2 to 8 sides, alliance, saves; 3 headless matches: a trader wins one, and is stopped in one.
+
+**Starts after:** GM21, GM27, EC40, GM05
+
+_Queue position 504 · size M · area src/game, src/ecs/economy, public/assets/data_
 
 ## TW18 | The civilian side: a player of its own that leads the towns
 
@@ -6787,7 +8181,7 @@ _Queue position 437 · size M · area src/game, src/ui_
 
 **Starts after:** GM05, CV09, E03
 
-_Queue position 606 · size M · area src/game, src/ai, src/core/CommandSystem.js_
+_Queue position 706 · size M · area src/game, src/ai, src/core/CommandSystem.js_
 
 ## PL05 | Politics of dirt: inspectors, treaties and fines
 
@@ -6805,7 +8199,156 @@ _Queue position 606 · size M · area src/game, src/ai, src/core/CommandSystem.j
 
 **Starts after:** PL02, GM16, TW11
 
-_Queue position 1200 · size M · area src/game, src/ui_
+_Queue position 1310 · size M · area src/game, src/ui_
+
+## PL27 | Slow the warming and turn it round, alone or together
+
+**Goal:** Markus, 28 Dec 2026: "consider how to reverse global warming in the game as well". Players can stop the warming and cool the world again; it takes longer than the damage, and helping pays even when the enemy doesn't.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/gameplay/pollution.md`
+
+**Do:**
+1. Less goes in: clean plants, filters, burning wells and pipelines put out, forest fires fought. More comes out: growing woods, wetlands and meadows (PL30), and in 2050 also air washers, big and hungry for clean power. In the 1950s only nature takes it out. One list shows what each would gain in minutes.
+2. Pace: all sides clean and planting cool the world by one step in about 45 minutes. One side alone against a dirty enemy stops the rise at best; against a half dirty one it wins a step back in about 90.
+3. What a helper gains alone, whatever the enemy does: his own valleys heal first (PL29) and his woods keep them cool, damp and safe from slides, dust and floods; soldiers and staff are healthy (PL03); towns trust him, send volunteers and food, and give a grant for each planted square; clean plants need no fuel lorries that can be raided.
+4. Together: any side can offer a pact with a limit (deals with conditions are GM21, a pact of many is GM25; until then a plain yes or no). It holds without peace: the war goes on, but plants and woods inside the limit are watched by the towns. Each step puts the question to all again. Whoever signed and breaks it loses trust in every town (PL05), and the others may shell his chimneys without losing any.
+5. It stays a real choice: dirty power is quicker and cheaper for the first 40 minutes, clean power pays over two hours. Geneva sells clean plants and knows more than it says; the UN calls for a pact and has old plants; the Front suffers first and has the least, but plants the most trees.
+
+**Gate:** Tests: each measure moves the time of the next step by what the list says, falling warmth, one against dirty, half dirty and clean, own gains, pact signed, kept and broken, computer players, online, saves. 7 headless matches of two hours: all dirty, mixed, all clean, and four that turn clean at minute 60, against the times in the page; the clean side wins about as often as the dirty one.
+
+**Starts after:** PL08, PL09, PL05
+
+_Queue position 1312 · size M · area src/game, src/ui, src/ecs/building_
+
+## GM22 | Keeping and breaking a deal: measuring, inspectors, proof and price
+
+**Goal:** A promise is worth something because cheating can be found out, and pays only sometimes.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/gameplay/pollution.md`
+
+**Do:**
+1. Every promise is measured by the match itself, but the other side only learns what it can see: smoke, trucks, a closed gate, trees. So a promise is kept, late, doubtful or proven broken from each side's own point of view.
+2. Ways to cheat: burn at night, hide a plant under nets or in a cave, plant and then cut, send poor counts, stop one delivery. Each leaves a trace.
+3. Ways to find out: an Inspector (an unarmed officer in a marked car, one per deal) who may enter by agreement; without one a scout, plane, Saboteur or photo; a measuring post (PL11); a town that sees it. Refusing or shooting an inspector counts as half a proof.
+4. What follows, by what was signed: a warning with 3 minutes to mend it, a payment, the end of the deal, or a reason for war. Forgiving is allowed and earns trust. An honest accident (plant captured, trees burnt by lightning) isn't a breach and can be shown.
+5. Every side has a name for keeping its word, from what is known of it. It weighs in every later talk and in the trust of towns (GM05), and mends slowly.
+
+**Gate:** Tests: each way to cheat and to find out, each view, late and mended, accident, inspector let in, refused and shot, payment, reputation, computer players without secret knowledge, saves and replays.
+
+**Starts after:** GM21, PL05, PL11
+
+_Queue position 1314 · size M · area src/game, src/ecs_
+
+## GM23 | Ultimatums and war over the climate, with a reason and an aim
+
+**Goal:** Markus: "allow players to go to war with each other over disagreements over global warming". A war of this kind has a cause that all have heard and an aim that can be reached.
+
+**Read first:** `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. A demand becomes an ultimatum: one clear thing, 3 to 10 minutes, told to all sides, towns and radios. The other can give in, offer something else, ask for time, or let it run out.
+2. Reasons for war: broken deal with proof or without, refused ultimatum, a step of warmth reached through one side's smoke, drowned or dried-out land, poisoned river, shot inspector, burnt woods. The game lists those a side really has, with their weight.
+3. The aim is named: close or destroy those plants, take that oil field, pay and replant, or beat the side altogether. Reached aims are ticked, and a war for a limited aim offers peace by itself (GM24).
+4. With an aim named, blows against it cost no trust: hitting the named plants is fair, shelling a town isn't. War without any reason is still allowed and costs most.
+5. Allies are asked, not dragged: each gets a minute to join, to stay out or to mediate.
+
+**Gate:** Tests: each answer to an ultimatum, each reason and its weight, aim ticked, trust with and without proof, allies who join and stay out, 3 to 8 sides, online, saves; 5 headless matches in which such a war begins and ends.
+
+**Starts after:** GM22, PL27
+
+_Queue position 1315 · size M · area src/game, src/core/CommandSystem.js, src/ui_
+
+## GM24 | Peace talks: cease-fire, terms and repair
+
+**Goal:** A war over chimneys can end before one side is wiped out.
+
+**Read first:** `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. Cease-fire of 5 or 10 minutes, by either side or through a town as mediator. Shots stop within 10 seconds; shells in the air still land. It can be used for the wounded, prisoners (WL11) and after a disaster (PL20).
+2. Peace uses the table (UI44) with terms of its own: aim fulfilled, plants under seal, payment in parts, ground given back, trees on the old front line, inspectors for 30 minutes.
+3. The game shows how tired both sides are in words: losses, stock, mood of soldiers and towns. A side that wins may ask more, one that asks too much is refused.
+4. Whoever starts again within 10 minutes of a peace loses the trust of a proven breach.
+
+**Gate:** Tests: both ways into a cease-fire, shells in the air, each term, mediator, breach, peace among three sides, computer players accept fair terms and refuse absurd ones, saves and replays.
+
+**Starts after:** GM23, UI44
+
+_Queue position 1317 · size S · area src/game, src/ui_
+
+## GM25 | Alliances under strain: a common limit, a fund, votes, and sides that change
+
+**Goal:** With three to eight players the climate divides friends as well as enemies.
+
+**Read first:** `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. A pact for many: a common limit of smoke shared out by size, so that who needs more can buy a share from who needs less. Joining is open to all, also to enemies.
+2. A fund: members pay in steel or food, and it pays for dikes, wetlands and seedlings where they help most. The list shows who paid and who got.
+3. Votes for big steps: a new limit, a common ultimatum, throwing out a cheat. One side one vote, one minute, no vote counts as yes to what stands.
+4. An alliance can split over it: a member whose land drowns while its ally burns coal gets a warning line, and a reason to leave without blame. Leaving allies get their 60 seconds, and troops go home first.
+5. Two alliances against each other, clean and dirty, is a normal course of such a match.
+
+**Gate:** Tests: shares and trade, fund adds up, each vote with 3 to 8 sides, leaving with troops at the other's base, being thrown out, winning together afterwards, online, saves; 5 headless matches with 4 sides.
+
+**Starts after:** GM23
+
+_Queue position 1318 · size M · area src/game, src/ui_
+
+## GM26 | Match type 'One valley, one sky' and setup of the talks
+
+**Goal:** A skirmish in which the quarrel over the climate is the heart of the match, for two sides or eight.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. All begin neutral, each with a few dirty plants and too little of something that a neighbour has. Shooting without a reason costs every town.
+2. Three ways to win: be the last side or alliance as always; hold a pact with all living sides for 20 minutes with the warmth falling, and win together, ranked by who gave most (the clock of GM31); or have the trust of two thirds of the towns when step 4 begins.
+3. In every other skirmish: talks off, on, or on with sides that begin neutral. How ready computer players are for a deal: stubborn, normal, open. Locked teams keep climate terms between enemies.
+4. The setup screen explains each in one sentence, and remembers it.
+
+**Gate:** Tests: each way to win and lose, all settings with 2, 3 and 8 sides, old setups; 9 headless matches of two hours: each way to win comes up at least once, and none more than two thirds of the time. Played to the end once by hand.
+
+**Starts after:** GM23, GM24, UI08, GM17
+
+_Queue position 1319 · size M · area src/game, src/ui, public/assets/data_
+
+## GM31 | Win by lasting peace: all living sides together
+
+**Goal:** A war can end because everybody has had enough, in any match and not only in the one about the climate (GM26).
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. The clock starts when no two living sides are at war or in a mere cease-fire, and each has a deal in force with at least one other. It needs 20 minutes. Shots on purpose, a notice of war or a proven breach end it; a stray shell pauses it.
+2. All living sides win, and the results rank them by what they gave: promises kept, goods sent, land mended. Sides that were beaten before get their place below.
+3. Not before minute 45, so that it isn't agreed at the start. At setup it can be switched off, and 'only one side can win' switches it off by itself.
+4. GM26 uses the same clock and adds its own condition, that the warmth falls.
+
+**Gate:** Tests with 2, 3 and 8 sides: start, pause, end, one side that refuses, a side beaten during it, ranking, together with GM26, saves; no headless match of computer players at war ends this way before minute 45.
+
+**Starts after:** GM24, GM27, GM29
+
+_Queue position 1320 · size S · area src/game_
+
+## GM32 | Under protection: a losing side serves a stronger one, and can break free
+
+**Goal:** Between fighting to the last man and being wiped out there is a third way, which keeps every player in the match and gives another kind of win.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. A side that has lost half of what it had at its best can ask any side for protection, also the one that beats it. A stronger side can offer it. Terms at the table: a tenth to a third of its income, no attacks on the protector, and its vote in the council.
+2. It keeps its base, units and orders, and may build. The protector must defend it: an attack on it is one on him. If he doesn't come within 5 minutes, it is free at once.
+3. Win: every rival is beaten or under your protection. A protected side then gets a better place than a beaten one, but doesn't win.
+4. Breaking free: after 20 minutes, with notice as for any deal, or at once when another side beats the protector's troops at its base. Freeing one is a reason for war that costs no trust.
+5. One protector at a time, and nobody who is protected can protect others. Computer players ask for it when it is their best chance (AI39).
+
+**Gate:** Tests: asking, offering, refusing, share of income, duty to defend, breaking free in each way, the win with 3 to 8 sides, protector beaten, votes, no chains, saves, replays, online.
+
+**Starts after:** GM24, GM27, GM28, GM29
+
+_Queue position 1321 · size M · area src/game, src/ecs, src/ui_
 
 ## TW22 | Towns ask players, and players ask towns
 
@@ -6823,7 +8366,7 @@ _Queue position 1200 · size M · area src/game, src/ui_
 
 **Starts after:** TW19, TW20, TW11
 
-_Queue position 1202 · size M · area src/game_
+_Queue position 1322 · size M · area src/game_
 
 ## GM18 | A person in the mayor's chair
 
@@ -6840,7 +8383,7 @@ _Queue position 1202 · size M · area src/game_
 
 **Starts after:** TW22, UI39, MP03, GM02
 
-_Queue position 1295 · size M · area src/game, src/ui_
+_Queue position 1433 · size M · area src/game, src/ui_
 
 # Campaign
 
@@ -6864,7 +8407,7 @@ _Queue position 1295 · size M · area src/game, src/ui_
 **Decisions made:**
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 270 · size M · area src/campaign_
+_Queue position 281 · size M · area src/campaign_
 
 ## CM02 | Grow the map for each mission
 
@@ -6887,7 +8430,7 @@ _Queue position 270 · size M · area src/campaign_
 - Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q61 How large is the first campaign mission? → 128 x 128 tiles
 
-_Queue position 271 · size M · area src/campaign_
+_Queue position 282 · size M · area src/campaign_
 
 ## CM03 | Mission files: goals, events and damage to the old base
 
@@ -6903,7 +8446,7 @@ _Queue position 271 · size M · area src/campaign_
 
 **Starts after:** CM02, GM02
 
-_Queue position 438 · size M · area src/campaign_
+_Queue position 462 · size M · area src/campaign_
 
 ## CM04 | Campaign screens and saved progress
 
@@ -6917,7 +8460,7 @@ _Queue position 438 · size M · area src/campaign_
 
 **Starts after:** CM03, UI06, UI11
 
-_Queue position 440 · size S · area src/campaign_
+_Queue position 464 · size S · area src/campaign_
 
 ## CM13 | Difficulty for campaigns
 
@@ -6941,7 +8484,7 @@ _Queue position 440 · size S · area src/campaign_
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 441 · size M · area src/campaign, src/ui, public/assets/data_
+_Queue position 465 · size M · area src/campaign, src/ui, public/assets/data_
 
 ## CM09 | Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions
 
@@ -6967,7 +8510,7 @@ _Queue position 441 · size M · area src/campaign, src/ui, public/assets/data_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 534 · size M · area src/campaign, src/ecs_
+_Queue position 623 · size M · area src/campaign, src/ecs_
 
 ## CM10 | Campaign stealth recon, night photography, courier extraction, civilian evacuation and squad-only phases
 
@@ -6990,7 +8533,24 @@ _Queue position 534 · size M · area src/campaign, src/ecs_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 535 · size M · area src/campaign, src/ecs, src/ui_
+_Queue position 624 · size M · area src/campaign, src/ecs, src/ui_
+
+## PL28 | What the warmth leaves to the next match, mission and to 2050
+
+**Goal:** What was burnt in one war is felt in the next.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. 'The same place, years later' (WL20) starts at the step where the last match ended, or one further after 20 years.
+2. The missions of a First War campaign hand their number on, capped so that no mission becomes impossible, and 2050 takes it over: a line in the opening, and warmer maps.
+3. Scientists of the 1950s already wrote about it. A lone Geneva researcher warns, and is told to wait.
+
+**Gate:** Tests: hand-over between missions, into WL20 and into 2050, the cap, old saves without the number. Screenshot of one mission after a clean and a dirty campaign.
+
+**Starts after:** PL08, WL20, CM01
+
+_Queue position 657 · size S · area src/game, src/campaign, src/map_
 
 ## CM08 | War Chronicle briefing player and in-game Lore Codex
 
@@ -7006,7 +8566,7 @@ _Queue position 535 · size M · area src/campaign, src/ecs, src/ui_
 
 **Starts after:** CM04, GV10, AU09
 
-_Queue position 1229 · size M · area src/campaign, src/ui_
+_Queue position 1356 · size M · area src/campaign, src/ui_
 
 ## CM11 | C&C-style channel-surfing briefing cutscenes, three-channel live radio broadcasts and post-mission newspaper front pages
 
@@ -7023,7 +8583,7 @@ _Queue position 1229 · size M · area src/campaign, src/ui_
 
 **Starts after:** CM03, CM08, AU09, UI05, UI11
 
-_Queue position 1230 · size M · area src/campaign, src/ui_
+_Queue position 1357 · size M · area src/campaign, src/ui_
 
 ## CM12 | Campaign character roster, on-map named presences and Codex People dossiers (34 First War characters)
 
@@ -7040,7 +8600,7 @@ _Queue position 1230 · size M · area src/campaign, src/ui_
 
 **Starts after:** CM03, CM08, CM10, CM11, TW13, GV31
 
-_Queue position 1231 · size M · area src/campaign, src/ui, public/assets/data_
+_Queue position 1358 · size M · area src/campaign, src/ui, public/assets/data_
 
 ## CM05 | Faction A campaign: 4 missions
 
@@ -7064,7 +8624,7 @@ _Queue position 1231 · size M · area src/campaign, src/ui, public/assets/data_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 1232 · size L · area src/campaign_
+_Queue position 1359 · size L · area src/campaign_
 
 ## CM06 | Faction B campaign: 4 missions
 
@@ -7087,7 +8647,7 @@ _Queue position 1232 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 1233 · size L · area src/campaign_
+_Queue position 1360 · size L · area src/campaign_
 
 ## CM07 | Faction C campaign: 4 missions
 
@@ -7110,7 +8670,7 @@ _Queue position 1233 · size L · area src/campaign_
 **Decisions made:**
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 1234 · size L · area src/campaign_
+_Queue position 1361 · size L · area src/campaign_
 
 # Interface
 
@@ -7133,17 +8693,7 @@ _Queue position 1234 · size L · area src/campaign_
 
 **Starts after:** DS-OK, EC04, EC15, DS27
 
-_Queue position 272 · size M · area src/ui, src/scenes/GameScene.js_
-
-## UI03 | Selection panel with the orders
-
-**Goal:** Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.
-
-**Gate:** Tests for mixed selections and for each order; screenshots of one unit, many units and a building.
-
-**Starts after:** U01, DS-OK
-
-_Queue position 273 · size M · area src/ui_
+_Queue position 283 · size M · area src/ui, src/scenes/GameScene.js_
 
 ## UI06 | Main menu
 
@@ -7153,7 +8703,7 @@ _Queue position 273 · size M · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 274 · size S · area src/ui_
+_Queue position 284 · size S · area src/ui_
 
 ## UI07 | Loading screen with real progress
 
@@ -7163,7 +8713,7 @@ _Queue position 274 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 275 · size S · area src/ui_
+_Queue position 285 · size S · area src/ui_
 
 ## UI08 | Skirmish setup screen
 
@@ -7173,7 +8723,7 @@ _Queue position 275 · size S · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 276 · size M · area src/ui_
+_Queue position 286 · size M · area src/ui_
 
 ## UI09 | Settings: graphics, audio, controls
 
@@ -7183,7 +8733,7 @@ _Queue position 276 · size M · area src/ui_
 
 **Starts after:** F07, DS-OK
 
-_Queue position 279 · size M · area src/ui_
+_Queue position 289 · size M · area src/ui_
 
 ## UI10 | Menu in a match: resume, save, settings, surrender and exit
 
@@ -7201,7 +8751,7 @@ _Queue position 279 · size M · area src/ui_
 
 **Starts after:** DS-OK, E06, E08
 
-_Queue position 280 · size M · area src/ui, src/scenes/GameScene.js_
+_Queue position 290 · size M · area src/ui, src/scenes/GameScene.js_
 
 ## UI20 | Save, load and autosave in a skirmish
 
@@ -7216,7 +8766,7 @@ _Queue position 280 · size M · area src/ui, src/scenes/GameScene.js_
 **Decisions made:**
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 
-_Queue position 281 · size M · area src/ui_
+_Queue position 291 · size M · area src/ui_
 
 ## UI12 | One key map for the whole match, without clashes
 
@@ -7235,7 +8785,7 @@ _Queue position 281 · size M · area src/ui_
 
 **Starts after:** DS-OK
 
-_Queue position 282 · size M · area src/scenes/gameInput.js, src/ui, src/ecs/SelectionSystem.js_
+_Queue position 292 · size M · area src/scenes/gameInput.js, src/ui, src/ecs/SelectionSystem.js_
 
 ## UI13 | Fault: no order cursor ever shows in a match
 
@@ -7254,7 +8804,7 @@ _Queue position 282 · size M · area src/scenes/gameInput.js, src/ui, src/ecs/S
 
 **Starts after:** DS-OK
 
-_Queue position 283 · size S · area src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html_
+_Queue position 293 · size S · area src/ui, src/theme/cursors.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js, index.html_
 
 ## UI15 | Text ready for translation
 
@@ -7271,7 +8821,7 @@ _Queue position 283 · size S · area src/ui, src/theme/cursors.js, src/ecs/Sele
 **Decisions made:**
 - Q44 Languages? → English only
 
-_Queue position 284 · size S · area src/ui_
+_Queue position 294 · size S · area src/ui_
 
 ## UI16 | Touch controls
 
@@ -7288,7 +8838,7 @@ _Queue position 284 · size S · area src/ui_
 **Decisions made:**
 - Q36 Which platforms? → Desktop browsers only
 
-_Queue position 285 · size M · area src/ui_
+_Queue position 295 · size M · area src/ui_
 
 ## UI28 | Fault: the map runs away while the pointer is on a menu
 
@@ -7306,7 +8856,7 @@ _Queue position 285 · size M · area src/ui_
 
 **Starts after:** DS-OK
 
-_Queue position 286 · size S · area src/scenes/GameScene.js, src/scenes/gameInput.js, src/core/Camera.js_
+_Queue position 296 · size S · area src/scenes/GameScene.js, src/scenes/gameInput.js, src/core/Camera.js_
 
 ## UI29 | Settings that do what they say
 
@@ -7326,7 +8876,7 @@ _Queue position 286 · size S · area src/scenes/GameScene.js, src/scenes/gameIn
 
 **Starts after:** DS-OK
 
-_Queue position 287 · size M · area src/ui/SettingsScreen.js, src/ui/settingsStore.js, src/core/Camera.js, src/scenes/GameScene.js_
+_Queue position 297 · size M · area src/ui/SettingsScreen.js, src/ui/settingsStore.js, src/core/Camera.js, src/scenes/GameScene.js_
 
 ## UI31 | Guide to your side: what you can build and how to get it
 
@@ -7344,7 +8894,7 @@ _Queue position 287 · size M · area src/ui/SettingsScreen.js, src/ui/settingsS
 
 **Starts after:** DS-OK, B01, F19
 
-_Queue position 288 · size M · area src/ui_
+_Queue position 298 · size M · area src/ui_
 
 ## UI32 | Setup screen that matches the game
 
@@ -7370,7 +8920,7 @@ _Queue position 288 · size M · area src/ui_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q26 Default game speed? → Adjustable in setup, medium default
 
-_Queue position 289 · size M · area src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js_
+_Queue position 299 · size M · area src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js_
 
 ## UI33 | One look from the first second, and a main menu without dead ends
 
@@ -7389,7 +8939,7 @@ _Queue position 289 · size M · area src/ui/SkirmishSetupScreen.js, src/ui/skir
 
 **Starts after:** DS-OK
 
-_Queue position 290 · size M · area index.html, src/index.js, src/ui/MainMenu.js, src/core/SceneManager.js, src/ui/kit_
+_Queue position 300 · size M · area index.html, src/index.js, src/ui/MainMenu.js, src/core/SceneManager.js, src/ui/kit_
 
 ## UI17 | Credits and open-source licences dialog
 
@@ -7410,7 +8960,7 @@ _Queue position 290 · size M · area index.html, src/index.js, src/ui/MainMenu.
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 291 · size S · area src/ui/MainMenu.js, src/ui/kit_
+_Queue position 301 · size S · area src/ui/MainMenu.js, src/ui/kit_
 
 ## UI34 | Kit controls: hoverable disabled reasons, scrollbar-safe upward dropdowns and multi-resource recipe cameos
 
@@ -7421,13 +8971,13 @@ _Queue position 291 · size S · area src/ui/MainMenu.js, src/ui/kit_
 **Do:**
 1. Remove `pointer-events: none` from disabled controls in `src/ui/kit/kit.css` and support `disabledReason` in `button()`, `tabs()`, `toggle()` and `dropdown()` via `aria-disabled="true"` plus click/Enter suppression so greyed-out buttons and tabs (`Multiplayer`, missing-building tabs in UI02, invalid `Start match`) stay keyboard-focusable and show their hover/focus explanation (DS22).
 2. Fix `dropdown()` in `src/ui/kit/controls.js` so `pointerdown` / `mousedown` on `.ui-dropdown__list` or its scrollbar does not blur-close the open menu, and automatically flip `.ui-dropdown__list` upward (clamped within viewport margins) when opened near the bottom of any screen.
-3. Upgrade `cameoState()` and `cameo()` in `src/ui/kit/cameo.js` from legacy single-number `credits` / `cost` (`"not enough credits"`) to multi-resource recipes against local base stock (EC01, EC22), rendering missing-material icon/shape pips (DS22, UI04), accurate screen-reader shortage labels, B14 `PRIMARY` / `On hold` states and the B15 cancel button slot.
+3. Upgrade `cameoState()` and `cameo()` in `src/ui/kit/cameo.js` from legacy single-number `credits` / `cost` (`"not enough credits"`) to multi-resource recipes against local base stock (EC01, EC22), rendering missing-material icon/shape pips (DS22, UI04), accurate screen-reader shortage labels, B14 `On hold` states and the B15 cancel button slot.
 
 **Gate:** Unit tests for `aria-disabled` hover/focus reason tooltips, dropdown scrollbar drag without premature close + upward viewport flip at 1280 x 720 (125% scale), and multi-resource `cameoState`/`cameo` affordability & ARIA labels; screenshot in `?debug=ui`.
 
 **Starts after:** DS-OK
 
-_Queue position 292 · size S · area src/ui/kit/controls.js, src/ui/kit/kit.css, src/ui/kit/cameo.js_
+_Queue position 302 · size S · area src/ui/kit/controls.js, src/ui/kit/kit.css, src/ui/kit/cameo.js_
 
 ## UI35 | Skirmish Setup starting tech tier, persistent setup memory and match-start application
 
@@ -7450,7 +9000,7 @@ _Queue position 292 · size S · area src/ui/kit/controls.js, src/ui/kit/kit.css
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q71 How does Tier 1 mining avoid a steel/concrete soft-lock before the first Vehicle Factory? → Start with 1 free Mobile Mine and 1 Metal Truck alongside the MCV, plus 40 concrete and 35 steel
 
-_Queue position 293 · size S · area src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/scenes/menuScenes.js, src/game_
+_Queue position 303 · size S · area src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/scenes/menuScenes.js, src/game_
 
 ## UI36 | DS21 failure-recovery states, cancelled-load race protection and setup spawn-count validation
 
@@ -7467,7 +9017,7 @@ _Queue position 293 · size S · area src/ui/SkirmishSetupScreen.js, src/ui/skir
 
 **Starts after:** DS-OK, UI07, UI32, UI34
 
-_Queue position 294 · size S · area src/scenes/menuScenes.js, src/core/SceneManager.js, src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js_
+_Queue position 304 · size S · area src/scenes/menuScenes.js, src/core/SceneManager.js, src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js_
 
 ## UI23 | Thumbnails for everything you can build
 
@@ -7484,22 +9034,81 @@ _Queue position 294 · size S · area src/scenes/menuScenes.js, src/core/SceneMa
 
 **Starts after:** DS-OK
 
-_Queue position 295 · size S · area src/ui, scripts/atlas_
+_Queue position 305 · size S · area src/ui, scripts/atlas_
 
-## UI02 | Sidebar / command card with build tabs
+## UI02 | Click a building to build from it, and a strip of icons that opens it from anywhere
 
-**Goal:** Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: "Seperate tabs"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. The tabs show icons instead of words (Markus, 27 Dec 2026: "base, defense, inf, veh, air... these could be icons as well"): a building with a flag, a gun turret, a soldier, a tank and a plane, drawn in docs/design-system/tab-icons.js in the solid style of GU-RES, at least 28 px high. The key stands beside each icon, the name and key show on hover and are read out by screen readers, and the open tab has its name in words under the row. On maps with a sea there is a sixth tab, Ships, with the key Z and a ship drawn in the same style. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.
+**Goal:** No build window stands open all match. A click on a building opens its card with what it can make, and one press makes one thing in that building.
 
 **Decisions this job follows:** Q11 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Gate:** GIF.
+**Read first:** `docs/design-system/click-for-options.md`; `docs/design-system/in-play-menus.md`; `docs/gameplay/keyboard-shortcuts.md`; `docs/design-system/build-tiles.md`; `docs/design-system/tab-icons.js`; `src/ui/BaseControls.js`
 
-**Starts after:** B04, B15, B16, UI23, DS-OK
+**Do:**
+1. Build the card and the one table that says what is on the card of each kind of thing (sections 2, 3 and 6 of the page). This job fills in the headquarters, barracks, vehicle factory and airfield. Selecting any own building opens the card, nothing selected closes it, and the pin keeps the last one open.
+2. Every order names the building on the card (`buildingId`), also when the map shows another place. This replaces the rule of today, the selected building or else the one nearest the middle of the screen (B04).
+3. The strip: icons for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: "Seperate tabs" and "base, defense, inf, veh, air... these could be icons as well"): a building with a flag, a gun turret, a soldier, a tank and a plane, from docs/design-system/tab-icons.js, at least 28 px high, with a sixth for ships on maps with a sea. A click or its key (Q, W, E, R, T, Z) selects the building of that kind that was used last, without moving the map; the same key again takes the next one. Without such a building the icon is grey and says which one is missing. Name and key show on hover and are read out by screen readers.
+4. Several of a kind: a small numbered button for each on the card, with its progress and its base. A click changes to it, a double click goes there. The rows that B04 put in the list today become these buttons.
+5. Tiles have the thumbnail of UI23 with progress, count and disabled states per DS10, and the cancel button (B15). Shift and click orders five. Buildings and defences are two pages of the headquarters. Power lines, sea cables, pipelines and railways are tiles on its Base page.
+6. A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).
+7. The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked.
+
+**Gate:** Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.
+
+**Starts after:** B04, B15, B16, UI23
 
 **Decisions made:**
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 
-_Queue position 296 · size M · area src/ui_
+_Queue position 306 · size M · area src/ui, src/ecs/SelectionSystem.js_
+
+## UI03 | Selection panel with the orders
+
+**Goal:** This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.
+
+**Gate:** Tests for mixed selections and for each order; screenshots of one unit, many units and a building.
+
+**Starts after:** U01, UI02, DS-OK
+
+_Queue position 307 · size M · area src/ui_
+
+## UI41 | A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon
+
+**Goal:** What a building can do is found on the building, in the same place for all of them. The resource bar and the menu keep only what belongs to no place.
+
+**Read first:** `docs/design-system/click-for-options.md`; `docs/design-system/in-play-menus.md`; `src/ui/BaseControls.js`; `docs/gameplay/power-and-transport.md`; `docs/gameplay/work-vehicles.md`
+
+**Do:**
+1. Fill in the cards of section 3 of the page for everything that a match has when this job starts: refinery, mine, oil rig, farm (its upgrade moves here from the box of today), power plant, substation, repair bay, radar building and defences. Say what it does now, in numbers per minute where it makes something.
+2. Refinery and mine list their vehicles. A click on one selects it; an order for a new one goes to a vehicle factory of that base and says which. Trading on the refinery's card uses the stock of its own base. The drawer of UI01 stays for the base in view.
+3. Harvesters, trucks and supply vehicles show their field, mine and refinery. Choosing another on the map changes it, and automatic work goes on from there.
+4. Upgrades of transport stay side-wide and show on the headquarters; a line shows what they do for it.
+5. Rows that come later add their own card part through the table: B10 research, B11 standing order, B14 hold and repeat, B20 and B21 airfield parts, C10 superweapon, EC23 digging deeper, EC50 fuel, NV04 ships. If one is Done before this job, add its part here.
+6. Section 4 of the page lists what stays reachable from anywhere. Take care that nothing in it needs a card first, and that a click on an alert (UI05) opens the card of its thing.
+
+**Gate:** Test that every building and vehicle of the three sides has a card with a name and a state, and that no order on a card reaches another building. Screenshots of each card at 1280 x 720.
+
+**Starts after:** UI02, UI03
+
+_Queue position 308 · size M · area src/ui_
+
+## UI42 | Cards for what is not yours: enemies, wrecks, ore, bridges and lines
+
+**Goal:** A click on anything on the map says what it is and what the player could do with it.
+
+**Read first:** `docs/design-system/click-for-options.md`; `src/fog/RadarContacts.js`; `docs/gameplay/where-ore-lies.md`
+
+**Do:**
+1. Enemy units and buildings: name, side, health as far as the player sees it now, never its orders, line or stock. Out of sight the card closes.
+2. Ore signs, oil seeps, crystal fields, wrecks, bridges and herds: what it is, what is needed to use it, and which of the player's vehicles can. A button sends the nearest free one.
+3. A pipe, cable or railway of the player opens the orders that a click on it has today, in the card. Towns open their own panel (UI39).
+4. With units selected a left click still changes the selection, and a right click still gives the usual order.
+
+**Gate:** Tests: nothing on a card that fog or radar would hide, sending the nearest free vehicle, each kind once. Screenshots.
+
+**Starts after:** UI02, UI03
+
+_Queue position 309 · size S · area src/ui, src/ecs/SelectionSystem.js_
 
 ## UI04 | Tooltips with stats
 
@@ -7509,18 +9118,18 @@ _Queue position 296 · size M · area src/ui_
 
 **Starts after:** UI02, DS-OK
 
-_Queue position 297 · size S · area src/ui_
+_Queue position 310 · size S · area src/ui_
 
 ## UI24 | Panels that close, move, resize and snap
 
-**Goal:** Players arrange the panels of a match as they like: resource bar, map, build, selection and alerts.
+**Goal:** Players arrange the panels of a match as they like: resource bar, map, strip, card and alerts (UI02).
 
 **Read first:** `docs/design-system/in-play-menus.md`; `docs/design-system/hud-layout.md`; `src/ui/Minimap.js`; `src/ui/BaseControls.js`; `src/ui/settingsStore.js`
 
 **Do:**
 1. One panel frame in `src/ui/kit` with a title, a pin and a close button. All five panels use it, and panels made later too.
 2. Drag a panel by its title. It snaps to screen edges, corners, the middle and the sides of other panels, with an outline of where it will land. Panels never overlap: the one in the way moves aside.
-3. Drag a corner to resize (Markus, 27 Dec 2026: "can we also resize the menus?"): map, build, selection and alerts, and the second view of UI26. The map stays square and goes from 140 px to 60% of the window height. The build panel gets more columns and rows, never larger tiles. Each panel has a smallest size at which everything in it still works, and what doesn't fit scrolls. A double click on the corner gives back the normal size, and the size is stored with the place.
+3. Drag a corner to resize (Markus, 27 Dec 2026: "can we also resize the menus?"): map, card and alerts, and the second view of UI26. The map stays square and goes from 140 px to 60% of the window height. The card gets more columns and rows, never larger tiles. Each panel has a smallest size at which everything in it still works, and what doesn't fit scrolls. A double click on the corner gives back the normal size, and the size is stored with the place.
 4. A closed panel comes back from the Menu (UI10) or by its key, and Reset puts everything back. The resource bar can move and shrink but not close, so that the way back is always there. The map still needs a radar building.
 5. Moving works with the keyboard too. Positions hold on to their nearest edge, so another window size or 125% never leaves a panel off the screen. Stored on the player's computer with the settings, not in the match: replays and other players don't notice.
 6. Clicks on panels never reach the battlefield. Edge scrolling and the camera use the space that is really free.
@@ -7529,7 +9138,7 @@ _Queue position 297 · size S · area src/ui_
 
 **Starts after:** DS-OK, UI01, UI10
 
-_Queue position 298 · size M · area src/ui, src/theme/layout.js_
+_Queue position 311 · size M · area src/ui, src/theme/layout.js_
 
 ## UI30 | Overview of all bases
 
@@ -7552,7 +9161,7 @@ _Queue position 298 · size M · area src/ui, src/theme/layout.js_
 **Decisions made:**
 - Q76 What do your other bases do while you fight elsewhere? → Follow a standing order you set
 
-_Queue position 299 · size M · area src/ui_
+_Queue position 312 · size M · area src/ui_
 
 ## UI27 | Radar that opens into a big map
 
@@ -7571,7 +9180,7 @@ _Queue position 299 · size M · area src/ui_
 
 **Starts after:** DS-OK, M07
 
-_Queue position 300 · size M · area src/ui_
+_Queue position 313 · size M · area src/ui_
 
 ## UI25 | Auto-hide and three ready-made layouts
 
@@ -7589,7 +9198,7 @@ _Queue position 300 · size M · area src/ui_
 
 **Starts after:** UI24, UI02, UI03
 
-_Queue position 301 · size S · area src/ui_
+_Queue position 314 · size S · area src/ui_
 
 ## UI26 | More browser windows on the same match
 
@@ -7609,7 +9218,7 @@ _Queue position 301 · size S · area src/ui_
 
 **Starts after:** UI24, E03, U01
 
-_Queue position 302 · size L · area src/ui, src/rendering, src/core_
+_Queue position 315 · size L · area src/ui, src/rendering, src/core_
 
 ## UI11 | Victory/defeat and match stats
 
@@ -7619,7 +9228,7 @@ _Queue position 302 · size L · area src/ui, src/rendering, src/core_
 
 **Starts after:** GM02, DS-OK
 
-_Queue position 439 · size S · area src/ui_
+_Queue position 463 · size S · area src/ui_
 
 ## UI14 | Tutorial skirmish and Main Menu onboarding entry
 
@@ -7640,7 +9249,7 @@ _Queue position 439 · size S · area src/ui_
 **Decisions made:**
 - Q45 Tutorial? → Short interactive tutorial skirmish
 
-_Queue position 442 · size M · area src/ui, src/scenes, src/game_
+_Queue position 466 · size M · area src/ui, src/scenes, src/game_
 
 ## UI38 | Idle workers: a sign over them, a button that finds them
 
@@ -7657,7 +9266,7 @@ _Queue position 442 · size M · area src/ui, src/scenes, src/game_
 
 **Starts after:** DS-OK, U33
 
-_Queue position 443 · size S · area src/ui_
+_Queue position 467 · size S · area src/ui_
 
 ## UI22 | Replay Theatre browser, timeline scrubber, observer HUD and multi-tab post-match analytics
 
@@ -7673,7 +9282,7 @@ _Queue position 443 · size S · area src/ui_
 
 **Starts after:** DS-OK, E07, UI11, FW02
 
-_Queue position 444 · size M · area src/ui, src/core/ReplaySystem.js_
+_Queue position 468 · size M · area src/ui, src/core/ReplaySystem.js_
 
 ## WL12 | Soldiers with names, a home and letters
 
@@ -7691,7 +9300,61 @@ _Queue position 444 · size M · area src/ui, src/core/ReplaySystem.js_
 
 **Starts after:** U15, UI22, DS-OK
 
-_Queue position 445 · size M · area src/ecs, src/ui, public/locales_
+_Queue position 469 · size M · area src/ecs, src/ui, public/locales_
+
+## UI46 | Setup: choose the ways to win, with ready mixes
+
+**Goal:** Fifteen ways to win must not turn the setup screen into a form. Page to try: https://claude.ai/artifact/6zrdi3GjvYfWDWN7P3BiYK
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/design-system/screen-flows.md`
+
+**Do:**
+1. One field 'How to win' with the six mixes of the page, each with a sentence. 'Choose yourself' opens a list with a tick for each way: sign, one sentence, how others stop it, and the numbers for the players in the slots.
+2. The numbers change when a slot is opened or closed. What can't be ticked shows why: 'Needs towns, this map has none.'
+3. Next to it: how big a winning alliance may be (GM29) and the set end (GM35). With three or more sides the screen suggests War and talks, but doesn't switch by itself.
+4. The choice is remembered, sent with a lobby (MP03), shown while loading, and readable during the match. Old setups load as War.
+
+**Gate:** Tests: each mix, own choice, every reason why not, 2 to 8 slots, teams, old setups, keyboard alone. Screenshots at 1280 x 720 with 2 and 8 sides, shortest and longest language.
+
+**Starts after:** UI32, GM04, GM27
+
+_Queue position 471 · size S · area src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, public/locales_
+
+## UI47 | Race board: who is close to winning, and what stops it
+
+**Goal:** With eight sides and several ways to win, nobody may lose to something he didn't see coming.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/design-system/hud-layout.md`; `docs/design-system/click-for-options.md`
+
+**Do:**
+1. Under the clock stands only the most urgent running clock: whose, which way, time left. A click opens the board. If nothing runs, nothing shows.
+2. The board has a row for each side in its colour, allies together, beaten ones below: best way so far, a bar, and one sentence on what is missing or what would stop it. Only what your side can know.
+3. A click on it takes the camera there: the gap in the ring, the unlinked port, the town that wavers. A button makes an offer to that side (UI44).
+4. Warnings at the start, at half, in the last 5 minutes and in the last minute, as a line, a sound and a voice (VO11), each once.
+5. The big map (UI27) can show prizes, towns, votes and contracts by side.
+
+**Gate:** Tests: 2 and 8 sides, no secret shown, warnings once each, several clocks at once, colour-blind view, keyboard, long names. Screenshots of a quiet match, one clock and a full board at 1280 x 720.
+
+**Starts after:** GM04, GM29, UI02
+
+_Queue position 472 · size M · area src/ui, src/rendering, public/locales_
+
+## UI48 | Results for many sides: places, how it was won, the story of the match
+
+**Goal:** Won and lost is not enough when eight sides played and three won together.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/design-system/screen-flows.md`
+
+**Do:**
+1. Places 1 to 8, winners together, with the way it was won in a sentence and a picture for each kind (GV86). A shared win reads as a win for all of them.
+2. A line through time: alliances made and broken, sides beaten, votes, clocks that started and were stopped. A click shows the map at that minute, if a replay is kept.
+3. What each side was closest to at the end, and secret aims turned over.
+
+**Gate:** Tests: every way to win, shared wins, draws, 2 and 8 sides, a person who was beaten early and stayed. Screenshots of a council win with 8 sides and a lasting peace.
+
+**Starts after:** UI11, GM28, GM29
+
+_Queue position 473 · size S · area src/ui_
 
 ## PL12 | See the dirt: a map view and plain words
 
@@ -7700,7 +9363,7 @@ _Queue position 445 · size M · area src/ecs, src/ui, public/locales_
 **Read first:** `docs/gameplay/pollution.md`
 
 **Do:**
-1. A map view beside the one for power: air, water and ground in three patterns that also differ without colour, arrows for wind and stream, and small houses that show how each town is.
+1. A map view beside the one for power (UI43 adds the coming climate to it): air, water and ground in three patterns that also differ without colour, arrows for wind and stream, and small houses that show how each town is.
 2. The smog icon keeps its four steps and gets no second bar. Pointing at a building, town or soldier says in one sentence what is wrong and what would help.
 3. The results page shows who made how much, how warm it became, and how the towns fared.
 
@@ -7708,7 +9371,44 @@ _Queue position 445 · size M · area src/ecs, src/ui, public/locales_
 
 **Starts after:** PL01, UI01, DS-OK
 
-_Queue position 470 · size S · area src/ui, src/rendering_
+_Queue position 505 · size S · area src/ui, src/rendering_
+
+## UI43 | Forecast and climate on the map: what comes, where, and what helps
+
+**Goal:** Nobody is surprised without a chance, and nobody has to read a table.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/design-system/in-play-menus.md`
+
+**Do:**
+1. A disaster shows as one line at the top with a clock, a hatched area or path on the map and radar, and one sentence on what helps, with the button of PL20. Colour, pattern and words, never colour alone.
+2. The weather report shows the thermometer with its four steps and the minutes to the next one at today's pace. No new bar on the screen.
+3. The dirt view (PL12) gets a slider 'now, in 10 minutes, next step': coming water, thawing ground, new fords and drying fields. The build cursor warns on ground that will change.
+4. At setup: warming on, slow or off; disasters rare, normal or off, each with one sentence.
+
+**Gate:** Screenshots of watch, warning and slider on three maps, also as seen by the colour-blind; tests that the forecast and what happens agree; all texts from the language files; everything works by keyboard.
+
+**Starts after:** PL13, PL12, UI27
+
+_Queue position 506 · size S · area src/ui, src/rendering_
+
+## UI44 | The table: a menu to make, change and answer offers
+
+**Goal:** A deal is put together in a few clicks and read at one glance. Mock-up: https://claude.ai/artifact/FLrsRQmpg55pMXNdMdtmbR
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/design-system/click-for-options.md`; `docs/design-system/in-play-menus.md`
+
+**Do:**
+1. Left what you ask, right what you give, below until when and what if it is broken, above the envoy and how the two sides stand. Tabs for the other sides. Terms that make no sense now are out of the list, not grey.
+2. One sentence reads the whole offer back in plain words. A line on the envoy's mood says how likely a yes is, without a number; against people it says nothing.
+3. Ways in, by the rule of click-for-options: a click on something of another side offers what fits it in its card (UI42): a chimney 'Ask them to close it', an oil field 'Ask for it', a headquarters 'Talk'. The table opens with that already chosen. From anywhere: key `D` and the flags of the sides beside the clock.
+4. An offer from others comes as a small letter at the edge with a clock and a sound, never over the battle: yes, no, change it. It waits while you fight.
+5. It is a panel like the others: it moves, snaps, closes and remembers its place, the match goes on, and in a match alone it can pause (UI10). Ready-made offers for beginners: 'Plants for power', 'Trees for food', 'Friends if you clean up'.
+
+**Gate:** Tests: every term, change and answer, ways in from cards, two offers at once, keyboard alone, screen reader words, all texts from the language files, longest language fits at 1280 x 720. Screenshots beside the mock-up. Played: an alliance on condition in under 30 seconds.
+
+**Starts after:** GM21, UI02, DS-OK
+
+_Queue position 507 · size M · area src/ui, public/locales_
 
 ## UI37 | Sync `?debug=ui` design gallery with `in-play-menus.md`, clash-free shortcuts and the 10-resource economy
 
@@ -7724,7 +9424,7 @@ _Queue position 470 · size S · area src/ui, src/rendering_
 
 **Starts after:** DS-OK, UI34, GU-RES
 
-_Queue position 519 · size S · area src/dev/gallery/hudSection.js, src/dev/gallery/screensSection.js_
+_Queue position 604 · size S · area src/dev/gallery/hudSection.js, src/dev/gallery/screensSection.js_
 
 ## EM07 | Show what units feel
 
@@ -7748,7 +9448,7 @@ _Queue position 519 · size S · area src/dev/gallery/hudSection.js, src/dev/gal
 **Decisions made:**
 - Q65 How should you see what a unit feels? → Coloured ring on the ground
 
-_Queue position 521 · size S · area src/ui_
+_Queue position 606 · size S · area src/ui_
 
 ## UI40 | Cursors for pack up, hunt, patrol and the other later orders
 
@@ -7766,7 +9466,7 @@ _Queue position 521 · size S · area src/ui_
 
 **Starts after:** UI13, GU-CURSORS, U24
 
-_Queue position 523 · size S · area src/ui, src/theme/cursors.js, src/scenes_
+_Queue position 608 · size S · area src/ui, src/theme/cursors.js, src/scenes_
 
 ## UI39 | Panel of a town: mayor, needs, plans and requests
 
@@ -7783,17 +9483,35 @@ _Queue position 523 · size S · area src/ui, src/theme/cursors.js, src/scenes_
 
 **Starts after:** DS-OK, TW22
 
-_Queue position 1203 · size M · area src/ui_
+_Queue position 1323 · size M · area src/ui_
+
+## UI45 | Promises and relations: who owes what, and how it stands
+
+**Goal:** Nobody has to remember a promise, his own least of all.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/design-system/click-for-options.md`
+
+**Do:**
+1. A list of all deals: each promise with its state in words, sign and colour (kept, late, doubtful, broken, proven) and the minutes left. A click goes to the place it is about.
+2. Own promises warn before they break: 'Building this coal plant breaks the deal with the Front' on the build button, and 5 minutes before a delivery is late.
+3. The big map (UI27) shows how sides stand by border pattern and lines, closed plants with a seal, measuring posts and forbidden ground.
+4. The results page tells the story of the talks in a few lines: who signed, who kept, who broke, what it did to the warmth.
+
+**Gate:** Tests: every state and warning, nothing shown that a side can't know, colour-blind view. Screenshots of list, build warning, map and results.
+
+**Starts after:** GM22, UI44
+
+_Queue position 1324 · size S · area src/ui, src/rendering_
 
 ## UI05 | Alerts and announcer messages
 
-**Goal:** Base under attack, unit lost, building complete... with minimap ping and sound.
+**Goal:** Base under attack, unit lost, building complete... with minimap ping and sound. Warnings about what runs low come from EC52, which also holds the rule against repeats: use it for all alerts.
 
 **Gate:** Tests for alert throttling.
 
 **Starts after:** AU05, DS-OK
 
-_Queue position 1222 · size S · area src/ui_
+_Queue position 1349 · size S · area src/ui_
 
 ## UI21 | RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus
 
@@ -7810,7 +9528,7 @@ _Queue position 1222 · size S · area src/ui_
 
 **Starts after:** DS-OK, U01, U02, UI03, UI05, EC22
 
-_Queue position 1223 · size M · area src/ui, src/core/Camera.js_
+_Queue position 1350 · size M · area src/ui, src/core/Camera.js_
 
 # Fog of war
 
@@ -7822,7 +9540,7 @@ _Queue position 1223 · size M · area src/ui, src/core/Camera.js_
 
 **Starts after:** M01, E01
 
-_Queue position 303 · size M · area src/fog_
+_Queue position 316 · size M · area src/fog_
 
 ## FW02 | Shroud and fog rendering
 
@@ -7837,7 +9555,7 @@ _Queue position 303 · size M · area src/fog_
 **Decisions made:**
 - Q41 Fog of war style? → Black shroud for unexplored plus grey fog for out of sight
 
-_Queue position 325 · size M · area src/fog_
+_Queue position 339 · size M · area src/fog_
 
 ## FW03 | Last-seen enemy buildings
 
@@ -7847,7 +9565,7 @@ _Queue position 325 · size M · area src/fog_
 
 **Starts after:** FW02
 
-_Queue position 326 · size S · area src/fog_
+_Queue position 340 · size S · area src/fog_
 
 ## FW04 | Fog on minimap and hidden enemy units
 
@@ -7857,7 +9575,7 @@ _Queue position 326 · size S · area src/fog_
 
 **Starts after:** FW02, M07
 
-_Queue position 327 · size S · area src/fog_
+_Queue position 341 · size S · area src/fog_
 
 ## FW05 | Hear engines in the dark before you see them
 
@@ -7872,7 +9590,7 @@ _Queue position 327 · size S · area src/fog_
 
 **Starts after:** M16, FW04
 
-_Queue position 328 · size S · area src/fog_
+_Queue position 342 · size S · area src/fog_
 
 ## WL19 | Reports that can be wrong
 
@@ -7890,7 +9608,7 @@ _Queue position 328 · size S · area src/fog_
 
 **Starts after:** FW04, U20, EM03, GM12
 
-_Queue position 383 · size S · area src/fog, src/ui, src/ecs_
+_Queue position 399 · size S · area src/fog, src/ui, src/ecs_
 
 ## WL13 | Listening in on the radio, and radio silence
 
@@ -7908,7 +9626,7 @@ _Queue position 383 · size S · area src/fog, src/ui, src/ecs_
 
 **Starts after:** FW04, M13, U20
 
-_Queue position 447 · size M · area src/fog, src/ecs, src/ui_
+_Queue position 474 · size M · area src/fog, src/ecs, src/ui_
 
 # AI opponent
 
@@ -7920,7 +9638,7 @@ _Queue position 447 · size M · area src/fog, src/ecs, src/ui_
 
 **Starts after:** E03
 
-_Queue position 329 · size M · area src/ai_
+_Queue position 343 · size M · area src/ai_
 
 ## AI02 | Build orders per faction
 
@@ -7930,7 +9648,7 @@ _Queue position 329 · size M · area src/ai_
 
 **Starts after:** AI01, B04
 
-_Queue position 330 · size S · area src/ai_
+_Queue position 344 · size S · area src/ai_
 
 ## AI04 | Army composition and counters
 
@@ -7940,7 +9658,7 @@ _Queue position 330 · size S · area src/ai_
 
 **Starts after:** AI02
 
-_Queue position 331 · size M · area src/ai_
+_Queue position 345 · size M · area src/ai_
 
 ## AI05 | Attack waves and target choice
 
@@ -7950,7 +9668,7 @@ _Queue position 331 · size M · area src/ai_
 
 **Starts after:** AI04
 
-_Queue position 332 · size M · area src/ai_
+_Queue position 346 · size M · area src/ai_
 
 ## AI06 | Base defence response
 
@@ -7960,7 +9678,7 @@ _Queue position 332 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 333 · size S · area src/ai_
+_Queue position 347 · size S · area src/ai_
 
 ## AI07 | Difficulty levels
 
@@ -7975,7 +9693,7 @@ _Queue position 333 · size S · area src/ai_
 **Decisions made:**
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 334 · size S · area src/ai_
+_Queue position 348 · size S · area src/ai_
 
 ## AI08 | Headless AI vs AI harness
 
@@ -7985,7 +9703,7 @@ _Queue position 334 · size S · area src/ai_
 
 **Starts after:** AI01
 
-_Queue position 335 · size M · area src/ai_
+_Queue position 349 · size M · area src/ai_
 
 ## AI09 | Scripted micro: focus fire, retreat, kiting
 
@@ -7995,7 +9713,7 @@ _Queue position 335 · size M · area src/ai_
 
 **Starts after:** AI05
 
-_Queue position 336 · size M · area src/ai_
+_Queue position 350 · size M · area src/ai_
 
 ## AI18 | Fault: the computer player builds seven buildings, then stands still for the rest of the match
 
@@ -8006,7 +9724,7 @@ _Queue position 336 · size M · area src/ai_
 **Do:**
 1. It builds things twice. `_stepBaseBuilding` counts what is finished, in the line or waiting to be placed, but not what is going up on the map, so it ordered a second power plant, barracks and refinery and could no longer pay for the factory. Count what is going up too.
 2. It never trains: a step of category `unit` is dropped. Send it as the same `BUILD` command that a player's barracks and factory take (`startUnit` in BaseBuildingSystem), and keep training from what AI04 asks for once the opening is over.
-3. Its first mine went to concrete, was spent after 20 seconds, and nothing followed. Choose the seam by what the next step of the opening lacks, and build the next mine when one is spent. The rest of the economy is AI03.
+3. Its first mine went to concrete, was spent after 20 seconds, and nothing followed. Choose the seam by what the next step of the opening lacks, and build the next mine when one is spent (until EC23, which ends that). The rest of the economy is AI03.
 4. A step it can't pay for within a minute, with nothing coming in, is skipped for the next one it can pay for, so that it never waits for ever.
 5. The headless runner uses the same path as the real match, so that a test sees what a player sees.
 
@@ -8014,7 +9732,23 @@ _Queue position 336 · size M · area src/ai_
 
 **Starts after:** AI02, B04
 
-_Queue position 337 · size M · area src/ai_
+_Queue position 351 · size M · area src/ai_
+
+## AI34 | A computer player's builder drives on when it can't unpack
+
+**Goal:** Found on 28 Dec 2026 while farms were tested: in the headless match with seed 1 both builders stand on ground that is blocked for the 5x5 headquarters, and the computer players ask to unpack there again and again. Nobody builds anything for the whole match. Seeds 2 to 12 are fine.
+
+**Read first:** `src/ai/SkirmishMatchAI.js`; `src/ecs/deploy/McvDeploySystem.js`; `src/ai/headless/HeadlessMatchRunner.js`
+
+**Do:**
+1. When unpacking is refused, the computer player looks for the nearest level, free 5x5 place that the builder can reach, with room for more buildings round it, drives there and unpacks. After a second refusal it takes the next place.
+2. Map generation keeps that ground free at every start; find out why seed 1 doesn't in the headless map, and whether the real skirmish generator can do the same.
+
+**Gate:** Tests: a blocked start, one that is blocked by a unit, no place within reach. Headless seeds 1 to 50: every side has a headquarters after two minutes.
+
+**Starts after:** AI18
+
+_Queue position 354 · size S · area src/ai_
 
 ## AI30 | Computer players keep their vehicles fuelled
 
@@ -8031,7 +9765,7 @@ _Queue position 337 · size M · area src/ai_
 
 **Starts after:** AI18
 
-_Queue position 340 · size S · area src/ai_
+_Queue position 355 · size S · area src/ai_
 
 ## AI31 | Headless test matches use the systems of the real match
 
@@ -8048,7 +9782,7 @@ _Queue position 340 · size S · area src/ai_
 
 **Starts after:** AI18
 
-_Queue position 341 · size M · area src/ai/headless_
+_Queue position 356 · size M · area src/ai/headless_
 
 ## AI10 | Computer players lay power lines, pipelines and railways
 
@@ -8065,7 +9799,7 @@ _Queue position 341 · size M · area src/ai/headless_
 
 **Starts after:** AI02, EC21, EC22
 
-_Queue position 342 · size L · area src/ai_
+_Queue position 357 · size L · area src/ai_
 
 ## AI12 | Computer players at night
 
@@ -8079,7 +9813,7 @@ _Queue position 342 · size L · area src/ai_
 
 **Starts after:** AI06, B12, C12, U20, AB17, AB18
 
-_Queue position 343 · size S · area src/ai_
+_Queue position 358 · size S · area src/ai_
 
 ## AI33 | Computer players build airfields, yards and bases from parts
 
@@ -8097,17 +9831,17 @@ _Queue position 343 · size S · area src/ai_
 
 **Starts after:** U37, B21, B22, AI18
 
-_Queue position 353 · size M · area src/ai_
+_Queue position 368 · size M · area src/ai_
 
 ## AI03 | Economy management
 
-**Goal:** Lets workers do what they do by themselves (docs/gameplay/work-vehicles.md, the same rules as for the player) and only steps in where they wait: keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines and builds a new one for the next seam when one runs out (Q63), deploys onshore and offshore oil rigs with amphibious tankers, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.
+**Goal:** Lets workers do what they do by themselves (docs/gameplay/work-vehicles.md, the same rules as for the player) and only steps in where they wait: keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines, takes them deeper when income falls behind what it spends or adds a mine on the next seam (EC46), deploys onshore and offshore oil rigs with amphibious tankers, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.
 
 **Gate:** Sim test.
 
 **Starts after:** AI02, EC02, HM03, HM04, EC11, EC12, EC16, EC17
 
-_Queue position 369 · size S · area src/ai_
+_Queue position 385 · size S · area src/ai_
 
 ## AI11 | Computer players go for the new wins, and stop others
 
@@ -8115,13 +9849,32 @@ _Queue position 369 · size S · area src/ai_
 
 **Do:**
 1. Weigh the ticked wins by side, ground and how the match stands, and look again every few minutes. UN Command leans to the junctions and the ring, the Front to cutting links and the rising, Geneva to the towns and its towers.
-2. When a rival's clock runs, treat the thing that stops it as the first target, more so the less time is left.
+2. When a rival's clock runs, treat the thing that stops it as the first target, more so the less time is left. With three and more sides AI38 goes on from here, and AI39 for wins by talks and work.
 
 **Gate:** Headless matches on 5 seeds with all wins ticked: at least three different wins end a match, and every running clock is attacked.
 
 **Starts after:** AI05, AI10, GM06, GM07, GM08, GM09, GM10
 
-_Queue position 448 · size L · area src/ai_
+_Queue position 475 · size L · area src/ai_
+
+## AI38 | Computer players in matches with many sides: choose a way to win, and stop the leader
+
+**Goal:** With three or more sides a good player watches everybody. Seven computer players must not simply all attack the person or the weakest.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `src/ai/SkirmishMatchAI.js`
+
+**Do:**
+1. Each looks at all sides every minute from what it can see: strength, ways to win, distance, promises. The nearest danger and the side closest to winning weigh most.
+2. When a clock runs, sides that aren't allied with its owner turn on it, more of them the less time is left, and make peace among themselves for that long if talks are on.
+3. No more than half of the computer players choose the same target unless a clock is running. Being a person counts for nothing, on every level.
+4. Each picks its own way to win by faction, land and the ticked ways, and changes it when another has overtaken it. It leaves an enemy alone who holds back a third one.
+5. Time per game step with 7 computer players stays within the budget of the AI group.
+
+**Gate:** Tests: target choice in 20 set situations, a person treated like a computer player, clocks attacked in time; 12 headless matches with 4 and 8 sides: no side always beaten first, at least four different ways to win, all end within three hours of match time.
+
+**Starts after:** AI11, GM27, GM29, GM19
+
+_Queue position 476 · size L · area src/ai_
 
 ## EM09 | Computer players reckon with fear
 
@@ -8136,7 +9889,7 @@ _Queue position 448 · size L · area src/ai_
 
 **Starts after:** AI05, EM05
 
-_Queue position 449 · size S · area src/ai_
+_Queue position 477 · size S · area src/ai_
 
 ## AI16 | Computer players use flares, gas, smog and fire
 
@@ -8152,7 +9905,7 @@ _Queue position 449 · size S · area src/ai_
 
 **Starts after:** AI12, U28, C18, C19, EC32, M32, M33
 
-_Queue position 564 · size S · area src/ai_
+_Queue position 658 · size S · area src/ai_
 
 ## AI19 | Computer players use the new ways of war
 
@@ -8168,7 +9921,7 @@ _Queue position 564 · size S · area src/ai_
 
 **Starts after:** AI12, WL02, WL05, WL07, WL11, WL13, WL14, WL15, WL16, WL17
 
-_Queue position 610 · size M · area src/ai_
+_Queue position 712 · size M · area src/ai_
 
 ## NV10 | Computer players use ships
 
@@ -8183,7 +9936,7 @@ _Queue position 610 · size M · area src/ai_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1142 · size M · area src/ai_
+_Queue position 1251 · size M · area src/ai_
 
 ## AI13 | AI tactical mastery: air interception, garrisoning, cover, detector screening, crate recovery and alliance diplomacy
 
@@ -8205,7 +9958,7 @@ _Queue position 1142 · size M · area src/ai_
 - Q23 Teams and alliances? → Teams plus in-game alliances
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 1143 · size M · area src/ai_
+_Queue position 1252 · size M · area src/ai_
 
 ## AI14 | AI mastery of the 1950s story arsenal: doctors, decoys, Computing Trucks, Splinter Missiles and town power bills
 
@@ -8228,7 +9981,7 @@ _Queue position 1143 · size M · area src/ai_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 
-_Queue position 1144 · size M · area src/ai_
+_Queue position 1253 · size M · area src/ai_
 
 ## AI20 | Computer players and pollution
 
@@ -8244,7 +9997,80 @@ _Queue position 1144 · size M · area src/ai_
 
 **Starts after:** AI03, PL02, PL03, PL05, PL09, PL10
 
-_Queue position 1204 · size S · area src/ai_
+_Queue position 1325 · size S · area src/ai_
+
+## AI35 | Computer players and a warming world
+
+**Goal:** Computer players prepare for disasters, move with the land and use both.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`
+
+**Do:**
+1. At a warning they bring in aircraft and ships, keep columns off ice, slopes and flood ground, and repair in the right order afterwards. Easy ones start late.
+2. They read the coming change as a player can (UI43): no new buildings on ground that will flood or thaw, new farms on green ground, a deep well in time, a dike when the base is worth it.
+3. They use new fords and landing places, attack when a dust wall or flood isolates somebody, and answer an offered pact or cease-fire as their side would.
+4. They plant and close drains when it pays them, put out fires after a dry thunderstorm, and go for an enemy's pump or dike only on hard levels.
+
+**Gate:** Tests per kind of disaster and change; 5 headless matches of two hours at step 4: no computer player stands still because of water, ice or a lost farm.
+
+**Starts after:** AI20, PL20, PL21, PL27, PL30, PL31
+
+_Queue position 1326 · size M · area src/ai_
+
+## AI36 | Computer players negotiate, each side in its own way
+
+**Goal:** An opponent that makes offers worth thinking about, says why it refuses, and can be trusted as far as its character goes.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
+
+**Do:**
+1. It weighs each term by what it means for itself now: power it would miss, food it lacks, danger, warmth to come on its own land, the other's name for keeping his word. Character of the page on top as data for each faction.
+2. Answers in words with the real reason: 'Without those plants our lamps go out. Bring us power and we can talk.' If something small is missing, it asks for that instead of saying no.
+3. It makes offers by itself: when it is short of something, sees a disaster coming, is losing, or its fields dry out. At most one every 8 minutes to a person.
+4. It may cheat, seldom and in character, and it can be caught. It checks others only by what it can see.
+5. It never gives a person a better price for asking again and again, and can't be drained by many small deals. Two computer players deal by the same rules.
+
+**Gate:** Tests: 200 offers with expected answers per faction, reasons match the numbers, no secret knowledge, no draining by 50 tricky offers in a row, same seed same answers; 5 headless matches with 4 computer players in which deals are made, kept and broken.
+
+**Starts after:** GM22, AI13, AI35, UI44
+
+_Queue position 1327 · size L · area src/ai, src/game_
+
+## AI37 | Computer players in quarrels and wars over the climate
+
+**Goal:** They go to war for a reason, fight for the aim, and know when to stop.
+
+**Read first:** `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. Each side's way to war by the page: the UN collects proof, seeks a vote, then sends an ultimatum; the Front acts when its land suffers; Geneva protects its plants and counts what war costs.
+2. In such a war they go for the named plants, wells and lines first, and spare towns and woods.
+3. They ask for a cease-fire when it goes badly or a disaster comes, offer peace when the aim is reached, and join, stay out or mediate as allies with a reason that is shown.
+4. Difficulty changes how well they plan, not how honest they are. Easy ones warn twice.
+
+**Gate:** Tests: each faction's path to war, targets by aim, peace offers, allies; 9 headless matches with 3 or 4 sides: no endless back and forth (at most 3 wars per pair in two hours) and no match that stands still.
+
+**Starts after:** AI36, GM23, GM24, GM25
+
+_Queue position 1328 · size M · area src/ai_
+
+## AI39 | Computer players in council, peace, protection, trade and the cure
+
+**Goal:** Wins by talks and work are only worth something if the computer plays them well and against you.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/gameplay/climate-talks.md`
+
+**Do:**
+1. Council: promise and ask for votes for a price it can explain, don't vote for somebody who is about to win unless allied, court wavering towns before a session.
+2. Peace: join when it can't win any more or its land suffers, break it only in character. Protection: ask in time and with the strongest neighbour, serve honestly, leave when the protector is weak.
+3. Trade: offer what it has too much of, change to a better partner, raid the convoys of a league that is about to win. Cure: start it when it has a hospital and peace on two sides, guard the trials.
+4. By character: the UN likes council and cure, the Front peace on its own land and breaking free, Geneva trade and protectors.
+
+**Gate:** Tests for each decision with its reason in words, the same seed gives the same choices, no secret knowledge; 9 headless matches with 3, 5 and 8 sides in which each of the five ways is tried and at least three win.
+
+**Starts after:** AI36, AI38, GM30, GM31, GM32, GM33, GM34
+
+_Queue position 1329 · size M · area src/ai_
 
 ## AI17 | Computer players talk to towns and help them
 
@@ -8260,7 +10086,7 @@ _Queue position 1204 · size S · area src/ai_
 
 **Starts after:** AI12, TW09, TW11
 
-_Queue position 1205 · size S · area src/ai_
+_Queue position 1330 · size S · area src/ai_
 
 ## AI32 | Computer players deal with the civilian side
 
@@ -8276,7 +10102,7 @@ _Queue position 1205 · size S · area src/ai_
 
 **Starts after:** AI17, TW22
 
-_Queue position 1206 · size S · area src/ai_
+_Queue position 1331 · size S · area src/ai_
 
 ## AI15 | 2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms
 
@@ -8302,7 +10128,7 @@ _Queue position 1206 · size S · area src/ai_
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1656 · size M · area src/ai_
+_Queue position 1796 · size M · area src/ai_
 
 # Graphics: shared
 
@@ -8322,7 +10148,7 @@ _Queue position 1656 · size M · area src/ai_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 344 · size M · area art/shared, scripts/art/hd_
+_Queue position 359 · size M · area art/shared, scripts/art/hd_
 
 ## SZ01 | New vehicle sizes and sharper, more detailed renders: the pipeline
 
@@ -8342,7 +10168,7 @@ _Queue position 344 · size M · area art/shared, scripts/art/hd_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 345 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
+_Queue position 360 · size M · area scripts/art/unitCatalog.js, scripts/art/hd, scripts/atlas, docs/design-system/unit-art-spec.md_
 
 ## GT01 | Terrain tiles: temperate biome
 
@@ -8357,7 +10183,7 @@ _Queue position 345 · size M · area scripts/art/unitCatalog.js, scripts/art/hd
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 354 · size M · area art/shared_
+_Queue position 369 · size M · area art/shared_
 
 ## GT02 | Terrain tiles: desert biome
 
@@ -8372,7 +10198,7 @@ _Queue position 354 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 370 · size M · area art/shared_
+_Queue position 386 · size M · area art/shared_
 
 ## GT03 | Terrain tiles: winter biome
 
@@ -8387,7 +10213,7 @@ _Queue position 370 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 371 · size M · area art/shared_
+_Queue position 387 · size M · area art/shared_
 
 ## GT04 | Props: trees, rocks, ruins, civilian structures
 
@@ -8397,7 +10223,7 @@ _Queue position 371 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 372 · size M · area art/shared_
+_Queue position 388 · size M · area art/shared_
 
 ## GT05 | Cherenkovite crystal fields (green & blue) and Blossom Trees
 
@@ -8413,7 +10239,7 @@ _Queue position 372 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 384 · size M · area art/shared_
+_Queue position 400 · size M · area art/shared_
 
 ## GT09 | Cherenkovite in the story's colours
 
@@ -8429,7 +10255,7 @@ _Queue position 384 · size M · area art/shared_
 - Q07 What is the harvestable resource? → Glowing crystal fields
 - Q08 Should resource fields regrow? → Both: some fields regrow, rich ones don't
 
-_Queue position 385 · size M · area art/shared_
+_Queue position 401 · size M · area art/shared_
 
 ## GT06 | Neutral buildings: Hospital, Bio-Research Lab, Oil Derrick & Civilian structures
 
@@ -8444,7 +10270,7 @@ _Queue position 385 · size M · area art/shared_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 387 · size M · area art/shared_
+_Queue position 403 · size M · area art/shared_
 
 ## GT07 | Wheat, pasture, livestock and wild herds
 
@@ -8459,11 +10285,11 @@ _Queue position 387 · size M · area art/shared_
 **Decisions made:**
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 
-_Queue position 388 · size M · area art/shared_
+_Queue position 404 · size M · area art/shared_
 
 ## HM02 | Strip mine pit art
 
-**Goal:** Organic, variable-shape stepped open pits (min 12x12 up to ~20x28 canyons/basins) with benches, 1-3 wide haul ramps and haul roads, per biome (Q21), with steel, copper and concrete seams that stand out along the benches, and a worked-out bare-rock look for exhausted seams. Shape rules come from HM07. Graphics only, following the design system.
+**Goal:** Organic, variable-shape stepped open pits (min 12x12 up to ~20x28 canyons/basins) with benches, 1-3 wide haul ramps and haul roads, per biome (Q21), with steel, copper and concrete seams along the benches (since 28 Dec 2026 ore lies deep and shows no colour on the ground: M54, GV69), and bare rock where a level has been dug away (seams never run out, EC23; deeper levels are GV66). Shape rules come from HM07. Graphics only, following the design system.
 
 **Decisions this job follows:** Q21, Q70 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
@@ -8475,7 +10301,7 @@ _Queue position 388 · size M · area art/shared_
 - Q21 Which map biomes at launch? → Temperate, desert and winter
 - Q70 How should strip mine pits be shaped and sized? → Organic, variable-shape terraced terrain excavations (minimum 12x12 tiles) holding the seams
 
-_Queue position 389 · size M · area art/shared_
+_Queue position 405 · size M · area art/shared_
 
 ## GT08 | Marine oil seeps and burning oil-slick hazard art
 
@@ -8490,7 +10316,7 @@ _Queue position 389 · size M · area art/shared_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 390 · size M · area art/shared_
+_Queue position 406 · size M · area art/shared_
 
 ## GV01 | Effects: muzzle flashes
 
@@ -8500,7 +10326,7 @@ _Queue position 390 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 391 · size M · area art/shared_
+_Queue position 407 · size M · area art/shared_
 
 ## GV02 | Effects: projectiles and trails
 
@@ -8510,7 +10336,7 @@ _Queue position 391 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 392 · size M · area art/shared_
+_Queue position 408 · size M · area art/shared_
 
 ## GV03 | Effects: explosions small/medium/large
 
@@ -8520,7 +10346,7 @@ _Queue position 392 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 393 · size M · area art/shared_
+_Queue position 409 · size M · area art/shared_
 
 ## GV04 | Effects: smoke, fire and building damage
 
@@ -8530,7 +10356,7 @@ _Queue position 393 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 394 · size M · area art/shared_
+_Queue position 410 · size M · area art/shared_
 
 ## GV06 | Effects: wakes, splashes and sinking ships
 
@@ -8545,7 +10371,7 @@ _Queue position 394 · size M · area art/shared_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 450 · size M · area art/shared_
+_Queue position 478 · size M · area art/shared_
 
 ## GV07 | Supply plane and fuel crate
 
@@ -8555,7 +10381,7 @@ _Queue position 450 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 451 · size M · area art/shared_
+_Queue position 479 · size M · area art/shared_
 
 ## GV05 | Effects: wrecks and debris
 
@@ -8565,7 +10391,7 @@ _Queue position 451 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 452 · size M · area art/shared_
+_Queue position 480 · size M · area art/shared_
 
 ## GV08 | Effects: sandstorm, snow, rain and overcast
 
@@ -8575,7 +10401,7 @@ _Queue position 452 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 456 · size M · area art/shared_
+_Queue position 485 · size M · area art/shared_
 
 ## GV09 | Effects: light at night
 
@@ -8585,7 +10411,7 @@ _Queue position 456 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 457 · size M · area art/shared_
+_Queue position 486 · size M · area art/shared_
 
 ## GT10 | The five junctions
 
@@ -8595,7 +10421,7 @@ _Queue position 457 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 458 · size M · area art/shared_
+_Queue position 487 · size M · area art/shared_
 
 ## GT11 | Fuel depot, rail bridge and tunnel mouths
 
@@ -8605,7 +10431,7 @@ _Queue position 458 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 459 · size M · area art/shared_
+_Queue position 488 · size M · area art/shared_
 
 ## GV15 | Effects: flares
 
@@ -8615,7 +10441,7 @@ _Queue position 459 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 460 · size M · area art/shared_
+_Queue position 489 · size M · area art/shared_
 
 ## GV16 | Effects: poison gas
 
@@ -8625,7 +10451,7 @@ _Queue position 460 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 462 · size M · area art/shared_
+_Queue position 491 · size M · area art/shared_
 
 ## GV17 | Effects: smog
 
@@ -8635,7 +10461,7 @@ _Queue position 462 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 466 · size M · area art/shared_
+_Queue position 495 · size M · area art/shared_
 
 ## GV18 | Effects: grass fires
 
@@ -8645,7 +10471,7 @@ _Queue position 466 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 471 · size M · area art/shared_
+_Queue position 508 · size M · area art/shared_
 
 ## GV19 | Effects: bush fires
 
@@ -8655,7 +10481,7 @@ _Queue position 471 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 473 · size M · area art/shared_
+_Queue position 510 · size M · area art/shared_
 
 ## GV20 | Effects: burning rubble and buildings on fire
 
@@ -8665,7 +10491,7 @@ _Queue position 473 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 474 · size M · area art/shared_
+_Queue position 511 · size M · area art/shared_
 
 ## GV21 | Pets, stray animals and village poultry
 
@@ -8675,7 +10501,7 @@ _Queue position 474 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 477 · size M · area art/shared_
+_Queue position 514 · size M · area art/shared_
 
 ## GV22 | Posters, leaflets, banners and shop signs of the three sides
 
@@ -8685,7 +10511,7 @@ _Queue position 477 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 478 · size M · area art/shared_
+_Queue position 515 · size M · area art/shared_
 
 ## GV23 | Props and people for the town events
 
@@ -8695,7 +10521,7 @@ _Queue position 478 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 479 · size M · area art/shared_
+_Queue position 516 · size M · area art/shared_
 
 ## GV24 | Birds that fly up from trees
 
@@ -8705,7 +10531,7 @@ _Queue position 479 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 480 · size M · area art/shared_
+_Queue position 517 · size M · area art/shared_
 
 ## GV25 | Dangerous animals of every region
 
@@ -8715,7 +10541,7 @@ _Queue position 480 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 483 · size M · area art/shared_
+_Queue position 520 · size M · area art/shared_
 
 ## GV26 | Wetland and jungle ground, water and plants
 
@@ -8725,7 +10551,7 @@ _Queue position 483 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 485 · size M · area art/shared_
+_Queue position 522 · size M · area art/shared_
 
 ## GV27 | Things for the twenty more ideas
 
@@ -8735,17 +10561,17 @@ _Queue position 485 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 487 · size M · area art/shared_
+_Queue position 524 · size M · area art/shared_
 
 ## GV28 | Pictures of pollution and of cleaning up
 
-**Goal:** For PL01 to PL12: people with masks, coughing, with a hand on the wall; grey washing, closed shutters, a full waiting room, a family with suitcases; filters, a tall chimney, a measuring post, an inspector with a case; brown leaves and bare woods in three steps, worn stone figures, rust on parked vehicles; coloured rivers, slicks, dead fish, floating barriers, people cleaning a beach; the yellow-black great smog; thin ice and high water. Each also in its clean state. No blood and no suffering children. Graphics only, following the design system.
+**Goal:** For PL01 to PL12: people with masks, coughing, with a hand on the wall; grey washing, closed shutters, a full waiting room, a family with suitcases; filters, a tall chimney, a measuring post, an inspector with a case; brown leaves and bare woods in three steps, worn stone figures, rust on parked vehicles; coloured rivers, slicks, dead fish, floating barriers, people cleaning a beach; the yellow-black great smog; floating barriers in place. Each also in its clean state. Ice, high water and the warming world are GV78 to GV80, moving rain and fog GV81. No blood and no suffering children. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
 
-_Queue position 491 · size M · area art/shared_
+_Queue position 528 · size M · area art/shared_
 
 ## GV29 | Clearing rubble, fire hoses and taking wrecks apart
 
@@ -8755,37 +10581,37 @@ _Queue position 491 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 492 · size M · area art/shared_
+_Queue position 529 · size M · area art/shared_
 
 ## GV32 | Animations: crystal harvesters at work, filled and emptied
 
-**Goal:** The three crystal harvesters: the UN's toothed scoop, the Front's quick grab under a tarpaulin, Geneva's rotary jaws and sealed drums. Working loop of 8 pictures, blue load in four steps, lids, unloading at the dock, and the crystal field getting smaller in steps where they cut. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
+**Goal:** UN and Front tip their bin into the hopper (bed up in 6 pictures), Geneva's drums are lifted out by crane (docs/gameplay/refinery-and-food.md). The three crystal harvesters: the UN's toothed scoop, the Front's quick grab under a tarpaulin, Geneva's rotary jaws and sealed drums. Working loop of 8 pictures, blue load in four steps, lids, unloading at the dock, and the crystal field getting smaller in steps where they cut. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
 
-_Queue position 493 · size M · area art/shared_
+_Queue position 530 · size M · area art/shared_
 
 ## GV33 | Animations: food harvesters, fields and animals being loaded
 
-**Goal:** Combine, tractor with cart and Geneva's machine: turning reaper, grain that pours into the trailer, a ramp with animals walking up and heads behind the slats, loads in four steps for grain and for animals, unloading of both. Wheat falls in rows and leaves stubble. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
+**Goal:** The grain trailer tips in 6 pictures, the UN combine swings out its pipe, animals walk down a ramp (docs/gameplay/refinery-and-food.md). Combine, tractor with cart and Geneva's machine: turning reaper, grain that pours into the trailer, a ramp with animals walking up and heads behind the slats, loads in four steps for grain and for animals, unloading of both. Wheat falls in rows and leaves stubble. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
 
-_Queue position 494 · size M · area art/shared_
+_Queue position 531 · size M · area art/shared_
 
 ## GV34 | Animations: mines that dig, metal trucks that are filled and tipped
 
-**Goal:** Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and spent looks. Metal trucks: ore, copper, stone and oil drums in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
+**Goal:** The tipper of all three sides goes up and down in 6 pictures, with the load sliding for ore, copper, stone and scrap at each of the four steps (docs/gameplay/refinery-and-food.md). Steam shovel, drill and blast truck and Geneva's mine: unpacking, digging in rhythm of 12 pictures, the bucket or belt over the truck, a heap that grows beside it, full, waiting and stopped looks. Metal trucks: ore, copper, stone and oil drums in four steps, springs that sink, tailgate, tipper up and down, for all three sides. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
 
-_Queue position 495 · size M · area art/shared_
+_Queue position 532 · size M · area art/shared_
 
 ## GV35 | Animations: oil rigs, sea rigs, tankers and hoses
 
@@ -8795,17 +10621,17 @@ _Queue position 495 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 496 · size M · area art/shared_
+_Queue position 533 · size M · area art/shared_
 
 ## GV36 | Animations: refineries, stores, farms and stations taking in and working goods
 
-**Goal:** For every refinery: a hopper for ore and stone, a shielded one for crystal, a granary door, a pen, a pipe for diesel, a rack for bottles; crusher, belt, boiler and chimney at work. Stores, silos and tanks that fill in four steps. Petrochemical works with sacks and drums, power stations by load, cranes at piers and stations that lift crates. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
+**Goal:** The refinery's own yard is GV71 and the food depot GV72: draw those there. Grain and animals no longer go to the refinery. For every refinery: a hopper for ore and stone, a shielded one for crystal, a granary door, a pen, a pipe for diesel, a rack for bottles; crusher, belt, boiler and chimney at work. Stores, silos and tanks that fill in four steps. Petrochemical works with sacks and drums, power stations by load, cranes at piers and stations that lift crates. Load, tools and hoses are layers of their own above the empty vehicle, by the rules for pictures in docs/gameplay/working-animations.md, so that memory stays small. Add to what is drawn, replace nothing. The 1950s units of docs/gameplay/units-1950.md first. Graphics only, following the design system.
 
 **Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
 
 **Starts after:** DS-OK, F09
 
-_Queue position 497 · size M · area art/shared_
+_Queue position 534 · size M · area art/shared_
 
 ## GV37 | Effects: dust, chips, chaff, spills and steam of work
 
@@ -8815,7 +10641,7 @@ _Queue position 497 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 498 · size M · area art/shared_
+_Queue position 535 · size M · area art/shared_
 
 ## GV38 | Animations: building, repairing, supply and special vehicles
 
@@ -8825,7 +10651,7 @@ _Queue position 498 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 499 · size M · area art/shared_
+_Queue position 536 · size M · area art/shared_
 
 ## GV39 | Animations: tanks, guns and rocket carriers firing and reloading
 
@@ -8835,7 +10661,7 @@ _Queue position 499 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 500 · size M · area art/shared_
+_Queue position 537 · size M · area art/shared_
 
 ## GV40 | Animations: soldiers who reload, climb in, dig in, heal, repair and rest
 
@@ -8845,7 +10671,7 @@ _Queue position 500 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 501 · size M · area art/shared_
+_Queue position 538 · size M · area art/shared_
 
 ## GV41 | Animations: aircraft, ships and trains
 
@@ -8855,7 +10681,7 @@ _Queue position 501 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 502 · size M · area art/shared_
+_Queue position 539 · size M · area art/shared_
 
 ## GV42 | Civil aircraft: passenger jet, airliners, small planes and helicopters
 
@@ -8865,7 +10691,7 @@ _Queue position 502 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 503 · size M · area art/shared_
+_Queue position 540 · size M · area art/shared_
 
 ## GV43 | Ambulances, police and rescue vehicles
 
@@ -8875,7 +10701,7 @@ _Queue position 503 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 504 · size M · area art/shared_
+_Queue position 541 · size M · area art/shared_
 
 ## GV44 | Doctors, nurses, ambulance crews and patients
 
@@ -8885,7 +10711,7 @@ _Queue position 504 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 505 · size M · area art/shared_
+_Queue position 542 · size M · area art/shared_
 
 ## GV45 | People at work: police, pilots, cabin crew, railway, port and trades
 
@@ -8895,7 +10721,7 @@ _Queue position 505 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 506 · size M · area art/shared_
+_Queue position 543 · size M · area art/shared_
 
 ## GV46 | Service vehicles: airport, town works, deliveries and buses
 
@@ -8905,7 +10731,7 @@ _Queue position 506 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 507 · size M · area art/shared_
+_Queue position 544 · size M · area art/shared_
 
 ## GV47 | Towns under construction: scaffolding, carts, tents and shelters
 
@@ -8915,7 +10741,7 @@ _Queue position 507 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 508 · size M · area art/shared_
+_Queue position 545 · size M · area art/shared_
 
 ## GV48 | Airfield parts for three sides
 
@@ -8925,7 +10751,7 @@ _Queue position 508 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 509 · size M · area art/shared_
+_Queue position 546 · size M · area art/shared_
 
 ## GV49 | Helipads for the UN and Geneva
 
@@ -8935,7 +10761,7 @@ _Queue position 509 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 510 · size M · area art/shared_
+_Queue position 547 · size M · area art/shared_
 
 ## GV50 | Parts for all other buildings, three sides
 
@@ -8945,7 +10771,7 @@ _Queue position 510 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 511 · size M · area art/shared_
+_Queue position 548 · size M · area art/shared_
 
 ## GV52 | Engines, wagons and double track, three sides
 
@@ -8955,7 +10781,327 @@ _Queue position 511 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 512 · size M · area art/shared_
+_Queue position 549 · size M · area art/shared_
+
+## GV53 | Staff of base buildings, three sides
+
+**Goal:** For B26 to B28 (docs/gameplay/building-staff.md), on the infantry rig, in the clothes and manner of each side: general or leader, staff officer, signaller, messenger, guards at the door (stand, salute, relieve, challenge, fire), drill sergeant, recruit, cook, fitter, welder, mechanic, foreman, dock hand, furnace worker, person in protective clothing, stoker, electrician, radar operator, scientist, ground crew, marshaller, armourer, shipwright, docker, storeman, station master, stretcher bearer, sweeper, bomb crew, winch man, launch director, gun loader, printer, interpreter, sales manager, hostess, digger, driller, shift foreman. Share bodies and movements and change clothes, headgear and tools. Movements: walk, carry, push a trolley, kneel and work, lie under a vehicle, work overhead, shovel, wave in, write, point, telephone, sit, eat, sleep, run, crouch, fall. Smaller and plainer than soldiers who fight, no weapon except the guards, and told apart from units at a glance. No red cross. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 550 · size M · area art/shared_
+
+## GV56 | Small things of streets and gardens, whole and broken
+
+**Goal:** For M44 (docs/gameplay/small-things.md): fences of wood, wire mesh and wattle with gates and corners, low stone, brick and mud walls, signposts, telegraph poles, stalls, carts, tables and chairs, benches, bins, letter boxes, crates, barrels, hydrants, troughs, washing lines, tents, sheds and bicycles. Each whole, bent or leaning, and flat or in pieces, with a few loose bits that can fly. Green, desert and winter, 1950s, at least 3 versions of the common ones. Fences and walls join in pieces of one tile, so that one piece can lie flat between two that stand. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 553 · size M · area art/shared_
+
+## GV57 | Shrubs, reeds, crops and flowers that move and break
+
+**Goal:** For M25 and M45 (docs/gameplay/small-things.md): at least 6 shrubs per climate, each whole, bent, bare and as a stump, burnt too; tall grass, reeds and flowers standing, parted, flat and cut off; wheat, vegetables and vines standing, flat and burnt. A short sway and shake of 6 to 8 pictures each. Loose leaves, petals, twigs, snow and spray as small effects. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 555 · size M · area art/shared_
+
+## GV58 | Street lamps, lit and dark, and the fitters who put them up
+
+**Goal:** For TW25 and EC45: oil lamp on a bracket, gas lamp, plain electric lamp on a wooden pole and on an iron post, and Geneva's lamp: slim ivory post, clean white light with a trace of cyan, a small enamel plate and no real brand. A hanging lamp for narrow desert lanes. Each unlit, lit, flickering, shot out, bent and lying flat, in green, desert and winter, with its pool of light as a separate picture (the way GV09 does it). Also: a lamplighter with his ladder, Geneva's fitters' van with posts on the roof, two fitters who dig, climb and pull cable, and the hole and half-built post. 1950s first; the 2050 lamps are the same list on a thin mast. Graphics only, following the design system.
+
+**Decisions this job follows:** GV09 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV09
+
+**Decisions made:**
+- GV09 Effects: light at night → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 556 · size M · area art/shared_
+
+## GV60 | Parachutes and crews on foot
+
+**Goal:** For U41: a parachute opening, hanging, swinging, landing and lying in a heap or in a tree, for each side's cloth; aircrew of each side in flying suit, helmet and life jacket, who fall, land, unbuckle, crouch, limp, wave and swim; a rubber boat. On the rig of GV30 if it is there. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 557 · size M · area art/shared_
+
+## GV61 | Ships going down and lying in shallow water
+
+**Goal:** For NV13: for every ship of the three sides from its own model, five ways to sink: over the bow, over the stern, rolling over, breaking in two, burning down to the water. Then the wreck in shallow water in at least 3 poses each (upright with masts and funnel out, on its side, in two halves), in middle depth only as a dark shape, and rusty after a while. Foam, bubbles, steam, oil, driftwood, crates and life rings. GV06 has the wakes and splashes; use them. Graphics only, following the design system.
+
+**Decisions this job follows:** GV06 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV06
+
+**Decisions made:**
+- GV06 Effects: wakes, splashes and sinking ships → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 559 · size M · area art/shared_
+
+## GV62 | Salvage ships, divers and buoys
+
+**Goal:** For NV15 and NV14: the UN's lifting barge with a big crane, the Front's old tug with divers, pump and saws, Geneva's pontoon with lifting bags and winches. About 4x2 tiles, in 16 directions: sailing, working, towing, damaged, sinking. A diver with a brass helmet and hose, a wreck in three steps of being taken apart, lifted or floated, a charge going off under water. A buoy with a lamp, lit and dark. Build pictures for the menu. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 560 · size M · area art/shared_
+
+## GV64 | Sharks, dolphins, orcas and seals
+
+**Goal:** For M47 and M48: shark as a fin, a shadow and a rush; dolphins that leap, circle and tow a swimmer; orcas as tall fins, breathing out, and one that slides up a beach on a wave and back; seals on rocks. In the manner of the other animals (`scripts/art/hd/animals/`), 16 directions, with splashes. No blood. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 561 · size M · area art/shared_
+
+## GV65 | Drop bears, boxing kangaroos and kookaburras
+
+**Goal:** For M49: a drop bear (like a koala, twice the size, with small fangs and a hurt look) that sits in a gum tree, falls, holds on, is shaken off and climbs; the kangaroo of `n-animal-kangaroo` standing up to box, kick and be knocked back, alone and as a pair; a kookaburra sitting, laughing with its head thrown back, flying, and stealing a sausage. Gum trees with a fork to sit in come from RA11. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 562 · size M · area art/shared_
+
+## GV66 | Mines that grow: benches, deep pit, shaft mine, pumps and waste heaps
+
+**Goal:** For EC46 and EC47, by docs/gameplay/where-resources-come-from.md. Pit pieces that fit round what is already drawn: a new ring of benches in steel, copper and stone colours, a longer ramp, the edge being cleared, for all climates. Works for the three sides at levels 2, 3 and 4: second shovel, drill rig, crusher and conveyor at the rim, pump raft with hoses, winding tower with a turning wheel, second quarry face. Water that rises in the pit, waste heaps in four sizes, cracks and a slide on a ramp, pumps and tower broken. 1950s machines first, with 2050 versions named but not drawn. The mobile mine itself stays as it is. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 563 · size M · area art/shared_
+
+## GV67 | Oil fields that grow, resting fields and crystal roots
+
+**Goal:** For EC48 and EC49. Oil: extra pump beams beside the rig, pipes between them, pump house for water, deep well tower, gas flare by day and night, the same at sea, each running, stopped and on fire, for the three sides. Farm: a resting brown field, a sown one, a tired thin one, a muck heap. Crystal: low glowing roots for common fields, clearly different from an empty field. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 566 · size M · area art/shared_
+
+## GV68 | Cliff pieces: rock faces several tiles large
+
+**Goal:** For M52, by docs/gameplay/cliffs-and-slopes.md. One rock face over several tiles, not one lump per tile: straight pieces 2, 3 and 4 tiles long, slanted ones in both directions, outer and inner corners, two ends, a gap and a ramp with shoulders, each in at least three versions, for sides that face the viewer, the left, the right and away. Light turf or sand edge on top, broken upright rock with ledges and cracks, dark foot with fallen stones and a shadow on the ground, light from the upper left. Sheets for grass, sand and snow, and for pit walls with shovel marks at two depths. Our own drawings: learn the method of the original games, copy no picture. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 568 · size M · area art/shared_
+
+## GV69 | Signs of ore below the ground
+
+**Goal:** For M53 and M54, by docs/gameplay/where-ore-lies.md. Stained and bleached ground for iron, copper and limestone, survey stakes with ribbons, a small drill rig, open boxes of round stone cores, an old test shaft with a wooden frame, plain rock floor over a patch, rock on top being cleared, broken ore bands for the lowest pit wall. Rocks and soil for ironstone country, copper mountain and oil basin in three climates. Nothing may look like a crystal field. It replaces the coloured seam tiles of `n-quarry-*` in matches; the old files stay. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 570 · size M · area art/shared_
+
+## GV70 | Light poles for bases of the three sides
+
+**Goal:** For B29, beside the street lamps of GV58. UN: a square timber or steel post with a round enamel shade. Front: a crooked salvaged pole with a hanging lamp, and an oil lantern on it for places without power. Geneva: a slim ivory post with a flat lamp, clean white light. Each on the ground and on top of a wall piece, in four directions, unlit, lit, flickering, shot out and lying flat, with its pool of light as a separate picture (GV09). 1950s first; the 2050 version is the same list on a thin mast with a solar cell. Graphics only, following the design system.
+
+**Decisions this job follows:** GV09 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV09
+
+**Decisions made:**
+- GV09 Effects: light at night → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 572 · size M · area art/shared_
+
+## GV71 | The refinery yard: bays, heaps and small machines, three sides
+
+**Goal:** For EC53 (docs/gameplay/refinery-and-food.md): on the refinery of each side a tipping dock with three bays, a shielded crystal hopper with thick glass and a hose point with a tank, as layers over the building. Heaps of steel ore, copper ore, stone and scrap in four sizes each, the glow behind the glass and the tank gauge in four steps. At work: crusher, froth trough, shaking screen and sack filler, furnace that glows, cutter with a torch. Small machines in eight directions, driving, digging and tipping: a tracked loader with a two cubic yard bucket (UN), a rope scraper and barrows (Front), a covered belt and travelling crane (Geneva). A mini digger is for 2050 only. Add to what is drawn, replace nothing. Graphics only, following the design system.
+
+**Decisions this job follows:** GV36 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV36
+
+**Decisions made:**
+- GV36 Animations: refineries, stores, farms and stations taking in and working goods → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 574 · size M · area art/shared_
+
+## GV72 | Food depot of the three sides
+
+**Goal:** For EC54 (docs/gameplay/refinery-and-food.md), 3x3 tiles, 1950s first. UN: a quartermaster depot with a corrugated steel silo, a brick field bakery with two chimneys and a cold store. Front: a shared bakery with clay domed ovens, grain jars and pits under canvas and poles, and a shaded pen. Geneva: a central kitchen with slim steel silos, a tiled and glazed hall and a cooling plant. Each with a grain pit under a grating, a pen with a ramp and a loading platform; idle, at work, dark, damaged, ruined and going up; the silo filled in four steps, smoke from the oven, flour dust. Nothing cruel is shown. Later the 2050 version. With its picture for the build list. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 576 · size M · area art/shared_
+
+## GV73 | Floods: rising brown water, driftwood and mud
+
+**Goal:** For PL14, and for the dam WL14 and the surge PL15. Water over any ground in three depths with a soft edge, brown, flowing in 8 directions, with ripples round walls, trees and vehicles; swelling river in four steps; driftwood, barrels, a hay bale, a shed roof and an empty boat that float and turn; wave front with foam; spouting drains; soldiers and townspeople on roofs who wave; buildings standing in water, with a wet line and mud afterwards; dikes that seep, break and pour. For all climates, day and night. Loops without a jump. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 577 · size M · area art/shared_
+
+## GV74 | Cyclones, tornadoes and hail
+
+**Goal:** For PL15 and PL17. Cyclone: racing cloud shadows and slanting rain sheets in 8 directions and three strengths, the calm eye, spray, breakers on the shore, bending palms and trees, flying tin, boards, leaves and washing, falling pylons, poles and radar masts, aircraft that tip over. Tornado: funnel coming down, standing, leaning, roping out, at three widths, with a turning skirt of earth, leaves or water; carts, fences and a car that are lifted and dropped; the scar in wheat, grass and wood. Hail: bouncing stones, white ground, broken glass. Units stay readable, and a calm version for reduced motion. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 579 · size M · area art/shared_
+
+## GV75 | Heat, drought and the wall of dust
+
+**Goal:** For PL16. Shimmering air, steaming bonnets, soldiers who fan themselves, drink and sit in the shade; soil that cracks in four steps, drooping and dead crops, a dry trough and well; dust devils; the dust wall as a rolling front many tiles high, coming, passing and thinning out, for day and night, with lamps glowing in it; drifts on roads, walls and vehicles in three heights; people with scarves, goggles and shutters. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 582 · size M · area art/shared_
+
+## GV76 | Landslides, avalanches, earthquakes and volcanoes
+
+**Goal:** For PL18 and PL19. Cracks along a slope, rolling stones, leaning trees; earth and stones running down, coming to rest, a blocked road and rail, the clearing in four steps; snow slab breaking, powder cloud, snow heap with ski, hand and dog; shaking buildings, falling chimneys and tiles, cracks in ground and road in 6 shapes; the sea that goes out and returns; smoking ground, ash fall and grey land, lava that creeps, glows by night and hardens. No bodies. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 584 · size M · area art/shared_
+
+## GV77 | Protection and rescue: dikes, sirens, sandbags and helpers
+
+**Goal:** For PL20, three sides. Sandbags being filled, handed on and laid; dike pieces that join in all directions (UN concrete, Front earth and wattle, Geneva steel gates that rise), whole, seeping, broken; pump house; siren mast turning; cellar door; ropes over aircraft and masts; snow fences; piles under a building; deep well; rescue by rowing boat, truck and helicopter with a winch; diggers with rods and dogs; tea and blankets. With pictures for the build list. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 586 · size M · area art/shared_
+
+## GV78 | The rising sea and drying rivers, step by step
+
+**Goal:** For PL22 and PL24. Shore pieces of all climates in five states that blend into each other: beach, wet, salt-crusted, shallow, deep; drowned fences, stumps and road ends; a pier with a new head; streams and rivers in four levels with stones, pools and cracked mud; lakes that draw back with rings of old shores, boats and a wreck lying dry; new fords with marks; shrinking oasis and wells. Every change as slow in-between pictures, not a switch. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 587 · size M · area art/shared_
+
+## GV79 | Melting: snow line, lake ice and soft ground
+
+**Goal:** For PL23. Snow cover in five amounts for every winter ground, roof, tree and rock; ice whole, dark and thin, cracked, with pools, in floes, gone; a crack that runs, a vehicle that breaks through with crew climbing out; dripping icicles, meltwater runnels; thawed ground that sags, leaning poles, buckled rails and road, a building that tilts slightly with cracks, and piles under one. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 589 · size M · area art/shared_
+
+## GV80 | Land that dries: grass, steppe, sand and dying woods
+
+**Goal:** For PL25. Every temperate and desert ground in five steps from green to steppe, bare earth and sand, with seams between any two steps; sand that creeps over roads, rails and tracks in three heights; each kind of tree green, thirsty, half bare, dead standing and fallen, in summer and autumn; dry shrubs and new plants that like it dry; fields and pasture in the same steps; families with cart, car and bus on the move, an empty house with closed shutters. Same light and scale as the existing tiles; add, replace nothing. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 591 · size M · area art/shared_
+
+## GV81 | Moving pictures of acid rain and the great smog
+
+**Goal:** For PL06 and PL10, beside the still pictures of GV28. Slightly yellow rain that hisses and steams on hot metal, leaves that curl, brown and fall in three steps, rust that spreads on vehicles, pipes and pylons, a stone figure that loses its face, fish that turn up in a pond, lime strewn from a truck and white water that clears. The yellow-black fog rolling in, thickening, swirling round people and lamps, and torn open by the first wind; people feeling along a wall, a man with a flare walking before a bus. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 592 · size M · area art/shared_
+
+## GV82 | Dry thunderstorms: lightning without rain
+
+**Goal:** For PL31. High anvil clouds as moving shadows, grey rain veils that end in the air, gusts through grass and trees; lightning in at least 12 shapes, inside clouds, between clouds and to the ground, forked and single, with a flash of light on the land and long shadows, by day, dusk and night, and a soft version for reduced motion; a struck tree that splits and smokes, struck mast, chimney and pylon with sparks, a smoulder below the ground that breaks out; first flames join on to GV18 and GV19; lightning rods for the three sides, a fire watch on a tower with field glasses. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 593 · size M · area art/shared_
+
+## GV83 | Recovery: planting, wetlands, meadows and land won from the sea
+
+**Goal:** For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 594 · size M · area art/shared_
+
+## GV84 | Talks: envoys, inspectors, letters and seals
+
+**Goal:** For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 595 · size M · area art/shared_
+
+## GV85 | Council, trade and the cure on the map
+
+**Goal:** For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 596 · size M · area art/shared_
+
+## GV86 | How it ended: one picture for each way to win
+
+**Goal:** For UI48 and the last seconds on the map (docs/gameplay/ways-to-win.md). Large pictures in the style of the storyboard, for each side: the last headquarters falls, junctions lit from coast to coast, a town square with lamps, the closed ring, the rising, the three towers, a vote with raised hands, enemies who lay down their arms, a flag lowered and another beside it, a full harbour, the first healed ward, the town that held out with the relief train; and one quiet picture for losing. On the map: flags that go up, soldiers who cheer or sit down, bells, lights that come on, people in the street. Small signs for all ways to win in the solid style of the resource icons, readable at 20 px. Graphics only, following the design system.
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09
+
+_Queue position 597 · size M · area art/shared_
 
 ## GV14 | Moss, creepers and dirt for neglected buildings
 
@@ -8965,7 +11111,7 @@ _Queue position 512 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 513 · size M · area art/shared_
+_Queue position 598 · size M · area art/shared_
 
 ## GT13 | Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn
 
@@ -8975,7 +11121,7 @@ _Queue position 513 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 516 · size M · area art/shared_
+_Queue position 601 · size M · area art/shared_
 
 ## GU-UI-ICONS | Interface icon set
 
@@ -8985,7 +11131,7 @@ _Queue position 516 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 517 · size M · area art/shared_
+_Queue position 602 · size M · area art/shared_
 
 ## GU-RES | Resource icons that show the thing itself
 
@@ -8995,7 +11141,7 @@ _Queue position 517 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 518 · size M · area art/shared_
+_Queue position 603 · size M · area art/shared_
 
 ## GU-MOOD | Rings for unit feelings
 
@@ -9010,7 +11156,7 @@ _Queue position 518 · size M · area art/shared_
 **Decisions made:**
 - Q65 How should you see what a unit feels? → Coloured ring on the ground
 
-_Queue position 520 · size M · area art/shared_
+_Queue position 605 · size M · area art/shared_
 
 ## GU-CURSORS | Cursors that are still missing
 
@@ -9020,7 +11166,7 @@ _Queue position 520 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 522 · size M · area art/shared_
+_Queue position 607 · size M · area art/shared_
 
 ## GU-HUD | HUD frame art
 
@@ -9036,7 +11182,7 @@ _Queue position 522 · size M · area art/shared_
 - Q11 Where should the command interface sit? → Classic right-hand sidebar with build tabs
 - Q51 Interface colour theme? → Faction-coloured: each faction skins the HUD
 
-_Queue position 524 · size M · area art/shared_
+_Queue position 609 · size M · area art/shared_
 
 ## GU-LOGO | Logo and title screen
 
@@ -9046,7 +11192,7 @@ _Queue position 524 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 525 · size M · area art/shared_
+_Queue position 610 · size M · area art/shared_
 
 ## TW07 | Townspeople and civilian vehicles with full animations
 
@@ -9066,7 +11212,7 @@ _Queue position 525 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 526 · size L · area art/shared_
+_Queue position 611 · size L · area art/shared_
 
 ## GV30 | Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks
 
@@ -9082,7 +11228,38 @@ _Queue position 526 · size L · area art/shared_
 
 **Starts after:** DS-OK, F09, TW07, M37
 
-_Queue position 527 · size L · area scripts/art/hd, art/shared_
+_Queue position 612 · size L · area scripts/art/hd, art/shared_
+
+## GV55 | Clothes and tools for the trades of a town
+
+**Goal:** For TW24 (docs/gameplay/building-staff.md): on the rig of GV30, so that only clothes, hats and things in the hand are new. Baker, cook, waiter, barber, tailor, smith, dyer, laundry and bath attendant, butcher, hotel porter, maid, doorman, bank clerk, broker, typist, judge, usher, teacher, librarian, curator, postman, telegraphist, printer, newsboy, station master, conductor, ticket seller, docker, net mender, harbour master, lighthouse keeper, pump attendant, foundry worker, stoker, meter reader, dustman, gardener, zoo keeper, lifeguard, projectionist, ride operator, mason, hod carrier, camp warden. Desert, green and winter clothes. Two or three movements of their trade each. Only those who are not in GV43, GV44, GV45 or TW07 already: compare the lists first. Graphics only, following the design system.
+
+**Decisions this job follows:** GV30, GV45 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV30, GV45
+
+**Decisions made:**
+- GV30 Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks → NOT ANSWERED: waiting on Markus, do not start
+- GV45 People at work: police, pilots, cabin crew, railway, port and trades → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 613 · size M · area art/shared_
+
+## GV63 | Sailors in the water and on land
+
+**Goal:** For U42 and U43: sailors of each side in their own dress: jumping, swimming, tiring, waving, climbing into a boat, crawling ashore, sitting exhausted; then walking, running, pistol shots, repairing with a tool bag, falling. A rubber boat with one to four people, a life ring. Soldiers of each side swimming. On the rig of GV30, sharing the swimming with GV60. No blood. Graphics only, following the design system.
+
+**Decisions this job follows:** GV30 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV30
+
+**Decisions made:**
+- GV30 Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 614 · size M · area art/shared_
 
 ## GV10 | Storyboards: 1950s War Chronicle panels, theater maps and newsreel overlays
 
@@ -9098,7 +11275,7 @@ _Queue position 527 · size L · area scripts/art/hd, art/shared_
 
 **Starts after:** DS-OK, F09, GT09
 
-_Queue position 528 · size M · area art/story, scripts/art_
+_Queue position 615 · size M · area art/story, scripts/art_
 
 ## GV11 | Show changed ground in matches: mud, burns, craters, crystal, tracks and trails
 
@@ -9118,7 +11295,7 @@ _Queue position 528 · size M · area art/story, scripts/art_
 
 **Starts after:** DS-OK, F09, M14, GV03, M19, GT13
 
-_Queue position 529 · size M · area src/rendering_
+_Queue position 616 · size M · area src/rendering_
 
 ## GV12 | Realistic explosions, fire and smoke, in many versions
 
@@ -9133,7 +11310,23 @@ _Queue position 529 · size M · area src/rendering_
 
 **Starts after:** DS16, GV03, GV04, C17
 
-_Queue position 530 · size M · area scripts/art/hd/fx, art/shared, src/rendering_
+_Queue position 617 · size M · area scripts/art/hd/fx, art/shared, src/rendering_
+
+## GV59 | Aircraft crashes: falling, breaking and lying in pieces
+
+**Goal:** For C27 and C28 (docs/gameplay/aircraft-crashes.md): for every aircraft of the three sides and for the civil ones of GV42, from its own model. In the air: smoking, burning, without a left or right wing, without its tail, nose half and tail half, and turned over, in enough directions and tilts that a spin or tumble runs smoothly. For helicopters: rotor broken, rotor loose, tail boom off. For the airship: skin torn, folded in the middle, frame showing. On the ground: at least 4 wrecks each (belly slide, nose in the earth with the tail up, on its back, in scattered pieces), whole and burnt out, half sunk in water, in snow and in sand. Shared by all: long smoke and fire trails in several versions, a furrow in pieces of one tile, broken roof to lay over a building, splash and oil patch, loose wheels, propellers, engines and sheets of metal. No blood or bodies. Graphics only, following the design system.
+
+**Decisions this job follows:** GV05, GV12 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, GV05, GV12
+
+**Decisions made:**
+- GV05 Effects: wrecks and debris → NOT ANSWERED: waiting on Markus, do not start
+- GV12 Realistic explosions, fire and smoke, in many versions → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 619 · size M · area art/shared_
 
 ## GV13 | Realistic gun flashes, shells, rockets and gun smoke, in many versions
 
@@ -9148,7 +11341,7 @@ _Queue position 530 · size M · area scripts/art/hd/fx, art/shared, src/renderi
 
 **Starts after:** DS16, GV01, GV02, GV12
 
-_Queue position 532 · size S · area scripts/art/hd/fx, art/shared, src/rendering_
+_Queue position 621 · size S · area scripts/art/hd/fx, art/shared, src/rendering_
 
 ## GT12 | Campaign set-piece props: Station One dome, Alpine cooling station, smokeless furnace, truce tent and evacuees
 
@@ -9166,7 +11359,7 @@ _Queue position 532 · size S · area scripts/art/hd/fx, art/shared, src/renderi
 
 **Starts after:** DS-OK, F09, GT09
 
-_Queue position 533 · size M · area art/shared_
+_Queue position 622 · size M · area art/shared_
 
 ## GV31 | 1950s campaign character portraits, radio badges and bespoke on-map sprites (34 characters)
 
@@ -9182,7 +11375,7 @@ _Queue position 533 · size M · area art/shared_
 
 **Starts after:** DS-OK, F09, GV10, GT12, GV30
 
-_Queue position 536 · size M · area art/story, art/shared, scripts/art_
+_Queue position 625 · size M · area art/story, art/shared, scripts/art_
 
 ## CV01 | Civilian buildings: shared parts, four states and the look of each place
 
@@ -9201,7 +11394,7 @@ _Queue position 536 · size M · area art/story, art/shared, scripts/art_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 537 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 626 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV03 | 1950s civilian buildings: the centre of a desert town
 
@@ -9219,7 +11412,7 @@ _Queue position 537 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 538 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 627 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV04 | 1950s civilian buildings: what a friendly town gives you
 
@@ -9237,7 +11430,7 @@ _Queue position 538 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 539 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 628 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV05 | 1950s civilian buildings: a small harbour
 
@@ -9254,7 +11447,7 @@ _Queue position 539 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 540 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 629 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV07 | 1950s civilian buildings: the refugee camp and a street in Cairo
 
@@ -9272,7 +11465,7 @@ _Queue position 540 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 541 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 630 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV08 | 1950s civilian buildings: hospital, laboratory, derrick, silo and depot in the realistic style
 
@@ -9289,7 +11482,7 @@ _Queue position 541 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 542 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 631 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV13 | 1950s city: offices, police, fire station and public buildings
 
@@ -9307,7 +11500,7 @@ _Queue position 542 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 543 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 632 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV14 | 1950s city: car yard, petrol station, buses, trains and planes
 
@@ -9327,7 +11520,7 @@ _Queue position 543 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 546 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 635 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV15 | 1950s city: zoo, amusement park, cinema and other days out
 
@@ -9346,7 +11539,7 @@ _Queue position 546 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 548 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 637 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV16 | 1950s city: waste management and its grounds, factories and building site
 
@@ -9365,7 +11558,7 @@ _Queue position 548 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 549 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 638 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## RA01 | Redraw all soldiers with real human shapes
 
@@ -9384,7 +11577,7 @@ _Queue position 549 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** F09
 
-_Queue position 550 · size L · area scripts/art/hd, art/units_
+_Queue position 639 · size L · area scripts/art/hd, art/units_
 
 ## RA02 | Draw boulders, ruins, and burnt, felled and shot-up trees in 3D for all three climates
 
@@ -9404,7 +11597,7 @@ _Queue position 550 · size L · area scripts/art/hd, art/units_
 
 **Starts after:** GT04, M12
 
-_Queue position 551 · size M · area art/shared, scripts/art/hd, src/rendering_
+_Queue position 640 · size M · area art/shared, scripts/art/hd, src/rendering_
 
 ## RA03 | Redraw the crystals and the oil seep in 3D
 
@@ -9424,7 +11617,7 @@ _Queue position 551 · size M · area art/shared, scripts/art/hd, src/rendering_
 
 **Starts after:** GT09
 
-_Queue position 565 · size M · area art/shared, scripts/art/hd_
+_Queue position 659 · size M · area art/shared, scripts/art/hd_
 
 ## RA04 | Redraw strip mines, metal seams and cliffs in 3D
 
@@ -9436,7 +11629,7 @@ _Queue position 565 · size M · area art/shared, scripts/art/hd_
 1. Terraces that step down with real shadow, a haul road with wheel tracks, loose rubble at the foot of each step, and a pit floor that is darker the deeper it is.
 2. Seams that lie in the rock wall and floor, not on top of it: steel ore in rust red and grey bands, copper in green and orange, limestone for concrete in pale layers. Each has a full, half-dug and empty state.
 3. The same rock shapes for the cliffs of all three climates.
-4. Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp.
+4. Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp. (Later rows change this: walls that stop vehicles M51, cliffs from large pieces M52, no coloured seams M54.)
 5. The crater in the middle of the map gets the same treatment: today it is four flat blue rings with grey blocks around them (`src/map/mapFeatures.js`). A torn rim, earth thrown outwards and glowing crystal at the bottom.
 6. Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them.
 
@@ -9444,7 +11637,7 @@ _Queue position 565 · size M · area art/shared, scripts/art/hd_
 
 **Starts after:** GT01, GT02, GT03
 
-_Queue position 566 · size L · area art/shared, scripts/art/hd_
+_Queue position 660 · size L · area art/shared, scripts/art/hd_
 
 ## RA05 | Redraw wrecks, rubble, fields, crates and the supply plane in 3D
 
@@ -9462,7 +11655,7 @@ _Queue position 566 · size L · area art/shared, scripts/art/hd_
 
 **Starts after:** GV05, GV07, GT07
 
-_Queue position 567 · size M · area art/shared, scripts/art/hd_
+_Queue position 661 · size M · area art/shared, scripts/art/hd_
 
 ## RA07 | Player colour that keeps light, wear and detail
 
@@ -9481,7 +11674,7 @@ _Queue position 567 · size M · area art/shared, scripts/art/hd_
 
 **Starts after:** F09
 
-_Queue position 568 · size M · area scripts/art/hd, art/buildings, art/units_
+_Queue position 662 · size M · area scripts/art/hd, art/buildings, art/units_
 
 ## RA08 | Barbed Wire as a chain-link fence
 
@@ -9502,7 +11695,7 @@ _Queue position 568 · size M · area scripts/art/hd, art/buildings, art/units_
 
 **Starts after:** F09
 
-_Queue position 569 · size S · area scripts/art/hd/buildings, art/buildings/a-1950-wire-fence_
+_Queue position 663 · size S · area scripts/art/hd/buildings, art/buildings/a-1950-wire-fence_
 
 ## RA10 | Spore trees (Blossom Trees) as diseased, leafless trees
 
@@ -9523,7 +11716,7 @@ _Queue position 569 · size S · area scripts/art/hd/buildings, art/buildings/a-
 
 **Starts after:** GT09
 
-_Queue position 570 · size S · area art/shared, scripts/art/hd, src/rendering_
+_Queue position 664 · size S · area art/shared, scripts/art/hd, src/rendering_
 
 ## RA12 | Draw all wild, farm and village animals in 3D
 
@@ -9541,7 +11734,7 @@ _Queue position 570 · size S · area art/shared, scripts/art/hd, src/rendering_
 
 **Starts after:** GT07, EC14
 
-_Queue position 571 · size M · area art/shared, scripts/art/hd/animals, src/game, src/ecs, src/rendering, src/dev_
+_Queue position 665 · size M · area art/shared, scripts/art/hd/animals, src/game, src/ecs, src/rendering, src/dev_
 
 ## CV21 | 1950s villages: small trades, faith, water and the edge of the village
 
@@ -9560,7 +11753,7 @@ _Queue position 571 · size M · area art/shared, scripts/art/hd/animals, src/ga
 
 **Starts after:** CV01
 
-_Queue position 572 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 666 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV24 | 1950s major city: money, hospitals, grand hotel and transport
 
@@ -9581,7 +11774,7 @@ _Queue position 572 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV13, CV14
 
-_Queue position 573 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 667 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV25 | 1950s major city: heavy industry, power and culture
 
@@ -9601,7 +11794,7 @@ _Queue position 573 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV15, CV16
 
-_Queue position 574 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 668 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV26 | 1950s places of the story: loading bay, laboratory under the hill and Switching Hall
 
@@ -9619,7 +11812,7 @@ _Queue position 574 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, GT12
 
-_Queue position 575 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 669 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV29 | 1950s Middle Eastern countryside: oasis, river village and desert road
 
@@ -9639,7 +11832,7 @@ _Queue position 575 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 576 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 670 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV32 | One house model gives many different houses
 
@@ -9658,7 +11851,22 @@ _Queue position 576 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 577 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 671 · size M · area art/buildings, scripts/art/hd/buildings_
+
+## GV54 | Open gates, windows and work places
+
+**Goal:** For B27 and TW24: places where work can be seen, as layers that fit the buildings: open factory gate with a hull on the crane, repair bay with a pit, map table with a lamp and awning, plotting table, dock with hose and flap, bench, tool chest, blackboard, field kitchen, trolley with bombs, ladder and scaffold, sentry box, trench and cellar door. For towns: open shop front with a counter, baker's oven, barber's chair, anvil, tailor's machine, market scales, shutters up and down, ticket window, teacher's yard. By day, by lamp and in the dark. A list in the building's data says where each place, door and window is. Graphics only, following the design system.
+
+**Decisions this job follows:** CV32 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
+
+**Gate:** Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.
+
+**Starts after:** DS-OK, F09, CV32
+
+**Decisions made:**
+- CV32 One house model gives many different houses → NOT ANSWERED: waiting on Markus, do not start
+
+_Queue position 673 · size M · area art/shared_
 
 ## CV02 | 1950s civilian buildings: homes of a desert coast town
 
@@ -9675,7 +11883,7 @@ _Queue position 577 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV32
 
-_Queue position 579 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 675 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## GV51 | Roofs that soldiers can stand on
 
@@ -9690,7 +11898,7 @@ _Queue position 579 · size M · area art/buildings, scripts/art/hd/buildings_
 **Decisions made:**
 - CV02 1950s civilian buildings: homes of a desert coast town → NOT ANSWERED: waiting on Markus, do not start
 
-_Queue position 580 · size M · area art/shared_
+_Queue position 676 · size M · area art/shared_
 
 ## CV06 | 1950s civilian buildings: green and Alpine villages, with snow
 
@@ -9707,7 +11915,7 @@ _Queue position 580 · size M · area art/shared_
 
 **Starts after:** CV01, CV32
 
-_Queue position 582 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 678 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV12 | 1950s city: main street with laundromat, pet shop and homes
 
@@ -9726,7 +11934,7 @@ _Queue position 582 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV32
 
-_Queue position 611 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 713 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV22 | 1950s big town: homes, clinic, freight and light industry
 
@@ -9747,7 +11955,7 @@ _Queue position 611 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV12, CV13, CV14
 
-_Queue position 612 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 714 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV23 | 1950s major city: homes, government, university and faith
 
@@ -9767,7 +11975,7 @@ _Queue position 612 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV12, CV13
 
-_Queue position 613 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 715 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV30 | 1950s Middle Eastern old town and new streets
 
@@ -9789,7 +11997,7 @@ _Queue position 613 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV02
 
-_Queue position 614 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 716 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV31 | 1950s bazaar street: houses that share walls and stack up over narrow lanes
 
@@ -9812,7 +12020,7 @@ _Queue position 614 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01, CV02, CV30, CV32
 
-_Queue position 615 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 717 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV33 | 1950s terrace houses in whole rows
 
@@ -9834,7 +12042,7 @@ _Queue position 615 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV32
 
-_Queue position 616 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 718 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## UR103 | Field art and live sprite resolution for train
 
@@ -9850,7 +12058,7 @@ _Queue position 616 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** DS-OK, GA-U32, GB-U34, GC-U32
 
-_Queue position 847 · size M · area art/units, src/data, src/rendering_
+_Queue position 949 · size M · area art/units, src/data, src/rendering_
 
 ## UR101 | Field art and live sprite resolution for mine-truck
 
@@ -9866,7 +12074,7 @@ _Queue position 847 · size M · area art/units, src/data, src/rendering_
 
 **Starts after:** DS-OK, GA-U22, GB-U24, GC-U22
 
-_Queue position 879 · size M · area art/units, src/data, src/rendering_
+_Queue position 981 · size M · area art/units, src/data, src/rendering_
 
 ## UR100 | Field art and live sprite resolution for mobile-mine
 
@@ -9882,7 +12090,7 @@ _Queue position 879 · size M · area art/units, src/data, src/rendering_
 
 **Starts after:** DS-OK, GA-U23, GB-U25, GC-U23
 
-_Queue position 881 · size M · area art/units, src/data, src/rendering_
+_Queue position 983 · size M · area art/units, src/data, src/rendering_
 
 ## UR102 | Field art and live sprite resolution for supply-truck
 
@@ -9898,7 +12106,7 @@ _Queue position 881 · size M · area art/units, src/data, src/rendering_
 
 **Starts after:** DS-OK, GA-U31, GB-U33, GC-U31
 
-_Queue position 886 · size M · area art/units, src/data, src/rendering_
+_Queue position 988 · size M · area art/units, src/data, src/rendering_
 
 ## UR96 | Surface wear that follows the terrain under each unit
 
@@ -9914,7 +12122,7 @@ _Queue position 886 · size M · area art/units, src/data, src/rendering_
 
 **Starts after:** DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 902 · size M · area scripts/art/hd, src/rendering_
+_Queue position 1004 · size M · area scripts/art/hd, src/rendering_
 
 ## UR97 | Ground contact, sky fill and cast shadows at match zoom
 
@@ -9930,7 +12138,7 @@ _Queue position 902 · size M · area scripts/art/hd, src/rendering_
 
 **Starts after:** DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 903 · size M · area scripts/art/hd, src/rendering_
+_Queue position 1005 · size M · area scripts/art/hd, src/rendering_
 
 ## UR98 | Readable team markings and production portraits
 
@@ -9946,7 +12154,7 @@ _Queue position 903 · size M · area scripts/art/hd, src/rendering_
 
 **Starts after:** DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 904 · size M · area scripts/art/hd, src/rendering_
+_Queue position 1006 · size M · area scripts/art/hd, src/rendering_
 
 ## UR99 | Infantry weight, stance and role recognition
 
@@ -9962,7 +12170,7 @@ _Queue position 904 · size M · area scripts/art/hd, src/rendering_
 
 **Starts after:** DS-OK, UR01, UR02, UR03, UR04, UR05, GB-V03, GB-V04, GB-V07
 
-_Queue position 905 · size M · area scripts/art/hd, src/rendering_
+_Queue position 1007 · size M · area scripts/art/hd, src/rendering_
 
 ## CV17 | 1950s city: fishing village, industrial port and ferry port
 
@@ -9982,7 +12190,7 @@ _Queue position 905 · size M · area scripts/art/hd, src/rendering_
 
 **Starts after:** CV05, GT10, NV09
 
-_Queue position 1038 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1147 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## RA11 | Western Australia terrain set for bonus missions
 
@@ -10002,7 +12210,7 @@ _Queue position 1038 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** M12, RA02, RA04, CM05
 
-_Queue position 1235 · size L · area art/shared, scripts/art, src/rendering, src/map, src/mapgen_
+_Queue position 1362 · size L · area art/shared, scripts/art, src/rendering, src/map, src/mapgen_
 
 ## CV10 | 2050 civilian buildings: a frozen northern town
 
@@ -10018,7 +12226,7 @@ _Queue position 1235 · size L · area art/shared, scripts/art, src/rendering, s
 
 **Starts after:** CV01
 
-_Queue position 1268 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1406 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV11 | 2050 civilian buildings: the crystal harbour town and southern villages
 
@@ -10035,7 +12243,7 @@ _Queue position 1268 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV01
 
-_Queue position 1269 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1407 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV19 | 2050 city: streets, services and transport
 
@@ -10052,7 +12260,7 @@ _Queue position 1269 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV10, CV11
 
-_Queue position 1270 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1408 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CV20 | 2050 city: days out, waste, work and ports
 
@@ -10069,7 +12277,7 @@ _Queue position 1270 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV10, CV11
 
-_Queue position 1271 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1409 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## RA06 | Redraw the plainest 2050 vehicles that stay in use
 
@@ -10085,7 +12293,7 @@ _Queue position 1271 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Gate:** Before and after beside a 1950s tank and building, at game size and four times larger, on grass, sand and snow; `?debug=roster` shows 0 clipped cells; `npm run atlas` stays inside the texture budget; screenshots in the PR.
 
-_Queue position 1272 · size L · area scripts/art/hd/models, art/units_
+_Queue position 1410 · size L · area scripts/art/hd/models, art/units_
 
 ## RA09 | Chain-link mesh on the two 2050 walls
 
@@ -10102,7 +12310,7 @@ _Queue position 1272 · size L · area scripts/art/hd/models, art/units_
 
 **Starts after:** RA08
 
-_Queue position 1273 · size S · area scripts/art/hd/buildings, art/buildings_
+_Queue position 1411 · size S · area scripts/art/hd/buildings, art/buildings_
 
 ## CV27 | 2050 places of the story: frost wall, field array, cleaning station and boardroom tower
 
@@ -10120,7 +12328,7 @@ _Queue position 1273 · size S · area scripts/art/hd/buildings, art/buildings_
 
 **Starts after:** CV01
 
-_Queue position 1274 · size M · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1412 · size M · area art/buildings, scripts/art/hd/buildings_
 
 ## CV28 | 2050 big towns and major cities
 
@@ -10137,7 +12345,7 @@ _Queue position 1274 · size M · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** CV19, CV20, CV22, CV23, CV24, CV25
 
-_Queue position 1275 · size L · area art/buildings, scripts/art/hd/buildings_
+_Queue position 1413 · size L · area art/buildings, scripts/art/hd/buildings_
 
 ## CU05 | 2050 mission pieces: aiming beacon, first dish, Catalyst Array, Helios-4 and the wall's sensors
 
@@ -10156,7 +12364,7 @@ _Queue position 1275 · size L · area art/buildings, scripts/art/hd/buildings_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 1276 · size M · area art/shared, scripts/art/hd_
+_Queue position 1414 · size M · area art/shared, scripts/art/hd_
 
 # Graphics: Faction A units
 
@@ -10174,7 +12382,7 @@ _Queue position 1276 · size M · area art/shared, scripts/art/hd_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 619 · size M · area art/a/units/builder_
+_Queue position 721 · size M · area art/a/units/builder_
 
 ## GA-U02 | Faction A graphics: NCZM Cherenkovite Harvester (2050 set)
 
@@ -10190,7 +12398,7 @@ _Queue position 619 · size M · area art/a/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 620 · size M · area art/a/units/harvester_
+_Queue position 722 · size M · area art/a/units/harvester_
 
 ## GA-U03 | Faction A graphics: NCZM Minigunner (2050 set)
 
@@ -10206,7 +12414,7 @@ _Queue position 620 · size M · area art/a/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 621 · size M · area art/a/units/rifle_
+_Queue position 723 · size M · area art/a/units/rifle_
 
 ## GA-U04 | Faction A graphics: NCZM Rocket Soldier (2050 set)
 
@@ -10222,7 +12430,7 @@ _Queue position 621 · size M · area art/a/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 622 · size M · area art/a/units/rocket_
+_Queue position 724 · size M · area art/a/units/rocket_
 
 ## GA-U05 | Faction A graphics: NCZM Engineer (2050 set)
 
@@ -10243,7 +12451,7 @@ _Queue position 622 · size M · area art/a/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 623 · size M · area art/a/units/engineer_
+_Queue position 725 · size M · area art/a/units/engineer_
 
 ## GA-U06 | Faction A graphics: NCZM Hum-vee (2050 set)
 
@@ -10259,7 +12467,7 @@ _Queue position 623 · size M · area art/a/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 624 · size M · area art/a/units/scout_
+_Queue position 726 · size M · area art/a/units/scout_
 
 ## GA-U07 | Faction A graphics: NCZM Armoured Personnel Carrier (APC) (2050 set)
 
@@ -10275,7 +12483,7 @@ _Queue position 624 · size M · area art/a/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 625 · size M · area art/a/units/apc_
+_Queue position 727 · size M · area art/a/units/apc_
 
 ## GA-U08 | Faction A graphics: NCZM Light Escort Tank (2050 set)
 
@@ -10291,7 +12499,7 @@ _Queue position 625 · size M · area art/a/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 626 · size M · area art/a/units/light-tank_
+_Queue position 728 · size M · area art/a/units/light-tank_
 
 ## GA-U09 | Faction A graphics: NCZM Medium Tank (2050 set)
 
@@ -10307,7 +12515,7 @@ _Queue position 626 · size M · area art/a/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 627 · size M · area art/a/units/main-tank_
+_Queue position 729 · size M · area art/a/units/main-tank_
 
 ## GA-U10 | Faction A graphics: NCZM Mobile Artillery (2050 set)
 
@@ -10323,7 +12531,7 @@ _Queue position 627 · size M · area art/a/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 628 · size M · area art/a/units/artillery_
+_Queue position 730 · size M · area art/a/units/artillery_
 
 ## GA-U11 | Faction A graphics: NCZM Mobile Rocket Launch System (MLRS) (2050 set)
 
@@ -10339,7 +12547,7 @@ _Queue position 628 · size M · area art/a/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 629 · size M · area art/a/units/aa_
+_Queue position 731 · size M · area art/a/units/aa_
 
 ## GA-U12 | Faction A graphics: NCZM Heavy Siege Rail Tank (2050 set)
 
@@ -10355,7 +12563,7 @@ _Queue position 629 · size M · area art/a/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 630 · size M · area art/a/units/special-1_
+_Queue position 732 · size M · area art/a/units/special-1_
 
 ## GA-U13 | Faction A graphics: NCZM Mobile Rig / Command Support Vehicle (2050 set)
 
@@ -10371,7 +12579,7 @@ _Queue position 630 · size M · area art/a/units/special-1_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 631 · size M · area art/a/units/special-2_
+_Queue position 733 · size M · area art/a/units/special-2_
 
 ## GA-U14 | Faction A graphics: NCZM Orca VTOL Assault Craft (2050 set)
 
@@ -10392,7 +12600,7 @@ _Queue position 631 · size M · area art/a/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 632 · size M · area art/a/units/air_
+_Queue position 734 · size M · area art/a/units/air_
 
 ## GA-U15 | Faction A graphics: NCZM Mammoth Tank (2050 set)
 
@@ -10408,7 +12616,7 @@ _Queue position 632 · size M · area art/a/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 633 · size M · area art/a/units/heavy-tank_
+_Queue position 735 · size M · area art/a/units/heavy-tank_
 
 ## GA-U16 | Faction A graphics: NCZM Heavy Orca Tactical Bomber (2050 set)
 
@@ -10429,7 +12637,7 @@ _Queue position 633 · size M · area art/a/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 634 · size M · area art/a/units/bomber_
+_Queue position 736 · size M · area art/a/units/bomber_
 
 ## GA-U21 | Faction A graphics: UNCC Combine Harvester (wheat and animals)
 
@@ -10449,7 +12657,7 @@ _Queue position 634 · size M · area art/a/units/bomber_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 635 · size M · area art/a/units/food-harvester_
+_Queue position 737 · size M · area art/a/units/food-harvester_
 
 ## GA-U22 | Faction A graphics: UNCC Quarry Dump Truck (hauls metal from mine to refinery)
 
@@ -10469,7 +12677,7 @@ _Queue position 635 · size M · area art/a/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 636 · size M · area art/a/units/mine-truck_
+_Queue position 738 · size M · area art/a/units/mine-truck_
 
 ## GA-U23 | Faction A graphics: UNCC Steam Shovel (unpacks on a metal seam)
 
@@ -10481,7 +12689,7 @@ _Queue position 636 · size M · area art/a/units/mine-truck_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `a-mobile-mine` via the F09 pipeline (`npm run atlas`).
 5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.
-6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a spent look.
+6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a stopped look for when it is hit or flooded. It never runs out (EC23).
 7. A metal truck must be able to pull up beside it to load.
 8. 1950s look: A crawler power shovel with a corrugated cabin, a lattice boom and one big toothed bucket. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10490,7 +12698,7 @@ _Queue position 636 · size M · area art/a/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 637 · size M · area art/a/units/mobile-mine_
+_Queue position 739 · size M · area art/a/units/mobile-mine_
 
 ## GA-U24 | Faction A graphics: UNCC Crawler Drilling Rig (unpacks on an oil seep on land)
 
@@ -10515,7 +12723,7 @@ _Queue position 637 · size M · area art/a/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 638 · size M · area art/a/units/oil-rig_
+_Queue position 740 · size M · area art/a/units/oil-rig_
 
 ## GA-U25 | Faction A graphics: UNCC Amphibious Drilling Barge (drives into the sea and unpacks on an oil seep)
 
@@ -10540,7 +12748,7 @@ _Queue position 638 · size M · area art/a/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 639 · size M · area art/a/units/offshore-oil-rig_
+_Queue position 741 · size M · area art/a/units/offshore-oil-rig_
 
 ## GA-U26 | Faction A graphics: UNCC Amphibious Tanker (brings offshore oil to the refinery over sea and land)
 
@@ -10565,7 +12773,7 @@ _Queue position 639 · size M · area art/a/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 640 · size M · area art/a/units/tanker-barge_
+_Queue position 742 · size M · area art/a/units/tanker-barge_
 
 ## GA-U27 | Faction A graphics: UNCC Patrol Gunboat (smallest warship)
 
@@ -10579,7 +12787,7 @@ _Queue position 640 · size M · area art/a/units/tanker-barge_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `a-gunboat` via the F09 pipeline (`npm run atlas`).
 5. 3x1 tiles, the smallest ship: low and fast, one turret in front.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A grey harbour launch with a 40 mm gun in front, depth charge racks and a boxy bridge. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10591,7 +12799,7 @@ _Queue position 640 · size M · area art/a/units/tanker-barge_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 641 · size M · area art/a/units/gunboat_
+_Queue position 743 · size M · area art/a/units/gunboat_
 
 ## GA-U28 | Faction A graphics: UNCC Tank Landing Ship (lands an army on a beach)
 
@@ -10605,7 +12813,7 @@ _Queue position 641 · size M · area art/a/units/gunboat_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `a-landing-craft` via the F09 pipeline (`npm run atlas`).
 5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A flat-bottomed grey ship with a bow ramp, an open deck and a small bridge at the back. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10617,7 +12825,7 @@ _Queue position 641 · size M · area art/a/units/gunboat_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 642 · size M · area art/a/units/landing-craft_
+_Queue position 744 · size M · area art/a/units/landing-craft_
 
 ## GA-U29 | Faction A graphics: UNCC Flak Frigate (anti-air ship)
 
@@ -10631,7 +12839,7 @@ _Queue position 642 · size M · area art/a/units/landing-craft_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `a-frigate` via the F09 pipeline (`npm run atlas`).
 5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A slim warship with twin gun turrets, flak tubs and a radar on a lattice mast. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10643,7 +12851,7 @@ _Queue position 642 · size M · area art/a/units/landing-craft_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 643 · size M · area art/a/units/frigate_
+_Queue position 745 · size M · area art/a/units/frigate_
 
 ## GA-U30 | Faction A graphics: UNCC Gun Cruiser (biggest gun ship)
 
@@ -10657,7 +12865,7 @@ _Queue position 643 · size M · area art/a/units/frigate_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `a-cruiser` via the F09 pipeline (`npm run atlas`).
 5. 8x3 tiles, the biggest gun ship: several big turrets that turn on their own, so draw each turret as a separate part.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A big armoured cruiser with three turrets of three guns, two funnels and a tall bridge. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10669,7 +12877,7 @@ _Queue position 643 · size M · area art/a/units/frigate_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 644 · size M · area art/a/units/cruiser_
+_Queue position 746 · size M · area art/a/units/cruiser_
 
 ## GA-U31 | Faction A graphics: UNCC Fuel Bowser (refuels vehicles in the field)
 
@@ -10689,7 +12897,7 @@ _Queue position 644 · size M · area art/a/units/cruiser_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 645 · size M · area art/a/units/supply-truck_
+_Queue position 747 · size M · area art/a/units/supply-truck_
 
 ## GA-U32 | Faction A graphics: UNCC Supply Train (carries goods between bases)
 
@@ -10710,7 +12918,7 @@ _Queue position 645 · size M · area art/a/units/supply-truck_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 646 · size M · area art/a/units/train_
+_Queue position 748 · size M · area art/a/units/train_
 
 ## GA-U33 | Faction A graphics: UNCC Fleet Carrier (an airfield that sails)
 
@@ -10726,7 +12934,7 @@ _Queue position 646 · size M · area art/a/units/train_
 5. 10x3 tiles, the biggest unit in the game: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.
 6. Leave the deck empty in the sprite: the game puts the real planes on it. Mark the places where they stand and the start and landing point in the sprite's data.
 7. Animations: the aircraft lift goes down and up. A second look with a holed, smoking deck for when no plane can land.
-8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 9. A hull of its own per faction, never the same ship recoloured.
 10. 1950s look: A long grey carrier with a slanted landing deck, a steam catapult, a square island bridge with radar and flak tubs along the edge. It carries jets, attack planes and a helicopter. See docs/gameplay/units-1950.md.
 11. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -10738,7 +12946,7 @@ _Queue position 646 · size M · area art/a/units/train_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 647 · size M · area art/a/units/aircraft-carrier_
+_Queue position 749 · size M · area art/a/units/aircraft-carrier_
 
 ## GA-V01 | Faction A 1950s graphics: UNCC Construction Crawler
 
@@ -10755,7 +12963,7 @@ _Queue position 647 · size M · area art/a/units/aircraft-carrier_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 648 · size M · area art/units/a-1950-builder_
+_Queue position 750 · size M · area art/units/a-1950-builder_
 
 ## GA-V02 | Faction A 1950s graphics: UNCC Armoured Harvester
 
@@ -10773,7 +12981,7 @@ _Queue position 648 · size M · area art/units/a-1950-builder_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 649 · size M · area art/units/a-1950-harvester_
+_Queue position 751 · size M · area art/units/a-1950-harvester_
 
 ## GA-V03 | Faction A 1950s graphics: UNCC Containment Rifleman
 
@@ -10790,7 +12998,7 @@ _Queue position 649 · size M · area art/units/a-1950-harvester_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 650 · size M · area art/units/a-1950-containment-rifleman_
+_Queue position 752 · size M · area art/units/a-1950-containment-rifleman_
 
 ## GA-V04 | Faction A 1950s graphics: UNCC Bazooka Soldier
 
@@ -10807,7 +13015,7 @@ _Queue position 650 · size M · area art/units/a-1950-containment-rifleman_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 651 · size M · area art/units/a-1950-bazooka-soldier_
+_Queue position 753 · size M · area art/units/a-1950-bazooka-soldier_
 
 ## GA-V05 | Faction A 1950s graphics: UNCC Field Engineer
 
@@ -10824,7 +13032,7 @@ _Queue position 651 · size M · area art/units/a-1950-bazooka-soldier_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 652 · size M · area art/units/a-1950-field-engineer_
+_Queue position 754 · size M · area art/units/a-1950-field-engineer_
 
 ## GA-V06 | Faction A 1950s graphics: UNCC Crystal Burner
 
@@ -10841,7 +13049,7 @@ _Queue position 652 · size M · area art/units/a-1950-field-engineer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 653 · size M · area art/units/a-1950-crystal-burner_
+_Queue position 755 · size M · area art/units/a-1950-crystal-burner_
 
 ## GA-V07 | Faction A 1950s graphics: UNCC Six-Wheel Patrol Car
 
@@ -10858,7 +13066,7 @@ _Queue position 653 · size M · area art/units/a-1950-crystal-burner_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 654 · size M · area art/units/a-1950-patrol-car_
+_Queue position 756 · size M · area art/units/a-1950-patrol-car_
 
 ## GA-V08 | Faction A 1950s graphics: UNCC Tracked Troop Carrier
 
@@ -10875,7 +13083,7 @@ _Queue position 654 · size M · area art/units/a-1950-patrol-car_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 655 · size M · area art/units/a-1950-troop-carrier_
+_Queue position 757 · size M · area art/units/a-1950-troop-carrier_
 
 ## GA-V09 | Faction A 1950s graphics: UNCC Line Tank
 
@@ -10892,7 +13100,7 @@ _Queue position 655 · size M · area art/units/a-1950-troop-carrier_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 656 · size M · area art/units/a-1950-line-tank_
+_Queue position 758 · size M · area art/units/a-1950-line-tank_
 
 ## GA-V10 | Faction A 1950s graphics: UNCC Breaching Tank
 
@@ -10909,7 +13117,7 @@ _Queue position 656 · size M · area art/units/a-1950-line-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 657 · size M · area art/units/a-1950-breaching-tank_
+_Queue position 759 · size M · area art/units/a-1950-breaching-tank_
 
 ## GA-V11 | Faction A 1950s graphics: UNCC Heavy Gun Tank
 
@@ -10926,7 +13134,7 @@ _Queue position 657 · size M · area art/units/a-1950-breaching-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 658 · size M · area art/units/a-1950-heavy-gun-tank_
+_Queue position 760 · size M · area art/units/a-1950-heavy-gun-tank_
 
 ## GA-V12 | Faction A 1950s graphics: UNCC Siege Howitzer
 
@@ -10943,7 +13151,7 @@ _Queue position 658 · size M · area art/units/a-1950-heavy-gun-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 659 · size M · area art/units/a-1950-siege-howitzer_
+_Queue position 761 · size M · area art/units/a-1950-siege-howitzer_
 
 ## GA-V13 | Faction A 1950s graphics: UNCC Twin Flak Tank
 
@@ -10960,7 +13168,7 @@ _Queue position 659 · size M · area art/units/a-1950-siege-howitzer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 660 · size M · area art/units/a-1950-twin-flak-tank_
+_Queue position 762 · size M · area art/units/a-1950-twin-flak-tank_
 
 ## GA-V14 | Faction A 1950s graphics: UNCC Wall Layer
 
@@ -10977,7 +13185,7 @@ _Queue position 660 · size M · area art/units/a-1950-twin-flak-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 661 · size M · area art/units/a-1950-wall-layer_
+_Queue position 763 · size M · area art/units/a-1950-wall-layer_
 
 ## GA-V15 | Faction A 1950s graphics: UNCC Recovery Tank
 
@@ -10994,7 +13202,7 @@ _Queue position 661 · size M · area art/units/a-1950-wall-layer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 662 · size M · area art/units/a-1950-recovery-tank_
+_Queue position 764 · size M · area art/units/a-1950-recovery-tank_
 
 ## GA-V16 | Faction A 1950s graphics: UNCC Spotter Plane
 
@@ -11011,7 +13219,7 @@ _Queue position 662 · size M · area art/units/a-1950-recovery-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 663 · size M · area art/units/a-1950-spotter-plane_
+_Queue position 765 · size M · area art/units/a-1950-spotter-plane_
 
 ## GA-V17 | Faction A 1950s graphics: UNCC Ground Attack Plane
 
@@ -11028,7 +13236,7 @@ _Queue position 663 · size M · area art/units/a-1950-spotter-plane_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 664 · size M · area art/units/a-1950-ground-attack-plane_
+_Queue position 766 · size M · area art/units/a-1950-ground-attack-plane_
 
 ## GA-V18 | Faction A 1950s graphics: UNCC Straight-Wing Jet Fighter
 
@@ -11045,7 +13253,7 @@ _Queue position 664 · size M · area art/units/a-1950-ground-attack-plane_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 665 · size M · area art/units/a-1950-jet-fighter_
+_Queue position 767 · size M · area art/units/a-1950-jet-fighter_
 
 ## GA-V19 | Faction A 1950s graphics: UNCC Four-Engine Bomber
 
@@ -11062,7 +13270,7 @@ _Queue position 665 · size M · area art/units/a-1950-jet-fighter_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 666 · size M · area art/units/a-1950-heavy-bomber_
+_Queue position 768 · size M · area art/units/a-1950-heavy-bomber_
 
 ## GA-V20 | Faction A 1950s graphics: UNCC Tandem-Rotor Helicopter
 
@@ -11079,7 +13287,7 @@ _Queue position 666 · size M · area art/units/a-1950-heavy-bomber_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 667 · size M · area art/units/a-1950-transport-helicopter_
+_Queue position 769 · size M · area art/units/a-1950-transport-helicopter_
 
 ## GA-V21 | Faction A 1950s graphics: UNCC Wall Commander
 
@@ -11096,7 +13304,7 @@ _Queue position 667 · size M · area art/units/a-1950-transport-helicopter_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 668 · size M · area art/units/a-1950-wall-commander_
+_Queue position 770 · size M · area art/units/a-1950-wall-commander_
 
 ## GA-V22 | Faction A 1950s graphics: UNCC UN Doctor
 
@@ -11113,7 +13321,7 @@ _Queue position 668 · size M · area art/units/a-1950-wall-commander_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 669 · size M · area art/units/a-1950-un-doctor_
+_Queue position 771 · size M · area art/units/a-1950-un-doctor_
 
 ## GA-V23 | Faction A 1950s graphics: UNCC Liaison Officer
 
@@ -11130,7 +13338,7 @@ _Queue position 669 · size M · area art/units/a-1950-un-doctor_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 670 · size M · area art/units/a-1950-liaison-officer_
+_Queue position 772 · size M · area art/units/a-1950-liaison-officer_
 
 ## GA-V24 | Faction A 1950s graphics: UNCC Wreck Cutter
 
@@ -11147,7 +13355,7 @@ _Queue position 670 · size M · area art/units/a-1950-liaison-officer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 671 · size M · area art/units/a-1950-wreck-cutter_
+_Queue position 773 · size M · area art/units/a-1950-wreck-cutter_
 
 ## SZ02 | Re-render every Faction A unit at the new sizes and higher resolution
 
@@ -11162,7 +13370,7 @@ _Queue position 671 · size M · area art/units/a-1950-wreck-cutter_
 
 **Starts after:** SZ01
 
-_Queue position 672 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
+_Queue position 774 · size M · area scripts/art/hd/models/a-*.mjs, art/units, art/cameos_
 
 ## UR01 | 1950 field art: Construction Crawler (review of a-1950-builder)
 
@@ -11185,7 +13393,7 @@ _Queue position 672 · size M · area scripts/art/hd/models/a-*.mjs, art/units, 
 **Decisions made:**
 - Q55 How much room do the bigger vehicles take on the map? → Real size: they need wide gaps
 
-_Queue position 673 · size M · area scripts/art/hd/models/a-1950-builder.mjs, art/units/a-1950-builder, art/cameos/cameo-a-1950-builder_
+_Queue position 775 · size M · area scripts/art/hd/models/a-1950-builder.mjs, art/units/a-1950-builder, art/cameos/cameo-a-1950-builder_
 
 ## UR02 | 1950 field art: Line Tank (review of a-1950-line-tank)
 
@@ -11202,7 +13410,7 @@ _Queue position 673 · size M · area scripts/art/hd/models/a-1950-builder.mjs, 
 
 **Starts after:** GA-V09, DS-OK
 
-_Queue position 674 · size M · area scripts/art/hd/models/a-1950-line-tank.mjs, art/units/a-1950-line-tank, art/cameos/cameo-a-1950-line-tank_
+_Queue position 776 · size M · area scripts/art/hd/models/a-1950-line-tank.mjs, art/units/a-1950-line-tank, art/cameos/cameo-a-1950-line-tank_
 
 ## UR03 | 1950 field art: Containment Rifleman (review of a-1950-containment-rifleman)
 
@@ -11219,7 +13427,7 @@ _Queue position 674 · size M · area scripts/art/hd/models/a-1950-line-tank.mjs
 
 **Starts after:** GA-V03, DS-OK
 
-_Queue position 675 · size M · area scripts/art/hd/models/a-1950-containment-rifleman.mjs, art/units/a-1950-containment-rifleman, art/cameos/cameo-a-1950-containment-rifleman_
+_Queue position 777 · size M · area scripts/art/hd/models/a-1950-containment-rifleman.mjs, art/units/a-1950-containment-rifleman, art/cameos/cameo-a-1950-containment-rifleman_
 
 ## UR06 | 1950 field art: Bazooka Soldier (review of a-1950-bazooka-soldier)
 
@@ -11236,7 +13444,7 @@ _Queue position 675 · size M · area scripts/art/hd/models/a-1950-containment-r
 
 **Starts after:** GA-V04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 906 · size M · area scripts/art/hd/models/a-1950-bazooka-soldier.mjs, art/units/a-1950-bazooka-soldier, art/cameos/cameo-a-1950-bazooka-soldier_
+_Queue position 1008 · size M · area scripts/art/hd/models/a-1950-bazooka-soldier.mjs, art/units/a-1950-bazooka-soldier, art/cameos/cameo-a-1950-bazooka-soldier_
 
 ## UR07 | 1950 field art: Crystal Burner (review of a-1950-crystal-burner)
 
@@ -11253,7 +13461,7 @@ _Queue position 906 · size M · area scripts/art/hd/models/a-1950-bazooka-soldi
 
 **Starts after:** GA-V06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 907 · size M · area scripts/art/hd/models/a-1950-crystal-burner.mjs, art/units/a-1950-crystal-burner, art/cameos/cameo-a-1950-crystal-burner_
+_Queue position 1009 · size M · area scripts/art/hd/models/a-1950-crystal-burner.mjs, art/units/a-1950-crystal-burner, art/cameos/cameo-a-1950-crystal-burner_
 
 ## UR08 | 1950 field art: Field Engineer (review of a-1950-field-engineer)
 
@@ -11270,7 +13478,7 @@ _Queue position 907 · size M · area scripts/art/hd/models/a-1950-crystal-burne
 
 **Starts after:** GA-V05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 908 · size M · area scripts/art/hd/models/a-1950-field-engineer.mjs, art/units/a-1950-field-engineer, art/cameos/cameo-a-1950-field-engineer_
+_Queue position 1010 · size M · area scripts/art/hd/models/a-1950-field-engineer.mjs, art/units/a-1950-field-engineer, art/cameos/cameo-a-1950-field-engineer_
 
 ## UR09 | 1950 field art: Armoured Harvester (review of a-1950-harvester)
 
@@ -11287,7 +13495,7 @@ _Queue position 908 · size M · area scripts/art/hd/models/a-1950-field-enginee
 
 **Starts after:** GA-V02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 909 · size M · area scripts/art/hd/models/a-1950-harvester.mjs, art/units/a-1950-harvester, art/cameos/cameo-a-1950-harvester_
+_Queue position 1011 · size M · area scripts/art/hd/models/a-1950-harvester.mjs, art/units/a-1950-harvester, art/cameos/cameo-a-1950-harvester_
 
 ## UR10 | 1950 field art: Liaison Officer (review of a-1950-liaison-officer)
 
@@ -11304,7 +13512,7 @@ _Queue position 909 · size M · area scripts/art/hd/models/a-1950-harvester.mjs
 
 **Starts after:** GA-V23, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 910 · size M · area scripts/art/hd/models/a-1950-liaison-officer.mjs, art/units/a-1950-liaison-officer, art/cameos/cameo-a-1950-liaison-officer_
+_Queue position 1012 · size M · area scripts/art/hd/models/a-1950-liaison-officer.mjs, art/units/a-1950-liaison-officer, art/cameos/cameo-a-1950-liaison-officer_
 
 ## UR11 | 1950 field art: Six-Wheel Patrol Car (review of a-1950-patrol-car)
 
@@ -11321,7 +13529,7 @@ _Queue position 910 · size M · area scripts/art/hd/models/a-1950-liaison-offic
 
 **Starts after:** GA-V07, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 911 · size M · area scripts/art/hd/models/a-1950-patrol-car.mjs, art/units/a-1950-patrol-car, art/cameos/cameo-a-1950-patrol-car_
+_Queue position 1013 · size M · area scripts/art/hd/models/a-1950-patrol-car.mjs, art/units/a-1950-patrol-car, art/cameos/cameo-a-1950-patrol-car_
 
 ## UR12 | 1950 field art: Recovery Tank (review of a-1950-recovery-tank)
 
@@ -11338,7 +13546,7 @@ _Queue position 911 · size M · area scripts/art/hd/models/a-1950-patrol-car.mj
 
 **Starts after:** GA-V15, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 912 · size M · area scripts/art/hd/models/a-1950-recovery-tank.mjs, art/units/a-1950-recovery-tank, art/cameos/cameo-a-1950-recovery-tank_
+_Queue position 1014 · size M · area scripts/art/hd/models/a-1950-recovery-tank.mjs, art/units/a-1950-recovery-tank, art/cameos/cameo-a-1950-recovery-tank_
 
 ## UR13 | 1950 field art: Spotter Plane (review of a-1950-spotter-plane)
 
@@ -11355,7 +13563,7 @@ _Queue position 912 · size M · area scripts/art/hd/models/a-1950-recovery-tank
 
 **Starts after:** GA-V16, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 913 · size M · area scripts/art/hd/models/a-1950-spotter-plane.mjs, art/units/a-1950-spotter-plane, art/cameos/cameo-a-1950-spotter-plane_
+_Queue position 1015 · size M · area scripts/art/hd/models/a-1950-spotter-plane.mjs, art/units/a-1950-spotter-plane, art/cameos/cameo-a-1950-spotter-plane_
 
 ## UR14 | 1950 field art: Tracked Troop Carrier (review of a-1950-troop-carrier)
 
@@ -11372,7 +13580,7 @@ _Queue position 913 · size M · area scripts/art/hd/models/a-1950-spotter-plane
 
 **Starts after:** GA-V08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 914 · size M · area scripts/art/hd/models/a-1950-troop-carrier.mjs, art/units/a-1950-troop-carrier, art/cameos/cameo-a-1950-troop-carrier_
+_Queue position 1016 · size M · area scripts/art/hd/models/a-1950-troop-carrier.mjs, art/units/a-1950-troop-carrier, art/cameos/cameo-a-1950-troop-carrier_
 
 ## UR15 | 1950 field art: Twin Flak Tank (review of a-1950-twin-flak-tank)
 
@@ -11389,7 +13597,7 @@ _Queue position 914 · size M · area scripts/art/hd/models/a-1950-troop-carrier
 
 **Starts after:** GA-V13, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 915 · size M · area scripts/art/hd/models/a-1950-twin-flak-tank.mjs, art/units/a-1950-twin-flak-tank, art/cameos/cameo-a-1950-twin-flak-tank_
+_Queue position 1017 · size M · area scripts/art/hd/models/a-1950-twin-flak-tank.mjs, art/units/a-1950-twin-flak-tank, art/cameos/cameo-a-1950-twin-flak-tank_
 
 ## UR16 | 1950 field art: UN Doctor (review of a-1950-un-doctor)
 
@@ -11406,7 +13614,7 @@ _Queue position 915 · size M · area scripts/art/hd/models/a-1950-twin-flak-tan
 
 **Starts after:** GA-V22, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 916 · size M · area scripts/art/hd/models/a-1950-un-doctor.mjs, art/units/a-1950-un-doctor, art/cameos/cameo-a-1950-un-doctor_
+_Queue position 1018 · size M · area scripts/art/hd/models/a-1950-un-doctor.mjs, art/units/a-1950-un-doctor, art/cameos/cameo-a-1950-un-doctor_
 
 ## UR17 | 1950 field art: Wall Layer (review of a-1950-wall-layer)
 
@@ -11423,7 +13631,7 @@ _Queue position 916 · size M · area scripts/art/hd/models/a-1950-un-doctor.mjs
 
 **Starts after:** GA-V14, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 917 · size M · area scripts/art/hd/models/a-1950-wall-layer.mjs, art/units/a-1950-wall-layer, art/cameos/cameo-a-1950-wall-layer_
+_Queue position 1019 · size M · area scripts/art/hd/models/a-1950-wall-layer.mjs, art/units/a-1950-wall-layer, art/cameos/cameo-a-1950-wall-layer_
 
 ## UR18 | 1950 field art: Wreck Cutter (review of a-1950-wreck-cutter)
 
@@ -11440,7 +13648,7 @@ _Queue position 917 · size M · area scripts/art/hd/models/a-1950-wall-layer.mj
 
 **Starts after:** GA-V24, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 918 · size M · area scripts/art/hd/models/a-1950-wreck-cutter.mjs, art/units/a-1950-wreck-cutter, art/cameos/cameo-a-1950-wreck-cutter_
+_Queue position 1020 · size M · area scripts/art/hd/models/a-1950-wreck-cutter.mjs, art/units/a-1950-wreck-cutter, art/cameos/cameo-a-1950-wreck-cutter_
 
 # Graphics: Faction A buildings
 
@@ -11464,7 +13672,7 @@ _Queue position 918 · size M · area scripts/art/hd/models/a-1950-wreck-cutter.
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 676 · size M · area art/a/buildings/hq_
+_Queue position 778 · size M · area art/a/buildings/hq_
 
 ## GA-B02 | Faction A graphics: NCZM Power Plant (2050 set)
 
@@ -11485,7 +13693,7 @@ _Queue position 676 · size M · area art/a/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 677 · size M · area art/a/buildings/power_
+_Queue position 779 · size M · area art/a/buildings/power_
 
 ## GA-B03 | Faction A graphics: NCZM Advanced Power Plant (2050 set)
 
@@ -11506,7 +13714,7 @@ _Queue position 677 · size M · area art/a/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 678 · size M · area art/a/buildings/power-adv_
+_Queue position 780 · size M · area art/a/buildings/power-adv_
 
 ## GA-B04 | Faction A graphics: NCZM Cherenkovite Refinery (2050 set)
 
@@ -11528,7 +13736,7 @@ _Queue position 678 · size M · area art/a/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 679 · size M · area art/a/buildings/refinery_
+_Queue position 781 · size M · area art/a/buildings/refinery_
 
 ## GA-B05 | Faction A graphics: NCZM Barracks (2050 set)
 
@@ -11544,7 +13752,7 @@ _Queue position 679 · size M · area art/a/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 680 · size M · area art/a/buildings/barracks_
+_Queue position 782 · size M · area art/a/buildings/barracks_
 
 ## GA-B06 | Faction A graphics: NCZM Weapons Factory (2050 set)
 
@@ -11566,7 +13774,7 @@ _Queue position 680 · size M · area art/a/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 681 · size M · area art/a/buildings/factory_
+_Queue position 783 · size M · area art/a/buildings/factory_
 
 ## GA-B07 | Faction A graphics: NCZM Communications Center (radar & air strike call) (2050 set)
 
@@ -11582,7 +13790,7 @@ _Queue position 681 · size M · area art/a/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 682 · size M · area art/a/buildings/radar_
+_Queue position 784 · size M · area art/a/buildings/radar_
 
 ## GA-B08 | Faction A graphics: NCZM Repair Facility (2050 set)
 
@@ -11605,7 +13813,7 @@ _Queue position 682 · size M · area art/a/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 683 · size M · area art/a/buildings/repair_
+_Queue position 785 · size M · area art/a/buildings/repair_
 
 ## GA-B09 | Faction A graphics: NCZM Tech Center / Research Lab (2050 set)
 
@@ -11621,7 +13829,7 @@ _Queue position 683 · size M · area art/a/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 684 · size M · area art/a/buildings/tech_
+_Queue position 786 · size M · area art/a/buildings/tech_
 
 ## GA-B10 | Faction A graphics: NCZM Guard Tower (2050 set)
 
@@ -11637,7 +13845,7 @@ _Queue position 684 · size M · area art/a/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 685 · size M · area art/a/buildings/turret_
+_Queue position 787 · size M · area art/a/buildings/turret_
 
 ## GA-B11 | Faction A graphics: NCZM Advanced Guard Tower (ground & anti-air missiles) (2050 set)
 
@@ -11653,7 +13861,7 @@ _Queue position 685 · size M · area art/a/buildings/turret_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 686 · size M · area art/a/buildings/aa-site_
+_Queue position 788 · size M · area art/a/buildings/aa-site_
 
 ## GA-B12 | Faction A graphics: NCZM Sandbag Wall (2050 set)
 
@@ -11669,7 +13877,7 @@ _Queue position 686 · size M · area art/a/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 687 · size M · area art/a/buildings/wall_
+_Queue position 789 · size M · area art/a/buildings/wall_
 
 ## GA-B13 | Faction A graphics: NCZM Helipad (2050 set)
 
@@ -11690,7 +13898,7 @@ _Queue position 687 · size M · area art/a/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 688 · size M · area art/a/buildings/airfield_
+_Queue position 790 · size M · area art/a/buildings/airfield_
 
 ## GA-B14 | Faction A graphics: NCZM Advanced Communications Center (Ion Cannon superweapon) (2050 set)
 
@@ -11711,7 +13919,7 @@ _Queue position 688 · size M · area art/a/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 689 · size M · area art/a/buildings/superweapon_
+_Queue position 791 · size M · area art/a/buildings/superweapon_
 
 ## GA-B15 | Faction A graphics: NCZM Cherenkovite Silo (2050 set)
 
@@ -11727,7 +13935,7 @@ _Queue position 689 · size M · area art/a/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 690 · size M · area art/a/buildings/silo_
+_Queue position 792 · size M · area art/a/buildings/silo_
 
 ## GA-B16 | Faction A graphics: NCZM Concrete Wall & Gate (2050 set)
 
@@ -11743,7 +13951,7 @@ _Queue position 690 · size M · area art/a/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 691 · size M · area art/a/buildings/concrete-wall_
+_Queue position 793 · size M · area art/a/buildings/concrete-wall_
 
 ## GA-B18 | Faction A graphics: NCZM Farm (wheat, then livestock) (2050 set)
 
@@ -11759,7 +13967,7 @@ _Queue position 691 · size M · area art/a/buildings/concrete-wall_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 692 · size M · area art/a/buildings/farm_
+_Queue position 794 · size M · area art/a/buildings/farm_
 
 ## GA-B19 | Faction A graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)
 
@@ -11780,7 +13988,7 @@ _Queue position 692 · size M · area art/a/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 693 · size M · area art/a/buildings/petrochem_
+_Queue position 795 · size M · area art/a/buildings/petrochem_
 
 ## GA-B20 | Faction A graphics: NCZM Naval Yard (makes and repairs ships) (2050 set)
 
@@ -11803,7 +14011,7 @@ _Queue position 693 · size M · area art/a/buildings/petrochem_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 694 · size M · area art/a/buildings/naval-yard_
+_Queue position 796 · size M · area art/a/buildings/naval-yard_
 
 ## GA-B21 | Faction A graphics: NCZM Pier (loads and unloads) (2050 set)
 
@@ -11826,7 +14034,7 @@ _Queue position 694 · size M · area art/a/buildings/naval-yard_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 695 · size M · area art/a/buildings/pier_
+_Queue position 797 · size M · area art/a/buildings/pier_
 
 ## GA-B22 | Faction A graphics: UNCC Transformer Yard (carries power on)
 
@@ -11846,7 +14054,7 @@ _Queue position 695 · size M · area art/a/buildings/pier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 696 · size M · area art/a/buildings/substation_
+_Queue position 798 · size M · area art/a/buildings/substation_
 
 ## GA-B23 | Faction A graphics: UNCC Steel Pylon (holds high voltage wires)
 
@@ -11866,7 +14074,7 @@ _Queue position 696 · size M · area art/a/buildings/substation_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 697 · size M · area art/a/buildings/pylon_
+_Queue position 799 · size M · area art/a/buildings/pylon_
 
 ## GA-B24 | Faction A graphics: UNCC Freight Siding (trains load here)
 
@@ -11886,7 +14094,7 @@ _Queue position 697 · size M · area art/a/buildings/pylon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 698 · size M · area art/a/buildings/rail-station_
+_Queue position 800 · size M · area art/a/buildings/rail-station_
 
 ## GA-W01 | Faction A 1950s graphics: UNCC Sector Command Post
 
@@ -11912,7 +14120,7 @@ _Queue position 698 · size M · area art/a/buildings/rail-station_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 699 · size M · area art/buildings/a-1950-command-post_
+_Queue position 801 · size M · area art/buildings/a-1950-command-post_
 
 ## GA-W02 | Faction A 1950s graphics: UNCC Coal Power Station
 
@@ -11932,7 +14140,7 @@ _Queue position 699 · size M · area art/buildings/a-1950-command-post_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 700 · size M · area art/buildings/a-1950-coal-power-station_
+_Queue position 802 · size M · area art/buildings/a-1950-coal-power-station_
 
 ## GA-W03 | Faction A 1950s graphics: UNCC Cherenkovite Power Station
 
@@ -11952,7 +14160,7 @@ _Queue position 700 · size M · area art/buildings/a-1950-coal-power-station_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 701 · size M · area art/buildings/a-1950-crystal-power-station_
+_Queue position 803 · size M · area art/buildings/a-1950-crystal-power-station_
 
 ## GA-W04 | Faction A 1950s graphics: UNCC Cherenkovite Works
 
@@ -11978,7 +14186,7 @@ _Queue position 701 · size M · area art/buildings/a-1950-crystal-power-station
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 702 · size M · area art/buildings/a-1950-ore-works_
+_Queue position 804 · size M · area art/buildings/a-1950-ore-works_
 
 ## GA-W05 | Faction A 1950s graphics: UNCC Nissen Hut Camp
 
@@ -11998,7 +14206,7 @@ _Queue position 702 · size M · area art/buildings/a-1950-ore-works_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 703 · size M · area art/buildings/a-1950-hut-camp_
+_Queue position 805 · size M · area art/buildings/a-1950-hut-camp_
 
 ## GA-W06 | Faction A 1950s graphics: UNCC Tank Works
 
@@ -12024,7 +14232,7 @@ _Queue position 703 · size M · area art/buildings/a-1950-hut-camp_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 704 · size M · area art/buildings/a-1950-tank-works_
+_Queue position 806 · size M · area art/buildings/a-1950-tank-works_
 
 ## GA-W07 | Faction A 1950s graphics: UNCC Field Workshop
 
@@ -12050,7 +14258,7 @@ _Queue position 704 · size M · area art/buildings/a-1950-tank-works_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 705 · size M · area art/buildings/a-1950-field-workshop_
+_Queue position 807 · size M · area art/buildings/a-1950-field-workshop_
 
 ## GA-W08 | Faction A 1950s graphics: UNCC Radar Station
 
@@ -12070,7 +14278,7 @@ _Queue position 705 · size M · area art/buildings/a-1950-field-workshop_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 706 · size M · area art/buildings/a-1950-radar-station_
+_Queue position 808 · size M · area art/buildings/a-1950-radar-station_
 
 ## GA-W09 | Faction A 1950s graphics: UNCC Ordnance Design Office
 
@@ -12090,7 +14298,7 @@ _Queue position 706 · size M · area art/buildings/a-1950-radar-station_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 707 · size M · area art/buildings/a-1950-ordnance-office_
+_Queue position 809 · size M · area art/buildings/a-1950-ordnance-office_
 
 ## GA-W10 | Faction A 1950s graphics: UNCC Pillbox
 
@@ -12110,7 +14318,7 @@ _Queue position 707 · size M · area art/buildings/a-1950-ordnance-office_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 708 · size M · area art/buildings/a-1950-pillbox_
+_Queue position 810 · size M · area art/buildings/a-1950-pillbox_
 
 ## GA-W11 | Faction A 1950s graphics: UNCC Twin Gun Battery
 
@@ -12130,7 +14338,7 @@ _Queue position 708 · size M · area art/buildings/a-1950-pillbox_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 709 · size M · area art/buildings/a-1950-twin-gun-battery_
+_Queue position 811 · size M · area art/buildings/a-1950-twin-gun-battery_
 
 ## GA-W12 | Faction A 1950s graphics: UNCC 40 mm Flak Pit
 
@@ -12150,7 +14358,7 @@ _Queue position 709 · size M · area art/buildings/a-1950-twin-gun-battery_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 710 · size M · area art/buildings/a-1950-flak-pit_
+_Queue position 812 · size M · area art/buildings/a-1950-flak-pit_
 
 ## GA-W13 | Faction A 1950s graphics: UNCC Searchlight Tower
 
@@ -12170,7 +14378,7 @@ _Queue position 710 · size M · area art/buildings/a-1950-flak-pit_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 711 · size M · area art/buildings/a-1950-searchlight-tower_
+_Queue position 813 · size M · area art/buildings/a-1950-searchlight-tower_
 
 ## GA-W14 | Faction A 1950s graphics: UNCC Concrete Blast Wall
 
@@ -12190,7 +14398,7 @@ _Queue position 711 · size M · area art/buildings/a-1950-searchlight-tower_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 712 · size M · area art/buildings/a-1950-blast-wall_
+_Queue position 814 · size M · area art/buildings/a-1950-blast-wall_
 
 ## GA-W15 | Faction A 1950s graphics: UNCC Barbed Wire
 
@@ -12210,7 +14418,7 @@ _Queue position 712 · size M · area art/buildings/a-1950-blast-wall_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 713 · size M · area art/buildings/a-1950-wire-fence_
+_Queue position 815 · size M · area art/buildings/a-1950-wire-fence_
 
 ## GA-W16 | Faction A 1950s graphics: UNCC Concrete Airbase
 
@@ -12230,7 +14438,7 @@ _Queue position 713 · size M · area art/buildings/a-1950-wire-fence_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 714 · size M · area art/buildings/a-1950-airbase_
+_Queue position 816 · size M · area art/buildings/a-1950-airbase_
 
 ## GA-W17 | Faction A 1950s graphics: UNCC Lead-Lined Vault
 
@@ -12250,7 +14458,7 @@ _Queue position 714 · size M · area art/buildings/a-1950-airbase_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 715 · size M · area art/buildings/a-1950-crystal-vault_
+_Queue position 817 · size M · area art/buildings/a-1950-crystal-vault_
 
 ## GA-W18 | Faction A 1950s graphics: UNCC Atomic Bomber Field
 
@@ -12270,7 +14478,7 @@ _Queue position 715 · size M · area art/buildings/a-1950-crystal-vault_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 716 · size M · area art/buildings/a-1950-atomic-bomber-field_
+_Queue position 818 · size M · area art/buildings/a-1950-atomic-bomber-field_
 
 ## GA-W19 | Faction A 1950s graphics: UNCC Ration Farm
 
@@ -12290,7 +14498,7 @@ _Queue position 716 · size M · area art/buildings/a-1950-atomic-bomber-field_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 717 · size M · area art/buildings/a-1950-ration-farm_
+_Queue position 819 · size M · area art/buildings/a-1950-ration-farm_
 
 ## GA-W20 | Faction A 1950s graphics: UNCC Oil Refinery
 
@@ -12310,7 +14518,7 @@ _Queue position 717 · size M · area art/buildings/a-1950-ration-farm_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 718 · size M · area art/buildings/a-1950-oil-refinery_
+_Queue position 820 · size M · area art/buildings/a-1950-oil-refinery_
 
 ## GA-W21 | Faction A 1950s graphics: UNCC Naval Dockyard
 
@@ -12332,7 +14540,7 @@ _Queue position 718 · size M · area art/buildings/a-1950-oil-refinery_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 719 · size M · area art/buildings/a-1950-naval-yard_
+_Queue position 821 · size M · area art/buildings/a-1950-naval-yard_
 
 ## GA-W22 | Faction A 1950s graphics: UNCC Concrete Pier
 
@@ -12354,7 +14562,7 @@ _Queue position 719 · size M · area art/buildings/a-1950-naval-yard_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 720 · size M · area art/buildings/a-1950-pier_
+_Queue position 822 · size M · area art/buildings/a-1950-pier_
 
 ## GA-W23 | Faction A 1950s graphics: UNCC Stratospheric Railway Gun
 
@@ -12374,7 +14582,7 @@ _Queue position 720 · size M · area art/buildings/a-1950-pier_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 721 · size M · area art/buildings/a-1950-railway-siege-gun_
+_Queue position 823 · size M · area art/buildings/a-1950-railway-siege-gun_
 
 ## GA-W24 | Faction A 1950s graphics: UNCC Field Hospital
 
@@ -12394,7 +14602,7 @@ _Queue position 721 · size M · area art/buildings/a-1950-railway-siege-gun_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 722 · size M · area art/buildings/a-1950-field-hospital_
+_Queue position 824 · size M · area art/buildings/a-1950-field-hospital_
 
 ## GA-W25 | Faction A 1950s graphics: UNCC Civil Affairs Office
 
@@ -12414,7 +14622,7 @@ _Queue position 722 · size M · area art/buildings/a-1950-field-hospital_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 723 · size M · area art/buildings/a-1950-civil-affairs-office_
+_Queue position 825 · size M · area art/buildings/a-1950-civil-affairs-office_
 
 # Graphics: Faction B units
 
@@ -12432,7 +14640,7 @@ _Queue position 723 · size M · area art/buildings/a-1950-civil-affairs-office_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 724 · size M · area art/b/units/builder_
+_Queue position 826 · size M · area art/b/units/builder_
 
 ## GB-U02 | Faction B graphics: ERF Cherenkovite Harvester (2050 set)
 
@@ -12448,7 +14656,7 @@ _Queue position 724 · size M · area art/b/units/builder_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 725 · size M · area art/b/units/harvester_
+_Queue position 827 · size M · area art/b/units/harvester_
 
 ## GB-U03 | Faction B graphics: ERF Chem Warrior (2050 set)
 
@@ -12464,7 +14672,7 @@ _Queue position 725 · size M · area art/b/units/harvester_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 726 · size M · area art/b/units/rifle_
+_Queue position 828 · size M · area art/b/units/rifle_
 
 ## GB-U04 | Faction B graphics: ERF Flamethrower Infantry (2050 set)
 
@@ -12480,7 +14688,7 @@ _Queue position 726 · size M · area art/b/units/rifle_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 727 · size M · area art/b/units/rocket_
+_Queue position 829 · size M · area art/b/units/rocket_
 
 ## GB-U05 | Faction B graphics: ERF Engineer (2050 set)
 
@@ -12501,7 +14709,7 @@ _Queue position 727 · size M · area art/b/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 728 · size M · area art/b/units/engineer_
+_Queue position 830 · size M · area art/b/units/engineer_
 
 ## GB-U06 | Faction B graphics: ERF Buggy (2050 set)
 
@@ -12517,7 +14725,7 @@ _Queue position 728 · size M · area art/b/units/engineer_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 729 · size M · area art/b/units/scout_
+_Queue position 831 · size M · area art/b/units/scout_
 
 ## GB-U07 | Faction B graphics: ERF Armoured Assault Transport (2050 set)
 
@@ -12533,7 +14741,7 @@ _Queue position 729 · size M · area art/b/units/scout_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 730 · size M · area art/b/units/apc_
+_Queue position 832 · size M · area art/b/units/apc_
 
 ## GB-U08 | Faction B graphics: ERF Light Tank (2050 set)
 
@@ -12549,7 +14757,7 @@ _Queue position 730 · size M · area art/b/units/apc_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 731 · size M · area art/b/units/light-tank_
+_Queue position 833 · size M · area art/b/units/light-tank_
 
 ## GB-U09 | Faction B graphics: ERF Raider Medium Tank (2050 set)
 
@@ -12565,7 +14773,7 @@ _Queue position 731 · size M · area art/b/units/light-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 732 · size M · area art/b/units/main-tank_
+_Queue position 834 · size M · area art/b/units/main-tank_
 
 ## GB-U10 | Faction B graphics: ERF Mobile Artillery (2050 set)
 
@@ -12581,7 +14789,7 @@ _Queue position 732 · size M · area art/b/units/main-tank_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 733 · size M · area art/b/units/artillery_
+_Queue position 835 · size M · area art/b/units/artillery_
 
 ## GB-U11 | Faction B graphics: ERF Recon Bike (2050 set)
 
@@ -12597,7 +14805,7 @@ _Queue position 733 · size M · area art/b/units/artillery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 734 · size M · area art/b/units/aa_
+_Queue position 836 · size M · area art/b/units/aa_
 
 ## GB-U12 | Faction B graphics: ERF Stealth Tank (Ezekiel's Wheel) (2050 set)
 
@@ -12613,7 +14821,7 @@ _Queue position 734 · size M · area art/b/units/aa_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 735 · size M · area art/b/units/special-1_
+_Queue position 837 · size M · area art/b/units/special-1_
 
 ## GB-U13 | Faction B graphics: ERF Flame Tank (2050 set)
 
@@ -12634,7 +14842,7 @@ _Queue position 735 · size M · area art/b/units/special-1_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 736 · size M · area art/b/units/special-2_
+_Queue position 838 · size M · area art/b/units/special-2_
 
 ## GB-U14 | Faction B graphics: ERF Apache Attack Helicopter (2050 set)
 
@@ -12655,7 +14863,7 @@ _Queue position 736 · size M · area art/b/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 737 · size M · area art/b/units/air_
+_Queue position 839 · size M · area art/b/units/air_
 
 ## GB-U15 | Faction B graphics: ERF Devil's Fist Heavy Tank (2050 set)
 
@@ -12671,7 +14879,7 @@ _Queue position 737 · size M · area art/b/units/air_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 738 · size M · area art/b/units/heavy-tank_
+_Queue position 840 · size M · area art/b/units/heavy-tank_
 
 ## GB-U16 | Faction B graphics: ERF Banshee / Stealth Flying-Wing Bomber (2050 set)
 
@@ -12692,7 +14900,7 @@ _Queue position 738 · size M · area art/b/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 739 · size M · area art/b/units/bomber_
+_Queue position 841 · size M · area art/b/units/bomber_
 
 ## GB-U23 | Faction B graphics: NALF Farm Tractor and Cart (wheat and animals)
 
@@ -12712,7 +14920,7 @@ _Queue position 739 · size M · area art/b/units/bomber_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 740 · size M · area art/b/units/food-harvester_
+_Queue position 842 · size M · area art/b/units/food-harvester_
 
 ## GB-U24 | Faction B graphics: NALF Overloaded Lorry (hauls metal from mine to refinery)
 
@@ -12732,7 +14940,7 @@ _Queue position 740 · size M · area art/b/units/food-harvester_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 741 · size M · area art/b/units/mine-truck_
+_Queue position 843 · size M · area art/b/units/mine-truck_
 
 ## GB-U25 | Faction B graphics: NALF Drill and Blast Truck (unpacks on a metal seam)
 
@@ -12744,7 +14952,7 @@ _Queue position 741 · size M · area art/b/units/mine-truck_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `b-mobile-mine` via the F09 pipeline (`npm run atlas`).
 5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.
-6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a spent look.
+6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a stopped look for when it is hit or flooded. It never runs out (EC23).
 7. A metal truck must be able to pull up beside it to load.
 8. 1950s look: A flatbed with a compressor, two rock drills on arms and a short belt that throws ore over the side. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -12753,7 +14961,7 @@ _Queue position 741 · size M · area art/b/units/mine-truck_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 742 · size M · area art/b/units/mobile-mine_
+_Queue position 844 · size M · area art/b/units/mobile-mine_
 
 ## GB-U26 | Faction B graphics: NALF Wildcat Rig (unpacks on an oil seep on land)
 
@@ -12778,7 +14986,7 @@ _Queue position 742 · size M · area art/b/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 743 · size M · area art/b/units/oil-rig_
+_Queue position 845 · size M · area art/b/units/oil-rig_
 
 ## GB-U27 | Faction B graphics: NALF Landing Craft Rig (drives into the sea and unpacks on an oil seep)
 
@@ -12803,7 +15011,7 @@ _Queue position 743 · size M · area art/b/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 744 · size M · area art/b/units/offshore-oil-rig_
+_Queue position 846 · size M · area art/b/units/offshore-oil-rig_
 
 ## GB-U28 | Faction B graphics: NALF Drum Raft (brings offshore oil to the refinery over sea and land)
 
@@ -12828,7 +15036,7 @@ _Queue position 744 · size M · area art/b/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 745 · size M · area art/b/units/tanker-barge_
+_Queue position 847 · size M · area art/b/units/tanker-barge_
 
 ## GB-U29 | Faction B graphics: NALF Torpedo Boat (smallest warship)
 
@@ -12842,7 +15050,7 @@ _Queue position 745 · size M · area art/b/units/tanker-barge_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `b-gunboat` via the F09 pipeline (`npm run atlas`).
 5. 3x1 tiles, the smallest ship: low and fast, one turret in front.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A wooden speedboat with a sharp bow, two torpedo tubes and a machine gun. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -12854,7 +15062,7 @@ _Queue position 745 · size M · area art/b/units/tanker-barge_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 746 · size M · area art/b/units/gunboat_
+_Queue position 848 · size M · area art/b/units/gunboat_
 
 ## GB-U30 | Faction B graphics: NALF Coastal Lighter (lands an army on a beach)
 
@@ -12868,7 +15076,7 @@ _Queue position 746 · size M · area art/b/units/gunboat_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `b-landing-craft` via the F09 pipeline (`npm run atlas`).
 5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: An old flat cargo lighter with planks welded into a bow ramp and a tarpaulin over the load. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -12880,7 +15088,7 @@ _Queue position 746 · size M · area art/b/units/gunboat_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 747 · size M · area art/b/units/landing-craft_
+_Queue position 849 · size M · area art/b/units/landing-craft_
 
 ## GB-U31 | Faction B graphics: NALF Armed Freighter (anti-air ship)
 
@@ -12894,7 +15102,7 @@ _Queue position 747 · size M · area art/b/units/landing-craft_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `b-frigate` via the F09 pipeline (`npm run atlas`).
 5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A rusty little tramp steamer whose deck crates fall open and show flak guns. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -12906,7 +15114,7 @@ _Queue position 747 · size M · area art/b/units/landing-craft_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 748 · size M · area art/b/units/frigate_
+_Queue position 850 · size M · area art/b/units/frigate_
 
 ## GB-U32 | Faction B graphics: NALF Rocket Freighter (biggest gun ship)
 
@@ -12920,7 +15128,7 @@ _Queue position 748 · size M · area art/b/units/frigate_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `b-cruiser` via the F09 pipeline (`npm run atlas`).
 5. 8x3 tiles, the biggest gun ship: several big turrets that turn on their own, so draw each turret as a separate part.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A long cargo ship with its holds open and rows of rocket racks inside. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -12932,7 +15140,7 @@ _Queue position 748 · size M · area art/b/units/frigate_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 749 · size M · area art/b/units/cruiser_
+_Queue position 851 · size M · area art/b/units/cruiser_
 
 ## GB-U33 | Faction B graphics: NALF Jerrycan Pickup (refuels vehicles in the field)
 
@@ -12952,7 +15160,7 @@ _Queue position 749 · size M · area art/b/units/cruiser_
 
 **Starts after:** DS-OK, F09, SZ01
 
-_Queue position 750 · size M · area art/b/units/supply-truck_
+_Queue position 852 · size M · area art/b/units/supply-truck_
 
 ## GB-U34 | Faction B graphics: NALF Patched Goods Train (carries goods between bases)
 
@@ -12973,7 +15181,7 @@ _Queue position 750 · size M · area art/b/units/supply-truck_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 751 · size M · area art/b/units/train_
+_Queue position 853 · size M · area art/b/units/train_
 
 ## GB-U35 | Faction B graphics: NALF Merchant Carrier (an airfield that sails)
 
@@ -12989,7 +15197,7 @@ _Queue position 751 · size M · area art/b/units/train_
 5. 10x3 tiles, the biggest unit in the game: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.
 6. Leave the deck empty in the sprite: the game puts the real planes on it. Mark the places where they stand and the start and landing point in the sprite's data.
 7. Animations: the aircraft lift goes down and up. A second look with a holed, smoking deck for when no plane can land.
-8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 9. A hull of its own per faction, never the same ship recoloured.
 10. 1950s look: An old grain ship with a plank flight deck laid over its holds, a tiny bridge at the side, nets and patched rust. It carries four armed trainers. See docs/gameplay/units-1950.md.
 11. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -13001,7 +15209,7 @@ _Queue position 751 · size M · area art/b/units/train_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 752 · size M · area art/b/units/aircraft-carrier_
+_Queue position 854 · size M · area art/b/units/aircraft-carrier_
 
 ## GB-V01 | Faction B 1950s graphics: NALF Camouflaged Workshop Truck
 
@@ -13018,7 +15226,7 @@ _Queue position 752 · size M · area art/b/units/aircraft-carrier_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 753 · size M · area art/units/b-1950-builder_
+_Queue position 855 · size M · area art/units/b-1950-builder_
 
 ## GB-V02 | Faction B 1950s graphics: NALF Fast Harvester
 
@@ -13036,7 +15244,7 @@ _Queue position 753 · size M · area art/units/b-1950-builder_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 754 · size M · area art/units/b-1950-harvester_
+_Queue position 856 · size M · area art/units/b-1950-harvester_
 
 ## GB-V03 | Faction B 1950s graphics: NALF Militia Fighter
 
@@ -13053,7 +15261,7 @@ _Queue position 754 · size M · area art/units/b-1950-harvester_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 755 · size M · area art/units/b-1950-militia-fighter_
+_Queue position 857 · size M · area art/units/b-1950-militia-fighter_
 
 ## GB-V04 | Faction B 1950s graphics: NALF Recoilless Gunner
 
@@ -13070,7 +15278,7 @@ _Queue position 755 · size M · area art/units/b-1950-militia-fighter_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 756 · size M · area art/units/b-1950-recoilless-gunner_
+_Queue position 858 · size M · area art/units/b-1950-recoilless-gunner_
 
 ## GB-V05 | Faction B 1950s graphics: NALF Salvage Mechanic
 
@@ -13087,7 +15295,7 @@ _Queue position 756 · size M · area art/units/b-1950-recoilless-gunner_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 757 · size M · area art/units/b-1950-salvage-mechanic_
+_Queue position 859 · size M · area art/units/b-1950-salvage-mechanic_
 
 ## GB-V06 | Faction B 1950s graphics: NALF Saboteur
 
@@ -13104,7 +15312,7 @@ _Queue position 757 · size M · area art/units/b-1950-salvage-mechanic_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 758 · size M · area art/units/b-1950-saboteur_
+_Queue position 860 · size M · area art/units/b-1950-saboteur_
 
 ## GB-V07 | Faction B 1950s graphics: NALF Mortar Gunner
 
@@ -13121,7 +15329,7 @@ _Queue position 758 · size M · area art/units/b-1950-saboteur_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 759 · size M · area art/units/b-1950-mortar-gunner_
+_Queue position 861 · size M · area art/units/b-1950-mortar-gunner_
 
 ## GB-V08 | Faction B 1950s graphics: NALF Sidecar Motorcycle
 
@@ -13138,7 +15346,7 @@ _Queue position 759 · size M · area art/units/b-1950-mortar-gunner_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 760 · size M · area art/units/b-1950-courier-motorcycle_
+_Queue position 862 · size M · area art/units/b-1950-courier-motorcycle_
 
 ## GB-V09 | Faction B 1950s graphics: NALF Wedge Raider Car
 
@@ -13155,7 +15363,7 @@ _Queue position 760 · size M · area art/units/b-1950-courier-motorcycle_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 761 · size M · area art/units/b-1950-wedge-raider-car_
+_Queue position 863 · size M · area art/units/b-1950-wedge-raider-car_
 
 ## GB-V10 | Faction B 1950s graphics: NALF Recoilless Gun Jeep
 
@@ -13172,7 +15380,7 @@ _Queue position 761 · size M · area art/units/b-1950-wedge-raider-car_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 762 · size M · area art/units/b-1950-gun-jeep_
+_Queue position 864 · size M · area art/units/b-1950-gun-jeep_
 
 ## GB-V11 | Faction B 1950s graphics: NALF Troop Truck
 
@@ -13189,7 +15397,7 @@ _Queue position 762 · size M · area art/units/b-1950-gun-jeep_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 763 · size M · area art/units/b-1950-troop-truck_
+_Queue position 865 · size M · area art/units/b-1950-troop-truck_
 
 ## GB-V12 | Faction B 1950s graphics: NALF Salvaged Tank
 
@@ -13206,7 +15414,7 @@ _Queue position 763 · size M · area art/units/b-1950-troop-truck_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 764 · size M · area art/units/b-1950-salvaged-tank_
+_Queue position 866 · size M · area art/units/b-1950-salvaged-tank_
 
 ## GB-V13 | Faction B 1950s graphics: NALF Ambush Gun
 
@@ -13223,7 +15431,7 @@ _Queue position 764 · size M · area art/units/b-1950-salvaged-tank_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 765 · size M · area art/units/b-1950-ambush-gun_
+_Queue position 867 · size M · area art/units/b-1950-ambush-gun_
 
 ## GB-V14 | Faction B 1950s graphics: NALF Mirage Ambush Car
 
@@ -13240,7 +15448,7 @@ _Queue position 765 · size M · area art/units/b-1950-ambush-gun_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 766 · size M · area art/units/b-1950-mirage-raider_
+_Queue position 868 · size M · area art/units/b-1950-mirage-raider_
 
 ## GB-V15 | Faction B 1950s graphics: NALF Rocket Truck
 
@@ -13257,7 +15465,7 @@ _Queue position 766 · size M · area art/units/b-1950-mirage-raider_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 767 · size M · area art/units/b-1950-rocket-truck_
+_Queue position 869 · size M · area art/units/b-1950-rocket-truck_
 
 ## GB-V16 | Faction B 1950s graphics: NALF Quad Gun Truck
 
@@ -13274,7 +15482,7 @@ _Queue position 767 · size M · area art/units/b-1950-rocket-truck_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 768 · size M · area art/units/b-1950-quad-gun-truck_
+_Queue position 870 · size M · area art/units/b-1950-quad-gun-truck_
 
 ## GB-V17 | Faction B 1950s graphics: NALF Smoke Truck
 
@@ -13291,7 +15499,7 @@ _Queue position 768 · size M · area art/units/b-1950-quad-gun-truck_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 769 · size M · area art/units/b-1950-smoke-truck_
+_Queue position 871 · size M · area art/units/b-1950-smoke-truck_
 
 ## GB-V18 | Faction B 1950s graphics: NALF Decoy Truck
 
@@ -13308,7 +15516,7 @@ _Queue position 769 · size M · area art/units/b-1950-smoke-truck_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 770 · size M · area art/units/b-1950-decoy-truck_
+_Queue position 872 · size M · area art/units/b-1950-decoy-truck_
 
 ## GB-V19 | Faction B 1950s graphics: NALF Swept-Wing Jet
 
@@ -13325,7 +15533,7 @@ _Queue position 770 · size M · area art/units/b-1950-decoy-truck_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 771 · size M · area art/units/b-1950-swept-wing-jet_
+_Queue position 873 · size M · area art/units/b-1950-swept-wing-jet_
 
 ## GB-V20 | Faction B 1950s graphics: NALF Armed Trainer
 
@@ -13342,7 +15550,7 @@ _Queue position 771 · size M · area art/units/b-1950-swept-wing-jet_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 772 · size M · area art/units/b-1950-armed-trainer_
+_Queue position 874 · size M · area art/units/b-1950-armed-trainer_
 
 ## GB-V21 | Faction B 1950s graphics: NALF Propeller Cargo Plane
 
@@ -13359,7 +15567,7 @@ _Queue position 772 · size M · area art/units/b-1950-armed-trainer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 773 · size M · area art/units/b-1950-cargo-plane_
+_Queue position 875 · size M · area art/units/b-1950-cargo-plane_
 
 ## GB-V22 | Faction B 1950s graphics: NALF Raid Leader
 
@@ -13376,7 +15584,7 @@ _Queue position 773 · size M · area art/units/b-1950-cargo-plane_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 774 · size M · area art/units/b-1950-raid-leader_
+_Queue position 876 · size M · area art/units/b-1950-raid-leader_
 
 ## GB-V23 | Faction B 1950s graphics: NALF Street Speaker
 
@@ -13393,7 +15601,7 @@ _Queue position 774 · size M · area art/units/b-1950-raid-leader_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 775 · size M · area art/units/b-1950-street-speaker_
+_Queue position 877 · size M · area art/units/b-1950-street-speaker_
 
 ## GB-V24 | Faction B 1950s graphics: NALF Scrap Truck
 
@@ -13410,7 +15618,7 @@ _Queue position 775 · size M · area art/units/b-1950-street-speaker_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 776 · size M · area art/units/b-1950-scrap-truck_
+_Queue position 878 · size M · area art/units/b-1950-scrap-truck_
 
 ## SZ03 | Re-render every Faction B unit at the new sizes and higher resolution
 
@@ -13425,7 +15633,7 @@ _Queue position 776 · size M · area art/units/b-1950-scrap-truck_
 
 **Starts after:** SZ01
 
-_Queue position 777 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
+_Queue position 879 · size M · area scripts/art/hd/models/b-*.mjs, art/units, art/cameos_
 
 ## UR04 | 1950 field art: Fast Harvester (review of b-1950-harvester)
 
@@ -13442,7 +15650,7 @@ _Queue position 777 · size M · area scripts/art/hd/models/b-*.mjs, art/units, 
 
 **Starts after:** GB-V02, DS-OK
 
-_Queue position 778 · size M · area scripts/art/hd/models/b-1950-harvester.mjs, art/units/b-1950-harvester, art/cameos/cameo-b-1950-harvester_
+_Queue position 880 · size M · area scripts/art/hd/models/b-1950-harvester.mjs, art/units/b-1950-harvester, art/cameos/cameo-b-1950-harvester_
 
 ## UR19 | 1950 field art: Armed Trainer (review of b-1950-armed-trainer)
 
@@ -13459,7 +15667,7 @@ _Queue position 778 · size M · area scripts/art/hd/models/b-1950-harvester.mjs
 
 **Starts after:** GB-V20, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 919 · size M · area scripts/art/hd/models/b-1950-armed-trainer.mjs, art/units/b-1950-armed-trainer, art/cameos/cameo-b-1950-armed-trainer_
+_Queue position 1021 · size M · area scripts/art/hd/models/b-1950-armed-trainer.mjs, art/units/b-1950-armed-trainer, art/cameos/cameo-b-1950-armed-trainer_
 
 ## UR20 | 1950 field art: Camouflaged Workshop Truck (review of b-1950-builder)
 
@@ -13476,7 +15684,7 @@ _Queue position 919 · size M · area scripts/art/hd/models/b-1950-armed-trainer
 
 **Starts after:** GB-V01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 920 · size M · area scripts/art/hd/models/b-1950-builder.mjs, art/units/b-1950-builder, art/cameos/cameo-b-1950-builder_
+_Queue position 1022 · size M · area scripts/art/hd/models/b-1950-builder.mjs, art/units/b-1950-builder, art/cameos/cameo-b-1950-builder_
 
 ## UR21 | 1950 field art: Sidecar Motorcycle (review of b-1950-courier-motorcycle)
 
@@ -13493,7 +15701,7 @@ _Queue position 920 · size M · area scripts/art/hd/models/b-1950-builder.mjs, 
 
 **Starts after:** GB-V08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 921 · size M · area scripts/art/hd/models/b-1950-courier-motorcycle.mjs, art/units/b-1950-courier-motorcycle, art/cameos/cameo-b-1950-courier-motorcycle_
+_Queue position 1023 · size M · area scripts/art/hd/models/b-1950-courier-motorcycle.mjs, art/units/b-1950-courier-motorcycle, art/cameos/cameo-b-1950-courier-motorcycle_
 
 ## UR22 | 1950 field art: Decoy Truck (review of b-1950-decoy-truck)
 
@@ -13510,7 +15718,7 @@ _Queue position 921 · size M · area scripts/art/hd/models/b-1950-courier-motor
 
 **Starts after:** GB-V18, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 922 · size M · area scripts/art/hd/models/b-1950-decoy-truck.mjs, art/units/b-1950-decoy-truck, art/cameos/cameo-b-1950-decoy-truck_
+_Queue position 1024 · size M · area scripts/art/hd/models/b-1950-decoy-truck.mjs, art/units/b-1950-decoy-truck, art/cameos/cameo-b-1950-decoy-truck_
 
 ## UR23 | 1950 field art: Recoilless Gun Jeep (review of b-1950-gun-jeep)
 
@@ -13527,7 +15735,7 @@ _Queue position 922 · size M · area scripts/art/hd/models/b-1950-decoy-truck.m
 
 **Starts after:** GB-V10, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 923 · size M · area scripts/art/hd/models/b-1950-gun-jeep.mjs, art/units/b-1950-gun-jeep, art/cameos/cameo-b-1950-gun-jeep_
+_Queue position 1025 · size M · area scripts/art/hd/models/b-1950-gun-jeep.mjs, art/units/b-1950-gun-jeep, art/cameos/cameo-b-1950-gun-jeep_
 
 ## UR24 | 1950 field art: Militia Fighter (review of b-1950-militia-fighter)
 
@@ -13544,7 +15752,7 @@ _Queue position 923 · size M · area scripts/art/hd/models/b-1950-gun-jeep.mjs,
 
 **Starts after:** GB-V03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 924 · size M · area scripts/art/hd/models/b-1950-militia-fighter.mjs, art/units/b-1950-militia-fighter, art/cameos/cameo-b-1950-militia-fighter_
+_Queue position 1026 · size M · area scripts/art/hd/models/b-1950-militia-fighter.mjs, art/units/b-1950-militia-fighter, art/cameos/cameo-b-1950-militia-fighter_
 
 ## UR25 | 1950 field art: Mortar Gunner (review of b-1950-mortar-gunner)
 
@@ -13561,7 +15769,7 @@ _Queue position 924 · size M · area scripts/art/hd/models/b-1950-militia-fight
 
 **Starts after:** GB-V07, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 925 · size M · area scripts/art/hd/models/b-1950-mortar-gunner.mjs, art/units/b-1950-mortar-gunner, art/cameos/cameo-b-1950-mortar-gunner_
+_Queue position 1027 · size M · area scripts/art/hd/models/b-1950-mortar-gunner.mjs, art/units/b-1950-mortar-gunner, art/cameos/cameo-b-1950-mortar-gunner_
 
 ## UR26 | 1950 field art: Quad Gun Truck (review of b-1950-quad-gun-truck)
 
@@ -13578,7 +15786,7 @@ _Queue position 925 · size M · area scripts/art/hd/models/b-1950-mortar-gunner
 
 **Starts after:** GB-V16, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 926 · size M · area scripts/art/hd/models/b-1950-quad-gun-truck.mjs, art/units/b-1950-quad-gun-truck, art/cameos/cameo-b-1950-quad-gun-truck_
+_Queue position 1028 · size M · area scripts/art/hd/models/b-1950-quad-gun-truck.mjs, art/units/b-1950-quad-gun-truck, art/cameos/cameo-b-1950-quad-gun-truck_
 
 ## UR27 | 1950 field art: Recoilless Gunner (review of b-1950-recoilless-gunner)
 
@@ -13595,7 +15803,7 @@ _Queue position 926 · size M · area scripts/art/hd/models/b-1950-quad-gun-truc
 
 **Starts after:** GB-V04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 927 · size M · area scripts/art/hd/models/b-1950-recoilless-gunner.mjs, art/units/b-1950-recoilless-gunner, art/cameos/cameo-b-1950-recoilless-gunner_
+_Queue position 1029 · size M · area scripts/art/hd/models/b-1950-recoilless-gunner.mjs, art/units/b-1950-recoilless-gunner, art/cameos/cameo-b-1950-recoilless-gunner_
 
 ## UR28 | 1950 field art: Saboteur (review of b-1950-saboteur)
 
@@ -13612,7 +15820,7 @@ _Queue position 927 · size M · area scripts/art/hd/models/b-1950-recoilless-gu
 
 **Starts after:** GB-V06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 928 · size M · area scripts/art/hd/models/b-1950-saboteur.mjs, art/units/b-1950-saboteur, art/cameos/cameo-b-1950-saboteur_
+_Queue position 1030 · size M · area scripts/art/hd/models/b-1950-saboteur.mjs, art/units/b-1950-saboteur, art/cameos/cameo-b-1950-saboteur_
 
 ## UR29 | 1950 field art: Salvage Mechanic (review of b-1950-salvage-mechanic)
 
@@ -13629,7 +15837,7 @@ _Queue position 928 · size M · area scripts/art/hd/models/b-1950-saboteur.mjs,
 
 **Starts after:** GB-V05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 929 · size M · area scripts/art/hd/models/b-1950-salvage-mechanic.mjs, art/units/b-1950-salvage-mechanic, art/cameos/cameo-b-1950-salvage-mechanic_
+_Queue position 1031 · size M · area scripts/art/hd/models/b-1950-salvage-mechanic.mjs, art/units/b-1950-salvage-mechanic, art/cameos/cameo-b-1950-salvage-mechanic_
 
 ## UR30 | 1950 field art: Scrap Truck (review of b-1950-scrap-truck)
 
@@ -13646,7 +15854,7 @@ _Queue position 929 · size M · area scripts/art/hd/models/b-1950-salvage-mecha
 
 **Starts after:** GB-V24, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 930 · size M · area scripts/art/hd/models/b-1950-scrap-truck.mjs, art/units/b-1950-scrap-truck, art/cameos/cameo-b-1950-scrap-truck_
+_Queue position 1032 · size M · area scripts/art/hd/models/b-1950-scrap-truck.mjs, art/units/b-1950-scrap-truck, art/cameos/cameo-b-1950-scrap-truck_
 
 ## UR31 | 1950 field art: Smoke Truck (review of b-1950-smoke-truck)
 
@@ -13663,7 +15871,7 @@ _Queue position 930 · size M · area scripts/art/hd/models/b-1950-scrap-truck.m
 
 **Starts after:** GB-V17, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 931 · size M · area scripts/art/hd/models/b-1950-smoke-truck.mjs, art/units/b-1950-smoke-truck, art/cameos/cameo-b-1950-smoke-truck_
+_Queue position 1033 · size M · area scripts/art/hd/models/b-1950-smoke-truck.mjs, art/units/b-1950-smoke-truck, art/cameos/cameo-b-1950-smoke-truck_
 
 ## UR32 | 1950 field art: Street Speaker (review of b-1950-street-speaker)
 
@@ -13680,7 +15888,7 @@ _Queue position 931 · size M · area scripts/art/hd/models/b-1950-smoke-truck.m
 
 **Starts after:** GB-V23, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 932 · size M · area scripts/art/hd/models/b-1950-street-speaker.mjs, art/units/b-1950-street-speaker, art/cameos/cameo-b-1950-street-speaker_
+_Queue position 1034 · size M · area scripts/art/hd/models/b-1950-street-speaker.mjs, art/units/b-1950-street-speaker, art/cameos/cameo-b-1950-street-speaker_
 
 ## UR33 | 1950 field art: Troop Truck (review of b-1950-troop-truck)
 
@@ -13697,7 +15905,7 @@ _Queue position 932 · size M · area scripts/art/hd/models/b-1950-street-speake
 
 **Starts after:** GB-V11, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 933 · size M · area scripts/art/hd/models/b-1950-troop-truck.mjs, art/units/b-1950-troop-truck, art/cameos/cameo-b-1950-troop-truck_
+_Queue position 1035 · size M · area scripts/art/hd/models/b-1950-troop-truck.mjs, art/units/b-1950-troop-truck, art/cameos/cameo-b-1950-troop-truck_
 
 ## UR34 | 1950 field art: Wedge Raider Car (review of b-1950-wedge-raider-car)
 
@@ -13714,7 +15922,7 @@ _Queue position 933 · size M · area scripts/art/hd/models/b-1950-troop-truck.m
 
 **Starts after:** GB-V09, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 934 · size M · area scripts/art/hd/models/b-1950-wedge-raider-car.mjs, art/units/b-1950-wedge-raider-car, art/cameos/cameo-b-1950-wedge-raider-car_
+_Queue position 1036 · size M · area scripts/art/hd/models/b-1950-wedge-raider-car.mjs, art/units/b-1950-wedge-raider-car, art/cameos/cameo-b-1950-wedge-raider-car_
 
 # Graphics: Faction B buildings
 
@@ -13738,7 +15946,7 @@ _Queue position 934 · size M · area scripts/art/hd/models/b-1950-wedge-raider-
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 779 · size M · area art/b/buildings/hq_
+_Queue position 881 · size M · area art/b/buildings/hq_
 
 ## GB-B02 | Faction B graphics: ERF Power Plant (2050 set)
 
@@ -13759,7 +15967,7 @@ _Queue position 779 · size M · area art/b/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 780 · size M · area art/b/buildings/power_
+_Queue position 882 · size M · area art/b/buildings/power_
 
 ## GB-B03 | Faction B graphics: ERF Advanced Power Plant (2050 set)
 
@@ -13780,7 +15988,7 @@ _Queue position 780 · size M · area art/b/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 781 · size M · area art/b/buildings/power-adv_
+_Queue position 883 · size M · area art/b/buildings/power-adv_
 
 ## GB-B04 | Faction B graphics: ERF Cherenkovite Refinery (2050 set)
 
@@ -13802,7 +16010,7 @@ _Queue position 781 · size M · area art/b/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 782 · size M · area art/b/buildings/refinery_
+_Queue position 884 · size M · area art/b/buildings/refinery_
 
 ## GB-B05 | Faction B graphics: ERF Barracks (2050 set)
 
@@ -13818,7 +16026,7 @@ _Queue position 782 · size M · area art/b/buildings/refinery_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 783 · size M · area art/b/buildings/barracks_
+_Queue position 885 · size M · area art/b/buildings/barracks_
 
 ## GB-B06 | Faction B graphics: ERF Airstrip (vehicles delivered by cargo plane) (2050 set)
 
@@ -13840,7 +16048,7 @@ _Queue position 783 · size M · area art/b/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 784 · size M · area art/b/buildings/factory_
+_Queue position 886 · size M · area art/b/buildings/factory_
 
 ## GB-B07 | Faction B graphics: ERF Communications Center (radar) (2050 set)
 
@@ -13856,7 +16064,7 @@ _Queue position 784 · size M · area art/b/buildings/factory_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 785 · size M · area art/b/buildings/radar_
+_Queue position 887 · size M · area art/b/buildings/radar_
 
 ## GB-B08 | Faction B graphics: ERF Repair Facility (2050 set)
 
@@ -13879,7 +16087,7 @@ _Queue position 785 · size M · area art/b/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 786 · size M · area art/b/buildings/repair_
+_Queue position 888 · size M · area art/b/buildings/repair_
 
 ## GB-B09 | Faction B graphics: ERF Cybernetics Lab (tech centre) (2050 set)
 
@@ -13895,7 +16103,7 @@ _Queue position 786 · size M · area art/b/buildings/repair_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 787 · size M · area art/b/buildings/tech_
+_Queue position 889 · size M · area art/b/buildings/tech_
 
 ## GB-B10 | Faction B graphics: ERF Gun Turret (2050 set)
 
@@ -13911,7 +16119,7 @@ _Queue position 787 · size M · area art/b/buildings/tech_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 788 · size M · area art/b/buildings/turret_
+_Queue position 890 · size M · area art/b/buildings/turret_
 
 ## GB-B11 | Faction B graphics: ERF SAM Site (pop-up surface-to-air missile bunker) (2050 set)
 
@@ -13932,7 +16140,7 @@ _Queue position 788 · size M · area art/b/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 789 · size M · area art/b/buildings/aa-site_
+_Queue position 891 · size M · area art/b/buildings/aa-site_
 
 ## GB-B12 | Faction B graphics: ERF Chain-Link Fence & Concrete Wall (2050 set)
 
@@ -13948,7 +16156,7 @@ _Queue position 789 · size M · area art/b/buildings/aa-site_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 790 · size M · area art/b/buildings/wall_
+_Queue position 892 · size M · area art/b/buildings/wall_
 
 ## GB-B13 | Faction B graphics: ERF Helipad (2050 set)
 
@@ -13969,7 +16177,7 @@ _Queue position 790 · size M · area art/b/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 791 · size M · area art/b/buildings/airfield_
+_Queue position 893 · size M · area art/b/buildings/airfield_
 
 ## GB-B14 | Faction B graphics: ERF Missile Bunker (Nuclear Strike superweapon) (2050 set)
 
@@ -13990,7 +16198,7 @@ _Queue position 791 · size M · area art/b/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 792 · size M · area art/b/buildings/superweapon_
+_Queue position 894 · size M · area art/b/buildings/superweapon_
 
 ## GB-B15 | Faction B graphics: ERF Cherenkovite Silo (2050 set)
 
@@ -14006,7 +16214,7 @@ _Queue position 792 · size M · area art/b/buildings/superweapon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 793 · size M · area art/b/buildings/silo_
+_Queue position 895 · size M · area art/b/buildings/silo_
 
 ## GB-B16 | Faction B graphics: ERF Obelisk of Light (high-power laser defence tower) (2050 set)
 
@@ -14022,7 +16230,7 @@ _Queue position 793 · size M · area art/b/buildings/silo_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 794 · size M · area art/b/buildings/obelisk_
+_Queue position 896 · size M · area art/b/buildings/obelisk_
 
 ## GB-B18 | Faction B graphics: ERF Farm (wheat, then livestock) (2050 set)
 
@@ -14038,7 +16246,7 @@ _Queue position 794 · size M · area art/b/buildings/obelisk_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 795 · size M · area art/b/buildings/farm_
+_Queue position 897 · size M · area art/b/buildings/farm_
 
 ## GB-B19 | Faction B graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)
 
@@ -14059,7 +16267,7 @@ _Queue position 795 · size M · area art/b/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 796 · size M · area art/b/buildings/petrochem_
+_Queue position 898 · size M · area art/b/buildings/petrochem_
 
 ## GB-B20 | Faction B graphics: ERF Naval Yard (makes and repairs ships) (2050 set)
 
@@ -14082,7 +16290,7 @@ _Queue position 796 · size M · area art/b/buildings/petrochem_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 797 · size M · area art/b/buildings/naval-yard_
+_Queue position 899 · size M · area art/b/buildings/naval-yard_
 
 ## GB-B21 | Faction B graphics: ERF Pier (loads and unloads) (2050 set)
 
@@ -14105,7 +16313,7 @@ _Queue position 797 · size M · area art/b/buildings/naval-yard_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 798 · size M · area art/b/buildings/pier_
+_Queue position 900 · size M · area art/b/buildings/pier_
 
 ## GB-B22 | Faction B graphics: NALF Pole Transformers (carries power on)
 
@@ -14125,7 +16333,7 @@ _Queue position 798 · size M · area art/b/buildings/pier_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 799 · size M · area art/b/buildings/substation_
+_Queue position 901 · size M · area art/b/buildings/substation_
 
 ## GB-B23 | Faction B graphics: NALF Timber Pole (holds high voltage wires)
 
@@ -14145,7 +16353,7 @@ _Queue position 799 · size M · area art/b/buildings/substation_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 800 · size M · area art/b/buildings/pylon_
+_Queue position 902 · size M · area art/b/buildings/pylon_
 
 ## GB-B24 | Faction B graphics: NALF Timber Halt (trains load here)
 
@@ -14165,7 +16373,7 @@ _Queue position 800 · size M · area art/b/buildings/pylon_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 801 · size M · area art/b/buildings/rail-station_
+_Queue position 903 · size M · area art/b/buildings/rail-station_
 
 ## GB-W01 | Faction B 1950s graphics: NALF Mobile Command Trailers
 
@@ -14191,7 +16399,7 @@ _Queue position 801 · size M · area art/b/buildings/rail-station_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 802 · size M · area art/buildings/b-1950-command-trailer_
+_Queue position 904 · size M · area art/buildings/b-1950-command-trailer_
 
 ## GB-W02 | Faction B 1950s graphics: NALF Generator Pit
 
@@ -14211,7 +16419,7 @@ _Queue position 802 · size M · area art/buildings/b-1950-command-trailer_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 803 · size M · area art/buildings/b-1950-generator-pit_
+_Queue position 905 · size M · area art/buildings/b-1950-generator-pit_
 
 ## GB-W03 | Faction B 1950s graphics: NALF Blueglass Boiler
 
@@ -14231,7 +16439,7 @@ _Queue position 803 · size M · area art/buildings/b-1950-generator-pit_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 804 · size M · area art/buildings/b-1950-blueglass-boiler_
+_Queue position 906 · size M · area art/buildings/b-1950-blueglass-boiler_
 
 ## GB-W04 | Faction B 1950s graphics: NALF Crushing Yard
 
@@ -14257,7 +16465,7 @@ _Queue position 804 · size M · area art/buildings/b-1950-blueglass-boiler_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 805 · size M · area art/buildings/b-1950-crushing-yard_
+_Queue position 907 · size M · area art/buildings/b-1950-crushing-yard_
 
 ## GB-W05 | Faction B 1950s graphics: NALF Training Camp
 
@@ -14277,7 +16485,7 @@ _Queue position 805 · size M · area art/buildings/b-1950-crushing-yard_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 806 · size M · area art/buildings/b-1950-tent-camp_
+_Queue position 908 · size M · area art/buildings/b-1950-tent-camp_
 
 ## GB-W06 | Faction B 1950s graphics: NALF Desert Workshop
 
@@ -14303,7 +16511,7 @@ _Queue position 806 · size M · area art/buildings/b-1950-tent-camp_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 807 · size M · area art/buildings/b-1950-desert-workshop_
+_Queue position 909 · size M · area art/buildings/b-1950-desert-workshop_
 
 ## GB-W07 | Faction B 1950s graphics: NALF Breaker's Yard
 
@@ -14329,7 +16537,7 @@ _Queue position 807 · size M · area art/buildings/b-1950-desert-workshop_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 808 · size M · area art/buildings/b-1950-scrapyard_
+_Queue position 910 · size M · area art/buildings/b-1950-scrapyard_
 
 ## GB-W08 | Faction B 1950s graphics: NALF Radio Listening Post
 
@@ -14349,7 +16557,7 @@ _Queue position 808 · size M · area art/buildings/b-1950-scrapyard_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 809 · size M · area art/buildings/b-1950-listening-post_
+_Queue position 911 · size M · area art/buildings/b-1950-listening-post_
 
 ## GB-W09 | Faction B 1950s graphics: NALF Cave Arsenal
 
@@ -14369,7 +16577,7 @@ _Queue position 809 · size M · area art/buildings/b-1950-listening-post_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 810 · size M · area art/buildings/b-1950-cave-arsenal_
+_Queue position 912 · size M · area art/buildings/b-1950-cave-arsenal_
 
 ## GB-W10 | Faction B 1950s graphics: NALF Dug-in Gun
 
@@ -14389,7 +16597,7 @@ _Queue position 810 · size M · area art/buildings/b-1950-cave-arsenal_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 811 · size M · area art/buildings/b-1950-dug-in-gun_
+_Queue position 913 · size M · area art/buildings/b-1950-dug-in-gun_
 
 ## GB-W11 | Faction B 1950s graphics: NALF Quad Gun Pit
 
@@ -14409,7 +16617,7 @@ _Queue position 811 · size M · area art/buildings/b-1950-dug-in-gun_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 812 · size M · area art/buildings/b-1950-quad-gun-pit_
+_Queue position 914 · size M · area art/buildings/b-1950-quad-gun-pit_
 
 ## GB-W12 | Faction B 1950s graphics: NALF Tunnel Entrance
 
@@ -14429,7 +16637,7 @@ _Queue position 812 · size M · area art/buildings/b-1950-quad-gun-pit_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 813 · size M · area art/buildings/b-1950-tunnel-entrance_
+_Queue position 915 · size M · area art/buildings/b-1950-tunnel-entrance_
 
 ## GB-W13 | Faction B 1950s graphics: NALF Minefield
 
@@ -14449,7 +16657,7 @@ _Queue position 813 · size M · area art/buildings/b-1950-tunnel-entrance_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 814 · size M · area art/buildings/b-1950-minefield_
+_Queue position 916 · size M · area art/buildings/b-1950-minefield_
 
 ## GB-W14 | Faction B 1950s graphics: NALF Rubble Barricade
 
@@ -14469,7 +16677,7 @@ _Queue position 814 · size M · area art/buildings/b-1950-minefield_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 815 · size M · area art/buildings/b-1950-rubble-barricade_
+_Queue position 917 · size M · area art/buildings/b-1950-rubble-barricade_
 
 ## GB-W15 | Faction B 1950s graphics: NALF Decoy Site
 
@@ -14489,7 +16697,7 @@ _Queue position 815 · size M · area art/buildings/b-1950-rubble-barricade_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 816 · size M · area art/buildings/b-1950-decoy-site_
+_Queue position 918 · size M · area art/buildings/b-1950-decoy-site_
 
 ## GB-W16 | Faction B 1950s graphics: NALF Smugglers' Airstrip
 
@@ -14509,7 +16717,7 @@ _Queue position 816 · size M · area art/buildings/b-1950-decoy-site_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 817 · size M · area art/buildings/b-1950-smugglers-airstrip_
+_Queue position 919 · size M · area art/buildings/b-1950-smugglers-airstrip_
 
 ## GB-W17 | Faction B 1950s graphics: NALF Buried Cache
 
@@ -14529,7 +16737,7 @@ _Queue position 817 · size M · area art/buildings/b-1950-smugglers-airstrip_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 818 · size M · area art/buildings/b-1950-buried-cache_
+_Queue position 920 · size M · area art/buildings/b-1950-buried-cache_
 
 ## GB-W18 | Faction B 1950s graphics: NALF Crystal Gas Rocket Site
 
@@ -14549,7 +16757,7 @@ _Queue position 818 · size M · area art/buildings/b-1950-buried-cache_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 819 · size M · area art/buildings/b-1950-gas-rocket-site_
+_Queue position 921 · size M · area art/buildings/b-1950-gas-rocket-site_
 
 ## GB-W19 | Faction B 1950s graphics: NALF Oasis Farm
 
@@ -14569,7 +16777,7 @@ _Queue position 819 · size M · area art/buildings/b-1950-gas-rocket-site_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 820 · size M · area art/buildings/b-1950-oasis-farm_
+_Queue position 922 · size M · area art/buildings/b-1950-oasis-farm_
 
 ## GB-W20 | Faction B 1950s graphics: NALF Oil Still
 
@@ -14589,7 +16797,7 @@ _Queue position 820 · size M · area art/buildings/b-1950-oasis-farm_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 821 · size M · area art/buildings/b-1950-oil-still_
+_Queue position 923 · size M · area art/buildings/b-1950-oil-still_
 
 ## GB-W21 | Faction B 1950s graphics: NALF Hidden Boatyard
 
@@ -14611,7 +16819,7 @@ _Queue position 821 · size M · area art/buildings/b-1950-oil-still_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 822 · size M · area art/buildings/b-1950-boat-slip_
+_Queue position 924 · size M · area art/buildings/b-1950-boat-slip_
 
 ## GB-W22 | Faction B 1950s graphics: NALF Wooden Jetty
 
@@ -14633,7 +16841,7 @@ _Queue position 822 · size M · area art/buildings/b-1950-boat-slip_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 823 · size M · area art/buildings/b-1950-jetty_
+_Queue position 925 · size M · area art/buildings/b-1950-jetty_
 
 ## GB-W23 | Faction B 1950s graphics: NALF Council Tent
 
@@ -14653,7 +16861,7 @@ _Queue position 823 · size M · area art/buildings/b-1950-jetty_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 824 · size M · area art/buildings/b-1950-council-tent_
+_Queue position 926 · size M · area art/buildings/b-1950-council-tent_
 
 ## GB-W24 | Faction B 1950s graphics: NALF Hidden Print Shop
 
@@ -14673,7 +16881,7 @@ _Queue position 824 · size M · area art/buildings/b-1950-council-tent_
 
 **Starts after:** DS-OK, F09, F18
 
-_Queue position 825 · size M · area art/buildings/b-1950-print-shop_
+_Queue position 927 · size M · area art/buildings/b-1950-print-shop_
 
 # Graphics: Faction C units
 
@@ -14691,7 +16899,7 @@ _Queue position 825 · size M · area art/buildings/b-1950-print-shop_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 826 · size M · area art/c/units/builder_
+_Queue position 928 · size M · area art/c/units/builder_
 
 ## GC-U02 | Faction C graphics: GOS Crystal-Siphon Harvester (harvests Cherenkovite) (2050 set)
 
@@ -14707,7 +16915,7 @@ _Queue position 826 · size M · area art/c/units/builder_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 827 · size M · area art/c/units/harvester_
+_Queue position 929 · size M · area art/c/units/harvester_
 
 ## GC-U03 | Faction C graphics: GOS Shock Trooper (lab-security rifleman with arc carbine) (2050 set)
 
@@ -14723,7 +16931,7 @@ _Queue position 827 · size M · area art/c/units/harvester_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 828 · size M · area art/c/units/rifle_
+_Queue position 930 · size M · area art/c/units/rifle_
 
 ## GC-U04 | Faction C graphics: GOS Arc-Lance Trooper (anti-armour) (2050 set)
 
@@ -14739,7 +16947,7 @@ _Queue position 828 · size M · area art/c/units/rifle_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 829 · size M · area art/c/units/rocket_
+_Queue position 931 · size M · area art/c/units/rocket_
 
 ## GC-U05 | Faction C graphics: GOS Engineer (captures, repairs & salvages wrecks) (2050 set)
 
@@ -14760,7 +16968,7 @@ _Queue position 829 · size M · area art/c/units/rocket_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 830 · size M · area art/c/units/engineer_
+_Queue position 932 · size M · area art/c/units/engineer_
 
 ## GC-U06 | Faction C graphics: GOS Tracked Recon Skiff (2050 set)
 
@@ -14776,7 +16984,7 @@ _Queue position 830 · size M · area art/c/units/engineer_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 831 · size M · area art/c/units/scout_
+_Queue position 933 · size M · area art/c/units/scout_
 
 ## GC-U07 | Faction C graphics: GOS Domed Troop Carrier (firing ports) (2050 set)
 
@@ -14792,7 +17000,7 @@ _Queue position 831 · size M · area art/c/units/scout_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 832 · size M · area art/c/units/apc_
+_Queue position 934 · size M · area art/c/units/apc_
 
 ## GC-U08 | Faction C graphics: GOS Arc Light Tank (2050 set)
 
@@ -14808,7 +17016,7 @@ _Queue position 832 · size M · area art/c/units/apc_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 833 · size M · area art/c/units/light-tank_
+_Queue position 935 · size M · area art/c/units/light-tank_
 
 ## GC-U09 | Faction C graphics: GOS Coil Tank (2050 set)
 
@@ -14824,7 +17032,7 @@ _Queue position 833 · size M · area art/c/units/light-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 834 · size M · area art/c/units/main-tank_
+_Queue position 936 · size M · area art/c/units/main-tank_
 
 ## GC-U10 | Faction C graphics: GOS Arc-Lobber Artillery (lobs crystal shells) (2050 set)
 
@@ -14840,7 +17048,7 @@ _Queue position 834 · size M · area art/c/units/main-tank_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 835 · size M · area art/c/units/artillery_
+_Queue position 937 · size M · area art/c/units/artillery_
 
 ## GC-U11 | Faction C graphics: GOS Sky-Coil Flak Track (2050 set)
 
@@ -14856,7 +17064,7 @@ _Queue position 835 · size M · area art/c/units/artillery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 836 · size M · area art/c/units/aa_
+_Queue position 938 · size M · area art/c/units/aa_
 
 ## GC-U12 | Faction C graphics: GOS Heavy Siege Coil (2050 set)
 
@@ -14872,7 +17080,7 @@ _Queue position 836 · size M · area art/c/units/aa_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 837 · size M · area art/c/units/special-1_
+_Queue position 939 · size M · area art/c/units/special-1_
 
 ## GC-U13 | Faction C graphics: GOS Mobile Shield & Capacitor Relay (2050 set)
 
@@ -14888,7 +17096,7 @@ _Queue position 837 · size M · area art/c/units/special-1_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 838 · size M · area art/c/units/special-2_
+_Queue position 940 · size M · area art/c/units/special-2_
 
 ## GC-U14 | Faction C graphics: GOS Twin-Duct Gyrocopter (2050 set)
 
@@ -14909,7 +17117,7 @@ _Queue position 838 · size M · area art/c/units/special-2_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 839 · size M · area art/c/units/air_
+_Queue position 941 · size M · area art/c/units/air_
 
 ## GC-U15 | Faction C graphics: GOS Dreadnought (tracked twin-coil heavy tank) (2050 set)
 
@@ -14925,7 +17133,7 @@ _Queue position 839 · size M · area art/c/units/air_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 840 · size M · area art/c/units/heavy-tank_
+_Queue position 942 · size M · area art/c/units/heavy-tank_
 
 ## GC-U16 | Faction C graphics: GOS Rigid Airship Bomber (2050 set)
 
@@ -14946,7 +17154,7 @@ _Queue position 840 · size M · area art/c/units/heavy-tank_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 841 · size M · area art/c/units/bomber_
+_Queue position 943 · size M · area art/c/units/bomber_
 
 ## GC-U27 | Faction C graphics: GEC Oerlikon Patrol Launch (smallest warship)
 
@@ -14960,7 +17168,7 @@ _Queue position 841 · size M · area art/c/units/bomber_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `c-gunboat` via the F09 pipeline (`npm run atlas`).
 5. 3x1 tiles, the smallest ship: low and fast, one turret in front.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A fast aluminium-and-steel motor launch with a twin 20 mm Oerlikon bow mount and optical rangefinder mast. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -14972,7 +17180,7 @@ _Queue position 841 · size M · area art/c/units/bomber_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 842 · size M · area art/c/units/gunboat_
+_Queue position 944 · size M · area art/c/units/gunboat_
 
 ## GC-U28 | Faction C graphics: GEC Twin-Hull Landing Lighter (lands an army on a beach)
 
@@ -14986,7 +17194,7 @@ _Queue position 842 · size M · area art/c/units/gunboat_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `c-landing-craft` via the F09 pipeline (`npm run atlas`).
 5. 5x3 tiles, flat and wide, with an open deck that visibly fits a builder. Animations: the bow ramp opens and closes; an empty and a loaded look.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: Two slim welded steel hulls bridged by a vehicle deck and hydraulic bow ramp. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -14998,7 +17206,7 @@ _Queue position 842 · size M · area art/c/units/gunboat_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 843 · size M · area art/c/units/landing-craft_
+_Queue position 945 · size M · area art/c/units/landing-craft_
 
 ## GC-U29 | Faction C graphics: GEC Fire-Control Frigate (anti-air ship)
 
@@ -15012,7 +17220,7 @@ _Queue position 843 · size M · area art/c/units/landing-craft_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `c-frigate` via the F09 pipeline (`npm run atlas`).
 5. 5x2 tiles, slim, with a mast and launchers that point at the sky, so it reads as the anti-air ship.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A sleek slate-ivory escort ship mounting radar-predicted twin 35 mm guns and an anti-ship autocannon turret. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -15024,7 +17232,7 @@ _Queue position 843 · size M · area art/c/units/landing-craft_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 844 · size M · area art/c/units/frigate_
+_Queue position 946 · size M · area art/c/units/frigate_
 
 ## GC-U30 | Faction C graphics: GEC Chemical-Rocket Cruiser (biggest gun ship)
 
@@ -15038,7 +17246,7 @@ _Queue position 844 · size M · area art/c/units/frigate_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `c-cruiser` via the F09 pipeline (`npm run atlas`).
 5. 8x3 tiles, the biggest gun ship: several big turrets that turn on their own, so draw each turret as a separate part.
-6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+6. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 7. A hull of its own per faction, never the same ship recoloured.
 8. 1950s look: A long high-speed cruiser carrying twin rapid-loading 120 mm hypergolic gun turrets and a stern rack of volatile chemical rockets. See docs/gameplay/units-1950.md.
 9. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -15050,7 +17258,7 @@ _Queue position 844 · size M · area art/c/units/frigate_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 845 · size M · area art/c/units/cruiser_
+_Queue position 947 · size M · area art/c/units/cruiser_
 
 ## GC-U32 | Faction C graphics: GEC Diesel-Hydraulic Railcar (carries goods between bases)
 
@@ -15071,7 +17279,7 @@ _Queue position 845 · size M · area art/c/units/cruiser_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 846 · size M · area art/c/units/train_
+_Queue position 948 · size M · area art/c/units/train_
 
 ## GC-U33 | Faction C graphics: GEC Turboprop Carrier (an airfield that sails)
 
@@ -15087,7 +17295,7 @@ _Queue position 846 · size M · area art/c/units/train_
 5. 10x3 tiles, the biggest unit in the game: a long flat flight deck with the bridge on one side, so it can't be mistaken for the cruiser.
 6. Leave the deck empty in the sprite: the game puts the real planes on it. Mark the places where they stand and the start and landing point in the sprite's data.
 7. Animations: the aircraft lift goes down and up. A second look with a holed, smoking deck for when no plane can land.
-8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation instead of a wreck.
+8. It sails: bow wave and wake while moving, a gentle roll at rest, and a sinking animation. Wrecks in shallow water are drawn in GV61.
 9. A hull of its own per faction, never the same ship recoloured.
 10. 1950s look: A short, trim slate-ivory carrier with a clean steel deck, a glazed control room and a radar mast. It carries four turboprop strike planes. See docs/gameplay/units-1950.md.
 11. It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.
@@ -15099,7 +17307,7 @@ _Queue position 846 · size M · area art/c/units/train_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 848 · size M · area art/c/units/aircraft-carrier_
+_Queue position 950 · size M · area art/c/units/aircraft-carrier_
 
 ## GC-V01 | Faction C 1950s graphics: GEC Expedition Builder Tractor
 
@@ -15117,7 +17325,7 @@ _Queue position 848 · size M · area art/c/units/aircraft-carrier_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 849 · size M · area art/units/c-1950-builder_
+_Queue position 951 · size M · area art/units/c-1950-builder_
 
 ## GC-V02 | Faction C 1950s graphics: GEC Sealed-Drum Harvester
 
@@ -15136,7 +17344,7 @@ _Queue position 849 · size M · area art/units/c-1950-builder_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 850 · size M · area art/units/c-1950-harvester_
+_Queue position 952 · size M · area art/units/c-1950-harvester_
 
 ## GC-V03 | Faction C 1950s graphics: GEC Alpine Security Guard
 
@@ -15153,7 +17361,7 @@ _Queue position 850 · size M · area art/units/c-1950-harvester_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 851 · size M · area art/units/c-1950-alpine-guard_
+_Queue position 953 · size M · area art/units/c-1950-alpine-guard_
 
 ## GC-V04 | Faction C 1950s graphics: GEC Recoilless AT Guard
 
@@ -15170,7 +17378,7 @@ _Queue position 851 · size M · area art/units/c-1950-alpine-guard_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 852 · size M · area art/units/c-1950-recoilless-guard_
+_Queue position 954 · size M · area art/units/c-1950-recoilless-guard_
 
 ## GC-V05 | Faction C 1950s graphics: GEC Chemical Survey Engineer
 
@@ -15187,7 +17395,7 @@ _Queue position 852 · size M · area art/units/c-1950-recoilless-guard_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 853 · size M · area art/units/c-1950-survey-engineer_
+_Queue position 955 · size M · area art/units/c-1950-survey-engineer_
 
 ## GC-V06 | Faction C 1950s graphics: GEC Volatile Charge Sapper
 
@@ -15204,7 +17412,7 @@ _Queue position 853 · size M · area art/units/c-1950-survey-engineer_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 854 · size M · area art/units/c-1950-volatile-sapper_
+_Queue position 956 · size M · area art/units/c-1950-volatile-sapper_
 
 ## GC-V07 | Faction C 1950s graphics: GEC Alpine Marksman
 
@@ -15226,7 +17434,7 @@ _Queue position 854 · size M · area art/units/c-1950-volatile-sapper_
 **Decisions made:**
 - Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range rifle
 
-_Queue position 855 · size M · area art/units/c-1950-alpine-marksman_
+_Queue position 957 · size M · area art/units/c-1950-alpine-marksman_
 
 ## GC-V08 | Faction C 1950s graphics: GEC Rangefinder Recon Car
 
@@ -15244,7 +17452,7 @@ _Queue position 855 · size M · area art/units/c-1950-alpine-marksman_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 856 · size M · area art/units/c-1950-rangefinder-car_
+_Queue position 958 · size M · area art/units/c-1950-rangefinder-car_
 
 ## GC-V09 | Faction C 1950s graphics: GEC Alpine Half-Track Carrier
 
@@ -15262,7 +17470,7 @@ _Queue position 856 · size M · area art/units/c-1950-rangefinder-car_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 857 · size M · area art/units/c-1950-alpine-halftrack_
+_Queue position 959 · size M · area art/units/c-1950-alpine-halftrack_
 
 ## GC-V10 | Faction C 1950s graphics: GEC Oscillating Light Tank
 
@@ -15280,7 +17488,7 @@ _Queue position 857 · size M · area art/units/c-1950-alpine-halftrack_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 858 · size M · area art/units/c-1950-oscillating-light-tank_
+_Queue position 960 · size M · area art/units/c-1950-oscillating-light-tank_
 
 ## GC-V11 | Faction C 1950s graphics: GEC Precision Rangefinder Tank
 
@@ -15298,7 +17506,7 @@ _Queue position 858 · size M · area art/units/c-1950-oscillating-light-tank_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 859 · size M · area art/units/c-1950-precision-tank_
+_Queue position 961 · size M · area art/units/c-1950-precision-tank_
 
 ## GC-V12 | Faction C 1950s graphics: GEC Oerlikon Twin-Flak Track
 
@@ -15316,7 +17524,7 @@ _Queue position 859 · size M · area art/units/c-1950-precision-tank_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 860 · size M · area art/units/c-1950-oerlikon-flak-track_
+_Queue position 962 · size M · area art/units/c-1950-oerlikon-flak-track_
 
 ## GC-V13 | Faction C 1950s graphics: GEC Alpine Hazmat Trooper
 
@@ -15333,7 +17541,7 @@ _Queue position 860 · size M · area art/units/c-1950-oerlikon-flak-track_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 861 · size M · area art/units/c-1950-hazmat-trooper_
+_Queue position 963 · size M · area art/units/c-1950-hazmat-trooper_
 
 ## GC-V14 | Faction C 1950s graphics: GEC Casemate Tank Destroyer
 
@@ -15351,7 +17559,7 @@ _Queue position 861 · size M · area art/units/c-1950-hazmat-trooper_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 862 · size M · area art/units/c-1950-casemate-destroyer_
+_Queue position 964 · size M · area art/units/c-1950-casemate-destroyer_
 
 ## GC-V15 | Faction C 1950s graphics: GEC Pressurized Chemical Projector
 
@@ -15369,7 +17577,7 @@ _Queue position 862 · size M · area art/units/c-1950-casemate-destroyer_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 863 · size M · area art/units/c-1950-chemical-projector_
+_Queue position 965 · size M · area art/units/c-1950-chemical-projector_
 
 ## GC-V16 | Faction C 1950s graphics: GEC Rocket-Assisted Chemical Mortar
 
@@ -15387,7 +17595,7 @@ _Queue position 863 · size M · area art/units/c-1950-chemical-projector_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 864 · size M · area art/units/c-1950-chemical-mortar_
+_Queue position 966 · size M · area art/units/c-1950-chemical-mortar_
 
 ## GC-V17 | Faction C 1950s graphics: GEC Twin-Drum Experimental Tank
 
@@ -15405,7 +17613,7 @@ _Queue position 864 · size M · area art/units/c-1950-chemical-mortar_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 865 · size M · area art/units/c-1950-twin-drum-tank_
+_Queue position 967 · size M · area art/units/c-1950-twin-drum-tank_
 
 ## GC-V18 | Faction C 1950s graphics: GEC Turboprop Observation & Strike Plane
 
@@ -15422,7 +17630,7 @@ _Queue position 865 · size M · area art/units/c-1950-twin-drum-tank_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 866 · size M · area art/units/c-1950-turboprop-strike_
+_Queue position 968 · size M · area art/units/c-1950-turboprop-strike_
 
 ## GC-V19 | Faction C 1950s graphics: GEC Rigid Helium Airship Bomber
 
@@ -15439,7 +17647,7 @@ _Queue position 866 · size M · area art/units/c-1950-turboprop-strike_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 867 · size M · area art/units/c-1950-helium-airship_
+_Queue position 969 · size M · area art/units/c-1950-helium-airship_
 
 ## GC-V20 | Faction C 1950s graphics: GEC Squash-Head Tank
 
@@ -15457,7 +17665,7 @@ _Queue position 867 · size M · area art/units/c-1950-helium-airship_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 868 · size M · area art/units/c-1950-squash-head-tank_
+_Queue position 970 · size M · area art/units/c-1950-squash-head-tank_
 
 ## GC-V21 | Faction C 1950s graphics: GEC Wire-Guided Missile Carrier
 
@@ -15475,7 +17683,7 @@ _Queue position 868 · size M · area art/units/c-1950-squash-head-tank_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 869 · size M · area art/units/c-1950-missile-carrier_
+_Queue position 971 · size M · area art/units/c-1950-missile-carrier_
 
 ## GC-V22 | Faction C 1950s graphics: GEC Foam Tender
 
@@ -15493,7 +17701,7 @@ _Queue position 869 · size M · area art/units/c-1950-missile-carrier_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 870 · size M · area art/units/c-1950-foam-tender_
+_Queue position 972 · size M · area art/units/c-1950-foam-tender_
 
 ## GC-V23 | Faction C 1950s graphics: GEC Computing Truck
 
@@ -15511,7 +17719,7 @@ _Queue position 870 · size M · area art/units/c-1950-foam-tender_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 871 · size M · area art/units/c-1950-computing-truck_
+_Queue position 973 · size M · area art/units/c-1950-computing-truck_
 
 ## GC-V24 | Faction C 1950s graphics: GEC Sales Representative
 
@@ -15528,7 +17736,7 @@ _Queue position 871 · size M · area art/units/c-1950-computing-truck_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 872 · size M · area art/units/c-1950-sales-representative_
+_Queue position 974 · size M · area art/units/c-1950-sales-representative_
 
 ## GC-V25 | Faction C 1950s graphics: GEC Alloy Reclaimer
 
@@ -15546,7 +17754,7 @@ _Queue position 872 · size M · area art/units/c-1950-sales-representative_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 873 · size M · area art/units/c-1950-alloy-reclaimer_
+_Queue position 975 · size M · area art/units/c-1950-alloy-reclaimer_
 
 ## GC-V26 | Faction C 1950s graphics: GEC Light Mountain Helicopter
 
@@ -15563,7 +17771,7 @@ _Queue position 873 · size M · area art/units/c-1950-alloy-reclaimer_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 874 · size M · area art/units/c-1950-light-helicopter_
+_Queue position 976 · size M · area art/units/c-1950-light-helicopter_
 
 ## GC-V27 | Faction C 1950s graphics: GEC Four-Rotor Lifter
 
@@ -15580,7 +17788,7 @@ _Queue position 874 · size M · area art/units/c-1950-light-helicopter_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 875 · size M · area art/units/c-1950-four-rotor-lifter_
+_Queue position 977 · size M · area art/units/c-1950-four-rotor-lifter_
 
 ## NW01 | No walking machines: shared track base for Faction C vehicles
 
@@ -15605,7 +17813,7 @@ _Queue position 875 · size M · area art/units/c-1950-four-rotor-lifter_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 876 · size S · area scripts/art/hd/voltaic-parts.mjs_
+_Queue position 978 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 ## GC-U21 | Faction C graphics: GEC Alpine Forage Tractor (wheat and animals)
 
@@ -15626,7 +17834,7 @@ _Queue position 876 · size S · area scripts/art/hd/voltaic-parts.mjs_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 877 · size M · area art/c/units/food-harvester_
+_Queue position 979 · size M · area art/c/units/food-harvester_
 
 ## GC-U22 | Faction C graphics: GEC Articulated Ore Lorry (hauls metal from mine to refinery)
 
@@ -15647,7 +17855,7 @@ _Queue position 877 · size M · area art/c/units/food-harvester_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 878 · size M · area art/c/units/mine-truck_
+_Queue position 980 · size M · area art/c/units/mine-truck_
 
 ## GC-U23 | Faction C graphics: GEC Rotary Core Shovel (unpacks on a metal seam)
 
@@ -15659,7 +17867,7 @@ _Queue position 878 · size M · area art/c/units/mine-truck_
 3. Production cameo icon per DS10.
 4. Register frames under sprite id `c-mobile-mine` via the F09 pipeline (`npm run atlas`).
 5. Twice the size of the first harvester (2x): a tracked or wheeled digging rig with its bucket wheel or drill folded for the road. It is a harvester, not a building, so no walls or foundations.
-6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a spent look.
+6. Two forms: folded for driving, and unpacked on a seam with outriggers down. Animations: `deploy` (one way, it never packs up again, Q63), `dig`, plus an empty and a full store, and a stopped look for when it is hit or flooded. It never runs out (EC23).
 7. A metal truck must be able to pull up beside it to load.
 8. It runs on the NW01 track base: no legs (Q54).
 9. 1950s look: A narrow high-efficiency diesel crawler with a counterweighted bucket-wheel arm and covered conveyor. See docs/gameplay/units-1950.md.
@@ -15669,7 +17877,7 @@ _Queue position 878 · size M · area art/c/units/mine-truck_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 880 · size M · area art/c/units/mobile-mine_
+_Queue position 982 · size M · area art/c/units/mobile-mine_
 
 ## GC-U24 | Faction C graphics: GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land)
 
@@ -15695,7 +17903,7 @@ _Queue position 880 · size M · area art/c/units/mobile-mine_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 882 · size M · area art/c/units/oil-rig_
+_Queue position 984 · size M · area art/c/units/oil-rig_
 
 ## GC-U25 | Faction C graphics: GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep)
 
@@ -15720,7 +17928,7 @@ _Queue position 882 · size M · area art/c/units/oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 883 · size M · area art/c/units/offshore-oil-rig_
+_Queue position 985 · size M · area art/c/units/offshore-oil-rig_
 
 ## GC-U26 | Faction C graphics: GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land)
 
@@ -15745,7 +17953,7 @@ _Queue position 883 · size M · area art/c/units/offshore-oil-rig_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 884 · size M · area art/c/units/tanker-barge_
+_Queue position 986 · size M · area art/c/units/tanker-barge_
 
 ## GC-U31 | Faction C graphics: GEC Propellant Bowser (refuels vehicles in the field)
 
@@ -15766,7 +17974,7 @@ _Queue position 884 · size M · area art/c/units/tanker-barge_
 
 **Starts after:** DS-OK, F09, F12, SZ01, NW01
 
-_Queue position 885 · size M · area art/c/units/supply-truck_
+_Queue position 987 · size M · area art/c/units/supply-truck_
 
 ## NW02 | No walking machines: take walkers out of the design documents
 
@@ -15790,7 +17998,7 @@ _Queue position 885 · size M · area art/c/units/supply-truck_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 887 · size S · area docs/design-system, docs/expansion-2050_
+_Queue position 989 · size S · area docs/design-system, docs/expansion-2050_
 
 ## NW03 | No walking machines: rebuild Faction C scout vehicle on the track base
 
@@ -15811,7 +18019,7 @@ _Queue position 887 · size S · area docs/design-system, docs/expansion-2050_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 888 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
+_Queue position 990 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-scout.mjs, art/units/c-scout, art/cameos/cameo-c-scout_
 
 ## NW04 | No walking machines: rebuild Faction C light tank on the track base
 
@@ -15832,7 +18040,7 @@ _Queue position 888 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 889 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
+_Queue position 991 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-light-tank.mjs, art/units/c-light-tank, art/cameos/cameo-c-light-tank_
 
 ## NW05 | No walking machines: rebuild Faction C main battle tank on the track base
 
@@ -15853,7 +18061,7 @@ _Queue position 889 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 890 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
+_Queue position 992 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-main-tank.mjs, art/units/c-main-tank, art/cameos/cameo-c-main-tank_
 
 ## NW06 | No walking machines: rebuild Faction C heavy assault tank on the track base
 
@@ -15874,7 +18082,7 @@ _Queue position 890 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 891 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
+_Queue position 993 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-heavy-tank.mjs, art/units/c-heavy-tank, art/cameos/cameo-c-heavy-tank_
 
 ## NW07 | No walking machines: rebuild Faction C armoured transport on the track base
 
@@ -15895,7 +18103,7 @@ _Queue position 891 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 892 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
+_Queue position 994 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-apc.mjs, art/units/c-apc, art/cameos/cameo-c-apc_
 
 ## NW08 | No walking machines: rebuild Faction C artillery on the track base
 
@@ -15916,7 +18124,7 @@ _Queue position 892 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 893 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
+_Queue position 995 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-artillery.mjs, art/units/c-artillery, art/cameos/cameo-c-artillery_
 
 ## NW09 | No walking machines: rebuild Faction C anti-air vehicle on the track base
 
@@ -15937,7 +18145,7 @@ _Queue position 893 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 894 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
+_Queue position 996 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-aa.mjs, art/units/c-aa, art/cameos/cameo-c-aa_
 
 ## NW10 | No walking machines: rebuild Faction C harvester on the track base
 
@@ -15958,7 +18166,7 @@ _Queue position 894 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 895 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
+_Queue position 997 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-harvester.mjs, art/units/c-harvester, art/cameos/cameo-c-harvester_
 
 ## NW11 | No walking machines: rebuild Faction C builder vehicle (deploys into HQ) on the track base
 
@@ -15979,7 +18187,7 @@ _Queue position 895 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 896 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
+_Queue position 998 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-builder.mjs, art/units/c-builder, art/cameos/cameo-c-builder_
 
 ## NW12 | No walking machines: rebuild Faction C signature unit 1 (faction unique) on the track base
 
@@ -16000,7 +18208,7 @@ _Queue position 896 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 897 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
+_Queue position 999 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-1.mjs, art/units/c-special-1, art/cameos/cameo-c-special-1_
 
 ## NW13 | No walking machines: rebuild Faction C signature unit 2 (faction unique) on the track base
 
@@ -16021,7 +18229,7 @@ _Queue position 897 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 898 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
+_Queue position 1000 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/art/hd/models/c-special-2.mjs, art/units/c-special-2, art/cameos/cameo-c-special-2_
 
 ## NW14 | No walking machines: remove the leg code and add a check
 
@@ -16036,7 +18244,7 @@ _Queue position 898 · size S · area scripts/art/hd/voltaic-parts.mjs, scripts/
 
 **Starts after:** NW02, NW03, NW04, NW05, NW06, NW07, NW08, NW09, NW10, NW11, NW12, NW13
 
-_Queue position 899 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
+_Queue position 1001 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 ## SZ04 | Re-render every Faction C unit at the new sizes and higher resolution
 
@@ -16052,7 +18260,7 @@ _Queue position 899 · size S · area scripts/art/hd/voltaic-parts.mjs, tests_
 
 **Starts after:** SZ01, NW14
 
-_Queue position 900 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
+_Queue position 1002 · size M · area scripts/art/hd/models/c-*.mjs, art/units, art/cameos_
 
 ## UR05 | 1950 field art: Precision Rangefinder Tank (review of c-1950-precision-tank)
 
@@ -16069,7 +18277,7 @@ _Queue position 900 · size M · area scripts/art/hd/models/c-*.mjs, art/units, 
 
 **Starts after:** GC-V11, DS-OK
 
-_Queue position 901 · size M · area scripts/art/hd/models/c-1950-precision-tank.mjs, art/units/c-1950-precision-tank, art/cameos/cameo-c-1950-precision-tank_
+_Queue position 1003 · size M · area scripts/art/hd/models/c-1950-precision-tank.mjs, art/units/c-1950-precision-tank, art/cameos/cameo-c-1950-precision-tank_
 
 ## UR35 | 1950 field art: Alloy Reclaimer (review of c-1950-alloy-reclaimer)
 
@@ -16086,7 +18294,7 @@ _Queue position 901 · size M · area scripts/art/hd/models/c-1950-precision-tan
 
 **Starts after:** GC-V25, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 935 · size M · area scripts/art/hd/models/c-1950-alloy-reclaimer.mjs, art/units/c-1950-alloy-reclaimer, art/cameos/cameo-c-1950-alloy-reclaimer_
+_Queue position 1037 · size M · area scripts/art/hd/models/c-1950-alloy-reclaimer.mjs, art/units/c-1950-alloy-reclaimer, art/cameos/cameo-c-1950-alloy-reclaimer_
 
 ## UR36 | 1950 field art: Alpine Security Guard (review of c-1950-alpine-guard)
 
@@ -16103,7 +18311,7 @@ _Queue position 935 · size M · area scripts/art/hd/models/c-1950-alloy-reclaim
 
 **Starts after:** GC-V03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 936 · size M · area scripts/art/hd/models/c-1950-alpine-guard.mjs, art/units/c-1950-alpine-guard, art/cameos/cameo-c-1950-alpine-guard_
+_Queue position 1038 · size M · area scripts/art/hd/models/c-1950-alpine-guard.mjs, art/units/c-1950-alpine-guard, art/cameos/cameo-c-1950-alpine-guard_
 
 ## UR37 | 1950 field art: Alpine Half-Track Carrier (review of c-1950-alpine-halftrack)
 
@@ -16120,7 +18328,7 @@ _Queue position 936 · size M · area scripts/art/hd/models/c-1950-alpine-guard.
 
 **Starts after:** GC-V09, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 937 · size M · area scripts/art/hd/models/c-1950-alpine-halftrack.mjs, art/units/c-1950-alpine-halftrack, art/cameos/cameo-c-1950-alpine-halftrack_
+_Queue position 1039 · size M · area scripts/art/hd/models/c-1950-alpine-halftrack.mjs, art/units/c-1950-alpine-halftrack, art/cameos/cameo-c-1950-alpine-halftrack_
 
 ## UR38 | 1950 field art: Expedition Builder Tractor (review of c-1950-builder)
 
@@ -16137,7 +18345,7 @@ _Queue position 937 · size M · area scripts/art/hd/models/c-1950-alpine-halftr
 
 **Starts after:** GC-V01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 938 · size M · area scripts/art/hd/models/c-1950-builder.mjs, art/units/c-1950-builder, art/cameos/cameo-c-1950-builder_
+_Queue position 1040 · size M · area scripts/art/hd/models/c-1950-builder.mjs, art/units/c-1950-builder, art/cameos/cameo-c-1950-builder_
 
 ## UR39 | 1950 field art: Sealed-Drum Harvester (review of c-1950-harvester)
 
@@ -16154,7 +18362,7 @@ _Queue position 938 · size M · area scripts/art/hd/models/c-1950-builder.mjs, 
 
 **Starts after:** GC-V02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 939 · size M · area scripts/art/hd/models/c-1950-harvester.mjs, art/units/c-1950-harvester, art/cameos/cameo-c-1950-harvester_
+_Queue position 1041 · size M · area scripts/art/hd/models/c-1950-harvester.mjs, art/units/c-1950-harvester, art/cameos/cameo-c-1950-harvester_
 
 ## UR40 | 1950 field art: Alpine Hazmat Trooper (review of c-1950-hazmat-trooper)
 
@@ -16171,7 +18379,7 @@ _Queue position 939 · size M · area scripts/art/hd/models/c-1950-harvester.mjs
 
 **Starts after:** GC-V13, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 940 · size M · area scripts/art/hd/models/c-1950-hazmat-trooper.mjs, art/units/c-1950-hazmat-trooper, art/cameos/cameo-c-1950-hazmat-trooper_
+_Queue position 1042 · size M · area scripts/art/hd/models/c-1950-hazmat-trooper.mjs, art/units/c-1950-hazmat-trooper, art/cameos/cameo-c-1950-hazmat-trooper_
 
 ## UR41 | 1950 field art: Oerlikon Twin-Flak Track (review of c-1950-oerlikon-flak-track)
 
@@ -16188,7 +18396,7 @@ _Queue position 940 · size M · area scripts/art/hd/models/c-1950-hazmat-troope
 
 **Starts after:** GC-V12, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 941 · size M · area scripts/art/hd/models/c-1950-oerlikon-flak-track.mjs, art/units/c-1950-oerlikon-flak-track, art/cameos/cameo-c-1950-oerlikon-flak-track_
+_Queue position 1043 · size M · area scripts/art/hd/models/c-1950-oerlikon-flak-track.mjs, art/units/c-1950-oerlikon-flak-track, art/cameos/cameo-c-1950-oerlikon-flak-track_
 
 ## UR42 | 1950 field art: Oscillating Light Tank (review of c-1950-oscillating-light-tank)
 
@@ -16205,7 +18413,7 @@ _Queue position 941 · size M · area scripts/art/hd/models/c-1950-oerlikon-flak
 
 **Starts after:** GC-V10, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 942 · size M · area scripts/art/hd/models/c-1950-oscillating-light-tank.mjs, art/units/c-1950-oscillating-light-tank, art/cameos/cameo-c-1950-oscillating-light-tank_
+_Queue position 1044 · size M · area scripts/art/hd/models/c-1950-oscillating-light-tank.mjs, art/units/c-1950-oscillating-light-tank, art/cameos/cameo-c-1950-oscillating-light-tank_
 
 ## UR43 | 1950 field art: Rangefinder Recon Car (review of c-1950-rangefinder-car)
 
@@ -16222,7 +18430,7 @@ _Queue position 942 · size M · area scripts/art/hd/models/c-1950-oscillating-l
 
 **Starts after:** GC-V08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 943 · size M · area scripts/art/hd/models/c-1950-rangefinder-car.mjs, art/units/c-1950-rangefinder-car, art/cameos/cameo-c-1950-rangefinder-car_
+_Queue position 1045 · size M · area scripts/art/hd/models/c-1950-rangefinder-car.mjs, art/units/c-1950-rangefinder-car, art/cameos/cameo-c-1950-rangefinder-car_
 
 ## UR44 | 1950 field art: Recoilless AT Guard (review of c-1950-recoilless-guard)
 
@@ -16239,7 +18447,7 @@ _Queue position 943 · size M · area scripts/art/hd/models/c-1950-rangefinder-c
 
 **Starts after:** GC-V04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 944 · size M · area scripts/art/hd/models/c-1950-recoilless-guard.mjs, art/units/c-1950-recoilless-guard, art/cameos/cameo-c-1950-recoilless-guard_
+_Queue position 1046 · size M · area scripts/art/hd/models/c-1950-recoilless-guard.mjs, art/units/c-1950-recoilless-guard, art/cameos/cameo-c-1950-recoilless-guard_
 
 ## UR45 | 1950 field art: Sales Representative (review of c-1950-sales-representative)
 
@@ -16256,7 +18464,7 @@ _Queue position 944 · size M · area scripts/art/hd/models/c-1950-recoilless-gu
 
 **Starts after:** GC-V24, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 945 · size M · area scripts/art/hd/models/c-1950-sales-representative.mjs, art/units/c-1950-sales-representative, art/cameos/cameo-c-1950-sales-representative_
+_Queue position 1047 · size M · area scripts/art/hd/models/c-1950-sales-representative.mjs, art/units/c-1950-sales-representative, art/cameos/cameo-c-1950-sales-representative_
 
 ## UR46 | 1950 field art: Chemical Survey Engineer (review of c-1950-survey-engineer)
 
@@ -16273,7 +18481,7 @@ _Queue position 945 · size M · area scripts/art/hd/models/c-1950-sales-represe
 
 **Starts after:** GC-V05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 946 · size M · area scripts/art/hd/models/c-1950-survey-engineer.mjs, art/units/c-1950-survey-engineer, art/cameos/cameo-c-1950-survey-engineer_
+_Queue position 1048 · size M · area scripts/art/hd/models/c-1950-survey-engineer.mjs, art/units/c-1950-survey-engineer, art/cameos/cameo-c-1950-survey-engineer_
 
 ## UR47 | 1950 field art: Volatile Charge Sapper (review of c-1950-volatile-sapper)
 
@@ -16290,7 +18498,7 @@ _Queue position 946 · size M · area scripts/art/hd/models/c-1950-survey-engine
 
 **Starts after:** GC-V06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 947 · size M · area scripts/art/hd/models/c-1950-volatile-sapper.mjs, art/units/c-1950-volatile-sapper, art/cameos/cameo-c-1950-volatile-sapper_
+_Queue position 1049 · size M · area scripts/art/hd/models/c-1950-volatile-sapper.mjs, art/units/c-1950-volatile-sapper, art/cameos/cameo-c-1950-volatile-sapper_
 
 # Graphics: Faction C buildings
 
@@ -16314,7 +18522,7 @@ _Queue position 947 · size M · area scripts/art/hd/models/c-1950-volatile-sapp
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 948 · size M · area art/c/buildings/hq_
+_Queue position 1050 · size M · area art/c/buildings/hq_
 
 ## GC-B02 | Faction C graphics: GOS Power Plant (dynamo sphere) (2050 set)
 
@@ -16335,7 +18543,7 @@ _Queue position 948 · size M · area art/c/buildings/hq_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 949 · size M · area art/c/buildings/power_
+_Queue position 1051 · size M · area art/c/buildings/power_
 
 ## GC-B03 | Faction C graphics: GOS Crystal Reactor (advanced power; leaks Cherenkovite on destruction) (2050 set)
 
@@ -16356,7 +18564,7 @@ _Queue position 949 · size M · area art/c/buildings/power_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 950 · size M · area art/c/buildings/power-adv_
+_Queue position 1052 · size M · area art/c/buildings/power-adv_
 
 ## GC-B04 | Faction C graphics: GOS Cherenkovite Refinery (2050 set)
 
@@ -16378,7 +18586,7 @@ _Queue position 950 · size M · area art/c/buildings/power-adv_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 951 · size M · area art/c/buildings/refinery_
+_Queue position 1053 · size M · area art/c/buildings/refinery_
 
 ## GC-B05 | Faction C graphics: GOS Barracks (2050 set)
 
@@ -16394,7 +18602,7 @@ _Queue position 951 · size M · area art/c/buildings/refinery_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 952 · size M · area art/c/buildings/barracks_
+_Queue position 1054 · size M · area art/c/buildings/barracks_
 
 ## GC-B06 | Faction C graphics: GOS Vehicle Factory (2050 set)
 
@@ -16416,7 +18624,7 @@ _Queue position 952 · size M · area art/c/buildings/barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 953 · size M · area art/c/buildings/factory_
+_Queue position 1055 · size M · area art/c/buildings/factory_
 
 ## GC-B07 | Faction C graphics: GOS Signal Mast (radar) (2050 set)
 
@@ -16432,7 +18640,7 @@ _Queue position 953 · size M · area art/c/buildings/factory_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 954 · size M · area art/c/buildings/radar_
+_Queue position 1056 · size M · area art/c/buildings/radar_
 
 ## GC-B08 | Faction C graphics: GOS Repair Bay (repairs & recycles captured vehicles) (2050 set)
 
@@ -16455,7 +18663,7 @@ _Queue position 954 · size M · area art/c/buildings/radar_
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 955 · size M · area art/c/buildings/repair_
+_Queue position 1057 · size M · area art/c/buildings/repair_
 
 ## GC-B09 | Faction C graphics: GOS High-Voltage Research Lab (tech centre) (2050 set)
 
@@ -16471,7 +18679,7 @@ _Queue position 955 · size M · area art/c/buildings/repair_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 956 · size M · area art/c/buildings/tech_
+_Queue position 1058 · size M · area art/c/buildings/tech_
 
 ## GC-B10 | Faction C graphics: GOS Arc Turret (2050 set)
 
@@ -16487,7 +18695,7 @@ _Queue position 956 · size M · area art/c/buildings/tech_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 957 · size M · area art/c/buildings/turret_
+_Queue position 1059 · size M · area art/c/buildings/turret_
 
 ## GC-B11 | Faction C graphics: GOS Flak & Coil Nest (anti-air defence) (2050 set)
 
@@ -16508,7 +18716,7 @@ _Queue position 957 · size M · area art/c/buildings/turret_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 958 · size M · area art/c/buildings/aa-site_
+_Queue position 1060 · size M · area art/c/buildings/aa-site_
 
 ## GC-B12 | Faction C graphics: GOS Wall & Gate (2050 set)
 
@@ -16524,7 +18732,7 @@ _Queue position 958 · size M · area art/c/buildings/aa-site_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 959 · size M · area art/c/buildings/wall_
+_Queue position 1061 · size M · area art/c/buildings/wall_
 
 ## GC-B13 | Faction C graphics: GOS Gyro Pad (helipad) (2050 set)
 
@@ -16545,7 +18753,7 @@ _Queue position 959 · size M · area art/c/buildings/wall_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 960 · size M · area art/c/buildings/airfield_
+_Queue position 1062 · size M · area art/c/buildings/airfield_
 
 ## GC-B14 | Faction C graphics: GOS Resonance Storm Spire (arc storm superweapon) (2050 set)
 
@@ -16566,7 +18774,7 @@ _Queue position 960 · size M · area art/c/buildings/airfield_
 **Decisions made:**
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 961 · size M · area art/c/buildings/superweapon_
+_Queue position 1063 · size M · area art/c/buildings/superweapon_
 
 ## GC-B15 | Faction C graphics: GOS Cherenkovite Silo (2050 set)
 
@@ -16582,7 +18790,7 @@ _Queue position 961 · size M · area art/c/buildings/superweapon_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 962 · size M · area art/c/buildings/silo_
+_Queue position 1064 · size M · area art/c/buildings/silo_
 
 ## GC-B16 | Faction C graphics: GOS Spore & Resonance Tower (heavy Cherenkovite-cloud / arc defence) (2050 set)
 
@@ -16598,7 +18806,7 @@ _Queue position 962 · size M · area art/c/buildings/silo_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 963 · size M · area art/c/buildings/spore-tower_
+_Queue position 1065 · size M · area art/c/buildings/spore-tower_
 
 ## GC-B18 | Faction C graphics: GOS Farm (wheat, then livestock) (2050 set)
 
@@ -16614,7 +18822,7 @@ _Queue position 963 · size M · area art/c/buildings/spore-tower_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 964 · size M · area art/c/buildings/farm_
+_Queue position 1066 · size M · area art/c/buildings/farm_
 
 ## GC-B19 | Faction C graphics: Petrochemical Plant (plastics cracking & oil rig technologies) (2050 set)
 
@@ -16635,7 +18843,7 @@ _Queue position 964 · size M · area art/c/buildings/farm_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 965 · size M · area art/c/buildings/petrochem_
+_Queue position 1067 · size M · area art/c/buildings/petrochem_
 
 ## GC-B20 | Faction C graphics: GOS Naval Yard (makes and repairs ships) (2050 set)
 
@@ -16658,7 +18866,7 @@ _Queue position 965 · size M · area art/c/buildings/petrochem_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 966 · size M · area art/c/buildings/naval-yard_
+_Queue position 1068 · size M · area art/c/buildings/naval-yard_
 
 ## GC-B21 | Faction C graphics: GOS Pier (loads and unloads) (2050 set)
 
@@ -16681,7 +18889,7 @@ _Queue position 966 · size M · area art/c/buildings/naval-yard_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 967 · size M · area art/c/buildings/pier_
+_Queue position 1069 · size M · area art/c/buildings/pier_
 
 ## GC-B22 | Faction C graphics: GEC Switchgear Yard (carries power on)
 
@@ -16701,7 +18909,7 @@ _Queue position 967 · size M · area art/c/buildings/pier_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 968 · size M · area art/c/buildings/substation_
+_Queue position 1070 · size M · area art/c/buildings/substation_
 
 ## GC-B23 | Faction C graphics: GEC Alpine Lattice Mast (holds high voltage wires)
 
@@ -16721,7 +18929,7 @@ _Queue position 968 · size M · area art/c/buildings/substation_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 969 · size M · area art/c/buildings/pylon_
+_Queue position 1071 · size M · area art/c/buildings/pylon_
 
 ## GC-B24 | Faction C graphics: GEC Ordnance Rail Terminal (trains load here)
 
@@ -16741,7 +18949,7 @@ _Queue position 969 · size M · area art/c/buildings/pylon_
 
 **Starts after:** DS-OK, F09, F12
 
-_Queue position 970 · size M · area art/c/buildings/rail-station_
+_Queue position 1072 · size M · area art/c/buildings/rail-station_
 
 ## GC-W01 | Faction C 1950s graphics: GEC Central Assay Institute
 
@@ -16767,7 +18975,7 @@ _Queue position 970 · size M · area art/c/buildings/rail-station_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 971 · size M · area art/buildings/c-1950-assay-institute_
+_Queue position 1073 · size M · area art/buildings/c-1950-assay-institute_
 
 ## GC-W02 | Faction C 1950s graphics: GEC Oil-Boiler Turbine House
 
@@ -16787,7 +18995,7 @@ _Queue position 971 · size M · area art/buildings/c-1950-assay-institute_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 972 · size M · area art/buildings/c-1950-boiler-turbine-house_
+_Queue position 1074 · size M · area art/buildings/c-1950-boiler-turbine-house_
 
 ## GC-W03 | Faction C 1950s graphics: GEC Crystal Ring Power Station
 
@@ -16807,7 +19015,7 @@ _Queue position 972 · size M · area art/buildings/c-1950-boiler-turbine-house_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 973 · size M · area art/buildings/c-1950-crystal-ring-station_
+_Queue position 1075 · size M · area art/buildings/c-1950-crystal-ring-station_
 
 ## GC-W04 | Faction C 1950s graphics: GEC Mineral Assay & Smelting Works
 
@@ -16833,7 +19041,7 @@ _Queue position 973 · size M · area art/buildings/c-1950-crystal-ring-station_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 974 · size M · area art/buildings/c-1950-assay-smelter_
+_Queue position 1076 · size M · area art/buildings/c-1950-assay-smelter_
 
 ## GC-W05 | Faction C 1950s graphics: GEC Alpine Guard Barracks
 
@@ -16853,7 +19061,7 @@ _Queue position 974 · size M · area art/buildings/c-1950-assay-smelter_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 975 · size M · area art/buildings/c-1950-guard-barracks_
+_Queue position 1077 · size M · area art/buildings/c-1950-guard-barracks_
 
 ## GC-W06 | Faction C 1950s graphics: GEC Precision Ordnance Hall
 
@@ -16879,7 +19087,7 @@ _Queue position 975 · size M · area art/buildings/c-1950-guard-barracks_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 976 · size M · area art/buildings/c-1950-ordnance-hall_
+_Queue position 1078 · size M · area art/buildings/c-1950-ordnance-hall_
 
 ## GC-W07 | Faction C 1950s graphics: GEC Ordnance Calibration Bay
 
@@ -16905,7 +19113,7 @@ _Queue position 976 · size M · area art/buildings/c-1950-ordnance-hall_
 **Decisions made:**
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 977 · size M · area art/buildings/c-1950-calibration-bay_
+_Queue position 1079 · size M · area art/buildings/c-1950-calibration-bay_
 
 ## GC-W08 | Faction C 1950s graphics: GEC Optical & Radar Fire-Control Station
 
@@ -16925,7 +19133,7 @@ _Queue position 977 · size M · area art/buildings/c-1950-calibration-bay_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 978 · size M · area art/buildings/c-1950-fire-control-station_
+_Queue position 1080 · size M · area art/buildings/c-1950-fire-control-station_
 
 ## GC-W09 | Faction C 1950s graphics: GEC Crystal Electronics Laboratory
 
@@ -16945,7 +19153,7 @@ _Queue position 978 · size M · area art/buildings/c-1950-fire-control-station_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 979 · size M · area art/buildings/c-1950-crystal-laboratory_
+_Queue position 1081 · size M · area art/buildings/c-1950-crystal-laboratory_
 
 ## GC-W10 | Faction C 1950s graphics: GEC Autocannon Pillbox
 
@@ -16965,7 +19173,7 @@ _Queue position 979 · size M · area art/buildings/c-1950-crystal-laboratory_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 980 · size M · area art/buildings/c-1950-autocannon-pillbox_
+_Queue position 1082 · size M · area art/buildings/c-1950-autocannon-pillbox_
 
 ## GC-W11 | Faction C 1950s graphics: GEC Oerlikon Radar Flak Post
 
@@ -16985,7 +19193,7 @@ _Queue position 980 · size M · area art/buildings/c-1950-autocannon-pillbox_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 981 · size M · area art/buildings/c-1950-oerlikon-flak-post_
+_Queue position 1083 · size M · area art/buildings/c-1950-oerlikon-flak-post_
 
 ## GC-W12 | Faction C 1950s graphics: GEC Reinforced Perimeter Wall & Gate
 
@@ -17005,7 +19213,7 @@ _Queue position 981 · size M · area art/buildings/c-1950-oerlikon-flak-post_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 982 · size M · area art/buildings/c-1950-perimeter-fence_
+_Queue position 1084 · size M · area art/buildings/c-1950-perimeter-fence_
 
 ## GC-W13 | Faction C 1950s graphics: GEC Tethered Rangefinder Balloon
 
@@ -17025,7 +19233,7 @@ _Queue position 982 · size M · area art/buildings/c-1950-perimeter-fence_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 983 · size M · area art/buildings/c-1950-rangefinder-balloon_
+_Queue position 1085 · size M · area art/buildings/c-1950-rangefinder-balloon_
 
 ## GC-W14 | Faction C 1950s graphics: GEC Alpine Airfield & Mooring Mast
 
@@ -17045,7 +19253,7 @@ _Queue position 983 · size M · area art/buildings/c-1950-rangefinder-balloon_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 984 · size M · area art/buildings/c-1950-tactical-airfield_
+_Queue position 1086 · size M · area art/buildings/c-1950-tactical-airfield_
 
 ## GC-W15 | Faction C 1950s graphics: GEC Pressurized Reagent Silo
 
@@ -17065,7 +19273,7 @@ _Queue position 984 · size M · area art/buildings/c-1950-tactical-airfield_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 985 · size M · area art/buildings/c-1950-reagent-silo_
+_Queue position 1087 · size M · area art/buildings/c-1950-reagent-silo_
 
 ## GC-W16 | Faction C 1950s graphics: GEC Heavy Hypergolic Casemate
 
@@ -17085,7 +19293,7 @@ _Queue position 985 · size M · area art/buildings/c-1950-reagent-silo_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 986 · size M · area art/buildings/c-1950-hypergolic-casemate_
+_Queue position 1088 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
 ## GC-W17 | Faction C 1950s graphics: GEC Splinter Missile Site
 
@@ -17105,7 +19313,7 @@ _Queue position 986 · size M · area art/buildings/c-1950-hypergolic-casemate_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 987 · size M · area art/buildings/c-1950-splinter-missile-site_
+_Queue position 1089 · size M · area art/buildings/c-1950-splinter-missile-site_
 
 ## GC-W18 | Faction C 1950s graphics: GEC Terraced Greenhouses
 
@@ -17125,7 +19333,7 @@ _Queue position 987 · size M · area art/buildings/c-1950-splinter-missile-site
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 988 · size M · area art/buildings/c-1950-alpine-greenhouse_
+_Queue position 1090 · size M · area art/buildings/c-1950-alpine-greenhouse_
 
 ## GC-W19 | Faction C 1950s graphics: GEC Basel Petrochemical & Propellant Works
 
@@ -17145,7 +19353,7 @@ _Queue position 988 · size M · area art/buildings/c-1950-alpine-greenhouse_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 989 · size M · area art/buildings/c-1950-chemistry-works_
+_Queue position 1091 · size M · area art/buildings/c-1950-chemistry-works_
 
 ## GC-W20 | Faction C 1950s graphics: GEC Marine Test Slipway
 
@@ -17167,7 +19375,7 @@ _Queue position 989 · size M · area art/buildings/c-1950-chemistry-works_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 990 · size M · area art/buildings/c-1950-marine-slipway_
+_Queue position 1092 · size M · area art/buildings/c-1950-marine-slipway_
 
 ## GC-W21 | Faction C 1950s graphics: GEC Precision Loading Quay
 
@@ -17189,7 +19397,7 @@ _Queue position 990 · size M · area art/buildings/c-1950-marine-slipway_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 991 · size M · area art/buildings/c-1950-research-pier_
+_Queue position 1093 · size M · area art/buildings/c-1950-research-pier_
 
 ## GC-W22 | Faction C 1950s graphics: GEC Crystal Power Tower
 
@@ -17209,7 +19417,7 @@ _Queue position 991 · size M · area art/buildings/c-1950-research-pier_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 992 · size M · area art/buildings/c-1950-power-tower_
+_Queue position 1094 · size M · area art/buildings/c-1950-power-tower_
 
 ## GC-W23 | Faction C 1950s graphics: GEC Exhibition Pavilion
 
@@ -17229,7 +19437,7 @@ _Queue position 992 · size M · area art/buildings/c-1950-power-tower_
 
 **Starts after:** DS-OK, F09, F18, F12
 
-_Queue position 993 · size M · area art/buildings/c-1950-exhibition-pavilion_
+_Queue position 1095 · size M · area art/buildings/c-1950-exhibition-pavilion_
 
 # Graphics: Neutral units
 
@@ -17251,7 +19459,7 @@ _Queue position 993 · size M · area art/buildings/c-1950-exhibition-pavilion_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 994 · size M · area art/n/units/visceroid_
+_Queue position 1096 · size M · area art/n/units/visceroid_
 
 ## GN-U02 | Neutral graphics: Civilians (villagers & technicians around neutral buildings)
 
@@ -17266,7 +19474,7 @@ _Queue position 994 · size M · area art/n/units/visceroid_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 995 · size M · area art/n/units/civilian_
+_Queue position 1097 · size M · area art/n/units/civilian_
 
 # Stats: Faction A units
 
@@ -17292,7 +19500,7 @@ _Queue position 995 · size M · area art/n/units/civilian_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 996 · size S · area public/assets/data/units.json_
+_Queue position 1098 · size S · area public/assets/data/units.json_
 
 ## SA-U22 | Faction A stats and config: UNCC Quarry Dump Truck (hauls metal from mine to refinery)
 
@@ -17316,7 +19524,7 @@ _Queue position 996 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 997 · size S · area public/assets/data/units.json_
+_Queue position 1099 · size S · area public/assets/data/units.json_
 
 ## SA-U23 | Faction A stats and config: UNCC Steam Shovel (unpacks on a metal seam)
 
@@ -17340,7 +19548,7 @@ _Queue position 997 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 998 · size S · area public/assets/data/units.json_
+_Queue position 1100 · size S · area public/assets/data/units.json_
 
 ## SA-U24 | Faction A stats and config: UNCC Crawler Drilling Rig (unpacks on an oil seep on land)
 
@@ -17365,7 +19573,7 @@ _Queue position 998 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 999 · size S · area public/assets/data/units.json_
+_Queue position 1101 · size S · area public/assets/data/units.json_
 
 ## SA-U25 | Faction A stats and config: UNCC Amphibious Drilling Barge (drives into the sea and unpacks on an oil seep)
 
@@ -17390,7 +19598,7 @@ _Queue position 999 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1000 · size S · area public/assets/data/units.json_
+_Queue position 1102 · size S · area public/assets/data/units.json_
 
 ## SA-U26 | Faction A stats and config: UNCC Amphibious Tanker (brings offshore oil to the refinery over sea and land)
 
@@ -17415,7 +19623,7 @@ _Queue position 1000 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1001 · size S · area public/assets/data/units.json_
+_Queue position 1103 · size S · area public/assets/data/units.json_
 
 ## SA-U27 | Faction A stats and config: UNCC Patrol Gunboat (smallest warship)
 
@@ -17440,7 +19648,7 @@ _Queue position 1001 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1002 · size S · area public/assets/data/units.json_
+_Queue position 1104 · size S · area public/assets/data/units.json_
 
 ## SA-U28 | Faction A stats and config: UNCC Tank Landing Ship (lands an army on a beach)
 
@@ -17465,7 +19673,7 @@ _Queue position 1002 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1003 · size S · area public/assets/data/units.json_
+_Queue position 1105 · size S · area public/assets/data/units.json_
 
 ## SA-U29 | Faction A stats and config: UNCC Flak Frigate (anti-air ship)
 
@@ -17490,7 +19698,7 @@ _Queue position 1003 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1004 · size S · area public/assets/data/units.json_
+_Queue position 1106 · size S · area public/assets/data/units.json_
 
 ## SA-U30 | Faction A stats and config: UNCC Gun Cruiser (biggest gun ship)
 
@@ -17515,7 +19723,7 @@ _Queue position 1004 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1005 · size S · area public/assets/data/units.json_
+_Queue position 1107 · size S · area public/assets/data/units.json_
 
 ## SA-U31 | Faction A stats and config: UNCC Fuel Bowser (refuels vehicles in the field)
 
@@ -17539,7 +19747,7 @@ _Queue position 1005 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1006 · size S · area public/assets/data/units.json_
+_Queue position 1108 · size S · area public/assets/data/units.json_
 
 ## SA-U32 | Faction A stats and config: UNCC Supply Train (carries goods between bases)
 
@@ -17563,7 +19771,7 @@ _Queue position 1006 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1007 · size S · area public/assets/data/units.json_
+_Queue position 1109 · size S · area public/assets/data/units.json_
 
 ## SA-U33 | Faction A stats and config: UNCC Fleet Carrier (an airfield that sails)
 
@@ -17588,7 +19796,7 @@ _Queue position 1007 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1008 · size S · area public/assets/data/units.json_
+_Queue position 1110 · size S · area public/assets/data/units.json_
 
 ## SA-V01 | Faction A stats and config: UNCC Construction Crawler
 
@@ -17615,7 +19823,7 @@ _Queue position 1008 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1009 · size S · area public/assets/data/units.json_
+_Queue position 1111 · size S · area public/assets/data/units.json_
 
 ## SA-V02 | Faction A stats and config: UNCC Armoured Harvester
 
@@ -17642,7 +19850,7 @@ _Queue position 1009 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1010 · size S · area public/assets/data/units.json_
+_Queue position 1112 · size S · area public/assets/data/units.json_
 
 ## SA-V03 | Faction A stats and config: UNCC Containment Rifleman
 
@@ -17668,7 +19876,7 @@ _Queue position 1010 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1011 · size S · area public/assets/data/units.json_
+_Queue position 1113 · size S · area public/assets/data/units.json_
 
 ## SA-V04 | Faction A stats and config: UNCC Bazooka Soldier
 
@@ -17694,7 +19902,7 @@ _Queue position 1011 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1012 · size S · area public/assets/data/units.json_
+_Queue position 1114 · size S · area public/assets/data/units.json_
 
 ## SA-V05 | Faction A stats and config: UNCC Field Engineer
 
@@ -17720,7 +19928,7 @@ _Queue position 1012 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1013 · size S · area public/assets/data/units.json_
+_Queue position 1115 · size S · area public/assets/data/units.json_
 
 ## SA-V06 | Faction A stats and config: UNCC Crystal Burner
 
@@ -17746,7 +19954,7 @@ _Queue position 1013 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1014 · size S · area public/assets/data/units.json_
+_Queue position 1116 · size S · area public/assets/data/units.json_
 
 ## SA-V07 | Faction A stats and config: UNCC Six-Wheel Patrol Car
 
@@ -17772,7 +19980,7 @@ _Queue position 1014 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1015 · size S · area public/assets/data/units.json_
+_Queue position 1117 · size S · area public/assets/data/units.json_
 
 ## SA-V08 | Faction A stats and config: UNCC Tracked Troop Carrier
 
@@ -17798,7 +20006,7 @@ _Queue position 1015 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1016 · size S · area public/assets/data/units.json_
+_Queue position 1118 · size S · area public/assets/data/units.json_
 
 ## SA-V09 | Faction A stats and config: UNCC Line Tank
 
@@ -17824,7 +20032,7 @@ _Queue position 1016 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1017 · size S · area public/assets/data/units.json_
+_Queue position 1119 · size S · area public/assets/data/units.json_
 
 ## SA-V10 | Faction A stats and config: UNCC Breaching Tank
 
@@ -17850,7 +20058,7 @@ _Queue position 1017 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1018 · size S · area public/assets/data/units.json_
+_Queue position 1120 · size S · area public/assets/data/units.json_
 
 ## SA-V11 | Faction A stats and config: UNCC Heavy Gun Tank
 
@@ -17876,7 +20084,7 @@ _Queue position 1018 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1019 · size S · area public/assets/data/units.json_
+_Queue position 1121 · size S · area public/assets/data/units.json_
 
 ## SA-V12 | Faction A stats and config: UNCC Siege Howitzer
 
@@ -17902,7 +20110,7 @@ _Queue position 1019 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1020 · size S · area public/assets/data/units.json_
+_Queue position 1122 · size S · area public/assets/data/units.json_
 
 ## SA-V13 | Faction A stats and config: UNCC Twin Flak Tank
 
@@ -17928,7 +20136,7 @@ _Queue position 1020 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1021 · size S · area public/assets/data/units.json_
+_Queue position 1123 · size S · area public/assets/data/units.json_
 
 ## SA-V14 | Faction A stats and config: UNCC Wall Layer
 
@@ -17954,7 +20162,7 @@ _Queue position 1021 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1022 · size S · area public/assets/data/units.json_
+_Queue position 1124 · size S · area public/assets/data/units.json_
 
 ## SA-V15 | Faction A stats and config: UNCC Recovery Tank
 
@@ -17980,7 +20188,7 @@ _Queue position 1022 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1023 · size S · area public/assets/data/units.json_
+_Queue position 1125 · size S · area public/assets/data/units.json_
 
 ## SA-V16 | Faction A stats and config: UNCC Spotter Plane
 
@@ -18006,7 +20214,7 @@ _Queue position 1023 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1024 · size S · area public/assets/data/units.json_
+_Queue position 1126 · size S · area public/assets/data/units.json_
 
 ## SA-V17 | Faction A stats and config: UNCC Ground Attack Plane
 
@@ -18032,7 +20240,7 @@ _Queue position 1024 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1025 · size S · area public/assets/data/units.json_
+_Queue position 1127 · size S · area public/assets/data/units.json_
 
 ## SA-V18 | Faction A stats and config: UNCC Straight-Wing Jet Fighter
 
@@ -18058,7 +20266,7 @@ _Queue position 1025 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1026 · size S · area public/assets/data/units.json_
+_Queue position 1128 · size S · area public/assets/data/units.json_
 
 ## SA-V19 | Faction A stats and config: UNCC Four-Engine Bomber
 
@@ -18084,7 +20292,7 @@ _Queue position 1026 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1027 · size S · area public/assets/data/units.json_
+_Queue position 1129 · size S · area public/assets/data/units.json_
 
 ## SA-V20 | Faction A stats and config: UNCC Tandem-Rotor Helicopter
 
@@ -18110,7 +20318,7 @@ _Queue position 1027 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1028 · size S · area public/assets/data/units.json_
+_Queue position 1130 · size S · area public/assets/data/units.json_
 
 ## SA-V21 | Faction A stats and config: UNCC Wall Commander
 
@@ -18136,7 +20344,7 @@ _Queue position 1028 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1029 · size S · area public/assets/data/units.json_
+_Queue position 1131 · size S · area public/assets/data/units.json_
 
 ## SA-V22 | Faction A stats and config: UNCC UN Doctor
 
@@ -18162,7 +20370,7 @@ _Queue position 1029 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1030 · size S · area public/assets/data/units.json_
+_Queue position 1132 · size S · area public/assets/data/units.json_
 
 ## SA-V23 | Faction A stats and config: UNCC Liaison Officer
 
@@ -18188,7 +20396,7 @@ _Queue position 1030 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1031 · size S · area public/assets/data/units.json_
+_Queue position 1133 · size S · area public/assets/data/units.json_
 
 ## SA-V24 | Faction A stats and config: UNCC Wreck Cutter
 
@@ -18214,7 +20422,7 @@ _Queue position 1031 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1032 · size S · area public/assets/data/units.json_
+_Queue position 1134 · size S · area public/assets/data/units.json_
 
 # Stats: Faction A buildings
 
@@ -18238,7 +20446,7 @@ _Queue position 1032 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1033 · size S · area public/assets/data/buildings.json_
+_Queue position 1135 · size S · area public/assets/data/buildings.json_
 
 ## SA-B19 | Faction A stats and config: UNCC Oil Refinery (plastics and the oil rig technologies)
 
@@ -18261,7 +20469,7 @@ _Queue position 1033 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1034 · size S · area public/assets/data/buildings.json_
+_Queue position 1136 · size S · area public/assets/data/buildings.json_
 
 ## SA-B20 | Faction A stats and config: UNCC Naval Dockyard (makes and repairs ships)
 
@@ -18285,7 +20493,7 @@ _Queue position 1034 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1035 · size S · area public/assets/data/buildings.json_
+_Queue position 1137 · size S · area public/assets/data/buildings.json_
 
 ## SA-B21 | Faction A stats and config: UNCC Concrete Pier (loads and unloads)
 
@@ -18309,7 +20517,7 @@ _Queue position 1035 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1036 · size S · area public/assets/data/buildings.json_
+_Queue position 1138 · size S · area public/assets/data/buildings.json_
 
 ## SA-B22 | Faction A stats and config: UNCC Transformer Yard (carries power on)
 
@@ -18332,7 +20540,7 @@ _Queue position 1036 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1040 · size S · area public/assets/data/buildings.json_
+_Queue position 1149 · size S · area public/assets/data/buildings.json_
 
 ## SA-B23 | Faction A stats and config: UNCC Steel Pylon (holds high voltage wires)
 
@@ -18355,7 +20563,7 @@ _Queue position 1040 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1041 · size S · area public/assets/data/buildings.json_
+_Queue position 1150 · size S · area public/assets/data/buildings.json_
 
 ## SA-B24 | Faction A stats and config: UNCC Freight Siding (trains load here)
 
@@ -18378,7 +20586,7 @@ _Queue position 1041 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1042 · size S · area public/assets/data/buildings.json_
+_Queue position 1151 · size S · area public/assets/data/buildings.json_
 
 ## SA-W01 | Faction A stats and config: UNCC Sector Command Post
 
@@ -18403,7 +20611,7 @@ _Queue position 1042 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1043 · size S · area public/assets/data/buildings.json_
+_Queue position 1152 · size S · area public/assets/data/buildings.json_
 
 ## SA-W02 | Faction A stats and config: UNCC Coal Power Station
 
@@ -18427,7 +20635,7 @@ _Queue position 1043 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1044 · size S · area public/assets/data/buildings.json_
+_Queue position 1153 · size S · area public/assets/data/buildings.json_
 
 ## SA-W03 | Faction A stats and config: UNCC Cherenkovite Power Station
 
@@ -18451,7 +20659,7 @@ _Queue position 1044 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1045 · size S · area public/assets/data/buildings.json_
+_Queue position 1154 · size S · area public/assets/data/buildings.json_
 
 ## SA-W04 | Faction A stats and config: UNCC Cherenkovite Works
 
@@ -18476,7 +20684,7 @@ _Queue position 1045 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1046 · size S · area public/assets/data/buildings.json_
+_Queue position 1155 · size S · area public/assets/data/buildings.json_
 
 ## SA-W05 | Faction A stats and config: UNCC Nissen Hut Camp
 
@@ -18500,7 +20708,7 @@ _Queue position 1046 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1047 · size S · area public/assets/data/buildings.json_
+_Queue position 1156 · size S · area public/assets/data/buildings.json_
 
 ## SA-W06 | Faction A stats and config: UNCC Tank Works
 
@@ -18525,7 +20733,7 @@ _Queue position 1047 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1048 · size S · area public/assets/data/buildings.json_
+_Queue position 1157 · size S · area public/assets/data/buildings.json_
 
 ## SA-W07 | Faction A stats and config: UNCC Field Workshop
 
@@ -18550,7 +20758,7 @@ _Queue position 1048 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1049 · size S · area public/assets/data/buildings.json_
+_Queue position 1158 · size S · area public/assets/data/buildings.json_
 
 ## SA-W08 | Faction A stats and config: UNCC Radar Station
 
@@ -18574,7 +20782,7 @@ _Queue position 1049 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1050 · size S · area public/assets/data/buildings.json_
+_Queue position 1159 · size S · area public/assets/data/buildings.json_
 
 ## SA-W09 | Faction A stats and config: UNCC Ordnance Design Office
 
@@ -18598,7 +20806,7 @@ _Queue position 1050 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1051 · size S · area public/assets/data/buildings.json_
+_Queue position 1160 · size S · area public/assets/data/buildings.json_
 
 ## SA-W10 | Faction A stats and config: UNCC Pillbox
 
@@ -18622,7 +20830,7 @@ _Queue position 1051 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1052 · size S · area public/assets/data/buildings.json_
+_Queue position 1161 · size S · area public/assets/data/buildings.json_
 
 ## SA-W11 | Faction A stats and config: UNCC Twin Gun Battery
 
@@ -18646,7 +20854,7 @@ _Queue position 1052 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1053 · size S · area public/assets/data/buildings.json_
+_Queue position 1162 · size S · area public/assets/data/buildings.json_
 
 ## SA-W12 | Faction A stats and config: UNCC 40 mm Flak Pit
 
@@ -18670,7 +20878,7 @@ _Queue position 1053 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1054 · size S · area public/assets/data/buildings.json_
+_Queue position 1163 · size S · area public/assets/data/buildings.json_
 
 ## SA-W13 | Faction A stats and config: UNCC Searchlight Tower
 
@@ -18694,7 +20902,7 @@ _Queue position 1054 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1055 · size S · area public/assets/data/buildings.json_
+_Queue position 1164 · size S · area public/assets/data/buildings.json_
 
 ## SA-W14 | Faction A stats and config: UNCC Concrete Blast Wall
 
@@ -18718,7 +20926,7 @@ _Queue position 1055 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1056 · size S · area public/assets/data/buildings.json_
+_Queue position 1165 · size S · area public/assets/data/buildings.json_
 
 ## SA-W15 | Faction A stats and config: UNCC Barbed Wire
 
@@ -18742,7 +20950,7 @@ _Queue position 1056 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1057 · size S · area public/assets/data/buildings.json_
+_Queue position 1166 · size S · area public/assets/data/buildings.json_
 
 ## SA-W16 | Faction A stats and config: UNCC Concrete Airbase
 
@@ -18766,7 +20974,7 @@ _Queue position 1057 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1058 · size S · area public/assets/data/buildings.json_
+_Queue position 1167 · size S · area public/assets/data/buildings.json_
 
 ## SA-W17 | Faction A stats and config: UNCC Lead-Lined Vault
 
@@ -18790,7 +20998,7 @@ _Queue position 1058 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1059 · size S · area public/assets/data/buildings.json_
+_Queue position 1168 · size S · area public/assets/data/buildings.json_
 
 ## SA-W18 | Faction A stats and config: UNCC Atomic Bomber Field
 
@@ -18814,7 +21022,7 @@ _Queue position 1059 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1060 · size S · area public/assets/data/buildings.json_
+_Queue position 1169 · size S · area public/assets/data/buildings.json_
 
 ## SA-W23 | Faction A stats and config: UNCC Stratospheric Railway Gun
 
@@ -18838,7 +21046,7 @@ _Queue position 1060 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1061 · size S · area public/assets/data/buildings.json_
+_Queue position 1170 · size S · area public/assets/data/buildings.json_
 
 ## SA-W24 | Faction A stats and config: UNCC Field Hospital
 
@@ -18862,7 +21070,7 @@ _Queue position 1061 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1062 · size S · area public/assets/data/buildings.json_
+_Queue position 1171 · size S · area public/assets/data/buildings.json_
 
 ## SA-W25 | Faction A stats and config: UNCC Civil Affairs Office
 
@@ -18886,7 +21094,7 @@ _Queue position 1062 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1063 · size S · area public/assets/data/buildings.json_
+_Queue position 1172 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction B units
 
@@ -18912,7 +21120,7 @@ _Queue position 1063 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1064 · size S · area public/assets/data/units.json_
+_Queue position 1173 · size S · area public/assets/data/units.json_
 
 ## SB-U24 | Faction B stats and config: NALF Overloaded Lorry (hauls metal from mine to refinery)
 
@@ -18936,7 +21144,7 @@ _Queue position 1064 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1065 · size S · area public/assets/data/units.json_
+_Queue position 1174 · size S · area public/assets/data/units.json_
 
 ## SB-U25 | Faction B stats and config: NALF Drill and Blast Truck (unpacks on a metal seam)
 
@@ -18960,7 +21168,7 @@ _Queue position 1065 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1066 · size S · area public/assets/data/units.json_
+_Queue position 1175 · size S · area public/assets/data/units.json_
 
 ## SB-U26 | Faction B stats and config: NALF Wildcat Rig (unpacks on an oil seep on land)
 
@@ -18985,7 +21193,7 @@ _Queue position 1066 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1067 · size S · area public/assets/data/units.json_
+_Queue position 1176 · size S · area public/assets/data/units.json_
 
 ## SB-U27 | Faction B stats and config: NALF Landing Craft Rig (drives into the sea and unpacks on an oil seep)
 
@@ -19010,7 +21218,7 @@ _Queue position 1067 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1068 · size S · area public/assets/data/units.json_
+_Queue position 1177 · size S · area public/assets/data/units.json_
 
 ## SB-U28 | Faction B stats and config: NALF Drum Raft (brings offshore oil to the refinery over sea and land)
 
@@ -19035,7 +21243,7 @@ _Queue position 1068 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1069 · size S · area public/assets/data/units.json_
+_Queue position 1178 · size S · area public/assets/data/units.json_
 
 ## SB-U29 | Faction B stats and config: NALF Torpedo Boat (smallest warship)
 
@@ -19060,7 +21268,7 @@ _Queue position 1069 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1070 · size S · area public/assets/data/units.json_
+_Queue position 1179 · size S · area public/assets/data/units.json_
 
 ## SB-U30 | Faction B stats and config: NALF Coastal Lighter (lands an army on a beach)
 
@@ -19085,7 +21293,7 @@ _Queue position 1070 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1071 · size S · area public/assets/data/units.json_
+_Queue position 1180 · size S · area public/assets/data/units.json_
 
 ## SB-U31 | Faction B stats and config: NALF Armed Freighter (anti-air ship)
 
@@ -19110,7 +21318,7 @@ _Queue position 1071 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1072 · size S · area public/assets/data/units.json_
+_Queue position 1181 · size S · area public/assets/data/units.json_
 
 ## SB-U32 | Faction B stats and config: NALF Rocket Freighter (biggest gun ship)
 
@@ -19135,7 +21343,7 @@ _Queue position 1072 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1073 · size S · area public/assets/data/units.json_
+_Queue position 1182 · size S · area public/assets/data/units.json_
 
 ## SB-U33 | Faction B stats and config: NALF Jerrycan Pickup (refuels vehicles in the field)
 
@@ -19159,7 +21367,7 @@ _Queue position 1073 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1074 · size S · area public/assets/data/units.json_
+_Queue position 1183 · size S · area public/assets/data/units.json_
 
 ## SB-U34 | Faction B stats and config: NALF Patched Goods Train (carries goods between bases)
 
@@ -19183,7 +21391,7 @@ _Queue position 1074 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1075 · size S · area public/assets/data/units.json_
+_Queue position 1184 · size S · area public/assets/data/units.json_
 
 ## SB-U35 | Faction B stats and config: NALF Merchant Carrier (an airfield that sails)
 
@@ -19208,7 +21416,7 @@ _Queue position 1075 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1076 · size S · area public/assets/data/units.json_
+_Queue position 1185 · size S · area public/assets/data/units.json_
 
 ## SB-V01 | Faction B stats and config: NALF Camouflaged Workshop Truck
 
@@ -19235,7 +21443,7 @@ _Queue position 1076 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1077 · size S · area public/assets/data/units.json_
+_Queue position 1186 · size S · area public/assets/data/units.json_
 
 ## SB-V02 | Faction B stats and config: NALF Fast Harvester
 
@@ -19262,7 +21470,7 @@ _Queue position 1077 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1078 · size S · area public/assets/data/units.json_
+_Queue position 1187 · size S · area public/assets/data/units.json_
 
 ## SB-V03 | Faction B stats and config: NALF Militia Fighter
 
@@ -19288,7 +21496,7 @@ _Queue position 1078 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1079 · size S · area public/assets/data/units.json_
+_Queue position 1188 · size S · area public/assets/data/units.json_
 
 ## SB-V04 | Faction B stats and config: NALF Recoilless Gunner
 
@@ -19314,7 +21522,7 @@ _Queue position 1079 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1080 · size S · area public/assets/data/units.json_
+_Queue position 1189 · size S · area public/assets/data/units.json_
 
 ## SB-V05 | Faction B stats and config: NALF Salvage Mechanic
 
@@ -19340,7 +21548,7 @@ _Queue position 1080 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1081 · size S · area public/assets/data/units.json_
+_Queue position 1190 · size S · area public/assets/data/units.json_
 
 ## SB-V06 | Faction B stats and config: NALF Saboteur
 
@@ -19366,7 +21574,7 @@ _Queue position 1081 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1082 · size S · area public/assets/data/units.json_
+_Queue position 1191 · size S · area public/assets/data/units.json_
 
 ## SB-V07 | Faction B stats and config: NALF Mortar Gunner
 
@@ -19392,7 +21600,7 @@ _Queue position 1082 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1083 · size S · area public/assets/data/units.json_
+_Queue position 1192 · size S · area public/assets/data/units.json_
 
 ## SB-V08 | Faction B stats and config: NALF Sidecar Motorcycle
 
@@ -19418,7 +21626,7 @@ _Queue position 1083 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1084 · size S · area public/assets/data/units.json_
+_Queue position 1193 · size S · area public/assets/data/units.json_
 
 ## SB-V09 | Faction B stats and config: NALF Wedge Raider Car
 
@@ -19444,7 +21652,7 @@ _Queue position 1084 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1085 · size S · area public/assets/data/units.json_
+_Queue position 1194 · size S · area public/assets/data/units.json_
 
 ## SB-V10 | Faction B stats and config: NALF Recoilless Gun Jeep
 
@@ -19470,7 +21678,7 @@ _Queue position 1085 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1086 · size S · area public/assets/data/units.json_
+_Queue position 1195 · size S · area public/assets/data/units.json_
 
 ## SB-V11 | Faction B stats and config: NALF Troop Truck
 
@@ -19496,7 +21704,7 @@ _Queue position 1086 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1087 · size S · area public/assets/data/units.json_
+_Queue position 1196 · size S · area public/assets/data/units.json_
 
 ## SB-V12 | Faction B stats and config: NALF Salvaged Tank
 
@@ -19522,7 +21730,7 @@ _Queue position 1087 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1088 · size S · area public/assets/data/units.json_
+_Queue position 1197 · size S · area public/assets/data/units.json_
 
 ## SB-V13 | Faction B stats and config: NALF Ambush Gun
 
@@ -19548,7 +21756,7 @@ _Queue position 1088 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1089 · size S · area public/assets/data/units.json_
+_Queue position 1198 · size S · area public/assets/data/units.json_
 
 ## SB-V14 | Faction B stats and config: NALF Mirage Ambush Car
 
@@ -19574,7 +21782,7 @@ _Queue position 1089 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1090 · size S · area public/assets/data/units.json_
+_Queue position 1199 · size S · area public/assets/data/units.json_
 
 ## SB-V15 | Faction B stats and config: NALF Rocket Truck
 
@@ -19600,7 +21808,7 @@ _Queue position 1090 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1091 · size S · area public/assets/data/units.json_
+_Queue position 1200 · size S · area public/assets/data/units.json_
 
 ## SB-V16 | Faction B stats and config: NALF Quad Gun Truck
 
@@ -19626,7 +21834,7 @@ _Queue position 1091 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1092 · size S · area public/assets/data/units.json_
+_Queue position 1201 · size S · area public/assets/data/units.json_
 
 ## SB-V17 | Faction B stats and config: NALF Smoke Truck
 
@@ -19652,7 +21860,7 @@ _Queue position 1092 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1093 · size S · area public/assets/data/units.json_
+_Queue position 1202 · size S · area public/assets/data/units.json_
 
 ## SB-V18 | Faction B stats and config: NALF Decoy Truck
 
@@ -19678,7 +21886,7 @@ _Queue position 1093 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1094 · size S · area public/assets/data/units.json_
+_Queue position 1203 · size S · area public/assets/data/units.json_
 
 ## SB-V19 | Faction B stats and config: NALF Swept-Wing Jet
 
@@ -19704,7 +21912,7 @@ _Queue position 1094 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1095 · size S · area public/assets/data/units.json_
+_Queue position 1204 · size S · area public/assets/data/units.json_
 
 ## SB-V20 | Faction B stats and config: NALF Armed Trainer
 
@@ -19730,7 +21938,7 @@ _Queue position 1095 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1096 · size S · area public/assets/data/units.json_
+_Queue position 1205 · size S · area public/assets/data/units.json_
 
 ## SB-V21 | Faction B stats and config: NALF Propeller Cargo Plane
 
@@ -19756,7 +21964,7 @@ _Queue position 1096 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1097 · size S · area public/assets/data/units.json_
+_Queue position 1206 · size S · area public/assets/data/units.json_
 
 ## SB-V22 | Faction B stats and config: NALF Raid Leader
 
@@ -19782,7 +21990,7 @@ _Queue position 1097 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1098 · size S · area public/assets/data/units.json_
+_Queue position 1207 · size S · area public/assets/data/units.json_
 
 ## SB-V23 | Faction B stats and config: NALF Street Speaker
 
@@ -19808,7 +22016,7 @@ _Queue position 1098 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1099 · size S · area public/assets/data/units.json_
+_Queue position 1208 · size S · area public/assets/data/units.json_
 
 ## SB-V24 | Faction B stats and config: NALF Scrap Truck
 
@@ -19834,7 +22042,7 @@ _Queue position 1099 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1100 · size S · area public/assets/data/units.json_
+_Queue position 1209 · size S · area public/assets/data/units.json_
 
 # Stats: Faction B buildings
 
@@ -19858,7 +22066,7 @@ _Queue position 1100 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1101 · size S · area public/assets/data/buildings.json_
+_Queue position 1210 · size S · area public/assets/data/buildings.json_
 
 ## SB-B19 | Faction B stats and config: NALF Oil Still (plastics and the oil rig technologies)
 
@@ -19881,7 +22089,7 @@ _Queue position 1101 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1102 · size S · area public/assets/data/buildings.json_
+_Queue position 1211 · size S · area public/assets/data/buildings.json_
 
 ## SB-B20 | Faction B stats and config: NALF Hidden Boatyard (makes and repairs ships)
 
@@ -19905,7 +22113,7 @@ _Queue position 1102 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1103 · size S · area public/assets/data/buildings.json_
+_Queue position 1212 · size S · area public/assets/data/buildings.json_
 
 ## SB-B21 | Faction B stats and config: NALF Wooden Jetty (loads and unloads)
 
@@ -19929,7 +22137,7 @@ _Queue position 1103 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1104 · size S · area public/assets/data/buildings.json_
+_Queue position 1213 · size S · area public/assets/data/buildings.json_
 
 ## SB-B22 | Faction B stats and config: NALF Pole Transformers (carries power on)
 
@@ -19952,7 +22160,7 @@ _Queue position 1104 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1105 · size S · area public/assets/data/buildings.json_
+_Queue position 1214 · size S · area public/assets/data/buildings.json_
 
 ## SB-B23 | Faction B stats and config: NALF Timber Pole (holds high voltage wires)
 
@@ -19975,7 +22183,7 @@ _Queue position 1105 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1106 · size S · area public/assets/data/buildings.json_
+_Queue position 1215 · size S · area public/assets/data/buildings.json_
 
 ## SB-B24 | Faction B stats and config: NALF Timber Halt (trains load here)
 
@@ -19998,7 +22206,7 @@ _Queue position 1106 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1107 · size S · area public/assets/data/buildings.json_
+_Queue position 1216 · size S · area public/assets/data/buildings.json_
 
 ## SB-W01 | Faction B stats and config: NALF Mobile Command Trailers
 
@@ -20023,7 +22231,7 @@ _Queue position 1107 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1108 · size S · area public/assets/data/buildings.json_
+_Queue position 1217 · size S · area public/assets/data/buildings.json_
 
 ## SB-W02 | Faction B stats and config: NALF Generator Pit
 
@@ -20047,7 +22255,7 @@ _Queue position 1108 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1109 · size S · area public/assets/data/buildings.json_
+_Queue position 1218 · size S · area public/assets/data/buildings.json_
 
 ## SB-W03 | Faction B stats and config: NALF Blueglass Boiler
 
@@ -20071,7 +22279,7 @@ _Queue position 1109 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1110 · size S · area public/assets/data/buildings.json_
+_Queue position 1219 · size S · area public/assets/data/buildings.json_
 
 ## SB-W04 | Faction B stats and config: NALF Crushing Yard
 
@@ -20096,7 +22304,7 @@ _Queue position 1110 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1111 · size S · area public/assets/data/buildings.json_
+_Queue position 1220 · size S · area public/assets/data/buildings.json_
 
 ## SB-W05 | Faction B stats and config: NALF Training Camp
 
@@ -20120,7 +22328,7 @@ _Queue position 1111 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1112 · size S · area public/assets/data/buildings.json_
+_Queue position 1221 · size S · area public/assets/data/buildings.json_
 
 ## SB-W06 | Faction B stats and config: NALF Desert Workshop
 
@@ -20145,7 +22353,7 @@ _Queue position 1112 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1113 · size S · area public/assets/data/buildings.json_
+_Queue position 1222 · size S · area public/assets/data/buildings.json_
 
 ## SB-W07 | Faction B stats and config: NALF Breaker's Yard
 
@@ -20170,7 +22378,7 @@ _Queue position 1113 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1114 · size S · area public/assets/data/buildings.json_
+_Queue position 1223 · size S · area public/assets/data/buildings.json_
 
 ## SB-W08 | Faction B stats and config: NALF Radio Listening Post
 
@@ -20194,7 +22402,7 @@ _Queue position 1114 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1115 · size S · area public/assets/data/buildings.json_
+_Queue position 1224 · size S · area public/assets/data/buildings.json_
 
 ## SB-W09 | Faction B stats and config: NALF Cave Arsenal
 
@@ -20218,7 +22426,7 @@ _Queue position 1115 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1116 · size S · area public/assets/data/buildings.json_
+_Queue position 1225 · size S · area public/assets/data/buildings.json_
 
 ## SB-W10 | Faction B stats and config: NALF Dug-in Gun
 
@@ -20242,7 +22450,7 @@ _Queue position 1116 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1117 · size S · area public/assets/data/buildings.json_
+_Queue position 1226 · size S · area public/assets/data/buildings.json_
 
 ## SB-W11 | Faction B stats and config: NALF Quad Gun Pit
 
@@ -20266,7 +22474,7 @@ _Queue position 1117 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1118 · size S · area public/assets/data/buildings.json_
+_Queue position 1227 · size S · area public/assets/data/buildings.json_
 
 ## SB-W12 | Faction B stats and config: NALF Tunnel Entrance
 
@@ -20290,7 +22498,7 @@ _Queue position 1118 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1119 · size S · area public/assets/data/buildings.json_
+_Queue position 1228 · size S · area public/assets/data/buildings.json_
 
 ## SB-W13 | Faction B stats and config: NALF Minefield
 
@@ -20314,7 +22522,7 @@ _Queue position 1119 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1120 · size S · area public/assets/data/buildings.json_
+_Queue position 1229 · size S · area public/assets/data/buildings.json_
 
 ## SB-W14 | Faction B stats and config: NALF Rubble Barricade
 
@@ -20338,7 +22546,7 @@ _Queue position 1120 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1121 · size S · area public/assets/data/buildings.json_
+_Queue position 1230 · size S · area public/assets/data/buildings.json_
 
 ## SB-W15 | Faction B stats and config: NALF Decoy Site
 
@@ -20362,7 +22570,7 @@ _Queue position 1121 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1122 · size S · area public/assets/data/buildings.json_
+_Queue position 1231 · size S · area public/assets/data/buildings.json_
 
 ## SB-W16 | Faction B stats and config: NALF Smugglers' Airstrip
 
@@ -20386,7 +22594,7 @@ _Queue position 1122 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1123 · size S · area public/assets/data/buildings.json_
+_Queue position 1232 · size S · area public/assets/data/buildings.json_
 
 ## SB-W17 | Faction B stats and config: NALF Buried Cache
 
@@ -20410,7 +22618,7 @@ _Queue position 1123 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1124 · size S · area public/assets/data/buildings.json_
+_Queue position 1233 · size S · area public/assets/data/buildings.json_
 
 ## SB-W18 | Faction B stats and config: NALF Crystal Gas Rocket Site
 
@@ -20434,7 +22642,7 @@ _Queue position 1124 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1125 · size S · area public/assets/data/buildings.json_
+_Queue position 1234 · size S · area public/assets/data/buildings.json_
 
 ## SB-W23 | Faction B stats and config: NALF Council Tent
 
@@ -20458,7 +22666,7 @@ _Queue position 1125 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1126 · size S · area public/assets/data/buildings.json_
+_Queue position 1235 · size S · area public/assets/data/buildings.json_
 
 ## SB-W24 | Faction B stats and config: NALF Hidden Print Shop
 
@@ -20482,7 +22690,7 @@ _Queue position 1126 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1127 · size S · area public/assets/data/buildings.json_
+_Queue position 1236 · size S · area public/assets/data/buildings.json_
 
 # Stats: Faction C units
 
@@ -20509,7 +22717,7 @@ _Queue position 1127 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1128 · size S · area public/assets/data/units.json_
+_Queue position 1237 · size S · area public/assets/data/units.json_
 
 ## SC-U22 | Faction C stats and config: GEC Articulated Ore Lorry (hauls metal from mine to refinery)
 
@@ -20534,7 +22742,7 @@ _Queue position 1128 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1129 · size S · area public/assets/data/units.json_
+_Queue position 1238 · size S · area public/assets/data/units.json_
 
 ## SC-U23 | Faction C stats and config: GEC Rotary Core Shovel (unpacks on a metal seam)
 
@@ -20559,7 +22767,7 @@ _Queue position 1129 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1130 · size S · area public/assets/data/units.json_
+_Queue position 1239 · size S · area public/assets/data/units.json_
 
 ## SC-U24 | Faction C stats and config: GEC Alpine Core-Drilling Rig (unpacks on an oil seep on land)
 
@@ -20585,7 +22793,7 @@ _Queue position 1130 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1131 · size S · area public/assets/data/units.json_
+_Queue position 1240 · size S · area public/assets/data/units.json_
 
 ## SC-U25 | Faction C stats and config: GEC Pontoon Drilling Barge (drives into the sea and unpacks on an oil seep)
 
@@ -20610,7 +22818,7 @@ _Queue position 1131 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1132 · size S · area public/assets/data/units.json_
+_Queue position 1241 · size S · area public/assets/data/units.json_
 
 ## SC-U26 | Faction C stats and config: GEC Pontoon Chemical Tanker (brings offshore oil to the refinery over sea and land)
 
@@ -20635,7 +22843,7 @@ _Queue position 1132 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1133 · size S · area public/assets/data/units.json_
+_Queue position 1242 · size S · area public/assets/data/units.json_
 
 ## SC-U27 | Faction C stats and config: GEC Oerlikon Patrol Launch (smallest warship)
 
@@ -20660,7 +22868,7 @@ _Queue position 1133 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1134 · size S · area public/assets/data/units.json_
+_Queue position 1243 · size S · area public/assets/data/units.json_
 
 ## SC-U28 | Faction C stats and config: GEC Twin-Hull Landing Lighter (lands an army on a beach)
 
@@ -20685,7 +22893,7 @@ _Queue position 1134 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1135 · size S · area public/assets/data/units.json_
+_Queue position 1244 · size S · area public/assets/data/units.json_
 
 ## SC-U29 | Faction C stats and config: GEC Fire-Control Frigate (anti-air ship)
 
@@ -20710,7 +22918,7 @@ _Queue position 1135 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1136 · size S · area public/assets/data/units.json_
+_Queue position 1245 · size S · area public/assets/data/units.json_
 
 ## SC-U30 | Faction C stats and config: GEC Chemical-Rocket Cruiser (biggest gun ship)
 
@@ -20735,7 +22943,7 @@ _Queue position 1136 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1137 · size S · area public/assets/data/units.json_
+_Queue position 1246 · size S · area public/assets/data/units.json_
 
 ## SC-U31 | Faction C stats and config: GEC Propellant Bowser (refuels vehicles in the field)
 
@@ -20760,7 +22968,7 @@ _Queue position 1137 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1138 · size S · area public/assets/data/units.json_
+_Queue position 1247 · size S · area public/assets/data/units.json_
 
 ## SC-U32 | Faction C stats and config: GEC Diesel-Hydraulic Railcar (carries goods between bases)
 
@@ -20784,7 +22992,7 @@ _Queue position 1138 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1139 · size S · area public/assets/data/units.json_
+_Queue position 1248 · size S · area public/assets/data/units.json_
 
 ## SC-U33 | Faction C stats and config: GEC Turboprop Carrier (an airfield that sails)
 
@@ -20809,7 +23017,7 @@ _Queue position 1139 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1140 · size S · area public/assets/data/units.json_
+_Queue position 1249 · size S · area public/assets/data/units.json_
 
 ## SC-V01 | Faction C stats and config: GEC Expedition Builder Tractor
 
@@ -20836,7 +23044,7 @@ _Queue position 1140 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1145 · size S · area public/assets/data/units.json_
+_Queue position 1254 · size S · area public/assets/data/units.json_
 
 ## SC-V02 | Faction C stats and config: GEC Sealed-Drum Harvester
 
@@ -20863,7 +23071,7 @@ _Queue position 1145 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1146 · size S · area public/assets/data/units.json_
+_Queue position 1255 · size S · area public/assets/data/units.json_
 
 ## SC-V03 | Faction C stats and config: GEC Alpine Security Guard
 
@@ -20889,7 +23097,7 @@ _Queue position 1146 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1147 · size S · area public/assets/data/units.json_
+_Queue position 1256 · size S · area public/assets/data/units.json_
 
 ## SC-V04 | Faction C stats and config: GEC Recoilless AT Guard
 
@@ -20915,7 +23123,7 @@ _Queue position 1147 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1148 · size S · area public/assets/data/units.json_
+_Queue position 1257 · size S · area public/assets/data/units.json_
 
 ## SC-V05 | Faction C stats and config: GEC Chemical Survey Engineer
 
@@ -20941,7 +23149,7 @@ _Queue position 1148 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1149 · size S · area public/assets/data/units.json_
+_Queue position 1258 · size S · area public/assets/data/units.json_
 
 ## SC-V06 | Faction C stats and config: GEC Volatile Charge Sapper
 
@@ -20967,7 +23175,7 @@ _Queue position 1149 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1150 · size S · area public/assets/data/units.json_
+_Queue position 1259 · size S · area public/assets/data/units.json_
 
 ## SC-V07 | Faction C stats and config: GEC Alpine Marksman
 
@@ -20994,7 +23202,7 @@ _Queue position 1150 · size S · area public/assets/data/units.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q67 Who replaces the mutant sniper as Geneva's hero? → A human sniper with a long-range rifle
 
-_Queue position 1151 · size S · area public/assets/data/units.json_
+_Queue position 1260 · size S · area public/assets/data/units.json_
 
 ## SC-V08 | Faction C stats and config: GEC Rangefinder Recon Car
 
@@ -21020,7 +23228,7 @@ _Queue position 1151 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1152 · size S · area public/assets/data/units.json_
+_Queue position 1261 · size S · area public/assets/data/units.json_
 
 ## SC-V09 | Faction C stats and config: GEC Alpine Half-Track Carrier
 
@@ -21046,7 +23254,7 @@ _Queue position 1152 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1153 · size S · area public/assets/data/units.json_
+_Queue position 1262 · size S · area public/assets/data/units.json_
 
 ## SC-V10 | Faction C stats and config: GEC Oscillating Light Tank
 
@@ -21072,7 +23280,7 @@ _Queue position 1153 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1154 · size S · area public/assets/data/units.json_
+_Queue position 1263 · size S · area public/assets/data/units.json_
 
 ## SC-V11 | Faction C stats and config: GEC Precision Rangefinder Tank
 
@@ -21098,7 +23306,7 @@ _Queue position 1154 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1155 · size S · area public/assets/data/units.json_
+_Queue position 1264 · size S · area public/assets/data/units.json_
 
 ## SC-V12 | Faction C stats and config: GEC Oerlikon Twin-Flak Track
 
@@ -21124,7 +23332,7 @@ _Queue position 1155 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1156 · size S · area public/assets/data/units.json_
+_Queue position 1265 · size S · area public/assets/data/units.json_
 
 ## SC-V13 | Faction C stats and config: GEC Alpine Hazmat Trooper
 
@@ -21150,7 +23358,7 @@ _Queue position 1156 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1157 · size S · area public/assets/data/units.json_
+_Queue position 1266 · size S · area public/assets/data/units.json_
 
 ## SC-V14 | Faction C stats and config: GEC Casemate Tank Destroyer
 
@@ -21176,7 +23384,7 @@ _Queue position 1157 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1158 · size S · area public/assets/data/units.json_
+_Queue position 1267 · size S · area public/assets/data/units.json_
 
 ## SC-V15 | Faction C stats and config: GEC Pressurized Chemical Projector
 
@@ -21202,7 +23410,7 @@ _Queue position 1158 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1159 · size S · area public/assets/data/units.json_
+_Queue position 1268 · size S · area public/assets/data/units.json_
 
 ## SC-V16 | Faction C stats and config: GEC Rocket-Assisted Chemical Mortar
 
@@ -21228,7 +23436,7 @@ _Queue position 1159 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1160 · size S · area public/assets/data/units.json_
+_Queue position 1269 · size S · area public/assets/data/units.json_
 
 ## SC-V17 | Faction C stats and config: GEC Twin-Drum Experimental Tank
 
@@ -21254,7 +23462,7 @@ _Queue position 1160 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1161 · size S · area public/assets/data/units.json_
+_Queue position 1270 · size S · area public/assets/data/units.json_
 
 ## SC-V18 | Faction C stats and config: GEC Turboprop Observation & Strike Plane
 
@@ -21280,7 +23488,7 @@ _Queue position 1161 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1162 · size S · area public/assets/data/units.json_
+_Queue position 1271 · size S · area public/assets/data/units.json_
 
 ## SC-V19 | Faction C stats and config: GEC Rigid Helium Airship Bomber
 
@@ -21306,7 +23514,7 @@ _Queue position 1162 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1163 · size S · area public/assets/data/units.json_
+_Queue position 1272 · size S · area public/assets/data/units.json_
 
 ## SC-V20 | Faction C stats and config: GEC Squash-Head Tank
 
@@ -21332,7 +23540,7 @@ _Queue position 1163 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1164 · size S · area public/assets/data/units.json_
+_Queue position 1273 · size S · area public/assets/data/units.json_
 
 ## SC-V21 | Faction C stats and config: GEC Wire-Guided Missile Carrier
 
@@ -21358,7 +23566,7 @@ _Queue position 1164 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1165 · size S · area public/assets/data/units.json_
+_Queue position 1274 · size S · area public/assets/data/units.json_
 
 ## SC-V22 | Faction C stats and config: GEC Foam Tender
 
@@ -21384,7 +23592,7 @@ _Queue position 1165 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1166 · size S · area public/assets/data/units.json_
+_Queue position 1275 · size S · area public/assets/data/units.json_
 
 ## SC-V23 | Faction C stats and config: GEC Computing Truck
 
@@ -21410,7 +23618,7 @@ _Queue position 1166 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1167 · size S · area public/assets/data/units.json_
+_Queue position 1276 · size S · area public/assets/data/units.json_
 
 ## SC-V24 | Faction C stats and config: GEC Sales Representative
 
@@ -21436,7 +23644,7 @@ _Queue position 1167 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1168 · size S · area public/assets/data/units.json_
+_Queue position 1277 · size S · area public/assets/data/units.json_
 
 ## SC-V25 | Faction C stats and config: GEC Alloy Reclaimer
 
@@ -21462,7 +23670,7 @@ _Queue position 1168 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1169 · size S · area public/assets/data/units.json_
+_Queue position 1279 · size S · area public/assets/data/units.json_
 
 ## SC-V26 | Faction C stats and config: GEC Light Mountain Helicopter
 
@@ -21488,7 +23696,7 @@ _Queue position 1169 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1171 · size S · area public/assets/data/units.json_
+_Queue position 1281 · size S · area public/assets/data/units.json_
 
 ## SC-V27 | Faction C stats and config: GEC Four-Rotor Lifter
 
@@ -21514,7 +23722,7 @@ _Queue position 1171 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1172 · size S · area public/assets/data/units.json_
+_Queue position 1282 · size S · area public/assets/data/units.json_
 
 # Stats: Faction C buildings
 
@@ -21538,7 +23746,7 @@ _Queue position 1172 · size S · area public/assets/data/units.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1173 · size S · area public/assets/data/buildings.json_
+_Queue position 1283 · size S · area public/assets/data/buildings.json_
 
 ## SC-B19 | Faction C stats and config: GEC Basel Petrochemical & Propellant Works (plastics and the oil rig technologies)
 
@@ -21561,7 +23769,7 @@ _Queue position 1173 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1174 · size S · area public/assets/data/buildings.json_
+_Queue position 1284 · size S · area public/assets/data/buildings.json_
 
 ## SC-B20 | Faction C stats and config: GEC Marine Test Slipway (makes and repairs ships)
 
@@ -21585,7 +23793,7 @@ _Queue position 1174 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1175 · size S · area public/assets/data/buildings.json_
+_Queue position 1285 · size S · area public/assets/data/buildings.json_
 
 ## SC-B21 | Faction C stats and config: GEC Precision Loading Quay (loads and unloads)
 
@@ -21609,7 +23817,7 @@ _Queue position 1175 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1176 · size S · area public/assets/data/buildings.json_
+_Queue position 1286 · size S · area public/assets/data/buildings.json_
 
 ## SC-B22 | Faction C stats and config: GEC Switchgear Yard (carries power on)
 
@@ -21632,7 +23840,7 @@ _Queue position 1176 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1177 · size S · area public/assets/data/buildings.json_
+_Queue position 1287 · size S · area public/assets/data/buildings.json_
 
 ## SC-B23 | Faction C stats and config: GEC Alpine Lattice Mast (holds high voltage wires)
 
@@ -21655,7 +23863,7 @@ _Queue position 1177 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1178 · size S · area public/assets/data/buildings.json_
+_Queue position 1288 · size S · area public/assets/data/buildings.json_
 
 ## SC-B24 | Faction C stats and config: GEC Ordnance Rail Terminal (trains load here)
 
@@ -21678,7 +23886,7 @@ _Queue position 1178 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1179 · size S · area public/assets/data/buildings.json_
+_Queue position 1289 · size S · area public/assets/data/buildings.json_
 
 ## SC-W01 | Faction C stats and config: GEC Central Assay Institute
 
@@ -21703,7 +23911,7 @@ _Queue position 1179 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1180 · size S · area public/assets/data/buildings.json_
+_Queue position 1290 · size S · area public/assets/data/buildings.json_
 
 ## SC-W02 | Faction C stats and config: GEC Oil-Boiler Turbine House
 
@@ -21727,7 +23935,7 @@ _Queue position 1180 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1181 · size S · area public/assets/data/buildings.json_
+_Queue position 1291 · size S · area public/assets/data/buildings.json_
 
 ## SC-W03 | Faction C stats and config: GEC Crystal Ring Power Station
 
@@ -21751,7 +23959,7 @@ _Queue position 1181 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1182 · size S · area public/assets/data/buildings.json_
+_Queue position 1292 · size S · area public/assets/data/buildings.json_
 
 ## SC-W04 | Faction C stats and config: GEC Mineral Assay & Smelting Works
 
@@ -21776,7 +23984,7 @@ _Queue position 1182 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1183 · size S · area public/assets/data/buildings.json_
+_Queue position 1293 · size S · area public/assets/data/buildings.json_
 
 ## SC-W05 | Faction C stats and config: GEC Alpine Guard Barracks
 
@@ -21800,7 +24008,7 @@ _Queue position 1183 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1184 · size S · area public/assets/data/buildings.json_
+_Queue position 1294 · size S · area public/assets/data/buildings.json_
 
 ## SC-W06 | Faction C stats and config: GEC Precision Ordnance Hall
 
@@ -21825,7 +24033,7 @@ _Queue position 1184 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1185 · size S · area public/assets/data/buildings.json_
+_Queue position 1295 · size S · area public/assets/data/buildings.json_
 
 ## SC-W07 | Faction C stats and config: GEC Ordnance Calibration Bay
 
@@ -21850,7 +24058,7 @@ _Queue position 1185 · size S · area public/assets/data/buildings.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q56 How big should the HQ, factory and refinery be? → Grow a lot: HQ and factory 5x5, refinery 4x4
 
-_Queue position 1186 · size S · area public/assets/data/buildings.json_
+_Queue position 1296 · size S · area public/assets/data/buildings.json_
 
 ## SC-W08 | Faction C stats and config: GEC Optical & Radar Fire-Control Station
 
@@ -21874,7 +24082,7 @@ _Queue position 1186 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1187 · size S · area public/assets/data/buildings.json_
+_Queue position 1297 · size S · area public/assets/data/buildings.json_
 
 ## SC-W09 | Faction C stats and config: GEC Crystal Electronics Laboratory
 
@@ -21898,7 +24106,7 @@ _Queue position 1187 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1188 · size S · area public/assets/data/buildings.json_
+_Queue position 1298 · size S · area public/assets/data/buildings.json_
 
 ## SC-W10 | Faction C stats and config: GEC Autocannon Pillbox
 
@@ -21922,7 +24130,7 @@ _Queue position 1188 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1189 · size S · area public/assets/data/buildings.json_
+_Queue position 1299 · size S · area public/assets/data/buildings.json_
 
 ## SC-W11 | Faction C stats and config: GEC Oerlikon Radar Flak Post
 
@@ -21946,7 +24154,7 @@ _Queue position 1189 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1190 · size S · area public/assets/data/buildings.json_
+_Queue position 1300 · size S · area public/assets/data/buildings.json_
 
 ## SC-W12 | Faction C stats and config: GEC Reinforced Perimeter Wall & Gate
 
@@ -21970,7 +24178,7 @@ _Queue position 1190 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1191 · size S · area public/assets/data/buildings.json_
+_Queue position 1301 · size S · area public/assets/data/buildings.json_
 
 ## SC-W13 | Faction C stats and config: GEC Tethered Rangefinder Balloon
 
@@ -21994,7 +24202,7 @@ _Queue position 1191 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1192 · size S · area public/assets/data/buildings.json_
+_Queue position 1302 · size S · area public/assets/data/buildings.json_
 
 ## SC-W14 | Faction C stats and config: GEC Alpine Airfield & Mooring Mast
 
@@ -22018,7 +24226,7 @@ _Queue position 1192 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1193 · size S · area public/assets/data/buildings.json_
+_Queue position 1303 · size S · area public/assets/data/buildings.json_
 
 ## SC-W15 | Faction C stats and config: GEC Pressurized Reagent Silo
 
@@ -22042,7 +24250,7 @@ _Queue position 1193 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1194 · size S · area public/assets/data/buildings.json_
+_Queue position 1304 · size S · area public/assets/data/buildings.json_
 
 ## SC-W16 | Faction C stats and config: GEC Heavy Hypergolic Casemate
 
@@ -22066,7 +24274,7 @@ _Queue position 1194 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1195 · size S · area public/assets/data/buildings.json_
+_Queue position 1305 · size S · area public/assets/data/buildings.json_
 
 ## SC-W17 | Faction C stats and config: GEC Splinter Missile Site
 
@@ -22090,7 +24298,7 @@ _Queue position 1195 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1196 · size S · area public/assets/data/buildings.json_
+_Queue position 1306 · size S · area public/assets/data/buildings.json_
 
 ## SC-W22 | Faction C stats and config: GEC Crystal Power Tower
 
@@ -22114,7 +24322,7 @@ _Queue position 1196 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1197 · size S · area public/assets/data/buildings.json_
+_Queue position 1307 · size S · area public/assets/data/buildings.json_
 
 ## SC-W23 | Faction C stats and config: GEC Exhibition Pavilion
 
@@ -22138,7 +24346,7 @@ _Queue position 1197 · size S · area public/assets/data/buildings.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1198 · size S · area public/assets/data/buildings.json_
+_Queue position 1308 · size S · area public/assets/data/buildings.json_
 
 # Stats: Neutral units
 
@@ -22160,7 +24368,7 @@ _Queue position 1198 · size S · area public/assets/data/buildings.json_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 1207 · size S · area public/assets/data/units.json_
+_Queue position 1332 · size S · area public/assets/data/units.json_
 
 ## SN-U02 | Neutral stats and config: Civilians (villagers & technicians around neutral buildings)
 
@@ -22175,7 +24383,7 @@ _Queue position 1207 · size S · area public/assets/data/units.json_
 
 **Starts after:** DS20, F08, C02
 
-_Queue position 1208 · size S · area public/assets/data/units.json_
+_Queue position 1333 · size S · area public/assets/data/units.json_
 
 # Stats milestone
 
@@ -22187,7 +24395,7 @@ _Queue position 1208 · size S · area public/assets/data/units.json_
 
 **Starts after:** SA-U21, SA-U22, SA-U23, SA-U24, SA-U25, SA-U26, SA-U27, SA-U28, SA-U29, SA-U30, SA-U31, SA-U32, SA-U33, SA-B18, SA-B19, SA-B20, SA-B21, SA-B22, SA-B23, SA-B24, SA-V01, SA-V02, SA-V03, SA-V04, SA-V05, SA-V06, SA-V07, SA-V08, SA-V09, SA-V10, SA-V11, SA-V12, SA-V13, SA-V14, SA-V15, SA-V16, SA-V17, SA-V18, SA-V19, SA-V20, SA-V21, SA-V22, SA-V23, SA-V24, SA-W01, SA-W02, SA-W03, SA-W04, SA-W05, SA-W06, SA-W07, SA-W08, SA-W09, SA-W10, SA-W11, SA-W12, SA-W13, SA-W14, SA-W15, SA-W16, SA-W17, SA-W18, SA-W23, SA-W24, SA-W25, SB-U23, SB-U24, SB-U25, SB-U26, SB-U27, SB-U28, SB-U29, SB-U30, SB-U31, SB-U32, SB-U33, SB-U34, SB-U35, SB-B18, SB-B19, SB-B20, SB-B21, SB-B22, SB-B23, SB-B24, SB-V01, SB-V02, SB-V03, SB-V04, SB-V05, SB-V06, SB-V07, SB-V08, SB-V09, SB-V10, SB-V11, SB-V12, SB-V13, SB-V14, SB-V15, SB-V16, SB-V17, SB-V18, SB-V19, SB-V20, SB-V21, SB-V22, SB-V23, SB-V24, SB-W01, SB-W02, SB-W03, SB-W04, SB-W05, SB-W06, SB-W07, SB-W08, SB-W09, SB-W10, SB-W11, SB-W12, SB-W13, SB-W14, SB-W15, SB-W16, SB-W17, SB-W18, SB-W23, SB-W24, SC-U21, SC-U22, SC-U23, SC-U24, SC-U25, SC-U26, SC-U27, SC-U28, SC-U29, SC-U30, SC-U31, SC-U32, SC-U33, SC-B18, SC-B19, SC-B20, SC-B21, SC-B22, SC-B23, SC-B24, SC-V01, SC-V02, SC-V03, SC-V04, SC-V05, SC-V06, SC-V07, SC-V08, SC-V09, SC-V10, SC-V11, SC-V12, SC-V13, SC-V14, SC-V15, SC-V16, SC-V17, SC-V18, SC-V19, SC-V20, SC-V21, SC-V22, SC-V23, SC-V24, SC-V25, SC-V26, SC-V27, SC-W01, SC-W02, SC-W03, SC-W04, SC-W05, SC-W06, SC-W07, SC-W08, SC-W09, SC-W10, SC-W11, SC-W12, SC-W13, SC-W14, SC-W15, SC-W16, SC-W17, SC-W22, SC-W23, SN-U01, SN-U02
 
-_Queue position 1209 · size - · area milestone_
+_Queue position 1334 · size - · area milestone_
 
 # Audio
 
@@ -22207,7 +24415,7 @@ _Queue position 1209 · size - · area milestone_
 
 **Starts after:** DS18
 
-_Queue position 1210 · size L · area public/locales, docs/gameplay_
+_Queue position 1335 · size L · area public/locales, docs/gameplay_
 
 ## AU18 | Sounds of harvesting, mining, filling and emptying
 
@@ -22216,17 +24424,35 @@ _Queue position 1210 · size L · area public/locales, docs/gameplay_
 **Read first:** `docs/gameplay/working-animations.md`; `docs/design-system/audio-language.md`; `src/audio/MatchSounds.js`; `src/audio/synth/effects.js`
 
 **Do:**
-1. Getting it: crystals that crack and hum, reaper and chaff, animals on the ramp, steam shovel, rock drill and belt, drilling, the creak of the pump beam, a spent mine that runs down and stops.
-2. Filling: a bucket of ore that lands in steel, lighter when the truck is nearly full, grain that pours, diesel gurgling with a rising tone, helium bottles that clank, straps and a tailgate.
-3. Driving: an engine under load when full, rattling when empty; air brakes, backing up with a shout of the guide.
-4. Emptying: the tipper's hydraulics, ore, stone, crystal and grain sliding, hoses, a hopper that shuts. Then the refinery's crusher, boiler and belt for as long as it works.
-5. The three sides sound different: heavy and even for the UN, patched and rattling for the Front, quiet and exact for Geneva. At least three versions of each short sound. They come with the events of EC36, by the rules of the page.
+1. By place too (docs/gameplay/refinery-and-food.md): the tracked loader in the yard, stone screen, froth trough, torch; at the food depot the grain pit, bucket belt, mill, oven door and animals in the pen.
+2. Getting it: crystals that crack and hum, reaper and chaff, animals on the ramp, steam shovel, rock drill and belt, drilling, the creak of the pump beam, a mine that is hit or flooded and runs down.
+3. Filling: a bucket of ore that lands in steel, lighter when the truck is nearly full, grain that pours, diesel gurgling with a rising tone, helium bottles that clank, straps and a tailgate.
+4. Driving: an engine under load when full, rattling when empty; air brakes, backing up with a shout of the guide.
+5. Emptying: the tipper's hydraulics, ore, stone, crystal and grain sliding, hoses, a hopper that shuts. Then the refinery's crusher, boiler and belt for as long as it works.
+6. The three sides sound different: heavy and even for the UN, patched and rattling for the Front, quiet and exact for Geneva. At least three versions of each short sound. They come with the events of EC36, by the rules of the page.
 
 **Gate:** Every sound is told apart from a list in a blind test by a listener or, without one, by measured differences, with that said in the PR. Tests: at the right step, limits, zoom, fog, pause, mute, loudness under the battle. Recording of one full trip of each kind.
 
 **Starts after:** EC36
 
-_Queue position 1211 · size M · area src/audio_
+_Queue position 1336 · size M · area src/audio_
+
+## VO09 | What the staff of bases and towns say
+
+**Goal:** Mechanics grumble, guards challenge and generals worry, about what is really happening.
+
+**Read first:** `docs/gameplay/building-staff.md`; `docs/gameplay/what-people-say.md`
+
+**Do:**
+1. At least 8 lines for each kind of staff and side in the manner of the page on what people say: about work (a tank with nine holes in it), supplies, the weather, food, the war and home. Guards: a challenge, a password, a word at the change.
+2. Only when the player looks closely, quietly, and at most one conversation in view. Tied to real causes like the other lines.
+3. Voices are made by the same way and rules as VO02.
+
+**Gate:** Lines read through for tone and names; tests: right cause, no repeats within ten minutes, captions.
+
+**Starts after:** VO02, B26
+
+_Queue position 1337 · size S · area public/locales, docs/gameplay_
 
 ## VO08 | What doctors, nurses, police, pilots and other workers say
 
@@ -22243,7 +24469,7 @@ _Queue position 1211 · size M · area src/audio_
 
 **Starts after:** VO02, TW13
 
-_Queue position 1212 · size S · area public/locales, docs/gameplay_
+_Queue position 1338 · size S · area public/locales, docs/gameplay_
 
 ## AU01 | Audio engine and mixer
 
@@ -22253,7 +24479,7 @@ _Queue position 1212 · size S · area public/locales, docs/gameplay_
 
 **Starts after:** F07
 
-_Queue position 1213 · size S · area src/audio_
+_Queue position 1339 · size S · area src/audio_
 
 ## VO05 | Gemini voices: tool, cast and sound
 
@@ -22277,7 +24503,7 @@ _Queue position 1213 · size S · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1216 · size M · area scripts/audio, public/assets/audio, docs/design-system/audio-language.md_
+_Queue position 1342 · size M · area scripts/audio, public/assets/audio, docs/design-system/audio-language.md_
 
 ## VO06 | Make all voices with Gemini
 
@@ -22299,7 +24525,24 @@ _Queue position 1216 · size M · area scripts/audio, public/assets/audio, docs/
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1217 · size L · area public/assets/audio_
+_Queue position 1343 · size L · area public/assets/audio_
+
+## VO10 | Voices of the envoys
+
+**Goal:** Each side has one face and one voice at the table.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. One envoy for each side in the 1950s, and one in 2050: greeting, yes, no, another offer, a doubt, a warning, an ultimatum, war, peace; 5 takes each, so about 45 lines a voice. Short, in character, without accents as a joke. Made with the tool of VO05.
+2. Letter arriving, pen on paper, stamp, chair pushed back, telephone laid down. The ultimatum has a clock that everybody knows after hearing it once.
+3. Text always beside it, off with the voice volume.
+
+**Gate:** Listening page with all lines; sizes and loudness as VO06; a test that every answer has its line; nobody hears the same take twice in a row.
+
+**Starts after:** VO05, UI44
+
+_Queue position 1344 · size S · area scripts/audio, public/assets/audio, docs/design-system_
 
 ## AU02 | UI sounds
 
@@ -22309,7 +24552,7 @@ _Queue position 1217 · size L · area public/assets/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 1218 · size S · area src/audio_
+_Queue position 1345 · size S · area src/audio_
 
 ## AU03 | Weapon and explosion sounds
 
@@ -22319,7 +24562,7 @@ _Queue position 1218 · size S · area src/audio_
 
 **Starts after:** AU01, DS18
 
-_Queue position 1219 · size M · area src/audio_
+_Queue position 1346 · size M · area src/audio_
 
 ## AU04 | Unit voice lines
 
@@ -22334,7 +24577,7 @@ _Queue position 1219 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1220 · size M · area src/audio_
+_Queue position 1347 · size M · area src/audio_
 
 ## AU05 | Announcer voice
 
@@ -22349,7 +24592,7 @@ _Queue position 1220 · size M · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1221 · size S · area src/audio_
+_Queue position 1348 · size S · area src/audio_
 
 ## AU13 | Sounds of flares, gas, smog and fires
 
@@ -22365,7 +24608,7 @@ _Queue position 1221 · size S · area src/audio_
 
 **Starts after:** AU05, U28, C18, M32, M33
 
-_Queue position 1224 · size S · area src/audio_
+_Queue position 1351 · size S · area src/audio_
 
 ## AU06 | Music system
 
@@ -22380,7 +24623,7 @@ _Queue position 1224 · size S · area src/audio_
 **Decisions made:**
 - Q37 Where does music come from? → Procedural / adaptive
 
-_Queue position 1225 · size M · area src/audio_
+_Queue position 1352 · size M · area src/audio_
 
 ## AU07 | Positional audio and voice limits
 
@@ -22390,7 +24633,7 @@ _Queue position 1225 · size M · area src/audio_
 
 **Starts after:** AU03
 
-_Queue position 1226 · size S · area src/audio_
+_Queue position 1353 · size S · area src/audio_
 
 ## AU08 | Voice lines for feelings
 
@@ -22411,7 +24654,7 @@ _Queue position 1226 · size S · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1227 · size S · area src/audio_
+_Queue position 1354 · size S · area src/audio_
 
 ## AU09 | War Chronicle voiceovers and archival radio/newsreel foley
 
@@ -22433,7 +24676,7 @@ _Queue position 1227 · size S · area src/audio_
 **Decisions made:**
 - Q38 Unit voice acknowledgements? → Text-to-speech generated lines
 
-_Queue position 1228 · size M · area src/audio, public/assets/audio_
+_Queue position 1355 · size M · area src/audio, public/assets/audio_
 
 ## AU11 | Soundtrack, part two: at least 11 more songs
 
@@ -22452,7 +24695,7 @@ _Queue position 1228 · size M · area src/audio, public/assets/audio_
 
 **Starts after:** AU06
 
-_Queue position 1236 · size L · area src/audio/music_
+_Queue position 1363 · size L · area src/audio/music_
 
 ## AU12 | Soundtrack, part three: at least 11 more songs
 
@@ -22472,7 +24715,7 @@ _Queue position 1236 · size L · area src/audio/music_
 
 **Starts after:** AU11
 
-_Queue position 1237 · size L · area src/audio/music_
+_Queue position 1364 · size L · area src/audio/music_
 
 ## AU10 | Environmental soundscapes, biome ambience, Cherenkovite Geiger hum and vehicle movement loops
 
@@ -22488,7 +24731,7 @@ _Queue position 1237 · size L · area src/audio/music_
 
 **Starts after:** AU01, AU07, DS18
 
-_Queue position 1238 · size S · area src/audio_
+_Queue position 1365 · size S · area src/audio_
 
 ## AU19 | Sounds of the other units and buildings at work
 
@@ -22505,7 +24748,7 @@ _Queue position 1238 · size S · area src/audio_
 
 **Starts after:** AU18, AU10, U35
 
-_Queue position 1239 · size M · area src/audio_
+_Queue position 1366 · size M · area src/audio_
 
 ## AU14 | Sounds of life in towns
 
@@ -22521,7 +24764,24 @@ _Queue position 1239 · size M · area src/audio_
 
 **Starts after:** AU10, TW03, TW04, TW05, TW06
 
-_Queue position 1240 · size S · area src/audio_
+_Queue position 1367 · size S · area src/audio_
+
+## AU28 | Horns of trucks, tanks and cars
+
+**Goal:** For U46: a 1950s horn for each kind of vehicle, friendly and short, never tiring.
+
+**Read first:** `docs/design-system/audio-language.md`
+
+**Do:**
+1. Six horns: light car, truck, heavy truck with an air horn, harvester, tank (a klaxon), civil car. A short toot, a double one, a long one, with small changes in pitch and length so that no two are the same. The three sides differ a little.
+2. Answers: an engine that starts, a driver's shout, two toots back. Cattle and people startled.
+3. Quieter than guns and warnings, lost in the distance.
+
+**Gate:** All on one page to listen to; same loudness as the other vehicle sounds; ten minutes at a busy refinery without getting on the nerves, by the limits of U46.
+
+**Starts after:** AU14
+
+_Queue position 1368 · size S · area src/audio, public/assets/audio_
 
 ## WL10 | Radio broadcasts that you hear when you look at a town
 
@@ -22540,7 +24800,7 @@ _Queue position 1240 · size S · area src/audio_
 
 **Starts after:** AU14, TW10, M15, GM07, VO01
 
-_Queue position 1241 · size M · area src/audio, src/game_
+_Queue position 1370 · size M · area src/audio, src/game_
 
 ## VO07 | Unique civilian voice prints: regional Gemini voice matrix and Web Audio micro-variation
 
@@ -22557,7 +24817,7 @@ _Queue position 1241 · size M · area src/audio, src/game_
 
 **Starts after:** AU14, VO01, VO03, VO05, TW13
 
-_Queue position 1242 · size M · area src/audio, src/game, scripts/audio_
+_Queue position 1371 · size M · area src/audio, src/game, scripts/audio_
 
 ## AU17 | Sounds of dirty and of clean places
 
@@ -22573,7 +24833,76 @@ _Queue position 1242 · size M · area src/audio, src/game, scripts/audio_
 
 **Starts after:** AU14, PL02, PL06, PL10
 
-_Queue position 1243 · size S · area src/audio_
+_Queue position 1372 · size S · area src/audio_
+
+## AU29 | Sounds of disasters and of changing land
+
+**Goal:** You hear it coming before you see it, and you hear that the land has changed.
+
+**Read first:** `docs/gameplay/warming-and-disasters.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Disasters, each with far, near and after: heavy rain and rushing brown water; gale through wires, the quiet eye, surf over a wall; the low roar of a tornado, hail on metal and glass; hiss and rattle of dust; dry thunderstorm: sharp crack close by, long roll far off, wind in dry grass and no rain; cracking slope and rumbling earth, the thump and long hush of an avalanche; deep growl of an earthquake, thud and patter of ash.
+2. Sirens of the three sides, church bell, radio report in plain words, dogs and birds before a quake. Afterwards dripping, pumps, shovels, calls from a roof.
+3. Slow change in the background of a place: melting drops, groaning and singing ice, dry grass and crickets instead of frogs, wind in bare branches, surf that comes nearer. Recovery: frogs, bees and running water come back one by one.
+4. Loud ones never cover orders and warnings. Captions for every warning, with its direction.
+
+**Gate:** Each disaster is recognised with eyes closed at far and near; the four steps of one place can be put in order; tests for the number of voices, loudness and captions.
+
+**Starts after:** AU14, PL13, PL21
+
+_Queue position 1373 · size M · area src/audio, public/assets/audio_
+
+## VO11 | Voices and radio for the race to win
+
+**Goal:** You hear who is about to win without looking.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. For each way: it begins, half, five minutes, one minute, stopped, won, lost, for your own side and for another; 3 takes each. Session of the council, result of a vote, a side beaten, a side under protection, peace.
+2. The radio in towns talks about it in its own words (WL10), glad or worried by what the town thinks.
+3. A gavel and murmur in the council, church bells and ship's horns for a peace, a short tune for each kind of win in the style of the side. Low warnings and these never talk over each other (EC52).
+
+**Gate:** Listening page with all lines; each warning once; loudness as VO06; every line with text in the language files.
+
+**Starts after:** VO05, UI47, AU14
+
+_Queue position 1374 · size S · area scripts/audio, public/assets/audio, public/locales_
+
+## AU22 | Sounds of aircraft going down
+
+**Goal:** You hear that a plane is lost before you see where it falls.
+
+**Read first:** `docs/gameplay/aircraft-crashes.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Engine that coughs and stops, the rising howl of a dive, a jet flame going out, a helicopter that whirls, the airship's groaning frame, metal that tears, pieces that whistle.
+2. Landings by ground: earth, wood, roof, water, sand and snow, runway with sparks; small, middle and large; at least 4 versions of each, so that sound and picture vary together.
+3. The howl lasts as long as the fall. One fall is loud at a time, others stay in the background, and nothing is heard through the fog.
+
+**Gate:** Tests: every version of C28 has its sounds, length fits the fall, limits, fog.
+
+**Starts after:** AU14, C28
+
+_Queue position 1375 · size S · area src/audio_
+
+## AU21 | Sounds of small things breaking, and of street lamps
+
+**Goal:** You hear a tank go through a garden: boards crack, glass breaks, a bin rolls away.
+
+**Read first:** `docs/gameplay/small-things.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Wood, glass, thin metal, pottery, canvas, stone and water, three versions each at least, light and heavy. Leaves, reeds and dry branches for soldiers in shrubs, splashes for puddles.
+2. Lamps: a click and a hum at dusk, a buzz when the power is short, a pop when one is shot, and the fitters' spade, ladder and hammer.
+3. Quieter than any shot or warning, at most four at a time, only near the middle of the view, and never for something in the fog.
+
+**Gate:** Tests for the limits and the fog; a list with every thing of the data and its sound, which fails when one is missing.
+
+**Starts after:** AU14, M44, M45, TW25
+
+_Queue position 1376 · size S · area src/audio_
 
 ## AU20 | Sounds of ambulances, police, airports and work in towns
 
@@ -22589,7 +24918,79 @@ _Queue position 1243 · size S · area src/audio_
 
 **Starts after:** AU14, TW14, TW15, TW16, TW17
 
-_Queue position 1244 · size S · area src/audio_
+_Queue position 1377 · size S · area src/audio_
+
+## AU27 | The voice that says what is low
+
+**Goal:** "Low diesel." Short, calm and clear, so that a player knows what is missing without looking.
+
+**Read first:** `scripts/audio/voices.mjs`; `scripts/audio/voice-cast.json`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Lines for every id of EC52: `Low on` each of the ten resources, power, ammunition, and `Vehicles out of fuel`, `Production stopped`, `Base without power`. At most four words, two ways to say each.
+2. The announcer of the cast (`announcer-hq`), made with the Kokoro voices that run on the computer itself: `node scripts/audio/voices.mjs --engine kokoro`. This needs no key. When the Gemini voices come (AU05, VO06), they replace the files under the same names.
+3. Played over the voice channel, louder than battle, with music turned down for that moment. The written line stays as the subtitle.
+
+**Gate:** Tests: every warning id has its file and every file its line, same loudness, under two seconds, nothing breaks when a file is missing. All of them on one page to listen to.
+
+**Starts after:** VO05, EC52
+
+_Queue position 1378 · size S · area public/assets/audio, public/locales, src/audio_
+
+## AU25 | Sounds of deep mines and oil fields
+
+**Goal:** You hear how big a mine is before you see it.
+
+**Read first:** `docs/gameplay/where-resources-come-from.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Each level adds a layer: shovel, drills and conveyor, pumps, the wheel and bell of the winding tower. Before a blast a horn, then the thud.
+2. Water rising, pumps starting again, cracks and small stones a minute before a slide, the slide itself.
+3. Oil: the first rush, the steady beat of several pump beams a little out of step, a flare that roars in the wind.
+4. At least 3 versions of each, quieter than fights, under the limits of the other work sounds (AU18).
+
+**Gate:** Tests: every level and event has its sounds, limits hold. A recording of one mine at all four levels in the PR.
+
+**Starts after:** AU10, EC46, EC48
+
+_Queue position 1379 · size S · area src/audio_
+
+## AU23 | Sounds of ships going down, swimmers and animals of the sea
+
+**Goal:** The groan of a hull is worse than the explosion.
+
+**Read first:** `docs/gameplay/sinking-ships.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Sinking: bells and a siren, steel that groans and tears, water rushing in, steam, a last rush of bubbles, by size and by way of sinking. A ship that runs onto a wreck: a long scrape or a blow.
+2. People: whistles, calls, splashing, coughing on the beach. Salvage: pump, saw under water, crane, a dull thud of a charge. A buoy's bell.
+3. Animals: sudden quiet and a fin's hiss for sharks, clicks and whistles for dolphins, a heavy breath and long calls for orcas, barking seals.
+
+**Gate:** Each is recognised by its sound; tests for the limit of voices and that nothing is heard through the fog.
+
+**Starts after:** AU10, NV13, U42, M47
+
+_Queue position 1380 · size S · area src/audio_
+
+## AU24 | Every bird and animal makes its own noises
+
+**Goal:** Scroll over a farm and it moos, over a wood and it sings. Until now no animal in the game makes a sound.
+
+**Read first:** `src/game/livestock.js`; `src/audio/synth/effects.js`; `src/audio/soundRules.js`; `docs/gameplay/farms-and-herds.md`; `docs/gameplay/dangerous-animals.md`; `docs/design-system/audio-language.md`
+
+**Do:**
+1. Start with the animals that are in the game: cow, sheep, pig, hen, goat, horse, camel, dog, deer, gazelle, reindeer and kangaroo. Each has a calm call, an answer to another one, a fright and the sounds of eating and walking in a herd, at least 3 versions of each, a little higher or lower for every animal.
+2. Birds by climate and hour: a dawn chorus, crows in winter, sparrows and swallows in towns, larks over fields, gulls at the coast, owls at night, vultures and doves in the desert. They stop when shots fall and start again after half a minute; a flock that bursts up (M34) has wings and alarm calls.
+3. Australia: kookaburras that laugh, magpies, cockatoos, a drop bear's growl (M49). Dangerous animals stay with AU16, animals of the sea with AU23; pets and chickens of towns (TW12) come from here.
+4. Heard near the middle of the view, louder when zoomed in, at most five at a time, below orders and warnings, and never from under the fog or from a hidden place: a sound may not tell a player more than the picture does. A volume slider of its own for nature.
+5. Made by code like the other effects, or from recordings under a licence that allows it, listed with their source.
+6. A list joins every animal in the data to its sounds, so a new animal without any makes the test fail.
+
+**Gate:** Tests: every animal and bird in the data has its sounds, hours and climates, quiet after shots, fog, limit of voices, slider. A page in `?debug=audio` or the like plays them all; a recording of a farm at dawn and a wood at night in the PR.
+
+**Starts after:** AU10, EC14
+
+_Queue position 1381 · size M · area src/audio, public/assets/data_
 
 ## AU16 | Sounds of dangerous animals
 
@@ -22605,7 +25006,7 @@ _Queue position 1244 · size S · area src/audio_
 
 **Starts after:** AU14, M35
 
-_Queue position 1245 · size S · area src/audio_
+_Queue position 1382 · size S · area src/audio_
 
 ## AU15 | Voices, loudspeakers and radio for liaison, propaganda and advertising
 
@@ -22621,7 +25022,7 @@ _Queue position 1245 · size S · area src/audio_
 
 **Starts after:** AU14, TW11
 
-_Queue position 1246 · size S · area src/audio_
+_Queue position 1383 · size S · area src/audio_
 
 # Performance
 
@@ -22641,7 +25042,7 @@ _Queue position 1246 · size S · area src/audio_
 
 **Starts after:** U06
 
-_Queue position 1247 · size M · area src/ecs, src/rendering, tests_
+_Queue position 1384 · size M · area src/ecs, src/rendering, tests_
 
 ## P01 | Performance budget and benchmark scene
 
@@ -22651,7 +25052,7 @@ _Queue position 1247 · size M · area src/ecs, src/rendering, tests_
 
 **Starts after:** F11
 
-_Queue position 1248 · size S · area src/dev_
+_Queue position 1385 · size S · area src/dev_
 
 ## P02 | Rendering optimisation pass
 
@@ -22669,7 +25070,7 @@ _Queue position 1248 · size S · area src/dev_
 
 **Starts after:** P01, M02
 
-_Queue position 1249 · size M · area src/rendering_
+_Queue position 1386 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
@@ -22679,7 +25080,7 @@ _Queue position 1249 · size M · area src/rendering_
 
 **Starts after:** P01, U03
 
-_Queue position 1250 · size M · area src/ecs_
+_Queue position 1387 · size M · area src/ecs_
 
 ## P06 | Five sizes of every drawing, made from the full-size ones
 
@@ -22699,7 +25100,7 @@ _Queue position 1250 · size M · area src/ecs_
 
 **Starts after:** P02
 
-_Queue position 1251 · size M · area scripts/atlas, src/rendering_
+_Queue position 1388 · size M · area scripts/atlas, src/rendering_
 
 ## P04 | Five graphics levels the player can choose, from Very low to Ultra
 
@@ -22719,7 +25120,7 @@ _Queue position 1251 · size M · area scripts/atlas, src/rendering_
 
 **Starts after:** P02, P06, UI09
 
-_Queue position 1252 · size M · area src/rendering, src/ui_
+_Queue position 1389 · size M · area src/rendering, src/ui_
 
 ## P07 | Choose the graphics level automatically from the computer
 
@@ -22739,7 +25140,7 @@ _Queue position 1252 · size M · area src/rendering, src/ui_
 
 **Starts after:** P01, P04
 
-_Queue position 1253 · size M · area src/rendering, src/ui_
+_Queue position 1390 · size M · area src/rendering, src/ui_
 
 ## P08 | No stutter when the view moves over new ground
 
@@ -22757,7 +25158,7 @@ _Queue position 1253 · size M · area src/rendering, src/ui_
 
 **Starts after:** M14
 
-_Queue position 1254 · size S · area src/rendering_
+_Queue position 1391 · size S · area src/rendering_
 
 ## P09 | Smaller pictures to download and to keep in memory
 
@@ -22775,7 +25176,7 @@ _Queue position 1254 · size S · area src/rendering_
 
 **Starts after:** P02
 
-_Queue position 1255 · size M · area scripts/atlas, src/rendering, vite.config.prod.js_
+_Queue position 1392 · size M · area scripts/atlas, src/rendering, vite.config.prod.js_
 
 ## P05 | SDLC performance & asset budget gate: bundle splitting, progressive atlas streaming and strict CI budgets
 
@@ -22792,9 +25193,26 @@ _Queue position 1255 · size M · area scripts/atlas, src/rendering, vite.config
 
 **Starts after:** P01, P02, P03
 
-_Queue position 1256 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
+_Queue position 1393 · size M · area scripts/bench, vite.config.prod.js, .github/workflows/ci.yml_
 
 # Quality
+
+## QA19 | Every way to win, tried with 2, 3, 4, 6 and 8 sides
+
+**Goal:** A way to win that never happens, or always does, is broken, even if its own tests pass.
+
+**Read first:** `docs/gameplay/ways-to-win.md`
+
+**Do:**
+1. A headless tournament over all mixes, sizes, factions and seeds, which writes one table: how each match ended, when, by whom, which clocks ran and were stopped.
+2. Marks: every ticked way wins at least one in twenty matches of the mix Everything and none more than a third; no faction above 45% with three sides; first place beaten before minute 20 in fewer than one in ten; no match without an end.
+3. Change numbers only in rules.json, and note old, new and why in the PR. A short set runs in CI, the long one by hand before a release.
+
+**Gate:** The table in the PR meets the marks; the short set takes under 5 minutes in CI.
+
+**Starts after:** AI39, GM35, GM36, GM37, UI46
+
+_Queue position 1394 · size M · area tests, scripts_
 
 ## QA01 | End-to-end smoke test
 
@@ -22804,7 +25222,7 @@ _Queue position 1256 · size M · area scripts/bench, vite.config.prod.js, .gith
 
 **Starts after:** GM02, F06
 
-_Queue position 1257 · size S · area tests/e2e_
+_Queue position 1395 · size S · area tests/e2e_
 
 ## QA02 | Simulation regression suite
 
@@ -22814,7 +25232,7 @@ _Queue position 1257 · size S · area tests/e2e_
 
 **Starts after:** AI08
 
-_Queue position 1258 · size S · area tests/sim_
+_Queue position 1396 · size S · area tests/sim_
 
 ## EM08 | Emotion balance test
 
@@ -22831,7 +25249,7 @@ _Queue position 1258 · size S · area tests/sim_
 
 **Starts after:** EM03, EM05, EM06, AI08
 
-_Queue position 1259 · size M · area tests/balance_
+_Queue position 1397 · size M · area tests/balance_
 
 ## QA03 | Balance report
 
@@ -22846,7 +25264,7 @@ _Queue position 1259 · size M · area tests/balance_
 
 **Starts after:** AI08, ST-ALL, GM19
 
-_Queue position 1260 · size M · area tests/balance_
+_Queue position 1398 · size M · area tests/balance_
 
 ## QA06 | Match length test
 
@@ -22866,7 +25284,7 @@ _Queue position 1260 · size M · area tests/balance_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q73 What should fill a match of two hours or more? → A slow climb through the tiers
 
-_Queue position 1261 · size M · area tests/balance_
+_Queue position 1399 · size M · area tests/balance_
 
 ## QA04 | Browser compatibility
 
@@ -22874,7 +25292,7 @@ _Queue position 1261 · size M · area tests/balance_
 
 **Gate:** Results table.
 
-_Queue position 1262 · size S · area tests_
+_Queue position 1400 · size S · area tests_
 
 ## QA07 | SDLC reliability: deterministic command fuzzer and simulation invariant property suite
 
@@ -22883,7 +25301,7 @@ _Queue position 1262 · size S · area tests_
 **Read first:** `src/core/CommandSystem.js`; `src/core/SaveLoad.js`; `src/core/ReplaySystem.js`
 
 **Do:**
-1. Build a seeded property-based command fuzzer issuing 50,000+ mixed commands across multi-faction 1950s and 2050 worlds (simultaneous capture + sell + lethal hit, rapid unpack/cancel, mine/seep depletion mid-load, fuel & `EC30` crystal-fuel starvation, `EC24` town free/billed/cut-off switches, `C10` Splinter Missile 24-dart splits & `AB22` crystal cleanup, `AB13` wire-guided LOS breaks, `AB19` Computing Truck/battery toggles, `GM10` 3-tower full-load cuts, `NV11` carrier deck slot reservation, `<50% HP` flight-deck closure & sinking mid-flight plane diversion, `Q80`/`EX11` asteroid `steel`+`copper` seam spawning across land/water/cliff/bridge borders & cargo-jet parachute shootdowns, `CU01` concurrent `sabotage-team` 60 s switch-off + Engineer `bypass rig` + building destruction, `EX18` town reclamation/sea-lane blockade transitions, `growMap` shifts, disconnect/save/reload mid-tick).
+1. Build a seeded property-based command fuzzer issuing 50,000+ mixed commands across multi-faction 1950s and 2050 worlds (simultaneous capture + sell + lethal hit, rapid unpack/cancel, mine destroyed or flooded mid-load, fuel & `EC30` crystal-fuel starvation, `EC24` town free/billed/cut-off switches, `C10` Splinter Missile 24-dart splits & `AB22` crystal cleanup, `AB13` wire-guided LOS breaks, `AB19` Computing Truck/battery toggles, `GM10` 3-tower full-load cuts, `NV11` carrier deck slot reservation, `<50% HP` flight-deck closure & sinking mid-flight plane diversion, `Q80`/`EX11` asteroid `steel`+`copper` seam spawning across land/water/cliff/bridge borders & cargo-jet parachute shootdowns, `CU01` concurrent `sabotage-team` 60 s switch-off + Engineer `bypass rig` + building destruction, `EX18` town reclamation/sea-lane blockade transitions, `growMap` shifts, disconnect/save/reload mid-tick).
 2. Assert world invariants every N ticks: zero uncaught exceptions, zero `NaN`/`Infinity` entity coordinates or velocities, zero negative stockpiles or NaN smog/emotions/sickness caps (`AB20`), deterministic Splinter dart, asteroid-seam & parachute target ordering, no orphaned dock/pad/carrier-deck/line reservations, and exact `hashSimState` equality across uninterrupted run vs mid-run save/reload vs replay playback.
 3. Add a fast seeded fuzz smoke pass to CI and a deep nightly/local mode (`npm run test:fuzz`).
 
@@ -22891,7 +25309,7 @@ _Queue position 1262 · size S · area tests_
 
 **Starts after:** E03, E06, E07, EC18
 
-_Queue position 1263 · size M · area tests/fuzz_
+_Queue position 1401 · size M · area tests/fuzz_
 
 ## QA08 | SDLC endurance: 4-hour 8-player and growing-map campaign soak, memory-leak and frame-pacing gate
 
@@ -22913,7 +25331,7 @@ _Queue position 1263 · size M · area tests/fuzz_
 **Decisions made:**
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 
-_Queue position 1264 · size M · area tests/soak, scripts/bench_
+_Queue position 1402 · size M · area tests/soak, scripts/bench_
 
 ## QA09 | SDLC visual regression & viewport matrix suite (1280x720 to ultrawide, 100%-125% UI scale, 1950s & 2050 skins)
 
@@ -22930,7 +25348,7 @@ _Queue position 1264 · size M · area tests/soak, scripts/bench_
 
 **Starts after:** UI01, UI02, UI03, UI10, UI11, UI30, UI31, UI32, UI33, UI35, UI36, UI37, M27, GA-U22, GA-U23, GB-U24, GB-U25, GC-U22, GC-U23
 
-_Queue position 1265 · size M · area tests/e2e, .github/workflows_
+_Queue position 1403 · size M · area tests/e2e, .github/workflows_
 
 ## QA10 | SDLC accessibility & colour-blind certification gate (DS22 compliance)
 
@@ -22947,7 +25365,7 @@ _Queue position 1265 · size M · area tests/e2e, .github/workflows_
 
 **Starts after:** UI09, UI12, UI29, UI33, UI34, AU07
 
-_Queue position 1266 · size S · area tests/a11y_
+_Queue position 1404 · size S · area tests/a11y_
 
 ## QA11 | SDLC content certification: automated playthrough of Tutorial and all 12 campaign missions
 
@@ -22969,7 +25387,7 @@ _Queue position 1266 · size S · area tests/a11y_
 - Q45 Tutorial? → Short interactive tutorial skirmish
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 1267 · size M · area tests/campaign_
+_Queue position 1405 · size M · area tests/campaign_
 
 ## QA18 | Recover a campaign at the moment an objective changes
 
@@ -22991,7 +25409,7 @@ _Queue position 1267 · size M · area tests/campaign_
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 - Q60 How big should the first campaign be? → Three campaigns of 4 missions
 
-_Queue position 1277 · size M · area tests/campaign, tests/e2e_
+_Queue position 1415 · size M · area tests/campaign, tests/e2e_
 
 ## QA12 | SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate
 
@@ -23015,7 +25433,7 @@ _Queue position 1277 · size M · area tests/campaign, tests/e2e_
 - Q82 Where should crash diagnostics (R05) and post-match balance summaries (R11) go? → Local export only: remove network crash/telemetry submission from R05 and R11 completely
 - Q83 Which open-source licence applies to the repository (R03, QA12)? → MIT License
 
-_Queue position 1296 · size M · area tests/security, index.html, src_
+_Queue position 1434 · size M · area tests/security, index.html, src_
 
 ## QA17 | Keep players distinct across setup, combat, saves and reconnects
 
@@ -23038,7 +25456,7 @@ _Queue position 1296 · size M · area tests/security, index.html, src_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 1308 · size M · area tests/e2e, tests/multiplayer_
+_Queue position 1448 · size M · area tests/e2e, tests/multiplayer_
 
 ## QA15 | SDLC hardcoded-data audit & single-source-of-truth config gate (plus Custom Rules JSON import)
 
@@ -23056,7 +25474,7 @@ _Queue position 1308 · size M · area tests/e2e, tests/multiplayer_
 
 **Starts after:** F08, F20, E10, UI08, EX01
 
-_Queue position 1310 · size M · area public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data_
+_Queue position 1450 · size M · area public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data_
 
 ## QA16 | SDLC duplicate-concept consolidation, SARIF-grouped fault register, metamorphic propagation & anti-regression ratchet
 
@@ -23074,7 +25492,7 @@ _Queue position 1310 · size M · area public/assets/data, src/data, src/ecs/air
 
 **Starts after:** F19, P04
 
-_Queue position 1311 · size M · area public/assets/data, src/data, src/game, src/ecs, src/ui, src/theme, scripts/audit, tests/data_
+_Queue position 1451 · size M · area public/assets/data, src/data, src/game, src/ecs, src/ui, src/theme, scripts/audit, tests/data_
 
 ## QA13 | SDLC narrative, canon & two-era certification gate: no-pod/no-coil lint, 47-panel Chronicle sync and 2050 two-ending scenarios
 
@@ -23091,7 +25509,7 @@ _Queue position 1311 · size M · area public/assets/data, src/data, src/game, s
 
 **Starts after:** EX21, CM08, GV10, AU09, NV11, SY18, EX08, EX11, EX13, EX18, CU01, CU05, AI15
 
-_Queue position 1659 · size M · area tests/story, tests/e2e, scripts_
+_Queue position 1799 · size M · area tests/story, tests/e2e, scripts_
 
 ## QA14 | Play through all 12 missions of the 2050 campaigns
 
@@ -23107,7 +25525,7 @@ _Queue position 1659 · size M · area tests/story, tests/e2e, scripts_
 
 **Starts after:** EX15, EX16, EX17
 
-_Queue position 1665 · size M · area tests/campaign_
+_Queue position 1805 · size M · area tests/campaign_
 
 ## UR104 | Compare the finished unit artwork across eras and climates
 
@@ -23123,7 +25541,7 @@ _Queue position 1665 · size M · area tests/campaign_
 
 **Starts after:** UR01, UR02, UR03, UR04, UR05, UR06, UR07, UR08, UR09, UR10, UR11, UR12, UR13, UR14, UR15, UR16, UR17, UR18, UR19, UR20, UR21, UR22, UR23, UR24, UR25, UR26, UR27, UR28, UR29, UR30, UR31, UR32, UR33, UR34, UR35, UR36, UR37, UR38, UR39, UR40, UR41, UR42, UR43, UR44, UR45, UR46, UR47, UR48, UR49, UR50, UR51, UR52, UR53, UR54, UR55, UR56, UR57, UR58, UR59, UR60, UR61, UR62, UR63, UR64, UR65, UR66, UR67, UR68, UR69, UR70, UR71, UR72, UR73, UR74, UR75, UR76, UR77, UR78, UR79, UR80, UR81, UR82, UR83, UR84, UR85, UR86, UR87, UR88, UR89, UR90, UR91, UR92, UR93, UR94, UR95, UR96, UR97, UR98, UR99, UR100, UR101, UR102, UR103
 
-_Queue position 1714 · size M · area art/units, art/cameos, src/dev/rosterViewer.js_
+_Queue position 1854 · size M · area art/units, art/cameos, src/dev/rosterViewer.js_
 
 ## QA05 | Playtest feedback & replay-bundle export kit and structured playtest checklist
 
@@ -23143,7 +25561,7 @@ _Queue position 1714 · size M · area art/units, art/cameos, src/dev/rosterView
 - Q82 Where should crash diagnostics (R05) and post-match balance summaries (R11) go? → Local export only: remove network crash/telemetry submission from R05 and R11 completely
 - Q84 How should the QA05 playtest round gate R10 (v1.0-rc Gold Master)? → Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10
 
-_Queue position 1716 · size S · area src/ui, docs, scripts_
+_Queue position 1856 · size S · area src/ui, docs, scripts_
 
 # Ollama advisor
 
@@ -23160,7 +25578,7 @@ _Queue position 1716 · size S · area src/ui, docs, scripts_
 **Decisions made:**
 - Q31 Where does Ollama run? → Either, configurable
 
-_Queue position 1278 · size S · area src/ai/Ollama*_
+_Queue position 1416 · size S · area src/ai/Ollama*_
 
 ## LL02 | Game state summariser
 
@@ -23170,7 +25588,7 @@ _Queue position 1278 · size S · area src/ai/Ollama*_
 
 **Starts after:** LL01, EC04
 
-_Queue position 1279 · size S · area src/ai/Ollama*_
+_Queue position 1417 · size S · area src/ai/Ollama*_
 
 ## LL03 | Advisor panel
 
@@ -23185,7 +25603,7 @@ _Queue position 1279 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 1280 · size S · area src/ai/Ollama*_
+_Queue position 1418 · size S · area src/ai/Ollama*_
 
 ## LL04 | One-click 'do it' build orders
 
@@ -23200,7 +25618,7 @@ _Queue position 1280 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 1281 · size M · area src/ai/Ollama*_
+_Queue position 1419 · size M · area src/ai/Ollama*_
 
 ## LL05 | Offline fallback
 
@@ -23210,7 +25628,7 @@ _Queue position 1281 · size M · area src/ai/Ollama*_
 
 **Starts after:** LL03
 
-_Queue position 1282 · size S · area src/ai/Ollama*_
+_Queue position 1420 · size S · area src/ai/Ollama*_
 
 ## LL06 | LLM strategy for the AI opponent
 
@@ -23225,7 +25643,7 @@ _Queue position 1282 · size S · area src/ai/Ollama*_
 **Decisions made:**
 - Q30 What can the Ollama advisor do? → Advice plus one-click 'do it' build orders
 
-_Queue position 1283 · size M · area src/ai/Ollama*_
+_Queue position 1421 · size M · area src/ai/Ollama*_
 
 # Unit learning (ML)
 
@@ -23242,7 +25660,7 @@ _Queue position 1283 · size M · area src/ai/Ollama*_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 1284 · size S · area src/ai (TensorFlow)_
+_Queue position 1422 · size S · area src/ai (TensorFlow)_
 
 ## ML02 | Observation and action interface
 
@@ -23252,7 +25670,7 @@ _Queue position 1284 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML01
 
-_Queue position 1285 · size M · area src/ai (TensorFlow)_
+_Queue position 1423 · size M · area src/ai (TensorFlow)_
 
 ## ML03 | Reward functions
 
@@ -23262,7 +25680,7 @@ _Queue position 1285 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML02
 
-_Queue position 1286 · size S · area src/ai (TensorFlow)_
+_Queue position 1424 · size S · area src/ai (TensorFlow)_
 
 ## ML04 | Training harness
 
@@ -23272,7 +25690,7 @@ _Queue position 1286 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML03, AI08
 
-_Queue position 1287 · size M · area src/ai (TensorFlow)_
+_Queue position 1425 · size M · area src/ai (TensorFlow)_
 
 ## ML05 | Inference off the main thread
 
@@ -23282,7 +25700,7 @@ _Queue position 1287 · size M · area src/ai (TensorFlow)_
 
 **Starts after:** ML04
 
-_Queue position 1288 · size M · area src/ai (TensorFlow)_
+_Queue position 1426 · size M · area src/ai (TensorFlow)_
 
 ## ML06 | Live adaptation within a match
 
@@ -23297,7 +25715,7 @@ _Queue position 1288 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q28 How should unit learning (ML) work? → Offline base plus light live adaptation
 
-_Queue position 1289 · size M · area src/ai (TensorFlow)_
+_Queue position 1427 · size M · area src/ai (TensorFlow)_
 
 ## ML07 | Visual indicators for learned units
 
@@ -23312,7 +25730,7 @@ _Queue position 1289 · size M · area src/ai (TensorFlow)_
 **Decisions made:**
 - Q29 How should players see that units have learned? → Badge plus a small 'learned' glow and per-unit stats tooltip
 
-_Queue position 1290 · size S · area src/ai (TensorFlow)_
+_Queue position 1428 · size S · area src/ai (TensorFlow)_
 
 ## ML08 | Evaluation against scripted micro
 
@@ -23322,7 +25740,7 @@ _Queue position 1290 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** ML05
 
-_Queue position 1291 · size S · area src/ai (TensorFlow)_
+_Queue position 1429 · size S · area src/ai (TensorFlow)_
 
 # Multiplayer
 
@@ -23334,7 +25752,7 @@ _Queue position 1291 · size S · area src/ai (TensorFlow)_
 
 **Starts after:** E07
 
-_Queue position 1292 · size S · area game-server, src/net_
+_Queue position 1430 · size S · area game-server, src/net_
 
 ## MP02 | Server rooms
 
@@ -23350,7 +25768,7 @@ _Queue position 1292 · size S · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 1293 · size M · area game-server, src/net_
+_Queue position 1431 · size M · area game-server, src/net_
 
 ## MP03 | Lobby UI
 
@@ -23365,7 +25783,25 @@ _Queue position 1293 · size M · area game-server, src/net_
 **Decisions made:**
 - Q34 How do players find matches? → Lobby codes only
 
-_Queue position 1294 · size M · area game-server, src/net_
+_Queue position 1432 · size M · area game-server, src/net_
+
+## MP14 | Talks in online matches
+
+**Goal:** People can deal with people, quickly, fairly and without being annoyed.
+
+**Read first:** `docs/gameplay/climate-talks.md`; `src/net`
+
+**Do:**
+1. Every offer and answer is a command in step with the match. Only the sides it is about get the text; others learn that talks take place only if they have a way to know.
+2. Ready sentences instead of free text, in each player's own language, so that a German and a Briton understand each other. Mute a player's offers; three open offers a side at most.
+3. The match never pauses for talks. Who leaves: deals pass to the computer player that takes over, or end without blame.
+4. Both agree when a match is resumed (MP11): deals and clocks go on.
+
+**Gate:** Tests: 2, 4 and 8 players in step with offers every few seconds, late packets, secrecy of the text, two languages, mute, leaving, resumed match.
+
+**Starts after:** GM21, UI44, MP03
+
+_Queue position 1435 · size S · area src/net, src/game, src/ui_
 
 ## MP04 | Lockstep command transport
 
@@ -23380,7 +25816,25 @@ _Queue position 1294 · size M · area game-server, src/net_
 **Decisions made:**
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 1297 · size L · area game-server, src/net_
+_Queue position 1436 · size L · area game-server, src/net_
+
+## MP15 | Online matches with many ways to win
+
+**Goal:** Eight people, several ways to win, and somebody who has to leave.
+
+**Read first:** `docs/gameplay/ways-to-win.md`; `src/net`
+
+**Do:**
+1. The lobby shows mix, size of alliances and set end to everybody; a change takes all 'ready' marks away.
+2. Who leaves: his side goes to the computer (MP13) or gives up, as the lobby decided. His votes, contracts and secret aim go with it, and allies keep their share of the win.
+3. Beaten players can go without ending the match for the others, and see the results later. Secret aims and promised votes never reach another player's computer in readable form before they are shown.
+4. Every clock runs on match steps, and a resumed match (MP11) goes on with all of them.
+
+**Gate:** Two and eight headless clients in step through each way to win, one leaving in the last minute of a clock, one beaten and gone, a resumed match; test that messages hold no secret in clear text.
+
+**Starts after:** MP03, MP04, GM28, GM30, UI46
+
+_Queue position 1437 · size S · area src/net, src/game, src/ui_
 
 ## MP05 | Latency handling
 
@@ -23390,7 +25844,7 @@ _Queue position 1297 · size L · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 1298 · size M · area game-server, src/net_
+_Queue position 1438 · size M · area game-server, src/net_
 
 ## MP06 | Disconnect and reconnect
 
@@ -23405,7 +25859,7 @@ _Queue position 1298 · size M · area game-server, src/net_
 **Decisions made:**
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 1299 · size M · area game-server, src/net_
+_Queue position 1439 · size M · area game-server, src/net_
 
 ## MP07 | In-game chat and pings
 
@@ -23415,7 +25869,7 @@ _Queue position 1299 · size M · area game-server, src/net_
 
 **Starts after:** MP04
 
-_Queue position 1300 · size S · area game-server, src/net_
+_Queue position 1440 · size S · area game-server, src/net_
 
 ## WL18 | Two people lead one army
 
@@ -23433,7 +25887,7 @@ _Queue position 1300 · size S · area game-server, src/net_
 
 **Starts after:** MP04, MP07, UI08
 
-_Queue position 1301 · size M · area src/net, src/game, src/ui_
+_Queue position 1441 · size M · area src/net, src/game, src/ui_
 
 ## MP08 | Spectator mode
 
@@ -23443,7 +25897,7 @@ _Queue position 1301 · size M · area src/net, src/game, src/ui_
 
 **Starts after:** MP04
 
-_Queue position 1302 · size S · area game-server, src/net_
+_Queue position 1442 · size S · area game-server, src/net_
 
 ## MP09 | Player identity
 
@@ -23458,7 +25912,7 @@ _Queue position 1302 · size S · area game-server, src/net_
 **Decisions made:**
 - Q35 Do players need accounts? → No, guest names
 
-_Queue position 1303 · size S · area game-server, src/net_
+_Queue position 1443 · size S · area game-server, src/net_
 
 ## MP10 | Server deployment
 
@@ -23474,7 +25928,7 @@ _Queue position 1303 · size S · area game-server, src/net_
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 - Q81 Where should MP10 and R08 target for the self-hosted multiplayer server? → Ship a self-hosted Docker/Compose server + configurable wss:// server URL in settings (CI tests locally; no paid host needed until you point a domain at it)
 
-_Queue position 1304 · size M · area game-server, src/net_
+_Queue position 1444 · size M · area game-server, src/net_
 
 ## MP11 | Save an online match and resume it another day
 
@@ -23492,7 +25946,7 @@ _Queue position 1304 · size M · area game-server, src/net_
 - Q72 How long should a normal match against one opponent last? → Two hours or more
 - Q78 What happens when someone must leave a long online match? → Save it and resume together
 
-_Queue position 1305 · size L · area game-server, src/net_
+_Queue position 1445 · size L · area game-server, src/net_
 
 ## MP12 | SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate
 
@@ -23515,7 +25969,7 @@ _Queue position 1305 · size L · area game-server, src/net_
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 
-_Queue position 1306 · size M · area game-server, tests/net_
+_Queue position 1446 · size M · area game-server, tests/net_
 
 ## MP13 | Computer players with levels in online matches
 
@@ -23538,7 +25992,7 @@ _Queue position 1306 · size M · area game-server, tests/net_
 - Q25 How many AI difficulty levels? → Easy / Normal / Hard / Brutal (cheats)
 - Q32 Multiplayer netcode model? → Deterministic lockstep
 
-_Queue position 1307 · size M · area game-server, src/net, src/ai, src/ui_
+_Queue position 1447 · size M · area game-server, src/net, src/ai, src/ui_
 
 # 2050 expansion
 
@@ -23563,7 +26017,7 @@ _Queue position 1307 · size M · area game-server, src/net, src/ai, src/ui_
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q85 How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work? → Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0
 
-_Queue position 1309 · size M · area public/assets/data, src/data, src/ui_
+_Queue position 1449 · size M · area public/assets/data, src/data, src/ui_
 
 ## EX02 | 2050 edition: tiered Cherenkovite ecology, Ion Storms and 2050 Visceroids
 
@@ -23580,7 +26034,7 @@ _Queue position 1309 · size M · area public/assets/data, src/data, src/ui_
 
 **Starts after:** EX01, EC09, U18
 
-_Queue position 1312 · size L · area src/ecs, src/mapgen_
+_Queue position 1452 · size L · area src/ecs, src/mapgen_
 
 ## EX03 | 2050 edition: amphibious hover and blue-water naval layer (incl. NCZM Missile Gunboat)
 
@@ -23603,7 +26057,7 @@ _Queue position 1312 · size L · area src/ecs, src/mapgen_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1313 · size L · area src/ecs, src/map_
+_Queue position 1453 · size L · area src/ecs, src/map_
 
 ## EX04 | 2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and EW Rigs
 
@@ -23620,7 +26074,7 @@ _Queue position 1313 · size L · area src/ecs, src/map_
 
 **Starts after:** EX01, C03
 
-_Queue position 1314 · size M · area src/ecs_
+_Queue position 1454 · size M · area src/ecs_
 
 ## EX19 | 2050 art & roster pipeline: <prefix>-2050-<id> renderers, catalog specs, blue-crystal materials and matchSpriteIds era routing
 
@@ -23638,7 +26092,7 @@ _Queue position 1314 · size M · area src/ecs_
 
 **Starts after:** F09, F18, SZ01
 
-_Queue position 1315 · size M · area scripts/art, scripts/atlas, src/data, src/dev/rosterViewer.js, tests/unit_
+_Queue position 1455 · size M · area scripts/art, scripts/atlas, src/data, src/dev/rosterViewer.js, tests/unit_
 
 ## EX20 | 2050 armour, weapon & data tables: units-2050.json, buildings-2050.json and 2050 damage matrix
 
@@ -23660,7 +26114,7 @@ _Queue position 1315 · size M · area scripts/art, scripts/atlas, src/data, src
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1316 · size S · area public/assets/data, src/data_
+_Queue position 1456 · size S · area public/assets/data, src/data_
 
 ## SY01 | 2050 Syndicate on wheels, tracks and wings: shared parts and look
 
@@ -23681,7 +26135,7 @@ _Queue position 1316 · size S · area public/assets/data, src/data_
 
 **Starts after:** DS-OK, F09
 
-_Queue position 1317 · size M · area scripts/art/hd/syndicate-parts.mjs_
+_Queue position 1457 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 ## SY02 | 2050 Syndicate redraw: LiDAR Recon Car (`scout`, six wheels)
 
@@ -23698,7 +26152,7 @@ _Queue position 1317 · size M · area scripts/art/hd/syndicate-parts.mjs_
 
 **Starts after:** SY01, EX19
 
-_Queue position 1318 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
+_Queue position 1458 · size S · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
 
 ## SY03 | 2050 Syndicate redraw: Compact Combat Vehicle (`light-tank`, two tracks)
 
@@ -23715,7 +26169,7 @@ _Queue position 1318 · size S · area scripts/art/hd/models/c-2050-scout.mjs, a
 
 **Starts after:** SY01, EX19
 
-_Queue position 1319 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
+_Queue position 1459 · size S · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
 
 ## SY04 | 2050 Syndicate redraw: Rail Combat Vehicle (`main-tank`, two tracks)
 
@@ -23732,7 +26186,7 @@ _Queue position 1319 · size S · area scripts/art/hd/models/c-2050-light-tank.m
 
 **Starts after:** SY01, EX19
 
-_Queue position 1320 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
+_Queue position 1460 · size S · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
 
 ## SY05 | 2050 Syndicate redraw: Twin-Rail Heavy Tank (`heavy-tank`, two wide tracks)
 
@@ -23749,7 +26203,7 @@ _Queue position 1320 · size S · area scripts/art/hd/models/c-2050-main-tank.mj
 
 **Starts after:** SY01, EX19
 
-_Queue position 1321 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
+_Queue position 1461 · size S · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
 
 ## SY06 | 2050 Syndicate redraw: Eight-Wheel Security Carrier (`apc`, eight wheels)
 
@@ -23766,7 +26220,7 @@ _Queue position 1321 · size S · area scripts/art/hd/models/c-2050-heavy-tank.m
 
 **Starts after:** SY01, EX19
 
-_Queue position 1322 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
+_Queue position 1462 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
 
 ## SY07 | 2050 Syndicate redraw: Automatic Gun Truck (`artillery`, eight wheels)
 
@@ -23783,7 +26237,7 @@ _Queue position 1322 · size S · area scripts/art/hd/models/c-2050-apc.mjs, art
 
 **Starts after:** SY01, EX19
 
-_Queue position 1323 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
+_Queue position 1463 · size S · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
 
 ## SY08 | 2050 Syndicate redraw: Microwave Air-Defence Truck (`aa`, eight wheels)
 
@@ -23800,7 +26254,7 @@ _Queue position 1323 · size S · area scripts/art/hd/models/c-2050-artillery.mj
 
 **Starts after:** SY01, EX19
 
-_Queue position 1324 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
+_Queue position 1464 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
 
 ## SY09 | 2050 Syndicate redraw: Particle-Beam Carrier (`special-1`, eight wheels)
 
@@ -23817,7 +26271,7 @@ _Queue position 1324 · size S · area scripts/art/hd/models/c-2050-aa.mjs, art/
 
 **Starts after:** SY01, EX19
 
-_Queue position 1325 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
+_Queue position 1465 · size S · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
 
 ## SY10 | 2050 Syndicate redraw: Relay and Battery Truck (`special-2`, eight wheels)
 
@@ -23834,7 +26288,7 @@ _Queue position 1325 · size S · area scripts/art/hd/models/c-2050-special-1.mj
 
 **Starts after:** SY01, EX19
 
-_Queue position 1326 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
+_Queue position 1466 · size S · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
 
 ## SY11 | 2050 Syndicate redraw: Magnetic Drum Harvester (`harvester`, two wide tracks)
 
@@ -23851,7 +26305,7 @@ _Queue position 1326 · size S · area scripts/art/hd/models/c-2050-special-2.mj
 
 **Starts after:** SY01, EX19
 
-_Queue position 1327 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
+_Queue position 1467 · size S · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
 
 ## SY12 | 2050 Syndicate redraw: Crawler Factory (`builder`, four track units)
 
@@ -23868,7 +26322,7 @@ _Queue position 1327 · size S · area scripts/art/hd/models/c-2050-harvester.mj
 
 **Starts after:** SY01, EX19
 
-_Queue position 1328 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
+_Queue position 1468 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
 
 ## SY13 | 2050 Syndicate redraw: Strike Drone Jet (`air`, wings)
 
@@ -23885,7 +26339,7 @@ _Queue position 1328 · size M · area scripts/art/hd/models/c-2050-builder.mjs,
 
 **Starts after:** SY01, EX19
 
-_Queue position 1329 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
+_Queue position 1469 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
 
 ## SY14 | 2050 Syndicate redraw: Solar Wing Bomber (`bomber`, wings)
 
@@ -23902,7 +26356,7 @@ _Queue position 1329 · size M · area scripts/art/hd/models/c-2050-air.mjs, art
 
 **Starts after:** SY01, EX19
 
-_Queue position 1330 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
+_Queue position 1470 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
 
 ## SY15 | 2050 Syndicate drawing: Drone Launch Truck (`drone-carrier`, eight wheels)
 
@@ -23919,7 +26373,7 @@ _Queue position 1330 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, 
 
 **Starts after:** SY01, EX19
 
-_Queue position 1331 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
+_Queue position 1471 · size M · area scripts/art/hd/models/c-2050-drone-carrier.mjs, art/units/c-2050-drone-carrier, art/cameos/cameo-c-2050-drone-carrier_
 
 ## SY16 | 2050 Syndicate drawing: Amphibious Assault Vehicle (`hover-assault`, two tracks)
 
@@ -23936,7 +26390,7 @@ _Queue position 1331 · size M · area scripts/art/hd/models/c-2050-drone-carrie
 
 **Starts after:** SY01, EX19
 
-_Queue position 1332 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
+_Queue position 1472 · size M · area scripts/art/hd/models/c-2050-hover-assault.mjs, art/units/c-2050-hover-assault, art/cameos/cameo-c-2050-hover-assault_
 
 ## SY17 | 2050 Syndicate drawing: White Cargo Jet (`chinook-carryall`, wings)
 
@@ -23953,7 +26407,7 @@ _Queue position 1332 · size M · area scripts/art/hd/models/c-2050-hover-assaul
 
 **Starts after:** SY01, EX19
 
-_Queue position 1333 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
+_Queue position 1473 · size M · area scripts/art/hd/models/c-2050-chinook-carryall.mjs, art/units/c-2050-chinook-carryall, art/cameos/cameo-c-2050-chinook-carryall_
 
 ## SY18 | 2050 Syndicate building redraw: Orbital Asteroid Uplink (`superweapon`, 3x3)
 
@@ -23977,7 +26431,7 @@ _Queue position 1333 · size M · area scripts/art/hd/models/c-2050-chinook-carr
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1334 · size S · area scripts/art/hd, art/buildings/c-2050-superweapon, art/cameos/cameo-c-2050-superweapon_
+_Queue position 1474 · size S · area scripts/art/hd, art/buildings/c-2050-superweapon, art/cameos/cameo-c-2050-superweapon_
 
 ## SA-X01 | 2050 NCZM unit stats: NCZM Mk.IV Modular MCV (`builder`)
 
@@ -24000,7 +26454,7 @@ _Queue position 1334 · size S · area scripts/art/hd, art/buildings/c-2050-supe
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1335 · size S · area public/assets/data/units-2050.json_
+_Queue position 1475 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X01 | 2050 NCZM unit graphics: NCZM Armoured Vacuum Harvester (`a-2050-harvester`)
 
@@ -24017,7 +26471,7 @@ _Queue position 1335 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1336 · size S · area scripts/art/hd/models/a-2050-harvester.mjs, art/units/a-2050-harvester, art/cameos/cameo-a-2050-harvester_
+_Queue position 1476 · size S · area scripts/art/hd/models/a-2050-harvester.mjs, art/units/a-2050-harvester, art/cameos/cameo-a-2050-harvester_
 
 ## SA-X02 | 2050 NCZM unit stats: NCZM Armoured Vacuum Harvester (`harvester`)
 
@@ -24040,7 +26494,7 @@ _Queue position 1336 · size S · area scripts/art/hd/models/a-2050-harvester.mj
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1337 · size S · area public/assets/data/units-2050.json_
+_Queue position 1477 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X03 | 2050 NCZM unit stats: NCZM Exo-Sealed Garrison Rifleman (`rifle`)
 
@@ -24063,7 +26517,7 @@ _Queue position 1337 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1338 · size S · area public/assets/data/units-2050.json_
+_Queue position 1478 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X04 | 2050 NCZM unit stats: NCZM Smart-ATGM & MANPADS Trooper (`rocket`)
 
@@ -24086,7 +26540,7 @@ _Queue position 1338 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1339 · size S · area public/assets/data/units-2050.json_
+_Queue position 1479 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X05 | 2050 NCZM unit stats: NCZM NBC Combat Engineer (`engineer`)
 
@@ -24110,7 +26564,7 @@ _Queue position 1339 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 1340 · size S · area public/assets/data/units-2050.json_
+_Queue position 1480 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X06 | 2050 NCZM unit stats: NCZM Hum-vee Mk.IV (`scout`)
 
@@ -24133,7 +26587,7 @@ _Queue position 1340 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1341 · size S · area public/assets/data/units-2050.json_
+_Queue position 1481 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X07 | 2050 NCZM unit stats: NCZM Amphibious Tracked APC (`apc`)
 
@@ -24156,7 +26610,7 @@ _Queue position 1341 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1342 · size S · area public/assets/data/units-2050.json_
+_Queue position 1482 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X08 | 2050 NCZM unit stats: NCZM Light Escort Tank (`light-tank`)
 
@@ -24179,7 +26633,7 @@ _Queue position 1342 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1343 · size S · area public/assets/data/units-2050.json_
+_Queue position 1483 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X02 | 2050 NCZM unit graphics: NCZM Predator Mk.IV MBT (`a-2050-main-tank`)
 
@@ -24201,7 +26655,7 @@ _Queue position 1343 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 1344 · size S · area scripts/art/hd/models/a-2050-main-tank.mjs, art/units/a-2050-main-tank, art/cameos/cameo-a-2050-main-tank_
+_Queue position 1484 · size S · area scripts/art/hd/models/a-2050-main-tank.mjs, art/units/a-2050-main-tank, art/cameos/cameo-a-2050-main-tank_
 
 ## SA-X11 | 2050 NCZM unit stats: NCZM Dual-Mode MLRS (`aa`)
 
@@ -24225,7 +26679,7 @@ _Queue position 1344 · size S · area scripts/art/hd/models/a-2050-main-tank.mj
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1345 · size S · area public/assets/data/units-2050.json_
+_Queue position 1485 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X12 | 2050 NCZM unit stats: NCZM Rail-Assisted Siege Tank (`special-1`)
 
@@ -24248,7 +26702,7 @@ _Queue position 1345 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1346 · size S · area public/assets/data/units-2050.json_
+_Queue position 1486 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X03 | 2050 NCZM unit graphics: NCZM Thermobaric Purge & CIWS Bastion (`a-2050-special-2`)
 
@@ -24265,7 +26719,7 @@ _Queue position 1346 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1347 · size M · area scripts/art/hd/models/a-2050-special-2.mjs, art/units/a-2050-special-2, art/cameos/cameo-a-2050-special-2_
+_Queue position 1487 · size M · area scripts/art/hd/models/a-2050-special-2.mjs, art/units/a-2050-special-2, art/cameos/cameo-a-2050-special-2_
 
 ## GA-X04 | 2050 NCZM unit graphics: NCZM ORCA Mk.IV Assault VTOL (`a-2050-orca`)
 
@@ -24287,7 +26741,7 @@ _Queue position 1347 · size M · area scripts/art/hd/models/a-2050-special-2.mj
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1348 · size M · area scripts/art/hd/models/a-2050-orca.mjs, art/units/a-2050-orca, art/cameos/cameo-a-2050-orca_
+_Queue position 1488 · size M · area scripts/art/hd/models/a-2050-orca.mjs, art/units/a-2050-orca, art/cameos/cameo-a-2050-orca_
 
 ## SA-X14 | 2050 NCZM unit stats: NCZM ORCA Mk.IV Assault VTOL (`air`)
 
@@ -24311,7 +26765,7 @@ _Queue position 1348 · size M · area scripts/art/hd/models/a-2050-orca.mjs, ar
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1349 · size S · area public/assets/data/units-2050.json_
+_Queue position 1489 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X05 | 2050 NCZM unit graphics: NCZM Mammoth Tank Mk.IV (`a-2050-heavy-tank`)
 
@@ -24333,7 +26787,7 @@ _Queue position 1349 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 1350 · size M · area scripts/art/hd/models/a-2050-heavy-tank.mjs, art/units/a-2050-heavy-tank, art/cameos/cameo-a-2050-heavy-tank_
+_Queue position 1490 · size M · area scripts/art/hd/models/a-2050-heavy-tank.mjs, art/units/a-2050-heavy-tank, art/cameos/cameo-a-2050-heavy-tank_
 
 ## GA-X06 | 2050 NCZM unit graphics: NCZM ORCA Strike Bomber (`a-2050-orca-bomber`)
 
@@ -24355,7 +26809,7 @@ _Queue position 1350 · size M · area scripts/art/hd/models/a-2050-heavy-tank.m
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1351 · size M · area scripts/art/hd/models/a-2050-orca-bomber.mjs, art/units/a-2050-orca-bomber, art/cameos/cameo-a-2050-orca-bomber_
+_Queue position 1491 · size M · area scripts/art/hd/models/a-2050-orca-bomber.mjs, art/units/a-2050-orca-bomber, art/cameos/cameo-a-2050-orca-bomber_
 
 ## SA-X16 | 2050 NCZM unit stats: NCZM ORCA Strike Bomber (`bomber`)
 
@@ -24379,7 +26833,7 @@ _Queue position 1351 · size M · area scripts/art/hd/models/a-2050-orca-bomber.
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1352 · size S · area public/assets/data/units-2050.json_
+_Queue position 1492 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X07 | 2050 NCZM unit graphics: NCZM Slag-Burner Firebreak UGV (`a-2050-reclamation-rig`)
 
@@ -24401,7 +26855,7 @@ _Queue position 1352 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1353 · size S · area scripts/art/hd/models/a-2050-reclamation-rig.mjs, art/units/a-2050-reclamation-rig, art/cameos/cameo-a-2050-reclamation-rig_
+_Queue position 1493 · size S · area scripts/art/hd/models/a-2050-reclamation-rig.mjs, art/units/a-2050-reclamation-rig, art/cameos/cameo-a-2050-reclamation-rig_
 
 ## GA-X08 | 2050 NCZM unit graphics: NCZM Tracked Breaching & Wingman UGV Carrier (`a-2050-drone-carrier`)
 
@@ -24423,7 +26877,7 @@ _Queue position 1353 · size S · area scripts/art/hd/models/a-2050-reclamation-
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1354 · size S · area scripts/art/hd/models/a-2050-drone-carrier.mjs, art/units/a-2050-drone-carrier, art/cameos/cameo-a-2050-drone-carrier_
+_Queue position 1494 · size S · area scripts/art/hd/models/a-2050-drone-carrier.mjs, art/units/a-2050-drone-carrier, art/cameos/cameo-a-2050-drone-carrier_
 
 ## GA-X09 | 2050 NCZM unit graphics: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`a-2050-ew-rig`)
 
@@ -24440,7 +26894,7 @@ _Queue position 1354 · size S · area scripts/art/hd/models/a-2050-drone-carrie
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1355 · size S · area scripts/art/hd/models/a-2050-ew-rig.mjs, art/units/a-2050-ew-rig, art/cameos/cameo-a-2050-ew-rig_
+_Queue position 1495 · size S · area scripts/art/hd/models/a-2050-ew-rig.mjs, art/units/a-2050-ew-rig, art/cameos/cameo-a-2050-ew-rig_
 
 ## GA-X10 | 2050 NCZM unit graphics: NCZM Amphibious Gun-Barge (`a-2050-hover-assault`)
 
@@ -24457,7 +26911,7 @@ _Queue position 1355 · size S · area scripts/art/hd/models/a-2050-ew-rig.mjs, 
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1356 · size S · area scripts/art/hd/models/a-2050-hover-assault.mjs, art/units/a-2050-hover-assault, art/cameos/cameo-a-2050-hover-assault_
+_Queue position 1496 · size S · area scripts/art/hd/models/a-2050-hover-assault.mjs, art/units/a-2050-hover-assault, art/cameos/cameo-a-2050-hover-assault_
 
 ## SA-X20 | 2050 NCZM unit stats: NCZM Amphibious Gun-Barge (`hover-assault`)
 
@@ -24480,7 +26934,7 @@ _Queue position 1356 · size S · area scripts/art/hd/models/a-2050-hover-assaul
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1357 · size S · area public/assets/data/units-2050.json_
+_Queue position 1497 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X11 | 2050 NCZM unit graphics: NCZM Airburst Grenadier (`a-2050-grenadier-chem`)
 
@@ -24497,7 +26951,7 @@ _Queue position 1357 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1358 · size S · area scripts/art/hd/models/a-2050-grenadier-chem.mjs, art/units/a-2050-grenadier-chem, art/cameos/cameo-a-2050-grenadier-chem_
+_Queue position 1498 · size S · area scripts/art/hd/models/a-2050-grenadier-chem.mjs, art/units/a-2050-grenadier-chem, art/cameos/cameo-a-2050-grenadier-chem_
 
 ## SA-X21 | 2050 NCZM unit stats: NCZM Airburst Grenadier (`grenadier-chem`)
 
@@ -24520,7 +26974,7 @@ _Queue position 1358 · size S · area scripts/art/hd/models/a-2050-grenadier-ch
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1359 · size S · area public/assets/data/units-2050.json_
+_Queue position 1499 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X12 | 2050 NCZM unit graphics: NCZM Heavy Recon Commando (`a-2050-commando`)
 
@@ -24537,7 +26991,7 @@ _Queue position 1359 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1360 · size M · area scripts/art/hd/models/a-2050-commando.mjs, art/units/a-2050-commando, art/cameos/cameo-a-2050-commando_
+_Queue position 1500 · size M · area scripts/art/hd/models/a-2050-commando.mjs, art/units/a-2050-commando, art/cameos/cameo-a-2050-commando_
 
 ## SA-X22 | 2050 NCZM unit stats: NCZM Heavy Recon Commando (`commando`)
 
@@ -24560,7 +27014,7 @@ _Queue position 1360 · size M · area scripts/art/hd/models/a-2050-commando.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1361 · size S · area public/assets/data/units-2050.json_
+_Queue position 1501 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X13 | 2050 NCZM unit graphics: NCZM Autonomous MRSI Tactical Missile Carrier (`a-2050-ssm-launcher`)
 
@@ -24582,7 +27036,7 @@ _Queue position 1361 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1362 · size M · area scripts/art/hd/models/a-2050-ssm-launcher.mjs, art/units/a-2050-ssm-launcher, art/cameos/cameo-a-2050-ssm-launcher_
+_Queue position 1502 · size M · area scripts/art/hd/models/a-2050-ssm-launcher.mjs, art/units/a-2050-ssm-launcher, art/cameos/cameo-a-2050-ssm-launcher_
 
 ## GA-X14 | 2050 NCZM unit graphics: NCZM ORCA Carryall Heavy VTOL (`a-2050-orca-carryall`)
 
@@ -24604,7 +27058,7 @@ _Queue position 1362 · size M · area scripts/art/hd/models/a-2050-ssm-launcher
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1363 · size M · area scripts/art/hd/models/a-2050-orca-carryall.mjs, art/units/a-2050-orca-carryall, art/cameos/cameo-a-2050-orca-carryall_
+_Queue position 1503 · size M · area scripts/art/hd/models/a-2050-orca-carryall.mjs, art/units/a-2050-orca-carryall, art/cameos/cameo-a-2050-orca-carryall_
 
 ## SA-X24 | 2050 NCZM unit stats: NCZM ORCA Carryall Heavy VTOL (`chinook-carryall`)
 
@@ -24628,7 +27082,7 @@ _Queue position 1363 · size M · area scripts/art/hd/models/a-2050-orca-carryal
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1364 · size S · area public/assets/data/units-2050.json_
+_Queue position 1504 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X15 | 2050 NCZM unit graphics: NCZM A-10II Close-Support Strike Jet (`a-2050-airstrike-support`)
 
@@ -24650,7 +27104,7 @@ _Queue position 1364 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1365 · size M · area scripts/art/hd/models/a-2050-airstrike-support.mjs, art/units/a-2050-airstrike-support, art/cameos/cameo-a-2050-airstrike-support_
+_Queue position 1505 · size M · area scripts/art/hd/models/a-2050-airstrike-support.mjs, art/units/a-2050-airstrike-support, art/cameos/cameo-a-2050-airstrike-support_
 
 ## SA-X25 | 2050 NCZM unit stats: NCZM A-10II Close-Support Strike Jet (`airstrike-support`)
 
@@ -24674,7 +27128,7 @@ _Queue position 1365 · size M · area scripts/art/hd/models/a-2050-airstrike-su
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1366 · size S · area public/assets/data/units-2050.json_
+_Queue position 1506 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X16 | 2050 NCZM unit graphics: NCZM Missile Gunboat Mk.III (`a-2050-gunboat`)
 
@@ -24696,7 +27150,7 @@ _Queue position 1366 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1367 · size S · area scripts/art/hd/models/a-2050-gunboat.mjs, art/units/a-2050-gunboat, art/cameos/cameo-a-2050-gunboat_
+_Queue position 1507 · size S · area scripts/art/hd/models/a-2050-gunboat.mjs, art/units/a-2050-gunboat, art/cameos/cameo-a-2050-gunboat_
 
 ## SA-X26 | 2050 NCZM unit stats: NCZM Missile Gunboat Mk.III (`gunboat`)
 
@@ -24720,7 +27174,7 @@ _Queue position 1367 · size S · area scripts/art/hd/models/a-2050-gunboat.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1368 · size S · area public/assets/data/units-2050.json_
+_Queue position 1508 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X17 | 2050 NCZM unit graphics: NCZM Armoured Bow-Ramp Landing Ship (`a-2050-landing-craft`)
 
@@ -24742,7 +27196,7 @@ _Queue position 1368 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1369 · size S · area scripts/art/hd/models/a-2050-landing-craft.mjs, art/units/a-2050-landing-craft, art/cameos/cameo-a-2050-landing-craft_
+_Queue position 1509 · size S · area scripts/art/hd/models/a-2050-landing-craft.mjs, art/units/a-2050-landing-craft, art/cameos/cameo-a-2050-landing-craft_
 
 ## SA-X27 | 2050 NCZM unit stats: NCZM Armoured Bow-Ramp Landing Ship (`landing-craft`)
 
@@ -24766,7 +27220,7 @@ _Queue position 1369 · size S · area scripts/art/hd/models/a-2050-landing-craf
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1370 · size S · area public/assets/data/units-2050.json_
+_Queue position 1510 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X18 | 2050 NCZM unit graphics: NCZM VLS & 35mm Airburst Littoral Frigate (`a-2050-frigate`)
 
@@ -24788,7 +27242,7 @@ _Queue position 1370 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1371 · size M · area scripts/art/hd/models/a-2050-frigate.mjs, art/units/a-2050-frigate, art/cameos/cameo-a-2050-frigate_
+_Queue position 1511 · size M · area scripts/art/hd/models/a-2050-frigate.mjs, art/units/a-2050-frigate, art/cameos/cameo-a-2050-frigate_
 
 ## SA-X28 | 2050 NCZM unit stats: NCZM VLS & 35mm Airburst Littoral Frigate (`frigate`)
 
@@ -24812,7 +27266,7 @@ _Queue position 1371 · size M · area scripts/art/hd/models/a-2050-frigate.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1372 · size S · area public/assets/data/units-2050.json_
+_Queue position 1512 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X19 | 2050 NCZM unit graphics: NCZM Railgun Bombardment Cruiser (`a-2050-cruiser`)
 
@@ -24834,7 +27288,7 @@ _Queue position 1372 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1373 · size M · area scripts/art/hd/models/a-2050-cruiser.mjs, art/units/a-2050-cruiser, art/cameos/cameo-a-2050-cruiser_
+_Queue position 1513 · size M · area scripts/art/hd/models/a-2050-cruiser.mjs, art/units/a-2050-cruiser, art/cameos/cameo-a-2050-cruiser_
 
 ## SA-X29 | 2050 NCZM unit stats: NCZM Railgun Bombardment Cruiser (`cruiser`)
 
@@ -24858,7 +27312,7 @@ _Queue position 1373 · size M · area scripts/art/hd/models/a-2050-cruiser.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1374 · size S · area public/assets/data/units-2050.json_
+_Queue position 1514 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X20 | 2050 NCZM unit graphics: NCZM Orca Carrier (`a-2050-aircraft-carrier`)
 
@@ -24880,7 +27334,7 @@ _Queue position 1374 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1375 · size M · area scripts/art/hd/models/a-2050-aircraft-carrier.mjs, art/units/a-2050-aircraft-carrier, art/cameos/cameo-a-2050-aircraft-carrier_
+_Queue position 1515 · size M · area scripts/art/hd/models/a-2050-aircraft-carrier.mjs, art/units/a-2050-aircraft-carrier, art/cameos/cameo-a-2050-aircraft-carrier_
 
 ## SA-X30 | 2050 NCZM unit stats: NCZM Orca Carrier (`aircraft-carrier`)
 
@@ -24904,7 +27358,7 @@ _Queue position 1375 · size M · area scripts/art/hd/models/a-2050-aircraft-car
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1376 · size S · area public/assets/data/units-2050.json_
+_Queue position 1516 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X21 | 2050 NCZM unit graphics: NCZM NBC Sealed Combine Harvester (`a-2050-food-harvester`)
 
@@ -24921,7 +27375,7 @@ _Queue position 1376 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1377 · size S · area scripts/art/hd/models/a-2050-food-harvester.mjs, art/units/a-2050-food-harvester, art/cameos/cameo-a-2050-food-harvester_
+_Queue position 1517 · size S · area scripts/art/hd/models/a-2050-food-harvester.mjs, art/units/a-2050-food-harvester, art/cameos/cameo-a-2050-food-harvester_
 
 ## SA-X31 | 2050 NCZM unit stats: NCZM NBC Sealed Combine Harvester (`food-harvester`)
 
@@ -24944,7 +27398,7 @@ _Queue position 1377 · size S · area scripts/art/hd/models/a-2050-food-harvest
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1378 · size S · area public/assets/data/units-2050.json_
+_Queue position 1518 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X22 | 2050 NCZM unit graphics: NCZM Armoured 8x8 Ore Hauler (`a-2050-mine-truck`)
 
@@ -24961,7 +27415,7 @@ _Queue position 1378 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1379 · size S · area scripts/art/hd/models/a-2050-mine-truck.mjs, art/units/a-2050-mine-truck, art/cameos/cameo-a-2050-mine-truck_
+_Queue position 1519 · size S · area scripts/art/hd/models/a-2050-mine-truck.mjs, art/units/a-2050-mine-truck, art/cameos/cameo-a-2050-mine-truck_
 
 ## SA-X32 | 2050 NCZM unit stats: NCZM Armoured 8x8 Ore Hauler (`mine-truck`)
 
@@ -24984,7 +27438,7 @@ _Queue position 1379 · size S · area scripts/art/hd/models/a-2050-mine-truck.m
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1380 · size S · area public/assets/data/units-2050.json_
+_Queue position 1520 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X23 | 2050 NCZM unit graphics: NCZM NBC Bucket-Wheel Seam Miner (`a-2050-mobile-mine`)
 
@@ -24995,7 +27449,7 @@ _Queue position 1380 · size S · area public/assets/data/units-2050.json_
 **Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
-1. 2x heavy tracked NBC seam miner with folded/deployed bucket-wheel boom, stabiliser jacks and spent state.
+1. 2x heavy tracked NBC seam miner with folded/deployed bucket-wheel boom, stabiliser jacks and stopped state.
 2. Render via `node scripts/art/hd/render-hd-units.mjs a-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
 3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
 
@@ -25006,7 +27460,7 @@ _Queue position 1380 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1381 · size S · area scripts/art/hd/models/a-2050-mobile-mine.mjs, art/units/a-2050-mobile-mine, art/cameos/cameo-a-2050-mobile-mine_
+_Queue position 1521 · size S · area scripts/art/hd/models/a-2050-mobile-mine.mjs, art/units/a-2050-mobile-mine, art/cameos/cameo-a-2050-mobile-mine_
 
 ## SA-X33 | 2050 NCZM unit stats: NCZM NBC Bucket-Wheel Seam Miner (`mobile-mine`)
 
@@ -25030,7 +27484,7 @@ _Queue position 1381 · size S · area scripts/art/hd/models/a-2050-mobile-mine.
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1382 · size S · area public/assets/data/units-2050.json_
+_Queue position 1522 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X24 | 2050 NCZM unit graphics: NCZM Automated Land Drilling & Helium Rig (`a-2050-oil-rig`)
 
@@ -25052,7 +27506,7 @@ _Queue position 1382 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1383 · size S · area scripts/art/hd/models/a-2050-oil-rig.mjs, art/units/a-2050-oil-rig, art/cameos/cameo-a-2050-oil-rig_
+_Queue position 1523 · size S · area scripts/art/hd/models/a-2050-oil-rig.mjs, art/units/a-2050-oil-rig, art/cameos/cameo-a-2050-oil-rig_
 
 ## SA-X34 | 2050 NCZM unit stats: NCZM Automated Land Drilling & Helium Rig (`oil-rig`)
 
@@ -25076,7 +27530,7 @@ _Queue position 1383 · size S · area scripts/art/hd/models/a-2050-oil-rig.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1384 · size S · area public/assets/data/units-2050.json_
+_Queue position 1524 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X25 | 2050 NCZM unit graphics: NCZM Armoured Jack-Up Offshore Rig (`a-2050-offshore-oil-rig`)
 
@@ -25098,7 +27552,7 @@ _Queue position 1384 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1385 · size M · area scripts/art/hd/models/a-2050-offshore-oil-rig.mjs, art/units/a-2050-offshore-oil-rig, art/cameos/cameo-a-2050-offshore-oil-rig_
+_Queue position 1525 · size M · area scripts/art/hd/models/a-2050-offshore-oil-rig.mjs, art/units/a-2050-offshore-oil-rig, art/cameos/cameo-a-2050-offshore-oil-rig_
 
 ## SA-X35 | 2050 NCZM unit stats: NCZM Armoured Jack-Up Offshore Rig (`offshore-oil-rig`)
 
@@ -25122,7 +27576,7 @@ _Queue position 1385 · size M · area scripts/art/hd/models/a-2050-offshore-oil
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1386 · size S · area public/assets/data/units-2050.json_
+_Queue position 1526 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X26 | 2050 NCZM unit graphics: NCZM Armoured Amphibious Crude/Helium Tanker (`a-2050-tanker-barge`)
 
@@ -25144,7 +27598,7 @@ _Queue position 1386 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1387 · size M · area scripts/art/hd/models/a-2050-tanker-barge.mjs, art/units/a-2050-tanker-barge, art/cameos/cameo-a-2050-tanker-barge_
+_Queue position 1527 · size M · area scripts/art/hd/models/a-2050-tanker-barge.mjs, art/units/a-2050-tanker-barge, art/cameos/cameo-a-2050-tanker-barge_
 
 ## SA-X36 | 2050 NCZM unit stats: NCZM Armoured Amphibious Crude/Helium Tanker (`tanker-barge`)
 
@@ -25168,7 +27622,7 @@ _Queue position 1387 · size M · area scripts/art/hd/models/a-2050-tanker-barge
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1388 · size S · area public/assets/data/units-2050.json_
+_Queue position 1528 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X27 | 2050 NCZM unit graphics: NCZM Armoured Field Fuel Bowser (`a-2050-supply-truck`)
 
@@ -25185,7 +27639,7 @@ _Queue position 1388 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1389 · size S · area scripts/art/hd/models/a-2050-supply-truck.mjs, art/units/a-2050-supply-truck, art/cameos/cameo-a-2050-supply-truck_
+_Queue position 1529 · size S · area scripts/art/hd/models/a-2050-supply-truck.mjs, art/units/a-2050-supply-truck, art/cameos/cameo-a-2050-supply-truck_
 
 ## SA-X37 | 2050 NCZM unit stats: NCZM Armoured Field Fuel Bowser (`supply-truck`)
 
@@ -25208,7 +27662,7 @@ _Queue position 1389 · size S · area scripts/art/hd/models/a-2050-supply-truck
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1390 · size S · area public/assets/data/units-2050.json_
+_Queue position 1530 · size S · area public/assets/data/units-2050.json_
 
 ## GA-X28 | 2050 NCZM unit graphics: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`a-2050-train`)
 
@@ -25225,7 +27679,7 @@ _Queue position 1390 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1391 · size S · area scripts/art/hd/models/a-2050-train.mjs, art/units/a-2050-train, art/cameos/cameo-a-2050-train_
+_Queue position 1531 · size S · area scripts/art/hd/models/a-2050-train.mjs, art/units/a-2050-train, art/cameos/cameo-a-2050-train_
 
 ## SA-X38 | 2050 NCZM unit stats: NCZM Composite Electro-Diesel & Armoured Railgun Consist (`train`)
 
@@ -25248,7 +27702,7 @@ _Queue position 1391 · size S · area scripts/art/hd/models/a-2050-train.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1392 · size S · area public/assets/data/units-2050.json_
+_Queue position 1532 · size S · area public/assets/data/units-2050.json_
 
 ## SA-Y01 | 2050 NCZM building stats: NCZM Construction Yard (`hq`)
 
@@ -25270,7 +27724,7 @@ _Queue position 1392 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1393 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1533 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y02 | 2050 NCZM building stats: NCZM Power Plant (`power`)
 
@@ -25293,7 +27747,7 @@ _Queue position 1393 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1394 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1534 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y03 | 2050 NCZM building stats: NCZM Advanced Power Plant (`power-adv`)
 
@@ -25316,7 +27770,7 @@ _Queue position 1394 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1395 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1535 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y01 | 2050 NCZM building graphics: NCZM Cherenkovite Refinery (`a-2050-refinery`, 4x4)
 
@@ -25333,7 +27787,7 @@ _Queue position 1395 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1396 · size M · area scripts/art/hd/buildings/a-2050-refinery.mjs, art/buildings/a-2050-refinery, art/cameos/cameo-a-2050-refinery_
+_Queue position 1536 · size M · area scripts/art/hd/buildings/a-2050-refinery.mjs, art/buildings/a-2050-refinery, art/cameos/cameo-a-2050-refinery_
 
 ## SA-Y04 | 2050 NCZM building stats: NCZM Cherenkovite Refinery (`refinery`)
 
@@ -25355,7 +27809,7 @@ _Queue position 1396 · size M · area scripts/art/hd/buildings/a-2050-refinery.
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1397 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1537 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y05 | 2050 NCZM building stats: NCZM Barracks (`barracks`)
 
@@ -25377,7 +27831,7 @@ _Queue position 1397 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1398 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1538 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y06 | 2050 NCZM building stats: NCZM Weapons Factory (`factory`)
 
@@ -25399,7 +27853,7 @@ _Queue position 1398 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1399 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1539 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y07 | 2050 NCZM building stats: NCZM Communications Center (`radar`)
 
@@ -25421,7 +27875,7 @@ _Queue position 1399 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1400 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1540 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y08 | 2050 NCZM building stats: NCZM Repair Facility (`repair`)
 
@@ -25444,7 +27898,7 @@ _Queue position 1400 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 1401 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1541 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y09 | 2050 NCZM building stats: NCZM Tech Center (`tech`)
 
@@ -25466,7 +27920,7 @@ _Queue position 1401 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1402 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1542 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y10 | 2050 NCZM building stats: NCZM Guard Tower (`turret`)
 
@@ -25488,7 +27942,7 @@ _Queue position 1402 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1403 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1543 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y11 | 2050 NCZM building stats: NCZM Advanced Guard Tower (`aa-site`)
 
@@ -25511,7 +27965,7 @@ _Queue position 1403 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1404 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1544 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y12 | 2050 NCZM building stats: NCZM Sandbag Wall (`wall`)
 
@@ -25533,7 +27987,7 @@ _Queue position 1404 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1405 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1545 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y02 | 2050 NCZM building graphics: NCZM Orca VTOL Pad (`a-2050-orca-pad`, 3x2)
 
@@ -25555,7 +28009,7 @@ _Queue position 1405 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1406 · size S · area scripts/art/hd/buildings/a-2050-orca-pad.mjs, art/buildings/a-2050-orca-pad, art/cameos/cameo-a-2050-orca-pad_
+_Queue position 1546 · size S · area scripts/art/hd/buildings/a-2050-orca-pad.mjs, art/buildings/a-2050-orca-pad, art/cameos/cameo-a-2050-orca-pad_
 
 ## SA-Y13 | 2050 NCZM building stats: NCZM Orca VTOL Pad (`airfield`)
 
@@ -25578,7 +28032,7 @@ _Queue position 1406 · size S · area scripts/art/hd/buildings/a-2050-orca-pad.
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1407 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1547 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y03 | 2050 NCZM building graphics: NCZM Cherenkovite Silo (`a-2050-silo`, 2x2)
 
@@ -25595,7 +28049,7 @@ _Queue position 1407 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1408 · size S · area scripts/art/hd/buildings/a-2050-silo.mjs, art/buildings/a-2050-silo, art/cameos/cameo-a-2050-silo_
+_Queue position 1548 · size S · area scripts/art/hd/buildings/a-2050-silo.mjs, art/buildings/a-2050-silo, art/cameos/cameo-a-2050-silo_
 
 ## SA-Y15 | 2050 NCZM building stats: NCZM Cherenkovite Silo (`silo`)
 
@@ -25617,7 +28071,7 @@ _Queue position 1408 · size S · area scripts/art/hd/buildings/a-2050-silo.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1409 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1549 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y16 | 2050 NCZM building stats: NCZM Composite Concrete Wall & Gate (`concrete-wall`)
 
@@ -25639,7 +28093,7 @@ _Queue position 1409 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1410 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1550 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y04 | 2050 NCZM building graphics: NCZM Vulcan-Rail Bastion (`a-2050-obelisk`, 2x2)
 
@@ -25661,7 +28115,7 @@ _Queue position 1410 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1411 · size S · area scripts/art/hd/buildings/a-2050-obelisk.mjs, art/buildings/a-2050-obelisk, art/cameos/cameo-a-2050-obelisk_
+_Queue position 1551 · size S · area scripts/art/hd/buildings/a-2050-obelisk.mjs, art/buildings/a-2050-obelisk, art/cameos/cameo-a-2050-obelisk_
 
 ## SA-Y17 | 2050 NCZM building stats: NCZM Vulcan-Rail Bastion (`obelisk`)
 
@@ -25684,7 +28138,7 @@ _Queue position 1411 · size S · area scripts/art/hd/buildings/a-2050-obelisk.m
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1412 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1552 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y05 | 2050 NCZM building graphics: NCZM Thermal Purge & Coastal Sensor Post (`a-2050-reclamation-post`, 2x2)
 
@@ -25701,7 +28155,7 @@ _Queue position 1412 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1413 · size S · area scripts/art/hd/buildings/a-2050-reclamation-post.mjs, art/buildings/a-2050-reclamation-post, art/cameos/cameo-a-2050-reclamation-post_
+_Queue position 1553 · size S · area scripts/art/hd/buildings/a-2050-reclamation-post.mjs, art/buildings/a-2050-reclamation-post, art/cameos/cameo-a-2050-reclamation-post_
 
 ## SA-Y18 | 2050 NCZM building stats: NCZM Thermal Purge & Coastal Sensor Post (`reclamation-post`)
 
@@ -25723,7 +28177,7 @@ _Queue position 1413 · size S · area scripts/art/hd/buildings/a-2050-reclamati
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1414 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1554 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y19 | 2050 NCZM building stats: NCZM Agro-Compound (`farm`)
 
@@ -25745,7 +28199,7 @@ _Queue position 1414 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1415 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1555 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y20 | 2050 NCZM building stats: NCZM Petrochemical Plant (`petrochem`)
 
@@ -25768,7 +28222,7 @@ _Queue position 1415 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1416 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1556 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y21 | 2050 NCZM building stats: NCZM Naval Shipyard (`naval-yard`)
 
@@ -25791,7 +28245,7 @@ _Queue position 1416 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1417 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1557 · size S · area public/assets/data/buildings-2050.json_
 
 ## SA-Y22 | 2050 NCZM building stats: NCZM Coastal Pier (`pier`)
 
@@ -25814,7 +28268,7 @@ _Queue position 1417 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1418 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1558 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y06 | 2050 NCZM building graphics: NCZM 2050 Power Substation (`a-2050-substation`, 2x2)
 
@@ -25831,7 +28285,7 @@ _Queue position 1418 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1419 · size S · area scripts/art/hd/buildings/a-2050-substation.mjs, art/buildings/a-2050-substation, art/cameos/cameo-a-2050-substation_
+_Queue position 1559 · size S · area scripts/art/hd/buildings/a-2050-substation.mjs, art/buildings/a-2050-substation, art/cameos/cameo-a-2050-substation_
 
 ## SA-Y23 | 2050 NCZM building stats: NCZM 2050 Power Substation (`substation`)
 
@@ -25853,7 +28307,7 @@ _Queue position 1419 · size S · area scripts/art/hd/buildings/a-2050-substatio
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1420 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1560 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y07 | 2050 NCZM building graphics: NCZM 2050 High-Voltage Pylon (`a-2050-pylon`, 1x1)
 
@@ -25870,7 +28324,7 @@ _Queue position 1420 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1421 · size S · area scripts/art/hd/buildings/a-2050-pylon.mjs, art/buildings/a-2050-pylon, art/cameos/cameo-a-2050-pylon_
+_Queue position 1561 · size S · area scripts/art/hd/buildings/a-2050-pylon.mjs, art/buildings/a-2050-pylon, art/cameos/cameo-a-2050-pylon_
 
 ## SA-Y24 | 2050 NCZM building stats: NCZM 2050 High-Voltage Pylon (`pylon`)
 
@@ -25892,7 +28346,7 @@ _Queue position 1421 · size S · area scripts/art/hd/buildings/a-2050-pylon.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1422 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1562 · size S · area public/assets/data/buildings-2050.json_
 
 ## GA-Y08 | 2050 NCZM building graphics: NCZM 2050 Intermodal Rail Terminal (`a-2050-rail-station`, 3x2)
 
@@ -25909,7 +28363,7 @@ _Queue position 1422 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1423 · size S · area scripts/art/hd/buildings/a-2050-rail-station.mjs, art/buildings/a-2050-rail-station, art/cameos/cameo-a-2050-rail-station_
+_Queue position 1563 · size S · area scripts/art/hd/buildings/a-2050-rail-station.mjs, art/buildings/a-2050-rail-station, art/cameos/cameo-a-2050-rail-station_
 
 ## SA-Y25 | 2050 NCZM building stats: NCZM 2050 Intermodal Rail Terminal (`rail-station`)
 
@@ -25931,7 +28385,7 @@ _Queue position 1423 · size S · area scripts/art/hd/buildings/a-2050-rail-stat
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1424 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1564 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-X01 | 2050 ERF unit stats: ERF Stealth Crawler MCV (`builder`)
 
@@ -25954,7 +28408,7 @@ _Queue position 1424 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1425 · size S · area public/assets/data/units-2050.json_
+_Queue position 1565 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X01 | 2050 ERF unit graphics: ERF Skimmer Harvester (`b-2050-harvester`)
 
@@ -25971,7 +28425,7 @@ _Queue position 1425 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1426 · size S · area scripts/art/hd/models/b-2050-harvester.mjs, art/units/b-2050-harvester, art/cameos/cameo-b-2050-harvester_
+_Queue position 1566 · size S · area scripts/art/hd/models/b-2050-harvester.mjs, art/units/b-2050-harvester, art/cameos/cameo-b-2050-harvester_
 
 ## SB-X02 | 2050 ERF unit stats: ERF Skimmer Harvester (`harvester`)
 
@@ -25994,7 +28448,7 @@ _Queue position 1426 · size S · area scripts/art/hd/models/b-2050-harvester.mj
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1427 · size S · area public/assets/data/units-2050.json_
+_Queue position 1567 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X02 | 2050 ERF unit graphics: ERF Delta Reclamation Rifleman (`b-2050-rifle`)
 
@@ -26011,7 +28465,7 @@ _Queue position 1427 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1428 · size S · area scripts/art/hd/models/b-2050-rifle.mjs, art/units/b-2050-rifle, art/cameos/cameo-b-2050-rifle_
+_Queue position 1568 · size S · area scripts/art/hd/models/b-2050-rifle.mjs, art/units/b-2050-rifle, art/cameos/cameo-b-2050-rifle_
 
 ## SB-X03 | 2050 ERF unit stats: ERF Delta Reclamation Rifleman (`rifle`)
 
@@ -26034,7 +28488,7 @@ _Queue position 1428 · size S · area scripts/art/hd/models/b-2050-rifle.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1429 · size S · area public/assets/data/units-2050.json_
+_Queue position 1569 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X03 | 2050 ERF unit graphics: ERF Smart-ATGM / Bazooka Raider (`b-2050-rocket`)
 
@@ -26051,7 +28505,7 @@ _Queue position 1429 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1430 · size S · area scripts/art/hd/models/b-2050-rocket.mjs, art/units/b-2050-rocket, art/cameos/cameo-b-2050-rocket_
+_Queue position 1570 · size S · area scripts/art/hd/models/b-2050-rocket.mjs, art/units/b-2050-rocket, art/cameos/cameo-b-2050-rocket_
 
 ## SB-X04 | 2050 ERF unit stats: ERF Smart-ATGM / Bazooka Raider (`rocket`)
 
@@ -26074,7 +28528,7 @@ _Queue position 1430 · size S · area scripts/art/hd/models/b-2050-rocket.mjs, 
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1431 · size S · area public/assets/data/units-2050.json_
+_Queue position 1571 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X05 | 2050 ERF unit stats: ERF Saboteur Engineer (`engineer`)
 
@@ -26098,7 +28552,7 @@ _Queue position 1431 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 1432 · size S · area public/assets/data/units-2050.json_
+_Queue position 1572 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X06 | 2050 ERF unit stats: ERF Raider Buggy (`scout`)
 
@@ -26121,7 +28575,7 @@ _Queue position 1432 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1433 · size S · area public/assets/data/units-2050.json_
+_Queue position 1573 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X07 | 2050 ERF unit stats: ERF Assault APC (`apc`)
 
@@ -26144,7 +28598,7 @@ _Queue position 1433 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1434 · size S · area public/assets/data/units-2050.json_
+_Queue position 1574 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X08 | 2050 ERF unit stats: ERF Light Tank Mk.III (`light-tank`)
 
@@ -26167,7 +28621,7 @@ _Queue position 1434 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1435 · size S · area public/assets/data/units-2050.json_
+_Queue position 1575 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X09 | 2050 ERF unit stats: ERF Raider MBT (`main-tank`)
 
@@ -26190,7 +28644,7 @@ _Queue position 1435 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1436 · size S · area public/assets/data/units-2050.json_
+_Queue position 1576 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X10 | 2050 ERF unit stats: ERF Mobile Artillery (`artillery`)
 
@@ -26213,7 +28667,7 @@ _Queue position 1436 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1437 · size S · area public/assets/data/units-2050.json_
+_Queue position 1577 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X11 | 2050 ERF unit stats: ERF Recon Bike Mk.III (`aa`)
 
@@ -26237,7 +28691,7 @@ _Queue position 1437 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1438 · size S · area public/assets/data/units-2050.json_
+_Queue position 1578 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X12 | 2050 ERF unit stats: ERF Stealth Tank Mk.IV (`special-1`)
 
@@ -26260,7 +28714,7 @@ _Queue position 1438 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1439 · size S · area public/assets/data/units-2050.json_
+_Queue position 1579 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X04 | 2050 ERF unit graphics: ERF Sonic-Catalyst Disruption Tank (`b-2050-special-2`)
 
@@ -26277,7 +28731,7 @@ _Queue position 1439 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1440 · size M · area scripts/art/hd/models/b-2050-special-2.mjs, art/units/b-2050-special-2, art/cameos/cameo-b-2050-special-2_
+_Queue position 1580 · size M · area scripts/art/hd/models/b-2050-special-2.mjs, art/units/b-2050-special-2, art/cameos/cameo-b-2050-special-2_
 
 ## SB-X13 | 2050 ERF unit stats: ERF Sonic-Catalyst Disruption Tank (`special-2`)
 
@@ -26300,7 +28754,7 @@ _Queue position 1440 · size M · area scripts/art/hd/models/b-2050-special-2.mj
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1441 · size S · area public/assets/data/units-2050.json_
+_Queue position 1581 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X05 | 2050 ERF unit graphics: ERF Goliath Heavy Bombardment Quadcopter (`b-2050-air`)
 
@@ -26323,7 +28777,7 @@ _Queue position 1441 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1442 · size M · area scripts/art/hd/models/b-2050-air.mjs, art/units/b-2050-air, art/cameos/cameo-b-2050-air_
+_Queue position 1582 · size M · area scripts/art/hd/models/b-2050-air.mjs, art/units/b-2050-air, art/cameos/cameo-b-2050-air_
 
 ## SB-X15 | 2050 ERF unit stats: ERF Twin-Barrel Breakthrough Tank (`heavy-tank`)
 
@@ -26347,7 +28801,7 @@ _Queue position 1442 · size M · area scripts/art/hd/models/b-2050-air.mjs, art
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 1443 · size S · area public/assets/data/units-2050.json_
+_Queue position 1583 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X16 | 2050 ERF unit stats: ERF Banshee Stealth Strike Wing (`bomber`)
 
@@ -26371,7 +28825,7 @@ _Queue position 1443 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1444 · size S · area public/assets/data/units-2050.json_
+_Queue position 1584 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X06 | 2050 ERF unit graphics: ERF Dead-Lattice Soil Reclaimer (`b-2050-reclamation-rig`)
 
@@ -26388,7 +28842,7 @@ _Queue position 1444 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1445 · size S · area scripts/art/hd/models/b-2050-reclamation-rig.mjs, art/units/b-2050-reclamation-rig, art/cameos/cameo-b-2050-reclamation-rig_
+_Queue position 1585 · size S · area scripts/art/hd/models/b-2050-reclamation-rig.mjs, art/units/b-2050-reclamation-rig, art/cameos/cameo-b-2050-reclamation-rig_
 
 ## SB-X17 | 2050 ERF unit stats: ERF Dead-Lattice Soil Reclaimer (`reclamation-rig`)
 
@@ -26411,7 +28865,7 @@ _Queue position 1445 · size S · area scripts/art/hd/models/b-2050-reclamation-
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1446 · size S · area public/assets/data/units-2050.json_
+_Queue position 1586 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X07 | 2050 ERF unit graphics: ERF Fiber-Optic FPV Swarm Van (`b-2050-drone-carrier`)
 
@@ -26433,7 +28887,7 @@ _Queue position 1446 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1447 · size S · area scripts/art/hd/models/b-2050-drone-carrier.mjs, art/units/b-2050-drone-carrier, art/cameos/cameo-b-2050-drone-carrier_
+_Queue position 1587 · size S · area scripts/art/hd/models/b-2050-drone-carrier.mjs, art/units/b-2050-drone-carrier, art/cameos/cameo-b-2050-drone-carrier_
 
 ## GB-X08 | 2050 ERF unit graphics: ERF RF Spoofing & Hover Relay Van (`b-2050-ew-rig`)
 
@@ -26450,7 +28904,7 @@ _Queue position 1447 · size S · area scripts/art/hd/models/b-2050-drone-carrie
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1448 · size S · area scripts/art/hd/models/b-2050-ew-rig.mjs, art/units/b-2050-ew-rig, art/cameos/cameo-b-2050-ew-rig_
+_Queue position 1588 · size S · area scripts/art/hd/models/b-2050-ew-rig.mjs, art/units/b-2050-ew-rig, art/cameos/cameo-b-2050-ew-rig_
 
 ## GB-X09 | 2050 ERF unit graphics: ERF Hydro-Skimmer Raider (`b-2050-hover-assault`)
 
@@ -26467,7 +28921,7 @@ _Queue position 1448 · size S · area scripts/art/hd/models/b-2050-ew-rig.mjs, 
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1449 · size S · area scripts/art/hd/models/b-2050-hover-assault.mjs, art/units/b-2050-hover-assault, art/cameos/cameo-b-2050-hover-assault_
+_Queue position 1589 · size S · area scripts/art/hd/models/b-2050-hover-assault.mjs, art/units/b-2050-hover-assault, art/cameos/cameo-b-2050-hover-assault_
 
 ## SB-X20 | 2050 ERF unit stats: ERF Hydro-Skimmer Raider (`hover-assault`)
 
@@ -26490,7 +28944,7 @@ _Queue position 1449 · size S · area scripts/art/hd/models/b-2050-hover-assaul
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1450 · size S · area public/assets/data/units-2050.json_
+_Queue position 1590 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X10 | 2050 ERF unit graphics: ERF Dead-Lattice Catalyst Purger (`b-2050-grenadier-chem`)
 
@@ -26507,7 +28961,7 @@ _Queue position 1450 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1451 · size S · area scripts/art/hd/models/b-2050-grenadier-chem.mjs, art/units/b-2050-grenadier-chem, art/cameos/cameo-b-2050-grenadier-chem_
+_Queue position 1591 · size S · area scripts/art/hd/models/b-2050-grenadier-chem.mjs, art/units/b-2050-grenadier-chem, art/cameos/cameo-b-2050-grenadier-chem_
 
 ## SB-X21 | 2050 ERF unit stats: ERF Dead-Lattice Catalyst Purger (`grenadier-chem`)
 
@@ -26530,7 +28984,7 @@ _Queue position 1451 · size S · area scripts/art/hd/models/b-2050-grenadier-ch
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1452 · size S · area public/assets/data/units-2050.json_
+_Queue position 1592 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X11 | 2050 ERF unit graphics: ERF Vehicle Hijacker & Salvage Commando (`b-2050-commando`)
 
@@ -26547,7 +29001,7 @@ _Queue position 1452 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1453 · size M · area scripts/art/hd/models/b-2050-commando.mjs, art/units/b-2050-commando, art/cameos/cameo-b-2050-commando_
+_Queue position 1593 · size M · area scripts/art/hd/models/b-2050-commando.mjs, art/units/b-2050-commando, art/cameos/cameo-b-2050-commando_
 
 ## SB-X22 | 2050 ERF unit stats: ERF Vehicle Hijacker & Salvage Commando (`commando`)
 
@@ -26570,7 +29024,7 @@ _Queue position 1453 · size M · area scripts/art/hd/models/b-2050-commando.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1454 · size S · area public/assets/data/units-2050.json_
+_Queue position 1594 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X12 | 2050 ERF unit graphics: ERF Catalyst Cruise-Rocket Truck (`b-2050-ssm-launcher`)
 
@@ -26587,7 +29041,7 @@ _Queue position 1454 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1455 · size M · area scripts/art/hd/models/b-2050-ssm-launcher.mjs, art/units/b-2050-ssm-launcher, art/cameos/cameo-b-2050-ssm-launcher_
+_Queue position 1595 · size M · area scripts/art/hd/models/b-2050-ssm-launcher.mjs, art/units/b-2050-ssm-launcher, art/cameos/cameo-b-2050-ssm-launcher_
 
 ## SB-X23 | 2050 ERF unit stats: ERF Catalyst Cruise-Rocket Truck (`ssm-launcher`)
 
@@ -26610,7 +29064,7 @@ _Queue position 1455 · size M · area scripts/art/hd/models/b-2050-ssm-launcher
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1456 · size S · area public/assets/data/units-2050.json_
+_Queue position 1596 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X13 | 2050 ERF unit graphics: ERF Heavy Cargo Octocopter (`b-2050-chinook-carryall`)
 
@@ -26633,7 +29087,7 @@ _Queue position 1456 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1457 · size M · area scripts/art/hd/models/b-2050-chinook-carryall.mjs, art/units/b-2050-chinook-carryall, art/cameos/cameo-b-2050-chinook-carryall_
+_Queue position 1597 · size M · area scripts/art/hd/models/b-2050-chinook-carryall.mjs, art/units/b-2050-chinook-carryall, art/cameos/cameo-b-2050-chinook-carryall_
 
 ## GB-X14 | 2050 ERF unit graphics: ERF C-17 Stealth Cargo Drop-Jet (`b-2050-airstrike-support`)
 
@@ -26655,7 +29109,7 @@ _Queue position 1457 · size M · area scripts/art/hd/models/b-2050-chinook-carr
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1458 · size M · area scripts/art/hd/models/b-2050-airstrike-support.mjs, art/units/b-2050-airstrike-support, art/cameos/cameo-b-2050-airstrike-support_
+_Queue position 1598 · size M · area scripts/art/hd/models/b-2050-airstrike-support.mjs, art/units/b-2050-airstrike-support, art/cameos/cameo-b-2050-airstrike-support_
 
 ## SB-X25 | 2050 ERF unit stats: ERF C-17 Stealth Cargo Drop-Jet (`airstrike-support`)
 
@@ -26679,7 +29133,7 @@ _Queue position 1458 · size M · area scripts/art/hd/models/b-2050-airstrike-su
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1459 · size S · area public/assets/data/units-2050.json_
+_Queue position 1599 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X15 | 2050 ERF unit graphics: ERF USV Sea-Drone Wolfpack (`b-2050-gunboat`)
 
@@ -26702,7 +29156,7 @@ _Queue position 1459 · size S · area public/assets/data/units-2050.json_
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1460 · size S · area scripts/art/hd/models/b-2050-gunboat.mjs, art/units/b-2050-gunboat, art/cameos/cameo-b-2050-gunboat_
+_Queue position 1600 · size S · area scripts/art/hd/models/b-2050-gunboat.mjs, art/units/b-2050-gunboat, art/cameos/cameo-b-2050-gunboat_
 
 ## GB-X16 | 2050 ERF unit graphics: ERF Air-Cushion Hover Ferry (`b-2050-landing-craft`)
 
@@ -26724,7 +29178,7 @@ _Queue position 1460 · size S · area scripts/art/hd/models/b-2050-gunboat.mjs,
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1461 · size S · area scripts/art/hd/models/b-2050-landing-craft.mjs, art/units/b-2050-landing-craft, art/cameos/cameo-b-2050-landing-craft_
+_Queue position 1601 · size S · area scripts/art/hd/models/b-2050-landing-craft.mjs, art/units/b-2050-landing-craft, art/cameos/cameo-b-2050-landing-craft_
 
 ## SB-X27 | 2050 ERF unit stats: ERF Air-Cushion Hover Ferry (`landing-craft`)
 
@@ -26748,7 +29202,7 @@ _Queue position 1461 · size S · area scripts/art/hd/models/b-2050-landing-craf
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1462 · size S · area public/assets/data/units-2050.json_
+_Queue position 1602 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X17 | 2050 ERF unit graphics: ERF Stealth Anti-Ship Corvette (`b-2050-frigate`)
 
@@ -26770,7 +29224,7 @@ _Queue position 1462 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1463 · size M · area scripts/art/hd/models/b-2050-frigate.mjs, art/units/b-2050-frigate, art/cameos/cameo-b-2050-frigate_
+_Queue position 1603 · size M · area scripts/art/hd/models/b-2050-frigate.mjs, art/units/b-2050-frigate, art/cameos/cameo-b-2050-frigate_
 
 ## SB-X28 | 2050 ERF unit stats: ERF Stealth Anti-Ship Corvette (`frigate`)
 
@@ -26794,7 +29248,7 @@ _Queue position 1463 · size M · area scripts/art/hd/models/b-2050-frigate.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1464 · size S · area public/assets/data/units-2050.json_
+_Queue position 1604 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X18 | 2050 ERF unit graphics: ERF USV / Drone-Carrier Cruiser (`b-2050-cruiser`)
 
@@ -26816,7 +29270,7 @@ _Queue position 1464 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1465 · size M · area scripts/art/hd/models/b-2050-cruiser.mjs, art/units/b-2050-cruiser, art/cameos/cameo-b-2050-cruiser_
+_Queue position 1605 · size M · area scripts/art/hd/models/b-2050-cruiser.mjs, art/units/b-2050-cruiser, art/cameos/cameo-b-2050-cruiser_
 
 ## SB-X29 | 2050 ERF unit stats: ERF USV / Drone-Carrier Cruiser (`cruiser`)
 
@@ -26840,7 +29294,7 @@ _Queue position 1465 · size M · area scripts/art/hd/models/b-2050-cruiser.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1466 · size S · area public/assets/data/units-2050.json_
+_Queue position 1606 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X19 | 2050 ERF unit graphics: ERF Converted Drone Carrier (`b-2050-aircraft-carrier`)
 
@@ -26862,7 +29316,7 @@ _Queue position 1466 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1467 · size M · area scripts/art/hd/models/b-2050-aircraft-carrier.mjs, art/units/b-2050-aircraft-carrier, art/cameos/cameo-b-2050-aircraft-carrier_
+_Queue position 1607 · size M · area scripts/art/hd/models/b-2050-aircraft-carrier.mjs, art/units/b-2050-aircraft-carrier, art/cameos/cameo-b-2050-aircraft-carrier_
 
 ## SB-X30 | 2050 ERF unit stats: ERF Converted Drone Carrier (`aircraft-carrier`)
 
@@ -26886,7 +29340,7 @@ _Queue position 1467 · size M · area scripts/art/hd/models/b-2050-aircraft-car
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1468 · size S · area public/assets/data/units-2050.json_
+_Queue position 1608 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X20 | 2050 ERF unit graphics: ERF Hydro-Skim Agri-Harvester (`b-2050-food-harvester`)
 
@@ -26903,7 +29357,7 @@ _Queue position 1468 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1469 · size S · area scripts/art/hd/models/b-2050-food-harvester.mjs, art/units/b-2050-food-harvester, art/cameos/cameo-b-2050-food-harvester_
+_Queue position 1609 · size S · area scripts/art/hd/models/b-2050-food-harvester.mjs, art/units/b-2050-food-harvester, art/cameos/cameo-b-2050-food-harvester_
 
 ## SB-X31 | 2050 ERF unit stats: ERF Hydro-Skim Agri-Harvester (`food-harvester`)
 
@@ -26926,7 +29380,7 @@ _Queue position 1469 · size S · area scripts/art/hd/models/b-2050-food-harvest
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1470 · size S · area public/assets/data/units-2050.json_
+_Queue position 1610 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X21 | 2050 ERF unit graphics: ERF Articulated Basin Dump Truck (`b-2050-mine-truck`)
 
@@ -26943,7 +29397,7 @@ _Queue position 1470 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1471 · size S · area scripts/art/hd/models/b-2050-mine-truck.mjs, art/units/b-2050-mine-truck, art/cameos/cameo-b-2050-mine-truck_
+_Queue position 1611 · size S · area scripts/art/hd/models/b-2050-mine-truck.mjs, art/units/b-2050-mine-truck, art/cameos/cameo-b-2050-mine-truck_
 
 ## SB-X32 | 2050 ERF unit stats: ERF Articulated Basin Dump Truck (`mine-truck`)
 
@@ -26966,7 +29420,7 @@ _Queue position 1471 · size S · area scripts/art/hd/models/b-2050-mine-truck.m
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1472 · size S · area public/assets/data/units-2050.json_
+_Queue position 1612 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X22 | 2050 ERF unit graphics: ERF Modular Core-Drill Rig (`b-2050-mobile-mine`)
 
@@ -26977,7 +29431,7 @@ _Queue position 1472 · size S · area public/assets/data/units-2050.json_
 **Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
-1. 2x low modular tracked/skid core-drill rig with unfolding drill frame, auger and spent look.
+1. 2x low modular tracked/skid core-drill rig with unfolding drill frame, auger and stopped look.
 2. Render via `node scripts/art/hd/render-hd-units.mjs b-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
 3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
 
@@ -26988,7 +29442,7 @@ _Queue position 1472 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1473 · size S · area scripts/art/hd/models/b-2050-mobile-mine.mjs, art/units/b-2050-mobile-mine, art/cameos/cameo-b-2050-mobile-mine_
+_Queue position 1613 · size S · area scripts/art/hd/models/b-2050-mobile-mine.mjs, art/units/b-2050-mobile-mine, art/cameos/cameo-b-2050-mobile-mine_
 
 ## SB-X33 | 2050 ERF unit stats: ERF Modular Core-Drill Rig (`mobile-mine`)
 
@@ -27012,7 +29466,7 @@ _Queue position 1473 · size S · area scripts/art/hd/models/b-2050-mobile-mine.
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1474 · size S · area public/assets/data/units-2050.json_
+_Queue position 1614 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X23 | 2050 ERF unit graphics: ERF Modular Skid Drilling Rig (`b-2050-oil-rig`)
 
@@ -27034,7 +29488,7 @@ _Queue position 1474 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1475 · size S · area scripts/art/hd/models/b-2050-oil-rig.mjs, art/units/b-2050-oil-rig, art/cameos/cameo-b-2050-oil-rig_
+_Queue position 1615 · size S · area scripts/art/hd/models/b-2050-oil-rig.mjs, art/units/b-2050-oil-rig, art/cameos/cameo-b-2050-oil-rig_
 
 ## SB-X34 | 2050 ERF unit stats: ERF Modular Skid Drilling Rig (`oil-rig`)
 
@@ -27058,7 +29512,7 @@ _Queue position 1475 · size S · area scripts/art/hd/models/b-2050-oil-rig.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1476 · size S · area public/assets/data/units-2050.json_
+_Queue position 1616 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X24 | 2050 ERF unit graphics: ERF Amphibious Hover-Pontoon Rig (`b-2050-offshore-oil-rig`)
 
@@ -27080,7 +29534,7 @@ _Queue position 1476 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1477 · size M · area scripts/art/hd/models/b-2050-offshore-oil-rig.mjs, art/units/b-2050-offshore-oil-rig, art/cameos/cameo-b-2050-offshore-oil-rig_
+_Queue position 1617 · size M · area scripts/art/hd/models/b-2050-offshore-oil-rig.mjs, art/units/b-2050-offshore-oil-rig, art/cameos/cameo-b-2050-offshore-oil-rig_
 
 ## SB-X35 | 2050 ERF unit stats: ERF Amphibious Hover-Pontoon Rig (`offshore-oil-rig`)
 
@@ -27104,7 +29558,7 @@ _Queue position 1477 · size M · area scripts/art/hd/models/b-2050-offshore-oil
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1478 · size S · area public/assets/data/units-2050.json_
+_Queue position 1618 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X25 | 2050 ERF unit graphics: ERF Amphibious Fuel & Helium Barge (`b-2050-tanker-barge`)
 
@@ -27126,7 +29580,7 @@ _Queue position 1478 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1479 · size M · area scripts/art/hd/models/b-2050-tanker-barge.mjs, art/units/b-2050-tanker-barge, art/cameos/cameo-b-2050-tanker-barge_
+_Queue position 1619 · size M · area scripts/art/hd/models/b-2050-tanker-barge.mjs, art/units/b-2050-tanker-barge, art/cameos/cameo-b-2050-tanker-barge_
 
 ## SB-X36 | 2050 ERF unit stats: ERF Amphibious Fuel & Helium Barge (`tanker-barge`)
 
@@ -27150,7 +29604,7 @@ _Queue position 1479 · size M · area scripts/art/hd/models/b-2050-tanker-barge
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1480 · size S · area public/assets/data/units-2050.json_
+_Queue position 1620 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X26 | 2050 ERF unit graphics: ERF Rapid-Refuel Pick-Up Rig (`b-2050-supply-truck`)
 
@@ -27167,7 +29621,7 @@ _Queue position 1480 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1481 · size S · area scripts/art/hd/models/b-2050-supply-truck.mjs, art/units/b-2050-supply-truck, art/cameos/cameo-b-2050-supply-truck_
+_Queue position 1621 · size S · area scripts/art/hd/models/b-2050-supply-truck.mjs, art/units/b-2050-supply-truck, art/cameos/cameo-b-2050-supply-truck_
 
 ## SB-X37 | 2050 ERF unit stats: ERF Rapid-Refuel Pick-Up Rig (`supply-truck`)
 
@@ -27190,7 +29644,7 @@ _Queue position 1481 · size S · area scripts/art/hd/models/b-2050-supply-truck
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1482 · size S · area public/assets/data/units-2050.json_
+_Queue position 1622 · size S · area public/assets/data/units-2050.json_
 
 ## GB-X27 | 2050 ERF unit graphics: ERF Heavy Diesel-Electric Basin Consist (`b-2050-train`)
 
@@ -27207,7 +29661,7 @@ _Queue position 1482 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1483 · size S · area scripts/art/hd/models/b-2050-train.mjs, art/units/b-2050-train, art/cameos/cameo-b-2050-train_
+_Queue position 1623 · size S · area scripts/art/hd/models/b-2050-train.mjs, art/units/b-2050-train, art/cameos/cameo-b-2050-train_
 
 ## SB-X38 | 2050 ERF unit stats: ERF Heavy Diesel-Electric Basin Consist (`train`)
 
@@ -27230,7 +29684,7 @@ _Queue position 1483 · size S · area scripts/art/hd/models/b-2050-train.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1484 · size S · area public/assets/data/units-2050.json_
+_Queue position 1624 · size S · area public/assets/data/units-2050.json_
 
 ## SB-Y01 | 2050 ERF building stats: ERF Construction Yard (`hq`)
 
@@ -27252,7 +29706,7 @@ _Queue position 1484 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1485 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1625 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y02 | 2050 ERF building stats: ERF Power Plant (`power`)
 
@@ -27275,7 +29729,7 @@ _Queue position 1485 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1486 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1626 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y03 | 2050 ERF building stats: ERF Advanced Power Plant (`power-adv`)
 
@@ -27298,7 +29752,7 @@ _Queue position 1486 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1487 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1627 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y01 | 2050 ERF building graphics: ERF Cherenkovite Refinery (`b-2050-refinery`, 4x4)
 
@@ -27315,7 +29769,7 @@ _Queue position 1487 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1488 · size M · area scripts/art/hd/buildings/b-2050-refinery.mjs, art/buildings/b-2050-refinery, art/cameos/cameo-b-2050-refinery_
+_Queue position 1628 · size M · area scripts/art/hd/buildings/b-2050-refinery.mjs, art/buildings/b-2050-refinery, art/cameos/cameo-b-2050-refinery_
 
 ## SB-Y04 | 2050 ERF building stats: ERF Cherenkovite Refinery (`refinery`)
 
@@ -27337,7 +29791,7 @@ _Queue position 1488 · size M · area scripts/art/hd/buildings/b-2050-refinery.
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1489 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1629 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y05 | 2050 ERF building stats: ERF Barracks (`barracks`)
 
@@ -27359,7 +29813,7 @@ _Queue position 1489 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1490 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1630 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y06 | 2050 ERF building stats: ERF Airstrip (`factory`)
 
@@ -27381,7 +29835,7 @@ _Queue position 1490 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1491 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1631 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y07 | 2050 ERF building stats: ERF Communications Center (`radar`)
 
@@ -27403,7 +29857,7 @@ _Queue position 1491 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1492 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1632 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y08 | 2050 ERF building stats: ERF Repair Facility (`repair`)
 
@@ -27426,7 +29880,7 @@ _Queue position 1492 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 1493 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1633 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y09 | 2050 ERF building stats: ERF Bio-Acoustic Reclamation Lab (`tech`)
 
@@ -27448,7 +29902,7 @@ _Queue position 1493 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1494 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1634 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y10 | 2050 ERF building stats: ERF Gun Turret (`turret`)
 
@@ -27470,7 +29924,7 @@ _Queue position 1494 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1495 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1635 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y11 | 2050 ERF building stats: ERF SAM Site (`aa-site`)
 
@@ -27493,7 +29947,7 @@ _Queue position 1495 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1496 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1636 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y12 | 2050 ERF building stats: ERF Chain-Link & Composite Wall (`wall`)
 
@@ -27515,7 +29969,7 @@ _Queue position 1496 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1497 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1637 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y13 | 2050 ERF building stats: ERF Helipad (`airfield`)
 
@@ -27538,7 +29992,7 @@ _Queue position 1497 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1498 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1638 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y02 | 2050 ERF building graphics: ERF Cherenkovite Silo (`b-2050-silo`, 2x2)
 
@@ -27555,7 +30009,7 @@ _Queue position 1498 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1499 · size S · area scripts/art/hd/buildings/b-2050-silo.mjs, art/buildings/b-2050-silo, art/cameos/cameo-b-2050-silo_
+_Queue position 1639 · size S · area scripts/art/hd/buildings/b-2050-silo.mjs, art/buildings/b-2050-silo, art/cameos/cameo-b-2050-silo_
 
 ## SB-Y15 | 2050 ERF building stats: ERF Cherenkovite Silo (`silo`)
 
@@ -27577,7 +30031,7 @@ _Queue position 1499 · size S · area scripts/art/hd/buildings/b-2050-silo.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1500 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1640 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y16 | 2050 ERF building stats: ERF Obelisk of Light Mk.III (`obelisk`)
 
@@ -27600,7 +30054,7 @@ _Queue position 1500 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1501 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1641 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y03 | 2050 ERF building graphics: ERF Sonic Inhibitor & Reclamation Post (`b-2050-reclamation-post`, 2x2)
 
@@ -27617,7 +30071,7 @@ _Queue position 1501 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1502 · size S · area scripts/art/hd/buildings/b-2050-reclamation-post.mjs, art/buildings/b-2050-reclamation-post, art/cameos/cameo-b-2050-reclamation-post_
+_Queue position 1642 · size S · area scripts/art/hd/buildings/b-2050-reclamation-post.mjs, art/buildings/b-2050-reclamation-post, art/cameos/cameo-b-2050-reclamation-post_
 
 ## SB-Y17 | 2050 ERF building stats: ERF Sonic Inhibitor & Reclamation Post (`reclamation-post`)
 
@@ -27639,7 +30093,7 @@ _Queue position 1502 · size S · area scripts/art/hd/buildings/b-2050-reclamati
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1503 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1643 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y18 | 2050 ERF building stats: ERF Reclaimed-Soil Agro-Compound (`farm`)
 
@@ -27661,7 +30115,7 @@ _Queue position 1503 · size S · area public/assets/data/buildings-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1504 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1644 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y19 | 2050 ERF building stats: ERF Petrochemical Plant (`petrochem`)
 
@@ -27684,7 +30138,7 @@ _Queue position 1504 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1505 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1645 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y20 | 2050 ERF building stats: ERF Naval Shipyard (`naval-yard`)
 
@@ -27707,7 +30161,7 @@ _Queue position 1505 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1506 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1646 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y21 | 2050 ERF building stats: ERF Coastal Pier (`pier`)
 
@@ -27730,7 +30184,7 @@ _Queue position 1506 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1507 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1647 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y04 | 2050 ERF building graphics: ERF 2050 Power Substation (`b-2050-substation`, 2x2)
 
@@ -27747,7 +30201,7 @@ _Queue position 1507 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1508 · size S · area scripts/art/hd/buildings/b-2050-substation.mjs, art/buildings/b-2050-substation, art/cameos/cameo-b-2050-substation_
+_Queue position 1648 · size S · area scripts/art/hd/buildings/b-2050-substation.mjs, art/buildings/b-2050-substation, art/cameos/cameo-b-2050-substation_
 
 ## SB-Y22 | 2050 ERF building stats: ERF 2050 Power Substation (`substation`)
 
@@ -27769,7 +30223,7 @@ _Queue position 1508 · size S · area scripts/art/hd/buildings/b-2050-substatio
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1509 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1649 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y05 | 2050 ERF building graphics: ERF 2050 High-Voltage Pylon (`b-2050-pylon`, 1x1)
 
@@ -27786,7 +30240,7 @@ _Queue position 1509 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1510 · size S · area scripts/art/hd/buildings/b-2050-pylon.mjs, art/buildings/b-2050-pylon, art/cameos/cameo-b-2050-pylon_
+_Queue position 1650 · size S · area scripts/art/hd/buildings/b-2050-pylon.mjs, art/buildings/b-2050-pylon, art/cameos/cameo-b-2050-pylon_
 
 ## SB-Y23 | 2050 ERF building stats: ERF 2050 High-Voltage Pylon (`pylon`)
 
@@ -27808,7 +30262,7 @@ _Queue position 1510 · size S · area scripts/art/hd/buildings/b-2050-pylon.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1511 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1651 · size S · area public/assets/data/buildings-2050.json_
 
 ## GB-Y06 | 2050 ERF building graphics: ERF 2050 Intermodal Rail Terminal (`b-2050-rail-station`, 3x2)
 
@@ -27825,7 +30279,7 @@ _Queue position 1511 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1512 · size S · area scripts/art/hd/buildings/b-2050-rail-station.mjs, art/buildings/b-2050-rail-station, art/cameos/cameo-b-2050-rail-station_
+_Queue position 1652 · size S · area scripts/art/hd/buildings/b-2050-rail-station.mjs, art/buildings/b-2050-rail-station, art/cameos/cameo-b-2050-rail-station_
 
 ## SB-Y24 | 2050 ERF building stats: ERF 2050 Intermodal Rail Terminal (`rail-station`)
 
@@ -27847,7 +30301,7 @@ _Queue position 1512 · size S · area scripts/art/hd/buildings/b-2050-rail-stat
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1513 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1653 · size S · area public/assets/data/buildings-2050.json_
 
 ## SC-X01 | 2050 GOS unit stats: GOS Crawler Factory (`builder`)
 
@@ -27871,7 +30325,7 @@ _Queue position 1513 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1514 · size S · area public/assets/data/units-2050.json_
+_Queue position 1654 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X02 | 2050 GOS unit stats: GOS Magnetic Drum Harvester (`harvester`)
 
@@ -27895,7 +30349,7 @@ _Queue position 1514 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1515 · size S · area public/assets/data/units-2050.json_
+_Queue position 1655 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X01 | 2050 GOS unit graphics: GOS Corporate Security Guard (`c-2050-rifle`)
 
@@ -27912,7 +30366,7 @@ _Queue position 1515 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1516 · size S · area scripts/art/hd/models/c-2050-rifle.mjs, art/units/c-2050-rifle, art/cameos/cameo-c-2050-rifle_
+_Queue position 1656 · size S · area scripts/art/hd/models/c-2050-rifle.mjs, art/units/c-2050-rifle, art/cameos/cameo-c-2050-rifle_
 
 ## SC-X03 | 2050 GOS unit stats: GOS Corporate Security Guard (`rifle`)
 
@@ -27935,7 +30389,7 @@ _Queue position 1516 · size S · area scripts/art/hd/models/c-2050-rifle.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1517 · size S · area public/assets/data/units-2050.json_
+_Queue position 1657 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X02 | 2050 GOS unit graphics: GOS Anti-Armour Contractor (`c-2050-rocket`)
 
@@ -27952,7 +30406,7 @@ _Queue position 1517 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1518 · size S · area scripts/art/hd/models/c-2050-rocket.mjs, art/units/c-2050-rocket, art/cameos/cameo-c-2050-rocket_
+_Queue position 1658 · size S · area scripts/art/hd/models/c-2050-rocket.mjs, art/units/c-2050-rocket, art/cameos/cameo-c-2050-rocket_
 
 ## SC-X04 | 2050 GOS unit stats: GOS Anti-Armour Contractor (`rocket`)
 
@@ -27975,7 +30429,7 @@ _Queue position 1518 · size S · area scripts/art/hd/models/c-2050-rocket.mjs, 
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1519 · size S · area public/assets/data/units-2050.json_
+_Queue position 1659 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X03 | 2050 GOS unit graphics: GOS Field Systems Engineer (`c-2050-engineer`)
 
@@ -27997,7 +30451,7 @@ _Queue position 1519 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 1520 · size S · area scripts/art/hd/models/c-2050-engineer.mjs, art/units/c-2050-engineer, art/cameos/cameo-c-2050-engineer_
+_Queue position 1660 · size S · area scripts/art/hd/models/c-2050-engineer.mjs, art/units/c-2050-engineer, art/cameos/cameo-c-2050-engineer_
 
 ## SC-X05 | 2050 GOS unit stats: GOS Field Systems Engineer (`engineer`)
 
@@ -28021,7 +30475,7 @@ _Queue position 1520 · size S · area scripts/art/hd/models/c-2050-engineer.mjs
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q47 Can engineers capture enemy buildings? → Yes
 
-_Queue position 1521 · size S · area public/assets/data/units-2050.json_
+_Queue position 1661 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X07 | 2050 GOS unit stats: GOS Eight-Wheel Security Carrier (`apc`)
 
@@ -28045,7 +30499,7 @@ _Queue position 1521 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1522 · size S · area public/assets/data/units-2050.json_
+_Queue position 1662 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X16 | 2050 GOS unit stats: GOS Solar Wing Bomber (`bomber`)
 
@@ -28069,7 +30523,7 @@ _Queue position 1522 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1523 · size S · area public/assets/data/units-2050.json_
+_Queue position 1663 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X04 | 2050 GOS unit graphics: GOS Crystal Resonance Seeder UGV (`c-2050-reclamation-rig`)
 
@@ -28092,7 +30546,7 @@ _Queue position 1523 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1524 · size S · area scripts/art/hd/models/c-2050-reclamation-rig.mjs, art/units/c-2050-reclamation-rig, art/cameos/cameo-c-2050-reclamation-rig_
+_Queue position 1664 · size S · area scripts/art/hd/models/c-2050-reclamation-rig.mjs, art/units/c-2050-reclamation-rig, art/cameos/cameo-c-2050-reclamation-rig_
 
 ## GC-X05 | 2050 GOS unit graphics: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`c-2050-ew-rig`)
 
@@ -28115,7 +30569,7 @@ _Queue position 1524 · size S · area scripts/art/hd/models/c-2050-reclamation-
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1525 · size S · area scripts/art/hd/models/c-2050-ew-rig.mjs, art/units/c-2050-ew-rig, art/cameos/cameo-c-2050-ew-rig_
+_Queue position 1665 · size S · area scripts/art/hd/models/c-2050-ew-rig.mjs, art/units/c-2050-ew-rig, art/cameos/cameo-c-2050-ew-rig_
 
 ## SC-X20 | 2050 GOS unit stats: GOS Amphibious Assault Vehicle (`hover-assault`)
 
@@ -28139,7 +30593,7 @@ _Queue position 1525 · size S · area scripts/art/hd/models/c-2050-ew-rig.mjs, 
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1526 · size S · area public/assets/data/units-2050.json_
+_Queue position 1666 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X06 | 2050 GOS unit graphics: GOS Bio-Crystal Seeder / Hazmat Contractor (`c-2050-grenadier-chem`)
 
@@ -28156,7 +30610,7 @@ _Queue position 1526 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1527 · size S · area scripts/art/hd/models/c-2050-grenadier-chem.mjs, art/units/c-2050-grenadier-chem, art/cameos/cameo-c-2050-grenadier-chem_
+_Queue position 1667 · size S · area scripts/art/hd/models/c-2050-grenadier-chem.mjs, art/units/c-2050-grenadier-chem, art/cameos/cameo-c-2050-grenadier-chem_
 
 ## SC-X21 | 2050 GOS unit stats: GOS Bio-Crystal Seeder / Hazmat Contractor (`grenadier-chem`)
 
@@ -28179,7 +30633,7 @@ _Queue position 1527 · size S · area scripts/art/hd/models/c-2050-grenadier-ch
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1528 · size S · area public/assets/data/units-2050.json_
+_Queue position 1668 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X07 | 2050 GOS unit graphics: GOS Neural-Link Remote Override Specialist (`c-2050-commando`)
 
@@ -28196,7 +30650,7 @@ _Queue position 1528 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1529 · size M · area scripts/art/hd/models/c-2050-commando.mjs, art/units/c-2050-commando, art/cameos/cameo-c-2050-commando_
+_Queue position 1669 · size M · area scripts/art/hd/models/c-2050-commando.mjs, art/units/c-2050-commando, art/cameos/cameo-c-2050-commando_
 
 ## GC-X08 | 2050 GOS unit graphics: GOS Eight-Wheel Rocket Truck (`c-2050-ssm-launcher`)
 
@@ -28219,7 +30673,7 @@ _Queue position 1529 · size M · area scripts/art/hd/models/c-2050-commando.mjs
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1530 · size M · area scripts/art/hd/models/c-2050-ssm-launcher.mjs, art/units/c-2050-ssm-launcher, art/cameos/cameo-c-2050-ssm-launcher_
+_Queue position 1670 · size M · area scripts/art/hd/models/c-2050-ssm-launcher.mjs, art/units/c-2050-ssm-launcher, art/cameos/cameo-c-2050-ssm-launcher_
 
 ## GC-X09 | 2050 GOS unit graphics: GOS Stratospheric Relay Glider (`c-2050-airstrike-support`)
 
@@ -28242,7 +30696,7 @@ _Queue position 1530 · size M · area scripts/art/hd/models/c-2050-ssm-launcher
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1531 · size M · area scripts/art/hd/models/c-2050-airstrike-support.mjs, art/units/c-2050-airstrike-support, art/cameos/cameo-c-2050-airstrike-support_
+_Queue position 1671 · size M · area scripts/art/hd/models/c-2050-airstrike-support.mjs, art/units/c-2050-airstrike-support, art/cameos/cameo-c-2050-airstrike-support_
 
 ## GC-X10 | 2050 GOS unit graphics: GOS Autonomous Trimaran Drone-Boat (`c-2050-gunboat`)
 
@@ -28265,7 +30719,7 @@ _Queue position 1531 · size M · area scripts/art/hd/models/c-2050-airstrike-su
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1532 · size S · area scripts/art/hd/models/c-2050-gunboat.mjs, art/units/c-2050-gunboat, art/cameos/cameo-c-2050-gunboat_
+_Queue position 1672 · size S · area scripts/art/hd/models/c-2050-gunboat.mjs, art/units/c-2050-gunboat, art/cameos/cameo-c-2050-gunboat_
 
 ## GC-X11 | 2050 GOS unit graphics: GOS Autonomous Catamaran Drop-Barge (`c-2050-landing-craft`)
 
@@ -28287,7 +30741,7 @@ _Queue position 1532 · size S · area scripts/art/hd/models/c-2050-gunboat.mjs,
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1533 · size S · area scripts/art/hd/models/c-2050-landing-craft.mjs, art/units/c-2050-landing-craft, art/cameos/cameo-c-2050-landing-craft_
+_Queue position 1673 · size S · area scripts/art/hd/models/c-2050-landing-craft.mjs, art/units/c-2050-landing-craft, art/cameos/cameo-c-2050-landing-craft_
 
 ## SC-X27 | 2050 GOS unit stats: GOS Autonomous Catamaran Drop-Barge (`landing-craft`)
 
@@ -28311,7 +30765,7 @@ _Queue position 1533 · size S · area scripts/art/hd/models/c-2050-landing-craf
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1534 · size S · area public/assets/data/units-2050.json_
+_Queue position 1674 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X12 | 2050 GOS unit graphics: GOS Trimaran HPM-Screen Corvette (`c-2050-frigate`)
 
@@ -28333,7 +30787,7 @@ _Queue position 1534 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1535 · size M · area scripts/art/hd/models/c-2050-frigate.mjs, art/units/c-2050-frigate, art/cameos/cameo-c-2050-frigate_
+_Queue position 1675 · size M · area scripts/art/hd/models/c-2050-frigate.mjs, art/units/c-2050-frigate, art/cameos/cameo-c-2050-frigate_
 
 ## SC-X28 | 2050 GOS unit stats: GOS Trimaran HPM-Screen Corvette (`frigate`)
 
@@ -28357,7 +30811,7 @@ _Queue position 1535 · size M · area scripts/art/hd/models/c-2050-frigate.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1536 · size S · area public/assets/data/units-2050.json_
+_Queue position 1676 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X13 | 2050 GOS unit graphics: GOS Orbital-Relay Sea Fortress (`c-2050-cruiser`)
 
@@ -28380,7 +30834,7 @@ _Queue position 1536 · size S · area public/assets/data/units-2050.json_
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1537 · size M · area scripts/art/hd/models/c-2050-cruiser.mjs, art/units/c-2050-cruiser, art/cameos/cameo-c-2050-cruiser_
+_Queue position 1677 · size M · area scripts/art/hd/models/c-2050-cruiser.mjs, art/units/c-2050-cruiser, art/cameos/cameo-c-2050-cruiser_
 
 ## SC-X29 | 2050 GOS unit stats: GOS Orbital-Relay Sea Fortress (`cruiser`)
 
@@ -28405,7 +30859,7 @@ _Queue position 1537 · size M · area scripts/art/hd/models/c-2050-cruiser.mjs,
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1538 · size S · area public/assets/data/units-2050.json_
+_Queue position 1678 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X14 | 2050 GOS unit graphics: GOS White Jet Carrier (`c-2050-aircraft-carrier`)
 
@@ -28427,7 +30881,7 @@ _Queue position 1538 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1539 · size M · area scripts/art/hd/models/c-2050-aircraft-carrier.mjs, art/units/c-2050-aircraft-carrier, art/cameos/cameo-c-2050-aircraft-carrier_
+_Queue position 1679 · size M · area scripts/art/hd/models/c-2050-aircraft-carrier.mjs, art/units/c-2050-aircraft-carrier, art/cameos/cameo-c-2050-aircraft-carrier_
 
 ## SC-X30 | 2050 GOS unit stats: GOS White Jet Carrier (`aircraft-carrier`)
 
@@ -28451,7 +30905,7 @@ _Queue position 1539 · size M · area scripts/art/hd/models/c-2050-aircraft-car
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1540 · size S · area public/assets/data/units-2050.json_
+_Queue position 1680 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X15 | 2050 GOS unit graphics: GOS Autonomous Agri-Combine (`c-2050-food-harvester`)
 
@@ -28473,7 +30927,7 @@ _Queue position 1540 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1541 · size S · area scripts/art/hd/models/c-2050-food-harvester.mjs, art/units/c-2050-food-harvester, art/cameos/cameo-c-2050-food-harvester_
+_Queue position 1681 · size S · area scripts/art/hd/models/c-2050-food-harvester.mjs, art/units/c-2050-food-harvester, art/cameos/cameo-c-2050-food-harvester_
 
 ## SC-X31 | 2050 GOS unit stats: GOS Autonomous Agri-Combine (`food-harvester`)
 
@@ -28497,7 +30951,7 @@ _Queue position 1541 · size S · area scripts/art/hd/models/c-2050-food-harvest
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1542 · size S · area public/assets/data/units-2050.json_
+_Queue position 1682 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X16 | 2050 GOS unit graphics: GOS Automated 8-Wheel Ore Hauler (`c-2050-mine-truck`)
 
@@ -28519,7 +30973,7 @@ _Queue position 1542 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1543 · size S · area scripts/art/hd/models/c-2050-mine-truck.mjs, art/units/c-2050-mine-truck, art/cameos/cameo-c-2050-mine-truck_
+_Queue position 1683 · size S · area scripts/art/hd/models/c-2050-mine-truck.mjs, art/units/c-2050-mine-truck, art/cameos/cameo-c-2050-mine-truck_
 
 ## SC-X32 | 2050 GOS unit stats: GOS Automated 8-Wheel Ore Hauler (`mine-truck`)
 
@@ -28543,7 +30997,7 @@ _Queue position 1543 · size S · area scripts/art/hd/models/c-2050-mine-truck.m
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1544 · size S · area public/assets/data/units-2050.json_
+_Queue position 1684 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X17 | 2050 GOS unit graphics: GOS Uncrewed Tracked Asteroid/Seam Miner (`c-2050-mobile-mine`)
 
@@ -28554,7 +31008,7 @@ _Queue position 1544 · size S · area public/assets/data/units-2050.json_
 **Read first:** `docs/expansion-2050/units-buildings-and-naval-2050.md`; `docs/expansion-2050/factions-and-xeno-ecology-2050.md`; `docs/design-system/unit-art-spec.md`; `scripts/art/hd/syndicate-parts.mjs`
 
 **Do:**
-1. 2x white tracked automated seam excavator with compact folded rotary cutter, stabiliser jacks and spent state. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
+1. 2x white tracked automated seam excavator with compact folded rotary cutter, stabiliser jacks and stopped state. Clean matte-white ceramic, titanium and copper cooling strips per SY01; zero pods, domes, coils, spheres, hover skirts, legs or green crystal.
 2. Render via `node scripts/art/hd/render-hd-units.mjs c-2050-mobile-mine` with every facing, animations per DS13, team-colour mask, shadow and DS10 cameo (`EX19`).
 3. Keep all existing `<prefix>-<role>` and `<prefix>-1950-*` sprites untouched in the repo.
 
@@ -28566,7 +31020,7 @@ _Queue position 1544 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1545 · size S · area scripts/art/hd/models/c-2050-mobile-mine.mjs, art/units/c-2050-mobile-mine, art/cameos/cameo-c-2050-mobile-mine_
+_Queue position 1685 · size S · area scripts/art/hd/models/c-2050-mobile-mine.mjs, art/units/c-2050-mobile-mine, art/cameos/cameo-c-2050-mobile-mine_
 
 ## SC-X33 | 2050 GOS unit stats: GOS Uncrewed Tracked Asteroid/Seam Miner (`mobile-mine`)
 
@@ -28591,7 +31045,7 @@ _Queue position 1545 · size S · area scripts/art/hd/models/c-2050-mobile-mine.
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q63 Can an unpacked mine pack up and move to another seam? → No, it stays once unpacked
 
-_Queue position 1546 · size S · area public/assets/data/units-2050.json_
+_Queue position 1686 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X18 | 2050 GOS unit graphics: GOS White Automated Bore Rig (`c-2050-oil-rig`)
 
@@ -28614,7 +31068,7 @@ _Queue position 1546 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1547 · size S · area scripts/art/hd/models/c-2050-oil-rig.mjs, art/units/c-2050-oil-rig, art/cameos/cameo-c-2050-oil-rig_
+_Queue position 1687 · size S · area scripts/art/hd/models/c-2050-oil-rig.mjs, art/units/c-2050-oil-rig, art/cameos/cameo-c-2050-oil-rig_
 
 ## SC-X34 | 2050 GOS unit stats: GOS White Automated Bore Rig (`oil-rig`)
 
@@ -28639,7 +31093,7 @@ _Queue position 1547 · size S · area scripts/art/hd/models/c-2050-oil-rig.mjs,
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1548 · size S · area public/assets/data/units-2050.json_
+_Queue position 1688 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X19 | 2050 GOS unit graphics: GOS Autonomous Catamaran Drilling Rig (`c-2050-offshore-oil-rig`)
 
@@ -28661,7 +31115,7 @@ _Queue position 1548 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1549 · size M · area scripts/art/hd/models/c-2050-offshore-oil-rig.mjs, art/units/c-2050-offshore-oil-rig, art/cameos/cameo-c-2050-offshore-oil-rig_
+_Queue position 1689 · size M · area scripts/art/hd/models/c-2050-offshore-oil-rig.mjs, art/units/c-2050-offshore-oil-rig, art/cameos/cameo-c-2050-offshore-oil-rig_
 
 ## SC-X35 | 2050 GOS unit stats: GOS Autonomous Catamaran Drilling Rig (`offshore-oil-rig`)
 
@@ -28685,7 +31139,7 @@ _Queue position 1549 · size M · area scripts/art/hd/models/c-2050-offshore-oil
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1550 · size S · area public/assets/data/units-2050.json_
+_Queue position 1690 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X20 | 2050 GOS unit graphics: GOS Autonomous Twin-Hull Tanker (`c-2050-tanker-barge`)
 
@@ -28707,7 +31161,7 @@ _Queue position 1550 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1551 · size M · area scripts/art/hd/models/c-2050-tanker-barge.mjs, art/units/c-2050-tanker-barge, art/cameos/cameo-c-2050-tanker-barge_
+_Queue position 1691 · size M · area scripts/art/hd/models/c-2050-tanker-barge.mjs, art/units/c-2050-tanker-barge, art/cameos/cameo-c-2050-tanker-barge_
 
 ## SC-X36 | 2050 GOS unit stats: GOS Autonomous Twin-Hull Tanker (`tanker-barge`)
 
@@ -28731,7 +31185,7 @@ _Queue position 1551 · size M · area scripts/art/hd/models/c-2050-tanker-barge
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q68 How should player-built Oil Rigs work on land and water? → Mobile Drilling Rig unpacks on land seeps (Metal Truck hauls); amphibious Hover-Barge Rig unpacks on marine seeps (Hover-Tanker Barge hauls)
 
-_Queue position 1552 · size S · area public/assets/data/units-2050.json_
+_Queue position 1692 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X21 | 2050 GOS unit graphics: GOS Mobile Battery & Coolant Truck (`c-2050-supply-truck`)
 
@@ -28753,7 +31207,7 @@ _Queue position 1552 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1553 · size S · area scripts/art/hd/models/c-2050-supply-truck.mjs, art/units/c-2050-supply-truck, art/cameos/cameo-c-2050-supply-truck_
+_Queue position 1693 · size S · area scripts/art/hd/models/c-2050-supply-truck.mjs, art/units/c-2050-supply-truck, art/cameos/cameo-c-2050-supply-truck_
 
 ## SC-X37 | 2050 GOS unit stats: GOS Mobile Battery & Coolant Truck (`supply-truck`)
 
@@ -28777,7 +31231,7 @@ _Queue position 1553 · size S · area scripts/art/hd/models/c-2050-supply-truck
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1554 · size S · area public/assets/data/units-2050.json_
+_Queue position 1694 · size S · area public/assets/data/units-2050.json_
 
 ## GC-X22 | 2050 GOS unit graphics: GOS Autonomous White Mag-Traction Railcar (`c-2050-train`)
 
@@ -28794,7 +31248,7 @@ _Queue position 1554 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1555 · size S · area scripts/art/hd/models/c-2050-train.mjs, art/units/c-2050-train, art/cameos/cameo-c-2050-train_
+_Queue position 1695 · size S · area scripts/art/hd/models/c-2050-train.mjs, art/units/c-2050-train, art/cameos/cameo-c-2050-train_
 
 ## SC-X38 | 2050 GOS unit stats: GOS Autonomous White Mag-Traction Railcar (`train`)
 
@@ -28817,7 +31271,7 @@ _Queue position 1555 · size S · area scripts/art/hd/models/c-2050-train.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1556 · size S · area public/assets/data/units-2050.json_
+_Queue position 1696 · size S · area public/assets/data/units-2050.json_
 
 ## GC-Y01 | 2050 GOS building graphics: GOS Construction Yard (`c-2050-hq`, 5x5)
 
@@ -28834,7 +31288,7 @@ _Queue position 1556 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1557 · size M · area scripts/art/hd/buildings/c-2050-hq.mjs, art/buildings/c-2050-hq, art/cameos/cameo-c-2050-hq_
+_Queue position 1697 · size M · area scripts/art/hd/buildings/c-2050-hq.mjs, art/buildings/c-2050-hq, art/cameos/cameo-c-2050-hq_
 
 ## SC-Y01 | 2050 GOS building stats: GOS Construction Yard (`hq`)
 
@@ -28856,7 +31310,7 @@ _Queue position 1557 · size M · area scripts/art/hd/buildings/c-2050-hq.mjs, a
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1558 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1698 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y02 | 2050 GOS building graphics: GOS Power Plant (`c-2050-power`, 2x2)
 
@@ -28878,7 +31332,7 @@ _Queue position 1558 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1559 · size S · area scripts/art/hd/buildings/c-2050-power.mjs, art/buildings/c-2050-power, art/cameos/cameo-c-2050-power_
+_Queue position 1699 · size S · area scripts/art/hd/buildings/c-2050-power.mjs, art/buildings/c-2050-power, art/cameos/cameo-c-2050-power_
 
 ## SC-Y02 | 2050 GOS building stats: GOS Power Plant (`power`)
 
@@ -28901,7 +31355,7 @@ _Queue position 1559 · size S · area scripts/art/hd/buildings/c-2050-power.mjs
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1560 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1700 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y03 | 2050 GOS building graphics: GOS Advanced Power Plant (`c-2050-power-adv`, 2x3)
 
@@ -28923,7 +31377,7 @@ _Queue position 1560 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1561 · size S · area scripts/art/hd/buildings/c-2050-power-adv.mjs, art/buildings/c-2050-power-adv, art/cameos/cameo-c-2050-power-adv_
+_Queue position 1701 · size S · area scripts/art/hd/buildings/c-2050-power-adv.mjs, art/buildings/c-2050-power-adv, art/cameos/cameo-c-2050-power-adv_
 
 ## SC-Y03 | 2050 GOS building stats: GOS Advanced Power Plant (`power-adv`)
 
@@ -28946,7 +31400,7 @@ _Queue position 1561 · size S · area scripts/art/hd/buildings/c-2050-power-adv
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1562 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1702 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y04 | 2050 GOS building graphics: GOS Cherenkovite Refinery (`c-2050-refinery`, 4x4)
 
@@ -28963,7 +31417,7 @@ _Queue position 1562 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1563 · size M · area scripts/art/hd/buildings/c-2050-refinery.mjs, art/buildings/c-2050-refinery, art/cameos/cameo-c-2050-refinery_
+_Queue position 1703 · size M · area scripts/art/hd/buildings/c-2050-refinery.mjs, art/buildings/c-2050-refinery, art/cameos/cameo-c-2050-refinery_
 
 ## SC-Y04 | 2050 GOS building stats: GOS Cherenkovite Refinery (`refinery`)
 
@@ -28985,7 +31439,7 @@ _Queue position 1563 · size M · area scripts/art/hd/buildings/c-2050-refinery.
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1564 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1704 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y05 | 2050 GOS building graphics: GOS Barracks (`c-2050-barracks`, 2x2)
 
@@ -29002,7 +31456,7 @@ _Queue position 1564 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1565 · size S · area scripts/art/hd/buildings/c-2050-barracks.mjs, art/buildings/c-2050-barracks, art/cameos/cameo-c-2050-barracks_
+_Queue position 1705 · size S · area scripts/art/hd/buildings/c-2050-barracks.mjs, art/buildings/c-2050-barracks, art/cameos/cameo-c-2050-barracks_
 
 ## SC-Y05 | 2050 GOS building stats: GOS Barracks (`barracks`)
 
@@ -29024,7 +31478,7 @@ _Queue position 1565 · size S · area scripts/art/hd/buildings/c-2050-barracks.
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1566 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1706 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y06 | 2050 GOS building graphics: GOS Vehicle Factory (`c-2050-factory`, 5x5)
 
@@ -29041,7 +31495,7 @@ _Queue position 1566 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1567 · size M · area scripts/art/hd/buildings/c-2050-factory.mjs, art/buildings/c-2050-factory, art/cameos/cameo-c-2050-factory_
+_Queue position 1707 · size M · area scripts/art/hd/buildings/c-2050-factory.mjs, art/buildings/c-2050-factory, art/cameos/cameo-c-2050-factory_
 
 ## SC-Y06 | 2050 GOS building stats: GOS Vehicle Factory (`factory`)
 
@@ -29063,7 +31517,7 @@ _Queue position 1567 · size M · area scripts/art/hd/buildings/c-2050-factory.m
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1568 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1708 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y07 | 2050 GOS building graphics: GOS Communications Center (`c-2050-radar`, 2x2)
 
@@ -29080,7 +31534,7 @@ _Queue position 1568 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1569 · size S · area scripts/art/hd/buildings/c-2050-radar.mjs, art/buildings/c-2050-radar, art/cameos/cameo-c-2050-radar_
+_Queue position 1709 · size S · area scripts/art/hd/buildings/c-2050-radar.mjs, art/buildings/c-2050-radar, art/cameos/cameo-c-2050-radar_
 
 ## SC-Y07 | 2050 GOS building stats: GOS Communications Center (`radar`)
 
@@ -29102,7 +31556,7 @@ _Queue position 1569 · size S · area scripts/art/hd/buildings/c-2050-radar.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1570 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1710 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y08 | 2050 GOS building graphics: GOS Repair Bay (`c-2050-repair`, 5x5)
 
@@ -29124,7 +31578,7 @@ _Queue position 1570 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 1571 · size M · area scripts/art/hd/buildings/c-2050-repair.mjs, art/buildings/c-2050-repair, art/cameos/cameo-c-2050-repair_
+_Queue position 1711 · size M · area scripts/art/hd/buildings/c-2050-repair.mjs, art/buildings/c-2050-repair, art/cameos/cameo-c-2050-repair_
 
 ## SC-Y08 | 2050 GOS building stats: GOS Repair Bay (`repair`)
 
@@ -29147,7 +31601,7 @@ _Queue position 1571 · size M · area scripts/art/hd/buildings/c-2050-repair.mj
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q46 How do repairs work? → Both, plus a repair bay for vehicles
 
-_Queue position 1572 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1712 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y09 | 2050 GOS building graphics: GOS LINAC Accelerator Hall (`c-2050-tech`, 2x2)
 
@@ -29164,7 +31618,7 @@ _Queue position 1572 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1573 · size S · area scripts/art/hd/buildings/c-2050-tech.mjs, art/buildings/c-2050-tech, art/cameos/cameo-c-2050-tech_
+_Queue position 1713 · size S · area scripts/art/hd/buildings/c-2050-tech.mjs, art/buildings/c-2050-tech, art/cameos/cameo-c-2050-tech_
 
 ## SC-Y09 | 2050 GOS building stats: GOS LINAC Accelerator Hall (`tech`)
 
@@ -29186,7 +31640,7 @@ _Queue position 1573 · size S · area scripts/art/hd/buildings/c-2050-tech.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1574 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1714 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y10 | 2050 GOS building graphics: GOS Compact ETC Railgun Turret (`c-2050-turret`, 1x1)
 
@@ -29203,7 +31657,7 @@ _Queue position 1574 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1575 · size S · area scripts/art/hd/buildings/c-2050-turret.mjs, art/buildings/c-2050-turret, art/cameos/cameo-c-2050-turret_
+_Queue position 1715 · size S · area scripts/art/hd/buildings/c-2050-turret.mjs, art/buildings/c-2050-turret, art/cameos/cameo-c-2050-turret_
 
 ## SC-Y10 | 2050 GOS building stats: GOS Compact ETC Railgun Turret (`turret`)
 
@@ -29225,7 +31679,7 @@ _Queue position 1575 · size S · area scripts/art/hd/buildings/c-2050-turret.mj
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1576 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1716 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y11 | 2050 GOS building graphics: GOS HPM & SAM Battery (`c-2050-aa-site`, 1x1)
 
@@ -29247,7 +31701,7 @@ _Queue position 1576 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1577 · size S · area scripts/art/hd/buildings/c-2050-aa-site.mjs, art/buildings/c-2050-aa-site, art/cameos/cameo-c-2050-aa-site_
+_Queue position 1717 · size S · area scripts/art/hd/buildings/c-2050-aa-site.mjs, art/buildings/c-2050-aa-site, art/cameos/cameo-c-2050-aa-site_
 
 ## SC-Y11 | 2050 GOS building stats: GOS HPM & SAM Battery (`aa-site`)
 
@@ -29270,7 +31724,7 @@ _Queue position 1577 · size S · area scripts/art/hd/buildings/c-2050-aa-site.m
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1578 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1718 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y12 | 2050 GOS building graphics: GOS Composite Barrier Wall (`c-2050-wall`, 1x1)
 
@@ -29287,7 +31741,7 @@ _Queue position 1578 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1579 · size S · area scripts/art/hd/buildings/c-2050-wall.mjs, art/buildings/c-2050-wall, art/cameos/cameo-c-2050-wall_
+_Queue position 1719 · size S · area scripts/art/hd/buildings/c-2050-wall.mjs, art/buildings/c-2050-wall, art/cameos/cameo-c-2050-wall_
 
 ## SC-Y12 | 2050 GOS building stats: GOS Composite Barrier Wall (`wall`)
 
@@ -29309,7 +31763,7 @@ _Queue position 1579 · size S · area scripts/art/hd/buildings/c-2050-wall.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1580 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1720 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y13 | 2050 GOS building graphics: GOS Automated Drone-Jet VTOL Deck (`c-2050-airfield`, 3x2)
 
@@ -29331,7 +31785,7 @@ _Queue position 1580 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1581 · size S · area scripts/art/hd/buildings/c-2050-airfield.mjs, art/buildings/c-2050-airfield, art/cameos/cameo-c-2050-airfield_
+_Queue position 1721 · size S · area scripts/art/hd/buildings/c-2050-airfield.mjs, art/buildings/c-2050-airfield, art/cameos/cameo-c-2050-airfield_
 
 ## SC-Y13 | 2050 GOS building stats: GOS Automated Drone-Jet VTOL Deck (`airfield`)
 
@@ -29354,7 +31808,7 @@ _Queue position 1581 · size S · area scripts/art/hd/buildings/c-2050-airfield.
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1582 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1722 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y14 | 2050 GOS building graphics: GOS Cherenkovite Silo (`c-2050-silo`, 2x2)
 
@@ -29371,7 +31825,7 @@ _Queue position 1582 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1583 · size S · area scripts/art/hd/buildings/c-2050-silo.mjs, art/buildings/c-2050-silo, art/cameos/cameo-c-2050-silo_
+_Queue position 1723 · size S · area scripts/art/hd/buildings/c-2050-silo.mjs, art/buildings/c-2050-silo, art/cameos/cameo-c-2050-silo_
 
 ## SC-Y15 | 2050 GOS building stats: GOS Cherenkovite Silo (`silo`)
 
@@ -29393,7 +31847,7 @@ _Queue position 1583 · size S · area scripts/art/hd/buildings/c-2050-silo.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1584 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1724 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y15 | 2050 GOS building graphics: GOS LINAC Particle-Beam Bastion (`c-2050-obelisk`, 2x2)
 
@@ -29415,7 +31869,7 @@ _Queue position 1584 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1585 · size S · area scripts/art/hd/buildings/c-2050-obelisk.mjs, art/buildings/c-2050-obelisk, art/cameos/cameo-c-2050-obelisk_
+_Queue position 1725 · size S · area scripts/art/hd/buildings/c-2050-obelisk.mjs, art/buildings/c-2050-obelisk, art/cameos/cameo-c-2050-obelisk_
 
 ## SC-Y16 | 2050 GOS building stats: GOS LINAC Particle-Beam Bastion (`obelisk`)
 
@@ -29438,7 +31892,7 @@ _Queue position 1585 · size S · area scripts/art/hd/buildings/c-2050-obelisk.m
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q16 Should there be a power system? → Yes: low power slows production and disables defences
 
-_Queue position 1586 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1726 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y16 | 2050 GOS building graphics: GOS Piezoelectric Storm-Harvest Post (`c-2050-reclamation-post`, 2x2)
 
@@ -29455,7 +31909,7 @@ _Queue position 1586 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1587 · size S · area scripts/art/hd/buildings/c-2050-reclamation-post.mjs, art/buildings/c-2050-reclamation-post, art/cameos/cameo-c-2050-reclamation-post_
+_Queue position 1727 · size S · area scripts/art/hd/buildings/c-2050-reclamation-post.mjs, art/buildings/c-2050-reclamation-post, art/cameos/cameo-c-2050-reclamation-post_
 
 ## SC-Y17 | 2050 GOS building stats: GOS Piezoelectric Storm-Harvest Post (`reclamation-post`)
 
@@ -29477,7 +31931,7 @@ _Queue position 1587 · size S · area scripts/art/hd/buildings/c-2050-reclamati
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1588 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1728 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y17 | 2050 GOS building graphics: GOS Hydroponic Agro-Complex (`c-2050-farm`, 3x3)
 
@@ -29494,7 +31948,7 @@ _Queue position 1588 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1589 · size S · area scripts/art/hd/buildings/c-2050-farm.mjs, art/buildings/c-2050-farm, art/cameos/cameo-c-2050-farm_
+_Queue position 1729 · size S · area scripts/art/hd/buildings/c-2050-farm.mjs, art/buildings/c-2050-farm, art/cameos/cameo-c-2050-farm_
 
 ## SC-Y18 | 2050 GOS building stats: GOS Hydroponic Agro-Complex (`farm`)
 
@@ -29516,7 +31970,7 @@ _Queue position 1589 · size S · area scripts/art/hd/buildings/c-2050-farm.mjs,
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1590 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1730 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y18 | 2050 GOS building graphics: GOS Polymer Synthesis Plant (`c-2050-petrochem`, 3x3)
 
@@ -29538,7 +31992,7 @@ _Queue position 1590 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1591 · size S · area scripts/art/hd/buildings/c-2050-petrochem.mjs, art/buildings/c-2050-petrochem, art/cameos/cameo-c-2050-petrochem_
+_Queue position 1731 · size S · area scripts/art/hd/buildings/c-2050-petrochem.mjs, art/buildings/c-2050-petrochem, art/cameos/cameo-c-2050-petrochem_
 
 ## SC-Y19 | 2050 GOS building stats: GOS Polymer Synthesis Plant (`petrochem`)
 
@@ -29561,7 +32015,7 @@ _Queue position 1591 · size S · area scripts/art/hd/buildings/c-2050-petrochem
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q69 How should Plastics and Helium fit into the economy and Oil Rig tech tree? → Full Tier 3 commodities: Petrochemical Plant cracks diesel into plastics and researches 6 oil techs; Oil Rig separators co-extract helium
 
-_Queue position 1592 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1732 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y19 | 2050 GOS building graphics: GOS Automated Naval Shipyard (`c-2050-naval-yard`, 6x4)
 
@@ -29583,7 +32037,7 @@ _Queue position 1592 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1593 · size M · area scripts/art/hd/buildings/c-2050-naval-yard.mjs, art/buildings/c-2050-naval-yard, art/cameos/cameo-c-2050-naval-yard_
+_Queue position 1733 · size M · area scripts/art/hd/buildings/c-2050-naval-yard.mjs, art/buildings/c-2050-naval-yard, art/cameos/cameo-c-2050-naval-yard_
 
 ## SC-Y20 | 2050 GOS building stats: GOS Automated Naval Shipyard (`naval-yard`)
 
@@ -29606,7 +32060,7 @@ _Queue position 1593 · size M · area scripts/art/hd/buildings/c-2050-naval-yar
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1594 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1734 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y20 | 2050 GOS building graphics: GOS Automated Coastal Pier (`c-2050-pier`, 2x6)
 
@@ -29628,7 +32082,7 @@ _Queue position 1594 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1595 · size M · area scripts/art/hd/buildings/c-2050-pier.mjs, art/buildings/c-2050-pier, art/cameos/cameo-c-2050-pier_
+_Queue position 1735 · size M · area scripts/art/hd/buildings/c-2050-pier.mjs, art/buildings/c-2050-pier, art/cameos/cameo-c-2050-pier_
 
 ## SC-Y21 | 2050 GOS building stats: GOS Automated Coastal Pier (`pier`)
 
@@ -29651,7 +32105,7 @@ _Queue position 1595 · size M · area scripts/art/hd/buildings/c-2050-pier.mjs,
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 
-_Queue position 1596 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1736 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y21 | 2050 GOS building graphics: GOS 2050 Power Substation (`c-2050-substation`, 2x2)
 
@@ -29668,7 +32122,7 @@ _Queue position 1596 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1597 · size S · area scripts/art/hd/buildings/c-2050-substation.mjs, art/buildings/c-2050-substation, art/cameos/cameo-c-2050-substation_
+_Queue position 1737 · size S · area scripts/art/hd/buildings/c-2050-substation.mjs, art/buildings/c-2050-substation, art/cameos/cameo-c-2050-substation_
 
 ## SC-Y22 | 2050 GOS building stats: GOS 2050 Power Substation (`substation`)
 
@@ -29690,7 +32144,7 @@ _Queue position 1597 · size S · area scripts/art/hd/buildings/c-2050-substatio
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1598 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1738 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y22 | 2050 GOS building graphics: GOS 2050 High-Voltage Pylon (`c-2050-pylon`, 1x1)
 
@@ -29707,7 +32161,7 @@ _Queue position 1598 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1599 · size S · area scripts/art/hd/buildings/c-2050-pylon.mjs, art/buildings/c-2050-pylon, art/cameos/cameo-c-2050-pylon_
+_Queue position 1739 · size S · area scripts/art/hd/buildings/c-2050-pylon.mjs, art/buildings/c-2050-pylon, art/cameos/cameo-c-2050-pylon_
 
 ## SC-Y23 | 2050 GOS building stats: GOS 2050 High-Voltage Pylon (`pylon`)
 
@@ -29729,7 +32183,7 @@ _Queue position 1599 · size S · area scripts/art/hd/buildings/c-2050-pylon.mjs
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1600 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1740 · size S · area public/assets/data/buildings-2050.json_
 
 ## GC-Y23 | 2050 GOS building graphics: GOS 2050 Intermodal Rail Terminal (`c-2050-rail-station`, 3x2)
 
@@ -29746,7 +32200,7 @@ _Queue position 1600 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX19, DS-OK, F09, SY01
 
-_Queue position 1601 · size S · area scripts/art/hd/buildings/c-2050-rail-station.mjs, art/buildings/c-2050-rail-station, art/cameos/cameo-c-2050-rail-station_
+_Queue position 1741 · size S · area scripts/art/hd/buildings/c-2050-rail-station.mjs, art/buildings/c-2050-rail-station, art/cameos/cameo-c-2050-rail-station_
 
 ## SC-Y24 | 2050 GOS building stats: GOS 2050 Intermodal Rail Terminal (`rail-station`)
 
@@ -29768,7 +32222,7 @@ _Queue position 1601 · size S · area scripts/art/hd/buildings/c-2050-rail-stat
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1602 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1742 · size S · area public/assets/data/buildings-2050.json_
 
 ## GN-X01 | 2050 neutral creature graphics: Vitrified Crystal Fauna (`n-2050-vitrified-fauna`)
 
@@ -29789,7 +32243,7 @@ _Queue position 1602 · size S · area public/assets/data/buildings-2050.json_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 1603 · size M · area scripts/art/hd/models/n-2050-vitrified-fauna.mjs, art/units/n-2050-vitrified-fauna, art/cameos/cameo-n-2050-vitrified-fauna_
+_Queue position 1743 · size M · area scripts/art/hd/models/n-2050-vitrified-fauna.mjs, art/units/n-2050-vitrified-fauna, art/cameos/cameo-n-2050-vitrified-fauna_
 
 ## SN-X01 | 2050 neutral creature stats: Vitrified Crystal Fauna (`vitrified-fauna`)
 
@@ -29809,7 +32263,7 @@ _Queue position 1603 · size M · area scripts/art/hd/models/n-2050-vitrified-fa
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 1604 · size S · area public/assets/data/units-2050.json_
+_Queue position 1744 · size S · area public/assets/data/units-2050.json_
 
 ## SN-X02 | 2050 neutral creature stats: 2050 Wild Visceroid (`visceroid`)
 
@@ -29829,7 +32283,7 @@ _Queue position 1604 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 1605 · size S · area public/assets/data/units-2050.json_
+_Queue position 1745 · size S · area public/assets/data/units-2050.json_
 
 ## GN-Y01 | 2050 neutral capturable tech buildings: Trauma Clinic, Bio-Reclamation Lab & Automated Derrick
 
@@ -29850,7 +32304,7 @@ _Queue position 1605 · size S · area public/assets/data/units-2050.json_
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 1606 · size M · area scripts/art/hd/buildings, art/buildings, art/cameos_
+_Queue position 1746 · size M · area scripts/art/hd/buildings, art/buildings, art/cameos_
 
 ## GN-Y02 | 2050 neutral world structures: 2050 Towns, Five Junctions, Fuel Depot & Rail Bridge / Tunnel Portals
 
@@ -29865,7 +32319,7 @@ _Queue position 1606 · size M · area scripts/art/hd/buildings, art/buildings, 
 
 **Starts after:** EX19, DS-OK, F09
 
-_Queue position 1607 · size M · area scripts/art/hd/buildings, art/shared, art/buildings_
+_Queue position 1747 · size M · area scripts/art/hd/buildings, art/shared, art/buildings_
 
 ## EX05 | 2050 NCZM Orca Air Wing integration & Ion Storm pad-shelter verification
 
@@ -29885,7 +32339,7 @@ _Queue position 1607 · size M · area scripts/art/hd/buildings, art/shared, art
 **Decisions made:**
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1608 · size S · area src/ecs/air, public/assets/data_
+_Queue position 1748 · size S · area src/ecs/air, public/assets/data_
 
 ## EX09 | 2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened
 
@@ -29907,7 +32361,7 @@ _Queue position 1608 · size S · area src/ecs/air, public/assets/data_
 **Decisions made:**
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1609 · size M · area src/ecs_
+_Queue position 1749 · size M · area src/ecs_
 
 ## SA-X17 | 2050 NCZM unit stats: NCZM Slag-Burner Firebreak UGV (`reclamation-rig`)
 
@@ -29931,7 +32385,7 @@ _Queue position 1609 · size M · area src/ecs_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1610 · size S · area public/assets/data/units-2050.json_
+_Queue position 1750 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X18 | 2050 NCZM unit stats: NCZM Tracked Breaching & Wingman UGV Carrier (`drone-carrier`)
 
@@ -29955,7 +32409,7 @@ _Queue position 1610 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1611 · size S · area public/assets/data/units-2050.json_
+_Queue position 1751 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X14 | 2050 ERF unit stats: ERF Goliath Heavy Bombardment Quadcopter (`air`)
 
@@ -29980,7 +32434,7 @@ _Queue position 1611 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1612 · size S · area public/assets/data/units-2050.json_
+_Queue position 1752 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X18 | 2050 ERF unit stats: ERF Fiber-Optic FPV Swarm Van (`drone-carrier`)
 
@@ -30004,7 +32458,7 @@ _Queue position 1612 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1613 · size S · area public/assets/data/units-2050.json_
+_Queue position 1753 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X19 | 2050 ERF unit stats: ERF RF Spoofing & Hover Relay Van (`ew-rig`)
 
@@ -30027,7 +32481,7 @@ _Queue position 1613 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1614 · size S · area public/assets/data/units-2050.json_
+_Queue position 1754 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X24 | 2050 ERF unit stats: ERF Heavy Cargo Octocopter (`chinook-carryall`)
 
@@ -30052,7 +32506,7 @@ _Queue position 1614 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1615 · size S · area public/assets/data/units-2050.json_
+_Queue position 1755 · size S · area public/assets/data/units-2050.json_
 
 ## SB-X26 | 2050 ERF unit stats: ERF USV Sea-Drone Wolfpack (`gunboat`)
 
@@ -30077,7 +32531,7 @@ _Queue position 1615 · size S · area public/assets/data/units-2050.json_
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1616 · size S · area public/assets/data/units-2050.json_
+_Queue position 1756 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X06 | 2050 GOS unit stats: GOS LiDAR Recon Car (`scout`)
 
@@ -30102,7 +32556,7 @@ _Queue position 1616 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1617 · size S · area public/assets/data/units-2050.json_
+_Queue position 1757 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X08 | 2050 GOS unit stats: GOS Compact Combat Vehicle (`light-tank`)
 
@@ -30127,7 +32581,7 @@ _Queue position 1617 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1618 · size S · area public/assets/data/units-2050.json_
+_Queue position 1758 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X09 | 2050 GOS unit stats: GOS Rail Combat Vehicle (`main-tank`)
 
@@ -30152,7 +32606,7 @@ _Queue position 1618 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1619 · size S · area public/assets/data/units-2050.json_
+_Queue position 1759 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X10 | 2050 GOS unit stats: GOS Automatic Gun Truck (`artillery`)
 
@@ -30177,7 +32631,7 @@ _Queue position 1619 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1620 · size S · area public/assets/data/units-2050.json_
+_Queue position 1760 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X11 | 2050 GOS unit stats: GOS Microwave Air-Defence Truck (`aa`)
 
@@ -30202,7 +32656,7 @@ _Queue position 1620 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 
-_Queue position 1621 · size S · area public/assets/data/units-2050.json_
+_Queue position 1761 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X12 | 2050 GOS unit stats: GOS Particle-Beam Carrier (`special-1`)
 
@@ -30227,7 +32681,7 @@ _Queue position 1621 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1622 · size S · area public/assets/data/units-2050.json_
+_Queue position 1762 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X13 | 2050 GOS unit stats: GOS Relay and Battery Truck (`special-2`)
 
@@ -30252,7 +32706,7 @@ _Queue position 1622 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1623 · size S · area public/assets/data/units-2050.json_
+_Queue position 1763 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X14 | 2050 GOS unit stats: GOS Strike Drone Jet (`air`)
 
@@ -30277,7 +32731,7 @@ _Queue position 1623 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1624 · size S · area public/assets/data/units-2050.json_
+_Queue position 1764 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X15 | 2050 GOS unit stats: GOS Twin-Rail Heavy Tank (`heavy-tank`)
 
@@ -30303,7 +32757,7 @@ _Queue position 1624 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1625 · size S · area public/assets/data/units-2050.json_
+_Queue position 1765 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X17 | 2050 GOS unit stats: GOS Crystal Resonance Seeder UGV (`reclamation-rig`)
 
@@ -30328,7 +32782,7 @@ _Queue position 1625 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1626 · size S · area public/assets/data/units-2050.json_
+_Queue position 1766 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X18 | 2050 GOS unit stats: GOS Drone Launch Truck (`drone-carrier`)
 
@@ -30353,7 +32807,7 @@ _Queue position 1626 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1627 · size S · area public/assets/data/units-2050.json_
+_Queue position 1767 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X19 | 2050 GOS unit stats: GOS Eight-Wheel HPM Counter-Drone & Storm-Relay Truck (`ew-rig`)
 
@@ -30378,7 +32832,7 @@ _Queue position 1627 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1628 · size S · area public/assets/data/units-2050.json_
+_Queue position 1768 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X23 | 2050 GOS unit stats: GOS Eight-Wheel Rocket Truck (`ssm-launcher`)
 
@@ -30403,7 +32857,7 @@ _Queue position 1628 · size S · area public/assets/data/units-2050.json_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1629 · size S · area public/assets/data/units-2050.json_
+_Queue position 1769 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X25 | 2050 GOS unit stats: GOS Stratospheric Relay Glider (`airstrike-support`)
 
@@ -30428,7 +32882,7 @@ _Queue position 1629 · size S · area public/assets/data/units-2050.json_
 - Q12 Should there be air units? → Full air layer with AA counters
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1630 · size S · area public/assets/data/units-2050.json_
+_Queue position 1770 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X26 | 2050 GOS unit stats: GOS Autonomous Trimaran Drone-Boat (`gunboat`)
 
@@ -30453,7 +32907,7 @@ _Queue position 1630 · size S · area public/assets/data/units-2050.json_
 - Q13 Should there be naval units? → Yes, in the base game, with a naval yard and a pier
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1631 · size S · area public/assets/data/units-2050.json_
+_Queue position 1771 · size S · area public/assets/data/units-2050.json_
 
 ## CU02 | 2050 Syndicate drawing: Sabotage Team and hired guards without a badge
 
@@ -30470,7 +32924,7 @@ _Queue position 1631 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** SY01, EX19, F09
 
-_Queue position 1632 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
+_Queue position 1772 · size S · area scripts/art/hd/models, art/units/c-2050-sabotage-team, art/units/c-2050-hired-guard_
 
 ## SC-X39 | 2050 GOS unit stats: GOS Sabotage Team (`sabotage-team`)
 
@@ -30493,7 +32947,7 @@ _Queue position 1632 · size S · area scripts/art/hd/models, art/units/c-2050-s
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1633 · size S · area public/assets/data/units-2050.json_
+_Queue position 1773 · size S · area public/assets/data/units-2050.json_
 
 ## CU03 | 2050 neutral building: desalination plant
 
@@ -30510,7 +32964,7 @@ _Queue position 1633 · size S · area public/assets/data/units-2050.json_
 
 **Starts after:** EX01, EX19, M13, F09
 
-_Queue position 1634 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
+_Queue position 1774 · size S · area public/assets/data, art/buildings/n-2050-desalination-plant, src/mapgen_
 
 ## SN-Y01 | 2050 neutral building stats: capturable 2050 tech buildings, desalination plant and Helios-4
 
@@ -30530,7 +32984,7 @@ _Queue position 1634 · size S · area public/assets/data, art/buildings/n-2050-
 **Decisions made:**
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 
-_Queue position 1635 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1775 · size S · area public/assets/data/buildings-2050.json_
 
 ## CU04 | 2050 civilians: evacuation bus, refugee boat, families and dockworkers
 
@@ -30547,7 +33001,7 @@ _Queue position 1635 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** CM10, EX03, EX19, F09
 
-_Queue position 1636 · size M · area public/assets/data, art/units_
+_Queue position 1776 · size M · area public/assets/data, art/units_
 
 ## EX10 | 2050 modern combat systems: hard-kill APS, 35mm airburst C-UAS, MRSI bursts and UGV remote override
 
@@ -30564,7 +33018,7 @@ _Queue position 1636 · size M · area public/assets/data, art/units_
 
 **Starts after:** EX01, C04, EX04
 
-_Queue position 1637 · size M · area src/ecs/combat_
+_Queue position 1777 · size M · area src/ecs/combat_
 
 ## SA-X09 | 2050 NCZM unit stats: NCZM Predator Mk.IV MBT (`main-tank`)
 
@@ -30588,7 +33042,7 @@ _Queue position 1637 · size M · area src/ecs/combat_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 1638 · size S · area public/assets/data/units-2050.json_
+_Queue position 1778 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X10 | 2050 NCZM unit stats: NCZM Self-Propelled MRSI Howitzer (`artillery`)
 
@@ -30611,7 +33065,7 @@ _Queue position 1638 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1639 · size S · area public/assets/data/units-2050.json_
+_Queue position 1779 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X13 | 2050 NCZM unit stats: NCZM Thermobaric Purge & CIWS Bastion (`special-2`)
 
@@ -30634,7 +33088,7 @@ _Queue position 1639 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1640 · size S · area public/assets/data/units-2050.json_
+_Queue position 1780 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X15 | 2050 NCZM unit stats: NCZM Mammoth Tank Mk.IV (`heavy-tank`)
 
@@ -30658,7 +33112,7 @@ _Queue position 1640 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q15 Can vehicles crush infantry? → Yes
 
-_Queue position 1641 · size S · area public/assets/data/units-2050.json_
+_Queue position 1781 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X19 | 2050 NCZM unit stats: NCZM 35mm Skyranger Hard-Kill C-UAS Truck (`ew-rig`)
 
@@ -30681,7 +33135,7 @@ _Queue position 1641 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1642 · size S · area public/assets/data/units-2050.json_
+_Queue position 1782 · size S · area public/assets/data/units-2050.json_
 
 ## SA-X23 | 2050 NCZM unit stats: NCZM Autonomous MRSI Tactical Missile Carrier (`ssm-launcher`)
 
@@ -30705,7 +33159,7 @@ _Queue position 1642 · size S · area public/assets/data/units-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q64 May units with strong emotions disobey your orders? → Only when they panic
 
-_Queue position 1643 · size S · area public/assets/data/units-2050.json_
+_Queue position 1783 · size S · area public/assets/data/units-2050.json_
 
 ## SC-X22 | 2050 GOS unit stats: GOS Neural-Link Remote Override Specialist (`commando`)
 
@@ -30728,7 +33182,7 @@ _Queue position 1643 · size S · area public/assets/data/units-2050.json_
 - Q49 Roster size per faction? → Full asymmetric two-era rosters (~33-39 units and ~22-25 buildings per faction, plus civilian towns)
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 
-_Queue position 1644 · size S · area public/assets/data/units-2050.json_
+_Queue position 1784 · size S · area public/assets/data/units-2050.json_
 
 ## EX11 | 2050 superweapons and GOS parachute drops from cargo jets
 
@@ -30752,7 +33206,7 @@ _Queue position 1644 · size S · area public/assets/data/units-2050.json_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1645 · size M · area src/ecs/combat, src/ecs/air_
+_Queue position 1785 · size M · area src/ecs/combat, src/ecs/air_
 
 ## SA-Y14 | 2050 NCZM building stats: NCZM Thermobaric Barrage Bunker (`superweapon`)
 
@@ -30775,7 +33229,7 @@ _Queue position 1645 · size M · area src/ecs/combat, src/ecs/air_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 1646 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1786 · size S · area public/assets/data/buildings-2050.json_
 
 ## SB-Y14 | 2050 ERF building stats: ERF Missile Bunker (`superweapon`)
 
@@ -30798,7 +33252,7 @@ _Queue position 1646 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 
-_Queue position 1647 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1787 · size S · area public/assets/data/buildings-2050.json_
 
 ## SC-X24 | 2050 GOS unit stats: GOS White Cargo Jet (`chinook-carryall`)
 
@@ -30822,7 +33276,7 @@ _Queue position 1647 · size S · area public/assets/data/buildings-2050.json_
 - Q59 How do players meet the eight resources in a match? → Unlock them with the tech tiers
 - Q12 Should there be air units? → Full air layer with AA counters
 
-_Queue position 1648 · size S · area public/assets/data/units-2050.json_
+_Queue position 1788 · size S · area public/assets/data/units-2050.json_
 
 ## SC-Y14 | 2050 GOS building stats: GOS Orbital Asteroid Uplink (`superweapon`)
 
@@ -30846,7 +33300,7 @@ _Queue position 1648 · size S · area public/assets/data/units-2050.json_
 - Q14 Should there be superweapons? → One per faction, toggle in skirmish setup
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1649 · size S · area public/assets/data/buildings-2050.json_
+_Queue position 1789 · size S · area public/assets/data/buildings-2050.json_
 
 ## EX06 | 2050 NCZM (factionA) complete roster integration, build-tree & VRAM verification
 
@@ -30861,7 +33315,7 @@ _Queue position 1649 · size S · area public/assets/data/buildings-2050.json_
 
 **Starts after:** EX03, EX05, GA-X01, GA-X02, GA-X03, GA-X04, GA-X05, GA-X06, GA-X07, GA-X08, GA-X09, GA-X10, GA-X11, GA-X12, GA-X13, GA-X14, GA-X15, GA-X16, GA-X17, GA-X18, GA-X19, GA-X20, GA-X21, GA-X22, GA-X23, GA-X24, GA-X25, GA-X26, GA-X27, GA-X28, GA-Y01, GA-Y02, GA-Y03, GA-Y04, GA-Y05, GA-Y06, GA-Y07, GA-Y08, SA-X01, SA-X02, SA-X03, SA-X04, SA-X05, SA-X06, SA-X07, SA-X08, SA-X09, SA-X10, SA-X11, SA-X12, SA-X13, SA-X14, SA-X15, SA-X16, SA-X17, SA-X18, SA-X19, SA-X20, SA-X21, SA-X22, SA-X23, SA-X24, SA-X25, SA-X26, SA-X27, SA-X28, SA-X29, SA-X30, SA-X31, SA-X32, SA-X33, SA-X34, SA-X35, SA-X36, SA-X37, SA-X38, SA-Y01, SA-Y02, SA-Y03, SA-Y04, SA-Y05, SA-Y06, SA-Y07, SA-Y08, SA-Y09, SA-Y10, SA-Y11, SA-Y12, SA-Y13, SA-Y14, SA-Y15, SA-Y16, SA-Y17, SA-Y18, SA-Y19, SA-Y20, SA-Y21, SA-Y22, SA-Y23, SA-Y24, SA-Y25
 
-_Queue position 1650 · size S · area public/assets/data, src/data_
+_Queue position 1790 · size S · area public/assets/data, src/data_
 
 ## EX07 | 2050 ERF (factionB) complete roster integration, build-tree & VRAM verification
 
@@ -30876,7 +33330,7 @@ _Queue position 1650 · size S · area public/assets/data, src/data_
 
 **Starts after:** EX03, EX04, GB-X01, GB-X02, GB-X03, GB-X04, GB-X05, GB-X06, GB-X07, GB-X08, GB-X09, GB-X10, GB-X11, GB-X12, GB-X13, GB-X14, GB-X15, GB-X16, GB-X17, GB-X18, GB-X19, GB-X20, GB-X21, GB-X22, GB-X23, GB-X24, GB-X25, GB-X26, GB-X27, GB-Y01, GB-Y02, GB-Y03, GB-Y04, GB-Y05, GB-Y06, SB-X01, SB-X02, SB-X03, SB-X04, SB-X05, SB-X06, SB-X07, SB-X08, SB-X09, SB-X10, SB-X11, SB-X12, SB-X13, SB-X14, SB-X15, SB-X16, SB-X17, SB-X18, SB-X19, SB-X20, SB-X21, SB-X22, SB-X23, SB-X24, SB-X25, SB-X26, SB-X27, SB-X28, SB-X29, SB-X30, SB-X31, SB-X32, SB-X33, SB-X34, SB-X35, SB-X36, SB-X37, SB-X38, SB-Y01, SB-Y02, SB-Y03, SB-Y04, SB-Y05, SB-Y06, SB-Y07, SB-Y08, SB-Y09, SB-Y10, SB-Y11, SB-Y12, SB-Y13, SB-Y14, SB-Y15, SB-Y16, SB-Y17, SB-Y18, SB-Y19, SB-Y20, SB-Y21, SB-Y22, SB-Y23, SB-Y24
 
-_Queue position 1651 · size S · area public/assets/data, src/data_
+_Queue position 1791 · size S · area public/assets/data, src/data_
 
 ## EX08 | 2050 GOS (factionC) complete wheeled/tracked/winged roster integration, zero-coil audit & VRAM verification
 
@@ -30897,7 +33351,7 @@ _Queue position 1651 · size S · area public/assets/data, src/data_
 - Q54 What replaces the legs on Faction C's 11 walking machines? → Ordinary wheels, tracks and wings (no legs and no pods)
 - Q80 What is the 2050 Syndicate's (GOS) superweapon? → Throw an asteroid down: destroys enemies and creates a new resource mine
 
-_Queue position 1652 · size S · area public/assets/data, src/data_
+_Queue position 1792 · size S · area public/assets/data, src/data_
 
 ## CU01 | 2050 sabotage team and bypass rig: switch a building off, and keep it running
 
@@ -30915,7 +33369,7 @@ _Queue position 1652 · size S · area public/assets/data, src/data_
 
 **Starts after:** EX08, U14
 
-_Queue position 1653 · size M · area src/ecs_
+_Queue position 1793 · size M · area src/ecs_
 
 ## EX12 | 2050 vitrified crystal fauna and capturable offshore orbital-uplink platforms
 
@@ -30937,7 +33391,7 @@ _Queue position 1653 · size M · area src/ecs_
 - Q48 Neutral tech buildings on maps (capturable bonuses)? → Yes
 - Q66 Does "no mutants" also rule out Visceroids, the blobs that Tiberium turns people into? → Keep them as wild creatures nobody controls
 
-_Queue position 1654 · size M · area src/ecs, src/mapgen_
+_Queue position 1794 · size M · area src/ecs, src/mapgen_
 
 ## EX18 | 2050 crystal-dependent towns and selective maritime strait blockades
 
@@ -30953,7 +33407,7 @@ _Queue position 1654 · size M · area src/ecs, src/mapgen_
 
 **Starts after:** EX01, EX03, EX04, CU03, GM05, EC24, NV06
 
-_Queue position 1655 · size M · area src/ecs/economy, src/ecs_
+_Queue position 1795 · size M · area src/ecs/economy, src/ecs_
 
 ## EX13 | 2050 Reclamation War Chronicle panels and skirmish scenario presets
 
@@ -30970,7 +33424,7 @@ _Queue position 1655 · size M · area src/ecs/economy, src/ecs_
 
 **Starts after:** EX06, EX07, EX08, EX09, EX11, EX12, EX18, GN-X01, GN-Y01, GN-Y02, SN-X01, SN-X02, SN-Y01, CM08, GM05
 
-_Queue position 1657 · size M · area src/campaign, src/ui, art/story_
+_Queue position 1797 · size M · area src/campaign, src/ui, art/story_
 
 ## EX21 | 2050 campaign characters (23 characters) and 2050 civilian archetype kit, portraits and voices
 
@@ -30986,7 +33440,7 @@ _Queue position 1657 · size M · area src/campaign, src/ui, art/story_
 
 **Starts after:** CM12, GV30, GV31, VO07, EX13, CU02, CU04
 
-_Queue position 1658 · size L · area src/campaign, public/assets/data, art/story, art/shared, scripts/art_
+_Queue position 1798 · size L · area src/campaign, public/assets/data, art/story, art/shared, scripts/art_
 
 ## EX22 | 2050 civil services: scrubs, electric ambulances, drones and quiet airliners
 
@@ -31003,7 +33457,7 @@ _Queue position 1658 · size L · area src/campaign, public/assets/data, art/sto
 
 **Starts after:** GV42, GV43, GV44, GV45, GV46, EX21
 
-_Queue position 1660 · size L · area art/shared, public/assets/data_
+_Queue position 1800 · size L · area art/shared, public/assets/data_
 
 ## EX14 | 2050 campaign rules: a shared choice, sabotage unseen, families to move and guns that refuse
 
@@ -31023,7 +33477,7 @@ _Queue position 1660 · size L · area art/shared, public/assets/data_
 
 **Starts after:** CM10, CM11, EX09, EX11, EX12, EX13, EX21, NV11, CU01, CU02, CU03, CU04, CU05, SY18
 
-_Queue position 1661 · size M · area src/campaign, src/ecs_
+_Queue position 1801 · size M · area src/campaign, src/ecs_
 
 ## EX15 | 2050 campaign of Faction A, the Mandate: 4 missions
 
@@ -31047,7 +33501,7 @@ _Queue position 1661 · size M · area src/campaign, src/ecs_
 - Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 1662 · size L · area src/campaign_
+_Queue position 1802 · size L · area src/campaign_
 
 ## EX16 | 2050 campaign of Faction C, the Syndicate: 4 missions
 
@@ -31071,7 +33525,7 @@ _Queue position 1662 · size L · area src/campaign_
 - Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 1663 · size L · area src/campaign_
+_Queue position 1803 · size L · area src/campaign_
 
 ## EX17 | 2050 campaign of Faction B, the Reclamation Front: 4 missions
 
@@ -31095,7 +33549,7 @@ _Queue position 1663 · size L · area src/campaign_
 - Q57 Which way does a campaign map grow? → Each mission picks the direction, and the map doubles
 - Q58 What carries over to the next campaign mission besides buildings? → Veterans and part of the stockpile
 
-_Queue position 1664 · size L · area src/campaign_
+_Queue position 1804 · size L · area src/campaign_
 
 ## UR48 | 2050 field art: Missile carrier (review of a-aa)
 
@@ -31112,7 +33566,7 @@ _Queue position 1664 · size L · area src/campaign_
 
 **Starts after:** GA-U11, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1666 · size M · area scripts/art/hd/models/a-aa.mjs, art/units/a-aa, art/cameos/cameo-a-aa_
+_Queue position 1806 · size M · area scripts/art/hd/models/a-aa.mjs, art/units/a-aa, art/cameos/cameo-a-aa_
 
 ## UR49 | 2050 field art: Twin-duct attack aircraft (review of a-air)
 
@@ -31130,7 +33584,7 @@ _Queue position 1666 · size M · area scripts/art/hd/models/a-aa.mjs, art/units
 
 **Starts after:** GA-X04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1667 · size M · area scripts/art/hd/models/a-2050-orca.mjs, art/units/a-2050-orca, art/cameos/cameo-a-2050-orca_
+_Queue position 1807 · size M · area scripts/art/hd/models/a-2050-orca.mjs, art/units/a-2050-orca, art/cameos/cameo-a-2050-orca_
 
 ## UR50 | 2050 field art: Tracked APC (review of a-apc)
 
@@ -31147,7 +33601,7 @@ _Queue position 1667 · size M · area scripts/art/hd/models/a-2050-orca.mjs, ar
 
 **Starts after:** GA-U07, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1668 · size M · area scripts/art/hd/models/a-apc.mjs, art/units/a-apc, art/cameos/cameo-a-apc_
+_Queue position 1808 · size M · area scripts/art/hd/models/a-apc.mjs, art/units/a-apc, art/cameos/cameo-a-apc_
 
 ## UR51 | 2050 field art: Self-propelled howitzer (review of a-artillery)
 
@@ -31164,7 +33618,7 @@ _Queue position 1668 · size M · area scripts/art/hd/models/a-apc.mjs, art/unit
 
 **Starts after:** GA-U10, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1669 · size M · area scripts/art/hd/models/a-artillery.mjs, art/units/a-artillery, art/cameos/cameo-a-artillery_
+_Queue position 1809 · size M · area scripts/art/hd/models/a-artillery.mjs, art/units/a-artillery, art/cameos/cameo-a-artillery_
 
 ## UR52 | 2050 field art: Quad-duct bomber (review of a-bomber)
 
@@ -31182,7 +33636,7 @@ _Queue position 1669 · size M · area scripts/art/hd/models/a-artillery.mjs, ar
 
 **Starts after:** GA-X06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1670 · size M · area scripts/art/hd/models/a-2050-orca-bomber.mjs, art/units/a-2050-orca-bomber, art/cameos/cameo-a-2050-orca-bomber_
+_Queue position 1810 · size M · area scripts/art/hd/models/a-2050-orca-bomber.mjs, art/units/a-2050-orca-bomber, art/cameos/cameo-a-2050-orca-bomber_
 
 ## UR53 | 2050 field art: Mobile construction vehicle (review of a-builder)
 
@@ -31199,7 +33653,7 @@ _Queue position 1670 · size M · area scripts/art/hd/models/a-2050-orca-bomber.
 
 **Starts after:** GA-U01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1671 · size M · area scripts/art/hd/models/a-builder.mjs, art/units/a-builder, art/cameos/cameo-a-builder_
+_Queue position 1811 · size M · area scripts/art/hd/models/a-builder.mjs, art/units/a-builder, art/cameos/cameo-a-builder_
 
 ## UR54 | 2050 field art: Engineer (review of a-engineer)
 
@@ -31216,7 +33670,7 @@ _Queue position 1671 · size M · area scripts/art/hd/models/a-builder.mjs, art/
 
 **Starts after:** GA-U05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1672 · size M · area scripts/art/hd/models/a-engineer.mjs, art/units/a-engineer, art/cameos/cameo-a-engineer_
+_Queue position 1812 · size M · area scripts/art/hd/models/a-engineer.mjs, art/units/a-engineer, art/cameos/cameo-a-engineer_
 
 ## UR55 | 2050 field art: Harvester (review of a-harvester)
 
@@ -31234,7 +33688,7 @@ _Queue position 1672 · size M · area scripts/art/hd/models/a-engineer.mjs, art
 
 **Starts after:** GA-X01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1673 · size M · area scripts/art/hd/models/a-2050-harvester.mjs, art/units/a-2050-harvester, art/cameos/cameo-a-2050-harvester_
+_Queue position 1813 · size M · area scripts/art/hd/models/a-2050-harvester.mjs, art/units/a-2050-harvester, art/cameos/cameo-a-2050-harvester_
 
 ## UR56 | 2050 field art: Twin-gun heavy tank (review of a-heavy-tank)
 
@@ -31252,7 +33706,7 @@ _Queue position 1673 · size M · area scripts/art/hd/models/a-2050-harvester.mj
 
 **Starts after:** GA-X05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1674 · size M · area scripts/art/hd/models/a-2050-heavy-tank.mjs, art/units/a-2050-heavy-tank, art/cameos/cameo-a-2050-heavy-tank_
+_Queue position 1814 · size M · area scripts/art/hd/models/a-2050-heavy-tank.mjs, art/units/a-2050-heavy-tank, art/cameos/cameo-a-2050-heavy-tank_
 
 ## UR57 | 2050 field art: Light tank (review of a-light-tank)
 
@@ -31269,7 +33723,7 @@ _Queue position 1674 · size M · area scripts/art/hd/models/a-2050-heavy-tank.m
 
 **Starts after:** GA-U08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1675 · size M · area scripts/art/hd/models/a-light-tank.mjs, art/units/a-light-tank, art/cameos/cameo-a-light-tank_
+_Queue position 1815 · size M · area scripts/art/hd/models/a-light-tank.mjs, art/units/a-light-tank, art/cameos/cameo-a-light-tank_
 
 ## UR58 | 2050 field art: Main tank (review of a-main-tank)
 
@@ -31287,7 +33741,7 @@ _Queue position 1675 · size M · area scripts/art/hd/models/a-light-tank.mjs, a
 
 **Starts after:** GA-X02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1676 · size M · area scripts/art/hd/models/a-2050-main-tank.mjs, art/units/a-2050-main-tank, art/cameos/cameo-a-2050-main-tank_
+_Queue position 1816 · size M · area scripts/art/hd/models/a-2050-main-tank.mjs, art/units/a-2050-main-tank, art/cameos/cameo-a-2050-main-tank_
 
 ## UR59 | 2050 field art: Rifle infantry (review of a-rifle)
 
@@ -31304,7 +33758,7 @@ _Queue position 1676 · size M · area scripts/art/hd/models/a-2050-main-tank.mj
 
 **Starts after:** GA-U03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1677 · size M · area scripts/art/hd/models/a-rifle.mjs, art/units/a-rifle, art/cameos/cameo-a-rifle_
+_Queue position 1817 · size M · area scripts/art/hd/models/a-rifle.mjs, art/units/a-rifle, art/cameos/cameo-a-rifle_
 
 ## UR60 | 2050 field art: Rocket infantry (review of a-rocket)
 
@@ -31321,7 +33775,7 @@ _Queue position 1677 · size M · area scripts/art/hd/models/a-rifle.mjs, art/un
 
 **Starts after:** GA-U04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1678 · size M · area scripts/art/hd/models/a-rocket.mjs, art/units/a-rocket, art/cameos/cameo-a-rocket_
+_Queue position 1818 · size M · area scripts/art/hd/models/a-rocket.mjs, art/units/a-rocket, art/cameos/cameo-a-rocket_
 
 ## UR61 | 2050 field art: Scout 4×4 (review of a-scout)
 
@@ -31338,7 +33792,7 @@ _Queue position 1678 · size M · area scripts/art/hd/models/a-rocket.mjs, art/u
 
 **Starts after:** GA-U06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1679 · size M · area scripts/art/hd/models/a-scout.mjs, art/units/a-scout, art/cameos/cameo-a-scout_
+_Queue position 1819 · size M · area scripts/art/hd/models/a-scout.mjs, art/units/a-scout, art/cameos/cameo-a-scout_
 
 ## UR62 | 2050 field art: Siege rail tank (review of a-special-1)
 
@@ -31356,7 +33810,7 @@ _Queue position 1679 · size M · area scripts/art/hd/models/a-scout.mjs, art/un
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1680 · size M · area scripts/art/hd/models/a-2050-special-1.mjs, art/units/a-2050-special-1, art/cameos/cameo-a-2050-special-1_
+_Queue position 1820 · size M · area scripts/art/hd/models/a-2050-special-1.mjs, art/units/a-2050-special-1, art/cameos/cameo-a-2050-special-1_
 
 ## UR63 | 2050 field art: Repair and command vehicle (review of a-special-2)
 
@@ -31374,7 +33828,7 @@ _Queue position 1680 · size M · area scripts/art/hd/models/a-2050-special-1.mj
 
 **Starts after:** GA-X03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1681 · size M · area scripts/art/hd/models/a-2050-special-2.mjs, art/units/a-2050-special-2, art/cameos/cameo-a-2050-special-2_
+_Queue position 1821 · size M · area scripts/art/hd/models/a-2050-special-2.mjs, art/units/a-2050-special-2, art/cameos/cameo-a-2050-special-2_
 
 ## UR64 | 2050 field art: Recon bike (review of b-aa)
 
@@ -31391,7 +33845,7 @@ _Queue position 1681 · size M · area scripts/art/hd/models/a-2050-special-2.mj
 
 **Starts after:** GB-U11, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1682 · size M · area scripts/art/hd/models/b-aa.mjs, art/units/b-aa, art/cameos/cameo-b-aa_
+_Queue position 1822 · size M · area scripts/art/hd/models/b-aa.mjs, art/units/b-aa, art/cameos/cameo-b-aa_
 
 ## UR65 | 2050 field art: Attack helicopter (review of b-air)
 
@@ -31409,7 +33863,7 @@ _Queue position 1682 · size M · area scripts/art/hd/models/b-aa.mjs, art/units
 
 **Starts after:** GB-X05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1683 · size M · area scripts/art/hd/models/b-2050-air.mjs, art/units/b-2050-air, art/cameos/cameo-b-2050-air_
+_Queue position 1823 · size M · area scripts/art/hd/models/b-2050-air.mjs, art/units/b-2050-air, art/cameos/cameo-b-2050-air_
 
 ## UR66 | 2050 field art: Six-wheel APC (review of b-apc)
 
@@ -31427,7 +33881,7 @@ _Queue position 1683 · size M · area scripts/art/hd/models/b-2050-air.mjs, art
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1684 · size M · area scripts/art/hd/models/b-2050-apc.mjs, art/units/b-2050-apc, art/cameos/cameo-b-2050-apc_
+_Queue position 1824 · size M · area scripts/art/hd/models/b-2050-apc.mjs, art/units/b-2050-apc, art/cameos/cameo-b-2050-apc_
 
 ## UR67 | 2050 field art: Siege gun (review of b-artillery)
 
@@ -31445,7 +33899,7 @@ _Queue position 1684 · size M · area scripts/art/hd/models/b-2050-apc.mjs, art
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1685 · size M · area scripts/art/hd/models/b-2050-artillery.mjs, art/units/b-2050-artillery, art/cameos/cameo-b-2050-artillery_
+_Queue position 1825 · size M · area scripts/art/hd/models/b-2050-artillery.mjs, art/units/b-2050-artillery, art/cameos/cameo-b-2050-artillery_
 
 ## UR68 | 2050 field art: Flying-wing bomber (review of b-bomber)
 
@@ -31463,7 +33917,7 @@ _Queue position 1685 · size M · area scripts/art/hd/models/b-2050-artillery.mj
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1686 · size M · area scripts/art/hd/models/b-2050-bomber.mjs, art/units/b-2050-bomber, art/cameos/cameo-b-2050-bomber_
+_Queue position 1826 · size M · area scripts/art/hd/models/b-2050-bomber.mjs, art/units/b-2050-bomber, art/cameos/cameo-b-2050-bomber_
 
 ## UR69 | 2050 field art: Construction vehicle (review of b-builder)
 
@@ -31481,7 +33935,7 @@ _Queue position 1686 · size M · area scripts/art/hd/models/b-2050-bomber.mjs, 
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1687 · size M · area scripts/art/hd/models/b-2050-builder.mjs, art/units/b-2050-builder, art/cameos/cameo-b-2050-builder_
+_Queue position 1827 · size M · area scripts/art/hd/models/b-2050-builder.mjs, art/units/b-2050-builder, art/cameos/cameo-b-2050-builder_
 
 ## UR70 | 2050 field art: Field technician (review of b-engineer)
 
@@ -31498,7 +33952,7 @@ _Queue position 1687 · size M · area scripts/art/hd/models/b-2050-builder.mjs,
 
 **Starts after:** GB-U05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1688 · size M · area scripts/art/hd/models/b-engineer.mjs, art/units/b-engineer, art/cameos/cameo-b-engineer_
+_Queue position 1828 · size M · area scripts/art/hd/models/b-engineer.mjs, art/units/b-engineer, art/cameos/cameo-b-engineer_
 
 ## UR71 | 2050 field art: Harvester (review of b-harvester)
 
@@ -31516,7 +33970,7 @@ _Queue position 1688 · size M · area scripts/art/hd/models/b-engineer.mjs, art
 
 **Starts after:** GB-X01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1689 · size M · area scripts/art/hd/models/b-2050-harvester.mjs, art/units/b-2050-harvester, art/cameos/cameo-b-2050-harvester_
+_Queue position 1829 · size M · area scripts/art/hd/models/b-2050-harvester.mjs, art/units/b-2050-harvester, art/cameos/cameo-b-2050-harvester_
 
 ## UR72 | 2050 field art: Twin-cannon heavy tank (review of b-heavy-tank)
 
@@ -31534,7 +33988,7 @@ _Queue position 1689 · size M · area scripts/art/hd/models/b-2050-harvester.mj
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1690 · size M · area scripts/art/hd/models/b-2050-heavy-tank.mjs, art/units/b-2050-heavy-tank, art/cameos/cameo-b-2050-heavy-tank_
+_Queue position 1830 · size M · area scripts/art/hd/models/b-2050-heavy-tank.mjs, art/units/b-2050-heavy-tank, art/cameos/cameo-b-2050-heavy-tank_
 
 ## UR73 | 2050 field art: Light tank (review of b-light-tank)
 
@@ -31551,7 +34005,7 @@ _Queue position 1690 · size M · area scripts/art/hd/models/b-2050-heavy-tank.m
 
 **Starts after:** GB-U08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1691 · size M · area scripts/art/hd/models/b-light-tank.mjs, art/units/b-light-tank, art/cameos/cameo-b-light-tank_
+_Queue position 1831 · size M · area scripts/art/hd/models/b-light-tank.mjs, art/units/b-light-tank, art/cameos/cameo-b-light-tank_
 
 ## UR74 | 2050 field art: Main tank (review of b-main-tank)
 
@@ -31569,7 +34023,7 @@ _Queue position 1691 · size M · area scripts/art/hd/models/b-light-tank.mjs, a
 
 **Starts after:** RA06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1692 · size M · area scripts/art/hd/models/b-2050-main-tank.mjs, art/units/b-2050-main-tank, art/cameos/cameo-b-2050-main-tank_
+_Queue position 1832 · size M · area scripts/art/hd/models/b-2050-main-tank.mjs, art/units/b-2050-main-tank, art/cameos/cameo-b-2050-main-tank_
 
 ## UR75 | 2050 field art: Chemical infantry (review of b-rifle)
 
@@ -31587,7 +34041,7 @@ _Queue position 1692 · size M · area scripts/art/hd/models/b-2050-main-tank.mj
 
 **Starts after:** GB-X02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1693 · size M · area scripts/art/hd/models/b-2050-rifle.mjs, art/units/b-2050-rifle, art/cameos/cameo-b-2050-rifle_
+_Queue position 1833 · size M · area scripts/art/hd/models/b-2050-rifle.mjs, art/units/b-2050-rifle, art/cameos/cameo-b-2050-rifle_
 
 ## UR76 | 2050 field art: Flame infantry (review of b-rocket)
 
@@ -31605,7 +34059,7 @@ _Queue position 1693 · size M · area scripts/art/hd/models/b-2050-rifle.mjs, a
 
 **Starts after:** GB-X03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1694 · size M · area scripts/art/hd/models/b-2050-rocket.mjs, art/units/b-2050-rocket, art/cameos/cameo-b-2050-rocket_
+_Queue position 1834 · size M · area scripts/art/hd/models/b-2050-rocket.mjs, art/units/b-2050-rocket, art/cameos/cameo-b-2050-rocket_
 
 ## UR77 | 2050 field art: Scout buggy (review of b-scout)
 
@@ -31622,7 +34076,7 @@ _Queue position 1694 · size M · area scripts/art/hd/models/b-2050-rocket.mjs, 
 
 **Starts after:** GB-U06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1695 · size M · area scripts/art/hd/models/b-scout.mjs, art/units/b-scout, art/cameos/cameo-b-scout_
+_Queue position 1835 · size M · area scripts/art/hd/models/b-scout.mjs, art/units/b-scout, art/cameos/cameo-b-scout_
 
 ## UR78 | 2050 field art: Stealth tank (review of b-special-1)
 
@@ -31639,7 +34093,7 @@ _Queue position 1695 · size M · area scripts/art/hd/models/b-scout.mjs, art/un
 
 **Starts after:** GB-U12, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1696 · size M · area scripts/art/hd/models/b-special-1.mjs, art/units/b-special-1, art/cameos/cameo-b-special-1_
+_Queue position 1836 · size M · area scripts/art/hd/models/b-special-1.mjs, art/units/b-special-1, art/cameos/cameo-b-special-1_
 
 ## UR79 | 2050 field art: Flame tank (review of b-special-2)
 
@@ -31657,7 +34111,7 @@ _Queue position 1696 · size M · area scripts/art/hd/models/b-special-1.mjs, ar
 
 **Starts after:** GB-X04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1697 · size M · area scripts/art/hd/models/b-2050-special-2.mjs, art/units/b-2050-special-2, art/cameos/cameo-b-2050-special-2_
+_Queue position 1837 · size M · area scripts/art/hd/models/b-2050-special-2.mjs, art/units/b-2050-special-2, art/cameos/cameo-b-2050-special-2_
 
 ## UR80 | 2050 field art: Air-defence vehicle (review of c-aa)
 
@@ -31675,7 +34129,7 @@ _Queue position 1697 · size M · area scripts/art/hd/models/b-2050-special-2.mj
 
 **Starts after:** SY08, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1698 · size M · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
+_Queue position 1838 · size M · area scripts/art/hd/models/c-2050-aa.mjs, art/units/c-2050-aa, art/cameos/cameo-c-2050-aa_
 
 ## UR81 | 2050 field art: Twin-fan aircraft (review of c-air)
 
@@ -31693,7 +34147,7 @@ _Queue position 1698 · size M · area scripts/art/hd/models/c-2050-aa.mjs, art/
 
 **Starts after:** SY13, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1699 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
+_Queue position 1839 · size M · area scripts/art/hd/models/c-2050-air.mjs, art/units/c-2050-air, art/cameos/cameo-c-2050-air_
 
 ## UR82 | 2050 field art: Domed carrier (review of c-apc)
 
@@ -31711,7 +34165,7 @@ _Queue position 1699 · size M · area scripts/art/hd/models/c-2050-air.mjs, art
 
 **Starts after:** SY06, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1700 · size M · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
+_Queue position 1840 · size M · area scripts/art/hd/models/c-2050-apc.mjs, art/units/c-2050-apc, art/cameos/cameo-c-2050-apc_
 
 ## UR83 | 2050 field art: Tracked artillery (review of c-artillery)
 
@@ -31729,7 +34183,7 @@ _Queue position 1700 · size M · area scripts/art/hd/models/c-2050-apc.mjs, art
 
 **Starts after:** SY07, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1701 · size M · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
+_Queue position 1841 · size M · area scripts/art/hd/models/c-2050-artillery.mjs, art/units/c-2050-artillery, art/cameos/cameo-c-2050-artillery_
 
 ## UR84 | 2050 field art: Rigid airship (review of c-bomber)
 
@@ -31747,7 +34201,7 @@ _Queue position 1701 · size M · area scripts/art/hd/models/c-2050-artillery.mj
 
 **Starts after:** SY14, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1702 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
+_Queue position 1842 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, art/units/c-2050-bomber, art/cameos/cameo-c-2050-bomber_
 
 ## UR85 | 2050 field art: Mobile foundry (review of c-builder)
 
@@ -31765,7 +34219,7 @@ _Queue position 1702 · size M · area scripts/art/hd/models/c-2050-bomber.mjs, 
 
 **Starts after:** SY12, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1703 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
+_Queue position 1843 · size M · area scripts/art/hd/models/c-2050-builder.mjs, art/units/c-2050-builder, art/cameos/cameo-c-2050-builder_
 
 ## UR86 | 2050 field art: Engineer (review of c-engineer)
 
@@ -31783,7 +34237,7 @@ _Queue position 1703 · size M · area scripts/art/hd/models/c-2050-builder.mjs,
 
 **Starts after:** GC-X03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1704 · size M · area scripts/art/hd/models/c-2050-engineer.mjs, art/units/c-2050-engineer, art/cameos/cameo-c-2050-engineer_
+_Queue position 1844 · size M · area scripts/art/hd/models/c-2050-engineer.mjs, art/units/c-2050-engineer, art/cameos/cameo-c-2050-engineer_
 
 ## UR87 | 2050 field art: Mineral collector (review of c-harvester)
 
@@ -31801,7 +34255,7 @@ _Queue position 1704 · size M · area scripts/art/hd/models/c-2050-engineer.mjs
 
 **Starts after:** SY11, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1705 · size M · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
+_Queue position 1845 · size M · area scripts/art/hd/models/c-2050-harvester.mjs, art/units/c-2050-harvester, art/cameos/cameo-c-2050-harvester_
 
 ## UR88 | 2050 field art: Heavy tank (review of c-heavy-tank)
 
@@ -31819,7 +34273,7 @@ _Queue position 1705 · size M · area scripts/art/hd/models/c-2050-harvester.mj
 
 **Starts after:** SY05, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1706 · size M · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
+_Queue position 1846 · size M · area scripts/art/hd/models/c-2050-heavy-tank.mjs, art/units/c-2050-heavy-tank, art/cameos/cameo-c-2050-heavy-tank_
 
 ## UR89 | 2050 field art: Light tank (review of c-light-tank)
 
@@ -31837,7 +34291,7 @@ _Queue position 1706 · size M · area scripts/art/hd/models/c-2050-heavy-tank.m
 
 **Starts after:** SY03, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1707 · size M · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
+_Queue position 1847 · size M · area scripts/art/hd/models/c-2050-light-tank.mjs, art/units/c-2050-light-tank, art/cameos/cameo-c-2050-light-tank_
 
 ## UR90 | 2050 field art: Main tank (review of c-main-tank)
 
@@ -31855,7 +34309,7 @@ _Queue position 1707 · size M · area scripts/art/hd/models/c-2050-light-tank.m
 
 **Starts after:** SY04, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1708 · size M · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
+_Queue position 1848 · size M · area scripts/art/hd/models/c-2050-main-tank.mjs, art/units/c-2050-main-tank, art/cameos/cameo-c-2050-main-tank_
 
 ## UR91 | 2050 field art: Security infantry (review of c-rifle)
 
@@ -31873,7 +34327,7 @@ _Queue position 1708 · size M · area scripts/art/hd/models/c-2050-main-tank.mj
 
 **Starts after:** GC-X01, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1709 · size M · area scripts/art/hd/models/c-2050-rifle.mjs, art/units/c-2050-rifle, art/cameos/cameo-c-2050-rifle_
+_Queue position 1849 · size M · area scripts/art/hd/models/c-2050-rifle.mjs, art/units/c-2050-rifle, art/cameos/cameo-c-2050-rifle_
 
 ## UR92 | 2050 field art: Anti-armour infantry (review of c-rocket)
 
@@ -31891,7 +34345,7 @@ _Queue position 1709 · size M · area scripts/art/hd/models/c-2050-rifle.mjs, a
 
 **Starts after:** GC-X02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1710 · size M · area scripts/art/hd/models/c-2050-rocket.mjs, art/units/c-2050-rocket, art/cameos/cameo-c-2050-rocket_
+_Queue position 1850 · size M · area scripts/art/hd/models/c-2050-rocket.mjs, art/units/c-2050-rocket, art/cameos/cameo-c-2050-rocket_
 
 ## UR93 | 2050 field art: Sensor scout (review of c-scout)
 
@@ -31909,7 +34363,7 @@ _Queue position 1710 · size M · area scripts/art/hd/models/c-2050-rocket.mjs, 
 
 **Starts after:** SY02, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1711 · size M · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
+_Queue position 1851 · size M · area scripts/art/hd/models/c-2050-scout.mjs, art/units/c-2050-scout, art/cameos/cameo-c-2050-scout_
 
 ## UR94 | 2050 field art: Heavy siege vehicle (review of c-special-1)
 
@@ -31927,7 +34381,7 @@ _Queue position 1711 · size M · area scripts/art/hd/models/c-2050-scout.mjs, a
 
 **Starts after:** SY09, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1712 · size M · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
+_Queue position 1852 · size M · area scripts/art/hd/models/c-2050-special-1.mjs, art/units/c-2050-special-1, art/cameos/cameo-c-2050-special-1_
 
 ## UR95 | 2050 field art: Field relay (review of c-special-2)
 
@@ -31945,7 +34399,7 @@ _Queue position 1712 · size M · area scripts/art/hd/models/c-2050-special-1.mj
 
 **Starts after:** SY10, DS-OK, UR01, UR02, UR03, UR04, UR05
 
-_Queue position 1713 · size M · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
+_Queue position 1853 · size M · area scripts/art/hd/models/c-2050-special-2.mjs, art/units/c-2050-special-2, art/cameos/cameo-c-2050-special-2_
 
 # Release
 
@@ -31963,7 +34417,7 @@ _Queue position 1713 · size M · area scripts/art/hd/models/c-2050-special-2.mj
 - Q40 Where is it hosted for players? → GitHub Pages
 - Q85 How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work? → Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0
 
-_Queue position 1715 · size S · area deployment_
+_Queue position 1855 · size S · area deployment_
 
 ## R02 | Versioning and changelog
 
@@ -31973,7 +34427,7 @@ _Queue position 1715 · size S · area deployment_
 
 **Starts after:** F06
 
-_Queue position 1717 · size S · area repo_
+_Queue position 1857 · size S · area repo_
 
 ## R03 | Licence and attribution
 
@@ -31989,7 +34443,7 @@ _Queue position 1717 · size S · area repo_
 - Q39 How is the game released? → Free and open source
 - Q83 Which open-source licence applies to the repository (R03, QA12)? → MIT License
 
-_Queue position 1718 · size S · area repo_
+_Queue position 1858 · size S · area repo_
 
 ## R04 | Landing page
 
@@ -31999,7 +34453,7 @@ _Queue position 1718 · size S · area repo_
 
 **Starts after:** R01, DS26
 
-_Queue position 1719 · size S · area site_
+_Queue position 1859 · size S · area site_
 
 ## R05 | Crash and error diagnostics bundle (local export only)
 
@@ -32018,7 +34472,7 @@ _Queue position 1719 · size S · area site_
 **Decisions made:**
 - Q82 Where should crash diagnostics (R05) and post-match balance summaries (R11) go? → Local export only: remove network crash/telemetry submission from R05 and R11 completely
 
-_Queue position 1720 · size S · area src_
+_Queue position 1860 · size S · area src_
 
 ## R06 | SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback
 
@@ -32040,7 +34494,7 @@ _Queue position 1720 · size S · area src_
 - Q40 Where is it hosted for players? → GitHub Pages
 - Q85 How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work? → Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0
 
-_Queue position 1721 · size S · area .github/workflows, vite.config.prod.js, src/ui_
+_Queue position 1861 · size S · area .github/workflows, vite.config.prod.js, src/ui_
 
 ## R07 | SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt
 
@@ -32062,7 +34516,7 @@ _Queue position 1721 · size S · area .github/workflows, vite.config.prod.js, s
 - Q36 Which platforms? → Desktop browsers only
 - Q40 Where is it hosted for players? → GitHub Pages
 
-_Queue position 1722 · size M · area public, src, vite.config.prod.js_
+_Queue position 1862 · size M · area public, src, vite.config.prod.js_
 
 ## R08 | SDLC multiplayer deployment: hardened Colyseus container, TLS reverse-proxy config, /healthz & graceful match drain
 
@@ -32085,7 +34539,7 @@ _Queue position 1722 · size M · area public, src, vite.config.prod.js_
 - Q33 How is multiplayer hosted? → Self-hosted Node/Colyseus server
 - Q81 Where should MP10 and R08 target for the self-hosted multiplayer server? → Ship a self-hosted Docker/Compose server + configurable wss:// server URL in settings (CI tests locally; no paid host needed until you point a domain at it)
 
-_Queue position 1723 · size M · area game-server, .github/workflows_
+_Queue position 1863 · size M · area game-server, .github/workflows_
 
 ## R09 | SDLC documentation & community launch kit: generated faction encyclopedia, player manual and press kit
 
@@ -32107,7 +34561,7 @@ _Queue position 1723 · size M · area game-server, .github/workflows_
 **Decisions made:**
 - Q39 How is the game released? → Free and open source
 
-_Queue position 1724 · size S · area docs, site, scripts_
+_Queue position 1864 · size S · area docs, site, scripts_
 
 ## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist
 
@@ -32129,7 +34583,7 @@ _Queue position 1724 · size S · area docs, site, scripts_
 - Q84 How should the QA05 playtest round gate R10 (v1.0-rc Gold Master)? → Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10
 - Q85 How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work? → Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0
 
-_Queue position 1725 · size M · area scripts/release, docs_
+_Queue position 1865 · size M · area scripts/release, docs_
 
 ## R11 | SDLC LiveOps: local post-match balance export, hotfix branch workflow and save-compatibility regression loop
 
@@ -32151,7 +34605,7 @@ _Queue position 1725 · size M · area scripts/release, docs_
 - Q39 How is the game released? → Free and open source
 - Q82 Where should crash diagnostics (R05) and post-match balance summaries (R11) go? → Local export only: remove network crash/telemetry submission from R05 and R11 completely
 
-_Queue position 1726 · size S · area src, scripts/release, docs_
+_Queue position 1866 · size S · area src, scripts/release, docs_
 
 ## R12 | SDLC 2050 Expansion ('Cherenkovite Century') Gold Master & cross-era certification gate (v2.0-rc)
 
@@ -32172,4 +34626,4 @@ _Queue position 1726 · size S · area src, scripts/release, docs_
 **Decisions made:**
 - Q85 How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work? → Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0
 
-_Queue position 1727 · size M · area scripts/release, tests/balance, docs_
+_Queue position 1867 · size M · area scripts/release, tests/balance, docs_

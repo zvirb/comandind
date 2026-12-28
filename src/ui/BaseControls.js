@@ -69,8 +69,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, onNotice = () => {}, onFocus = () => {} }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, onNotice, onFocus });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, onNotice = () => {}, onFocus = () => {} }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, onNotice, onFocus });
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
@@ -100,6 +100,7 @@ export class BaseControls {
             tileMap,
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
+            refine: (...check) => this.base.refine(...check),
             onConfirm: ({ buildingType, footprint }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
@@ -117,7 +118,7 @@ export class BaseControls {
     }
 
     send(type, payload) {
-        this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1, playerId: this.faction });
+        this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1, playerId: this.playerId });
     }
 
     // ---- the panel -------------------------------------------------------
@@ -174,16 +175,16 @@ export class BaseControls {
     /** A line can be laid once its first building stands. */
     updateLineButtons() {
         for (const [kind, node] of Object.entries(this.lineButtons)) {
-            const missing = this.base.missingForLine(this.faction, kind).map((id) => this.base.buildingDefs.get(id).name.toLowerCase());
+            const missing = this.base.missingForLine(this.playerId, kind).map((id) => this.base.buildingDefs.get(id).name.toLowerCase());
             node.disabled = missing.length > 0;
             node.title = missing.length > 0 ? `Needs ${missing.join(" and ")}` : "";
         }
     }
 
     cancelOrder(itemId, owner = null, category = "building") {
-        const { queue, ready } = this.base.yardOf(this.faction);
+        const { queue, ready } = this.base.yardOf(this.playerId);
         const activeLine = category === "building"
-            ? (owner ? this.base.lineOf(this.faction, owner.id) : queue.items)
+            ? (owner ? this.base.lineOf(this.playerId, owner.id) : queue.items)
             : [];
         const queuedHere = activeLine.some((entry) => entry.itemId === itemId);
         const readyCount = ready.filter((id) => id === itemId).length;
@@ -208,38 +209,48 @@ export class BaseControls {
     }
 
     updateList() {
-        const { queue, ready } = this.base.yardOf(this.faction);
+        const { queue, ready } = this.base.yardOf(this.playerId);
         if (this.tool === "place" && !ready.includes(this.ghost.buildingType)) {
             this.endTool();
             return;
         }
-        const yards = this.base.yardsOf(this.faction);
+        const yards = this.base.yardsOf(this.playerId);
         const yard = this.localYard(yards);
-        const line = yard ? this.base.lineOf(this.faction, yard.id) : queue.items;
+        const line = yard ? this.base.lineOf(this.playerId, yard.id) : queue.items;
         const place = yards.length > 1 ? `Headquarters ${yards.indexOf(yard) + 1} of ${yards.length}` : "Build (B)";
-        const options = this.base.optionsOf(this.faction).filter(({ missing }) => missing.length === 0 || missing.length === 1);
-        const units = this.base.unitOptionsOf(this.faction).filter(({ id, missing }) => (
+        const options = this.base.optionsOf(this.playerId).filter(({ missing }) => missing.length === 0 || missing.length === 1);
+        const units = this.base.unitOptionsOf(this.playerId).filter(({ id, missing }) => (
             missing.length <= 1
-            || this.base.producersOf(this.faction, producerCapabilityForUnit(this.base.unitDefs.get(id))).length > 0
+            || this.base.producersOf(this.playerId, producerCapabilityForUnit(this.base.unitDefs.get(id))).length > 0
         ));
-        const upgrades = this.base.upgradeOptionsOf(this.faction).filter(({ missing }) => missing.length <= 1);
+        const upgrades = this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1);
         const unitLines = Object.fromEntries(
             [...new Set(units.map(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id))))].map((cap) => {
                 const prod = this.localProducer(cap);
-                const uq = this.base.unitQueueOf(this.faction, cap);
-                const uLine = prod ? this.base.unitLineOf(this.faction, cap, prod.id) : uq.items;
+                const uq = this.base.unitQueueOf(this.playerId, cap);
+                const uLine = prod ? this.base.unitLineOf(this.playerId, cap, prod.id) : uq.items;
                 return [cap, { prod, line: uLine, paused: uLine[0]?.pausedMessage ?? null }];
             })
         );
         const [current] = line;
+        const capabilities = Object.keys(unitLines);
+        const producersOf = Object.fromEntries(capabilities.map((cap) => [cap, this.base.producersOf(this.playerId, cap)]));
+        const producerKey = [
+            [yard?.id, ...yards.map(({ id }) => this.base.lineOf(this.playerId, id).map((entry) => entry.id))],
+            ...capabilities.map((cap) => producersOf[cap].map((entity) => [
+                entity.id, this.base.producerPowerStatus(entity).online,
+                this.base.unitLineOf(this.playerId, cap, entity.id).map(({ id, pausedMessage }) => [id, pausedMessage])
+            ]))
+        ];
         const unitKey = Object.entries(unitLines).map(([cap, { prod, line: ul, paused }]) => [
             cap, prod?.id ?? null, ul.map(({ id, itemId }) => [id, itemId]), paused
         ]);
-        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, place, ready, current?.pausedMessage, this.ghost.buildingType]);
+        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, producerKey, queue.items.map(({ pausedMessage }) => pausedMessage), place, ready, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
         this.building = null;
         this.unitProgress = new Map();
+        this.producerNotes = [];
         this.unitSteppers ??= new Map();
         this.title.textContent = place;
         const name = (id) => this.base.itemOf(id)?.name || id;
@@ -266,7 +277,7 @@ export class BaseControls {
             const cancelOwner = isUnit ? prod : yard;
             const node = el("button", {
                 type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}`,
+                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}${isReady ? " has-another" : ""}`,
                 disabled: elsewhere || (!unlocked && !isReady),
                 [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
@@ -310,18 +321,33 @@ export class BaseControls {
                     this.cancelOrder(id, cancelOwner, category);
                 }
             }, "×") : null;
-            return el("div", { class: "base-item-row" }, node, cancelBtn);
+            // A finished one that waits for its place must not stop the headquarters from making the next
+            const anotherBtn = isReady && unlocked ? el("button", {
+                type: "button",
+                class: "base-item__cancel base-item__another",
+                "data-another": id,
+                title: `Build another ${name(id)}`,
+                "aria-label": `Build another ${name(id)}`,
+                onclick: () => this.order(id, category)
+            }, "+") : null;
+            return el("div", { class: "base-item-row" }, node, anotherBtn, cancelBtn);
         };
         const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
         const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
         const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
+        const rowsOf = (cap) => (unitLines[cap]
+            ? this.producerRows(producersOf[cap], unitLines[cap].prod, (id) => this.base.unitLineOf(this.playerId, cap, id)) : []);
         this.list.replaceChildren(
+            ...this.producerRows(yards, yard, (id) => this.base.lineOf(this.playerId, id)),
             ...options.map(item("building")),
             ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
+            ...rowsOf("build-infantry"),
             ...infantry.map(item("unit")),
             ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
+            ...rowsOf("build-vehicles"),
             ...vehicles.map(item("unit")),
             ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
+            ...rowsOf("build-air"),
             ...aircraft.map(item("unit")),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
@@ -341,26 +367,35 @@ export class BaseControls {
         if (this.unitProgress) {
             for (const item of this.unitProgress.values()) updateBar(item, item.entry, item.stepper);
         }
+        for (const { note, entity, line } of this.producerNotes ?? []) {
+            const text = this.producerStatus(entity, line);
+            if (note.textContent !== text) note.textContent = text;
+        }
     }
 
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
     queueKey() {
-        const { queue, ready, unitQueues = {} } = this.base.yardOf(this.faction);
+        const { queue, ready, unitQueues = {} } = this.base.yardOf(this.playerId);
         const unitIds = Object.entries(unitQueues)
             .map(([cap, uq]) => `${cap}:${uq.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}`)
             .join(";");
         return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
     }
 
-    /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
-    localYard(yards = this.base.yardsOf(this.faction)) {
-        const depots = this.localBase()?.depots ?? [];
-        return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
+    /** The headquarters that the player is building from, see `buildingFrom`. */
+    localYard(yards = this.base.yardsOf(this.playerId)) {
+        return this.buildingFrom(yards);
     }
 
-    /** The unit producer of `capability` nearest the middle of the screen (oldest on tie). */
+    /** The unit producer of `capability` that the player is building from, see `buildingFrom`. */
     localProducer(capability) {
-        const producers = this.base.producersOf(this.faction, capability);
+        return this.buildingFrom(this.base.producersOf(this.playerId, capability));
+    }
+
+    /** The one building that takes the next order: the selected one, else the one nearest the middle of the screen (oldest on tie). */
+    buildingFrom(producers) {
+        const selected = this.selectedBuilding();
+        if (producers.includes(selected)) return selected;
         if (producers.length <= 1) return producers[0] ?? null;
         const centre = this.centre();
         let best = producers[0];
@@ -374,6 +409,42 @@ export class BaseControls {
             }
         }
         return best;
+    }
+
+    /**
+     * One row for each of several buildings of a kind: what it makes, and which one takes the next order.
+     * A click selects that building, so orders go there also while another place is on the screen.
+     */
+    producerRows(producers, chosen, lineOf) {
+        if (producers.length <= 1) return [];
+        return producers.map((entity, index) => {
+            const line = lineOf(entity.id);
+            const [entry] = line;
+            const status = this.producerStatus(entity, line);
+            const note = el("span", { class: "base-producer__note" }, status);
+            if (entry && !entry.pausedMessage) this.producerNotes.push({ note, entity, line });
+            const { buildingType } = entity.getComponent(BuildingComponent);
+            return el("button", {
+                type: "button",
+                class: "base-producer",
+                "data-producer": entity.id,
+                "aria-pressed": String(entity === chosen),
+                title: entity === chosen ? "Your next order goes here" : "Build from this one",
+                onclick: () => {
+                    this.selectionSystem.clearSelection();
+                    this.selectionSystem.selectEntity(entity);
+                    this.refresh();
+                }
+            }, el("span", {}, `${this.base.itemOf(buildingType)?.name || buildingType} ${index + 1}`), note);
+        });
+    }
+
+    producerStatus(entity, [entry, ...waiting]) {
+        const isYard = this.base.isYard(entity.getComponent(BuildingComponent));
+        if (!entry) return isYard || this.base.producerPowerStatus(entity).online ? "Free" : "No power";
+        const name = this.base.itemOf(entry.itemId)?.name || entry.itemId;
+        const state = entry.pausedMessage || `${Math.floor(Math.min(1, entry.progressMs / entry.buildTimeMs) * 100)}%`;
+        return `${name}: ${state}${waiting.length > 0 ? `, ${waiting.length} waiting` : ""}`;
     }
 
     order(itemId, category) {
@@ -395,12 +466,12 @@ export class BaseControls {
     /** The player's base in the middle of the screen, or null over empty land. */
     localBase() {
         const { x, y } = this.centre();
-        return baseAt(this.base.match, this.faction, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
+        return baseAt(this.base.match, this.playerId, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
     }
 
     /** The base that the trade buttons use: the one in view, else the oldest. */
     tradingBase() {
-        return this.localBase() ?? basesOf(this.base.match, this.faction)[0] ?? null;
+        return this.localBase() ?? basesOf(this.base.match, this.playerId)[0] ?? null;
     }
 
     costText(costs) {
@@ -411,7 +482,7 @@ export class BaseControls {
 
     /** Local is the network in the middle of the screen, global is every power plant the player owns. */
     updatePowerBar() {
-        const power = this.power.powerOf(this.faction);
+        const power = this.power.powerOf(this.playerId);
         const centre = this.centre();
         const readings = {
             local: powerReading(networkAt(power, centre.x, centre.y, this.tileMap.tileSize)?.grid),
@@ -433,7 +504,7 @@ export class BaseControls {
         this.tool = "place";
         this.selectionSystem.toolActive = true;
         this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
-        this.near = this.base.footprintsNear(this.faction, buildingType);
+        this.near = this.base.footprintsNear(this.playerId, buildingType);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
     }
@@ -443,7 +514,7 @@ export class BaseControls {
         this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
-        this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.faction, order));
+        this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.playerId, order));
         this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
@@ -497,7 +568,7 @@ export class BaseControls {
         const [entity, ...others] = this.selectionSystem.selectedEntities;
         if (!entity?.active || others.length > 0 || entity.hasComponent(LinePostComponent)) return null;
         const building = entity.getComponent(BuildingComponent);
-        return building?.faction === this.faction && !building.selling ? entity : null;
+        return building && (building.playerId ?? building.faction) === this.playerId && !building.selling ? entity : null;
     }
 
     /** What the box says of a farm that stands: its herd and its next tier. */
@@ -524,7 +595,7 @@ export class BaseControls {
         const [entity, ...others] = this.selectionSystem.selectedEntities;
         if (!entity?.active || others.length > 0) return null;
         const unit = entity.getComponent(UnitComponent);
-        return unit?.faction === this.faction ? entity : null;
+        return unit && (unit.playerId ?? unit.faction) === this.playerId ? entity : null;
     }
 
     updateBuildingBox() {
@@ -600,7 +671,7 @@ export class BaseControls {
 
     /** The player's line for goods with this key, as the transport system last saw it. */
     pickedLine() {
-        return this.picked && this.transport.lines.get(this.faction)?.find((line) => lineKey(line) === this.picked);
+        return this.picked && this.transport.lines.get(this.playerId)?.find((line) => lineKey(line) === this.picked);
     }
 
     /** Open the orders of a line, or close them with null. */
@@ -614,7 +685,7 @@ export class BaseControls {
     lineNear(x, y) {
         const reach = PICK_TILES * this.tileMap.tileSize;
         let best = null;
-        for (const line of this.transport.lines.get(this.faction) ?? []) {
+        for (const line of this.transport.lines.get(this.playerId) ?? []) {
             const distance = line.points.length > 0 ? distanceToPath({ x, y }, line.points) : Infinity;
             if (distance <= reach && (!best || distance < best.distance)) best = { line, distance };
         }
@@ -630,7 +701,7 @@ export class BaseControls {
             this.picked = null;
             return;
         }
-        const { mode, stopped } = lineOrder(this.base.match, this.faction, line);
+        const { mode, stopped } = lineOrder(this.base.match, this.playerId, line);
         const key = JSON.stringify([this.picked, mode, stopped, line.stands]);
         if (key === this.orderKey) return;
         this.orderKey = key;
@@ -669,8 +740,8 @@ export class BaseControls {
         const { ends } = this.base.rules.lines[this.lineTool.kind];
         return this.world.getEntitiesWith(BuildingComponent, TransformComponent).filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return building.faction === this.faction && !building.constructing
-                && canEndLine(building, ends, this.base.buildingDefs, this.faction);
+            return (building.playerId ?? building.faction) === this.playerId && !building.constructing
+                && canEndLine(building, ends, this.base.buildingDefs, building.faction);
         }).map((entity) => {
             const { footprintWidth, footprintHeight } = entity.getComponent(BuildingComponent);
             const { x, y } = entity.getComponent(TransformComponent);
@@ -757,7 +828,7 @@ export class BaseControls {
         this.rangeEdge.clear();
         if (!this.rangeShown) return;
         const { tileSize } = this.tileMap;
-        const power = this.power.powerOf(this.faction);
+        const power = this.power.powerOf(this.playerId);
         const circles = { [YELLOW]: [], [EMPTY]: [] };
         for (const source of power.sources) {
             const fed = power.networkOf.get(source.id).grid.totalProduced > 0;
@@ -780,10 +851,10 @@ export class BaseControls {
         const ground = this.tracks.clear();
         const { tileSize } = this.tileMap;
         const at = (entity) => entity.getComponent(TransformComponent);
-        for (const faction of FACTION_IDS) {
+        for (const faction of (this.base?.sidesOfMatch?.() ?? FACTION_IDS)) {
             for (const line of linesOf(this.world, faction)) {
                 const buried = [...line.posts.values()].some((post) => post.getComponent(BuildingComponent).buried);
-                if (buried && faction !== this.faction) continue;
+                if (buried && faction !== this.playerId) continue;
                 const chain = [
                     this.world.getEntityById(line.from),
                     ...line.tiles.map((_, index) => line.posts.get(index)),
@@ -803,11 +874,11 @@ export class BaseControls {
         }
         const picked = this.pickedLine();
         if (picked) {
-            const { mode } = lineOrder(this.base.match, this.faction, picked);
+            const { mode } = lineOrder(this.base.match, this.playerId, picked);
             const flow = Math.sign(this.transport.flows.get(this.picked) ?? 0);
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
-        const { dark, airLinks } = this.power.powerOf(this.faction);
+        const { dark, airLinks } = this.power.powerOf(this.playerId);
         for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
         if (this.lineTool) this.drawLineTool(g, tileSize);
@@ -885,7 +956,7 @@ export class BaseControls {
 
     shiftPosition(shift) {
         this.lineTool?.shiftPosition(shift);
-        if (this.tool === "place") this.near = this.base.footprintsNear(this.faction, this.ghost.buildingType);
+        if (this.tool === "place") this.near = this.base.footprintsNear(this.playerId, this.ghost.buildingType);
         this.refresh();
     }
 

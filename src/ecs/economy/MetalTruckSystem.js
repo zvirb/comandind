@@ -11,7 +11,7 @@
  * - Multiple trucks can share the same unpacked mine or rig.
  * - Unloads at the nearest friendly refinery (reusing EC03 `RefineryDockQueue`
  *   when present) and returns.
- * - Handles destroyed or used up mines and rigs, and destroyed refineries, without
+ * - Handles destroyed mines and rigs, and destroyed refineries, without
  *   dropping cargo or stalling.
  *
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
@@ -30,10 +30,10 @@ import {
 import { System } from "../System.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
+import { chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
-    chooseDropoff,
     createDockQueue,
     distanceToEdge,
     driveTo,
@@ -48,10 +48,10 @@ export const METAL_TRUCK_RESOURCES = Object.freeze([
     ...METAL_TRUCK_SOLID_RESOURCES,
     ...METAL_TRUCK_OIL_RESOURCES
 ]);
-export const DEFAULT_METAL_TRUCK_CAPACITY = 100;
-export const DEFAULT_METAL_TRUCK_LOAD_RATE = 50;
-export const DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS = 500;
-export const DEFAULT_METAL_TRUCK_UNLOAD_MS = 1500;
+export const DEFAULT_METAL_TRUCK_CAPACITY = 24;
+export const DEFAULT_METAL_TRUCK_LOAD_RATE = 12;
+export const DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS = 1000;
+export const DEFAULT_METAL_TRUCK_UNLOAD_MS = 2000;
 /** Both vehicles are 2x size, about 2.7 tiles long, so the truck loads from beside the mine. */
 export const DEFAULT_PICKUP_RADIUS = 132;
 export { DEFAULT_DROPOFF_RADIUS };
@@ -73,6 +73,13 @@ export class MetalTruckComponent extends Component {
         this.loadIntervalMs = Math.max(0, options.loadIntervalMs ?? DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS);
         this.lastLoadTime = options.lastLoadTime ?? -this.loadIntervalMs;
         this.unloadTime = Math.max(0, options.unloadTime ?? DEFAULT_METAL_TRUCK_UNLOAD_MS);
+        this.explicitTuning = Boolean(
+            options.explicitTuning
+            || options.maxCapacity !== undefined
+            || options.loadRate !== undefined
+            || options.loadIntervalMs !== undefined
+            || options.unloadTime !== undefined
+        );
         this.unloadStartTime = options.unloadStartTime ?? 0;
         this.unloadProgress = options.unloadProgress ?? 0;
         this.unloadPhase = options.unloadPhase ?? null;
@@ -146,7 +153,7 @@ export function getLandExtractorInfo(entity) {
             component: mine,
             kind: isOilRig ? "oil-rig" : "mobile-mine",
             resourceType,
-            faction: unit?.faction || null
+            faction: unit?.playerId || unit?.faction || null
         };
     }
 
@@ -166,7 +173,7 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     if (!extractor) return false;
 
     const truckUnit = truckEntity.getComponent(UnitComponent);
-    const truckFaction = truckUnit?.faction || null;
+    const truckFaction = truckUnit?.playerId || truckUnit?.faction || null;
     if (truckFaction && extractor.faction && truckFaction !== extractor.faction) return false;
 
     if (!truck.acceptsResource(extractor.resourceType)) return false;
@@ -208,6 +215,7 @@ export function transferFromExtractorToTruck(extractorComp, truckComp, now = 0) 
         truckComp.lastLoadTime = now;
         if (extractorComp.state === "full" && extractorComp.storedAmount < (extractorComp.storeCapacity || Infinity)) {
             extractorComp.state = "unpacked";
+            extractorComp.lastDigTime = now;
         }
     }
 
@@ -239,8 +247,10 @@ export class MetalTruckSystem extends System {
         this.matchState = options.matchState || null;
         this.harvesterAISystem = options.harvesterAISystem || null;
         this.tileSize = options.tileSize ?? DEFAULT_TILE_SIZE;
-        this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
+        this.rules = options.rules || null;
+        this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? options.rules?.truck?.unloadMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
         this.onEvent = options.onEvent || null;
+        this.pathfinding = options.pathfinding || null;
         this.priority = 4.2; // After HarvesterAISystem, which owns the shared docks
         this.dockQueues = new Map();
         this.stats = {
@@ -248,6 +258,15 @@ export class MetalTruckSystem extends System {
             deliveredByType: {},
             tripsCompleted: 0
         };
+    }
+
+    applyTruckRules(truck) {
+        const cfg = this.rules?.truck;
+        if (!cfg || truck.explicitTuning) return;
+        if (truck.maxCapacity === DEFAULT_METAL_TRUCK_CAPACITY && Number.isFinite(cfg.capacity) && cfg.capacity > 0) truck.maxCapacity = cfg.capacity;
+        if (truck.loadRate === DEFAULT_METAL_TRUCK_LOAD_RATE && Number.isFinite(cfg.loadRate) && cfg.loadRate > 0) truck.loadRate = cfg.loadRate;
+        if (truck.loadIntervalMs === DEFAULT_METAL_TRUCK_LOAD_INTERVAL_MS && Number.isFinite(cfg.loadIntervalMs) && cfg.loadIntervalMs >= 0) truck.loadIntervalMs = cfg.loadIntervalMs;
+        if (truck.unloadTime === DEFAULT_METAL_TRUCK_UNLOAD_MS && Number.isFinite(cfg.unloadMs) && cfg.unloadMs >= 0) truck.unloadTime = cfg.unloadMs;
     }
 
     matchesEntity(entity) {
@@ -264,9 +283,9 @@ export class MetalTruckSystem extends System {
 
     _getFaction(entity) {
         const unit = entity?.getComponent(UnitComponent);
-        if (unit && unit.faction) return unit.faction;
+        if (unit && (unit.playerId || unit.faction)) return unit.playerId || unit.faction;
         const building = entity?.getComponent(BuildingComponent);
-        if (building && building.faction) return building.faction;
+        if (building && (building.playerId || building.faction)) return building.playerId || building.faction;
         return null;
     }
 
@@ -300,6 +319,11 @@ export class MetalTruckSystem extends System {
         return queue;
     }
 
+    /** Where the vehicle drives up to a drop-off, or null when buildings or terrain shut it off. */
+    _findDock(vehicle, refinery) {
+        return findDock(vehicle, refinery, this._getDockQueue(refinery).geometry, this.pathfinding?.nav);
+    }
+
     findNearestRefinery(truckEntity) {
         const tr = truckEntity.getComponent(TransformComponent);
         if (!tr || !this.world) return null;
@@ -319,7 +343,12 @@ export class MetalTruckSystem extends System {
                 y
             });
         }
-        const best = chooseDropoff(candidates, tr, truckEntity.getComponent(MetalTruckComponent).dropoffTypes);
+        const best = chooseReachableDropoff(
+            candidates,
+            tr,
+            truckEntity.getComponent(MetalTruckComponent).dropoffTypes,
+            (refinery) => this._findDock(truckEntity, refinery)
+        );
         return best ? best.entity : null;
     }
 
@@ -334,7 +363,7 @@ export class MetalTruckSystem extends System {
         for (const candidate of this.entities) {
             if (!canTruckLoadFromExtractor(truckEntity, candidate)) continue;
             const info = getLandExtractorInfo(candidate);
-            if (info.component.isSpent()) continue;
+            if (info.component.isSpent?.()) continue;
             const hasCargo = (info.component.storedAmount || 0) > 0 || (info.component.heliumStored || 0) > 0;
             const ctr = candidate.getComponent(TransformComponent);
             const dist = Math.hypot(ctr.x - tr.x, ctr.y - tr.y);
@@ -418,6 +447,7 @@ export class MetalTruckSystem extends System {
         const tr = entity.getComponent(TransformComponent);
         const move = entity.getComponent(MovementComponent);
         if (!truck || !tr || !move) return;
+        this.applyTruckRules(truck);
         if (isUnderOrders(entity, move)) {
             // The player drives: pick the work up again from where they leave the truck
             this._releaseTruckFromQueues(entity.id, now);
@@ -446,12 +476,8 @@ export class MetalTruckSystem extends System {
                 truck.state = "waiting_for_extractor";
                 const base = this.findNearestRefinery(entity);
                 if (base) {
-                    if (distanceToEdge(tr, base) > truck.dropoffRadius) {
-                        const { dockPoint } = this._getDockQueue(base).geometry;
-                        driveTo(truck, move, dockPoint.x, dockPoint.y, now);
-                    } else {
-                        move.stop();
-                    }
+                    const dock = this._findDock(entity, base) ?? this._getDockQueue(base).geometry;
+                    waitBesideDock(entity, truck, base, dock, this.tileSize, now);
                 } else {
                     move.stop();
                 }
@@ -461,7 +487,7 @@ export class MetalTruckSystem extends System {
 
         case "moving_to_extractor": {
             const extractor = truck.targetExtractorId ? this.world.getEntityById(truck.targetExtractorId) : null;
-            if (!canTruckLoadFromExtractor(entity, extractor) || getLandExtractorInfo(extractor).component.isSpent()) {
+            if (!canTruckLoadFromExtractor(entity, extractor) || getLandExtractorInfo(extractor).component.isSpent?.()) {
                 truck.targetExtractorId = null;
                 move.stop();
                 truck.state = !truck.isEmpty() ? "returning" : "seeking";
@@ -492,10 +518,10 @@ export class MetalTruckSystem extends System {
             const info = getLandExtractorInfo(extractor);
             const hasMore = (info.component.storedAmount || 0) > 0 || (info.component.heliumStored || 0) > 0;
             if (!hasMore) {
-                // The store is empty: haul what was loaded, wait for more, or leave a spent mine
+                // The store is empty: haul what was loaded, wait for more, or leave a spent finite mine
                 if (!truck.isEmpty()) {
                     truck.state = "returning";
-                } else if (info.component.isSpent()) {
+                } else if (info.component.isSpent?.()) {
                     truck.targetExtractorId = null;
                     truck.state = "seeking";
                 }
@@ -515,7 +541,8 @@ export class MetalTruckSystem extends System {
             let refinery = truck.homeRefineryId ? this.world.getEntityById(truck.homeRefineryId) : null;
             // A better kind of drop-off, such as the first refinery, takes over from the headquarters
             if (!this._isValidRefinery(entity, refinery)
-                || refinery.getComponent(BuildingComponent).buildingType !== truck.dropoffTypes[0]) {
+                || refinery.getComponent(BuildingComponent).buildingType !== truck.dropoffTypes[0]
+                || !this._findDock(entity, refinery)) {
                 refinery = this.findNearestRefinery(entity);
                 truck.homeRefineryId = refinery ? refinery.id : null;
             }
@@ -545,12 +572,11 @@ export class MetalTruckSystem extends System {
                     truck.dockQueueSlot = req.slot;
                     truck.unloadProgress = 0;
                     truck.unloadPhase = null;
-                    if (req.position) driveTo(truck, move, req.position.x, req.position.y, now);
                 } else {
                     truck.state = "waiting_for_refinery";
                 }
             } else {
-                const { dockPoint } = this._getDockQueue(refinery).geometry;
+                const { dockPoint } = this._findDock(entity, refinery) ?? this._getDockQueue(refinery).geometry;
                 driveTo(truck, move, dockPoint.x, dockPoint.y, now);
             }
             break;
@@ -576,10 +602,28 @@ export class MetalTruckSystem extends System {
                 truck.unloadPhase = queue.active?.phase ?? "docking";
                 truck.dockQueueSlot = -1;
             } else if (pos === null) {
+                if (distanceToEdge(tr, refinery) <= truck.dropoffRadius) {
+                    const req = queue.requestDock(entity.id, truck.carriedResourceType || "steel", now, {
+                        durationMs: truck.unloadTime
+                    });
+                    if (req.status === "docked") {
+                        move.stop();
+                        truck.state = "unloading";
+                        truck.unloadStartTime = queue.active?.startTime ?? now;
+                        truck.unloadProgress = queue.active?.progress ?? 0;
+                        truck.unloadPhase = queue.active?.phase ?? "docking";
+                        truck.dockQueueSlot = -1;
+                        break;
+                    }
+                    if (req.status === "queued") {
+                        truck.dockQueueSlot = req.slot;
+                        break;
+                    }
+                }
                 truck.state = "returning";
             } else {
                 truck.dockQueueSlot = pos;
-                const pt = queue.geometry.getQueueSlotPoint(pos);
+                const pt = (this._findDock(entity, refinery) ?? queue.geometry).getQueueSlotPoint(pos);
                 if (Math.hypot(tr.x - pt.x, tr.y - pt.y) > 4) {
                     driveTo(truck, move, pt.x, pt.y, now);
                 } else {
@@ -601,6 +645,23 @@ export class MetalTruckSystem extends System {
                 break;
             }
             const queue = this._getDockQueue(refinery);
+            if (!queue.active || queue.active.entityId !== entity.id) {
+                const req = queue.requestDock(
+                    entity.id,
+                    truck.carriedResourceType || "steel",
+                    Number.isFinite(truck.unloadStartTime) ? truck.unloadStartTime : now,
+                    { durationMs: truck.unloadTime }
+                );
+                if (req.status === "queued") {
+                    truck.state = "queued_for_dock";
+                    truck.dockQueueSlot = req.slot;
+                    break;
+                }
+                if (req.status === "rejected") {
+                    truck.state = "waiting_for_refinery";
+                    break;
+                }
+            }
             const status = queue.updateUnload(now);
             if (!status) {
                 truck.state = "returning";

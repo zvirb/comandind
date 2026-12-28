@@ -38,6 +38,7 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - When a pull request changes code, assets, dependencies or build settings, run every check below, including playing the game in a browser. When it changes only docs or queue data, run `python3 docs/work-queue/seed.py` and the queue tool's test, and list the others as "not run: no game code changed". CI must pass before any merge.
 - `npm ci`, then `npm run build` must pass.
 - `npx jest` must not get worse than on `master`. Add or update tests for the logic you touch (pure logic in plain functions so it can be unit tested without WebGL).
+- Default to small headless tests to save time (Markus, 28 Dec 2026): run match, economy, combat and AI tests under `@jest-environment node` on `48`–`72` tile maps via `runHeadlessMatch` (`src/ai/headless/HeadlessMatchRunner.js`) or compact `createCompetitiveGenerator(n, { width: 64, height: 64 })` maps, and run only the targeted `npx jest --runInBand <path>` files you touched locally (CI runs the full sharded suite). Reserve `256x256+` maps and JSDOM/Pixi `GameScene` tests for rendering, HUD, input or large-map gates that specifically require them.
 - Check the change in the running game with the `game-check` command: read [`.agents/skills/game-check/SKILL.md`](../../.agents/skills/game-check/SKILL.md). Don't write your own browser script for what it covers.
 - Screenshot gate: see the next section. It is part of every PR, whatever changed.
 - No new console errors on boot or during the feature.

@@ -25,7 +25,8 @@ export const PLACEMENT_REASONS = Object.freeze({
     ELEVATION_MISMATCH: "elevation-mismatch",
     OCCUPIED_BUILDING: "occupied-building",
     OCCUPIED_UNIT: "occupied-unit",
-    TOO_FAR_FROM_BASE: "too-far-from-base"
+    TOO_FAR_FROM_BASE: "too-far-from-base",
+    NO_WAY_FROM_BASE: "no-way-from-base"
 });
 
 /**
@@ -201,7 +202,7 @@ export function extractFriendlyBuildingFootprints(
         if (!entity || !entity.active || entity.destroyed) continue;
         const b = entity.getComponent(BuildingComponent);
         const t = entity.getComponent(TransformComponent);
-        if (!b || !t || b.faction !== faction) continue;
+        if (!b || !t || (b.playerId ?? b.faction) !== faction) continue;
 
         const def = buildingDefs instanceof Map
             ? buildingDefs.get(b.buildingType)

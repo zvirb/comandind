@@ -69,7 +69,8 @@ export function linesOf(world, faction) {
     for (const entity of world.entities) {
         if (!isAlive(entity)) continue;
         const post = entity.getComponent(LinePostComponent);
-        if (!post || entity.getComponent(BuildingComponent)?.faction !== faction) continue;
+        const owner = entity.getComponent(BuildingComponent);
+        if (!post || (owner?.playerId ?? owner?.faction) !== faction) continue;
         const key = `${post.kind}:${post.from}:${post.to}`;
         if (!lines.has(key)) {
             lines.set(key, { kind: post.kind, from: post.from, to: post.to, tiles: post.tiles, posts: new Map() });
@@ -79,7 +80,10 @@ export function linesOf(world, faction) {
     for (const line of lines.values()) {
         const ends = [line.from, line.to].map((id) => world.getEntityById(id));
         line.stands = line.posts.size === line.tiles.length
-            && ends.every((end) => isAlive(end) && end.getComponent(BuildingComponent)?.faction === faction);
+            && ends.every((end) => {
+                const owner = end?.getComponent(BuildingComponent);
+                return isAlive(end) && (owner?.playerId ?? owner?.faction) === faction;
+            });
     }
     return [...lines.values()].sort((a, b) => a.from - b.from || a.to - b.to || (a.kind < b.kind ? -1 : 1));
 }
@@ -294,7 +298,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     if (!a || !b || a.id === b.id) return fail(LINE_REASONS.SAME_END);
     for (const end of [a, b]) {
         const building = isAlive(end) && end.getComponent(BuildingComponent);
-        if (!building || building.faction !== faction || building.constructing || !canEndLine(building, rule.ends, buildingDefs, faction)) {
+        if (!building || (building.playerId ?? building.faction) !== faction || building.constructing || !canEndLine(building, rule.ends, buildingDefs, building.faction)) {
             return fail(LINE_REASONS.WRONG_END);
         }
     }

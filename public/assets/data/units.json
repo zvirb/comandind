@@ -839,5 +839,33 @@
       "radius": 3,
       "fillSeconds": 10
     }
+  },
+  "civilian": {
+    "name": "Civilian",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 40,
+    "speed": 12,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "buildMenu": false,
+    "spriteId": "n-civilian",
+    "description": "Unarmed villagers and technicians around neutral towns and buildings. Cannot be trained and flee nearby combat.",
+    "factions": [
+      "neutral"
+    ]
   }
 }

@@ -189,7 +189,7 @@ describe("GameScene win/lose conditions and surrender (GM02)", () => {
             expect.objectContaining({
                 outcome: "lost",
                 reason: "surrender",
-                winner: "factionB"
+                winner: "player2"
             })
         );
     });

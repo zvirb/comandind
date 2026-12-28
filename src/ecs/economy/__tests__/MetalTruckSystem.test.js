@@ -202,7 +202,7 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         expect(getFactionResources(match, "factionA").copper).toBe(200);
     });
 
-    test("handles a used-up mine, a destroyed mine and a destroyed refinery without dropping cargo", () => {
+    test("handles an emptied mine, a destroyed mine and a destroyed refinery without dropping cargo", () => {
         const match = createMatchState();
         const { world } = setupWorld({ matchState: match });
 
@@ -216,8 +216,8 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         const tc = truck.getComponent(MetalTruckComponent);
         const dt = 1 / DEFAULT_SIM_TICK_HZ;
 
-        // Load first batch (50 concrete) from a mine that has nothing left to dig
-        mine.getComponent(MobileMineComponent).state = "seam_depleted";
+        // Load first batch (50 concrete) from an exhausted finite mine that has nothing left to dig
+        mine.getComponent(MobileMineComponent).exhausted = true;
         for (let i = 0; i < 5 && tc.currentLoad < 50; i++) world.update(dt);
         expect(tc.currentLoad).toBeGreaterThanOrEqual(50);
         const carried = tc.currentLoad;
@@ -240,15 +240,17 @@ describe("MetalTruckSystem (HM04 gate)", () => {
         }
         expect(getFactionResources(match, "factionA").concrete).toBe(carried);
 
-        // The spent mine is no place to go: the truck waits until there is another
+        // Exhausted finite mine is ignored: truck waits for an active mine
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(tc.state).toBe("waiting_for_extractor");
-        const next = spawnExtractor(world, 300, 100, { unitType: "mobile-mine", resourceType: "concrete", storedAmount: 0 });
-        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
-        expect(tc.targetExtractorId).toBe(next.id);
 
-        // Its mine destroyed, the truck waits again
-        world.removeEntity(next);
+        // An endless empty mine will have more: the truck goes to it
+        const endless = spawnExtractor(world, 300, 100, { unitType: "mobile-mine", resourceType: "concrete", storedAmount: 0 });
+        for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+        expect(tc.targetExtractorId).toBe(endless.id);
+
+        // Its mine destroyed, the truck waits for another
+        world.removeEntity(endless);
         world.cleanupEntities();
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         expect(tc.state).toBe("waiting_for_extractor");
