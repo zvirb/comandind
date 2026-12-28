@@ -4,6 +4,8 @@ Markus, 28 Dec 2026: "we also need more defensive buildings, like pill boxes and
 
 The same evening: "ok, but what about 2 more for each faction?"
 
+A little later: "make the leberation front ones that only last the one turn to be incredibly effective and very cheap to keep them ballanced"
+
 Each side gets six new defences beside the ones in [buildings-1950.md](buildings-1950.md), all from 1947 to 1956. Numbers here are first ones. They go in the data, and QA06 tunes them.
 
 Page with drawings, and the three big ones to try: https://claude.ai/artifact/AtnmvqCS2PVARJff7PCK9Z
@@ -40,15 +42,15 @@ Ranges in tiles. "Seen by" means that somebody of that side has to see the targe
 | Air Defence Missile Site | 3 | 18, aircraft only | 5 | yes | 3 missiles, one new one in 20 s; not at low helicopters |
 | Mortar Nest | 1 | 7.5 | 2 | no | small splash, one shell in 3 s; smoke and light too |
 | Log and Earth Bunker | 1 | by soldier | 0 | no | room for 3, hidden until it fires |
-| Crate Rockets | 2 | 10 | 4 | no | 4 heavy rockets once, then refill for a third of the price |
-| Fuel Drum Trap | 2 | 2.5 | 0 | no | burning oil once, then refill with 2 diesel |
+| Crate Rockets | 2 | 10 | 4 | no | costs 150; 4 rockets of 400 damage, once |
+| Fuel Drum Trap | 2 | 2.5 | 0 | no | costs 50; 500 damage to all in the fire, once |
 | Telephone Observation Post | 1 | sees 12, no gun | | no | spots for every Geneva gun in reach |
 | Gun Chalet | 2 | 7 | 0 | no | looks like a house until it fires |
 | Wire-Guided Missile Post | 3 | 8 | 1.5 | no | one missile at a time, follows a tank |
 | Upright Missile Battery | 3 | 16 | 5 | yes | 4 tubes, one shot in 12 s, each missile costs material |
 | Battleship Turret | 3 | 18 | 5 | to turn | 3 shells every 25 s, big ships first, then heavy things on land |
 | Dragon's Teeth | 1 | none | | no | stops vehicles, own ones too; soldiers walk through |
-| Torpedo Boathouse | 2 | 10, straight ahead | 0 | no | 2 torpedoes, then refill for a third of the price |
+| Torpedo Boathouse | 2 | 10, straight ahead | 0 | no | costs 200; one sinks a frigate, two a cruiser; 2 new ones cost 100 |
 | Buried Tank | 2 | like the tank it was | 0 | no | half damage from the front; made from a wreck it is cheaper |
 | Harbour Mine Station | 2 | mines within 12 | | yes | 6 mines on the sea bed, own and civilian ships pass |
 | Rising Turret | 3 | 9 | 1 | yes | up, 2 shots, down for 6 s; a tenth of the damage while down |
@@ -84,6 +86,26 @@ There is no limit on how many a side may build. Price, material for each missile
 - **Dragon's Teeth (UN)** kill nothing. They send tanks to the gap where the guns wait. Barbed Wire stops soldiers but not tanks, the teeth stop tanks but not soldiers, and the wall stops both and costs most.
 - **Buried Tank (Front)** turns a wreck of any side into a gun position. Who loses tanks at the Front's gates makes them stronger.
 - **Rising Turret (Geneva)** can hardly be hurt while it is down. Shells and bombs on it are wasted. Tanks that wait for it to come up, or a power cut, beat it.
+
+## The Front's one-shot defences
+
+Crate Rockets, Fuel Drum Trap and Torpedo Boathouse work once. For that they are very cheap and wreck what they catch. For comparison: a main tank costs 900 and has 450 health, a factory has 1000, and the standard gun turret costs 600.
+
+| | Price | What one use does | Again |
+|---|---|---|---|
+| Fuel Drum Trap | 50 | destroys a main tank, truck or squad that drives into it; the heaviest tank loses more than half | 50, 8 s |
+| Crate Rockets | 150 | levels a factory if three of four land on it | 150, 20 s |
+| Torpedo Boathouse | 200 | sinks a cruiser, or two smaller ships | 100, 60 s |
+
+What keeps them fair is not the price:
+
+- Used once, the place is empty until somebody sets it again.
+- They stand where they were put, and fire over a small area or in one direction.
+- Full ones that are hit blow up and set off their neighbours within 3 tiles. A stack of twenty is a bomb in one's own base.
+- Fire and rockets hurt the Front too.
+- An enemy who sends a scout or engineers ahead, and keeps his tanks apart, loses little.
+
+By themselves they wait for something worth it, so that a single car can't waste them.
 
 ## Where it comes from
 
