@@ -209,14 +209,52 @@ test("attack-move, guard, stop and hold go to the picked units with guns", () =>
     expect(orders).toMatchObject({ currentCommand: "guard", stance: "guard" });
 });
 
+test("the card of units with guns shows their stance, and its buttons and keys change it", () => {
+    const [tank, other] = scene.spawnUnits("main-tank", 2, "factionA");
+    const stanceOf = (entity) => entity.getComponent(CommandComponent).stance;
+    const pressed = () => {
+        scene.baseControls.refresh();
+        return [...document.querySelectorAll("#unit-stances [aria-pressed=true]")].map((node) => node.dataset.stance);
+    };
+    const title = () => document.querySelector("#base-panel h2").textContent;
+    scene.selectionSystem.selectOnly([tank]);
+    expect(pressed()).toEqual(["guard"]);
+    document.querySelector("#unit-stances [data-stance=aggressive]").click();
+    run(2);
+    expect([stanceOf(tank), stanceOf(other), pressed()]).toEqual(["aggressive", "guard", ["aggressive"]]);
+    expect(picked()).toEqual([tank]);
+
+    scene.selectionSystem.selectOnly([tank, other]);
+    expect(pressed()).toEqual([]); // they differ
+    expect(title()).toMatch(/ × 2$/);
+    key("R", { code: "KeyR", shiftKey: true });
+    run(2);
+    expect([stanceOf(tank), stanceOf(other), pressed()]).toEqual(["return_fire", "return_fire", ["return_fire"]]);
+    expect(notice()).toMatch(/^Return fire/);
+
+    document.querySelector("#unit-stances [data-stance=hold]").click();
+    run(2);
+    expect(pressed()).toEqual(["hold"]);
+    key("s");
+    run(2);
+    expect(pressed()).toEqual(["return_fire"]);
+
+    // Work vehicles have no stance controls (their UI03 unit card still opens with their orders)
+    scene.selectionSystem.selectOnly([scene.selectionSystem.ownUnits().find(canUnpack)]);
+    expect(pressed()).toEqual([]);
+    expect(document.querySelector("#unit-stances")).toBeNull();
+    key("G", { code: "KeyG", shiftKey: true });
+    expect(notice()).toBe("Pick units with guns first.");
+});
+
 test("? lists the player's own keys, and a key changed in the settings works at once", () => {
     const settings = loadSettings();
     rebindHotkey(settings, "home", "KeyN");
     saveSettings(settings);
     key("?", { code: "Slash", shiftKey: true });
     const row = (id) => document.querySelector(`#key-list [data-action=${id}] kbd`).textContent;
-    expect(row("home")).toBe("Home");
-    expect(document.querySelector("#key-list [data-action=bigMap]")).toBeNull(); // not built yet
+    expect(row("home")).toBe("N");
+    expect(document.querySelector("#key-list [data-action=talks]")).toBeNull(); // not built yet
     const { x } = camera;
     lookAway();
     key("Home"); // the list is open

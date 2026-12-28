@@ -3,9 +3,9 @@
  *
  * Checks every footprint tile individually against map bounds, buildable
  * terrain, flags (`UNBUILDABLE | IMPASSABLE | RAMP`), uniform elevation,
- * existing building occupancy, and ground-unit occupancy (air units flying
- * overhead do NOT block ground placement). Also enforces proximity to the
- * player's own buildings.
+ * existing buildings and sites that wait for units to leave. Also enforces
+ * proximity to the player's own buildings. Units on the ground are not looked
+ * at here, see siteClearing.js.
  *
  * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
@@ -25,6 +25,7 @@ export const PLACEMENT_REASONS = Object.freeze({
     ELEVATION_MISMATCH: "elevation-mismatch",
     OCCUPIED_BUILDING: "occupied-building",
     OCCUPIED_UNIT: "occupied-unit",
+    OCCUPIED_SITE: "occupied-site",
     TOO_FAR_FROM_BASE: "too-far-from-base",
     NO_WAY_FROM_BASE: "no-way-from-base",
     OTHER_BASE: "other-base"
@@ -32,9 +33,10 @@ export const PLACEMENT_REASONS = Object.freeze({
 
 /**
  * Evaluate a single tile `(tx, ty)` for building placement.
+ * `site` is the key of the waiting site that asks: its own reservation is not in its way.
  * Returns `{ tx, ty, free, reason, elevation }`.
  */
-export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = null) {
+export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = null, site = null) {
     if (!tileMap || !tileMap.inBounds(tx, ty)) {
         return { tx, ty, free: false, reason: PLACEMENT_REASONS.OUT_OF_BOUNDS, elevation: null };
     }
@@ -57,9 +59,8 @@ export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = nu
         return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_BUILDING, elevation };
     }
 
-    // Air units fly above ground buildings; only ground occupants block placement.
-    if (tileMap.getUnitsAt(tx, ty, "ground").length > 0) {
-        return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_UNIT, elevation };
+    if (tileMap.isReserved(tx, ty, site)) {
+        return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_SITE, elevation };
     }
 
     return { tx, ty, free: true, reason: PLACEMENT_REASONS.OK, elevation };
@@ -122,7 +123,8 @@ export function evaluateBuildingPlacement({
     height = 1,
     friendlyBuildings = [],
     buildRadiusTiles = DEFAULT_BUILD_RADIUS_TILES,
-    allowInitialBase = false
+    allowInitialBase = false,
+    site = null
 }) {
     const w = Math.max(1, Math.trunc(Number(width) || 1));
     const h = Math.max(1, Math.trunc(Number(height) || 1));
@@ -150,7 +152,7 @@ export function evaluateBuildingPlacement({
         for (let dx = 0; dx < w; dx++) {
             const cx = gx + dx;
             const cy = gy + dy;
-            const result = evaluateTileBuildability(tileMap, cx, cy, expectedElevation);
+            const result = evaluateTileBuildability(tileMap, cx, cy, expectedElevation, site);
             if (expectedElevation === null && result.elevation !== null) {
                 expectedElevation = result.elevation;
             }

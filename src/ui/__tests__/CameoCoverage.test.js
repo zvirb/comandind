@@ -11,6 +11,7 @@ import * as PIXI from "pixi.js";
 import { CommandSystem } from "../../core/CommandSystem.js";
 import { resolveWeapons } from "../../data/dataValidation.js";
 import { FACTION_IDS, normalizeDefinitions, rosterForFaction } from "../../data/gameData.js";
+import { deliverAt } from "../../game/baseStocks.js";
 import { createMatchState } from "../../game/matchState.js";
 import { TileMap } from "../../map/TileMap.js";
 import { BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
@@ -114,6 +115,70 @@ test("BaseControls renders thumbnail cameo tiles with canvas art and resource-ic
 
     const lineThumbs = document.querySelectorAll(".base-line__thumb");
     expect(lineThumbs.length).toBe(Object.keys(rules.lines).length);
+
+    controls.destroy();
+    document.body.replaceChildren();
+});
+
+test("BaseControls tooltips show other-base stock and refresh when local deliveries arrive (UI54)", () => {
+    const T = 48;
+    const bDefs = resolveWeapons(normalizeDefinitions(read("buildings")), new Map());
+    const uDefs = resolveWeapons(normalizeDefinitions(read("units")), new Map());
+    const world = new World();
+    const tileMap = new TileMap({ width: 80, height: 80, tileSize: T });
+    const match = createMatchState({ startingResources: { food: 0, concrete: 0, steel: 0, "dirty-energy": 0, "clean-energy": 0 } });
+    const entityFactory = new EntityFactory(world, {
+        getBuildingInfo: (id) => bDefs.get(id),
+        getUnitInfo: (id) => uDefs.get(id),
+        getPlaceholderTexture: () => PIXI.Texture.EMPTY,
+        getTileSize: () => T,
+        getFactionColor: () => 0xffffff
+    });
+    const power = new PowerSystem(world, { buildingDefs: bDefs, tileSize: T, match, rules });
+    const progress = new BuildingProgressSystem(world, { match, tileSize: T, buildingDefs: bDefs });
+    const stocks = new BaseStockSystem(world, { match, tileSize: T, buildingDefs: bDefs });
+    const base = new BaseBuildingSystem(world, { match, tileMap, entityFactory, buildingDefs: bDefs, unitDefs: uDefs, rules, power, progress });
+    for (const sys of [new PathfindingSystem(world, tileMap), progress, stocks, power, base]) world.addSystem(sys);
+
+    const selectionSystem = { selectedEntities: new Set(), toolActive: false };
+    const controls = new BaseControls({
+        application: { addToLayer: jest.fn(), view: null },
+        camera: { screenWidth: 800, screenHeight: 600, screenToWorld: () => ({ x: 4 * T, y: 12 * T }) },
+        world,
+        tileMap,
+        base,
+        power,
+        progress,
+        transport: { lines: new Map(), flows: new Map() },
+        commandSystem: new CommandSystem({ defaultPlayerId: "factionA" }),
+        selectionSystem,
+        faction: "factionA"
+    });
+    const hq1 = base.putUp("hq", "factionA", { tx: 2, ty: 10, width: 5, height: 5 });
+    base.putUp("power", "factionA", { tx: 8, ty: 10, width: 2, height: 2 });
+    base.putUp("hq", "factionA", { tx: 50, ty: 50, width: 5, height: 5 });
+    world.update(1 / 15);
+    deliverAt(match, "factionA", 52 * T, 52 * T, "steel", 238);
+
+    selectionSystem.selectedEntities.add(hq1);
+    controls.refresh();
+
+    const powerTile = document.querySelector("[data-building=power]");
+    expect(powerTile.title).toContain("Steel 0 of 12, 238 in other bases");
+    expect(powerTile.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(true);
+    expect(powerTile.textContent).not.toContain("!");
+
+    const refineryTile = document.querySelector("[data-building=refinery]");
+    expect(refineryTile).not.toBeNull();
+    expect(refineryTile.title).toContain("Dirty energy 0 of 4");
+    expect(refineryTile.title).not.toMatch(/Dirty energy[^\n]*in other bases/);
+
+    deliverAt(match, "factionA", 4 * T, 12 * T, "steel", 12);
+    controls.refresh();
+
+    const powerTileAfter = document.querySelector("[data-building=power]");
+    expect(powerTileAfter.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(false);
+    expect(powerTileAfter.title).toContain("Steel 12 of 12, 238 in other bases");
 
     controls.destroy();
     document.body.replaceChildren();

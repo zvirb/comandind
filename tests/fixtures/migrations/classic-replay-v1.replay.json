@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "seed": 20261228,
+  "tickHz": 15,
+  "biome": "temperate",
+  "playerCount": 2,
+  "totalTicks": 15,
+  "finalHash": "0123456789abcdef",
+  "commands": [
+    {
+      "type": "stop",
+      "payload": {
+        "entityIds": [
+          1
+        ]
+      },
+      "tick": 5,
+      "seq": 1,
+      "playerId": "factionA"
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 15,
+      "hash": "0123456789abcdef"
+    }
+  ],
+  "meta": {
+    "mode": "skirmish",
+    "era": "classic",
+    "rulesHash": "rules-sha-classic-001"
+  }
+}

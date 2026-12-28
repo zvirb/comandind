@@ -262,7 +262,10 @@ describe("dirty coal and clean energy from the plants themselves", () => {
         live.burn(plant, true);
         advanceWorldSeconds(live.world, 40);
         const saved = serializeMatch({ world: live.world, match: live.match });
-        const old = saved.replace(/"(burnsDirtyCoal|cleanEnergyCarryMs)":[^,}]+,?/g, "").replace(/,}/g, "}");
+        const stripped = JSON.parse(saved.replace(/"(burnsDirtyCoal|cleanEnergyCarryMs)":[^,}]+,?/g, "").replace(/,}/g, "}"));
+        stripped.version = 1;
+        delete stripped.envelope;
+        const old = JSON.stringify(stripped);
         const goOn = (json) => {
             const sim = makeWorldAndPower(raw, live.match);
             const { match } = deserializeMatch(json, { world: sim.world });

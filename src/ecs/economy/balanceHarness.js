@@ -1002,9 +1002,9 @@ export function evaluateBalanceGate(results, { maxUnusedMinutes = 5.0, maxEmptyS
 export async function runBalanceSuiteParallel(jobs, { concurrency } = {}) {
     if (!Array.isArray(jobs) || jobs.length === 0) return [];
     const cpuCount = os.cpus()?.length || 4;
-    const defaultWorkers = process.env.JEST_WORKER_ID
-        ? Math.min(6, cpuCount)
-        : Math.min(10, cpuCount);
+    const defaultWorkers = process.env.CI
+        ? Math.max(2, Math.min(3, cpuCount - 1))
+        : (process.env.JEST_WORKER_ID ? Math.min(6, cpuCount) : Math.min(10, cpuCount));
     const workerCount = Math.max(1, Math.min(jobs.length, Number(concurrency) || defaultWorkers));
     const workerPath = path.resolve(process.cwd(), "src/ecs/economy/balanceWorker.js");
 

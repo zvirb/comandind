@@ -45,6 +45,17 @@ import {
 } from "../game/winConditions.js";
 import { resolveSideId } from "../game/players.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
+import {
+    STANCES,
+    STANCE_LIST,
+    canAutoTargetInStance,
+    canChaseInStance,
+    endHold,
+    guardPost,
+    normalizeStance,
+    setStance
+} from "../ecs/combat/stances.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -88,7 +99,7 @@ export const MAX_MAP_MARKS = 8;
 const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
-export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
+export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
@@ -200,7 +211,7 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.STANCE:
         return {
             entityIds: normalizeEntityIds(p.entityIds),
-            stance: p.stance
+            stance: normalizeStance(p.stance)
         };
     case COMMAND_TYPES.BUILD: {
         const out = {
@@ -719,8 +730,7 @@ export function executeCommand(command, context = {}) {
     // Units that hold their position do so until the next order
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
-            const orders = entity.getComponent(CommandComponent);
-            if (orders?.stance === "hold") orders.stance = "guard";
+            endHold(entity.getComponent(CommandComponent));
         }
     }
 
@@ -923,7 +933,29 @@ export function executeCommand(command, context = {}) {
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
-            cmdComp.stance = payload.stance;
+            setStance(cmdComp, payload.stance);
+            const combat = entity.getComponent(CombatComponent);
+            if (payload.stance === STANCES.RETURN_FIRE && combat?.target && !canAutoTargetInStance(entity, combat.target, world?.simTimeMs ?? 0)) {
+                combat.target = null;
+            }
+            if (!entity.hasComponent(AIComponent)
+                && entity.hasComponent(CombatComponent)
+                && entity.hasComponent(MovementComponent)
+                && !entity.hasComponent(BuildingComponent)) {
+                const { x = 0, y = 0 } = entity.getComponent(TransformComponent) ?? {};
+                entity.addComponent(guardPost(x, y, world?.tileMap?.tileSize || DEFAULT_TILE_SIZE));
+                world.refreshEntity?.(entity);
+            }
+            const ai = entity.getComponent(AIComponent);
+            const hasActiveOrder = Boolean(ai?.isOnOrders) || ["move", "attack", "patrol"].includes(cmdComp.currentCommand);
+            if (!hasActiveOrder && (!canChaseInStance(payload.stance) || (payload.stance === STANCES.RETURN_FIRE && !combat?.target))) {
+                entity.getComponent(MovementComponent)?.stop();
+                const transform = entity.getComponent(TransformComponent);
+                if (ai && transform) {
+                    ai.setPost(transform);
+                    ai.behaviorType = "guard";
+                }
+            }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };

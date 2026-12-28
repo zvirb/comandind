@@ -21,6 +21,9 @@ export class InGameMenu {
         onSurrender = () => {},
         onSaveAndExit = null,
         onExitWithoutSaving = () => {},
+        getPanels = null,
+        onTogglePanel = null,
+        onResetLayout = null,
         doc = document
     } = {}) {
         this.online = Boolean(online);
@@ -34,6 +37,9 @@ export class InGameMenu {
         this.onSurrender = onSurrender;
         this.onSaveAndExit = onSaveAndExit;
         this.onExitWithoutSaving = onExitWithoutSaving;
+        this.getPanels = getPanels;
+        this.onTogglePanel = onTogglePanel;
+        this.onResetLayout = onResetLayout;
         this.doc = doc;
 
         this.dialog = null;
@@ -196,6 +202,49 @@ export class InGameMenu {
             onClick: () => this.promptExit()
         });
 
+        let panelsSection = null;
+        if (typeof this.getPanels === "function" && typeof this.onTogglePanel === "function") {
+            const toggleBtns = [];
+            const panelList = this.getPanels().filter((p) => p.closable);
+            const paintToggle = (btn, panel) => {
+                btn.textContent = `${panel.closed ? "Show" : "Hide"} ${panel.title}`;
+                btn.setAttribute("aria-pressed", String(!panel.closed));
+            };
+            for (const panel of panelList) {
+                const btn = button({
+                    label: `${panel.closed ? "Show" : "Hide"} ${panel.title}`,
+                    pressed: !panel.closed,
+                    onClick: () => {
+                        this.onTogglePanel(panel.id);
+                        const updated = this.getPanels().find((p) => p.id === panel.id);
+                        if (updated) paintToggle(btn, updated);
+                    }
+                });
+                btn.id = `ingame-menu-panel-${panel.id}`;
+                toggleBtns.push({ btn, id: panel.id });
+            }
+            const resetLayoutBtn = typeof this.onResetLayout === "function" ? button({
+                label: "Reset layout",
+                wide: true,
+                onClick: () => {
+                    this.onResetLayout();
+                    const fresh = this.getPanels();
+                    for (const { btn, id } of toggleBtns) {
+                        const updated = fresh.find((p) => p.id === id);
+                        if (updated) paintToggle(btn, updated);
+                    }
+                }
+            }) : null;
+            if (resetLayoutBtn) resetLayoutBtn.id = "ingame-menu-reset-layout";
+            panelsSection = el(
+                "div",
+                { class: "ingame-menu__panels" },
+                el("span", { class: "ingame-menu__panels-label" }, "Panels"),
+                toggleBtns.length > 0 ? el("div", { class: "ingame-menu__panels-row" }, ...toggleBtns.map((t) => t.btn)) : null,
+                resetLayoutBtn
+            );
+        }
+
         const stack = el(
             "div",
             { class: "ui-dialog__stack" },
@@ -207,6 +256,7 @@ export class InGameMenu {
             surrenderBtn,
             saveAndExitBtn,
             exitBtn,
+            panelsSection,
             this.statusEl
         );
 

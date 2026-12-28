@@ -19,9 +19,10 @@ import {
     worldToMinimapPoint
 } from "./minimapMath.js";
 import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
+import { createPanelFrame } from "./kit/panelFrame.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA" } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -30,23 +31,32 @@ export class Minimap {
         this.isVisible = isVisible;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
         this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
-        this.reducedMotion = reducedMotion;
+        this.reducedMotion = Boolean(reducedMotion);
+        this.shapeCues = shapeCues !== false;
+        this.onOpenBigMap = onOpenBigMap;
+        this.panelManager = panelManager;
+        this.faction = faction;
+        this.alertPings = [];
         this.destroyed = false;
         this.dragging = false;
+        this.dragStart = null;
+        this.dragMoved = false;
 
         this.canvas = document.createElement("canvas");
         this.canvas.id = "game-minimap";
-        this.canvas.style.cssText = [
-            "position:fixed",
-            "z-index:25",
-            "background:#0B0D10",
-            "border:2px solid #C59B38",
-            "border-radius:2px",
-            "box-shadow:0 4px 12px rgba(8,10,14,0.65)",
-            "cursor:crosshair",
-            "user-select:none",
-            "touch-action:none"
-        ].join(";");
+        this.canvas.style.cssText = this.panelManager
+            ? "display:block;width:100%;height:100%;background:#0B0D10;cursor:crosshair;user-select:none;touch-action:none;"
+            : [
+                "position:fixed",
+                "z-index:25",
+                "background:#0B0D10",
+                "border:2px solid #C59B38",
+                "border-radius:2px",
+                "box-shadow:0 4px 12px rgba(8,10,14,0.65)",
+                "cursor:crosshair",
+                "user-select:none",
+                "touch-action:none"
+            ].join(";");
         this.ctx = this.canvas.getContext("2d");
 
         this.terrainCanvas = document.createElement("canvas");
@@ -64,12 +74,58 @@ export class Minimap {
         window.addEventListener("pointerup", this._onPointerUp);
         this.canvas.addEventListener("contextmenu", this._onContextMenu);
 
-        if (this.parent) {
-            this.parent.appendChild(this.canvas);
+        if (this.panelManager) {
+            this.frame = createPanelFrame({
+                id: "map",
+                elementId: "radar-panel",
+                className: "radar-panel",
+                title: "Radar",
+                faction: this.faction,
+                closable: true,
+                resizable: true,
+                content: this.canvas,
+                onDragStart: () => this.panelManager.beginDrag("map"),
+                onDragMove: (dx, dy) => this.panelManager.moveDrag("map", dx, dy),
+                onDragEnd: () => this.panelManager.endDrag("map"),
+                onKeyMove: (dx, dy) => this.panelManager.nudgePanel("map", dx, dy),
+                onResizeStart: () => this.panelManager.beginResize("map"),
+                onResizeMove: (dw, dh) => this.panelManager.moveResize("map", dw, dh),
+                onResizeEnd: () => this.panelManager.endResize("map"),
+                onResetSize: () => this.panelManager.resetPanelSize("map"),
+                onKeyResize: (dw, dh) => this.panelManager.resizeByKey("map", dw, dh),
+                onPinToggle: (next) => this.panelManager.setPinned("map", next),
+                onClose: () => this.panelManager.closePanel("map")
+            });
+            if (this.parent) this.parent.appendChild(this.frame.root);
+            this.panelManager.register({
+                id: "map",
+                title: "Radar",
+                element: this.frame.root,
+                frame: this.frame,
+                closable: true,
+                resizable: true,
+                onRectChange: (rect) => {
+                    const inner = Math.max(132, Math.round(rect.width - 8));
+                    if (inner !== this.boxSize) this.setBoxSize(inner);
+                }
+            });
+        } else {
+            this.frame = null;
+            if (this.parent) this.parent.appendChild(this.canvas);
         }
 
         this.resize();
         this.rebuildTerrainCache();
+        this.update();
+    }
+
+    setReducedMotion(reduced) {
+        this.reducedMotion = Boolean(reduced);
+        this.update();
+    }
+
+    setShapeCues(enabled) {
+        this.shapeCues = Boolean(enabled);
         this.update();
     }
 
@@ -86,8 +142,28 @@ export class Minimap {
         this.update();
     }
 
+    setBoxSize(size) {
+        if (this.destroyed || typeof window === "undefined") return;
+        this.boxSize = Math.max(120, Math.round(size));
+        this.pixelRatio = window.devicePixelRatio || 1;
+        this.canvas.width = Math.round(this.boxSize * this.pixelRatio);
+        this.canvas.height = Math.round(this.boxSize * this.pixelRatio);
+        this.rebuildTerrainCache();
+        this.update();
+    }
+
     resize() {
         if (this.destroyed || typeof window === "undefined") return;
+        if (this.panelManager) {
+            const state = this.panelManager.getPanelState("map");
+            const inner = state?.rect ? Math.max(132, Math.round(state.rect.width - 8)) : this.boxSize;
+            this.boxSize = inner;
+            this.pixelRatio = window.devicePixelRatio || 1;
+            this.canvas.width = Math.round(inner * this.pixelRatio);
+            this.canvas.height = Math.round(inner * this.pixelRatio);
+            this.rebuildTerrainCache();
+            return;
+        }
         const layout = hudLayout(window.innerWidth, window.innerHeight, 1);
         const rect = layout.minimap;
         this.boxSize = rect.width;
@@ -103,7 +179,7 @@ export class Minimap {
     }
 
     rebuildTerrainCache() {
-        if (!this.grid || !this.terrainCtx) return;
+        if (!this.grid || !this.terrainCtx || typeof ImageData === "undefined") return;
         this.fit = computeMinimapFit(this.grid.width, this.grid.height, this.boxSize, this.boxSize);
         if (this.fit.drawWidth <= 0 || this.fit.drawHeight <= 0) return;
 
@@ -142,17 +218,33 @@ export class Minimap {
         }
         if (event.button === 0) {
             this.dragging = true;
-            this._moveCameraToPoint(pt);
+            this.dragStart = { x: event.clientX, y: event.clientY };
+            this.dragMoved = false;
+            if (!this.onOpenBigMap) {
+                this._moveCameraToPoint(pt);
+            }
         }
     }
 
     _handlePointerMove(event) {
         if (!this.dragging) return;
-        this._moveCameraToPoint(this._localPoint(event));
+        if (this.dragStart && !this.dragMoved) {
+            const dist = Math.hypot(event.clientX - this.dragStart.x, event.clientY - this.dragStart.y);
+            if (dist >= 5) this.dragMoved = true;
+        }
+        if (this.dragMoved || !this.onOpenBigMap) {
+            this._moveCameraToPoint(this._localPoint(event));
+        }
     }
 
     _handlePointerUp() {
+        const wasClick = this.dragging && !this.dragMoved;
         this.dragging = false;
+        this.dragStart = null;
+        this.dragMoved = false;
+        if (wasClick && this.onOpenBigMap) {
+            this.onOpenBigMap();
+        }
     }
 
     _handleContextMenu(event) {
@@ -161,11 +253,23 @@ export class Minimap {
 
     update() {
         if (this.destroyed || !this.ctx || !this.grid) return;
-        const visible = this.isVisible();
-        this.canvas.style.display = visible ? "block" : "none"; // hidden, it lets clicks through to the battlefield
-        if (!visible) {
-            this.dragging = false;
-            return;
+        const available = this.isVisible();
+        if (this.panelManager) {
+            this.panelManager.setAvailable("map", available);
+            const closed = Boolean(this.panelManager.getPanelState("map")?.closed);
+            const visible = available && !closed;
+            this.canvas.style.display = visible ? "block" : "none";
+            if (!visible) {
+                this.dragging = false;
+                return;
+            }
+        } else {
+            const visible = available;
+            this.canvas.style.display = visible ? "block" : "none"; // hidden, it lets clicks through to the battlefield
+            if (!visible) {
+                this.dragging = false;
+                return;
+            }
         }
         const ctx = this.ctx;
         const size = this.boxSize;
@@ -212,7 +316,7 @@ export class Minimap {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y, this.world);
+                drawMark(ctx, mark, at.x, at.y, this.world, { shapeCues: this.shapeCues });
             }
         }
 
@@ -228,6 +332,16 @@ export class Minimap {
             drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
         }
         if (pings.length > 0) drawSpottedLabel(ctx, size);
+
+        // Alert pings (base/harvester under attack, lost unit/building) (UI05)
+        const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+        if (this.alertPings.length > 0) {
+            this.alertPings = this.alertPings.filter((p) => nowSec < p.untilSec);
+            for (const p of this.alertPings) {
+                const at = place(p.x, p.y);
+                drawPing(ctx, at.x, at.y, Math.max(0, nowSec - p.startSec), this.reducedMotion);
+            }
+        }
 
         // Tactical marks placed by players or defeated helper allies (GM28 Do #3)
         if (Array.isArray(this.mapMarks) && this.mapMarks.length > 0) {
@@ -250,6 +364,13 @@ export class Minimap {
         }
     }
 
+    addPing({ x, y, durationSec = 5 } = {}) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+        this.alertPings.push({ x, y, startSec: nowSec, untilSec: nowSec + durationSec });
+        if (this.alertPings.length > 8) this.alertPings.shift();
+    }
+
     setMarks(marks) {
         this.mapMarks = Array.isArray(marks) ? marks : [];
     }
@@ -261,7 +382,11 @@ export class Minimap {
         window.removeEventListener("pointermove", this._onPointerMove);
         window.removeEventListener("pointerup", this._onPointerUp);
         this.canvas.removeEventListener("contextmenu", this._onContextMenu);
-        if (this.canvas.parentNode) {
+        if (this.panelManager) this.panelManager.unregister("map");
+        this.frame?.destroy();
+        if (this.frame?.root?.parentNode) {
+            this.frame.root.parentNode.removeChild(this.frame.root);
+        } else if (this.canvas.parentNode) {
             this.canvas.parentNode.removeChild(this.canvas);
         }
         this.grid = null;

@@ -13,10 +13,16 @@ import {
     SelectionSystem,
     TransformComponent,
     UnitComponent,
+    BuildingComponent,
     EmotionComponent,
     EmotionSystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
+import { AlertFeed } from "../ui/AlertFeed.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -48,18 +54,20 @@ import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
+import { BigMapOverlay } from "../ui/BigMapOverlay.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
 import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
-import { prefersReducedMotion } from "../theme/css.js";
-import { loadSettings } from "../ui/settingsStore.js";
+import { applyTheme, prefersReducedMotion } from "../theme/css.js";
+import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
@@ -150,6 +158,7 @@ export class GameScene {
         this.tradeButton = null;
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
+        this.panelManager = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
         this.emotionSystem = null;
@@ -188,6 +197,16 @@ export class GameScene {
         this.mapMarksGraphic = null;
         this._sightRoleKey = null;
         this._markArmed = false;
+        this.invertZoom = false;
+        this.fpsCounterEl = null;
+        this.fpsFrames = 0;
+        this.fpsElapsedSec = 0;
+        this.unsubscribeSettings = null;
+        this.lastColorVision = null;
+        this.alertManager = null;
+        this.alertFeed = null;
+        this._wasLowPower = false;
+        this.bigMap = null;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
@@ -240,11 +259,16 @@ export class GameScene {
         });
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
+        if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
+            document.documentElement.dataset.lastFaction = this.playerFaction;
+            document.documentElement.dataset.faction = this.playerFaction;
+            try { localStorage.setItem("lastFaction", this.playerFaction); } catch { /* Session only. */ }
+        }
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
-        this.world = new World();
+        this.world = new World({ seed: this.mapSeed ?? 1 });
         this.world.match = this.match;
         this.world.players = this.matchPlayers;
         this.world.getPlayer = (id) => resolvePlayer(this.match, id);
@@ -335,7 +359,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize() }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -410,15 +434,21 @@ export class GameScene {
                     this.services.audio?.play("ui-blocked");
                     return message;
                 }),
-                onReady: (faction, id, category) => toPlayer(() => {
-                    this.services.audio?.play(category === "upgrade" ? "ui-upgrade" : "ui-ready");
+                onReady: (faction, id, category) => {
+                    if (faction !== this.playerId) return;
                     if (category === "unit") {
-                        return `${gameData.units.get(id)?.name || id} is ready.`;
+                        const name = gameData.units.get(id)?.name || id;
+                        this.emitAlert({ kind: "unit-ready", detail: name });
+                        return;
                     }
-                    return category === "upgrade"
-                        ? `${rules.upgrades[id].name}: done. ${rules.upgrades[id].text}`
-                        : `${buildingDefs.get(id).name} is ready. Pick it in the build list and click the ground.`;
-                })(faction)
+                    if (category === "upgrade") {
+                        const upg = rules.upgrades[id];
+                        this.emitAlert({ kind: "upgrade-complete", title: `${upg?.name || id} complete`, detail: upg?.text || "" });
+                        return;
+                    }
+                    const bName = buildingDefs.get(id)?.name || id;
+                    this.emitAlert({ kind: "building-complete", title: `${bName} ready`, detail: "Pick it in the build list to place." });
+                }
             });
             this.world.addSystem(this.base);
             this.transport = new TransportSystem(this.world, {
@@ -485,6 +515,12 @@ export class GameScene {
             });
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
             this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
+            if (!this.panelManager && typeof document !== "undefined") {
+                this.panelManager = new PanelManager({
+                    faction: this.playerFaction,
+                    scale: loadSettings().display.uiScale
+                });
+            }
             this.minimap = new Minimap({
                 grid: this.terrainRenderer.grid,
                 world: this.world,
@@ -493,8 +529,27 @@ export class GameScene {
                 isVisible: hasRadar,
                 contacts: this.contacts,
                 getSeeps,
-                reducedMotion
+                reducedMotion,
+                onOpenBigMap: () => this.openBigMap(),
+                panelManager: this.panelManager,
+                faction: this.playerFaction
             });
+            if (typeof document !== "undefined" && document.body) {
+                this.bigMap = new BigMapOverlay({
+                    grid: this.terrainRenderer.grid,
+                    world: this.world,
+                    camera,
+                    selectionSystem: this.selectionSystem,
+                    contacts: this.contacts,
+                    getSeeps,
+                    getAlertPings: () => this.minimap?.alertPings || [],
+                    isRadarAvailable: hasRadar,
+                    onRadarLost: () => this.showNotice("Radar lost — big map closed."),
+                    onClose: () => this.focusGame(),
+                    reducedMotion,
+                    faction: this.playerFaction
+                });
+            }
         }
 
         if (isSpriteTest()) spawnSpriteTest(this.entityFactory);
@@ -538,6 +593,12 @@ export class GameScene {
         if (params.christmas) this.christmas = new ChristmasMode(this);
 
         if (this.base && typeof document !== "undefined") {
+            if (!this.panelManager) {
+                this.panelManager = new PanelManager({
+                    faction: this.playerFaction,
+                    scale: loadSettings().display.uiScale
+                });
+            }
             this.baseControls = new BaseControls({
                 application,
                 camera,
@@ -549,15 +610,25 @@ export class GameScene {
                 repairs: this.repairs,
                 herds: this.economy.herds,
                 transport: this.transport,
+                supply: this.supply,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
                 playerId: this.playerId,
                 textures: this.services.textureAtlasManager,
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
+                panelManager: this.panelManager,
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOrder: (orderId) => {
+                    if (orderId === "unpack") this.orderUnpack();
+                    else if (orderId === "refuel") this.orderRefuel();
+                    else if (orderId === "hunt") this.orderHunt();
+                    else if (orderId === "airDrop") this.orderAirDrop();
+                    else this.shortcuts?.run({ id: orderId });
+                },
+                onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
@@ -600,6 +671,21 @@ export class GameScene {
             });
         }
         this.createResourceHud();
+        this.applySettings(loadSettings());
+        this.unsubscribeSettings?.();
+        this.unsubscribeSettings = subscribeSettings((settings) => this.applySettings(settings));
+        this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        this._wasLowPower = false;
+        if (typeof document !== "undefined" && document.body) {
+            this.alertFeed = new AlertFeed({
+                faction: this.playerFaction,
+                onJump: (pt) => this.shortcuts?.goTo(pt),
+                onDismiss: (id) => {
+                    this.alertManager?.dismiss(id);
+                    this.refreshAlertFeed();
+                }
+            });
+        }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
     }
@@ -676,6 +762,23 @@ export class GameScene {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
             this.shortcuts?.shotLanded(impact);
+            if (impact.attackerSide !== this.playerId && Array.isArray(impact.hits)) {
+                for (const { target } of impact.hits) {
+                    if (!target) continue;
+                    const owner = target.getComponent?.(UnitComponent) ?? target.getComponent?.(BuildingComponent);
+                    const side = owner?.playerId ?? owner?.faction;
+                    if (side !== this.playerId) continue;
+                    const at = target.getComponent?.(TransformComponent);
+                    if (this.isHarvesterEntity(target)) {
+                        this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                        break;
+                    }
+                    if (target.hasComponent?.(BuildingComponent)) {
+                        this.emitAlert({ kind: "base-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                        break;
+                    }
+                }
+            }
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
@@ -684,11 +787,25 @@ export class GameScene {
                 if (!death.isInfantry) {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }
+                const side = death.playerId ?? death.faction;
+                if (side === this.playerId) {
+                    const name = gameData.units.get(death.unitType)?.name || death.unitType || "Unit";
+                    if (this.isHarvesterEntity(death.entity, death.unitType)) {
+                        this.emitAlert({ kind: "harvester-lost", detail: name, x: death.x, y: death.y });
+                    } else {
+                        this.emitAlert({ kind: "unit-lost", detail: name, x: death.x, y: death.y });
+                    }
+                }
             };
         }
         this.buildingDamageSystem.onDestroy = (fall) => {
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
+            const side = fall.playerId ?? fall.faction;
+            if (side === this.playerId) {
+                const name = gameData.buildings.get(fall.buildingType)?.name || fall.buildingType || "Building";
+                this.emitAlert({ kind: "building-lost", detail: name, x: fall.x, y: fall.y });
+            }
         };
     }
 
@@ -904,6 +1021,10 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
+                if (this.bigMap?.isOpen()) {
+                    this.closeBigMap();
+                    return;
+                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
@@ -979,7 +1100,8 @@ export class GameScene {
 
         const zoom = (event) => {
             if (event.delta === 0) return;
-            camera.stepZoom(event.delta > 0 ? 1 : -1, event.clientX, event.clientY);
+            const dir = (event.delta > 0 ? 1 : -1) * (this.invertZoom ? -1 : 1);
+            camera.stepZoom(dir, event.clientX, event.clientY);
         };
         bind("pinchzoom", zoom);
         bind("wheelzoom", zoom);
@@ -996,6 +1118,28 @@ export class GameScene {
         this.baseControls?.showKeys();
         this.refreshPostDefeatUi();
         this.christmas?.showKeys(this.keyMap);
+    }
+
+    openBigMap() {
+        if (!this.bigMap) return false;
+        if (!this.bigMap.show()) {
+            this.showNotice("Build a radar to open the big map.");
+            return false;
+        }
+        this.stopScrolling();
+        return true;
+    }
+
+    closeBigMap() {
+        this.bigMap?.close();
+    }
+
+    toggleBigMap() {
+        if (!this.bigMap) {
+            this.showNotice("Build a radar to open the big map.");
+            return false;
+        }
+        return this.bigMap.isOpen() ? (this.closeBigMap(), false) : this.openBigMap();
     }
 
     openKeyList() {
@@ -1107,6 +1251,40 @@ export class GameScene {
             tileSize: this.tileMap.tileSize
         });
         if (hint) this.showNotice(hint, ORE_HINT_MS);
+    }
+
+    isHarvesterEntity(entity, unitType = null) {
+        if (entity?.hasComponent) {
+            if (entity.hasComponent(HarvesterComponent)
+                || entity.hasComponent(MetalTruckComponent)
+                || entity.hasComponent(FoodHarvesterComponent)) {
+                return true;
+            }
+        }
+        const type = String(unitType || entity?.getComponent?.(UnitComponent)?.unitType || "").toLowerCase();
+        return type.includes("harvester") || type.includes("ore-truck") || type.includes("metal-truck");
+    }
+
+    /** Emit a throttled alert with optional toast, minimap ping, and tone/voice audio (UI05). */
+    emitAlert(spec) {
+        if (!this.alertManager) {
+            this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        }
+        const result = this.alertManager.push(spec);
+        this.refreshAlertFeed();
+        if (result.emitted) {
+            if (result.ping && Number.isFinite(result.alert.x) && Number.isFinite(result.alert.y)) {
+                this.minimap?.addPing({ x: result.alert.x, y: result.alert.y });
+                this.shortcuts?.alert({ x: result.alert.x, y: result.alert.y });
+            }
+            playAlertAudio(this.services?.audio, result);
+        }
+        return result;
+    }
+
+    refreshAlertFeed() {
+        if (!this.alertFeed || !this.alertManager) return;
+        this.alertFeed.render(this.alertManager.getVisible());
     }
 
     /** A short message to the player that goes away by itself. */
@@ -1273,16 +1451,97 @@ export class GameScene {
         }
     }
 
+    /** Apply every live setting immediately during a match (UI29). */
+    applySettings(settings) {
+        if (!settings) return;
+        const { camera, audio } = this.services;
+        const reducedMotion = Boolean(settings.accessibility?.reducedMotion) || prefersReducedMotion();
+        const colorVision = settings.accessibility?.colorVision || "off";
+        const shapes = effectiveShapeCues(settings);
+        const uiScale = settings.display?.uiScale ?? 1;
+
+        if (camera) {
+            camera.setScrollSpeedMultiplier?.(settings.controls?.scrollSpeed ?? 1);
+            camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
+            camera.setReducedMotion?.(reducedMotion);
+        }
+        this.invertZoom = Boolean(settings.controls?.invertZoom);
+
+        if (typeof document !== "undefined" && document.documentElement) {
+            applyTheme({
+                faction: this.playerFaction,
+                scale: uiScale,
+                reducedMotion,
+                colorVision
+            }, document.documentElement);
+        }
+
+        this.panelManager?.setScale(uiScale);
+        this.minimap?.resize();
+        this.minimap?.setReducedMotion(reducedMotion);
+        this.minimap?.setShapeCues(shapes);
+        if (this.seepOverlay) this.seepOverlay.reducedMotion = reducedMotion;
+
+        this.selectionSystem?.setHealthBarMode(settings.accessibility?.healthBars || "smart");
+        this.selectionSystem?.setShapeCues(shapes);
+        this.resourceBar?.applyColorVision();
+
+        if (this.lastColorVision !== null && this.lastColorVision !== colorVision && this.world?.entities && this.entityFactory?.refreshEntityOwnerVisual) {
+            for (const entity of this.world.entities) {
+                this.entityFactory.refreshEntityOwnerVisual(entity);
+            }
+        }
+        this.lastColorVision = colorVision;
+
+        this.setFpsCounterVisible(Boolean(settings.display?.showFps));
+        audio?.applySettings?.(settings);
+        if (settings.hotkeys) {
+            this.keyMap.use(settings.hotkeys);
+            this.showKeys();
+        }
+    }
+
+    setFpsCounterVisible(visible) {
+        if (typeof document === "undefined" || !document.body) return;
+        if (visible) {
+            if (!this.fpsCounterEl) {
+                const counter = document.createElement("div");
+                counter.id = "fps-counter";
+                counter.setAttribute("aria-label", "Frames per second");
+                counter.style.cssText = [
+                    "position:fixed",
+                    "top:4px",
+                    "left:6px",
+                    "z-index:920",
+                    "padding:2px 6px",
+                    "background:rgba(11,13,16,0.78)",
+                    "border:1px solid var(--hud-border,#525C50)",
+                    "border-radius:2px",
+                    "color:var(--hud-ink-primary,#F2EFE6)",
+                    "font:600 11px/1.2 var(--font-mono,monospace)",
+                    "font-variant-numeric:tabular-nums",
+                    "pointer-events:none"
+                ].join(";");
+                counter.textContent = "— FPS";
+                document.body.appendChild(counter);
+                this.fpsCounterEl = counter;
+                this.fpsFrames = 0;
+                this.fpsElapsedSec = 0;
+            }
+            this.fpsCounterEl.hidden = false;
+        } else if (this.fpsCounterEl) {
+            this.fpsCounterEl.remove();
+            this.fpsCounterEl = null;
+        }
+    }
+
     openSettings(initialTab = "controls") {
         if (this.settingsOverlay) return;
         this.inGameMenu?.setVisible(false);
         this.settingsOverlay = new SettingsScreen({
             initialTab,
-            onChange: (settings) => {
-                this.services.audio?.applySettings(settings);
-                this.keyMap.use(settings.hotkeys);
-                this.showKeys();
-            },
+            onChange: (settings) => this.applySettings(settings),
+            onVolumeSample: (bus) => this.services.audio?.playSample(bus),
             onClose: () => this.closeSettingsOverlay()
         });
         this.settingsOverlay.show();
@@ -1340,7 +1599,10 @@ export class GameScene {
                 onExitWithoutSaving: () => {
                     this.closeInGameMenu(false);
                     this.manager.change(SCENES.MENU).catch((err) => log.error("Exit to menu failed:", err));
-                }
+                },
+                getPanels: this.panelManager ? () => this.panelManager.listPanels() : null,
+                onTogglePanel: this.panelManager ? (id) => this.panelManager.togglePanel(id) : null,
+                onResetLayout: this.panelManager ? () => this.panelManager.resetAll() : null
             });
         }
         this.inGameMenu.open();
@@ -1735,6 +1997,15 @@ export class GameScene {
         }
         if (!this.world) return;
         this.updateResourceHud();
+        this.refreshAlertFeed();
+        if (this.power) {
+            const total = this.power.powerOf(this.playerId)?.total;
+            const isLow = Boolean(total && total.totalProduced > 0 && total.totalConsumed > total.totalProduced);
+            if (isLow && !this._wasLowPower) {
+                this.emitAlert({ kind: "low-power", detail: `${total.totalConsumed} / ${total.totalProduced} MW` });
+            }
+            this._wasLowPower = isLow;
+        }
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
@@ -1745,6 +2016,16 @@ export class GameScene {
                 world: this.world,
                 match: this.match
             });
+        }
+        if (this.fpsCounterEl) {
+            this.fpsFrames += 1;
+            this.fpsElapsedSec += Number.isFinite(deltaTime) ? deltaTime : (1 / 60);
+            if (this.fpsElapsedSec >= 0.5) {
+                const fps = Math.round(this.fpsFrames / this.fpsElapsedSec);
+                this.fpsCounterEl.textContent = `${fps} FPS`;
+                this.fpsFrames = 0;
+                this.fpsElapsedSec = 0;
+            }
         }
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
@@ -1768,6 +2049,7 @@ export class GameScene {
             });
         }
         if (this.minimap) this.minimap.update();
+        if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
@@ -1778,6 +2060,10 @@ export class GameScene {
 
     resize() {
         if (this.minimap) this.minimap.resize();
+        if (this.bigMap?.isOpen()) {
+            this.bigMap.resize();
+            this.bigMap.render();
+        }
         if (this.christmas) this.christmas.fitCamera();
     }
 
@@ -1848,7 +2134,9 @@ export class GameScene {
             onHunt: () => this.orderHunt(),
             onAirDrop: () => this.orderAirDrop(),
             onFocus: () => this.focusGame(),
-            keyMap: this.keyMap
+            hideOrderBar: true,
+            keyMap: this.keyMap,
+            panelManager: this.panelManager
         });
 
         this.resourceHud = this.resourceBar.barEl;
@@ -2144,6 +2432,10 @@ export class GameScene {
         this.pollutionSystem = null;
         this.emotionSystem = null;
 
+        if (this.bigMap) {
+            this.bigMap.destroy();
+            this.bigMap = null;
+        }
         if (this.minimap) {
             this.minimap.destroy();
             this.minimap = null;
@@ -2166,7 +2458,18 @@ export class GameScene {
         this.selectionSystem = null;
 
         this.removeResourceHud();
+        this.unsubscribeSettings?.();
+        this.unsubscribeSettings = null;
+        this.setFpsCounterVisible(false);
+        if (this.panelManager) {
+            this.panelManager.destroy();
+            this.panelManager = null;
+        }
         this.removeNotice();
+        this.alertFeed?.destroy();
+        this.alertFeed = null;
+        this.alertManager?.clear();
+        this.alertManager = null;
         this.postDefeatOverlay?.destroy();
         this.postDefeatOverlay = null;
         if (this.mapMarksGraphic) {

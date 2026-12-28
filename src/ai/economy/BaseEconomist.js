@@ -100,6 +100,7 @@ export function takeCensus(world, baseSystem, side) {
     }
     const yard = baseSystem.yardOf(side);
     for (const id of yard.ready) add(census.queued, id);
+    for (const { itemId } of yard.sites ?? []) add(census.queued, itemId); // put down, units still leave the ground
     for (const queue of [yard.queue, ...Object.values(yard.unitQueues || {})]) {
         for (const { itemId } of queue.items || []) add(census.queued, itemId);
     }
@@ -658,7 +659,7 @@ export class BaseEconomist {
     buildingOrder({ owned, queued, completed, combatVehicles }, stock, keep, simTimeMs = 0) {
         const { baseSystem, faction, playerId } = this;
         const yard = baseSystem.yardOf(playerId);
-        if (yard.queue.length + yard.ready.length > 0) return null;
+        if (yard.queue.length + yard.ready.length + (yard.sites?.length ?? 0) > 0) return null;
         const wanted = [];
         const power = this.powerSystem?.powerOf(playerId)?.total;
         const lowPower = Boolean(power && power.totalConsumed > power.totalProduced);

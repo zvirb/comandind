@@ -625,11 +625,19 @@
     "combat": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Turret traverse, casemate fire arc, stationary fire, and directional flank armour defaults (C15).",
+      "description": "Turret traverse, casemate fire arc, stationary fire, directional flank armour (C15), and accuracy/cover rules (C22).",
       "properties": {
         "defaultCasemateArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
         "turretFireToleranceDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 180 },
         "movingSpeedThresholdPx": { "type": "number", "minimum": 0 },
+        "accuracyEnabled": { "type": "boolean" },
+        "farAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "minDistanceAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "shooterMoveAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "targetMoveAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "treeBlockChance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "strayBulletHitRadiusPx": { "type": "number", "minimum": 0 },
+        "missedShellBlastRadiusTiles": { "type": "number", "minimum": 0 },
         "flankArmour": {
           "type": "object",
           "additionalProperties": false,

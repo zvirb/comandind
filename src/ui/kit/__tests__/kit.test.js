@@ -1,6 +1,7 @@
 import { button, computeDropdownPlacement, dropdown, slider, stepIndex, tabs, toggle } from "../controls.js";
-import { cameo, cameoState, getMissingResources, isRecipeCost } from "../cameo.js";
+import { cameo, cameoState, formatCostTooltip, getMissingResources, isRecipeCost, resourceDisplayName } from "../cameo.js";
 import { dashes, markerProgress, outlineArcs } from "../worldOverlays.js";
+import { FACTION_SKINS, STATUS_COLORS, contrast } from "../../../theme/colors.js";
 
 const press = (node, key) => node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
@@ -309,6 +310,65 @@ describe("build tile", () => {
         press(cancelBtn, "Enter");
         expect(onCancel).toHaveBeenCalledTimes(2);
         expect(onClick).not.toHaveBeenCalled();
+    });
+
+    test("renders name and prices below the picture frame without '!' prefixes (UI54)", () => {
+        const heavyCost = {
+            food: 8, concrete: 12, steel: 36, diesel: 28,
+            copper: 22, crystal: 7, "dirty-energy": 2, "clean-energy": 2
+        };
+        const node = cameo({
+            name: "Heavy tank",
+            cost: heavyCost,
+            stock: { food: 10, concrete: 12, steel: 0, diesel: 28, copper: 5, crystal: 7, "dirty-energy": 2, "clean-energy": 0 },
+            otherStock: { steel: 238 },
+            showName: true
+        });
+        expect(node.querySelector(".ui-cameo__frame .ui-cameo__cost")).toBeNull();
+        const children = [...node.children].map((el) => el.className.split(" ")[0]);
+        expect(children).toEqual(["ui-cameo__frame", "ui-cameo__name", "ui-cameo__cost"]);
+        expect(node.querySelector(".ui-cameo__name").textContent).toBe("Heavy tank");
+        expect(node.textContent).not.toContain("!");
+
+        const chips = [...node.querySelectorAll(".ui-cameo__res")];
+        expect(chips).toHaveLength(8);
+        for (const chip of chips) {
+            expect(chip.querySelector(".ui-cameo__num")).not.toBeNull();
+        }
+        const steelChip = node.querySelector("[data-resource=steel]");
+        expect(steelChip.classList.contains("is-missing")).toBe(true);
+        expect(steelChip.title).toBe("Steel 0 of 36, 238 in other bases");
+        expect(node.querySelector("[data-resource=concrete]").classList.contains("is-missing")).toBe(false);
+    });
+
+    test("formatCostTooltip reports have/need and other bases when > 0 (UI54)", () => {
+        expect(resourceDisplayName("crystal")).toBe("Cherenkovite");
+        expect(resourceDisplayName("dirty-energy")).toBe("Dirty energy");
+        expect(
+            formatCostTooltip({ concrete: 12, steel: 3 }, { concrete: 12, steel: 0 }, { concrete: 50, steel: 238 })
+        ).toBe("Concrete 12 of 12, 50 in other bases\nSteel 0 of 3, 238 in other bases");
+        expect(
+            formatCostTooltip({ steel: 3 }, { steel: 0 }, { steel: 0 })
+        ).toBe("Steel 0 of 3");
+
+        const node = cameo({
+            name: "Pylon",
+            cost: { steel: 3, copper: 2 },
+            stock: { steel: 0, copper: 2 },
+            otherStock: { steel: 238, copper: 0 }
+        });
+        expect(node.title).toBe("Pylon\nSteel 0 of 3, 238 in other bases\nCopper 2 of 2");
+    });
+
+    test("cameo text, missing figures and icons meet >=4.5:1 WCAG contrast on all 3 faction skins (UI54)", () => {
+        for (const [faction, skin] of Object.entries(FACTION_SKINS)) {
+            for (const surface of ["hud-surface-sunken", "hud-surface"]) {
+                expect(contrast(skin["hud-ink-primary"], skin[surface])).toBeGreaterThanOrEqual(4.5);
+                expect(contrast(STATUS_COLORS["status-power-warn"], skin[surface])).toBeGreaterThanOrEqual(4.5);
+                expect(contrast(skin["hud-ink-secondary"], skin[surface])).toBeGreaterThanOrEqual(4.5);
+            }
+            expect(faction).toMatch(/^faction[ABC]$/);
+        }
     });
 });
 
