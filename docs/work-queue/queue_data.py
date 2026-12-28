@@ -4680,7 +4680,7 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "NV11", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "QA26", "NV11", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -9537,6 +9537,132 @@ PRIORITY = [
     ["*"],
     ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
+
+# Markus, 28 Dec 2026: "search online for game reviews and find what people have reviewed badly (all RTS games of similar style) and identify the
+# route cause of those faults and add those to the queue as fixes/tests/checks". Complaint, cause and row for each: docs/gameplay/lessons-from-reviews.md.
+REVIEWS = "docs/gameplay/lessons-from-reviews.md"
+
+J("E12", "One error never freezes the match without a word", "Engine", "src/core, src/scenes, src/ui", "M", ["E06"],
+  read=[REVIEWS, "src/core/GameLoop.js", "src/ui/problemReport.js"],
+  goal="Fault, measured on 28 Dec 2026: one exception in one step or one drawn frame makes `GameLoop` call `stop()`. The picture stands still for good, nothing tells the player, and a match of two hours is lost. Crashes and lost saves are named in reviews of 8 of the 26 games read.",
+  do=["An error in drawing skips that frame and carries on. After 30 failed frames in a row it counts as an error in a step.",
+      "An error in a step stops the clock and opens a box: what happened in one sentence, **Go on from the last save**, **Save a report** (the file of R05) and **Main menu**. The buttons work without the match.",
+      "Never go on from the broken step itself: half a step may have been done, and the match would differ from the same match on another computer. Go on from the newest save that loads. Until UI20 is built, keep one copy in memory every minute; afterwards use its autosaves.",
+      "A save that doesn't load is named as such, and the one before it is tried.",
+      "The same error twice within 10 seconds of going on offers the save before, not the same one again."],
+  gate="Tests that throw in a step, in drawing, once, always, and in a match without a save. Browser test: throw in a real match, press go on, play another minute, the state is that of the save. How long the copy each minute takes on the largest map (under one step, or spread out).")
+
+J("E13", "A hidden tab or a lost window doesn't spoil the match", "Engine", "src/core, src/scenes, src/ui", "S", ["E08"],
+  read=[REVIEWS, "src/core/GameLoop.js", "src/audio/GameAudio.js", "src/scenes/cameraScroll.js"],
+  goal="Browsers stop `requestAnimationFrame` in a hidden tab, so the match stands still by accident and says nothing; only the sound reacts today. One reviewed game lost track of the pointer after switching windows, and in an online match one hidden tab would hold up everybody.",
+  do=["Against the computer: hiding the tab pauses the match with the usual pause sign and goes on when the player comes back. A switch in the settings (UI29) turns this off for those who play on two screens. Only losing focus, with the match still in sight, doesn't pause it.",
+      "Online: the steps go on in a hidden tab, driven by a worker's clock instead of drawn frames. MP05 uses it.",
+      "Coming back: no held key, drag, selection box or placing ghost is left over, the pointer is where it is seen, and no jump of the clock."],
+  gate="Browser test with a hidden page for one minute, both ways, with a key and a drag held at the moment of hiding. Tests for the worker's clock: as many steps in a minute hidden as in sight.")
+
+J("U63", "Shot at from out of reach: units act, they don't stand and die", "Unit behaviour", "src/ecs", "M", ["U07"],
+  read=[REVIEWS, "docs/gameplay/teams-and-parade.md", "src/ecs/System.js", "src/ecs/combat/targeting.js"],
+  goal="Fault, measured on 28 Dec 2026: three idle main tanks (reach 5) with one enemy gun (reach 8) at 7.5 tiles. In two minutes they neither moved nor fired; two were dead and the gun was untouched. Units look for targets only within their own reach. A review of Command & Conquer 4 called the reach at which units react \"surprisingly restricted\".",
+  do=["A hit from someone out of reach is an event for the unit hit and for its own side within 6 tiles. It works for lone units; teams add their own ways on top (U51, U54, U55).",
+      "By stance (U07). Aggressive: close in and fire. Guard: close in up to 8 tiles from the post, and go back afterwards. Hold: stay, and say so with a sign. Return fire: like guard.",
+      "Those who can't reach or can't hurt the shooter (soldiers against a gun far off, tanks against aircraft) back off out of its reach or behind cover. Unarmed vehicles drive on or away.",
+      "Unseen shooters: move out of the place that is hit, not towards what the side can't know.",
+      "An order from the player always comes first, and a unit that is walking or retreating isn't turned around.",
+      "The player hears of it once (UI05), with the place."],
+  gate="The measured case again: the gun is driven off or destroyed, or the tanks are out of its reach, within 20 seconds. Tests for each stance, unarmed, unseen, across a cliff or river with no way, bait (a gun that lures units off one by one), and a running order. Losses before and after in 20 matches between computer players.")
+
+J("UI58", "Every refused order says why", "Interface", "src/core, src/scenes, src/ui", "S", ["UI34"],
+  read=[REVIEWS, "src/core/CommandSystem.js", "src/scenes/GameScene.js"],
+  goal="`CommandSystem` refuses orders with a reason (`not_sellable`, `target_not_capturable`, `no_engineers`, `not_repairable`, `stores_empty` and more), but `GameScene` shows a line only for some of them. The rest looks like a click that was lost. A review of one game complains of units it couldn't build \"for reasons left unspecified\".",
+  do=["One table with a sentence for every reason: what is wrong and what helps, such as \"Only engineers can take a building. Train one in the barracks.\"",
+      "One place shows it: at the pointer for an order on the map, on the button for a panel. The same line at most once in 3 seconds. Computer players' refused orders are never shown.",
+      "A cursor that already knows the order won't work shows so before the click, with the same sentence.",
+      "An order that is accepted but fails later (no way there, target gone, bay lost) says so too."],
+  gate="A test collects every reason in the source and fails when one has no sentence, or a sentence has no reason. Tests for throttling and for other sides' orders. Screenshots of three refusals.")
+
+J("UI59", "Everything that changes a unit is explained on its card", "Interface", "src/ui, src/ecs, src/data", "M", ["UI03", "UI04"],
+  read=[REVIEWS, "docs/gameplay/unit-emotions.md", "docs/gameplay/fuel-and-supply.md"],
+  goal="A unit may be tired, frightened, sick, short of fuel, blinded, in the dark or out of supply, and each changes how it drives or shoots. Players of a big war game asked in public what its shock effect did, since the game didn't say. We have many such effects.",
+  do=["One list in the data: each effect with name, icon, what it does in numbers, how it came about and how it ends.",
+      "The card shows the effects that hold now, strongest first: \"Tired: aims 15% worse. Rest near a barracks.\" More than three fold into a count.",
+      "Speed, reach, aim and damage on the card are the ones that hold now. Pointing at one shows the sum: basis, rank, effects.",
+      "The rules read their numbers from this list, so that text and effect can't drift apart."],
+  gate="A test walks through all systems that change speed, reach, aim, damage or sight and fails for a change without an entry. A test compares the number shown with the one used. Screenshots with none, three and six effects.")
+
+J("AI52", "Computer players are honest, and the setup says what they get", "AI opponent", "src/ai, src/ui, tests", "S", ["AI07"],
+  read=[REVIEWS, "src/ai/difficulty/AIDifficulty.js", "src/ui/skirmishSetupModel.js", "src/ai/SkirmishMatchAI.js"],
+  goal="Reviewers forgive a hard computer player, not a secret one: \"cheats rather than improves\". Ours sees only what its units see, but Brutal starts with more goods and gets more every second, and the setup screen only says \"Brutal AI\".",
+  do=["Under the choice of level: one line on how it plays and one on what it gets. For Brutal: the extra goods in figures, read from the data. For the others: \"Plays by your rules.\"",
+      "`AIDifficulty.js` also holds factors for income and building speed (Easy 0.8 and 0.72, Hard 1.22, Brutal 1.5 and 1.45) that nothing in `src` reads. Take them out, or use them and say so in the setup, also for Hard, which is marked as not cheating.",
+      "A test plays every level and style on two worlds that differ only in what the computer player can't see. Its orders must be the same until it sees the difference.",
+      "A test counts what each level receives from anything but mines, farms, trade and the start: nothing below Brutal, and for Brutal just what the setup says.",
+      "The results screen names the level, the style and the extra goods."],
+  gate="Both tests for all levels, run with each change to `src/ai`. A deliberate peek at a hidden unit makes the first one fail. Screenshot of the setup.")
+
+J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
+  read=[REVIEWS, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
+  goal="Reviews call long matches slow and full of attrition. The worst part is the half hour after a match is decided, spent looking for one last building. With matches of two hours or more (Q72) that hurts us more than most.",
+  do=["A computer player judges every minute whether it can still come back: income, army, builders and tier against the strongest rival, and its allies. Hopeless for 5 minutes running, it offers to surrender.",
+      "The person answers: accept and win, or fight on. Asked at most once in 10 minutes. A computer player that beat another one accepts at once.",
+      "Level and style count: a Defender holds out longer, a Schemer offers goods for peace first.",
+      "Whoever fights on sees the last buildings of that side on the radar once it has fewer than three.",
+      "A switch in the setup turns it off. In campaigns only the mission decides."],
+  gate="On 20 finished matches between computer players: how often it gives up, and that no side that gave up went on to win when played to the end (at most 1 in 20). Tests with allies, three sides, refused, saved and loaded. Time from decided to over, before and after.")
+
+J("CM14", "Mission rules, and a check that every mission keeps them", "Campaign", "src/campaign, docs/gameplay, tests", "S", ["CM03"],
+  read=[REVIEWS, "docs/expansion-2050/campaign-scripts-1950-first-war.md"],
+  goal="Campaigns are named badly in 8 of the 26 games: ambushes that can only be passed by having lost once, missions that end before the player is ready, and no save on the way. Written down before the first mission is built, this costs nothing; afterwards it costs twelve missions.",
+  do=["Write one page, docs/gameplay/mission-rules.md. No loss the player couldn't see coming: every big attack is announced by sight, sound or radio at least 60 seconds before. Every goal says what, where and why. At least two ways to reach each main goal. A save by itself at every new goal, and saving at any time.",
+      "The last goal doesn't end the mission by itself, because the base stays (CM01): the player gets **Finish now** and **Look after my base first**.",
+      "After two losses at the same place the game offers a hint, and a lower level from there on.",
+      "Each mission brings in one or two new things, and lets the player try them before they are needed.",
+      "A checker reads the mission files (CM03): warning before each attack, text and place for each goal, saves, count of new things."],
+  gate="The checker fails on a sample mission for each broken rule and passes a good one. It runs on every mission file in the tests. CM05 to CM07 name the page.")
+
+J("QA22", "Orders are obeyed: at once, every time, also in a crowd", "Quality", "tests, src/ecs, src/core", "M", ["U06"],
+  read=[REVIEWS, "docs/design-system/gameplay-feel.md", "src/core/InputHandler.js"],
+  goal="\"Dropped inputs hurt\", units \"unable to fall back\", sluggish answers: 7 of the 26 games are marked down for it. DS19 promises an answer within 100 ms. No test measures it.",
+  do=["Measure in the browser from click to marker and from order to the first turn or move: one unit, 50, 200, in a match with 1,000 units, and at 20 frames a second.",
+      "Send 200 clicks, drags and keys faster than frames are drawn, also over panels and with the camera moving. Each one has its effect once.",
+      "Order a retreat to units that are aiming, turning, loading, in a crowd, being fuelled, and holding: each starts to go within half a second. Exceptions stand in a list with their reason (panic, no fuel, unpacking).",
+      "Mend what fails here if it is small. Otherwise add a row with the figures."],
+  gate="Table of all cases with the middle and the worst value, before and after, in the PR. The retreat and lost input cases stay as tests.")
+
+J("QA23", "Tell units apart from far away and in a crowd", "Quality", "tests, scripts, docs", "M", ["UR98"],
+  read=[REVIEWS, "docs/design-system/unit-art-spec.md", "docs/design-system/accessibility.md"],
+  goal="In 11 of the 26 games sides or units are hard to tell apart. The art rows check each unit by itself. Nobody has checked thirty of them together at the widest zoom, in rain, at night or in smoke.",
+  do=["A script draws every unit at zoom 0.5, 1 and 2 on grass, sand, snow, at night and in smoke, and compares outlines and brightness of each pair on one side and across sides. Pairs that differ too little go on a list, worst first.",
+      "The same for sides: whose unit is it, in all eight colours, also for the three common kinds of colour blindness.",
+      "Where units get too small: propose simple signs over them at the widest zoom, as a switch, with one picture of both.",
+      "Add an art row for each of the ten worst pairs unless one is there. Change no art here."],
+  gate="The list with pictures side by side in the docs. The script runs in under 2 minutes, and a unit copied under a new name comes out on top.")
+
+J("QA24", "What the game promises is there", "Quality", "tests, scripts, docs", "S", ["UI33"],
+  read=[REVIEWS, "docs/playtesting.md", "index.html"],
+  goal="The angriest reviews are about promises: functions shown before release and missing after, old functions that vanished, a game that needs its maker's server to play alone. In 10 of the 26 games too little or missing content is named.",
+  do=["List what menus, tips, guide, README and game page say one can do. For each: a test that does it, or the line goes.",
+      "List what players can do today (orders, keys, settings, modes). A test fails when one disappears without a line in the list of changes.",
+      "Play alone with the network cut after loading: new match, save, load, settings. Nothing waits for a server, and no message about one.",
+      "Before a release (R04, R10) the page shows pictures from the version that is offered, and names what isn't in it yet."],
+  gate="The list, with the test for each line. Browser test without network. A menu entry that leads nowhere makes a test fail.")
+
+J("QA25", "The first ten minutes: one new thing at a time", "Quality", "tests, docs, src/ui", "M", ["UI14", "UI04"],
+  read=[REVIEWS, "docs/design-system/in-play-menus.md", "docs/gameplay/where-resources-come-from.md"],
+  goal="Reviews of Stormgate name \"a very high information bar\" and call it \"unnecessarily complicated\". We have ten resources, four tiers, fuel, power range, feelings, weather and trade. The danger isn't having them, but meeting them all at once.",
+  do=["Count at minutes 0, 2, 5, 10, 20 and 40 of a normal match: resources, buttons, bars, signs and messages in sight, and ideas needed to go on. Put them on one page as a chart.",
+      "Set limits per stage, and keep each system out of sight until it matters: fuel when the first tank is low, trade with the trading building, feelings when one first changes something.",
+      "The first time each system matters: one sentence and a **Show me**, at most one in a minute, never in a fight, all of them to be found again in the guide (UI31) and to be switched off.",
+      "Let the setup offer simple rules: no fuel, no weather, no feelings, for a first match."],
+  gate="The counts before and after. Tests for the limits, for one hint a minute and for none in a fight. A person new to the game (QA05) builds a mine, a barracks and five soldiers without help in 10 minutes.")
+
+J("QA26", "Review our own game with the reviewers' list", "Quality", "docs, tests", "S", ["GM02", "AI42", "UI20"],
+  read=[REVIEWS, "docs/playtesting.md"],
+  goal="The complaints of 26 games, asked of ours before every version that friends get, so that we hear them first.",
+  do=["Turn the table in docs/gameplay/lessons-from-reviews.md into a list of 25 questions with yes, partly or no, each with how to find out: a test that answers it, or two minutes of play.",
+      "Include the small ones: the speaker never calls the enemy's loss yours, sound of a big battle doesn't hurt, videos can be skipped, a match can be paused in every mode against the computer, keys can be changed, the last mission step can be repeated.",
+      "Play one skirmish of 45 minutes with it, note time and place of each no, and add a row for each unless one is there.",
+      "A script prints the answers that tests give, and names those that need a person."],
+  gate="The filled in list for the current version in docs, with commit and seed, and a link from docs/playtesting.md. R10 asks for a list without a no.")
 
 # Rows that come before everything else, in this order, each with the open rows it waits for. Markus, 27 Dec 2026, on the
 # reviews of what is built inefficiently or unbelievably: "queue all issues found and make it a priority to apply queue changes".
