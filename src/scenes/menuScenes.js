@@ -1,6 +1,6 @@
 import { MainMenu } from "../ui/MainMenu.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
-import { MenuScreen } from "../ui/MenuScreen.js";
+import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
@@ -351,30 +351,9 @@ export class ResultsScene extends ScreenScene {
     }
 
     createScreen(params) {
-        const app = this.services.application;
-        const outcome = params.outcome || "ended";
-        const defaultTitles = {
-            won: "Victory",
-            lost: "Defeat",
-            draw: "Draw"
-        };
-        const reasonLabels = {
-            surrender: "Surrendered",
-            "destroy-hq": "HQ eliminated",
-            "destroy-buildings": "All buildings destroyed",
-            "destroy-all": "All forces destroyed",
-            "mutual-destruction": "Mutual destruction"
-        };
-        const seconds = Math.round((params.durationMs || 0) / 1000);
-        const seedNote = params.seed !== undefined ? ` | Seed: ${params.seed}` : "";
-        const reasonNote = reasonLabels[params.reason] ? ` | ${reasonLabels[params.reason]}` : "";
-        return new MenuScreen(app, app.layers.ui, {
-            title: params.title || defaultTitles[outcome] || "Match Over",
-            subtitle: params.subtitle || `Result: ${outcome}${reasonNote} | Time: ${seconds}s${seedNote}`,
-            items: [
-                { label: "Play Again", onSelect: () => this.choose(SCENES.SETUP) },
-                { label: "Main Menu", onSelect: () => this.choose(SCENES.MENU) }
-            ]
+        return new ResultsScreen(params, {
+            onPlayAgain: () => this.choose(SCENES.SETUP),
+            onMainMenu: () => this.choose(SCENES.MENU)
         });
     }
 }
