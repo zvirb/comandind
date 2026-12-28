@@ -6387,6 +6387,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "EC50", "question": "How fast do power plants store energy, now that it comes from the plants alone?",
+        "chose": "Dirty coal 1 dirty energy every 15 s with 3 times the smoke, instead of 1 every 75 s; an advanced plant 1 clean energy every 45 s, times the clean share of the side's power, never below a quarter speed",
+        "instead_of": ["Dirty coal costs a material", "Clean energy stops while any dirty plant runs"],
+        "why": "Markus asked for dirty coal at the plant and for clean energy that rises slowly by itself, slower beside dirty plants. Smoke is the price of coal, and a base without materials can always get going again.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI01", "question": "From when can diesel, copper and crystal be traded for?",
+        "chose": "From the start of the match, at the usual rate",
+        "instead_of": ["Once the side owns a refinery and a vehicle factory, as the goods of tier 2"],
+        "why": "Markus could not trade for diesel. The rate of 4 for 1 already keeps it dear, and what is built with those goods still waits for its tier.",
+    },
+    {
         "date": "2026-12-28", "job": "EC43", "question": "Are trains bought or do they come by themselves?",
         "chose": "The first train with one wagon comes free with the track, further trains and wagons are bought in the panel of the line",
         "instead_of": ["Every train is bought, also the first", "All trains come free, as many as the track takes"],

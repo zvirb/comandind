@@ -8,10 +8,10 @@ import { addFactionResource, addPollution } from "../../game/matchState.js";
 import { resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { getSmogTier } from "../../game/resources.js";
 import { upgradeEffects } from "../../game/upgrades.js";
-import { BuildingComponent, HealthComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, TransformComponent } from "../Component.js";
 import { System } from "../System.js";
 import { standingLinks } from "./NetworkLines.js";
-import { isDirtyPowerGenerator, lookupBuildingDef } from "./PowerGrid.js";
+import { cleanEnergySpeed, isCleanPowerGenerator, isDirtyPowerGenerator, isPlantRunning, lookupBuildingDef, runningPowerOf } from "./PowerGrid.js";
 import { buildingPowerStatus, computePowerNetworks } from "./PowerNetwork.js";
 
 /** World steps between two looks at the networks. A lost plant is noticed within this time. */
@@ -111,33 +111,26 @@ export class PowerSystem extends System {
     }
 
     /**
-     * Advance slow dirty-energy trickle on running dirty power plants (EC39) so
-     * a base with no diesel or trade can never get permanently deadlocked.
-     * Uses persisted fields on `BuildingComponent` so save/load is exact.
+     * Running power plants store energy. Dirty ones slowly, so that a base with no
+     * diesel or trade never gets stuck (EC39), and faster while they burn dirty coal.
+     * Clean ones slowly too, and slower the more dirty power their side still makes.
+     * Progress is kept on `BuildingComponent`, so save and load are exact.
      */
-    _tickDirtyEnergyTrickle(deltaTime = 0) {
-        const trickle = this.rules?.dirtyPowerTrickle;
-        if (!this.match || !trickle) return;
-        const intervalMs = Math.round(Number(trickle.secondsPerDirtyEnergy) * 1000);
-        const amount = Math.max(1, Math.floor(Number(trickle.amount) || 1));
-        const pollutionPerUnit = Math.max(0, Number(trickle.pollutionPerUnit) || 0);
-        if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
-
+    _tickStoredEnergy(deltaTime = 0) {
+        const dirtyRule = this.rules?.dirtyPowerTrickle;
+        const cleanRule = this.rules?.cleanPowerTrickle;
+        if (!this.match || (!dirtyRule && !cleanRule)) return;
         const nowMs = Math.trunc(this.world?.simTimeMs ?? 0);
         const fallbackDtMs = Math.max(0, Math.round((Number(deltaTime) || 0) * 1000));
         const sorted = [...this.entities].filter((e) => e && !e.destroyed).sort((a, b) => a.id - b.id);
+        const cleanSpeeds = new Map();
 
         for (const entity of sorted) {
             const building = entity.getComponent(BuildingComponent);
             if (!building) continue;
             const def = lookupBuildingDef(this.buildingDefs, building.buildingType);
-            if (!isDirtyPowerGenerator(def, building)) continue;
-
-            const isRunning = entity.active
-                && !building.constructing
-                && !building.selling
-                && building.active !== false
-                && !entity.getComponent(HealthComponent)?.isDead;
+            const dirty = isDirtyPowerGenerator(def, building);
+            if (!dirty && !isCleanPowerGenerator(def, building)) continue;
 
             const prevMs = Number.isFinite(building.dirtyTrickleSimMs) ? Math.trunc(building.dirtyTrickleSimMs) : null;
             let dtMs = 0;
@@ -149,22 +142,33 @@ export class PowerSystem extends System {
                 dtMs = fallbackDtMs;
             }
             building.dirtyTrickleSimMs = nowMs;
+            if (dtMs <= 0 || !isPlantRunning(entity)) continue;
 
-            if (!isRunning || dtMs <= 0) continue;
-            building.dirtyEnergyCarryMs = (Number(building.dirtyEnergyCarryMs) || 0) + dtMs;
-            while (building.dirtyEnergyCarryMs >= intervalMs) {
-                building.dirtyEnergyCarryMs -= intervalMs;
-                const ownerSide = building.playerId ?? building.faction;
-                addFactionResource(this.match, ownerSide, "dirty-energy", amount);
-                if (pollutionPerUnit > 0) {
-                    addPollution(this.match, ownerSide, pollutionPerUnit * amount);
-                }
+            const side = building.playerId ?? building.faction;
+            if (dirty) {
+                const times = building.burnsDirtyCoal ? def?.dirtyCoal?.energyTimes ?? 1 : 1;
+                this._storeEnergy(building, side, "dirty-energy", "dirtyEnergyCarryMs", dtMs * times, dirtyRule?.secondsPerDirtyEnergy, dirtyRule);
+            } else {
+                if (!cleanSpeeds.has(side)) cleanSpeeds.set(side, cleanEnergySpeed(runningPowerOf(sorted, side, this.buildingDefs), cleanRule));
+                this._storeEnergy(building, side, "clean-energy", "cleanEnergyCarryMs", dtMs * cleanSpeeds.get(side), cleanRule?.secondsPerCleanEnergy);
             }
         }
     }
 
+    /** Move a plant on by `ms` towards its next unit of energy, and store each one that gets full. */
+    _storeEnergy(building, side, type, carry, ms, seconds, { amount = 1, pollutionPerUnit = 0 } = {}) {
+        const intervalMs = Math.round(Number(seconds) * 1000);
+        if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
+        building[carry] = (Number(building[carry]) || 0) + ms;
+        while (building[carry] >= intervalMs) {
+            building[carry] -= intervalMs;
+            addFactionResource(this.match, side, type, amount);
+            if (pollutionPerUnit > 0) addPollution(this.match, side, pollutionPerUnit * amount);
+        }
+    }
+
     update(deltaTime = 0) {
-        this._tickDirtyEnergyTrickle(deltaTime);
+        this._tickStoredEnergy(deltaTime);
         const tierChanged = getSmogTier(this.match?.pollution ?? 0).id !== this.lastSmogTierId;
         if (this.dirty || tierChanged || this.world.tick % POWER_CHECK_STEPS === 0) this.refresh();
     }
