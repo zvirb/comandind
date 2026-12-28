@@ -41,6 +41,7 @@ import { KeyMap, chordOf } from "../core/keyMap.js";
 import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
+import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
 import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
 import { getFactionResources } from "../game/matchState.js";
@@ -88,8 +89,9 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+        this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
         this.unitsShown = []; // selected units whose card is open
@@ -603,7 +605,25 @@ export class BaseControls {
                     ? `${name(id)} — At another headquarters`
                     : `${name(id)}${desc ? `: ${desc}` : ""}`;
             const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
-            node.title = [header, costTip].filter(Boolean).join("\n");
+            const tipModel = buildTooltipModel({
+                name: name(id),
+                cost: tileCost,
+                stock: tileStock,
+                otherStock,
+                def,
+                category,
+                gameData: this.gameData,
+                description: desc,
+                needs: !unlocked && !isReady ? missingLabel(missing) : "",
+                statusNote: canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : ""
+            });
+            node.removeAttribute("title");
+            node.title = "";
+            node.setAttribute("aria-description", [header, costTip].filter(Boolean).join(". "));
+            node.addEventListener("mouseenter", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node.addEventListener("focus", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node.addEventListener("mouseleave", () => this.buildTooltip?.hideSoon());
+            node.addEventListener("blur", () => this.buildTooltip?.hideSoon());
             node.addEventListener("contextmenu", (event) => {
                 event.preventDefault();
                 if (canCancel) this.cancelOrder(id, entity, category);
@@ -1645,6 +1665,7 @@ export class BaseControls {
         const building = !line && !hasUnits && !unit && entity;
         const isTechBuilding = Boolean(building && !isYard && !entity.getComponent(BuildingComponent).constructing && entity.getComponent(BuildingComponent).buildingType === "tech");
         this.lineBox.hidden = !line;
+        if (this.panel.hidden) this.buildTooltip?.hideNow();
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
@@ -1706,6 +1727,8 @@ export class BaseControls {
     }
 
     destroy() {
+        this.buildTooltip?.destroy();
+        this.buildTooltip = null;
         this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
         this.cameos?.destroy();
