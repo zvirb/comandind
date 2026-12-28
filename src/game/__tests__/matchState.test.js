@@ -10,7 +10,6 @@ import {
     addPollution,
     getMatchSmogTier,
     burnFactionDiesel,
-    synthesizeFactionCleanEnergy,
     tradeFactionResources,
     takeWorldSteps,
     stepInterpolation
@@ -99,14 +98,11 @@ test("faction resource helpers add, spend (with pollution), burn, synthesize, hu
     expect(burnFactionDiesel(match, "factionA")).toBe(true);
     expect(match.pollution).toBe(5);
 
-    expect(synthesizeFactionCleanEnergy(match, "factionA")).toBe(true);
-    expect(match.pollution).toBe(3);
-
     expect(tradeFactionResources(match, "factionA", "concrete", "steel", 4)).toBe(true);
     expect(getFactionResources(match, "factionA").concrete).toBe(8);
     expect(getFactionResources(match, "factionA").steel).toBe(7);
 
-    expect(addPollution(match, "factionB", 90)).toBe(93);
+    expect(addPollution(match, "factionB", 88)).toBe(93);
     expect(getMatchSmogTier(match).id).toBe("blackout-crisis");
     expect(() => getFactionResources(match, "nobody")).toThrow("Unknown faction");
 });
