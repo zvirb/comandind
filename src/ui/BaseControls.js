@@ -124,15 +124,6 @@ export class BaseControls {
     // ---- the panel -------------------------------------------------------
 
     createPanel() {
-        this.meters = Object.fromEntries(["local", "global"].map((id) => {
-            const fill = el("span", { class: "power-bar__fill" });
-            const text = el("strong", {});
-            const label = id === "local" ? "Local" : "Global";
-            const node = el("div", { class: "power-bar__half", role: "group", "aria-label": `${label} power, used and made` },
-                el("span", { class: "power-bar__label" }, label), text, el("span", { class: "power-bar__track" }, fill));
-            return [id, { node, fill, text }];
-        }));
-        this.powerBar = el("div", { class: "power-bar", id: "power-bar" }, icon("power"), this.meters.local.node, this.meters.global.node);
         this.rangeButton = button({ label: "Power range (O)", wide: true, pressed: false, onClick: () => this.toggleRange() });
         this.rangeButton.id = "power-range-btn";
         this.lineButtons = Object.fromEntries(Object.entries(this.base.rules.lines).map(([kind, { name }]) => {
@@ -146,7 +137,7 @@ export class BaseControls {
         this.title = el("h2", {}, "Build (B)");
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Build", "data-faction": this.faction },
-            el("div", { class: "ui-panel" }, this.title, this.powerBar, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
+            el("div", { class: "ui-panel" }, this.title, this.rangeButton, this.buildingBox, this.lineList, this.lineBox, this.list));
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.panel.addEventListener("mousedown", (event) => event.preventDefault());
         this.panel.addEventListener("click", () => this.onFocus());
@@ -481,19 +472,14 @@ export class BaseControls {
     }
 
     /** Local is the network in the middle of the screen, global is every power plant the player owns. */
-    updatePowerBar() {
+    powerReadings() {
         const power = this.power.powerOf(this.playerId);
+        if (!power) return { local: powerReading(null), global: powerReading(null) };
         const centre = this.centre();
-        const readings = {
+        return {
             local: powerReading(networkAt(power, centre.x, centre.y, this.tileMap.tileSize)?.grid),
             global: powerReading(power.sources.length > 0 || power.dark.length > 0 ? power.total : null)
         };
-        for (const [id, { text, fill, state }] of Object.entries(readings)) {
-            const meter = this.meters[id];
-            if (meter.text.textContent !== text) meter.text.textContent = text;
-            meter.node.dataset.state = state;
-            meter.fill.style.width = `${Math.round(fill * 100)}%`;
-        }
     }
 
     // ---- tools -----------------------------------------------------------
@@ -937,7 +923,6 @@ export class BaseControls {
         this.updateOrders();
         this.hideLineParts();
         this.updateList();
-        this.updatePowerBar();
         this.drawRange();
         this.drawLines();
         this.showDarkBuildings();
