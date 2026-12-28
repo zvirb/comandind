@@ -1565,6 +1565,15 @@ export class GameScene {
             bar.appendChild(this.airDropButton);
         }
         bar.appendChild(pauseBtn);
+        if (this.services.reportProblem) {
+            const reportBtn = document.createElement("button");
+            reportBtn.id = "report-problem-btn";
+            reportBtn.type = "button";
+            reportBtn.textContent = "Report a problem";
+            reportBtn.style.cssText = btnStyle;
+            reportBtn.addEventListener("click", () => this.services.reportProblem());
+            bar.appendChild(reportBtn);
+        }
         if (!this.christmas) {
             const surrenderBtn = document.createElement("button");
             surrenderBtn.id = "surrender-btn";

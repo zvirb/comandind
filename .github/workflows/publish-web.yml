@@ -1,0 +1,48 @@
+# Puts the newest game on the web link that friends open (GitHub Pages).
+# Runs only when someone starts it: Actions > "Publish the game" > Run workflow.
+name: Publish the game
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-web
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - name: Play it once, as a friend would
+        run: node scripts/playtest/check-web-build.mjs --out playtest
+      - name: Keep the pictures of that game
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest
+          path: playtest
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+      - id: deploy
+        uses: actions/deploy-pages@v4
