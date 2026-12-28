@@ -570,3 +570,32 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   color: var(--hud-ink-muted); font: 700 0.875rem/1 var(--font-mono);
 }
 .alert-toast__close:hover { background: var(--hud-surface-sunken); color: var(--hud-ink-primary); }
+
+/* ---- Expandable Tactical Big Map (UI27 / DS28) ---- */
+.big-map-overlay {
+  position: fixed; inset: 0; z-index: 930;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--space-3); background: var(--color-scrim);
+}
+.big-map-overlay[hidden] { display: none; }
+.big-map__frame {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-2); max-width: 96vw; max-height: 94vh;
+}
+.big-map__header {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+}
+.big-map__title { margin: 0 auto 0 0; font-size: 0.9375rem; }
+.big-map__layers { display: inline-flex; align-items: center; gap: 4px; }
+.big-map__layer-btn { min-height: 1.75rem !important; padding: 0 var(--space-2) !important; font-size: 0.75rem !important; }
+.big-map__zoom {
+  padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--hud-surface-sunken); border: var(--border-hairline) solid var(--hud-border);
+  font: 600 0.75rem/1 var(--font-mono); color: var(--hud-ink-secondary);
+}
+.big-map__close { min-width: 1.75rem !important; min-height: 1.75rem !important; padding: 0 !important; font-size: 1rem !important; }
+.big-map__canvas {
+  display: block; background: #0B0D10; cursor: crosshair;
+  border: 1px solid var(--hud-border); border-radius: var(--radius-sm);
+  user-select: none; touch-action: none;
+}
