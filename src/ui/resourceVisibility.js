@@ -16,6 +16,11 @@ export const EMPTY_LINGER_MS = 30000;
 const ROUNDING_EPS = 1e-6;
 const INCOME_WINDOW_MS = 60000;
 
+/** The tier from which a resource shows and can be traded: some are of use before the first thing that costs them. */
+export function tradeTierOf(def) {
+    return Math.min(def?.tier ?? 1, def?.tradeTier ?? Infinity);
+}
+
 /**
  * Evaluate which resources stand in the top bar (UI01 / DS28).
  *
@@ -43,7 +48,7 @@ export function evaluateResourceVisibility({
 } = {}) {
     const items = [];
     for (const id of resourceIds) {
-        const tier = resources?.[id]?.tier ?? 1;
+        const tier = tradeTierOf(resources?.[id]);
         const unlocked = tier <= techTier;
         const stock = Math.max(0, Math.floor((Number(stocks?.[id]) || 0) + ROUNDING_EPS));
         const income = Math.max(0, Number(incomePerMin?.[id]) || 0);
@@ -88,7 +93,7 @@ export function evaluateResourceVisibility({
  * the player can always buy the first of a kind.
  */
 export function tradeableResources(resources = {}, techTier = 1) {
-    return COMMODITY_IDS.filter((id) => (resources?.[id]?.tier ?? 1) <= techTier);
+    return COMMODITY_IDS.filter((id) => tradeTierOf(resources?.[id]) <= techTier);
 }
 
 /** Short tabular formatting for resource amounts (e.g. `12400 -> "12.4k"`). */
@@ -221,7 +226,7 @@ export function detectActiveIncomeSources({ world, playerId, transport = null } 
                 }
                 if (building.buildingType === "petrochem") mark("plastics");
                 if (building.buildingType === "power" || building.buildingType === "dirty-power") mark("dirty-energy");
-                if (building.buildingType === "clean-power" || building.buildingType === "solar" || building.buildingType === "wind" || building.buildingType === "hydro") {
+                if (building.buildingType === "power-adv" || building.buildingType === "clean-power" || building.buildingType === "solar" || building.buildingType === "wind" || building.buildingType === "hydro") {
                     mark("clean-energy");
                 }
             }

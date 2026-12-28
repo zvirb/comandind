@@ -12,7 +12,7 @@
 | Q07 Resource | Glowing crystal fields | `crystal` (Cherenkovite, or Blueglass) is one of the ten resources — bright faceted shards with soft halo glow. |
 | Q08 Regrowth | Both: some fields regrow, rich ones don't | Common `crystal` fields and `food` regrow; rich `crystal` and mineral/hydrocarbon deposits (`concrete`, `steel`, `diesel`, `copper`, `helium`) do not. |
 | Q16 Power system | Low power slows production and disables defences | Live grid status from `calculateGridStatus()`: low power drops production to `50%–100%` and disables defences; `>= 75%` clean share grants a `+10%` clean-grid bonus. |
-| Q59 Tech-tier unlock | Unlock resources with the tech tiers | Tier 1: `food`, `concrete`, `steel`, `dirty-energy`. Tier 2: `diesel`, `copper`, `crystal`, `clean-energy`. Tier 3: `plastics`, `helium`. |
+| Q59 Tech-tier unlock | Unlock resources with the tech tiers | Tier 1: `food`, `concrete`, `steel`, `dirty-energy`. Tier 2: `diesel`, `copper`, `crystal`, `clean-energy`. Tier 3: `plastics`, `helium`. Trading is open earlier (`tradeTier` in `rules.json`): `diesel`, `copper` and `crystal` can be traded for from the start (28 Dec 2026). |
 | EC01 (26 Dec 2026) | Cherenkovite is `crystal`; costs are recipes, not credits | Every unit and building has a multi-resource recipe cost; credits remain legacy fallback only. |
 | Strip mines (`Q62`, `Q70`, `HM06`–`HM07`) | Solid seams in organic, variable-shape terraced excavations (`>= 12×12`) | `steel`, `copper` and `concrete` lie in seam pockets inside organic, variable-sized terraced terrain excavations (`12×12` minimum up to `~20×28` basins/canyons with 1–3 wide `>= 4`-tile ramps). A **mobile mine** drives in and unpacks on a seam tile (`EC13`). Planned: ore lies deep under signs on the ground, without coloured tiles (`M54`), and materials lie together by district (`M53`). |
 | Q63 Unpacked mines & rigs | No, they stay once unpacked | Unpacked `mobile-mine` (solid seams only) and `oil-rig` / `offshore-oil-rig` (oil seeps) run **off-grid (`0` base power)** and **stay where they unpack**. Seams and seeps last the whole match (Markus, 28 Dec 2026): mines and rigs grow deeper by upgrades (`EC23`, `EC46`, `EC48`). To work another seam or seep, build another one. |
@@ -89,7 +89,18 @@ Every ground and marine site reads cleanly at `1×` zoom in all three biomes (`t
 
 ## 3. Smog tiers and battlefield haze (`0–100`)
 
-Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEnergy`: `2 diesel → 3 dirty-energy, +3 pollution`) and **Petrochemical Plant** cracking, and scrubbed by `clean-energy` synthesis (`synthesizeCleanEnergy`: `1 copper + 1 crystal → 3 clean-energy, -2 pollution`), clean power plants (`-1` smog/load), and *Scrubbed Cracking & Pipeline* tech (`-50%` smog from diesel & cracking).
+Match-wide smog (`0–100`) is raised by burning `diesel` (`burnDieselForDirtyEnergy`: `2 diesel → 3 dirty-energy, +3 pollution`) and **Petrochemical Plant** cracking, by power plants that burn dirty coal (three times their usual smoke), and scrubbed by clean power plants (`-1` smog/load), and *Scrubbed Cracking & Pipeline* tech (`-50%` smog from diesel & cracking).
+
+**Where energy comes from (Markus, 28 Dec 2026).** Energy is made by the power plants, not by buttons in the resource bar:
+
+| Source | What it gives | Where it is set |
+|---|---|---|
+| Power plant | 1 `dirty-energy` every 75 s by itself | `dirtyPowerTrickle` in `rules.json` |
+| Power plant, *Burn dirty coal* on its card | 1 `dirty-energy` every 15 s with three times the smoke, until switched off; costs no material | `dirtyCoal` in `buildings.json` |
+| Power plant, *Burn diesel* on its card | 3 `dirty-energy` for 2 `diesel` of that base; needs a running dirty plant | `DIESEL_BURN` in `resources.js` |
+| Advanced power plant | 1 `clean-energy` every 45 s by itself, times the clean share of the side's power, never slower than a quarter speed | `cleanPowerTrickle` in `rules.json` |
+
+`clean-energy` has no other source: copper and crystal are no longer turned into it. Computer players burn dirty coal while dirty energy is short.
 
 **How it fills and clears (`smog` in `rules.json`).** Wind and rain take away the same share of the smog all the time, about two thirds in 10 minutes. Smog therefore settles where the dirt that bases make equals what the air takes away: about 15 with one base of three dirty power plants and a refinery on a 256 x 256 map, haze from three such bases, acid smog from five and the crisis from six or seven. A map four times as big takes four times the dirt. Corrosion stops at 65% of a building's health.
 

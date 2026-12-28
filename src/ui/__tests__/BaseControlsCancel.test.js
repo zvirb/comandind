@@ -1,6 +1,7 @@
 /**
  * UI gate tests for B15: visible cancel button for building, waiting, and ready
  * items, right-click cancel, strict cancel ordering, and leaving placing mode.
+ * Also what a click on a power plant, a refinery or a headquarters offers.
  */
 
 import fs from "node:fs";
@@ -64,11 +65,12 @@ function createHarness(startingResources = { food: 20, concrete: 50, steel: 50, 
         transport: { lines: new Map(), flows: new Map() },
         commandSystem: commands,
         selectionSystem,
-        faction: "factionA"
+        faction: "factionA",
+        onTrade: jest.fn()
     });
     const run = (seconds) => {
         for (let i = 0; i < Math.round(seconds * 15); i++) {
-            commands.processTick(world.tick + 1, { world, match, onEvent: (event) => base.handleCommand(event) });
+            commands.processTick(world.tick + 1, { world, match, buildingDefs, onEvent: (event) => base.handleCommand(event) });
             world.update(1 / 15);
             controls.update();
         }
@@ -197,4 +199,42 @@ test("two headquarters: cancelling ready building while viewing second HQ refund
     harness.run(0.2);
     expect(harness.base.yardOf("factionA").ready).toEqual([]);
     expect(basesOf(harness.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [0, 0]]);
+});
+
+test("a power plant burns dirty coal or diesel, a clean one tells how fast it stores, and goods are traded at the headquarters", () => {
+    harness = createHarness({ food: 20, concrete: 50, steel: 50, diesel: 3, "dirty-energy": 0, "clean-energy": 0 });
+    const hq = harness.put("hq", 2, 10);
+    const plant = harness.put("power", 9, 10);
+    const clean = harness.put("power-adv", 13, 10);
+    harness.run(0.5);
+    const select = (entity) => {
+        harness.selectionSystem.selectedEntities = new Set([entity]);
+        harness.controls.refresh();
+    };
+    const status = () => document.getElementById("power-plant-status").textContent;
+    const pool = getFactionResources(harness.match, "factionA");
+
+    select(plant);
+    expect(status()).toBe("Stores 1 dirty energy every 75 s.");
+    document.getElementById("burn-coal-btn").click();
+    harness.run(1);
+    expect(status()).toBe("Burns dirty coal: 1 dirty energy every 15 s, with 3 times the smoke.");
+    expect(document.getElementById("burn-coal-btn").textContent).toBe("Stop burning dirty coal");
+
+    document.getElementById("burn-diesel-btn").click();
+    harness.run(1);
+    expect(pool).toMatchObject({ diesel: 1, "dirty-energy": 3 });
+    expect(document.getElementById("burn-diesel-btn").title).toBe("This base has 1 diesel");
+    document.getElementById("burn-diesel-btn").click();
+    harness.run(1);
+    expect(pool["dirty-energy"]).toBe(3);
+
+    select(clean);
+    expect(status()).toBe("Stores 1 clean energy every 68 s. Your dirty power plants slow it down: without them it is every 45 s.");
+    expect(document.getElementById("burn-coal-btn")).toBeNull();
+
+    select(hq);
+    expect(document.getElementById("power-plant-status")).toBeNull();
+    document.getElementById("building-trade-btn").click();
+    expect(harness.controls.onTrade).toHaveBeenCalled();
 });

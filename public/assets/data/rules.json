@@ -46,6 +46,7 @@
       "name": "Crude Diesel",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#d97706",
       "valuePerLoad": 5,
       "fieldAmount": 220,
@@ -57,6 +58,7 @@
       "name": "Copper & Tubes",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#c87643",
       "valuePerLoad": 4,
       "fieldAmount": 180,
@@ -68,6 +70,7 @@
       "name": "Cherenkovite",
       "kind": "commodity",
       "tier": 2,
+      "tradeTier": 1,
       "color": "#4cb8ff",
       "valuePerLoad": 4,
       "fieldAmount": 200,
@@ -253,6 +256,10 @@
     "secondsPerDirtyEnergy": 75,
     "amount": 1,
     "pollutionPerUnit": 1
+  },
+  "cleanPowerTrickle": {
+    "secondsPerCleanEnergy": 45,
+    "slowestShare": 0.25
   },
   "mining": {
     "digRate": 90,

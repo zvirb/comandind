@@ -237,8 +237,9 @@ Q("Q84", "How should the QA05 playtest round gate R10 (v1.0-rc Gold Master)?",
 Q("Q85", "How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX01, R12) work?",
   ["Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0",
    "Deploy to live GitHub Pages only on release tags approved by Markus",
-   "Auto-deploy master to GitHub Pages for 1950s, hiding the 2050 era toggle until R12 passes"], 0,
-  "Keeps the live GitHub Pages build always current with master, lets players try 2050 early with a clear Preview badge, and uses semver tags for Gold Master milestones and instant rollback.",
+   "Auto-deploy master to GitHub Pages for 1950s, hiding the 2050 era toggle until R12 passes",
+   "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0"], 3,
+  "Friends get a version that was chosen and played first (Markus, 28 Dec 2026), can try 2050 early with a clear Preview badge, and semver tags mark releases and allow a way back.",
   deps=["Q40"], blocks=["EX01", "R01", "R06", "R10", "R12"])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
@@ -1516,7 +1517,7 @@ J("U46", "Waiting vehicles honk, and everyone reacts", "Unit behaviour", "src/ec
       "Nobody honks at an enemy, in an ambush, with lights off at night (B12) or in radio silence. Enemies near enough hear a horn like an engine.",
       "The horn only starts what U45 decides; with the sound off everything works the same. Options has a volume for horns."],
   gate="Tests: times and limits, a knot of 12 vehicles that comes loose, blocker without fuel, unpacked and enemy, soldiers and civil cars, silence in ambush, same result with sound off, replays. At most one horn per second on a busy base. GIF with sound of a jam at a gate.")
-J("AU28", "Horns of trucks, tanks and cars", "Audio", "src/audio, public/assets/audio", "S", ["AU14"], read=["docs/design-system/audio-language.md"],
+J("AU28", "Horns of trucks, tanks and cars", "Audio", "src/audio, public/assets/audio", "S", ["AU03"], read=["docs/design-system/audio-language.md"],
   goal="For U46: a 1950s horn for each kind of vehicle, friendly and short, never tiring.",
   do=["Six horns: light car, truck, heavy truck with an air horn, harvester, tank (a klaxon), civil car. A short toot, a double one, a long one, with small changes in pitch and length so that no two are the same. The three sides differ a little.",
       "Answers: an engine that starts, a driver's shout, two toots back. Cattle and people startled.",
@@ -1923,13 +1924,13 @@ J("GM16", "In-game diplomacy, dynamic alliances, shared vision toggles and resou
       "Breaking an active alliance triggers a short announced ceasefire-expiry countdown (`5 s`, 60 s once GM20 is in) so units cannot instant-backstab on the same tick.",
       "Build a compact **Diplomacy & Tribute** modal/drawer (`DS08` controls) accessible from the top bar showing all 2-8 players, stance, shared-vision toggle and quick tribute selectors."],
   gate="Deterministic lockstep tests for alliance proposal/acceptance, shared vision update, ceasefire break countdown, commodity tribute accounting and Locked Teams enforcement; screenshot.")
-J("GM17", "Selectable match win modes: Commander Regicide, Total Annihilation and HQ/MCV Sudden Death", "Game modes",
-  "src/game, src/ui", "M", ["GM02", "UI08", "U17"], decisions=["Q24"],
-  goal="Add classic RTS elimination win modes (Commander Regicide, Total Annihilation, HQ & MCV Sudden Death) selectable in Skirmish Setup and Multiplayer Lobby alongside the existing win conditions. Since GM02 the last two are there as `destroy-all` and `destroy-hq`: check them with 3 to 8 sides, don't build them again. Commander Regicide is the new one.",
+J("GM17", "Win by taking out the hero", "Game modes", "src/game, src/ui", "S", ["GM02", "UI08", "U17"], decisions=["Q24"],
+  goal="Commander Regicide: each side starts with its hero, and who loses it is out. The other two ways of this row, destroying everything and destroying the headquarters, came with GM02 as `destroy-all` and `destroy-hq`.",
   read=["src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md"],
-  do=["Implement and expose 3 additional elimination win modes in `UI08` / `MP03` and `GM02` (plugging into shared match-win clocks once multi-win setup lands): (1) `Total Annihilation` (all buildings & units); (2) `HQ & MCV Sudden Death` (lose all headquarters & builders); and (3) `Commander Regicide` (each side starts with its faction Hero `U17` — losing your Hero eliminates you).",
-      "Display the active hero/elimination indicator cleanly in the top HUD bar (`DS09`)."],
-  gate="Deterministic win/elimination tests for all 3 modes in 1v1, FFA and Team matches; Skirmish Setup & HUD indicator screenshots.")
+  do=["Add `destroy-hero` beside `destroy-all` and `destroy-hq` in the match setup and in the lobby (MP03). Each side starts with its hero of U17, and can't make a second one in this mode.",
+      "Show in the bar at the top how many heroes are left, and warn when one's own is hit.",
+      "Computer players keep their hero behind the army."],
+  gate="Tests: 1 against 1, everyone for themselves, teams, and 3 to 8 sides in all three modes. Screenshots of the setup and the bar.")
 
 # ---- Ways to win, and a more realistic war (Markus, 27 Dec 2026: "Everything but cut off", then "I like all the other ideas as
 # well, can we also have night and day and look at how turning lights off at night can make it hard for aircraft to hit their
@@ -3557,7 +3558,7 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
 A("AI01", "AI framework: behaviour trees and blackboard", "M", ["E03"], "Opponent issues the same commands as a player via behaviour trees (src/ai/behaviorTree exists).", "Tests.")
 A("AI02", "Build orders per faction", "S", ["AI01", "B04"], "Data-driven openings per faction.", "AI reaches tier 2 in a target time.")
-A("AI03", "Economy management", "S", ["AI02", "EC02", "HM03", "HM04", "EC11", "EC12", "EC16", "EC17"], "Lets workers do what they do by themselves (docs/gameplay/work-vehicles.md, the same rules as for the player) and only steps in where they wait: keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines, takes them deeper when income falls behind what it spends or adds a mine on the next seam (EC46), deploys onshore and offshore oil rigs with amphibious tankers, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
+A("AI03", "Economy management", "S", ["AI02", "AI41", "EC02", "HM03", "HM04", "EC11", "EC12", "EC16", "EC17"], "Lets workers do what they do by themselves (docs/gameplay/work-vehicles.md, the same rules as for the player) and only steps in where they wait: keeps both kinds of harvester and the metal trucks busy, sends mobile mines to solid seams in strip mines, takes them deeper when income falls behind what it spends or adds a mine on the next seam (EC46), deploys onshore and offshore oil rigs with amphibious tankers, builds the Petrochemical Plant and researches oil rig technologies for plastics and helium, builds and upgrades Farms, trades what it has too much of, expands to new fields, balances power and moves to clean energy before smog hurts it.", "Sim test.")
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
@@ -3612,9 +3613,9 @@ J("EC40", "Goods you trade for arrive by vehicle", "Economy", "src/game, src/ecs
   gate="Tests: arrival, a lost delivery, a cut-off base, saves and the same result twice. GIF of a delivery.")
 J("M41", "Fair maps without mirrors", "Map", "src/map, src/mapgen", "L", ["HM06", "M14"],
   read=["src/map/mapPool.js", "src/mapgen/SymmetricGenerator.js", "src/mapgen/AdvancedMapGenerator.js"],
-  goal="A map looks like a place. Today every generated map is one corner mirrored four ways, also for two players, so it looks like a kaleidoscope: lakes in the shape of a heart, four equal forests, and a ring road that leads nowhere.",
+  goal="A map looks like a place. Today every generated map is one corner mirrored four ways, also for two players, so it looks like a kaleidoscope: lakes in the shape of a heart, four equal forests, and a ring road that leads nowhere. The bases and mines never move either: five maps for two players from five seeds all had their starts on tiles 217, 128 and 39, 128, and the mines stay within two tiles as well (28 Dec 2026). Whoever has played one map knows where to find the enemy on all of them.",
   do=["Draw land, water and heights over the whole map from one seed, without a mirror: a river has a source and an end, hills form ranges, forests follow water and slopes.",
-      "Fair is something to measure and not to copy. Per start: driving time to the first seams, how much lies within 40 and 80 tiles, open ground to build on, and ways in. Starts may differ by 10% at most. Move seams and starts until it holds, or draw the next seed.",
+      "Fair is something to measure and not to copy. Per start: driving time to the first seams, how much lies within 40 and 80 tiles, open ground to build on, and ways in. Starts may differ by 10% at most. Move seams and starts until it holds, or draw the next seed. The seed also decides on which sides of the map the starts lie, so that nobody knows it beforehand.",
       "Roads join starts, crossings, mines, towns and bridges by the cheapest way over the land. M30 decides how they look.",
       "Keep mirrored maps as an option for tournaments. Saved matches keep the map they have."],
   gate="Tests: 200 seeds within the limits for 2, 3 and 4 players; every start reaches every other; the same seed gives the same map. Time to make a map, before and after. Pictures of six whole maps.")
@@ -3700,10 +3701,37 @@ J("F23", "Queue changes that don't collide", "Foundation", "docs/work-queue", "S
       "Keep what others read: `tracker.html` and the monitor outside this repo use `tasks.json`. Check what they need first, and work out the order in the page. If the monitor needs a change, write it in the pull request.",
       "One entry per line at the end of `RUN_CHOICES`, or one small file per choice, so that two new choices don't collide either."],
   gate="A test makes two branches that each add a row and a choice, and merges both without a conflict. The tracker shows the same order as before.")
+J("EC59", "The balance of resources: what comes in against what things cost", "Economy", "public/assets/data, src/ecs/economy, tests/balance", "L", ["EC23"],
+  read=["public/assets/data/rules.json", "public/assets/data/units.json", "public/assets/data/buildings.json", "docs/gameplay/where-resources-come-from.md", "docs/gameplay/units-1950.md"],
+  goal="Markus, 28 Dec 2026: \"inspect the ballance in resources and how much things cost because it looks as if we can get so much crystal and then that doesn't really translate effectively into resource management ballance\". Something has to be scarce, or there is nothing to manage and nothing to raid. Prices are 1 to 10 of a material, from the time when a match held little of it. One mine digs 90 a minute, so it alone pays for the steel of 15 main tanks. In matches between two computer players (28 Dec 2026) steel piled up to 3,800 in 45 minutes, while the same side never had more than 36 food. A load of crystal was 700, which paid for 80 superweapons, and has been 14 since PR 568: about 9 a minute for each harvester, a first guess that nobody has checked, because those players never left tier 1, where nothing costs crystal.",
+  do=["Inspect first, on the newest master. Per material (all ten, power too): every source with what it brings a minute, every use with its price, for all buildings, units, upgrades, research (B10) and lines, all three sides and the four tiers. One table in `docs/gameplay/resource-balance.md` shows what a base of each tier earns and what it can spend.",
+      "Measure it as well: matches of two hours on at least three seeds with each side, and what lies unused, what runs out and what stops production, per material and tier. Where computer players don't reach a tier by themselves, open it at 30, 60 and 90 minutes for the test. Keep the test, QA03 and QA06 use it later.",
+      "Check crystal by itself: is 14 a load right, too little or still too much, from tier 2 on, with one, two and four harvesters, and with trade? Crystal should be what a player fights over for the better things, and never pay for everything by trading.",
+      "Count what is new: energy that comes from power stations (PR 575), mines that never run out (EC23), and the oil rig with its tankers (EC51), goods by vehicle (EC40, EC57) and the trade building once they are in. Whoever builds one of those later runs the test again.",
+      "Then set the numbers, so that a base with two mines, one refinery and two farms keeps one barracks and one factory busy and little more, with a store of two to four minutes of income. A heavy tank or a tier costs what several minutes bring in; a rifleman stays cheap. Food lasts for the army that the metal pays for. Nothing gains by trading in a circle.",
+      "Numbers in the bar stay easy to read: change prices before incomes. Starting materials and the shares of repair, sale and salvage go along."],
+  gate="Test: over two hours on three seeds no material that a tier uses lies unused for more than five minutes of its income, and none is empty for more than a quarter of the time. Tables and charts before and after in the PR, for each side and tier. Tests for trade circles and old saves.")
+J("AI41", "Computer players keep building: guns, radar, repair, more mines and a second base", "AI opponent", "src/ai", "M", ["AI18"],
+  read=["src/ai/economy/BaseEconomist.js", "src/ai/SkirmishMatchAI.js", "src/ai/buildOrders/buildOrders.js"],
+  goal="An opponent that still grows after ten minutes. Today its base stops at seven buildings for good: headquarters, power plant, barracks, refinery, factory and two farms. In 45 minutes (28 Dec 2026, two seeds, normal and hard) it never built a gun, a radar, a workshop, a third mine or a second base, with thousands of steel and concrete unused.",
+  do=["`BaseEconomist` spends what lies unused on what the base lacks most: guns where it was attacked, radar, repair, a second barracks or factory when the lines are full, another mine or farm for the material that stops it.",
+      "When its fields or seams near home are taken, it sends a builder with an escort to the next good place and starts a second base there. AI10 links the two.",
+      "Each side by its own taste: UN Command walls and guns, the Front many small ones spread out, Geneva few and dear. Easy builds later, Brutal sooner, by the same rules and prices as a player.",
+      "Research of the tiers comes with B10. AI03 goes on from here with rigs, trade and clean energy."],
+  gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
+J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
+  read=["src/ai/tactics/EnemyFinder.js", "src/ai/tactics/AttackWavePlanner.js", "src/ai/SkirmishMatchAI.js"],
+  goal="Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.",
+  do=["Remember vehicles as well as buildings: where they were last seen, for a few minutes, fading. An army that sees nothing at the goal searches around it in a widening ring before it goes home.",
+      "Attack with enough: today a wave leaves with 6 units and arrives one by one. Gather out of range of the enemy's guns, go in together, bring replacements up behind, and go for a building once inside, not only for what shoots.",
+      "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
+      "Gather on open ground at the edge of the base towards the enemy. Today the army stands in a heap on its own crystal field, in the way of the harvesters."],
+  gate="Headless and real matches, computer against computer, on six seeds: a building falls within 20 minutes in at least five, and most end within the match length of QA06. An idle player is beaten within 12 minutes. No knowledge of what it hasn't seen.")
 J("F24", "Take out code that no match uses", "Foundation", "src", "M", ["F21"],
   read=["src/index.js", "docs/work-queue/house-rules.md"],
-  goal="Whoever looks for how something works finds the code that does it. 91 of 315 source files, about 33,000 of 104,000 lines, are never reached from `src/index.js`. Some are tools and stay, but many are older versions that look like the real thing. One of them is a neural network that judges maps with random numbers it was never trained on.",
-  do=["List every file that is not reached from the game, the scripts, the tools under `src/dev` or a job in the queue. Mark each: tool, wanted by a row (name it), or old.",
+  goal="Whoever looks for how something works finds the code that does it. On 28 Dec 2026, 83 of 507 source files, about 25,000 of 115,000 lines, are never reached from `src/index.js`. Some are tools and stay, but many are older versions that look like the real thing. One of them is a neural network that judges maps with random numbers it was never trained on.",
+  do=["Start with src/monitoring, src/rendering (BrowserCompatibilityChecker, TextureUnitManager, GPUMemoryMonitor), src/utils (WebGLDiagnostics, PerformanceBenchmark, MemoryLeakDetector), src/core/InputBatcher.js and the example files of src/mapgen. src/ai/training, rewards and networks may be wanted by the ML rows: ask those rows first.",
+      "List every file that is not reached from the game, the scripts, the tools under `src/dev` or a job in the queue. Mark each: tool, wanted by a row (name it), or old.",
       "Delete the old ones with the tests that only cover them, in pull requests of one folder each. Never delete a unit or a building, nor its pictures.",
       "Add the list to the checks, so that new code that nothing uses shows up."],
   gate="Build, tests and `npm run game-check` pass after each step. Lines, build size and test time before and after.")
@@ -3926,9 +3954,9 @@ J("QA06", "Match length test", "Quality", "tests/balance", "M", ["AI07", "AI08",
 J("QA04", "Browser compatibility", "Quality", "tests", "S", ["QA01"], goal="Chrome, Firefox, Safari, Edge smoke runs.", gate="Results table.")
 J("QA05", "Playtest feedback & replay-bundle export kit and structured playtest checklist", "Quality", "src/ui, docs, scripts", "S", ["R01", "E07"], decisions=["Q82", "Q84"],
   goal="Build the local in-game playtest feedback + replay export kit and structured playtest protocol so human playtest findings can be gathered cleanly for Markus's v1.0.0 sign-off without blocking autonomous R10 runs (Q84).",
-  do=["Add an in-game 'Export Playtest Feedback' modal on the Results and Pause screens bundling structured ratings/notes, build-stamp provenance and the current match `.replay.json` (`E07`) into one local downloadable `.playtest.json` file (zero network calls per `Q82`).",
-      "Write `docs/playtest-checklist.md` (5-person session script covering onboarding, 2-hour pacing, UI clarity and faction feel) plus a small `scripts/triage-playtest.mjs` CLI summarizing downloaded `.playtest.json` bundles into markdown findings."],
-  gate="Playwright test exports a `.playtest.json` bundle at match end with 0 network requests, and `triage-playtest.mjs` summarizes sample bundles cleanly.")
+  do=["**Report a problem** (src/ui/problemReport.js) already saves text, pictures, version, errors and the match in one file. Extend that one, no second export: offer it on the results screen too, with five short ratings, and pack the replay (`E07`) in. Still no network calls (`Q82`).",
+      "Write `docs/playtest-checklist.md` (5-person session script covering onboarding, 2-hour pacing, UI clarity and faction feel) and let `scripts/playtest/read-report.mjs` sum up several reports at once."],
+  gate="Playwright test saves a report with ratings and replay at the end of a match with 0 network requests, and `read-report.mjs` sums up three sample reports.")
 J("QA07", "SDLC reliability: deterministic command fuzzer and simulation invariant property suite", "Quality",
   "tests/fuzz", "M", ["E03", "E06", "E07", "EC18"],
   goal="Catch edge-case crashes, state desyncs and resource accounting bugs automatically by fuzzing the deterministic simulation with tens of thousands of seeded random and adversarial command sequences.",
@@ -4021,21 +4049,21 @@ J("QA18", "Recover a campaign at the moment an objective changes", "Quality",
       "Expose the runner to QA14 without requiring expansion data in the classic run."],
   gate="Uninterrupted and restored runs agree at the same tick, each reward and unlock occurs once, both negative controls are detected and all three viewpoints pass.")
 
-J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="Auto-deploy every merge to master to GitHub Pages (Q40, Q85).", gate="GitHub Actions workflow builds and deploys master to GitHub Pages; live URL.")
+J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="The game on GitHub Pages. A new version goes there only when Markus says so, through an entry in RELEASES.md (docs/playtesting.md).", gate="GitHub Actions workflow builds, plays and publishes the game; live URL.")
 J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
 J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39", "Q83"], goal="MIT LICENSE file (Q83) and third-party open-source notices.", gate="MIT LICENSE present at repo root and third-party notices verified.")
 J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
 J("R05", "Crash and error diagnostics bundle (local export only)", "Release", "src", "S", ["R01"], decisions=["Q82"],
   goal="Capture uncaught runtime/sim errors and recent ring-buffered diagnostics locally with a one-click JSON download and zero network submission (Q82).",
-  do=["Record uncaught exceptions, WebGL context-loss events, build-stamp provenance and the last N command/tick log entries strictly in local memory/IndexedDB with zero personal data and zero outbound network requests.",
-      "Expose a 'Download Diagnostics JSON' action in Settings and the error-recovery modal so a player can save and share a report file only if they choose."],
-  gate="Unit and Playwright tests trigger a synthetic error, verify 0 outbound network requests and validate the downloaded diagnostics JSON schema.")
+  do=["**Report a problem** (src/ui/problemReport.js, src/utils/buildInfo.js) already collects errors and version and saves them in a file. Add what it lacks: loss of the graphics card, and the last 200 orders with their step. All of it stays in memory, with no personal data and no network requests.",
+      "Offer the same report in the settings and on the screen that follows a crash. No second kind of file."],
+  gate="Unit and Playwright tests trigger a synthetic error, verify 0 outbound network requests and check what the saved report holds.")
 J("R06", "SDLC release pipeline: staging/canary preview deploys, build-stamp provenance and one-click rollback", "Release",
   ".github/workflows, vite.config.prod.js, src/ui", "S", ["R01", "R02", "F20"], decisions=["Q40", "Q85"],
   goal="Separate staging verification from live player traffic with immutable build artifacts, visible build-version provenance and instant tag rollback on GitHub Pages.",
   read=[".github/workflows/ci.yml", "vite.config.prod.js"],
-  do=["Stamp deterministic build provenance (`semver`, short git SHA, build UTC date) at build time into the Main Menu footer, `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.",
-      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` auto-deploy continuously to production GitHub Pages, semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
+  do=["The main menu already shows the day and commit (src/utils/buildInfo.js). Stamp the same with `semver` into the `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.",
+      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says \"publish\" (`.github/workflows/publish-web.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
   gate="Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.")
 J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt", "Release",
   "public, src, vite.config.prod.js", "M", ["R01", "P05", "UI20"], decisions=["Q36", "Q40"],
@@ -4753,7 +4781,7 @@ GSH = [
     ("GU-RES", "Resource icons that show the thing itself", "Markus, 27 Dec 2026: \"can we really build out the icons for the different types of resources?\" Redraw the thin line icons of DS27 as small solid pictures (style B of the mock-up in docs/design-system/in-play-menus.md, drawings to start from in docs/design-system/resource-icons.js): wheat, concrete block, steel beam, oil drum, copper coil, Cherenkovite shards and a bigger cluster for the rich kind, plastic tiles, helium bottles, smoking power station, sun with a bolt, and smog in its four steps. Add the ones that are missing: meat and livestock, fuel for vehicles, local and global power, trade, storage full, and running out. Each comes at 16, 20, 24 and 48 px, drawn again for 16 px where detail is lost, and in one colour for the high-contrast mode. Each keeps its colour and has an outline that nothing else has, so that it can be told apart without colour. Used everywhere through src/theme/icons.js: top bar, costs, big map, hints and settings; the pages DS06 and DS27 follow.", []),
     ("GU-MOOD", "Rings for unit feelings", "A coloured ring on the ground for each feeling (Q65), row B of docs/gameplay/how-feelings-show.png: panic is violet and dashed, anger red and spiked, pride gold and double, loyalty blue with four ticks. Drawn as vector shapes in src/ui/kit/worldOverlays.js beside the selection ring, one size for each size class of DS11. Each sits outside the white selection ring with a gap, so both read at once, and stays apart from the dashed red ring of a hovered enemy. Readable at normal game size and at 50% zoom, on all three biomes. Also four small icons for the selection panel. See section 2 of docs/gameplay/unit-emotions.md.", ["Q65"]),
     ("GU-CURSORS", "Cursors that are still missing", "The 25 cursors of DS07 are drawn (src/theme/cursors.js). Add nine in the same style (two strokes, dark edge, own outline, 32 px, sharp at 2x) to that file and to docs/design-system/cursors.md: `pack-up` (the brackets of `deploy` with the square leaving upwards), `hunt` (gun sight around a deer's head), `patrol` (two arrows in a loop), `unload` (brackets with an arrow out), `roof` (house with a soldier on top), `refuel` (fuel can), `salvage` (hook), `heal` (hand with a plus, no red cross), `air-drop` (parachute). Each must be told apart in black and white.", []),
-    ("GU-HUD", "HUD frame art", "Sidebar/command card frame, minimap frame, bars per DS09.", ["Q11", "Q51"]),
+    ("GU-HUD", "HUD frame art", "Frames for what is on the screen now, per docs/design-system/in-play-menus.md and click-for-options.md: the 32 px bar with resources and power (UI01), the options beside a clicked building or unit, the thin icon strip, a window that is pinned, and the minimap and large map. For the skins of all three sides, stretching to any size. There is no fixed sidebar any more.", ["Q11", "Q51"]),
     ("GU-LOGO", "Logo and title screen", "Per DS23: the emblem, the brass plate, and a slowly moving scene made from the game's own detailed models, in the skin of the side played last, sharp on large screens and still with reduced motion. It replaces the flat rectangles and triangles of `drawTitleBackdrop`.", []),
 ]
 for gid, title, goal, dec in GSH:
@@ -5332,7 +5360,7 @@ for i, (uid, name, runs_on, size, look, instead) in enumerate(SYNDICATE, 2):
     J(nid, f"2050 Syndicate {'redraw' if drawn else 'drawing'}: {name} (`{uid}`, {runs_on})", "2050 expansion",
       f"scripts/art/hd/models/c-2050-{uid}.mjs, art/units/c-2050-{uid}, art/cameos/cameo-c-2050-{uid}", size, ["SY01", "EX19"],
       read=SY_READ,
-      goal=f"The Syndicate's `{uid}` of 2050 moves on {runs_on}. It replaces {instead}, and keeps the same job in a fight.",
+      goal=f"The Syndicate's `{uid}` of 2050 moves on {runs_on}. The old drawing was {instead}: none of that stays. It keeps the same job in a fight.",
       do=[look,
           f"Build it from the SY01 parts as the new sprite `c-2050-{uid}`, with every facing, `idle`, `move`, `fire` or its working animation, `death` and a cameo.",
           (f"Keep the first drawing, `c-{uid}`, and its files: Markus asked that nothing already built is removed. EX08 switches the 2050 list to the new sprite once it is drawn."
@@ -6497,7 +6525,7 @@ ANSWERS = {
     "Q82": "Local export only: remove network crash/telemetry submission from R05 and R11 completely",
     "Q83": "MIT License",
     "Q84": "Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
-    "Q85": "Auto-deploy every master merge to GitHub Pages (with the 2050 era selectable and badged 'Preview' until R12 passes), and cut semver git tags for v1.0.0 / v2.0.0",
+    "Q85": "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0",
     "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
 
@@ -6536,6 +6564,36 @@ RUN_CHOICES = [
         "chose": "Once its opening is built and a seep lies within 60 tiles of a drop-off: a rig, a tanker, and more tankers or a second rig while it has less than 8 diesel",
         "instead_of": ["Before anything else in tier 2"],
         "why": "With the rig before the opening, the harder level no longer won all test matches within 14 minutes.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC59", "question": "How much crystal does a load bring, now that 700 paid for 80 superweapons?",
+        "chose": "14 a load: 50 units of the field make one crystal in the stock (`mining.crystalFieldUnits`)",
+        "instead_of": ["Raise every crystal price fifty times", "Make the fields and the load smaller, which changes how a field looks and lasts"],
+        "why": "One number in one place. Fields, regrowth and the drawn load stay as they were.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI42", "question": "How does a computer army find a base that no scout comes back from?",
+        "chose": "It goes to the start its scout didn't come back from, or after 8 minutes without news",
+        "instead_of": ["Tell it where the base is", "Send more scouts at once"],
+        "why": "A person draws the same conclusion, and it needs no knowledge that the side doesn't have.",
+    },
+    {
+        "date": "2026-12-28", "job": "R01", "question": "When does the web link get a new version (Q85)?",
+        "chose": "Only when Markus says \"publish\", through an entry in RELEASES.md",
+        "instead_of": ["With every merge to master, as Q85 said before"],
+        "why": "Markus picked it on a card on 28 Dec 2026, so the rows that still said otherwise follow it.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC50", "question": "How fast do power plants store energy, now that it comes from the plants alone?",
+        "chose": "Dirty coal 1 dirty energy every 15 s with 3 times the smoke, instead of 1 every 75 s; an advanced plant 1 clean energy every 45 s, times the clean share of the side's power, never below a quarter speed",
+        "instead_of": ["Dirty coal costs a material", "Clean energy stops while any dirty plant runs"],
+        "why": "Markus asked for dirty coal at the plant and for clean energy that rises slowly by itself, slower beside dirty plants. Smoke is the price of coal, and a base without materials can always get going again.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI01", "question": "From when can diesel, copper and crystal be traded for?",
+        "chose": "From the start of the match, at the usual rate",
+        "instead_of": ["Once the side owns a refinery and a vehicle factory, as the goods of tier 2"],
+        "why": "Markus could not trade for diesel. The rate of 4 for 1 already keeps it dear, and what is built with those goods still waits for its tier.",
     },
     {
         "date": "2026-12-28", "job": "EC43", "question": "Are trains bought or do they come by themselves?",
@@ -8538,7 +8596,7 @@ J("M42", "A working opponent in matches from the map editor", "Map", "src/editor
   read=["src/scenes/menuScenes.js", "src/editor/MapEditorScreen.js", "src/ui/skirmishSetupModel.js"], decisions=["Q25"],
   goal="A map can be tried against somebody. Today Play in the editor starts a match without a list of players: the enemy gets a builder, a mine and a truck, and nobody gives them orders (seen on 28 Dec 2026: no order in 4 minutes).",
   do=["Play asks for your faction and for the level of the opponents: Easy, Normal, Hard, Brutal, or none for a quiet look at the map. It remembers the last choice; Normal at first.",
-      "It hands over the same list of players as the skirmish setup does, one for each start. Until GM19 is done, no two players get the same faction, so at most two opponents play.",
+      "It hands over the same list of players as the skirmish setup does, one for each start. Two players may have the same faction (GM19).",
       "Leaving the match goes on working as before."],
   gate="Tests: the chosen level reaches the match, the opponent builds within 4 minutes, `none` starts without one. Screenshot of the choice.")
 J("CM13", "Difficulty for campaigns", "Campaign", "src/campaign, src/ui, public/assets/data", "M", ["CM04", "AI07"],
@@ -8557,7 +8615,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "GM28", "AI34", "UI13", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -8578,6 +8636,7 @@ HOLDS = {}
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
+    "R01": "PRs #549, #551 and #555: the web link, published on Markus's word",
     "EC31": "the PR \"EC31: Every new refinery comes with a harvester\"",
     "EC38": "PR #494",
     "F22": "PR #494",
