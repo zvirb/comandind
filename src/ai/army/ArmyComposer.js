@@ -31,11 +31,18 @@ export const COUNTER_PRIORITY = Object.freeze({
     fortification: Object.freeze(["artillery", "bomber", "heavy-tank", "main-tank"])
 });
 
+/**
+ * Once tanks can be built, an army has eyes enough with this many of the scout role, and saves for the next tank
+ * instead (AI42). Before that, scouts are the best vehicle there is.
+ */
+export const MAX_SCOUTS = 3;
+const TANKS = Object.freeze(["light-tank", "main-tank"]);
+
 /** Default faction-flavored army composition before any enemy is scouted. */
 export const FACTION_FALLBACK_MIX = Object.freeze({
     factionA: Object.freeze({ "main-tank": 0.4, "light-tank": 0.2, rifle: 0.25, rocket: 0.15 }),
     factionB: Object.freeze({ scout: 0.35, "light-tank": 0.3, rocket: 0.2, rifle: 0.15 }),
-    factionC: Object.freeze({ "main-tank": 0.35, aa: 0.2, rocket: 0.25, scout: 0.2 })
+    factionC: Object.freeze({ "main-tank": 0.35, "light-tank": 0.2, rocket: 0.25, scout: 0.2 })
 });
 
 const DEFAULT_BASELINE_BLEND = 0.2;
@@ -181,7 +188,8 @@ export function computeDesiredComposition({
     unitDefs = null,
     buildingDefs = null,
     techTiers = undefined,
-    baselineBlend = DEFAULT_BASELINE_BLEND
+    baselineBlend = DEFAULT_BASELINE_BLEND,
+    enoughOf = null
 } = {}) {
     const resolveUnit = (id) => (unitDefs ? resolveForFaction(id, "units", faction, unitDefs) : id);
     const factionRosterIds = unitDefs ? new Set(rosterForFaction(unitDefs, faction, "units").map((d) => d.id)) : null;
@@ -204,7 +212,7 @@ export function computeDesiredComposition({
     };
 
     const canBuild = (unitId) => {
-        if (!unitId) return false;
+        if (!unitId || enoughOf?.has(unitId)) return false;
         const def = lookupDef(unitDefs, unitId);
         if (unitDefs && !def) return false;
         if (def && !isAvailableToFaction(def, faction)) return false;
@@ -302,6 +310,12 @@ export function chooseNextCounterUnit({
     canAffordUnit = null
 } = {}) {
     const threatProfile = buildThreatProfile(seenEnemies, { unitDefs, buildingDefs });
+    const scoutId = unitDefs ? resolveForFaction("scout", "units", faction, unitDefs) : "scout";
+    const scouts = readCount(ownedUnits, scoutId) + readCount(queuedUnits, scoutId);
+    const hasTanks = !completedBuildings || TANKS.map((id) => (unitDefs ? resolveForFaction(id, "units", faction, unitDefs) : id))
+        .some((id) => id && arePrerequisitesMet(id, completedBuildings, buildingDefs, unitDefs, techTiers, faction, researchedTiers));
+    // Asked for something it can pay for right now, a scout is still better than nothing
+    const isSaving = hasTanks && typeof canAffordUnit !== "function";
     const desired = computeDesiredComposition({
         faction,
         threatProfile,
@@ -309,7 +323,8 @@ export function chooseNextCounterUnit({
         researchedTiers,
         unitDefs,
         buildingDefs,
-        techTiers
+        techTiers,
+        enoughOf: isSaving && scouts >= MAX_SCOUTS ? new Set([scoutId]) : null
     });
     const desiredIds = Object.keys(desired);
     if (desiredIds.length === 0) return null;

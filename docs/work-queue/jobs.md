@@ -11430,7 +11430,7 @@ _Queue position 395 · size M · area src/ai_
 
 ## AI42 | Computer armies finish what they start
 
-**Goal:** Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder.
+**Goal:** Matches come to an end. Since 28 Dec 2026 computer armies find the enemy base, and both sides lose 20 to 45 units every three minutes, but in 30 minutes neither lost a building. Against a player with only three vehicles the army turned back 14 tiles away and needed 18 to 20 minutes for a lone builder. The four points below are built (PR #667). What is left is the first line of the gate in the real game: a building fell within 20 minutes on 1 of 6 seeds and within 30 on 4, because tanks now need 13 minutes of research and a side can rarely pay for one afterwards (AI41).
 
 **Read first:** `src/ai/tactics/EnemyFinder.js`; `src/ai/tactics/AttackWavePlanner.js`; `src/ai/SkirmishMatchAI.js`
 

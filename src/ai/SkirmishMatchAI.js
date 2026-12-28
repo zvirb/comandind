@@ -47,23 +47,34 @@ import { FuelSupplyController } from "./supply/FuelSupplyController.js";
 import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
 import { EnemyFinder } from "./tactics/EnemyFinder.js";
+import { findRallyPoint } from "./tactics/rallyPoint.js";
 import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tactics/UnitMicroController.js";
 
-/** How far from the headquarters new units gather, and how close is close enough for a crowd. */
-const RALLY_TILES = 9;
+/** How close to a place is close enough for a crowd. */
 const GATHERED_TILES = 6;
+/** An army forms up this far from its target: further than any gun reaches. */
+const STAGE_TILES = 20;
+/** The gathering place is chosen anew this often, as the base grows and the enemy is found. */
+const RALLY_CHOICE_MS = 20000;
+/** Around a wave, this far, enemies keep it from tearing down a building all together. */
+const FIGHT_TILES = 11;
+/** Wounded units of a wave get out of the fire, this far back, instead of driving home across the map. */
+const PULL_BACK_TILES = 9;
+/** With this share of its strength against it a wave still shoots at the building only. Else every other one does. */
+const EASY_FIGHT = 0.7;
 /** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
 const CADENCE_BY_DIFFICULTY = Object.freeze({
     easy: Object.freeze({
         buildMs: 9000,
         placeMs: 5000,
-        waveGrowth: 0,
-        maxWave: 2,
+        minWave: 3,
+        waveGrowth: 1,
+        maxWave: 5,
         microOverrides: Object.freeze({ enableFocusFire: false, enableRetreat: false, enableKiting: false })
     }),
-    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, waveGrowth: 1, maxWave: 6, microOverrides: Object.freeze({}) }),
-    hard: Object.freeze({ buildMs: 400, placeMs: 350, waveGrowth: 2, maxWave: 11, microOverrides: Object.freeze({}) }),
-    brutal: Object.freeze({ buildMs: 150, placeMs: 200, waveGrowth: 2, maxWave: 14, microOverrides: Object.freeze({}) })
+    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, minWave: 8, waveGrowth: 1, maxWave: 14, microOverrides: Object.freeze({}) }),
+    hard: Object.freeze({ buildMs: 400, placeMs: 350, minWave: 10, waveGrowth: 2, maxWave: 24, microOverrides: Object.freeze({}) }),
+    brutal: Object.freeze({ buildMs: 150, placeMs: 200, minWave: 12, waveGrowth: 2, maxWave: 30, microOverrides: Object.freeze({}) })
 });
 
 function dist(ax, ay, bx, by) {
@@ -254,19 +265,6 @@ export function findMcvUnpackSpot(entity, tileMap, {
     } : null;
 }
 
-/** Where new units wait: open ground in front of the headquarters, on the side of the middle of the map. */
-function findRallyPoint(yard, tileMap) {
-    const { tileSize, width, height } = tileMap;
-    const t = yard.getComponent(TransformComponent);
-    const angle = Math.atan2((height * tileSize) / 2 - t.y, (width * tileSize) / 2 - t.x);
-    for (const turn of [0, 0.5, -0.5, 1, -1, 2, -2, 3]) {
-        const x = t.x + Math.cos(angle + turn) * RALLY_TILES * tileSize;
-        const y = t.y + Math.sin(angle + turn) * RALLY_TILES * tileSize;
-        if (tileMap.isPassable(Math.floor(x / tileSize), Math.floor(y / tileSize), "tracked")) return { x, y };
-    }
-    return { x: t.x, y: t.y };
-}
-
 function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null) {
     if (!Array.isArray(players) || players.length === 0) return [];
     const hasHuman = Boolean(humanPlayerId) || players.some((p) => p && p.isHuman === true);
@@ -345,7 +343,7 @@ export class SkirmishMatchAI {
             });
             const minWaveSize = Number.isFinite(slot.attackThreshold) && slot.attackThreshold > 0
                 ? Math.trunc(slot.attackThreshold)
-                : difficulty.attackThreshold;
+                : cadence.minWave;
             const microOverrides = slot.enableMicro === false
                 ? { enableFocusFire: false, enableRetreat: false, enableKiting: false }
                 : cadence.microOverrides;
@@ -364,8 +362,12 @@ export class SkirmishMatchAI {
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
                     minWaveSize,
-                    retreatArrivalDist: GATHERED_TILES * tileMap.tileSize
+                    retreatArrivalDist: GATHERED_TILES * tileMap.tileSize,
+                    defenseRadius: FIGHT_TILES * tileMap.tileSize,
+                    stageDistance: STAGE_TILES * tileMap.tileSize
                 }),
+                rally: null, // { x, y, atMs }: where new units wait
+                wreckers: new Set(), // units of the wave that shoot at its building and nothing else
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
                 economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, playerId, executor, difficulty }),
                 finder: new EnemyFinder({
@@ -399,6 +401,8 @@ export class SkirmishMatchAI {
     shiftPosition(shift) {
         for (const ctrl of this.controllers) {
             ctrl.finder.shiftPosition(shift);
+            ctrl.waves.shiftPosition(shift.dx * this.tileMap.tileSize, shift.dy * this.tileMap.tileSize);
+            ctrl.rally = null;
             ctrl.seamOf.clear();
             ctrl.mcvSites.clear();
         }
@@ -625,9 +629,7 @@ export class SkirmishMatchAI {
             const b = entity.getComponent(BuildingComponent);
             if (b?.buried) continue;
             const t = entity.getComponent(TransformComponent);
-            const tx = Math.floor(t.x / tileSize);
-            const ty = Math.floor(t.y / tileSize);
-            if (!ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty)) continue;
+            if (!this._isInSight(ctrl, t, b, tileSize)) continue;
             visibleEnemyIds.add(entity.id);
             const u = entity.getComponent(UnitComponent);
             const itemId = u?.unitType || b?.buildingType;
@@ -635,6 +637,18 @@ export class SkirmishMatchAI {
         }
         ctrl.scoutIntel.pruneStale(simTimeMs);
         return visibleEnemyIds;
+    }
+
+    /** Like for a person: one tile of a building in sight is enough to know that it stands there. */
+    _isInSight(ctrl, { x, y }, building, tileSize) {
+        const [halfW, halfH] = [(building?.footprintWidth ?? 0) / 2, (building?.footprintHeight ?? 0) / 2];
+        const tile = (at) => Math.floor(at / tileSize);
+        for (let ty = tile(y - halfH); ty <= tile(y + Math.max(0, halfH - 1)); ty++) {
+            for (let tx = tile(x - halfW); tx <= tile(x + Math.max(0, halfW - 1)); tx++) {
+                if (ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty)) return true;
+            }
+        }
+        return false;
     }
 
     _stepOpeningUnits(ctrl, simTimeMs, tick) {
@@ -777,7 +791,7 @@ export class SkirmishMatchAI {
         }
         const yard = this.baseSystem.yardsOf(ctrl.playerId)[0];
         const home = friendlyBuildings[0] ?? snap.friendlyUnits[0] ?? { x: 0, y: 0 };
-        const rallyPoint = yard ? findRallyPoint(yard, this.tileMap) : { x: home.x, y: home.y };
+        const rallyPoint = yard ? this._rallyPoint(ctrl, yard, friendlyBuildings, simTimeMs) : { x: home.x, y: home.y };
         const seesTile = (tx, ty) => ctrl.visibilityGrid.isTileVisible(ctrl.playerId, tx, ty);
         ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
@@ -790,7 +804,8 @@ export class SkirmishMatchAI {
             simTimeMs,
             rallyPoint,
             waveState: ctrl.waves.state,
-            waveIds: ctrl.waves.waveIds,
+            // The supply truck stays with those at the front, not halfway to the ones who are catching up
+            waveIds: new Set([...ctrl.waves.waveIds].filter((id) => !ctrl.waves.followers.has(id))),
             enemyUnits: snap.enemyUnits,
             enemyTargets: snap.enemyTargets
         });
@@ -843,8 +858,9 @@ export class SkirmishMatchAI {
                 friendlyUnits: microUnits,
                 enemyUnits: snap.enemyUnits,
                 enemyTargets: snap.enemyTargets,
-                retreatPoint: rallyPoint,
-                tileMap: this.tileMap
+                retreatPoint: this._pullBackPoint(ctrl, activeUnits, rallyPoint),
+                tileMap: this.tileMap,
+                ownTargetIds: ctrl.wreckers
             });
             for (const cmd of microRes.commands) {
                 this._enqueue(ctrl, cmd.type, cmd.payload, tick);
@@ -869,30 +885,91 @@ export class SkirmishMatchAI {
         const { waves } = ctrl;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
         if (available.length === 0 && waves.waveIds.size === 0) return;
-        const targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile);
-        const { state, action, target, unitIds, command } = waves.update({
+        const canStand = (tx, ty) => this.tileMap.isPassable(tx, ty, "tracked");
+        let targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile, simTimeMs);
+        if (waves.state === WAVE_STATES.ATTACKING && !targets.some(({ id }) => !String(id).startsWith("near-"))) {
+            // Nothing left to see: look around before going home
+            const place = ctrl.finder.searchPlace(seesTile, canStand, simTimeMs);
+            targets = place ? [place] : [];
+        }
+        const { state, launched, target, unitIds, command } = waves.update({
             simTimeMs,
             availableUnits: available,
             enemyTargets: targets,
-            enemyDefenders: snap.enemyUnits,
+            enemyDefenders: ctrl.finder.fighters(),
             rallyPoint,
             retreatPoint: rallyPoint
         });
-        if (action === "attack") waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
+        ctrl.wreckers.clear();
+        if (launched) waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
         if (state !== WAVE_STATES.ATTACKING || !target) {
             ctrl.waveAim = null;
             if (command) this._enqueue(ctrl, command.type, command.payload, tick);
             return;
         }
+        const late = available.filter(({ id, x, y }) => !waves.waveIds.has(id) && dist(x, y, rallyPoint.x, rallyPoint.y) > waves.retreatArrivalDist);
+        if (late.length > 0) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: late.map(({ id }) => id), x: rallyPoint.x, y: rallyPoint.y }, tick);
+
         // A building that is only remembered can't be aimed at: go there, and aim once it is in sight
         const direct = visibleEnemyIds.has(target.id);
         const aimChanged = ctrl.waveAim?.id !== target.id || ctrl.waveAim.direct !== direct;
         const hasArrived = ({ x, y }) => !direct && dist(x, y, target.x, target.y) <= GATHERED_TILES * this.tileMap.tileSize;
-        const waiting = activeUnits.filter((unit) => unitIds.includes(unit.id) && isIdle(unit) && !hasArrived(unit)).map(({ id }) => id);
-        const entityIds = command || aimChanged ? unitIds : waiting;
+        const pullsBack = (id) => ctrl.micro.retreatingIds.has(id);
+        const waveUnits = activeUnits.filter(({ id }) => unitIds.includes(id) && !pullsBack(id));
+        if (direct && target.isBuilding) this._chooseWreckers(ctrl, waveUnits, target, snap.enemyTargets);
+        const waiting = waveUnits
+            .filter((unit) => (ctrl.wreckers.has(unit.id) ? unit.currentTargetId !== target.id : isIdle(unit) && !hasArrived(unit)))
+            .map(({ id }) => id);
+        const entityIds = command || aimChanged ? waveUnits.map(({ id }) => id) : waiting;
         if (entityIds.length === 0) return;
         ctrl.waveAim = { id: target.id, direct };
-        this._enqueue(ctrl, COMMAND_TYPES.ATTACK, { entityIds, ...(direct ? { targetId: target.id } : { x: target.x, y: target.y }) }, tick);
+        const order = command?.type === COMMAND_TYPES.MOVE ? COMMAND_TYPES.MOVE : COMMAND_TYPES.ATTACK;
+        this._enqueue(ctrl, order, { entityIds, ...(direct ? { targetId: target.id } : { x: target.x, y: target.y }) }, tick);
+    }
+
+    /** Behind the wave on its way home, or home itself once that is near. */
+    _pullBackPoint({ waves }, activeUnits, home) {
+        const wave = activeUnits.filter(({ id }) => waves.waveIds.has(id) && !waves.followers.has(id));
+        if (wave.length === 0) return home;
+        const x = wave.reduce((sum, unit) => sum + unit.x, 0) / wave.length;
+        const y = wave.reduce((sum, unit) => sum + unit.y, 0) / wave.length;
+        const way = dist(x, y, home.x, home.y);
+        const back = PULL_BACK_TILES * this.tileMap.tileSize;
+        return way <= back ? home : { x: x + ((home.x - x) / way) * back, y: y + ((home.y - y) / way) * back };
+    }
+
+    _rallyPoint(ctrl, yard, friendlyBuildings, simTimeMs) {
+        if (!ctrl.rally || simTimeMs - ctrl.rally.atMs >= RALLY_CHOICE_MS) {
+            const { tileSize, width, height } = this.tileMap;
+            const crystals = [];
+            for (const entity of this.world.entities) {
+                const node = entity.active && entity.getComponent(ResourceNodeComponent);
+                if (node && !node.depleted) crystals.push(entity.getComponent(TransformComponent));
+            }
+            const place = findRallyPoint({
+                yard: yard.getComponent(TransformComponent),
+                buildings: friendlyBuildings,
+                enemy: ctrl.finder.enemyPlace() ?? { x: (width * tileSize) / 2, y: (height * tileSize) / 2 },
+                keepClear: crystals,
+                stripMines: this.stripMines,
+                tileMap: this.tileMap,
+                nav: this._getNav()
+            });
+            ctrl.rally = { ...place, atMs: simTimeMs };
+        }
+        return ctrl.rally;
+    }
+
+    /** Once the wave stands at a building it goes for it: all of them when few resist, every other one in a hard fight. */
+    _chooseWreckers(ctrl, waveUnits, target, enemyTargets) {
+        const { tileSize } = this.tileMap;
+        const isNear = ({ x, y }) => dist(x, y, target.x, target.y) <= FIGHT_TILES * tileSize;
+        const near = waveUnits.filter((unit) => isNear(unit) && !unit.panicking)
+            .sort((a, b) => dist(a.x, a.y, target.x, target.y) - dist(b.x, b.y, target.x, target.y) || a.id - b.id);
+        const strengthOf = (units) => units.reduce((sum, { strength }) => sum + strength, 0);
+        const against = strengthOf(enemyTargets.filter((enemy) => enemy.canAttack && enemy.id !== target.id && isNear(enemy)));
+        const count = against <= strengthOf(near) * EASY_FIGHT ? near.length : Math.ceil(near.length / 2);
+        for (const { id } of near.slice(0, count)) ctrl.wreckers.add(id);
     }
 
     /** Advance all computer AI players for one simulation step (`dtSec`). */
