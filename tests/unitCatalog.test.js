@@ -53,6 +53,24 @@ describe("SZ01 vehicle size factors, pixel density and texture budget", () => {
         expect(sj.sizeFactor).toBe(1);
     });
 
+    test("working vehicles use exact SZ01 sizes and densities", () => {
+        const mineTruck = getUnitRenderSpec("mine-truck");
+        expect(mineTruck.atlasSize).toEqual([168, 168]);
+        expect(mineTruck.density).toBe(1);
+        expect(mineTruck.sizeFactor).toBe(2);
+
+        const mobileMine = getUnitRenderSpec("mobile-mine");
+        expect(mobileMine.atlasSize).toEqual([168, 168]);
+        expect(mobileMine.density).toBe(1);
+        expect(mobileMine.sizeFactor).toBe(2);
+
+        const foodHarvester = getUnitRenderSpec("food-harvester");
+        expect(foodHarvester.gameSize).toEqual([84, 84]);
+        expect(foodHarvester.atlasSize).toEqual([168, 168]);
+        expect(foodHarvester.density).toBe(2);
+        expect(foodHarvester.sizeFactor).toBe(1);
+    });
+
     test("estimated trimmed texture memory per faction stays strictly under 256 MB (masks included)", () => {
         const mem = estimateFactionTextureMemory({ roles: UNIT_ROLES });
         expect(mem.estimatedTrimmedBytes).toBeLessThanOrEqual(MAX_FACTION_TEXTURE_BYTES);
