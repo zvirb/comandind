@@ -113,6 +113,7 @@ Q("Q54", "What replaces the legs on Faction C's 11 walking machines?",
   ["Hover", "Tracks", "Wheels", "Ordinary wheels, tracks and wings (no legs and no pods)"], 3,
   "Markus ruled out walking machines on 26 Dec 2026 and pods on 27 Dec 2026: ordinary wheels, tracks and wings across the Syndicate roster.")
 
+CARDS = "docs/design-system/click-for-options.md"
 BIG_BUILDINGS = ["B01", "B04", "B06", "B08"]  # HQ, refinery, vehicle factory, repair bay
 Q("Q55", "How much room do the bigger vehicles take on the map?",
   ["Real size: they need wide gaps", "Drawn big, move like a tank", "In between: 2 tiles wide at most"], 2,
@@ -1147,7 +1148,7 @@ J("U37", "The length of a runway decides which planes can use it", "Unit behavio
       "By night a runway without lamps slows landings, and lamps can be seen (B12)."],
   gate="Tests: every plane at every length, a hole in the middle, at the end and mended, waiting line, diverting, mud, night, two runways, saves and replays. GIF: a jet that can't land after a raid flies to a town's airport.")
 J("B21", "Hangars, open stands and the bomb store", "Base building", "src/ecs/building, src/ecs/air", "M", ["B20", "U22"],
-  read=[PARTS, "src/ecs/air/AirUnits.js"],
+  read=[CARDS, PARTS, "src/ecs/air/AirUnits.js"],
   goal="More hangars store and repair more planes (Markus, 28 Dec 2026).",
   do=["The airfield building has 2 places, each hangar 2 more, each open stand 1, each helipad 1 for a helicopter. A plane keeps its place while it is in the air. Without a free place none can be ordered, and the menu says so. There is no other limit on aircraft.",
       "Planes in a hangar are out of sight and safe until the hangar falls. Those on a stand can be seen, hit and set on fire, one after the other when they stand close (C20).",
@@ -1308,7 +1309,7 @@ J("P10", "Armies of 2,000 stay smooth", "Performance", "src/ecs, src/rendering, 
 # ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
 J("B10", "Research the next tier with resources", "Base building", "src/ecs/building, src/ui, src/ai/buildOrders", "M", ["B01", "B04", "EC04"], decisions=["Q17", "Q59", "Q73", "Q74"],
   goal="A tier opens when its research is finished, not as soon as its buildings stand. Research spends a large pile of materials over several minutes, so a bigger economy climbs faster and raiding mines slows a rival.",
-  read=["public/assets/data/rules.json", "src/ecs/building", "src/ai/buildOrders/buildOrders.js"],
+  read=[CARDS, "public/assets/data/rules.json", "src/ecs/building", "src/ai/buildOrders/buildOrders.js"],
   do=["The buildings in `techTiers` (rules.json) stay as the condition for starting the research. Add cost per resource and time per tier to the data. A tier's research costs only resources that are already unlocked (Q59).",
       "Research runs at the headquarters. It takes its materials bit by bit: when one runs out it waits and goes on by itself. Losing the headquarters stops it, and what was paid stays paid.",
       "Show the current tier, what the next one needs, progress and what it is waiting for. Starting and cancelling are commands (E03), so that saves, replays and lockstep keep working.",
@@ -1316,7 +1317,7 @@ J("B10", "Research the next tier with resources", "Base building", "src/ecs/buil
       "First numbers aim at tier 2, 3 and 4 after about 30, 60 and 90 minutes of normal play. QA06 tunes them."],
   gate="Tests: no tier opens without research; research waits when a material runs out and resumes; a saved match keeps its progress; a computer player reaches tier 2. Screenshot.")
 J("B11", "Standing orders for bases", "Base building", "src/ecs/building, src/ui", "L", ["B04", "C08", "EC18", "EC21", "FU01"], decisions=["Q76"],
-  goal="The player tells each base to defend, supply or build up, and it looks after itself while the player fights elsewhere. It never expands or attacks: the player sets the goal, and the computer doesn't play the match.",
+  read=[CARDS], goal="The player tells each base to defend, supply or build up, and it looks after itself while the player fights elsewhere. It never expands or attacks: the player sets the goal, and the computer doesn't play the match.",
   do=["A base is what the power and materials bars already treat as one. Without an order a base does only what the player clicks, as now.",
       "Every order: repair damaged buildings, refuel vehicles, and rebuild buildings and replace units that were lost there since the order was given.",
       "Defend: losses among turrets and guards come first, and guards return to their posts. Supply: harvesters, mines, trucks and lines come first. Build up: keep the production queues that the player set repeating.",
@@ -1337,20 +1338,20 @@ J("B17", "Moss and dirt on buildings that nobody maintains", "Base building", "s
       "Repairing it or giving it power back cleans it within a few seconds. A captured building is cleaned by its new owner's first repair.",
       "It changes the look only: no lost health or output. The age is part of the save. Rubble and wrecks grow over in the same way."],
   gate="Tests: each cause, both times, cleaning, capture, saves and replays. Screenshot of one building at every strength in all three climates, still easy to recognise at 50% zoom.")
-J("B14", "Production ergonomics: Primary factory designation, build hold/resume, repeat queue and smart rally targets", "Base building",
+J("B14", "Production ergonomics: build hold/resume, repeat queue and smart rally targets", "Base building",
   "src/ecs/building, src/ui", "S", ["B04", "B05", "EC22"],
-  goal="Give multi-base players classic RTS control over which factory spawns units and pays from its local stockpile, pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.",
+  goal="Give multi-base players classic RTS control over their production: pausing builds without losing sunk recipes, repeat-looping queues and contextual rally points.",
   read=["src/ecs/building/ProductionQueue.js", "src/ecs/building/BaseBuildingSystem.js", "docs/gameplay/power-and-transport.md"],
-  do=["Add `SET_PRIMARY_BUILDING` command (double-click or button on an already-selected factory/barracks/airfield/naval yard) displaying a `PRIMARY` badge (`DS10`/`DS11`) and routing new unit builds + local `EC22` stock spending there.",
+  do=["No Primary factory: since 28 Dec 2026 an order always goes to the building on the open card (UI02), so there is nothing left for a Primary badge to decide. Hold, repeat and the rally target belong to one building and stand on its card.",
       "Support right-click **Hold / Resume** on an active build tile (pausing recipe deduction without refund loss; second right-click cancels with pro-rata refund) and a **Repeat Queue** toggle on factories.",
       "Upgrade `SET_RALLY` (`B05`) for contextual targets: rallying onto a crystal field/farm/mine sends new harvesters/trucks straight to work; rallying onto a transport/pier/tunnel auto-boards; rallying onto a friendly unit assigns `GUARD` escort."],
-  gate="Deterministic command tests for Primary factory selection & local stock payment, Hold/Resume/Cancel accounting, Repeat Queue and contextual rally actions.")
+  gate="Deterministic command tests for Hold/Resume/Cancel accounting per building, Repeat Queue and contextual rally actions.")
 # Markus, 28 Dec 2026: "mines shouldn't run out of material almost at all, they should just need upgrades to let them dig deeper (which expands
 # them into a larger operation).  They should essentially not run out in a game ...", "consider that from a realism standpoint and how to improve
 # it", "expand that to other resources, the realism considerations.  Also we need a way to re-spawn animals if none are left..."
 LASTING = "docs/gameplay/where-resources-come-from.md"
 J("EC23", "Mines and oil that last the whole match", "Economy", "public/assets/data, src/map, src/ecs/economy, src/ai", "M", ["HM07", "EC13", "EC18"], decisions=["Q72", "Q73"],
-  read=[LASTING, "src/map/stripMines.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ai/economy/BaseEconomist.js"],
+  read=[CARDS, LASTING, "src/map/stripMines.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ai/economy/BaseEconomist.js"],
   goal="No seam and no seep runs out in a match. Before, a patch held about 126 steel, which one mine dug out in 10 to 15 seconds; on 28 Dec 2026 a computer player had emptied every seam it could reach after about 8 minutes and never left tier 1.",
   do=["The first part is being built outside this row since 28 Dec 2026: digging takes nothing away, the states and events `seam_depleted` and `tile_depleted` go, a spent mine in an old save digs again, and every mine digs 90 a minute (`digRate`). Look at master and the open pull requests first, and do only what is left of it.",
       "The amount of a patch becomes how rich it is: it sets how much a mine digs per minute, around that 90. The same for oil seeps. A site that a mission script wants to be small can still say so in its data.",
@@ -1418,7 +1419,7 @@ J("EC49", "Fields that rest, soil that is fed, crystal that needs its root", "Ec
       "Rich crystal shows how much is left, so that it is seen as the one thing to race for. Computer players leave roots and rest fields, except when they are about to lose."],
   gate="Tests: rest and full sowing over 30 minutes, herd and harvest, damaged ground, root and full cut, Blossom Tree, Splinter crystal, rich deposits still end, player's order wins, saves and replays. Food and crystal per minute for 5 seeds of an hour, before and after.")
 J("EC50", "Power that needs feeding, wind and sun that change", "Economy", "src/ecs/economy, src/ui, public/assets/data", "S", ["EC04", "EC39", "M16", "M31"],
-  read=[LASTING, "docs/gameplay/power-and-transport.md", "src/game/resources.js"],
+  read=[CARDS, LASTING, "docs/gameplay/power-and-transport.md", "src/game/resources.js"],
   goal="Electricity never runs out as a resource. What runs out is what is burnt for it, and a player sees it coming.",
   do=["A dirty power station always keeps going on its own coal, as today, at its normal output (EC39). No match can get stuck on that.",
       "Oil is the extra: burning diesel gives more, from a tank at the station that holds about three minutes. The panel shows for how long it lasts, and a warning comes at one minute. The fuel heap of B25 makes both longer.",
@@ -1578,8 +1579,40 @@ J("UI01", "Small resource and power bar with icons", "Interface", "src/ui, src/s
       "Unpack, Refuel, Hunt and Air drop leave the bar and stand with the orders of the selected units (UI03). Until UI03 is built they show in a small row at the bottom, and only when the selected units can do them. The keys stay.",
       "Use the kit and the colours of the player's faction (src/ui/kit) and `hudLayout`, not styles written into GameScene. Numbers have equal width and nothing jumps when they change; long numbers are shortened (12.4k). Colour is never the only sign."],
   gate="Tests: locked resources with stock and with income (hidden), unlocked with income, with stock only, with neither, running out; one and several bases, big numbers, the drawer. One row without wrapping at 1280 x 720 and 125% with all ten resources. Screenshots before and after at 1280 x 720 and 1920 x 1080 for the three factions.")
-UI("UI02", "Sidebar / command card with build tabs", "M", ["B04", "B15", "B16", "UI23"], "Every tile shows the thumbnail of UI23. Separate tabs for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\"), in one Build panel, on the right by default, with the keys Q, W, E, R and T (docs/design-system/in-play-menus.md; UI24 makes it movable). They replace the one long list on the left of today. The tabs show icons instead of words (Markus, 27 Dec 2026: \"base, defense, inf, veh, air... these could be icons as well\"): a building with a flag, a gun turret, a soldier, a tank and a plane, drawn in docs/design-system/tab-icons.js in the solid style of GU-RES, at least 28 px high. The key stands beside each icon, the name and key show on hover and are read out by screen readers, and the open tab has its name in words under the row. On maps with a sea there is a sixth tab, Ships, with the key Z and a ship drawn in the same style. What the list holds besides buildings gets a place too: a row of tools under the title with repair, sell, power range (O) and rally point, and power lines, sea cables, pipelines and railways as tiles in the Base tab. The power bars are in the resource bar (UI01), not here. A tab without its building is greyed out and says which one is missing. Cancel buttons stay (B15). Cameos with progress, queue counts, disabled states per DS10. The tabs show what one building makes and what waits in its line, as the build list does now for each headquarters. Every barracks, factory, airfield and yard makes one thing at a time (B04), so a tab with several of them has a row of small numbered buttons, one for each, with its progress: a click chooses the one that builds without moving the map, a double click goes there. Shift and click orders five. The tools row has the rally point.", "GIF.", ["Q11"])
-UI("UI03", "Selection panel with the orders", "M", ["U01"], "Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. A selected building shows its health, its line, its rally point, sell and repair. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+# Markus, 28 Dec 2026: "you get one infantry from the building that you are building from. Work out the best logic to make this work and place it in the
+# queue wherever makes most sense in line with other rows like the updated menus [...] perhaps we should actually move those options to when you click on
+# the buildings that build them instead of having a permenently open window"
+J("UI02", "Click a building to build from it, and a strip of icons that opens it from anywhere", "Interface", "src/ui, src/ecs/SelectionSystem.js", "M", ["B04", "B15", "B16", "UI23"], decisions=["Q11"],
+  read=[CARDS, MENUS, KEYS, "docs/design-system/build-tiles.md", "docs/design-system/tab-icons.js", "src/ui/BaseControls.js"],
+  goal="No build window stands open all match. A click on a building opens its card with what it can make, and one press makes one thing in that building.",
+  do=["Build the card and the one table that says what is on the card of each kind of thing (sections 2, 3 and 6 of the page). This job fills in the headquarters, barracks, vehicle factory and airfield. Selecting any own building opens the card, nothing selected closes it, and the pin keeps the last one open.",
+      "Every order names the building on the card (`buildingId`), also when the map shows another place. This replaces the rule of today, the selected building or else the one nearest the middle of the screen (B04).",
+      "The strip: icons for buildings, defences, infantry, vehicles and aircraft (Markus, 27 Dec 2026: \"Seperate tabs\" and \"base, defense, inf, veh, air... these could be icons as well\"): a building with a flag, a gun turret, a soldier, a tank and a plane, from docs/design-system/tab-icons.js, at least 28 px high, with a sixth for ships on maps with a sea. A click or its key (Q, W, E, R, T, Z) selects the building of that kind that was used last, without moving the map; the same key again takes the next one. Without such a building the icon is grey and says which one is missing. Name and key show on hover and are read out by screen readers.",
+      "Several of a kind: a small numbered button for each on the card, with its progress and its base. A click changes to it, a double click goes there. The rows that B04 put in the list today become these buttons.",
+      "Tiles have the thumbnail of UI23 with progress, count and disabled states per DS10, and the cancel button (B15). Shift and click orders five. Buildings and defences are two pages of the headquarters. Power lines, sea cables, pipelines and railways are tiles on its Base page.",
+      "A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).",
+      "The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked."],
+  gate="Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.")
+UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+# Markus, 28 Dec 2026, right after the idea above: "apply this logic further in the game"
+J("UI41", "A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon", "Interface", "src/ui", "M", ["UI02", "UI03"],
+  read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md"],
+  goal="What a building can do is found on the building, in the same place for all of them. The resource bar and the menu keep only what belongs to no place.",
+  do=["Fill in the cards of section 3 of the page for everything that a match has when this job starts: refinery, mine, oil rig, farm (its upgrade moves here from the box of today), power plant, substation, repair bay, radar building and defences. Say what it does now, in numbers per minute where it makes something.",
+      "Refinery and mine list their vehicles. A click on one selects it; an order for a new one goes to a vehicle factory of that base and says which. Trading on the refinery's card uses the stock of its own base. The drawer of UI01 stays for the base in view.",
+      "Harvesters, trucks and supply vehicles show their field, mine and refinery. Choosing another on the map changes it, and automatic work goes on from there.",
+      "Upgrades of transport stay side-wide and show on the headquarters; a line shows what they do for it.",
+      "Rows that come later add their own card part through the table: B10 research, B11 standing order, B14 hold and repeat, B20 and B21 airfield parts, C10 superweapon, EC23 digging deeper, EC50 fuel, NV04 ships. If one is Done before this job, add its part here.",
+      "Section 4 of the page lists what stays reachable from anywhere. Take care that nothing in it needs a card first, and that a click on an alert (UI05) opens the card of its thing."],
+  gate="Test that every building and vehicle of the three sides has a card with a name and a state, and that no order on a card reaches another building. Screenshots of each card at 1280 x 720.")
+J("UI42", "Cards for what is not yours: enemies, wrecks, ore, bridges and lines", "Interface", "src/ui, src/ecs/SelectionSystem.js", "S", ["UI02", "UI03"],
+  read=[CARDS, "src/fog/RadarContacts.js", "docs/gameplay/where-ore-lies.md"],
+  goal="A click on anything on the map says what it is and what the player could do with it.",
+  do=["Enemy units and buildings: name, side, health as far as the player sees it now, never its orders, line or stock. Out of sight the card closes.",
+      "Ore signs, oil seeps, crystal fields, wrecks, bridges and herds: what it is, what is needed to use it, and which of the player's vehicles can. A button sends the nearest free one.",
+      "A pipe, cable or railway of the player opens the orders that a click on it has today, in the card. Towns open their own panel (UI39).",
+      "With units selected a left click still changes the selection, and a right click still gives the usual order."],
+  gate="Tests: nothing on a card that fog or radar would hide, sending the nearest free vehicle, each kind once. Screenshots.")
 J("EM07", "Show what units feel", "Interface", "src/ui", "S", ["DS-OK", "EM02", "UI03", "GU-MOOD"], read=[EMO], decisions=["Q65"],
   goal="Players see at a glance which units panic, are angry, proud or loyal, by a coloured ring on the ground (Q65). The selection panel shows all four feelings.",
   do=["Draw the GU-MOOD ring under every unit the player can see, enemies too, only while a feeling is strong (600 or more) or the unit panics. One ring at a time, the first of: panic, anger, pride, loyalty.",
@@ -1734,7 +1767,7 @@ J("UI34", "Kit controls: hoverable disabled reasons, scrollbar-safe upward dropd
   goal="Fix the three shared `src/ui/kit` faults that break disabled-button tooltips, overflowing dropdown scrollbars and multi-resource build tiles across every menu and HUD panel.",
   do=["Remove `pointer-events: none` from disabled controls in `src/ui/kit/kit.css` and support `disabledReason` in `button()`, `tabs()`, `toggle()` and `dropdown()` via `aria-disabled=\"true\"` plus click/Enter suppression so greyed-out buttons and tabs (`Multiplayer`, missing-building tabs in UI02, invalid `Start match`) stay keyboard-focusable and show their hover/focus explanation (DS22).",
       "Fix `dropdown()` in `src/ui/kit/controls.js` so `pointerdown` / `mousedown` on `.ui-dropdown__list` or its scrollbar does not blur-close the open menu, and automatically flip `.ui-dropdown__list` upward (clamped within viewport margins) when opened near the bottom of any screen.",
-      "Upgrade `cameoState()` and `cameo()` in `src/ui/kit/cameo.js` from legacy single-number `credits` / `cost` (`\"not enough credits\"`) to multi-resource recipes against local base stock (EC01, EC22), rendering missing-material icon/shape pips (DS22, UI04), accurate screen-reader shortage labels, B14 `PRIMARY` / `On hold` states and the B15 cancel button slot."],
+      "Upgrade `cameoState()` and `cameo()` in `src/ui/kit/cameo.js` from legacy single-number `credits` / `cost` (`\"not enough credits\"`) to multi-resource recipes against local base stock (EC01, EC22), rendering missing-material icon/shape pips (DS22, UI04), accurate screen-reader shortage labels, B14 `On hold` states and the B15 cancel button slot."],
   gate="Unit tests for `aria-disabled` hover/focus reason tooltips, dropdown scrollbar drag without premature close + upward viewport flip at 1280 x 720 (125% scale), and multi-resource `cameoState`/`cameo` affordability & ARIA labels; screenshot in `?debug=ui`.")
 J("UI35", "Skirmish Setup starting tech tier, persistent setup memory and match-start application", "Interface",
   "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/scenes/menuScenes.js, src/game", "S", ["DS-OK", "UI32", "GM01", "B01"], decisions=["Q59", "Q71"],
@@ -1770,10 +1803,10 @@ J("UI23", "Thumbnails for everything you can build", "Interface", "src/ui, scrip
 # Markus, 27 Dec 2026: "make it possible to close them and move them around the screen to snap in a way that the user wants"
 J("UI24", "Panels that close, move, resize and snap", "Interface", "src/ui, src/theme/layout.js", "M", ["DS-OK", "UI01", "UI10"],
   read=[MENUS, "docs/design-system/hud-layout.md", "src/ui/Minimap.js", "src/ui/BaseControls.js", "src/ui/settingsStore.js"],
-  goal="Players arrange the panels of a match as they like: resource bar, map, build, selection and alerts.",
+  goal="Players arrange the panels of a match as they like: resource bar, map, strip, card and alerts (UI02).",
   do=["One panel frame in `src/ui/kit` with a title, a pin and a close button. All five panels use it, and panels made later too.",
       "Drag a panel by its title. It snaps to screen edges, corners, the middle and the sides of other panels, with an outline of where it will land. Panels never overlap: the one in the way moves aside.",
-      "Drag a corner to resize (Markus, 27 Dec 2026: \"can we also resize the menus?\"): map, build, selection and alerts, and the second view of UI26. The map stays square and goes from 140 px to 60% of the window height. The build panel gets more columns and rows, never larger tiles. Each panel has a smallest size at which everything in it still works, and what doesn't fit scrolls. A double click on the corner gives back the normal size, and the size is stored with the place.",
+      "Drag a corner to resize (Markus, 27 Dec 2026: \"can we also resize the menus?\"): map, card and alerts, and the second view of UI26. The map stays square and goes from 140 px to 60% of the window height. The card gets more columns and rows, never larger tiles. Each panel has a smallest size at which everything in it still works, and what doesn't fit scrolls. A double click on the corner gives back the normal size, and the size is stored with the place.",
       "A closed panel comes back from the Menu (UI10) or by its key, and Reset puts everything back. The resource bar can move and shrink but not close, so that the way back is always there. The map still needs a radar building.",
       "Moving works with the keyboard too. Positions hold on to their nearest edge, so another window size or 125% never leaves a panel off the screen. Stored on the player's computer with the settings, not in the match: replays and other players don't notice.",
       "Clicks on panels never reach the battlefield. Edge scrolling and the camera use the space that is really free."],
@@ -7535,6 +7568,24 @@ RUN_CHOICES = [
         "chose": "Only one: the selected building, else the one nearest the middle of the screen. The list shows what each of them makes, and a click there selects it, so a building off the screen can be ordered from too. One press makes one thing",
         "instead_of": ["The one with the shortest line, wherever it stands", "Every building of the kind makes one"],
         "why": "Markus, 28 Dec 2026: \"you don't press the button once and get two infantry at once from both barracks, you get one infantry from the building that you are building from\".",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Where do the build options stand: in a window that is always open, or on the building?",
+        "chose": "On the building: a click opens its card. A thin strip of icons with keys opens the same card from anywhere, and a pin keeps it open for those who want the window",
+        "instead_of": ["A build window that is always open", "Only on the building, so a base off the screen needs scrolling"],
+        "why": "Markus's idea makes clear which building works and frees the screen. In a match of two hours with many bases, orders must also be possible without going there. His icons, thumbnails, movable panels and keys all stay.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI41", "question": "Which options move to the thing they belong to, and which stay reachable from anywhere?",
+        "chose": "Everything that one thing does is on its card: research, digging deeper, herds, trade, repairs, aircraft, ships, lines. What is urgent or belongs to no place stays: resources, power, menu, maps, placing, sell and repair tools, a superweapon that is ready",
+        "instead_of": ["Only the buildings that make units", "Everything on cards, without shortcuts"],
+        "why": "Markus, 28 Dec 2026: \"apply this logic further in the game\". One way to find options is easier to learn than one for each kind of thing.",
+    },
+    {
+        "date": "2026-12-28", "job": "B14", "question": "Is a Primary factory still needed?",
+        "chose": "No. The order goes to the building on the open card",
+        "instead_of": ["A Primary badge that sends all orders to one factory"],
+        "why": "Two rules for the same question would contradict each other.",
     },
 ]
 
