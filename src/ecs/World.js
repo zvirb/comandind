@@ -1,5 +1,6 @@
 import { Entity } from "./Entity.js";
 import { ComponentPoolRegistry, ObjectPool } from "./ObjectPool.js";
+import { DEFAULT_RNG_SEED, createSeededRng, normalizeRngSeed } from "../core/seededRandom.js";
 import { log } from "../utils/logger.js";
 
 /**
@@ -7,7 +8,7 @@ import { log } from "../utils/logger.js";
  * Coordinates all game logic through the entity-component-system pattern
  */
 export class World {
-    constructor() {
+    constructor({ seed = DEFAULT_RNG_SEED } = {}) {
         this.entities = new Set();
         this.systems = [];
         this.entitiesToRemove = new Set();
@@ -16,6 +17,8 @@ export class World {
         this.tick = 0;
         this.simTimeMs = 0;
         this.creationTime = 0;
+        this._seed = normalizeRngSeed(seed);
+        this.rng = createSeededRng(this._seed);
         this.entityPool = new ObjectPool(() => new Entity(), {
             reset: (entity) => entity.reset(Entity.nextId++),
             maxSize: 1024
@@ -28,6 +31,19 @@ export class World {
             entityLifetimeThreshold: 300000, // 5 minutes
             unusedEntityThreshold: 60000 // 1 minute
         };
+    }
+
+    get seed() {
+        return this._seed;
+    }
+
+    set seed(value) {
+        this._seed = normalizeRngSeed(value);
+        this.rng = createSeededRng(this._seed);
+    }
+
+    nextRandom() {
+        return this.rng.next();
     }
     
     /**

@@ -304,6 +304,9 @@ export function serializeMatch({
         .sort((a, b) => a.id - b.id)
         .map(serializeEntity);
 
+    const projectileSystem = Array.from(world.systems ?? []).find(
+        (s) => s && typeof s.fire === "function" && Number.isInteger(s.nextProjectileId)
+    );
     const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
     const queue = commandQueue || commandSystem?.queue || null;
     const payload = {
@@ -314,6 +317,9 @@ export function serializeMatch({
             simTimeMs: Math.trunc(world.simTimeMs ?? 0),
             creationTime: Math.trunc(world.creationTime ?? 0),
             nextEntityId: Math.trunc(Entity.nextId),
+            rngSeed: world.seed ?? null,
+            rngState: world.rng ? world.rng.getState() : null,
+            nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
         match: match ? clonePlain(match) : null,
@@ -372,6 +378,21 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     world.tick = Math.trunc(data.world.tick ?? 0);
     world.simTimeMs = Math.trunc(data.world.simTimeMs ?? 0);
     world.creationTime = Math.trunc(data.world.creationTime ?? 0);
+    if (data.world.rngSeed !== undefined && data.world.rngSeed !== null) {
+        world.seed = data.world.rngSeed;
+    } else if (data.seed !== null && data.seed !== undefined) {
+        world.seed = data.seed;
+    }
+    if (Number.isInteger(data.world.rngState) && world.rng) {
+        world.rng.setState(data.world.rngState);
+    }
+    if (Number.isInteger(data.world.nextProjectileId)) {
+        for (const system of world.systems) {
+            if (system && typeof system.fire === "function" && Number.isInteger(system.nextProjectileId)) {
+                system.nextProjectileId = data.world.nextProjectileId;
+            }
+        }
+    }
 
     // Pass 1: recreate entities with exact original IDs and component values
     const entityById = new Map();

@@ -73,7 +73,7 @@ describe("automatic targets", () => {
 
     test("what can shoot back comes first, then other units, then buildings", () => {
         const tank = unit("main-tank", 0);
-        const power = building("power", 2);
+        const power = building("power", 2, "factionB", 2);
         const harvester = unit("harvester", 3, "factionB");
         const enemy = unit("main-tank", 4, "factionB");
         expect([power, harvester, enemy].map((e) => threatOf(tank, e))).toEqual([THREAT.BUILDING, THREAT.UNIT, THREAT.DANGER]);
@@ -89,7 +89,7 @@ describe("automatic targets", () => {
 
     test("a unit turns from a building to a tank that drives up, but not from one tank to a nearer one", () => {
         const tank = unit("main-tank", 0);
-        const power = building("power", 3);
+        const power = building("power", 3, "factionB", 2);
         run(2);
         expect(targetOf(tank)).toBe(power);
         const first = unit("main-tank", 4, "factionB");
