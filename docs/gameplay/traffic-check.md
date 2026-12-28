@@ -30,7 +30,7 @@ Custom slices are supported for diagnosis: `--seeds 4,11 --players 4 --minutes 1
 
 ## Baseline (28 Dec 2026)
 
-Measured with `U64` on `master` `3bb10b81`. Wall time for all five matches in parallel: about `80 s` on 4 cores.
+Measured with `U64` (`Knots.js`) on `master` `cf97fb8c`. Wall time for all five matches in parallel: about `80 s` on 4 cores.
 
 > **History:**
 > - Early 28 Dec 2026 (prior to `PR #617`): `4p seed 4, 10 m` lost `2,660` unit-seconds across `23` stuck events (`12` `>= 30 s`).
@@ -38,16 +38,17 @@ Measured with `U64` on `master` `3bb10b81`. Wall time for all five matches in pa
 > - Commit `aa20e162` (after `B34` + `U07`): **`0` inside-building events** across all five matches; `43` stuck (`31` `>= 30 s`, `1,587` unit-s lost), `0` moving-no-way.
 > - Commit `3b2ba2ed` (before `U64`): `26` stuck (`18` `>= 30 s`, `800` unit-s lost).
 > - Commit `3bb10b81` (before `U64`; computer players now field about 40% more units): `28` stuck (`2` `>= 30 s`, `871` unit-s lost, `415` of them by one scout beside a parked mine).
+> - Commit `cf97fb8c` (first version of `U64`, `KnotResolver.js`; computer players grow further with `AI42`): `17` stuck (`0` `>= 30 s`, `291` unit-s lost).
 
 | Seed | Players | Min | Map | Living | Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4 | 4 | 10 | 384x384 | 145 | 2 | 0 | 33 | 0 | 0 |
-| 11 | 4 | 10 | 384x384 | 150 | 4 | 4 | 162 | 0 | 0 |
-| 12 | 4 | 10 | 384x384 | 141 | 6 | 0 | 106 | 0 | 0 |
-| 3 | 2 | 15 | 256x256 | 90 | 1 | 0 | 27 | 0 | 0 |
-| 9 | 2 | 15 | 256x256 | 83 | 6 | 0 | 80 | 0 | 0 |
+| 4 | 4 | 10 | 384x384 | 150 | 1 | 0 | 22 | 0 | 0 |
+| 11 | 4 | 10 | 384x384 | 130 | 2 | 0 | 34 | 0 | 0 |
+| 12 | 4 | 10 | 384x384 | 129 | 5 | 0 | 73 | 0 | 0 |
+| 3 | 2 | 15 | 256x256 | 52 | 1 | 0 | 14 | 0 | 0 |
+| 9 | 2 | 15 | 256x256 | 77 | 6 | 1 | 123 | 0 | 0 |
 
-**Totals across 5 matches:** `19` stuck events (`4` `>= 30 s`, `408` unit-s lost), `0` inside-building events, `0` moving-no-way events. The four long ones are two rocket soldiers of a marching group who wait for a scout that is far behind. The check can't tell that from a jam.
+**Totals across 5 matches:** `15` stuck events (`1` `>= 30 s`, `266` unit-s lost), `0` inside-building events, `0` moving-no-way events. The long one is a rocket soldier in a small jam at the edge of a base on seed 9. It took 32 seconds and came loose by itself.
 
 ### What `U64` mended
 
@@ -66,7 +67,7 @@ flowchart TD
   E --> F[Those who waited go on<br>with their own order]
 ```
 
-A new order from the player is followed at once. Units that arrive meanwhile join the ones that pass, or wait outside. Enemies don't make way for each other.
+A new order from the player is followed at once. Units on hold go back to their post afterwards, and factories send nobody into a knot. Units that arrive meanwhile join the ones that pass, or wait outside. Enemies don't make way for each other.
 
 ## ASCII traffic maps
 
@@ -228,4 +229,4 @@ TT:::.~~~T^::::.....::..::.::......:::^T~~~~:::T
 | 1 | 0 | 20 | 0 | 0 |
 
 - **Ratchet rule:** Whoever improves traffic lowers `TRAFFIC_SHORT_MATCH_LIMITS` in the same pull request. Nobody raises a limit without explaining why in the PR description.
-- **Reached with `U64`:** `0` units stuck for `30 s` or more in all five matches. The short match has none at all; one short wait is allowed, because any change to the game plays another match.
+- **Close with `U64`:** `1` unit stuck for `30 s` or more in all five matches, for `32 s`. The short match has none at all; one short wait is allowed, because any change to the game plays another match.
