@@ -116,6 +116,12 @@
         "ballistic"
       ],
       "description": "Line-of-fire geometry: 'direct' flat shots are occluded by higher cliffs and solid concrete blast walls; 'ballistic' indirect arcing shots clear hills and walls."
+    },
+    "accurateRange": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 30,
+      "description": "Distance in tiles up to which a stationary shot at a stationary target does not lose accuracy."
     }
   }
 }

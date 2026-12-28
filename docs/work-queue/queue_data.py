@@ -7277,6 +7277,24 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
+        "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",
+        "instead_of": ["Wait for as long as it takes, which leaves a site blocked behind a jam", "Refuse the site at once, so that you have to move your units by hand"],
+        "why": "One wait for both. Units with room to drive are gone in one to three seconds.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "What does a computer player do when a site was not cleared?",
+        "chose": "It leaves that spot alone for a minute and builds somewhere else",
+        "instead_of": ["Try the same spot again at once, and again, while somebody stands there"],
+        "why": "Whoever could not leave in 8 seconds rarely leaves in the next 8. The spot is not lost for good.",
+    },
+    {
+        "date": "2026-12-28", "job": "B34", "question": "When is a unit inside a building set down beside it?",
+        "chose": "When it reaches more than 6 pixels (an eighth of a tile) into it. The game looks twice a second. Unpacked mines and rigs, aircraft and units aboard others stay",
+        "instead_of": ["At the slightest touch, which would make units that brush a wall jump"],
+        "why": "Twice a second keeps the promise of one second and costs next to nothing.",
+    },
+    {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
         "chose": "It has somewhere to go, but for 30 seconds it got no more than three tiles away and its load stayed the same. Close to a refinery that is unloading others, only after 90 seconds",
         "instead_of": ["30 seconds also in a working line, where it would leave its place for nothing", "Standing quite still for 30 seconds, which misses vehicles that edge to and fro in a jam"],
@@ -9781,6 +9799,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",

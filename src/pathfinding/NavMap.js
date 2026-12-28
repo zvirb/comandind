@@ -119,7 +119,8 @@ class ClassGrid {
         const { cost, clear } = this;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
-                const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0 || map.buildingGrid[i] !== 0);
+                const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0 || map.buildingGrid[i] !== 0
+                    || (map.reserved.size > 0 && map.isReserved(i - y * width, y)));
                 cost[i] = blocked ? 0 : this.terrainCost[map.terrain[i]];
             }
         }

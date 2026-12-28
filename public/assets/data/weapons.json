@@ -2,8 +2,9 @@
   "_note": "Placeholder values only. Real stats arrive with the S* stats rows (docs/work-queue). Ranges and splash radius are in tiles, reload in seconds, projectile speed in tiles per second; 'warhead' sets the damage per armour class (warheads.json) and 'versus' replaces single values for this weapon; 'edgeDamage' is the share of damage left at the edge of the splash.",
   "rifle": {
     "name": "Rifle",
-    "damage": 8,
+    "damage": 10,
     "range": 3,
+    "accurateRange": 2,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -18,8 +19,9 @@
   },
   "rocket": {
     "name": "Anti-armour rocket",
-    "damage": 18,
+    "damage": 22,
     "range": 4,
+    "accurateRange": 3,
     "minRange": 0,
     "reload": 1.5,
     "targets": [
@@ -41,8 +43,9 @@
   },
   "machine-gun": {
     "name": "Vehicle machine gun",
-    "damage": 10,
+    "damage": 12,
     "range": 4,
+    "accurateRange": 3,
     "minRange": 0,
     "reload": 0.8,
     "targets": [
@@ -57,8 +60,9 @@
   },
   "light-gun": {
     "name": "Light gun",
-    "damage": 8,
+    "damage": 10,
     "range": 3,
+    "accurateRange": 2,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -80,8 +84,9 @@
   },
   "light-cannon": {
     "name": "Light cannon",
-    "damage": 20,
+    "damage": 25,
     "range": 4,
+    "accurateRange": 3,
     "minRange": 0,
     "reload": 1.2,
     "targets": [
@@ -105,8 +110,9 @@
     "name": "Main cannon",
     "damage": 30,
     "range": 5,
+    "accurateRange": 4,
     "minRange": 0,
-    "reload": 1.5,
+    "reload": 1.25,
     "targets": [
       "ground"
     ],
@@ -120,8 +126,9 @@
   },
   "artillery-shell": {
     "name": "Artillery shell",
-    "damage": 45,
+    "damage": 50,
     "range": 8,
+    "accurateRange": 6,
     "minRange": 3,
     "reload": 3,
     "targets": [
@@ -140,8 +147,9 @@
   },
   "flak": {
     "name": "Flak cannon",
-    "damage": 20,
+    "damage": 23,
     "range": 6,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -162,8 +170,9 @@
   },
   "special-1-gun": {
     "name": "Special weapon 1",
-    "damage": 35,
+    "damage": 42,
     "range": 5,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -179,8 +188,9 @@
   },
   "special-2-gun": {
     "name": "Special weapon 2",
-    "damage": 30,
+    "damage": 36,
     "range": 5,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 1.5,
     "targets": [
@@ -195,8 +205,9 @@
   },
   "air-missile": {
     "name": "Air-to-ground missile",
-    "damage": 30,
+    "damage": 36,
     "range": 5,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -219,8 +230,9 @@
   },
   "turret-gun": {
     "name": "Turret gun",
-    "damage": 20,
+    "damage": 24,
     "range": 6,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 1.2,
     "targets": [
@@ -241,8 +253,9 @@
   },
   "aa-missile": {
     "name": "Anti-air missile",
-    "damage": 20,
+    "damage": 24,
     "range": 6,
+    "accurateRange": 5,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -261,8 +274,9 @@
   },
   "heavy-cannon": {
     "name": "Heavy assault cannon",
-    "damage": 50,
+    "damage": 60,
     "range": 6,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -285,8 +299,9 @@
   },
   "bomb": {
     "name": "Heavy bomb payload",
-    "damage": 80,
+    "damage": 88,
     "range": 4.5,
+    "accurateRange": 3.5,
     "minRange": 0,
     "reload": 3.5,
     "targets": [
@@ -310,8 +325,9 @@
   },
   "mortar-shell": {
     "name": "82 mm mortar shell",
-    "damage": 24,
+    "damage": 27,
     "range": 6.5,
+    "accurateRange": 5,
     "minRange": 2,
     "reload": 2.4,
     "targets": [
@@ -330,8 +346,9 @@
   },
   "howitzer-shell": {
     "name": "Siege howitzer shell",
-    "damage": 50,
+    "damage": 56,
     "range": 9,
+    "accurateRange": 6.5,
     "minRange": 3,
     "reload": 3.2,
     "targets": [
@@ -350,8 +367,9 @@
   },
   "rocket-salvo": {
     "name": "Artillery rocket salvo",
-    "damage": 38,
+    "damage": 42,
     "range": 8.5,
+    "accurateRange": 6,
     "minRange": 3,
     "reload": 3.5,
     "targets": [
@@ -370,8 +388,9 @@
   },
   "chemical-mortar-shell": {
     "name": "Rocket-assisted chemical mortar shell",
-    "damage": 42,
+    "damage": 47,
     "range": 8.5,
+    "accurateRange": 6.5,
     "minRange": 2.5,
     "reload": 2.8,
     "targets": [

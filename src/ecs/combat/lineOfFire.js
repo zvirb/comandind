@@ -109,6 +109,86 @@ export function isSolidBlastWall(entity) {
     return true;
 }
 
+const NON_BLOCKING_BUILDING_TYPES = Object.freeze([
+    ...NON_SOLID_BARRIER_TYPES,
+    "minefield",
+    "pylon"
+]);
+
+/**
+ * True iff `entity` is a finished standing building (non-wall, non-flat, solid)
+ * that stops flat direct-fire shots and absorbs the hit (C22).
+ */
+export function isBlockingBuilding(entity) {
+    if (!entity || !entity.active || entity.destroyed) return false;
+    const b = entity.getComponent?.(BuildingComponent);
+    if (!b || b.constructing || b.buried || b.flat || b.blocksGround === false) return false;
+    if (b.blocksDirectFire === false) return false;
+    const health = entity.getComponent?.(HealthComponent);
+    if (health?.isDead) return false;
+    if (entity.hasComponent?.("LinePostComponent")) return false;
+    if (isSolidBlastWall(entity)) return false;
+    const type = b.buildingType || "";
+    if (NON_BLOCKING_BUILDING_TYPES.includes(type)) return false;
+    if (b.isWall === true) return false;
+    return true;
+}
+
+/** Deterministic integer hash matching `terrainVariety.js` without importing rendering modules. */
+function treeTileRandom(x, y, salt = 0) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt + 1, 1442695041);
+    h = Math.imul(h ^ (h >>> 15), 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 3266489917);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Number of trees standing on forest tile `(tx, ty)` (1 or 2, matching `treesOn` density). */
+export function treesCountAtTile(tx, ty) {
+    return treeTileRandom(tx, ty, 29) < 0.3 ? 2 : 1;
+}
+
+/** Pack tile coordinates into a collision-free integer key for fast lookup without string allocation. */
+export function packTileKey(tx, ty) {
+    return ((ty + 512) << 12) | ((tx + 512) & 0xfff);
+}
+
+/**
+ * 2D slab segment-vs-AABB intersection. Returns entry parameter `t` in `[0, 1]`,
+ * or `null` when the segment misses the box.
+ */
+export function intersectSegmentAABB(x0, y0, x1, y1, minX, maxX, minY, maxY) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    let tMin = 0;
+    let tMax = 1;
+
+    if (Math.abs(dx) <= 1e-9) {
+        if (x0 < minX || x0 > maxX) return null;
+    } else {
+        const inv = 1 / dx;
+        let t1 = (minX - x0) * inv;
+        let t2 = (maxX - x0) * inv;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tMin = Math.max(tMin, t1);
+        tMax = Math.min(tMax, t2);
+        if (tMin > tMax) return null;
+    }
+
+    if (Math.abs(dy) <= 1e-9) {
+        if (y0 < minY || y0 > maxY) return null;
+    } else {
+        const inv = 1 / dy;
+        let t1 = (minY - y0) * inv;
+        let t2 = (maxY - y0) * inv;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tMin = Math.max(tMin, t1);
+        tMax = Math.min(tMax, t2);
+        if (tMin > tMax) return null;
+    }
+
+    return tMin >= 0 && tMin <= 1 ? tMin : null;
+}
+
 /** Build a fast `"tx,ty" -> wallEntity` lookup map over active solid concrete blast walls. */
 export function buildWallLookup(world, tileMap = null, tileSize = DEFAULT_TILE_SIZE) {
     const map = new Map();
@@ -145,6 +225,94 @@ export function buildWallLookup(world, tileMap = null, tileSize = DEFAULT_TILE_S
     }
 
     return map;
+}
+
+/**
+ * Build a numeric-keyed spatial lookup of active solid walls and standing
+ * buildings for fast ray occlusion tests (C16 + C22).
+ */
+export function buildObstacleLookup(world, tileMap = null, tileSize = DEFAULT_TILE_SIZE) {
+    const byTile = new Map();
+    const entities = world?.entities;
+    if (!entities) return { byTile, isEmpty: true };
+    const ts = tileMap?.tileSize || tileSize || DEFAULT_TILE_SIZE;
+
+    const addEntry = (tx, ty, entry) => {
+        const key = packTileKey(tx, ty);
+        let list = byTile.get(key);
+        if (!list) {
+            list = [];
+            byTile.set(key, list);
+        }
+        if (!list.includes(entry)) list.push(entry);
+    };
+
+    for (const entity of entities) {
+        let kind = null;
+        if (isSolidBlastWall(entity)) kind = "wall";
+        else if (isBlockingBuilding(entity)) kind = "building";
+        if (!kind) continue;
+
+        const tr = entity.getComponent?.(TransformComponent);
+        const b = entity.getComponent?.(BuildingComponent);
+        const cells = tileMap?.buildingFootprints?.get?.(entity.id);
+        let minX, maxX, minY, maxY;
+        if (tr) {
+            const halfW = (b?.footprintWidth || ts) / 2;
+            const halfH = (b?.footprintHeight || ts) / 2;
+            minX = tr.x - halfW;
+            maxX = tr.x + halfW;
+            minY = tr.y - halfH;
+            maxY = tr.y + halfH;
+        } else if (Array.isArray(cells) && cells.length > 0) {
+            minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity;
+            for (let i = 0; i < cells.length; i++) {
+                minX = Math.min(minX, cells[i].tx * ts);
+                maxX = Math.max(maxX, (cells[i].tx + 1) * ts);
+                minY = Math.min(minY, cells[i].ty * ts);
+                maxY = Math.max(maxY, (cells[i].ty + 1) * ts);
+            }
+        } else {
+            continue;
+        }
+
+        const entry = { kind, entity, minX, maxX, minY, maxY };
+        if (tr) {
+            const minTx = Math.floor((minX + 1e-6) / ts);
+            const maxTx = Math.floor((maxX - 1e-6) / ts);
+            const minTy = Math.floor((minY + 1e-6) / ts);
+            const maxTy = Math.floor((maxY - 1e-6) / ts);
+            for (let ty = minTy; ty <= maxTy; ty++) {
+                for (let tx = minTx; tx <= maxTx; tx++) {
+                    addEntry(tx, ty, entry);
+                }
+            }
+        }
+        if (Array.isArray(cells)) {
+            for (let i = 0; i < cells.length; i++) {
+                addEntry(cells[i].tx, cells[i].ty, entry);
+            }
+        }
+    }
+
+    return { byTile, isEmpty: byTile.size === 0 };
+}
+
+const WORLD_OBSTACLE_CACHE = new WeakMap();
+
+/** Return a cached obstacle lookup for `(world.tick, world.entities.size)`. */
+export function getWorldObstacleLookup(world, tileMap = null, tileSize = DEFAULT_TILE_SIZE) {
+    if (!world) return null;
+    const tick = world.tick ?? -1;
+    const entityCount = world.entities?.size ?? 0;
+    const cached = WORLD_OBSTACLE_CACHE.get(world);
+    if (cached && cached.tick === tick && cached.entityCount === entityCount && cached.tileSize === (tileMap?.tileSize || tileSize || DEFAULT_TILE_SIZE)) {
+        return cached.lookup;
+    }
+    const ts = tileMap?.tileSize || tileSize || DEFAULT_TILE_SIZE;
+    const lookup = buildObstacleLookup(world, tileMap, ts);
+    WORLD_OBSTACLE_CACHE.set(world, { tick, entityCount, tileSize: ts, lookup });
+    return lookup;
 }
 
 /**
@@ -217,8 +385,8 @@ export function hasSightLineToTile(tileMap, cx, cy, obsElev, tx, ty) {
 
 /**
  * Trace a flat direct-fire segment from `(startX, startY)` to `(endX, endY)`.
- * Returns `{ kind: 'cliff'|'wall', tileX, tileY, x, y, blocker }` for the first
- * higher cliff edge or solid concrete blast wall blocking the line, or `null`.
+ * Returns `{ kind: 'cliff'|'wall'|'building'|'woods', tileX, tileY, x, y, blocker }`
+ * for the first blocking obstacle along the line, or `null`.
  */
 export function traceDirectFireObstacle({
     startX,
@@ -231,24 +399,42 @@ export function traceDirectFireObstacle({
     tileMap = null,
     world = null,
     wallLookup = undefined,
+    obstacleLookup = undefined,
+    checkWoods = false,
+    rng = null,
+    treeBlockChance = 0.22,
+    originX = startX,
+    originY = startY,
     tileSize = DEFAULT_TILE_SIZE
 } = {}) {
     if (isAirEntity(attacker) || isAirEntity(target)) return null;
     const ts = tileMap?.tileSize || tileSize || DEFAULT_TILE_SIZE;
+    const obsLookup = obstacleLookup !== undefined
+        ? obstacleLookup
+        : (world ? getWorldObstacleLookup(world, tileMap, ts) : null);
+    const hasMap = Boolean(tileMap);
+    const hasElev = hasElevationData(tileMap);
+    const hasExplicitWalls = Boolean(wallLookup && wallLookup.size > 0);
+    const hasObs = Boolean(obsLookup && !obsLookup.isEmpty);
+    const canQueryBuilding = typeof tileMap?.getBuildingAt === "function" && typeof world?.getEntityById === "function";
+
+    if (!checkWoods && !hasElev && !hasObs && !hasExplicitWalls && !canQueryBuilding) {
+        return null;
+    }
+
     const gx0 = startX / ts;
     const gy0 = startY / ts;
     const gx1 = endX / ts;
     const gy1 = endY / ts;
+    const originTx = Math.floor(originX / ts);
+    const originTy = Math.floor(originY / ts);
     const baseElev = startElevation !== null && startElevation !== undefined
         ? startElevation
-        : (hasElevationData(tileMap) ? tileElevationOf(tileMap, Math.floor(gx0), Math.floor(gy0)) : 0);
-    const walls = wallLookup !== undefined
-        ? wallLookup
-        : (world ? buildWallLookup(world, tileMap, ts) : null);
+        : (hasElev ? tileElevationOf(tileMap, Math.floor(gx0), Math.floor(gy0)) : 0);
 
     return traceGridRay(gx0, gy0, gx1, gy1, (px, py, nx, ny, t) => {
         const tHit = Math.max(0, Math.min(1, t));
-        if (isHigherCliffStep(tileMap, px, py, nx, ny, baseElev)) {
+        if (hasElev && isHigherCliffStep(tileMap, px, py, nx, ny, baseElev)) {
             return {
                 kind: "cliff",
                 tileX: nx,
@@ -258,24 +444,100 @@ export function traceDirectFireObstacle({
                 blocker: null
             };
         }
-        let wall = walls ? (walls.get(`${nx},${ny}`) ?? null) : null;
-        if (!wall && typeof tileMap?.getBuildingAt === "function" && typeof world?.getEntityById === "function") {
+
+        if (hasObs) {
+            const entries = obsLookup.byTile.get(packTileKey(nx, ny));
+            if (entries) {
+                let bestT = Infinity;
+                let bestEntry = null;
+                for (let i = 0; i < entries.length; i++) {
+                    const entry = entries[i];
+                    if (entry.entity === attacker || entry.entity === target) continue;
+                    const hitT = intersectSegmentAABB(
+                        startX, startY, endX, endY,
+                        entry.minX, entry.maxX, entry.minY, entry.maxY
+                    );
+                    if (hitT !== null && hitT < bestT) {
+                        bestT = hitT;
+                        bestEntry = entry;
+                    }
+                }
+                if (bestEntry) {
+                    return {
+                        kind: bestEntry.kind,
+                        tileX: nx,
+                        tileY: ny,
+                        x: startX + (endX - startX) * bestT,
+                        y: startY + (endY - startY) * bestT,
+                        blocker: bestEntry.entity
+                    };
+                }
+            }
+        }
+
+        if (hasExplicitWalls) {
+            const wall = wallLookup.get(`${nx},${ny}`) ?? null;
+            if (wall && wall !== attacker && wall !== target) {
+                return {
+                    kind: "wall",
+                    tileX: nx,
+                    tileY: ny,
+                    x: startX + (endX - startX) * tHit,
+                    y: startY + (endY - startY) * tHit,
+                    blocker: wall
+                };
+            }
+        }
+
+        if (canQueryBuilding) {
             const bId = tileMap.getBuildingAt(nx, ny);
             if (bId) {
                 const candidate = world.getEntityById(bId);
-                if (isSolidBlastWall(candidate)) wall = candidate;
+                if (candidate && candidate !== attacker && candidate !== target) {
+                    if (isSolidBlastWall(candidate)) {
+                        return {
+                            kind: "wall",
+                            tileX: nx,
+                            tileY: ny,
+                            x: startX + (endX - startX) * tHit,
+                            y: startY + (endY - startY) * tHit,
+                            blocker: candidate
+                        };
+                    }
+                    if (isBlockingBuilding(candidate)) {
+                        return {
+                            kind: "building",
+                            tileX: nx,
+                            tileY: ny,
+                            x: startX + (endX - startX) * tHit,
+                            y: startY + (endY - startY) * tHit,
+                            blocker: candidate
+                        };
+                    }
+                }
             }
         }
-        if (wall && wall !== attacker && wall !== target) {
-            return {
-                kind: "wall",
-                tileX: nx,
-                tileY: ny,
-                x: startX + (endX - startX) * tHit,
-                y: startY + (endY - startY) * tHit,
-                blocker: wall
-            };
+
+        if (checkWoods && hasMap && tileTerrainOf(tileMap, nx, ny) === TERRAIN.TREES) {
+            if (!(nx === originTx && ny === originTy)) {
+                const trees = treesCountAtTile(nx, ny);
+                for (let k = 0; k < trees; k++) {
+                    const r = rng ? rng() : 1;
+                    if (r < treeBlockChance) {
+                        return {
+                            kind: "woods",
+                            tileX: nx,
+                            tileY: ny,
+                            x: startX + (endX - startX) * tHit,
+                            y: startY + (endY - startY) * tHit,
+                            blocker: null,
+                            trees
+                        };
+                    }
+                }
+            }
         }
+
         return null;
     });
 }
