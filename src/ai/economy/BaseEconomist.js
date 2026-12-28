@@ -14,6 +14,7 @@ import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { MobileMineComponent, isSeamPocketOccupied } from "../../ecs/economy/MobileMineSystem.js";
 import { getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
+import { isPlantRunning } from "../../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../../ecs/economy/trade.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { hasBuildingCapability, producerCapabilityForUnit, resolveForFaction } from "../../data/capabilities.js";
@@ -31,6 +32,8 @@ const FOOD_TO_FARM = 14;
 /** What a base should always have. Less than this is traded for, from goods it has more than twice this of. */
 const TRADE_LEVEL = Object.freeze({ "dirty-energy": 8, food: 8, steel: 12, concrete: 10 });
 const DIESEL_TO_BURN = 2;
+/** Dirty coal burns from half of the liked energy until there is twice as much: the smoke is not worth more. */
+const COAL_UNTIL = 2;
 /** The share of its energy level below which a base is stuck. */
 const NO_ENERGY = 0.5;
 
@@ -227,19 +230,46 @@ export class BaseEconomist {
      */
     nextCommand(yard, simTimeMs, knows = {}) {
         const stock = this.stockOf(yard);
-        if (
-            this.profile.proactiveTechTrade
-            && this.baseSystem.producersOf(this.playerId, "build-vehicles").length > 0
+        const coal = this.coalOrder(stock);
+        if (coal) return coal;
+        const canProduceVehicles = this.baseSystem.producersOf(this.playerId, "build-vehicles").length > 0
             && this.hasStandingVehicleFactory()
-            && this.baseSystem.unitQueueOf(this.playerId, "build-vehicles").length === 0
-            && ((stock.diesel || 0) < 3 || (stock.copper || 0) < 2)
-        ) {
-            const techTrade = this.trade(yard, stock);
-            if (techTrade) return techTrade;
+            && this.baseSystem.unitQueueOf(this.playerId, "build-vehicles").length === 0;
+        if (canProduceVehicles && ((stock.diesel || 0) < 3 || (stock.copper || 0) < 2)) {
+            let needsFirstHarvesterTrade = false;
+            if (this.profile.allowTechTrade && this.profile.wantedHarvesters > 0 && ((stock.diesel || 0) < 3 || (stock.copper || 0) < 1)) {
+                const census = takeCensus(this.world, this.baseSystem, this.playerId);
+                const harvesterId = this.unitId("harvester");
+                const hasDropoff = [...census.completed].some((id) => (
+                    hasBuildingCapability(id, "dropoff", this.baseSystem.buildingDefs)
+                    && !hasBuildingCapability(id, "headquarters", this.baseSystem.buildingDefs)
+                ));
+                const haveHarvesters = census.harvesters + (harvesterId ? (census.queued[harvesterId] || 0) : 0);
+                needsFirstHarvesterTrade = Boolean(harvesterId && hasDropoff && haveHarvesters === 0);
+            }
+            if (this.profile.proactiveTechTrade || needsFirstHarvesterTrade) {
+                const techTrade = this.trade(yard, stock);
+                if (techTrade) return techTrade;
+            }
         }
         const order = this.nextOrder(stock, simTimeMs, knows);
         if (!order) return this.trade(yard, stock);
         return { type: COMMAND_TYPES.BUILD, payload: order.category === "building" ? { ...order, buildingId: yard.id } : order };
+    }
+
+    /** Burn dirty coal in every plant that can while energy is short, and stop once there is plenty. */
+    coalOrder(stock) {
+        const share = (stock["dirty-energy"] || 0) / TRADE_LEVEL["dirty-energy"];
+        const enabled = share < NO_ENERGY;
+        if (!enabled && share < COAL_UNTIL) return null;
+        let plant = null;
+        for (const entity of this.world.entities) {
+            const building = entity.getComponent(BuildingComponent);
+            if (!building || (building.playerId ?? building.faction) !== this.playerId || !isPlantRunning(entity)) continue;
+            if (!this.baseSystem.buildingDefs.get(building.buildingType)?.dirtyCoal || building.burnsDirtyCoal === enabled) continue;
+            if (!plant || entity.id < plant.id) plant = entity;
+        }
+        return plant && { type: COMMAND_TYPES.BURN_COAL, payload: { entityId: plant.id, enabled } };
     }
 
     /** One trade for what is shortest, vehicle inputs (diesel/copper) once a factory stands, or diesel burnt for energy. */
@@ -378,7 +408,7 @@ export class BaseEconomist {
 
     /** Train crystal harvesters once a dropoff refinery and vehicle factory stand (scaled by Q25 difficulty). */
     harvesterOrder({ queued, completed, harvesters, combatVehicles }, stock, keep) {
-        if (this.profile.wantedHarvesters <= 0 || combatVehicles < 3) return null;
+        if (this.profile.wantedHarvesters <= 0) return null;
         const harvesterId = this.unitId("harvester");
         if (!harvesterId || this.baseSystem.producersOf(this.playerId, "build-vehicles").length === 0) return null;
         const hasDropoff = [...completed].some((id) => (
@@ -387,6 +417,7 @@ export class BaseEconomist {
         ));
         if (!hasDropoff) return null;
         const have = harvesters + (queued[harvesterId] || 0);
+        if (have >= 1 && combatVehicles < 3) return null;
         return have < this.profile.wantedHarvesters ? this.unitOrder(harvesterId, stock, keep) : null;
     }
 

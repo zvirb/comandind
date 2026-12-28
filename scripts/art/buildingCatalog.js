@@ -84,7 +84,15 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-courthouse": Object.freeze({ name: "Courthouse", width: 3, height: 2, headroomTiles: 2.7 }),
     "n-1950-library": Object.freeze({ name: "Public library", width: 2, height: 2, headroomTiles: 2.2 }),
     "n-1950-museum": Object.freeze({ name: "City museum", width: 3, height: 2, headroomTiles: 2.6 }),
-    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 })
+    "n-1950-secondary-school": Object.freeze({ name: "Secondary school", width: 3, height: 2, headroomTiles: 2.4 }),
+    // CV05: a small harbour
+    "n-1950-quay": Object.freeze({ name: "Harbour quay", width: 2, height: 1, headroomTiles: 1.2 }),
+    "n-1950-boat-shed": Object.freeze({ name: "Boat shed", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-net-loft": Object.freeze({ name: "Net loft", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-customs-house": Object.freeze({ name: "Customs house", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-warehouse": Object.freeze({ name: "Harbour warehouse", width: 3, height: 2, headroomTiles: 2.2 }),
+    "n-1950-lighthouse": Object.freeze({ name: "Lighthouse", width: 1, height: 1, headroomTiles: 3.2 }),
+    "n-1950-fishing-boats": Object.freeze({ name: "Moored fishing boats", width: 2, height: 1, headroomTiles: 1.4 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));

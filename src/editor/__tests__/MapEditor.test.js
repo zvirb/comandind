@@ -130,6 +130,20 @@ describe("MapEditorScreen (M10 jsdom)", () => {
         expect(onPlay.mock.calls[0][0].startingPositions).toHaveLength(2);
         expect(onPlay.mock.calls[0][0].metadata.name).toBe("Arena Test");
 
+        // M55: Crystal within 10 tiles of a start shows a non-blocking warning badge
+        screen.model.paintAt(10, 6, { tool: "crystal-green", brushSize: 1 });
+        screen.updateStatus();
+        const warnCheck = screen.model.validate();
+        expect(warnCheck.valid).toBe(true);
+        expect(warnCheck.warnings.some((w) => /within 10 tiles/i.test(w))).toBe(true);
+        const badge = document.getElementById("editor-valid-badge");
+        if (badge) {
+            expect(badge.className).toBe("maped-badge-warn");
+            expect(badge.textContent).toMatch(/within 10 tiles/i);
+        }
+        screen.model.paintAt(10, 6, { tool: "erase", brushSize: 1 });
+        expect(screen.model.validate().warnings.some((w) => /within 10 tiles/i.test(w))).toBe(false);
+
         // Escape calls onBack
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
         expect(onBack).toHaveBeenCalledTimes(1);

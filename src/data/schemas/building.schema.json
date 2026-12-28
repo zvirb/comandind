@@ -120,6 +120,16 @@
     "pollutionRate": {
       "type": "number"
     },
+    "dirtyCoal": {
+      "type": "object",
+      "description": "The plant can burn dirty coal: it stores energy so many times as fast, and adds this to its pollutionRate.",
+      "required": ["energyTimes", "pollutionRate"],
+      "additionalProperties": false,
+      "properties": {
+        "energyTimes": { "type": "number", "exclusiveMinimum": 1 },
+        "pollutionRate": { "type": "number", "minimum": 0 }
+      }
+    },
     "maxUpgradeTier": {
       "type": "integer",
       "minimum": 1

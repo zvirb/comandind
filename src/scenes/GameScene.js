@@ -88,7 +88,7 @@ import {
 import { basesOf } from "../game/baseStocks.js";
 import { collectSideAssets, evaluateMatchOutcome } from "../game/winConditions.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
-import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
@@ -513,7 +513,8 @@ export class GameScene {
                 textures: this.services.textureAtlasManager,
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 onNotice: (message) => this.showNotice(message),
-                onFocus: () => this.focusGame()
+                onFocus: () => this.focusGame(),
+                onTrade: () => this.resourceBar?.openDrawer()
             });
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
@@ -730,10 +731,19 @@ export class GameScene {
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
-    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees }) {
+    tileGridWith({ stripMines, dieselSeeps, marineOilSeeps, bolideCraters = [], blossomTrees, startingPositions }) {
         const grid = mapDataToTileGrid(this.tileMap);
         // A copy, because Blossom Trees add crystals to the picture
-        return { ...grid, tiles: grid.tiles.slice(), stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees };
+        return {
+            ...grid,
+            tiles: grid.tiles.slice(),
+            stripMines,
+            dieselSeeps,
+            marineOilSeeps,
+            bolideCraters,
+            blossomTrees,
+            startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? []
+        };
     }
 
     /**
@@ -797,7 +807,8 @@ export class GameScene {
             dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
             marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
             bolideCraters: nextCraters,
-            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree))
+            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree)),
+            startingPositions: moved(old.startingPositions, (pos) => shift.tile(pos))
         }));
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
@@ -1331,9 +1342,7 @@ export class GameScene {
                         if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                             this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
                         } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
-                            this.showNotice(res.details.mode === "dirty"
-                                ? "Need 2 diesel to burn for dirty energy."
-                                : "Need 1 copper and 1 Cherenkovite for clean energy.");
+                            this.showNotice(`Need ${DIESEL_BURN.dieselCost} diesel in this base to burn for dirty energy.`);
                         }
                     }
                 }
@@ -1440,14 +1449,6 @@ export class GameScene {
                     ...(baseId ? { baseId } : {})
                 }, { tick: this.world.tick + 1 });
             },
-            onConvertEnergy: (mode) => {
-                if (!this.match || !this.commandSystem) return;
-                const baseId = this.baseControls?.tradingBase()?.id;
-                this.commandSystem.enqueue(COMMAND_TYPES.CONVERT_ENERGY, {
-                    mode,
-                    ...(baseId ? { baseId } : {})
-                }, { tick: this.world.tick + 1 });
-            },
             onTogglePause: () => this.togglePause(),
             onOpenMenu: () => {
                 this.resourceBar?.closeDrawer();
@@ -1527,6 +1528,7 @@ export class GameScene {
         this.resourceBar.update({
             pool,
             localBase: this.baseControls?.localBase() ?? null,
+            tradeStock: this.baseControls?.tradingBase()?.goods ?? pool,
             baseCount: this.base ? basesOf(this.match, this.playerId).length : 0,
             techTier,
             incomePerMin,
