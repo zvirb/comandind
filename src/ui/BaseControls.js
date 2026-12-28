@@ -130,7 +130,7 @@ export class BaseControls {
             tileMap,
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
-            refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.refine(type, near, check), this.placingFrom),
+            refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
             onConfirm: ({ buildingType, footprint }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
@@ -142,7 +142,7 @@ export class BaseControls {
                 });
                 this.endTool();
             },
-            onRefused: ({ reason }) => onNotice(BUILD_MESSAGES[reason] || "You can't build here.")
+            onRefused: ({ reason, message }) => onNotice(message || BUILD_MESSAGES[reason] || "You can't build here.")
         });
         this.createPanel();
         this.refresh();
@@ -1277,7 +1277,17 @@ export class BaseControls {
         const { dark, airLinks } = this.power.powerOf(this.playerId);
         for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
+        this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
+    }
+
+    /** The buildings the player has put down whose ground units still have to leave. */
+    drawWaitingSites(g, tileSize) {
+        for (const { tx, ty, width, height } of this.base.match.construction?.[this.playerId]?.sites ?? []) {
+            g.rect(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize)
+                .fill({ color: color("signal-place-ok"), alpha: 0.14 })
+                .stroke({ width: 2.5, color: color("signal-place-ok"), alpha: 0.9 });
+        }
     }
 
     drawLineTool(g, tileSize) {

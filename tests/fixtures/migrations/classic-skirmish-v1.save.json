@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "seed": 1954,
+  "world": {
+    "tick": 12,
+    "simTimeMs": 800,
+    "creationTime": 0,
+    "nextEntityId": 3,
+    "entities": [
+      {
+        "id": 1,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 120,
+            "y": 120,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "a-1950-line-tank",
+            "faction": "factionA",
+            "cost": 500
+          }
+        }
+      },
+      {
+        "id": 2,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 360,
+            "y": 240,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "b-1950-salvaged-tank",
+            "faction": "factionB",
+            "cost": 500
+          }
+        }
+      }
+    ]
+  },
+  "match": {
+    "pollution": 4,
+    "emissions": {
+      "factionA": 4,
+      "factionB": 0,
+      "factionC": 0
+    },
+    "resources": {
+      "factionA": {
+        "food": 25,
+        "concrete": 40,
+        "steel": 35,
+        "diesel": 10,
+        "copper": 0,
+        "crystal": 0,
+        "plastics": 0,
+        "helium": 0,
+        "dirty-energy": 12,
+        "clean-energy": 0
+      },
+      "factionB": {
+        "food": 25,
+        "concrete": 40,
+        "steel": 35,
+        "diesel": 10,
+        "copper": 0,
+        "crystal": 0,
+        "plastics": 0,
+        "helium": 0,
+        "dirty-energy": 12,
+        "clean-energy": 0
+      }
+    }
+  },
+  "commandQueue": [],
+  "tileMap": null,
+  "stripMines": [],
+  "dieselSeeps": [],
+  "marineOilSeeps": [],
+  "meta": {
+    "mode": "skirmish",
+    "era": "classic",
+    "gameVersion": "0.0.9"
+  }
+}

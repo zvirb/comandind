@@ -153,27 +153,26 @@ describe("Occupancy layers and buildability (M01)", () => {
         expect(map.isBuildable(1, 1, 2, 2)).toBe(true);
     });
 
-    test("unit occupancy is layered per ground/air/naval and supports ignoreEntityId", () => {
-        const map = new TileMap({ width: 4, height: 4 });
-        map.setTerrain(2, 2, TERRAIN.WATER);
+    test("ground kept free for a building is closed to all but aircraft, and tells what changed", () => {
+        const map = new TileMap({ width: 6, height: 6 });
+        const site = { tx: 1, ty: 1, width: 2, height: 2 };
+        expect(map.reserveSites("building", new Map([["a", site]]))).toEqual([site]);
+        expect(map.reserveSites("building", new Map([["a", site]]))).toEqual([]);
 
-        map.setUnitOccupancy(1, 1, 1, "tracked");
-        map.setUnitOccupancy(2, 1, 1, "air");
-        map.setUnitOccupancy(3, 2, 2, "naval");
+        expect(map.isPassable(2, 2, "tracked")).toBe(false);
+        expect(map.isPassable(2, 2, "air")).toBe(true);
+        expect(map.isPassable(3, 2, "tracked")).toBe(true);
+        expect(map.isBuildable(2, 2)).toBe(false);
+        expect(map.isReserved(2, 2, "a")).toBe(false);
 
-        expect(map.getUnitsAt(1, 1).sort()).toEqual([1, 2]);
-        expect(map.isPassable(1, 1, "tracked")).toBe(false);
-        expect(map.isPassable(1, 1, "tracked", { ignoreEntityId: 1 })).toBe(true);
-        expect(map.isPassable(1, 1, "air", { ignoreEntityId: 2 })).toBe(true);
-        expect(map.isPassable(2, 2, "naval")).toBe(false);
-        expect(map.isPassable(2, 2, "naval", { ignoreEntityId: 3 })).toBe(true);
-
-        expect(map.moveUnitOccupancy(1, 0, 1)).toBe(true);
-        expect(map.isPassable(1, 1, "tracked")).toBe(true);
-        expect(map.isPassable(0, 1, "tracked")).toBe(false);
+        // Two owners don't undo each other
+        map.reserveSites("deploy", new Map());
+        expect(map.isReserved(1, 1)).toBe(true);
+        expect(map.reserveSites("building", new Map())).toEqual([site]);
+        expect(map.isBuildable(1, 1, 2, 2)).toBe(true);
     });
 
-    test("isBuildable requires flat buildable terrain with no unit or UNBUILDABLE flag", () => {
+    test("isBuildable requires flat buildable terrain with no UNBUILDABLE flag", () => {
         const map = new TileMap({ width: 5, height: 5 });
         map.setElevation(1, 1, 1);
         expect(map.isBuildable(0, 0, 2, 2)).toBe(false);
@@ -183,10 +182,6 @@ describe("Occupancy layers and buildability (M01)", () => {
         map.setFlag(1, 1, TILE_FLAGS.UNBUILDABLE);
         expect(map.isBuildable(0, 0, 2, 2)).toBe(false);
         map.clearFlag(1, 1, TILE_FLAGS.UNBUILDABLE);
-
-        map.setUnitOccupancy(7, 1, 1, "infantry");
-        expect(map.isBuildable(0, 0, 2, 2)).toBe(false);
-        map.clearUnitOccupancy(7);
         expect(map.isBuildable(0, 0, 2, 2)).toBe(true);
     });
 });
