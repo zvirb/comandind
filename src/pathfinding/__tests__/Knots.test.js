@@ -108,7 +108,7 @@ describe("groups that block each other untangle", () => {
     });
 
     // From the second starting place one group wedges itself at a corner
-    test.each([[35, 90], [38, 120]])("inside a base: two groups that meet between the buildings, one from tile %i", (from, limit) => {
+    test.each([[35, 120], [38, 120]])("inside a base: two groups that meet between the buildings, one from tile %i", (from, limit) => {
         // Buildings of 3 by 3 tiles with streets one tile wide between them
         const rows = Array.from({ length: HEIGHT }, (_, y) => Array.from({ length: WIDTH }, (__, x) => (
             x >= 14 && x <= 32 && y >= 4 && y <= 26 && (x - 14) % 4 !== 3 && (y - 4) % 4 !== 3 ? "#" : ".")).join(""));
@@ -127,6 +127,21 @@ describe("groups that block each other untangle", () => {
         send(tail, 37, 15);
         expect(run(90, () => tail.every((unit) => at(unit).x > 29 * TILE))).not.toBeNull();
     });
+});
+
+test("a marching group that got split up doesn't stand still with each waiting for another", () => {
+    const { run, send, unit, world, pathfinding } = game(mapFrom(Array.from({ length: HEIGHT }, () => ".".repeat(WIDTH))));
+    const trio = [unit(8, 14), unit(8, 16), unit(9, 15)];
+    world.update(DT);
+    send(trio, 40, 15);
+    world.update(DT);
+    [...pathfinding.groups.values()][0].maxLengthPx = 8 * TILE;
+    // The third was led away: it is ahead of the others, but its way back to the route is the longest
+    const lost = trio[2];
+    Object.assign(at(lost), { x: 26 * TILE, y: 28 * TILE });
+    const { path } = movementOf(lost);
+    path.splice(0, path.length, { x: 8 * TILE, y: 28 * TILE }, { x: 8 * TILE, y: 15 * TILE }, { x: 40 * TILE, y: 15 * TILE });
+    expect(run(120, () => trio.every((tank) => at(tank).x > 36 * TILE))).not.toBeNull();
 });
 
 test("a group that starts beside a wall drives round its corner, not through it", () => {

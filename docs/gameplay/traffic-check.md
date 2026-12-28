@@ -1,48 +1,57 @@
-# Traffic check: does anything get stuck?
+# Real-match traffic check (`QA27`)
 
-All movement tests passed while tanks jammed for good in real matches. So this check plays whole matches between computer players without drawing, and counts what gets stuck (`QA27`).
+Unit pathfinding tests can pass while tanks and trucks jam in live skirmish matches. This check runs real matches without drawing (the full `GameScene` ECS system stack at `15 Hz`, sampled every `1.0 s`) and measures where mobile ground units stall, spawn inside buildings, or claim to be moving with no way onward.
 
+## What is counted
+
+Only living, active, mobile ground units are observed (aircraft, trains, deployed units, `!canMove`, and unpacked mines/rigs are excluded).
+
+| Metric | Rule | Exclusions |
+| --- | --- | --- |
+| **Stuck** | Wants to move (`hasPower`, finite target via `isMoving` or a cut-off `"move"` order into a disconnected `NavLayer` component) and spans `< 0.5` tile across a rolling `10 s` window. Records who, tile `(tx, ty)`, start/end time, duration, and what it stood against. | Firing recently (`max(2.5 s, 1.5 / attackSpeed)`), harvesting/reaping/collecting/loading/unloading, unpacking (`deploy`), out of fuel, or waiting in line within `8` tiles of a dock that was active within the last `10 s`. |
+| **Inside building (`B34`)** | Stands on a tile occupied by a blocking building (`blocksGround !== false`) for `>= 2` consecutive `1 s` samples. | Unloading or queued haulers at their own `homeRefineryId`, and vehicles actively lifted by a repair bay. |
+| **Moving, no way** | Eligible moving unit with an empty/exhausted path, no local `NavLayer` fit within `2` tiles, a goal in a disconnected nav component, or a blocked next step while off-nav, for `>= 2` consecutive `1 s` samples. | Harvesting/loading/unloading/waiting at a working dock, unpacking, or out of fuel. |
+
+## How to run it
+
+Run all five canonical matches (parallel native Node workers) and print the table, hotspots, and ASCII maps:
+
+```bash
+npm run traffic:check
 ```
-npm run check:traffic                      # the five matches below, about 3 minutes
-npm run check:traffic -- 4:11:10 2:3:15    # players:seed:minutes
-npm run check:traffic -- --out <folder>    # default: traffic-report
+
+To also save the `1500x980` contact-sheet PNG (`traffic-maps.png`) and raw JSON (`traffic-report.json`):
+
+```bash
+node scripts/ai/check-traffic.mjs --out /tmp/traffic-qa27
 ```
 
-It prints the table and the worst places, and writes the figures and a map with the places for each match into the folder.
+Custom slices are supported for diagnosis: `--seeds 4,11 --players 4 --minutes 10 --biome temperate --difficulty normal --concurrency 4`.
 
-## What it counts
+## Baseline (28 Dec 2026)
 
-| Word | Meaning |
-|---|---|
-| Stuck | Wants to go somewhere and moved less than half a tile in 10 seconds or more. |
-| Unit-seconds lost | The sum of all those times. |
-| In a building | Stands on the ground of a building it has no business in. |
-| No way on | Says that it is moving, but has no route. |
-| Gave up | Stands still, far from where it was told to drive. |
+Measured with `U64` on `master` `3b2ba2ed`. Wall time for all five matches in parallel: about `80 s` on 4 cores.
 
-A unit that fires, loads, unloads, waits at a dock or has no fuel is not stuck. Neither is the leader of a group that lets the last ones catch up. A unit that lets others pass does count, so that such waits stay short.
+> **History:**
+> - Early 28 Dec 2026 (prior to `PR #617`): `4p seed 4, 10 m` lost `2,660` unit-seconds across `23` stuck events (`12` `>= 30 s`).
+> - Commit `2037eea0` (after `PR #617` + `EC59`, before `B34`/`U07`): `32` stuck (`15` `>= 30 s`, `890` unit-s lost), `6` inside-building events (`B34`), `0` moving-no-way.
+> - Commit `aa20e162` (after `B34` + `U07`): **`0` inside-building events** across all five matches; `43` stuck (`31` `>= 30 s`, `1,587` unit-s lost), `0` moving-no-way.
+> - Commit `3b2ba2ed` (before `U64`): `26` stuck (`18` `>= 30 s`, `800` unit-s lost).
 
-## Figures
+| Seed | Players | Min | Map | Living | Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 4 | 10 | 384x384 | 99 | 0 | 0 | 0 | 0 | 0 |
+| 11 | 4 | 10 | 384x384 | 101 | 1 | 0 | 11 | 0 | 0 |
+| 12 | 4 | 10 | 384x384 | 85 | 0 | 0 | 0 | 0 | 0 |
+| 3 | 2 | 15 | 256x256 | 43 | 0 | 0 | 0 | 0 | 0 |
+| 9 | 2 | 15 | 256x256 | 41 | 0 | 0 | 0 | 0 | 0 |
 
-The five matches (4 players with seeds 4, 11 and 12 for 10 minutes, 2 players with seeds 3 and 9 for 15 minutes) on 28 December 2026:
+**Totals across 5 matches:** `1` stuck event (an oil rig for `11 s`), `0` inside-building events, `0` moving-no-way events.
 
-| Version | Times stuck | 30 s or longer | Longest | Unit-seconds lost |
-|---|---|---|---|---|
-| `a970b4f4`, with stuck haulers fixed (PR 617) | 8 | 1 | 43 s | 154 |
-| `871089ee`, with building sites cleared too (`B34`) | 3 | 0 | 24 s | 54 |
-| The same with `U64` | 2 | 0 | 24 s | 34 |
+### What `U64` mended
 
-Computer players seldom send two groups through one narrow pass, so these matches show little of what `U64` is for. Two groups of eight tanks that meet in a lane do: on `871089ee` all ten trials in lanes two to four tiles wide jammed for good, with `U64` all are through in 49 to 120 seconds. `Knots.test.js` holds such trials.
-
-The same version and seed always play the same match. A small change to the game plays another one, so a difference of a few short waits means nothing. A unit that is stuck for 30 seconds or longer does.
-
-## In every test run
-
-`src/scenes/__tests__/GameSceneTraffic.test.js` plays the first four minutes of the match with seed 4, with limits for the three figures. Whoever makes traffic better lowers a limit in the same pull request. Nobody raises one without saying why.
-
-## How groups untangle
-
-Units of one side, and of allies, that block each other are a knot (`U64`, `src/pathfinding/Knots.js`):
+- **Vehicles held beside a parked rig or mine for 30 to 60 seconds**, the biggest group in the history above. The way round began at a tile that the parked vehicle covered, or was not looked for at all when the vehicle had been pushed onto ground too narrow for it (`src/pathfinding/Detour.js`).
+- **Groups of one side, or of allies, that block each other** (`src/pathfinding/Knots.js`). Computer players seldom send two groups through one pass, so these five matches hardly show that. `src/pathfinding/__tests__/Knots.test.js` does.
 
 ```mermaid
 flowchart TD
@@ -54,6 +63,166 @@ flowchart TD
   E --> F[Those who waited go on<br>with their own order]
 ```
 
-- A new order from the player is followed at once.
-- Units that arrive meanwhile join the ones that pass, or wait outside.
-- Enemies don't make way for each other.
+A new order from the player is followed at once. Units that arrive meanwhile join the ones that pass, or wait outside. Enemies don't make way for each other.
+
+## ASCII traffic maps
+
+These show commit `aa20e162`, before `U64`. Run the check for current ones.
+
+Legend: `B` starting base, `M` strip mine, `s` stuck `< 30 s`, `X` stuck `>= 30 s`, `!` inside blocking building, `?` moving with no way.
+
+### Seed 4 (`4p`, `10m`, `384x384`)
+
+```text
+..::.:..,,.....~~.::T..=.:..T::.~~^..:.,,..:.::^
+::.::::.,:::::^.~~..:::.=.:::..,~..:::::,^::::.:
+..:...T::::.TTT..:...TT:=::T...::.TTT..:::TT..:.
+.::.TT....:.,~~..:T^.:M:B:M:..T:..~~,.:....TT..:
+,.,,::.,.::....:.::T~::...s:MT:::::....:.,.:^,~^
+.::~:::::::M.:::..:TT.,~=~~.:::..::TM*:::::::~,:
+.::TT:,....:::.......,~:=.~,........::....,:.TT:
+..^.TT~~.T::.:M:.....=======...T.M:T.:TT:,~.T...
+~~~..T...:.......:.....~=~.....:.......::.....,~
+::....T::M:....=..:.:~~:=::~:::.:=....::^:T.....
+T.:.....~.::.....T:T.,,:=:T,,T:T^....:.T,,.....^
+.^::T~:Ms,,~~:=..~~~,...::..T~~~,..:~~~,M::~.:::
+..===~=B.*===========::=*=::===========*B.==~==.
+..:::.:M:~~~~:=..~::T...::..T~:~,..:~X~~M::~.:::
+T.:....,~TT:.....T:T,,T.=.T,~T:T^....^MT~~....:^
+::....T::::....=..:.:~~:=::~:::.:=....::^:T.....
+~~~::T..:.....M:.::^^.,~=~,.^^:=.M:.....:..T.:~~
+^^..TT~~:::T..::.:......=......T:::...T::,~TT.T^
+.::TT:,....M::.......,~:=.~,........M:....,:.TT:
+.::,.:::.::..:T:..:M:.XX=~~..T:..:T:...::::::,::
+,^,~::...::...:T::^T,:M:B.M:~T^::T:T..::...:^~~.
+.::.TT....:.,~~..:T^.:::=:::..T:..~~,.:....TT..:
+..:...T.^^:...T..:...,.*~:.,...:..T...:^^.TT..:T
+::..::..~~,.TT..,,...::.=.:::...~.T^T.:~~..::.^:
+```
+
+### Seed 11 (`4p`, `10m`, `384x384`)
+
+```text
+.....::......T:...T::::=..::::TT..^:......:.:...
+...TT.~~~~~........~.::T=:T:.~.........~~~~,.T..
+..T::::.~~~~...:T...::::=::::...T:...^~~~.::::T.
+:,~~:~.TTT.~,.,,,~::^:M.B.M:^.:~,,~.,~.TTT.~:~~~
+.,~~~.T:...T,.::.T..::...X::M..T.:::,,...:T.~~~~
+..~~~~...T:M:.:T::.....^=...::.::T:.M*:TT..,~~~.
+...T..,.,:::::.::T,,.:::=:T:.,,T:::.::::~.,,.TT.
+::....,::::...M::...=========..:.M:...::::,....:
+....TT,...:::.:.....:::..=.::......::::...,,T...
+T:...~:..M..,~.......~~:=::~...^...~,T....:~,...
+:..T::^.:.:..~=^:T..,~~.=.,~~:.::^.,....:.^::TT^
+:::::..M:...:T=::,~~~..,=~..~~~,:::T:...M:.T.:::
+..===~=B.*======.=======*=======.======XB.==~==.
+::T::..M:...TT=:..::,...=~..,~:..::TT...M:.T.:T:
+::.:::^.::...,=.:T.:~~~.=.,~~:.::..,..M::.^:::.:
+T:...~:.....,~.......~~:=::~...^...~,T....:~,...
+....TT,...:::.M.....:::....::..=.M.::::...,,T...
+^^.T.:~::::::.::......::=::......::.::::::~..T.^
+...T..,.,::M::.::T,,.:::=:T:.,,T:::.M:::~.,,.TT.
+...~~~...~:.:.:T::.M:.X.=......::T:.:.:~T..~~~~.
+.,~~~.T:..T~~:::.T..::M.BsM::....::^~~T..:T.~~~~
+:,~~:~.TTT.~,.,,,~::^:..=..:^.:~,,~.,~.TTT.~:~~~
+:..::,:.~~~~...:T.,.::.*~:.::.,.T:...,~~~.::.:..
+...TT.~~~~~.TT.T...,T::T=:T:.,...T..T.~~~~~~.T..
+```
+
+### Seed 12 (`4p`, `10m`, `384x384`)
+
+```text
+.,...T...TT....^..TT...~=~,...T..^....TT...T..^.
+....:.....::~~:.:::.:...=,..:.:.:.::~,:.....:...
+..:T:^...T..,~~,.:...^::=::^...:.,~~,..TT...:T:.
+.T......:::...T~.,....M.B.M....,:~.T..:::......T
+......:..::.^.T.:::::.:..X:.M::::.TT^.^:..:.....
+T::..::::^:M.::^.....T::=:::::...^::M*:^::::..:T
+..~~,,..^..:::~~~:......=......:,~~.::.....,,~~.
+.::,~,TTT.:T~.M:.::.=::.=:::..::.M:.~T:.TTT.~,::
+..:..~.::..:~,...=.,~~..=..~~~......~.:.::.~..:.
+T.::.,.T:M.:.T:=.....:::=:::.....=,T.::.::.~T:::
+.T:....::.::..=~~:......=.:....^~~...:..::.....T
+....:..M:.::.:::..::...~=~,...::T::=.^:.MX..:...
+=====~=B.*==============*==============XXX==~===
+,~.::..M:.::.,::..:::.,~=~~..::T.::=.::.M:.T::.,
+.T:....:..::...~~^......=......:~~,..TM.......:T
+T.::.,.T:..:.T:=.....:::=:::.....=,T.::.::.~T:::
+..:..,:::..:,:M.....~,T.=..,~,...M..,...:::~^.:.
+.::,~~..TT::~.::.:,..:::=:::,=,,.::.~T:TTT.~~,::
+..~~,,..^..M::~~~:......=......:,~~.M:.....,,~~.
+TT:...::^::..::::.:M:::.=.:T:.::.:::..:::::...:T
+...TT.:T..:...T.:.:.:.M.B.M..T:.:.T...:..T:..T..
+.T......:::...T~.,......=......,:~.T..:::......T
+..::::......,,~~..T..^:*~::^..T.^~~,,,......:::.
+^...:.....::~~:.:::.....=,..:.:::.:,~,:.....:.T.
+```
+
+### Seed 3 (`2p`, `15m`, `256x256`)
+
+```text
+...~~,..^.....~~,:...T..::.T...::~~.....^...~~,.
+^T:...T...:::.,~~~........^....,~~~.:::...TT...:
+TT:::,~~~TT::::.....::..::.::......:::TT,~~~:::T
+T....~....::::::::..^.:::::....:::::::,.*...,...
+....^..^....TT...::.^.........:::..^T...........
+::.:::T:.........T:::...M:..::::T..T......T:::::
+.,............T:::::,:..:..:::::::TT..^.........
+.......T^::::....~~.=....T..=.~~,...::::^T......
+~,T:::.T...M.....=.~~::,~~::~~.=.........T.::::,
+,::::......::::=:::::.......::::.=:T........::::
+,.:...TM.^^^^.:^................X^:.^^^^M.T:...:
+~~.*..:::.....=...:::.TT::T.::::...^.....::..*.~
+===~~=.B.=*=============*=============*=B..=,~,=
+~~.*..:M......=s..*::^^T::^^^:*:...^....M::..**~
+~,...TT::,....:^........:........^.....,.:T:...,
+,::::........T:=:::::.......::::.=::M::.....::::
+~,T:::...........=.~~::.~,.:,~.=...........::::,
+......TT^::::....~.=.~,,.,,~~=.~,...::::^TT.....
+.,............T:::::,:..M..:::::::TT..^.........
+::.::TT..T..^...T::::..:::..::::T...^..T..TT::::
+.^^.........TT...::.^.T...T...::...^T.........^^
+T....~....::::::::..^.:::::....:::::::,.*...,...
+TT:::.~~~T^::::.....::..::.::......:::^T~~~~:::T
+:T:...,,..:::..~~~........^....,~~,.:::...,T..:T
+```
+
+### Seed 9 (`2p`, `15m`, `256x256`)
+
+```text
+:.....::::TT::.,~~T..TT....T..T,~,..::T::::....,
+::....:::::....,~...~,,::::,~,..~,.....::::....:
+::T.....:::,...~,...~~...~:~~...,~,..,:::T....::
+...........T:TT.^:..^..........::.TT::T.*.......
+::T...,,.,,..::T.:::.........:::.T::...,..,...T:
+::::::.TT.......:T::T..:M:...::T:.......TT.:::::
+.T::::::......,,,~,.^::.:..::.,~~,,.......:::::.
+~~~:::^::::.TT.,,,..=..=.==.==.,,,..T..:::^:::~~
+~~~.TT..TT:M::...=::...:~,...::=...:::.TT...T.~~
+..........:::..=...:::.,,,.:::...=...::.........
+...,~~~M.::...=.TT....TT:.T....:T.=...::M.~~~,..
+:::*:..::::::.....::.TTT^:TT,s::..=.::::::..:*::
+===~~=.B.=*==========.==*==.==========*=B..=,~,=
+:^:*:..M.::::.....*:..TTT:T..:*:..=.::::M:..:**,
+...~~~~:::::^.=.TT....:::^T....TT.=.^.::.:~~~~,.
+..........::...=...:::.,,,.:::...=..M::.........
+,,,.T...TTT:::.T.=:::..:~,:..:::=T.:::.TT...T.,,
+~~~,::^::::TTT.::..====...====..::.TTT::::^::,~~
+.T::::::......,,,~,.^::.M..::.,~~,,.......:::::.
+::::::.:T.......:T:T^..:::..:T:T:.......T^.:::::
+::T..:........:..:::..........::..::.......:..T:
+...........T:TT.^:..^..........::.TT::T.*.......
+..T.....:::,.T.,,...,.......~....,...T:::.....T:
+:::....::::....~~...~~~,:,,~~,..~~.....:::.....:
+```
+
+## Short test gate and ratchet rule
+
+`tests/trafficCheck.test.js` runs `TRAFFIC_SHORT_MATCH_SPEC` (`2` players, seed `3`, `6` minutes, `256x256`, `~13 s` locally) in a native Node worker and enforces `TRAFFIC_SHORT_MATCH_LIMITS` from `src/ai/headless/trafficCheck.js`:
+
+| Stuck | >=30s | Lost unit-s | Inside bldg | Moving no way |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 20 | 0 | 0 |
+
+- **Ratchet rule:** Whoever improves traffic lowers `TRAFFIC_SHORT_MATCH_LIMITS` in the same pull request. Nobody raises a limit without explaining why in the PR description.
+- **Reached with `U64`:** `0` units stuck for `30 s` or more in all five matches. The short match has none at all; one short wait is allowed, because any change to the game plays another match.

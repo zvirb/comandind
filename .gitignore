@@ -120,6 +120,3 @@ docs/reports/
 
 # Packed sprite atlases (npm run atlas)
 public/assets/atlases/
-
-# Output of npm run check:traffic
-traffic-report/

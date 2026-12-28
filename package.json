@@ -22,9 +22,9 @@
     "dev": "vite --host",
     "test": "jest",
     "test:alienware": "node scripts/alienware-tests/run.mjs",
+    "traffic:check": "node scripts/ai/check-traffic.mjs",
     "lint": "eslint src --ext .js",
     "typecheck": "tsc --noEmit",
-    "check:traffic": "node scripts/traffic/check-traffic.mjs",
     "test:coverage": "jest --coverage"
   },
   "keywords": [

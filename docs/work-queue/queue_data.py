@@ -7376,10 +7376,10 @@ RUN_CHOICES = [
         "why": "The leaders waited for units that they blocked themselves.",
     },
     {
-        "date": "2026-12-28", "job": "QA27", "question": "Which units that stand still count as stuck?",
-        "chose": "Those that want to go somewhere and moved less than half a tile in 10 seconds. A leader that lets its group catch up doesn't count, a unit that lets others pass does",
-        "instead_of": ["Count leaders too, which reported a tank alone on an open road", "Leave out units that make way, which would hide waits that are too long"],
-        "why": "The check found such waits in the first version of U64, and they were shortened.",
+        "date": "2026-12-28", "job": "QA27", "question": "Two traffic checks were built at the same time. Which one stays?",
+        "chose": "Antigravity's, `npm run traffic:check`, which was merged first. The one from the U64 thread is gone",
+        "instead_of": ["Keep both, which would give two sets of figures for one thing"],
+        "why": "It is faster, and it found jams beside parked rigs that the other one missed.",
     },
     {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
@@ -9895,8 +9895,7 @@ HOLDS = {}
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
-    "U64": "the PR \"U64, QA27: Groups that block each other untangle, and a check counts stuck units\"",
-    "QA27": "the PR \"U64, QA27: Groups that block each other untangle, and a check counts stuck units\"",
+    "U64": "the PR \"U64: Groups that block each other untangle, and nobody is held up by a parked rig\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",

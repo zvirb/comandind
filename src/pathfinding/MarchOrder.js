@@ -369,7 +369,8 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
         const hardSpan = Math.max(2 * ts, maxLengthPx - 1.5 * ts);
         const softSpan = hardSpan * 0.65;
         // Loose, but not so loose that the group gets longer than it may, unless a knot has to clear
-        const isLoose = knots !== null && knots.clock < group.looseUntil && (group.loosePace === 1 || maxProj - minProj < hardSpan);
+        const isLoose = knots !== null && knots.clock < group.looseUntil && (inKnot.length > 0
+            || maxProj - minProj < Math.max(hardSpan, FAR_AHEAD * ts));
         const loosePace = isLoose ? paceSpeed * group.loosePace : 0;
 
         for (const m of together) {
@@ -402,10 +403,13 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
                 }
             }
             // Once the group is as long as it may be, whoever is far ahead of the last one in a knot waits for it
-            const isFarAhead = maxProj - minProj >= hardSpan && !knots?.has(m.entity.id)
+            const isFarAhead = maxProj - minProj >= hardSpan
                 && inKnot.some((k) => Math.hypot(k.transform.x - m.transform.x, k.transform.y - m.transform.y) > FAR_AHEAD * ts);
             const slowest = isFarAhead ? 0 : loosePace;
-            m.plan.speedCap = Math.min(m.ownSpeed, Math.max(slowest, cap));
+            // The one with the longest way to go never waits. Where the way bends, it can be in front of the
+            // others as the crow flies, and then each of them would wait for another one for good
+            const isLast = m.rem === maxRem;
+            m.plan.speedCap = Math.min(m.ownSpeed, isLast ? Math.max(paceSpeed, cap) : Math.max(slowest, cap));
         }
     }
 }
