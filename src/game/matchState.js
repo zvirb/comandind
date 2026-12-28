@@ -7,7 +7,6 @@ import {
     spendResourcesDetailed,
     tradeResources,
     burnDieselForDirtyEnergy,
-    synthesizeCleanEnergy,
     clampPollution,
     getSmogTier,
     DEFAULT_TRADE_RATIO
@@ -196,15 +195,6 @@ export function spendFactionResources(match, faction, cost) {
 /** Burn diesel for dirty-energy, increasing global pollution and faction emissions. */
 export function burnFactionDiesel(match, faction, options) {
     const result = burnDieselForDirtyEnergy(assertFactionPool(match, faction), options);
-    if (result.ok && result.pollutionDelta !== 0) {
-        addPollution(match, faction, result.pollutionDelta);
-    }
-    return result.ok;
-}
-
-/** Synthesize clean-energy from copper and crystal, scrubbing global pollution. */
-export function synthesizeFactionCleanEnergy(match, faction, options) {
-    const result = synthesizeCleanEnergy(assertFactionPool(match, faction), options);
     if (result.ok && result.pollutionDelta !== 0) {
         addPollution(match, faction, result.pollutionDelta);
     }

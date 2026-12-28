@@ -25,6 +25,7 @@ import {
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
+import { lookupBuildingDef, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { COMMODITY_IDS } from "../data/gameData.js";
 import { atBase, basesOf, STORED_IDS } from "../game/baseStocks.js";
@@ -33,7 +34,6 @@ import {
     addFactionResource,
     burnFactionDiesel,
     getFactionResources,
-    synthesizeFactionCleanEnergy,
     tradeFactionResources
 } from "../game/matchState.js";
 import {
@@ -70,6 +70,7 @@ export const COMMAND_TYPES = Object.freeze({
     AIR_DROP: "air_drop",
     TRADE_RESOURCES: "trade_resources",
     CONVERT_ENERGY: "convert_energy",
+    BURN_COAL: "burn_coal",
     SURRENDER: "surrender",
     CAPTURE: "capture",
     POST_DEFEAT_CHOICE: "post_defeat_choice",
@@ -81,7 +82,8 @@ export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "le
 export const MAP_MARK_DURATION_MS = 20000;
 export const MAX_MAP_MARKS = 8;
 
-const VALID_ENERGY_MODES = Object.freeze(["dirty", "clean"]);
+/** Clean energy is never converted: only running clean power plants make it (PowerSystem). */
+const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
@@ -242,6 +244,8 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
+    case COMMAND_TYPES.BURN_COAL:
+        return { entityId: p.entityId, enabled: Boolean(p.enabled) };
     case COMMAND_TYPES.REPAIR: {
         const out = { entityId: p.entityId };
         if (p.enabled !== undefined) out.enabled = Boolean(p.enabled);
@@ -434,6 +438,7 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.SELL:
     case COMMAND_TYPES.REPAIR:
+    case COMMAND_TYPES.BURN_COAL:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
         break;
     case COMMAND_TYPES.DEPLOY:
@@ -1006,6 +1011,23 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: true, affectedIds: [entity.id], details: { enabled } };
     }
 
+    case COMMAND_TYPES.BURN_COAL: {
+        const entity = world.getEntityById(payload.entityId);
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || !entity.active || entity.destroyed) {
+            return { ...base, ok: false, affectedIds: [], reason: "entity_not_found" };
+        }
+        if (!checkOwnership(entity, playerId, enforceOwnership)) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        if (!lookupBuildingDef(context.buildingDefs, building.buildingType)?.dirtyCoal) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_dirty_coal" };
+        }
+        building.burnsDirtyCoal = payload.enabled;
+        emit({ type: COMMAND_TYPES.BURN_COAL, tick, playerId, entityId: entity.id, enabled: payload.enabled });
+        return { ...base, ok: true, affectedIds: [entity.id], details: { enabled: payload.enabled } };
+    }
+
     case COMMAND_TYPES.SET_RALLY: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const affectedIds = [];
@@ -1125,15 +1147,15 @@ export function executeCommand(command, context = {}) {
         }
         const bases = basesOf(match, playerId);
         const targetBase = (payload.baseId ? bases.find((b) => b.id === payload.baseId) : null) ?? bases[0] ?? null;
-        const ok = atBase(match, playerId, targetBase, (stock) => (
-            payload.mode === "dirty"
-                ? burnFactionDiesel(stock, playerId)
-                : synthesizeFactionCleanEnergy(stock, playerId)
-        ));
         const details = {
             mode: payload.mode,
             ...(targetBase ? { baseId: targetBase.id } : {})
         };
+        // Diesel burns in a power plant, so one has to run
+        if (!world || runningPowerOf(world.entities, playerId, context.buildingDefs).dirty <= 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_dirty_plant", details };
+        }
+        const ok = atBase(match, playerId, targetBase, (stock) => burnFactionDiesel(stock, playerId));
         if (!ok) {
             return { ...base, ok: false, affectedIds: [], reason: "insufficient_resources", details };
         }

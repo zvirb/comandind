@@ -64,7 +64,8 @@ export class PollutionSystem extends System {
             const entity = buildings[i];
             const building = entity.getComponent(BuildingComponent);
             const def = lookupBuildingDef(this.buildingDefs, building.buildingType);
-            const rate = Number(def?.pollutionRate ?? building.pollutionRate ?? 0);
+            const coal = building.burnsDirtyCoal ? Number(def?.dirtyCoal?.pollutionRate) || 0 : 0;
+            const rate = Number(def?.pollutionRate ?? building.pollutionRate ?? 0) + coal;
             if (!rate) continue;
             const needsPower = (Number(def?.powerRequired) || 0) > 0;
             if (needsPower && building.powered === false) continue;
