@@ -839,7 +839,7 @@ async function main() {
             );
             if (!isNeutral) {
                 fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
-            } else {
+            } else if (spriteJson.team === false) {
                 outBuildingDirs.push(outBuildingDir);
             }
 

@@ -261,7 +261,7 @@ export class ProjectileSystem extends System {
                 })
                 : null;
             if (obs) {
-                this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
+                this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: obs.x, targetY: obs.y });
                 const attackerSide = sideOf(attacker);
                 const snapshot = {
                     id: projectileId,
@@ -300,7 +300,7 @@ export class ProjectileSystem extends System {
                 };
             }
 
-            this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+            this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
             const snapshot = {
                 id: projectileId,
                 type: PROJECTILES.INSTANT,
@@ -334,7 +334,7 @@ export class ProjectileSystem extends System {
             return { type: PROJECTILES.INSTANT, trajectory, hit: hitEntity !== null, impact };
         }
 
-        this.onFire?.({ type, weapon, trajectory, attacker, x: sx, y: sy, targetX: tx, targetY: ty });
+        this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
         const scatter = computeGuidanceScatter({
             attacker,

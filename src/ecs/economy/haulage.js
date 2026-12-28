@@ -104,14 +104,15 @@ export function dropoffRank(candidate, dropoffTypes = DEFAULT_DROPOFF_TYPES) {
 
 /**
  * The best of `candidates` ({ id, type, x, y, isDropoff?, isHeadquarters? }) to unload at:
- * the type the vehicle prefers, then the nearest, then the oldest.
+ * the type the vehicle prefers, then the nearest, then the oldest. `delayAt(candidate)` adds
+ * the wait there to the way, in pixels.
  */
-export function chooseDropoff(candidates, { x, y }, dropoffTypes) {
+export function chooseDropoff(candidates, { x, y }, dropoffTypes, delayAt = () => 0) {
     let best = null;
     for (const candidate of candidates) {
         const rank = dropoffRank(candidate, dropoffTypes);
         if (rank < 0) continue;
-        const distance = Math.hypot(candidate.x - x, candidate.y - y);
+        const distance = Math.hypot(candidate.x - x, candidate.y - y) + delayAt(candidate);
         const better = !best || rank < best.rank
             || (rank === best.rank && (distance < best.distance
                 || (distance === best.distance && candidate.id < best.candidate.id)));

@@ -1,0 +1,93 @@
+/**
+ * Shows aircraft high above the ground: their picture is moved up, and a shadow
+ * of the same picture lies on the ground below. They climb when they leave their
+ * airfield and sink when they are back on it. It only reads the match.
+ */
+
+import * as PIXI from "pixi.js";
+import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { System } from "../ecs/System.js";
+import { flightKindOf, isOnAirfield, liftOf, setLift, shadowOffset, stepLift, wantedLift } from "../ecs/air/flightHeight.js";
+import { FLYING, STANDING_LAYER } from "./StandingLayerSystem.js";
+
+const SHADOW_ALPHA = 0.36;
+/** At night the moon still throws a faint one. */
+const NIGHT_SHARE = 0.4;
+/** From high up a shadow is a little smaller than the aircraft (docs/design-system/unit-art-spec.md). */
+const SHADOW_SCALE = 0.94;
+
+export class AircraftLookSystem extends System {
+    /** @param {() => number} options.getSunlight - 1 by day, 0 at night */
+    constructor(world, { application, getSunlight = () => 1 }) {
+        super(world);
+        this.priority = 10.2; // after RenderingSystem, which puts sprites on their place on the ground
+        Object.assign(this, { application, getSunlight });
+        this.shadows = new Map(); // entity -> sprite
+        this.shownAt = null;
+        this.stepSeconds = 0;
+    }
+
+    matchesEntity(entity) {
+        return entity.getComponent(MovementComponent)?.movementClass === "air"
+            && entity.hasComponent(UnitComponent)
+            && entity.hasComponent(TransformComponent)
+            && entity.hasComponent(SpriteComponent);
+    }
+
+    onEntityAdded(entity) {
+        this.shadows.set(entity, null);
+    }
+
+    onEntityRemoved(entity) {
+        this.shadows.get(entity)?.destroy();
+        this.shadows.delete(entity);
+    }
+
+    update(deltaTime) {
+        this.stepSeconds = deltaTime;
+    }
+
+    render(interpolation = 1) {
+        super.render(interpolation);
+        if (this.destroyed) return;
+        const now = this.world.simTimeMs + (interpolation - 1) * this.stepSeconds * 1000;
+        const seconds = this.shownAt === null ? 0 : Math.max(0, now - this.shownAt) / 1000;
+        this.shownAt = now;
+        const alpha = SHADOW_ALPHA * (NIGHT_SHARE + (1 - NIGHT_SHARE) * this.getSunlight());
+        for (const entity of this.entities) {
+            if (!entity.active || entity.destroyed) continue;
+            const wanted = wantedLift(flightKindOf(entity.getComponent(UnitComponent)), isOnAirfield(entity, this.world));
+            const isNew = this.shadows.get(entity) === null;
+            const lift = isNew ? wanted : stepLift(liftOf(entity), wanted, seconds);
+            setLift(entity, lift);
+            const { sprite, visible } = entity.getComponent(SpriteComponent);
+            if (!sprite || sprite.destroyed) continue;
+            const shadow = this.shadows.get(entity) ?? this.addShadow(entity);
+            shadow.visible = visible && sprite.visible;
+            if (!shadow.visible) continue;
+            const { x, y } = entity.getComponent(TransformComponent).getInterpolated(interpolation);
+            const offset = shadowOffset(lift);
+            shadow.texture = sprite.texture;
+            shadow.anchor.copyFrom(sprite.anchor);
+            shadow.position.set(x + offset.x, y + offset.y);
+            shadow.scale.set(sprite.scale.x * SHADOW_SCALE, sprite.scale.y * SHADOW_SCALE);
+            shadow.rotation = sprite.rotation;
+            shadow.alpha = alpha * sprite.alpha;
+            sprite.y = y - lift;
+        }
+    }
+
+    /** It falls on everything that stands, and lies under every aircraft. */
+    addShadow(entity) {
+        const shadow = new PIXI.Sprite({ eventMode: "none", tint: 0x000000, zIndex: FLYING - 1, roundPixels: true });
+        this.application.addToLayer(shadow, STANDING_LAYER);
+        this.shadows.set(entity, shadow);
+        return shadow;
+    }
+
+    destroy() {
+        for (const shadow of this.shadows.values()) shadow?.destroy();
+        this.shadows.clear();
+        super.destroy();
+    }
+}

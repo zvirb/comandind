@@ -1,6 +1,6 @@
 /**
- * Gate tests for EC51: an oil rig pumps diesel from a seep and an oil tanker
- * brings it home, in the real match, on a generated map, with the real data files.
+ * Gate tests for EC51 and EC60: an oil rig pumps diesel from a seep, and an oil
+ * tanker or a pipeline brings it home, in the real match, on a generated map, with the real data files.
  */
 
 import fs from "fs";
@@ -10,7 +10,9 @@ import { Camera } from "../../core/Camera.js";
 import {
     BuildingComponent, HealthComponent, MetalTruckComponent, MobileMineComponent, SpriteComponent, TransformComponent, UnitComponent
 } from "../../ecs/index.js";
+import { BaseEconomist } from "../../ai/economy/BaseEconomist.js";
 import { OilFireComponent } from "../../ecs/combat/OilFireSystem.js";
+import { LinePostComponent } from "../../ecs/economy/NetworkLines.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { getOilSeepYieldPerMinute } from "../../map/mapFeatures.js";
@@ -227,4 +229,146 @@ test("until it has a drawing, the tanker borrows the metal truck's in another ti
     const tint = (id) => make(id, { x: 500, y: 500 }).getComponent(SpriteComponent)?.baseTint;
     expect([tint("oil-tanker"), tint("mine-truck")].every(Number.isInteger)).toBe(true);
     for (const id of ["oil-rig", "oil-tanker"]) expect(gameData.getUnitInfo(id)).toMatchObject({ tier: 2 });
+});
+
+describe("a pipeline from the rig (EC60)", () => {
+    const kind = "pipeline";
+    const posts = () => scene.world.getEntitiesWith(LinePostComponent);
+    const give = (steel) => { getFactionResources(scene.match, "factionA").steel += steel; };
+    const pipe = () => scene.transport.lines.get(scene.playerId).find((line) => line.kind === kind);
+    const tankerOf = (entity) => entity.getComponent(MetalTruckComponent);
+    let hq;
+    let rig;
+
+    /** A headquarters with a refinery beside it, and a rig on its seep. */
+    function setUp() {
+        order(unit("builder"));
+        run(1);
+        hq = scene.base.yardsOf("factionA")[0];
+        const { x, y } = hq.getComponent(TransformComponent);
+        scene.entityFactory.createBuilding("refinery", x + 7 * 48, y, "factionA");
+        run(1);
+        rig = pumpingRig();
+        give(100);
+        run(1);
+    }
+
+    function layPipe() {
+        setUp();
+        return scene.base.buildLine("factionA", { kind, fromId: rig.id, toId: hq.id });
+    }
+
+    test("brings the oil home by itself at the rate the rig pumps, and tankers go elsewhere", () => {
+        expect(layPipe()).toBe(true);
+        run(2);
+        expect(pipe().stands).toBe(true);
+        const tanker = make("oil-tanker", { x: onSeep().x + 150, y: onSeep().y });
+        const before = diesel();
+        run(60);
+        const rate = Math.min(getOilSeepYieldPerMinute(seep(), gameData.rules.mining), gameData.rules.lines.pipeline.rigPerSecond * 60);
+        expect(diesel() - before).toBeGreaterThan(rate * 0.85);
+        expect(tankerOf(tanker).currentLoad).toBe(0);
+        expect(tankerOf(tanker).targetExtractorId).toBeNull();
+    });
+
+    test("stopped or torn it brings nothing, and tankers come to the rig again", () => {
+        layPipe();
+        run(2);
+        scene.base.setLine("factionA", { kind, fromId: rig.id, toId: hq.id, mode: "off", stopped: [] });
+        run(1);
+        const before = diesel();
+        run(20);
+        expect(diesel()).toBe(before);
+        expect(mineOf(rig).storedAmount).toBeGreaterThan(10);
+        scene.base.setLine("factionA", { kind, fromId: rig.id, toId: hq.id, mode: "auto", stopped: [] });
+        run(5);
+        expect(diesel()).toBeGreaterThan(before);
+
+        destroy(posts()[0]);
+        run(1);
+        expect(pipe().stands).toBe(false);
+        const torn = diesel();
+        const tanker = make("oil-tanker", { x: onSeep().x + 150, y: onSeep().y });
+        run(3);
+        expect(diesel()).toBe(torn);
+        expect(tankerOf(tanker).targetExtractorId).toBe(rig.id);
+        // Laid again, it pays for the missing part only
+        const steel = getFactionResources(scene.match, "factionA").steel;
+        expect(scene.base.buildLine("factionA", { kind, fromId: hq.id, toId: rig.id })).toBe(true);
+        expect(getFactionResources(scene.match, "factionA").steel).toBe(steel - 1);
+        run(3);
+        expect(diesel()).toBeGreaterThan(torn);
+    });
+
+    test("comes down with the rig", () => {
+        layPipe();
+        run(1);
+        expect(posts().length).toBeGreaterThan(0);
+        destroy(rig);
+        run(3);
+        expect(posts()).toHaveLength(0);
+    });
+
+    test("needs an own rig that is unpacked, and a base at the other end", () => {
+        layPipe();
+        const other = [...scene.terrainRenderer.grid.dieselSeeps].find((s) => s.id !== seep().id);
+        const second = make("oil-rig", centre(other.seepTile ?? other));
+        const reason = (toId) => scene.base.planLine("factionA", { kind, fromId: second.id, toId }).reason;
+        expect(reason(hq.id)).toBe("wrong-end");
+        order(second);
+        expect(reason(rig.id)).toBe("two-rigs");
+        second.getComponent(UnitComponent).faction = "factionB";
+        second.getComponent(UnitComponent).playerId = "factionB";
+        expect(reason(hq.id)).toBe("wrong-end");
+        expect(scene.base.planLine("factionA", { kind: "railway", fromId: rig.id, toId: hq.id }).reason).toBe("wrong-end");
+    });
+
+    test("the player clicks the rig, then the base, and can stop the pump", () => {
+        layPipe();
+        posts().forEach((post) => destroy(post));
+        run(1);
+        const controls = scene.baseControls;
+        controls.beginLine(kind);
+        const status = () => controls.lineBox.querySelector("[role=status]").textContent;
+        expect(status()).toMatch(/unpacked .*rig/i);
+        for (const end of [rig, hq]) {
+            const { x, y } = end.getComponent(TransformComponent);
+            controls.lineTool.press(controls.lineEndAt(x, y), { x: x / 48, y: y / 48 });
+        }
+        controls.updateLineBox();
+        expect(status()).toMatch(/pipe sections/);
+        controls.confirmLine();
+        run(2);
+        controls.pickLine(pipe());
+        expect([...controls.lineBox.querySelectorAll("[data-mode]")].map((node) => node.dataset.mode)).toEqual(["auto", "off"]);
+    });
+
+    test("a computer player lays one from its rig, except on the easy level", () => {
+        setUp();
+        const ask = (id) => new BaseEconomist({
+            world: scene.world, match: scene.match, baseSystem: scene.base, faction: "factionA", playerId: scene.playerId, executor: null, difficulty: { id }
+        }).pipeOrder(getFactionResources(scene.match, "factionA"), scene.world.simTimeMs);
+        expect(ask("easy")).toBeNull();
+        const { type, payload } = ask("normal");
+        expect(type).toBe("build_line");
+        expect(payload).toMatchObject({ kind, fromId: rig.id });
+        expect(scene.base.buildLine("factionA", payload)).toBe(true);
+        run(1);
+        expect(ask("normal")).toBeNull();
+    });
+
+    test("a saved match goes on exactly the same", () => {
+        layPipe();
+        run(20);
+        const savedMatch = scene.saveMatch();
+        const id = rig.id;
+        const state = () => [diesel(), mineOf(scene.world.getEntityById(id)).storedAmount, posts().length];
+        run(30);
+        const after = state();
+        scene.exit();
+        scene = newScene();
+        scene.enter({ savedMatch });
+        run(30);
+        expect(state()).toEqual(after);
+    });
 });

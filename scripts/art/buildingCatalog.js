@@ -127,10 +127,81 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-gravel-runway": Object.freeze({ name: "Gravel runway", width: 4, height: 3, headroomTiles: 1.2 }),
     "n-1950-parked-car": Object.freeze({ name: "Parked car (1950s)", width: 1, height: 1, headroomTiles: 1.0 }),
     "n-1950-parked-bus": Object.freeze({ name: "Parked bus (1950s)", width: 1, height: 1, headroomTiles: 1.2 }),
-    "n-1950-parked-lorry": Object.freeze({ name: "Parked lorry (1950s)", width: 1, height: 1, headroomTiles: 1.2 })
+    "n-1950-parked-lorry": Object.freeze({ name: "Parked lorry (1950s)", width: 1, height: 1, headroomTiles: 1.2 }),
+    // CV16: 1950s city: waste management and its grounds, factories and building site
+    "n-1950-waste-works": Object.freeze({ name: "Waste works", width: 5, height: 5, headroomTiles: 3.2 }),
+    "n-1950-scrapyard": Object.freeze({ name: "Scrapyard", width: 3, height: 3, headroomTiles: 2.4 }),
+    "n-1950-factory-hall": Object.freeze({ name: "Factory hall", width: 4, height: 3, headroomTiles: 2.3 }),
+    "n-1950-dairy": Object.freeze({ name: "Town dairy", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-sawmill": Object.freeze({ name: "Sawmill", width: 3, height: 2, headroomTiles: 1.9 }),
+    "n-1950-building-site": Object.freeze({ name: "Building site", width: 3, height: 3, headroomTiles: 3.0 }),
+    "n-1950-waterworks": Object.freeze({ name: "Waterworks", width: 3, height: 2, headroomTiles: 1.8 }),
+    // CV15: 1950s city: zoo, park, cinema and other days out (amusement park is CV36)
+    "n-1950-zoo": Object.freeze({
+        name: "City zoo",
+        width: 6,
+        height: 5,
+        headroomTiles: 2.5,
+        extraAnims: Object.freeze({ empty: Object.freeze({ frames: 1, fps: 1, loop: true }) })
+    }),
+    "n-1950-cinema": Object.freeze({ name: "Cinema", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-theatre": Object.freeze({ name: "Theatre", width: 3, height: 2, headroomTiles: 2.4 }),
+    "n-1950-hotel": Object.freeze({ name: "City hotel", width: 3, height: 3, headroomTiles: 3.6 }),
+    "n-1950-sports-ground": Object.freeze({ name: "Sports ground", width: 5, height: 3, headroomTiles: 2.8 }),
+    "n-1950-swimming-pool": Object.freeze({ name: "Swimming pool", width: 3, height: 2, headroomTiles: 1.8 }),
+    "n-1950-park": Object.freeze({ name: "City park", width: 3, height: 3, headroomTiles: 2.2 }),
+    "n-1950-camp-site": Object.freeze({ name: "Camp site", width: 2, height: 2, headroomTiles: 1.6 }),
+    // CV07: refugee camp and a street in Cairo
+    "n-1950-family-tent-1": Object.freeze({ name: "Refugee family tent (1)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-family-tent-2": Object.freeze({ name: "Refugee family tent (2)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-family-tent-3": Object.freeze({ name: "Refugee family tent (3)", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-camp-kitchen": Object.freeze({ name: "Camp kitchen", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-school-tent": Object.freeze({ name: "School tent", width: 2, height: 2, headroomTiles: 1.7 }),
+    "n-1950-camp-water-tank": Object.freeze({ name: "Camp water tank", width: 1, height: 1, headroomTiles: 2.0 }),
+    "n-1950-newspaper-office": Object.freeze({ name: "Newspaper office (The Cairo Lantern)", width: 3, height: 2, headroomTiles: 2.5 }),
+    "n-1950-city-cafe": Object.freeze({ name: "Cairo street cafe", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-city-block": Object.freeze({ name: "Cairo apartment block", width: 2, height: 2, headroomTiles: 3.3 }),
+    "n-1950-tram-stop": Object.freeze({ name: "Tram stop", width: 2, height: 1, headroomTiles: 1.6 }),
+    // CV08: capturable neutral buildings (M13) — only civilian buildings with an owner-colour capture flag
+    "n-1950-town-hospital": Object.freeze({ name: "Town hospital", width: 2, height: 2, headroomTiles: 2.6, team: true }),
+    "n-1950-university-lab": Object.freeze({ name: "University laboratory", width: 2, height: 2, headroomTiles: 2.5, team: true }),
+    "n-1950-oil-derrick": Object.freeze({ name: "Oil derrick", width: 1, height: 1, headroomTiles: 3.1, team: true }),
+    "n-1950-grain-silo": Object.freeze({ name: "Grain silo", width: 1, height: 1, headroomTiles: 2.5, team: true }),
+    "n-1950-trade-depot": Object.freeze({ name: "Trade depot", width: 2, height: 2, headroomTiles: 2.2, team: true }),
+    // CV21: 1950s villages: small trades, faith, water and the edge of the village
+    "n-1950-smithy": Object.freeze({ name: "Village smithy", width: 2, height: 1, headroomTiles: 1.8 }),
+    "n-1950-village-grocer": Object.freeze({ name: "Village grocer", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-village-butcher": Object.freeze({ name: "Village butcher", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-tea-house": Object.freeze({ name: "Tea house", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-fuel-kiosk": Object.freeze({ name: "Fuel pump and kiosk", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-cold-store": Object.freeze({ name: "Cold store", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-village-barn": Object.freeze({ name: "Village barn", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-windmill": Object.freeze({ name: "Windmill", width: 2, height: 2, headroomTiles: 2.8 }),
+    "n-1950-pump-house": Object.freeze({ name: "Pump house", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-wooden-jetty": Object.freeze({ name: "Short wooden jetty", width: 2, height: 1, headroomTiles: 1.2 }),
+    "n-1950-duplex": Object.freeze({ name: "Village duplex", width: 2, height: 1, headroomTiles: 2.0 }),
+    "n-1950-one-room-school": Object.freeze({ name: "One-room school", width: 2, height: 1, headroomTiles: 1.9 }),
+    "n-1950-tiny-post-office": Object.freeze({ name: "Tiny post office", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-roadside-shrine": Object.freeze({ name: "Roadside shrine", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-chapel": Object.freeze({ name: "Village chapel", width: 2, height: 1, headroomTiles: 2.4 }),
+    "n-1950-cistern": Object.freeze({ name: "Square cistern", width: 1, height: 1, headroomTiles: 1.3 }),
+    "n-1950-cemetery-wall": Object.freeze({ name: "Cemetery with wall", width: 2, height: 2, headroomTiles: 1.4 }),
+    "n-1950-utility-poles": Object.freeze({ name: "Telegraph and power poles", width: 1, height: 1, headroomTiles: 2.4 }),
+    "n-1950-stone-bridge": Object.freeze({ name: "Small stone bridge", width: 2, height: 1, headroomTiles: 1.3 }),
+    "n-1950-culvert": Object.freeze({ name: "Stone culvert", width: 1, height: 1, headroomTiles: 1.1 }),
+    "n-1950-checkpoint-booth": Object.freeze({ name: "Checkpoint booth", width: 2, height: 1, headroomTiles: 1.9, team: true })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
+
+/** Mapping of capturable neutral tech/economy buildings (M13) to CV08 realistic sprites (GT06 files retained). */
+export const CAPTURABLE_CIVILIAN_SPRITES_1950 = Object.freeze({
+    hospital: "n-1950-town-hospital",
+    "university-lab": "n-1950-university-lab",
+    "oil-derrick": "n-1950-oil-derrick",
+    "grain-silo": "n-1950-grain-silo",
+    "trade-depot": "n-1950-trade-depot"
+});
 
 export const BUILDING_SPECS = Object.freeze({
     hq: Object.freeze({ name: "Headquarters", width: 5, height: 5, headroomTiles: 3.0 }),
@@ -187,7 +258,7 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
             size: frame.size,
             anchor: frame.anchor,
             facings,
-            team: false,
+            team: Boolean(spec.team),
             nightMask: true,
             animations: Object.fromEntries(animEntries)
         };

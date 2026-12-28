@@ -32,6 +32,17 @@ function groundOf(vehicle, nav) {
     };
 }
 
+/** Whether the vehicle can drive to a place, or right beside it when it doesn't fit there. */
+export function canReach(vehicle, x, y, nav) {
+    const { movementClass, navWidth } = vehicle.getComponent(MovementComponent);
+    if (!nav || movementClass === "air") return true;
+    const at = vehicle.getComponent(TransformComponent);
+    const layer = nav.layer(movementClass, navWidth);
+    const anchor = (pixels) => Math.round(pixels / nav.map.tileSize - navWidth / 2);
+    const [from, to] = [[at.x, at.y], [x, y]].map((place) => layer.nearestFit(...place.map(anchor)));
+    return from >= 0 && to >= 0 && layer.componentOf(from) === layer.componentOf(to);
+}
+
 /**
  * @param {object} geometry - of the building's RefineryDockQueue
  * @param {NavMap|null} nav - PathfindingSystem's map of the ground; without one the usual dock counts as open
@@ -87,7 +98,7 @@ export function waitBesideDock(vehicle, component, building, dock, tileSize, now
 }
 
 /** chooseDropoff() among the buildings the vehicle can drive up to, or among all of them while it can reach none. */
-export function chooseReachableDropoff(candidates, at, dropoffTypes, isReachable) {
-    return chooseDropoff(candidates.filter(({ entity }) => isReachable(entity)), at, dropoffTypes)
-        ?? chooseDropoff(candidates, at, dropoffTypes);
+export function chooseReachableDropoff(candidates, at, dropoffTypes, isReachable, delayAt) {
+    return chooseDropoff(candidates.filter(({ entity }) => isReachable(entity)), at, dropoffTypes, delayAt)
+        ?? chooseDropoff(candidates, at, dropoffTypes, delayAt);
 }

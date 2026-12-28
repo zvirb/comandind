@@ -1,6 +1,6 @@
 # DS29 Click a thing to get its own options
 
-**Status: asked for by Markus on 28 December 2026.** It adds to [menus during a match](in-play-menus.md) (`DS28`). Where the two differ, this page wins. Rows: `UI02`, `UI03`, `UI41`, `UI42`, `B14`, and for section 7 `EC55`, `UI49`, `UI50`. Keys: `docs/gameplay/keyboard-shortcuts.md`.
+**Status: asked for by Markus on 28 December 2026.** The strip and the cards of buildings that make things are in the game (`UI02`). It adds to [menus during a match](in-play-menus.md) (`DS28`). Where the two differ, this page wins. Rows: `UI02`, `UI03`, `UI41`, `UI42`, `B14`, and for section 7 `EC55`, `UI49`, `UI50`. Keys: `docs/gameplay/keyboard-shortcuts.md`.
 
 Mock-up to try: https://claude.ai/artifact/BtFvaNhtDfTAShE9YuBKrd (private to Markus).
 
@@ -148,3 +148,5 @@ It does nothing until its player writes an order. An order is one sentence, and 
 All levels pay the same prices as a person (`AI44`). Energy is never traded. Trading by hand from headquarters and refinery stays, at 4 or 3 for 1 (2 with a captured depot), times the price of the day.
 
 Rows: `EC63` (building and orders), `EC64` (prices), `EC65` (partners and routes), `EC66` (parts), `UI52` (writing orders), `AI44` (computer players), `AU32` (sounds), and a drawing and a stats row per side and era.
+
+![Before and after: clicking the vehicle factory, and a building refused at another base](click-for-options-built.jpg)

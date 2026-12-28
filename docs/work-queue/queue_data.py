@@ -1007,7 +1007,7 @@ E("EC14", "Farms, wheat, livestock and hunting", "M", ["EC01", "B02", "HM05"], "
 E("HM03", "Food harvester: wheat and animals", "M", ["EC02", "EC03", "EC14"], "A second harvester for food (Markus, 26 Dec 2026: \"two harvesters, one for crystal mining (1.5x) and one for wheat/animals 1x\"). Unit id `food-harvester`. It reaps ripe wheat fields and collects livestock and wild herds, then unloads food at the refinery. Wheat grows back; a herd grows back slowly while some animals are left. Animals are part of the map, not units a player commands, so the no-walking-machines rule does not touch them. Farms and wild herds (EC14) are where the food stands. It leaves two animals of each herd. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.", "Tests: goes only to food, never to crystals; switches between wheat and animals when one runs out; wheat regrows; 3-minute sim income within expected range; GIF.")
 E("HM04", "Metal truck: from Mobile Mines to the refinery", "M", ["EC03", "EC13"], "Unit id `mine-truck` (2x size). Loads solid commodities (`steel`, `concrete`, `copper`) from unpacked `mobile-mine` units inside strip mines (EC13), drives to the nearest friendly refinery, unloads and returns. Oil is not its load: the oil tanker fetches it (EC51; Markus, 28 Dec 2026). Several trucks can share one mine. If the mine is destroyed, or the refinery is lost, the truck looks for another or waits at base. The truck never digs or drills, and other harvesters never load at a mine or rig.", "Tests: full round trip from a mobile mine; two trucks sharing one mine; mine destroyed, and refinery destroyed; stockpile equals extracted minus in-transit; GIF.")
 E("EC15", "Ten-resource schema (plastics & helium) and Tier 1 mining bootstrap", "M", ["EC04", "DS27", "B01"], "Expand the economy from 8 to 10 resources (+ smog) by adding Tier 3 commodities `plastics` (colour `#C084FC`, refined from diesel at the Petrochemical Plant) and `helium` (colour `#67E8F9`, co-extracted at oil rigs with the Helium Separator) across `src/data/gameData.js`, `src/game/resources.js`, JSON schemas, `public/assets/data/rules.json`, and `src/theme` (`DS27` colours & 24x24 icons). Fix the Tier 1 bootstrap soft-lock: raise `startingResources` in `rules.json` to `concrete: 40, steel: 35` (`25 food`, `12 dirty-energy`, `0` for Tier 2+ resources), spawn 1 free `mobile-mine` + 1 free `mine-truck` alongside each player's starting builder/MCV at match start (wired into `GM01`), and audit `units.json`/`buildings.json` so no Tier 1 item costs Tier 2+ resources.", "Schema and resource tests pass for all 10 resources; match start gives 1 mobile-mine + 1 mine-truck + 40 concrete + 35 steel; test confirms zero Tier 1 items cost Tier 2+ resources.", ["Q59", "Q69", "Q71"])
-E("EC16", "Offshore Amphibious Rig, Amphibious Tanker and burning slicks", "L", ["EC51", "HM08"], "Oil from the sea (Q68). The rig on land is EC51 and comes first; build on it. (1) The land rig exists already; (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `offshore-oil-rig` or loaded `tanker-barge` triggers a multi-second burning slick with the fire rules of EC51 (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.", "Tests: offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
+E("EC16", "Offshore Amphibious Rig, Amphibious Tanker and burning slicks", "L", ["EC51", "HM08"], "Oil from the sea (Q68). The rig on land is EC51 and comes first; build on it. (1) The land rig exists already; (2) Offshore `offshore-oil-rig` (2x amphibious barge on wheels or tracks, Tier 3, unlocked by Deep-Drill & Offshore Platform tech) drives over land into the water and unpacks over a marine oil seep (HM08), also for good: to tap another seep the player builds another rig; add it to the `rigs` of `sea-pipe` in `rules.json`, so that an undersea pipe can start at it (EC67); (3) `tanker-barge` (2x amphibious tanker, Tier 3) hauls offshore `diesel` (and `helium`) across water and land directly to the nearest friendly refinery without needing a warship Shipyard. Destroying an active unpacked `offshore-oil-rig` or loaded `tanker-barge` triggers a multi-second burning slick with the fire rules of EC51 (C05) around the wellhead; once the fire dies out, the underlying seep stays intact to re-tap. Neutral capturable Oil Derricks (M13) remain separate bonus trickle structures. Automatic behaviour: docs/gameplay/work-vehicles.md, by the shared rules of U30 once they exist.", "Tests: offshore rig & tanker amphibious land-water-refinery loop; burning oil-fire spawns and expires leaving seep intact; save/load while unpacked; GIF.", ["Q68"])
 E("EC17", "Petrochemical Plant and the 6 Oil Rig technologies (plastics & helium production)", "L", ["EC15", "EC16", "EC05", "B01"], "Put back the plastics and helium costs listed in PR 251, which took them out because nothing made those two yet. Wire the 3x3 Tier 3 `petrochem` base building (requires `refinery` + at least one unpacked `oil-rig` or `offshore-oil-rig`, draws base power and emits smog) that cracks stockpiled `diesel` into `plastics` and hosts all 6 Oil Rig & Petrochemical technologies: (1) Deep-Drill & Offshore Platform (unlocks `offshore-oil-rig` + `tanker-barge`, plus a deeper well on land seeps that lifts their flow, by the levels of EC48 once they exist); (2) Wellhead Helium Separator (unpacked onshore & offshore oil rigs co-extract `helium` alongside `diesel`, with 2x helium yield on marine & deep-core wells); (3) Polymer Cracking (continuous/batch `diesel -> plastics` synthesis at `petrochem`); (4) High-Octane Refining (+15% speed & acceleration for friendly diesel-powered ground vehicles); (5) Napalm & Chem-Fuel Munitions (damage/burn upgrade and unlock hook for flame, napalm & volatile chemical weapons); (6) Scrubbed Cracking & Pipeline (+50% dirty-energy per diesel burned with -50% smog, halves `petrochem` smog emissions, and adds direct pipeline trickle from nearby onshore rigs within range).", "Deterministic sim tests cover all 6 technologies, `diesel -> plastics` cracking, wellhead `helium` co-extraction (2x offshore/deep), power slowdown at `petrochem`, smog halving, and pipeline trickle.", ["Q69"])
 E("EC18", "Run mining, hauling, harvesting and unpacking in a real match", "M", ["EC02", "EC03", "EC04", "EC13", "HM04", "EC15", "U10"], "The economy systems are built and tested, but the match never runs them: `src/scenes/GameScene.js` adds no `MobileMineSystem`, `MetalTruckSystem`, `ResourceFieldSystem`, `HarvesterAISystem` or `McvDeploySystem`, so nothing digs, hauls, harvests or unpacks when you play. Add them to the match world in a fixed order, with the match's own strip mines, seeps, resource fields and tile map, and point unloading at the same stockpile that the resource bar shows. After the map grows (`growMap` in GameScene) they must use the moved sites, not the old ones. Give the player one order for the selected builder or mobile mine to unpack, sent as a command so that replays and saves keep it, and say why when it is refused. `mobile-mine` and `mine-truck` have no entry in `public/assets/data/units.json`: a match logs that both unit types are not found, the factory can't build more of them, and the free pair at match start comes from `STARTING_UNIT_FALLBACK_SPECS` without a `SpriteComponent`, so it can't be seen. Add both entries with placeholder values like the builder's (the stats rows set the real ones), let `EntityFactory.createUnit` give them their mine and truck components wherever they are made, remove the fallback, and draw a plain placeholder in the right size (2x) until their own art lands.", "Test on the real GameScene, not on a system alone: a match starts without a missing unit warning; a mobile mine and a metal truck made in the factory work like the free pair; a mobile mine unpacks on a seam, a metal truck carries the ore to a refinery and the player's stockpile rises; the same still works after `growMap` and after save and load. Leaving and entering the match 10 times leaves no system behind. GIF from a running match with the mine and truck visible.")
 E("EC20", "Mobile mine stays once unpacked: take packing up out", "S", ["EC13", "HM04"], "Markus decided on 26 Dec 2026 that choosing a seam is final: a mine that runs out is spent, and the player builds a new one for the next seam (Q63). EC13 was built with packing up and moving. Take `packUpMobileMine` out of `src/ecs/economy/MobileMineSystem.js` and its exports, together with its state, events and tests, and the case in `src/ecs/economy/MetalTruckSystem.js` for a mine that packed up. A `deploy` order with `deployed: false` on a mine does nothing and gives a reason. A spent mine stays standing with whatever is left in its store, so that a truck can still fetch it, and it doesn't dig again. Only the packing up goes: the mine itself stays, and the builder still packs up (U10). Since 28 Dec 2026 a seam no longer runs out (EC23), so what this row says about spent mines is history.", "Tests: an unpacked mine refuses to pack up or drive off; when its seam runs out it is spent, and trucks empty its store and then look for another mine; a saved match with an unpacked mine loads; `grep -rn packUpMobileMine src` finds nothing.", ["Q63"])
@@ -1244,7 +1244,7 @@ J("NV12", "A slipway's length decides how big a ship you can build", "Base build
   gate="Tests: every ship at every length, a hit slipway, dock, berths, coast shapes, saves. GIF of a cruiser from keel to launch.")
 # Markus, 28 Dec 2026: "are train stations extendable so that we can unload more than one carriage at a time? how are trains added to a train line?
 # are they purchased or automatic? how are the limits set up? do we have a way to build two way train lines?" EC42 to EC44 answer that.
-J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22"],
+J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22", "EC70"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js"],
   goal="A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).",
   do=["The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.",
@@ -1252,8 +1252,10 @@ J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ec
       "Until EC43 is in, trains get the wagons their platforms have room for by themselves. Which kind of wagon carries what comes with EC56: keep a kind for each wagon in the data from the start, with one general kind for now.",
       "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
-      "Every wagon can be shot by itself. What it carried is lost or burns."],
-  gate="Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+      "Every wagon can be shot by itself. What it carried is lost or burns.",
+      "Markus, 28 Dec 2026: the train must go into the station, not sit on top of it, \"when the train stations and trains are rebuilt to allow longer platforms and trains\". Each piece of platform makes the bed of EC70 longer: every wagon stands beside the platform, under its roof, at every length and from every direction.",
+      "\"Trains also need to be double ended if traveling both ways\": a long train has an engine or a cab at both ends and goes back without turning. The wagons follow the bend one by one in both directions."],
+  gate="Arrival at stations of one to six pieces from 8 directions, with all wagons under the roof and none on top; the way back without turning. Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
 J("EC43", "Buy trains and wagons, and see how many a railway can take", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC42"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/game/lineOrders.js", "src/ui/BaseControls.js"],
   goal="The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.",
@@ -1268,7 +1270,7 @@ J("EC44", "Double track: trains in both directions at once", "Economy", "src/ecs
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js", "src/ecs/economy/TransportSystem.js", "src/ui/lineTool.js"],
   goal="A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.",
   do=["Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.",
-      "Each track has one direction, and trains change over at the stations. Nobody has to set signals.",
+      "Each track has one direction, and trains change over at the points in front of the stations, without turning round (EC70). Each track has a platform side of its own. Nobody has to set signals.",
       "It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.",
       "Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.",
       "Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders."],
@@ -1400,6 +1402,13 @@ J("EC51", "The oil rig on land pumps diesel", "Economy", "src/ecs/economy, src/m
       "The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.",
       "Measure whether tier 1 gets by without oil: play 30 minutes per side. If its vehicles stand still for lack of diesel, give a match a starting stock in `rules.json` that lasts until a normal player has tier 2, and write the numbers in the PR."],
   gate="Tests: unpacks only on a seep, refuses to pack up, pumps, full store, tanker and refinery, fire and use again, rival at the same seep, computer player, saves while unpacked, replays. Diesel earned and burnt per minute for each side over 60 minutes on 3 seeds. GIF from factory to refinery.")
+J("EC67", "Oil pipelines from the rig to the refinery", "Economy", "src/ecs/economy, src/ecs/building, src/ui, src/ai, public/assets/data", "S", ["EC51", "EC22"],
+  read=["docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js", "src/ecs/economy/TransportSystem.js"],
+  goal="Markus, 28 Dec 2026: \"can we build oil pipelines from the oil rigs to the refinery?\" So far a pipeline joined two bases only, and a rig always needed a tanker.",
+  do=["An oil pipeline or undersea oil pipe can start at an own, unpacked rig (`rigs` in `rules.json`) and ends at a headquarters or refinery. It is laid, dragged, mended and shot like every other line, and the base that gets the oil pays.",
+      "It takes the oil from the rig's store into that base at `rigPerSecond`. The player can stop it. Tankers leave a rig alone while its pipe works, and come again when it is stopped or torn. It comes down with the rig.",
+      "Computer players from normal up lay one as soon as their rig stands."],
+  gate="Tests: flow, stopped, torn and mended, rig lost, packed and rival rigs refused, tankers, computer player, saves. GIF of a pipe being laid.")
 J("EC52", "Low on something: one clear warning, never a hundred", "Economy", "src/game, src/ecs, src/ui", "M", ["EC04", "FU01", "B04"],
   read=["src/scenes/GameScene.js", "src/ecs/supply/SupplySystem.js", "src/ecs/building/ProductionQueue.js", "src/audio/MatchSounds.js", "docs/gameplay/fuel-and-supply.md", "docs/design-system/audio-language.md"],
   goal="Markus, 28 Dec 2026: \"when vehicles cant refuel there should be a voice that says 'low diesal' and when a building or unit is stopped it should tell the player what they are low on when that stop is triggered. Make sure we don't repeat it hundreds of times\". Today a line of text appears for every single vehicle, and a building that waits for steel says nothing.",
@@ -1533,6 +1542,45 @@ J("B29", "Light poles: cheap light anywhere in the base", "Base building", "publ
       "The lamp itself is the one of TW25, lit, flickering, shot out and lying flat: one system for towns and bases. Geneva can put the same pole in a town (EC45).",
       "The computer player sets poles at gates, docks, power stations and on roads to mines from the first night on, more at higher levels, and goes dark when bombers come."],
   gate="Tests: placing one and a row, on a wall, price, light and sight for both sides, hidden units, base switch and single switch, no power, oil lamp, shot out, run over, saves, computer player; under 1 ms per frame with 400 lamps together with TW25. Screenshots of a base at night with no poles, with poles, and dark.")
+J("B30", "Geneva's white arc lights: an upgrade that lets buildings and vehicles see further at night", "Base building", "public/assets/data/rules.json, src/game/dayNight.js, src/game/upgrades.js, src/ecs, src/ui, src/ai", "M", ["M16", "B12", "C12", "B29", "GV89"],
+  read=["src/game/dayNight.js", "src/game/upgrades.js", "docs/gameplay/small-things.md", "docs/gameplay/keyboard-shortcuts.md", CARDS],
+  goal="Markus, 28 Dec 2026: \"add to geneva an upgrade for white lights on buildings and vehicles that are much brighter and allow them to spot further at night\". It is a real lamp of the time: Osram sold the first xenon arc lamps in 1952, with a white light close to that of the sun (https://en.wikipedia.org/wiki/Xenon_arc_lamp).",
+  do=["`white-arc-lights` in `upgrades` of `rules.json`, for Geneva alone, from tier 2, bought once for the whole side like the other upgrades. First price: 6 copper, 4 crystal, 2 steel, 30 seconds.",
+      "**Vehicles** on wheels and tracks get white headlamps. At night they see ahead, in a cone of 90 degrees, a quarter further than by day (today every vehicle sees 60% as far at night), and to the sides and back about 75%. They drive off the road at full speed. A vehicle that turns sweeps its light round. Harvesters and builders get them too.",
+      "**Buildings** see at night a quarter further than by day, and light up the ground for 8 tiles round the base instead of 3. Geneva's light poles (B29) reach 8 tiles instead of 5. Units of all sides in that light are seen as by day. Hidden ones stay hidden: finding them is still the work of detectors (U14).",
+      "**The price:** bright light is seen from afar. A vehicle with white lights on can be seen by enemies from 16 tiles, not 3, and counts as a lit target for aircraft (C12). A white base glows further than any other on the enemy's view.",
+      "**So it has a switch.** White, shaded (as before the upgrade) or automatic, for the chosen vehicles and for each base beside the switch of B12, by a button and a free key from the shortcut list. Automatic is the start: white while guarding, working or fighting, shaded on a move order through land that isn't yours and when enemy aircraft are seen. Off is always one press away.",
+      "Buildings draw a little more power for it, and a base short of power falls back to its ordinary lamps before anything goes dark (EC27). Vehicles use no extra fuel. A vehicle that is badly damaged loses one of its lamps and half of its reach until it is repaired.",
+      "All of it goes through the one light function in `dayNight.js`, with the numbers in the rules, so that what is seen and what is drawn agree. By day nothing changes, and the upgrade says so on its button when the match is set to always day.",
+      "Aircraft, ships and soldiers don't get it. A captured Geneva vehicle keeps its lamps.",
+      "The computer player of Geneva buys it before its second night, keeps bases white until the first raid from the air, and drives raids with shaded lamps. The others aim night bombers and guns at white lights that they see."],
+  gate="Tests: only Geneva can buy it, sight ahead, to the side and round buildings by day, night and moon, hidden units, seen from afar with white and shaded lamps, aircraft aim, the three settings and automatic, short power, a broken lamp, capture, saves and replays, computer player; under 1 ms per frame with 100 white vehicles. GIF of the same night drive before and after the upgrade, and with the lamps shaded.")
+J("B31", "No plain coloured squares in a match: a stand-in that looks built, and a list of what has no picture", "Base building", "src/rendering/GameDataLoader.js, src/ecs/EntityFactory.js, scripts", "S", [],
+  read=["src/rendering/GameDataLoader.js", "src/ecs/EntityFactory.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Whatever has no drawing yet appears as a flat square in the team colour with a tiny name on it. In Markus's match of 28 Dec 2026 that is every pylon and substation. The drawings are rows GA-B22, GA-B23 and their like for the other sides, which now come early; this covers everything else that is still to come.",
+  do=["A stand-in by size and kind instead of the square: a building gets a concrete slab, scaffolding under a tarpaulin and crates in the size of its ground plan; a mast a plain pole; a vehicle a covered shape on wheels. A small band of team colour, a shadow like everything else, damage as usual. No text on it: the name comes when it is pointed at.",
+      "If another side has the drawing, take that one with this side's team colour before the stand-in.",
+      "A script lists every unit, building and stage that can appear in a match without a drawing, by side and tier, with the row that draws it. It fails in the tests when something is on no row. The list goes into the docs by itself.",
+      "Debug pages keep the plain square with the name, since it is useful there."],
+  gate="Tests: nothing that a match can create gives the plain square; the script finds a drawing that was taken away. Screenshot of a base with every missing building of each side, and the list in the PR.")
+J("B32", "Wires that hang from the pylons", "Base building", "src/ui/kit/lineArt.js, src/rendering, src/ecs/building", "S", ["EC22"],
+  read=["src/ui/kit/lineArt.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="The yellow wires run from middle to middle of the posts, over the top of everything, and end in the middle of the substation. They should hang from the arms of a pylon.",
+  do=["Each drawing of a pylon and a substation says where wires are fixed, per direction (`wirePoints` in its `sprite.json`). Without it the numbers of today count: 8 px left and right, 14 px up, which the drawings were ordered for (GA-B23).",
+      "A pylon turns its arm across the line. The two wires stay side by side in a bend and never cross.",
+      "At a substation the wires end at the gantry on the side they come from.",
+      "Order: wires pass above ground, vehicles and low buildings, and below aircraft, smoke and all menus. A thin soft shadow on the ground shows that they hang high.",
+      "Dark metal by day, with a thin light edge so that they can be followed. Yellow only while power is being shown (key O), a line is being laid or is selected. A dead line is grey, and a torn one hangs down from the last pylon."],
+  gate="Tests: end points for 16 directions, bends, both kinds of ends, missing points in the data, drawing order. Screenshots by day, at night, with O, dead and torn, for three sides.")
+J("B33", "Buildings stand in the same sun as trees and tanks", "Base building", "scripts/art/hd, src/rendering", "M", ["RA04"],
+  read=["docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In Markus's picture of 28 Dec 2026 a tree throws a long shadow to the lower right, a truck a middling one, and the headquarters, several times as tall, almost none. The buildings look like stickers.",
+  do=["Measure first: direction and length of the shadow per height for trees, vehicles and buildings, in one table. One rule for all, taken from the trees unless the table speaks against it.",
+      "Give every building a shadow of its own outline by its height, falling on the ground, on walls next to it and on units. Make it from the 3D model as a picture of its own beside the building, so that no finished building has to be drawn again and M40 can fade it at night.",
+      "It may not hide what is selectable: soft edge, no darker than the shadow of a tree, and two shadows are no darker than one (M40).",
+      "Dark contact where the slab meets the ground, with a worn edge of trodden earth instead of a clean cut line.",
+      "Large areas in team colour keep light and shade. The ring round the dome of Geneva's headquarters is one flat blue, which makes it look like paper."],
+  gate="Test that direction and length follow the rule for every building, tree and vehicle. Atlas size before and after. The same base before and after at normal and half size, on grass, sand and snow, with a tree and a tank beside each building.")
 CLIFFS = "docs/gameplay/cliffs-and-slopes.md"
 DISTRICTS = "docs/gameplay/where-ore-lies.md"
 # Markus, 28 Dec 2026: slopes, cliffs like the original games built them, ores that lie near one another, and deep.
@@ -1543,7 +1591,8 @@ J("M51", "The walls of a pit stop vehicles", "Map", "src/map, src/pathfinding, s
       "Every wall, rim to bench and bench to floor, stops all ground units: vehicles, soldiers, animals. Only ramps join two levels, and a ramp is entered from its two ends, not from the side.",
       "Every level needs a way: from the ground to each bench with a patch and to the floor, at least 4 tiles wide for two 2x trucks. The generator adds a missing ramp, or drops that patch, evenly for all starts. `MapValidator` refuses a map with a patch that the widest vehicle can't reach.",
       "Units that already stand in a wall (old saves, a mine that grows by EC46, a unit pushed or dropped there) are moved to the nearest open tile of the level they are on. Vehicles stop at an edge and are never pushed over it.",
-      "Look again at what now changes: the sight and fire rules of C16, routes of metal trucks (they get longer), the computer player's choice of a patch, maps that grow, and how long finding a way takes."],
+      "Look again at what now changes: the sight and fire rules of C16, routes of metal trucks (they get longer), the computer player's choice of a patch, maps that grow, and how long finding a way takes.",
+      "Nothing hangs over the edge: a wide vehicle keeps its whole body on its own level. In Markus's picture of 28 Dec 2026 (docs/gameplay/second-base-beside-a-pit.jpg) a builder stands half on the ground and half over the pit."],
   gate="Tests: no path crosses a rim or a step except on a ramp, for 1x to 3x vehicles and soldiers, 10 seeds with 2, 4, 6 and 8 players; every patch reachable; old saves; grown maps; craters as before; same seed, same result. Metal per minute before and after. GIF of a tank sent across a pit that takes the ramp.")
 J("U44", "Vehicles tilt on slopes", "Unit behaviour", "src/rendering, src/ecs", "M", ["M51"],
   read=[CLIFFS, "src/rendering/vehicleMotion.js", "src/map/TileMap.js"],
@@ -1575,6 +1624,24 @@ J("M53", "Mining districts: ores that lie together in the real world", "Map", "s
       "The ground tells which country it is: rust-red soil and dark rocks, bare broken hills with cliffs (M52), or flat land with pale rock and salt patches. The minimap and the map preview show the three as light tints.",
       "The computer player chooses its next base by district. Missions and hand-made maps keep their pits where they are; the editor can place a whole district."],
   gate="10 seeds with 2, 4, 6 and 8 players on three map sizes: only allowed neighbours, value per material and way to it per start equal within 5 percent, all patches reachable, no metal in an oil basin; saves and grown maps. A map picture per seed with the districts coloured.")
+# Faults in Markus's picture of 28 Dec 2026, docs/gameplay/second-base-beside-a-pit.jpg.
+J("M59", "Ramps of a pit: no stripes, no loose pieces, joined to the ground, the walls and the floor", "Map", "src/map/stripMines.js, src/rendering/ChunkedTerrainRenderer.js", "S", ["RA04"],
+  read=[CLIFFS, "docs/gameplay/second-base-beside-a-pit.jpg", "src/rendering/ChunkedTerrainRenderer.js", "src/map/stripMines.js"],
+  goal="In Markus's match of 28 Dec 2026 the ramps are striped rectangles. They end in a blurred edge on the pit floor and on the grass, cut straight through the wall, and above the top one lies a loose row of stripes. M52 replaces them by whole ramp pieces later; this makes today's pits presentable, since every map has them.",
+  do=["The loose row: `_createStripMineSprites` gives the picture for the mouth, which fades out at its outer end, to the first step and to every other step at depth 0. Two of them in a row give a gap. Use it for the outermost step alone, and test it for all four directions.",
+      "One wheel track per lane and direction, as wide apart as the wheels of a 2x truck, worn unevenly and a little different per tile. Today four dark stripes repeat on every tile of the full width.",
+      "Shoulders: where a ramp passes through the wall, the wall ends in a slope of rubble on both sides. Outside, the ramp runs out into the ground as a track; inside, it spreads onto the floor. No straight cut edge and no blurred bar.",
+      "It gets darker with depth like the walls beside it, and the shadow of the wall falls on it.",
+      "The floor isn't one flat dark area: tracks from the ramps to the patches, puddles, loose rock, a few lighter areas, fixed by the seed. The wall shows light on the edges that face the sun."],
+  gate="Tests: each step of a ramp gets the right picture for four directions and 2 to 8 steps, at borders of map chunks too. Screenshots before and after of the same pit in three climates, with a 2x truck on each ramp, at normal and half size.")
+J("M60", "Soft borders between kinds of ground", "Map", "src/rendering/ChunkedTerrainRenderer.js, src/rendering/terrainVariety.js, src/map", "S", ["RA04"],
+  read=["docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Grass, dirt and grey rock meet in one sharp line with large flat areas on both sides, like pieces of coloured paper (Markus's picture of 28 Dec 2026).",
+  do=["A border one to two tiles wide, uneven by the seed: tufts of grass reach into the dirt, bare spots lie in the grass, stones lie along rock. No line that can be followed for more than about three tiles.",
+      "Inside a large area the ground changes slowly over 10 to 20 tiles in lightness and in how much grows there. Two kinds that share a border lie closer together in lightness.",
+      "It is only looks: which ground a unit drives on stays exactly the same, and the difference between good and slow ground can still be seen (M29).",
+      "Wet, burnt and worn ground (M19, M20) and the warming of PL25 use the same border."],
+  gate="Tests: same seed, same picture; no visible seam at the borders of map chunks; frame time and memory no higher than now by more than 3%. Screenshots before and after of three seeds in three climates, near and far.")
 J("M54", "Ore lies deep: signs on the ground instead of coloured tiles", "Economy", "src/map, src/ecs/economy, src/rendering, src/ui", "M", ["M51", "GV69"], decisions=["Q63"],
   read=[DISTRICTS, "src/map/stripMines.js", "src/ecs/economy/MobileMineSystem.js", "src/rendering/ChunkedTerrainRenderer.js"],
   goal="Markus, 28 Dec 2026: \"Mines shouldn't have tiles that just show copper on the surface like the crystals, they should be deep\". Today bright `seam-*` tiles lie on the benches. This replaces the visible seam of his message of 26 Dec; the mine that unpacks and the trucks stay.",
@@ -1613,6 +1680,108 @@ J("EC29", "Cherenkovite field encroachment, spore wind-drift and concrete wall c
   gate="Deterministic sim tests for windward seeding, wall containment and gradual cracking, flame/neutraliser pushback and coverage cap; screenshot of encroaching Blueglass held by a wall.")
 
 # ---------------------------------------------------------------- Fog
+# ---------------------------------------------------------------- More defences for each side (Markus, 28 Dec 2026)
+DEFENCES = "docs/gameplay/base-defences.md"
+B50_DEFENCES = "docs/gameplay/buildings-1950.md"
+J("C29", "Defences that fire over walls and hills", "Combat", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["B07", "C16", "C05", "AB02"],
+  read=[DEFENCES, B50_DEFENCES, "src/ecs/combat/targeting.js", "src/ecs/combat/ProjectileSystem.js"],
+  goal="Markus, 28 Dec 2026: \"we also need more defensive buildings, like pill boxes and rocket launchers\", and \"something like mortor shells for the cheaper faction\". This row builds what the NALF Mortar Nest and the UNCC Rocket Barrage Battery need, and AB23 to AB25 stand on it.",
+  do=["A defence whose weapon flies in an arc fires at anything its own side sees within range (AB02), over walls, houses and hills. It never fires at what stands nearer than its `minRange`.",
+      "Selecting or placing one shows two rings: how far it reaches, and the inner circle where it can't hit. The ground between that no friend sees is shaded.",
+      "Salvo as data: number of shots, time between them, width of the patch, time to reload. The Rocket Barrage Battery throws 24 rockets in 4 seconds over a patch 5 tiles wide and reloads for 45. It waits for a group: at least three enemies or one vehicle in the patch.",
+      "The Mortar Nest's panel switches the shell: explosive, smoke once AB04 is in, light once AB18 is in. Its crew stands in the open: splash, flames and aircraft hurt it more than the pit. An empty pit stays and is manned again for a quarter of the price.",
+      "Standard: fires by itself. Buttons for hold fire, and for shelling a chosen spot in range.",
+      "It doesn't fire by itself where the shells would hit its own units or a neutral town. The player can order it all the same.",
+      "Until the drawings are there, plain stand-ins in the team colour."],
+  gate="Tests: inner circle, over a wall and a hill, seen and unseen target, salvo and reload, waiting for a group, own units and town in the patch, empty pit, orders, saves and replays. 100 mortar pits cost less than 1 ms a step. GIF of mortars that shell attackers behind a wall.")
+J("AB23", "Upright Missile Battery: lifts off, turns over, comes down where a spotter looks", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["C29", "EC05"],
+  read=[DEFENCES, B50_DEFENCES, "src/ecs/combat/ProjectileSystem.js"],
+  goal="Markus, 28 Dec 2026: \"I like the idea of a vertical lift off defence missile that uses spotters to find the target for the geneva team\".",
+  do=["GEC, tier 3, once the Crystal Electronics Laboratory stands. Four tubes, one shot in 12 seconds, reaches 16 tiles, nothing nearer than 5. Needs power. Ground targets and ships, never aircraft.",
+      "It fires only at what a unit or building of the same side sees at that moment. The panel names the spotter, and a thin line on the map joins battery, spotter and target while it is selected.",
+      "Flight in three parts, about 5 seconds in all: straight up, over, down. It passes over walls, hills and houses. All sides see the plume and hear it, so that they can run or look for the battery.",
+      "While somebody of the side still sees the target, the missile follows it. If the last spotter is lost or smoke hides the target, it goes on to the last place that was seen.",
+      "Orders: by itself at tanks, guns, launchers and siege units (standard), only on my order, never. By itself it never takes single soldiers or canvas decoys that have been found out, and two batteries don't fire at the same target unless one missile isn't enough.",
+      "Each missile costs its base material (first number: 2 steel, 2 copper, 1 diesel). An empty tube is filled in 30 seconds. The panel shows the tubes and what is missing.",
+      "A battery hit with full tubes burns and may burst (AB09)."],
+  gate="Tests: no spotter no shot, spotter lost in flight, smoke, moving target, inner circle, wall and hill, decoy, each order, two batteries, price and empty stock, no power, capture, saves and replays. GIF: observation post sees a tank, the missile lifts off, turns over and hits it behind a hill.")
+J("AB24", "Counter-Battery Post: finds the gun by its shell and shoots back", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/fog, src/ui, public/assets/data", "M", ["C29", "EC05"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="The UN's own answer to being shelled (Markus, 28 Dec 2026: \"something else for the UN team\"). Its radar sees shells in the air, works back to where they came from, and two howitzers answer.",
+  do=["UNCC, tier 3, needs power. The radar watches a half circle of 14 tiles. The player turns it, and the ghost shows it when placing.",
+      "It sees everything that flies in an arc through the half circle: mortar shells, howitzer shells, rockets. Not bullets, tank shells, bombs, Geneva's Upright Missile or superweapons. For the missile it gives a warning only.",
+      "The first shell draws a wide circle on the map, the second a smaller one, the third the exact spot. The mark is there for the whole side, also for its bombers, and fades after 20 seconds.",
+      "At the exact spot its two howitzers fire six shells each, into fog too, and hurt whoever is there now. Whoever has moved away since gets off. Not nearer than 4 tiles.",
+      "Orders: answer by itself (standard) or mark only. It doesn't answer into a town that isn't hostile, but asks the player with one click.",
+      "Without power the howitzers still fire at what somebody sees, slowly."],
+  gate="Tests: one, two and three shells, each kind of shot, half circle and turning, gun that moves on, fog, town, no power, two posts and one mortar, saves and replays. No information leaks to the other side. GIF: mortar pit fires, circles close in, howitzers answer.")
+J("AB25", "One-shot defences: Crate Rockets and Fuel Drum Trap", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "S", ["C29", "U14", "C20"],
+  read=[DEFENCES, B50_DEFENCES, "docs/gameplay/fuel-and-supply.md"],
+  goal="Cheap things of the NALF that hit very hard once.",
+  do=["Crate Rockets: four heavy rockets, 10 tiles, wide spread, strong against buildings and parked vehicles. The player gives the order. By themselves they fire only when an enemy comes within 6 tiles, or when they are about to be lost.",
+      "Fuel Drum Trap: hidden like a mine (U14). It fires when a vehicle or three soldiers pass within 2.5 tiles in front of it, or on order. A fan of burning oil 3 tiles long burns for 8 seconds and sets grass, trees and houses alight (C20). Turn it before placing.",
+      "Both stay in place when used, and are filled again: the rockets for a third of the price by a supply truck, the drums with 2 diesel by any mechanic. A button does it for all used ones in the base.",
+      "Those who clear mines find and clear the trap. Hit while full, both burst and hurt whoever stands beside them, friend or foe."],
+  gate="Tests: order and by itself, direction, once only, refilling and no stock, hidden and found, fire that spreads, burst when hit, saves and replays; GIF of each.")
+J("AB26", "Bunkers with soldiers in them: Garrison Blockhouse and Log and Earth Bunker", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/ui, public/assets/data", "S", ["U25", "U14", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="Pillboxes whose crew the player chooses.",
+  do=["Uses the rules of U25 for going in, firing from inside and getting out. UNCC Garrison Blockhouse: 6 places, slits on every side. NALF Log and Earth Bunker: 3 places, one slit with a wide view to the front, turned before placing.",
+      "Each soldier fires his own weapon from inside, a quarter further than outside. Rockets, mortars and engineers fit too: mortars can't fire from inside, engineers mend it. Crew signs over the building show who is in and how many places are free.",
+      "A button calls soldiers from the nearest barracks to fill it; a rally point on it does the same (B05). Empty, it doesn't shoot, and an enemy squad can walk in.",
+      "The Log and Earth Bunker is hidden until it fires (U14) and burns. Beside a Tunnel Entrance (AB06) its crew leaves through the tunnel instead of dying in it.",
+      "Flames, gas, breaching charges and squash-head shells clear both, as in U25."],
+  gate="Tests: places, weapons and reach by soldier, direction, call, rally point, enemy walks in, hidden and seen, tunnel, fire, saves and replays; GIF.")
+J("AB27", "Geneva's watchers and hidden guns: observation post, Gun Chalet, wire-guided post", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/fog, src/ui, public/assets/data", "M", ["AB02", "U14", "AB13", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="GEC sees first and is seen last.",
+  do=["Telephone Observation Post: no gun, sees 12 tiles, and further from high ground (C16). It may stand up to 25 tiles from the base, joined by a telephone wire that is laid by itself and can be cut by shells, vehicles and saboteurs. With a cut wire it still sees, but no longer spots for guns; an engineer mends it. Without a base in reach it uses a radio that the NALF Listening Post can hear.",
+      "Gun Chalet: other sides see a neutral house with its lamp on, computer players too. It is found out when it fires, when an enemy soldier stands beside it, or by a detector (U14). A minute after its last shot the shutters are down again, but whoever saw it fire keeps a mark on the map.",
+      "Nobody loses trust for shooting back at a chalet that has fired. For firing out of one within 10 tiles of a town, Geneva loses trust there (GM05), since every house is now suspect.",
+      "Wire-Guided Missile Post: the missile of AB13 in a building. One at a time, follows a moving vehicle, must keep it in sight, can't shoot at aircraft or over walls. It is lost when the post is hit hard while steering."],
+  gate="Tests: sight and spotting, cut and mended wire, radio heard, what each side is told about the chalet, found out in three ways, trust, missile with sight lost, saves and replays; computer player is fooled by the same rules. GIF of a chalet that opens fire.")
+J("AB28", "Air Defence Missile Site", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "S", ["C09", "EC05", "B07"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="UNCC's far reach against bombers, jets and airships, with a gap that flak has to fill.",
+  do=["Tier 3, needs power. Reaches 18 tiles and nothing nearer than 5. Three missiles stand ready, and a new one is loaded every 20 seconds.",
+      "Only at aircraft that fly high: bombers, jets, attack planes, cargo planes, airships. Helicopters and planes that start or land are too low for it.",
+      "The missile steers after its target and can miss a jet that turns hard, seldom a bomber. A missed one bursts in the air and hurts nobody on the ground. An aircraft that is hit falls by C27.",
+      "One radar leads one missile at a time, so a wave of many planes gets some through. With a Radar Station in reach it is warned and ready when they arrive."],
+  gate="Tests: each kind of aircraft, low and high, range and inner circle, stock and reload, a wave of ten, no power, with and without radar, saves and replays; GIF.")
+J("AB29", "Guns, torpedoes and mines that guard a coast", "Unit behaviour", "src/ecs/combat, src/ecs/building, src/ui, public/assets/data", "M", ["C29", "NV03", "NV07", "U14", "EC05"],
+  read=[DEFENCES, B50_DEFENCES, "docs/gameplay/sinking-ships.md"],
+  goal="Ships can shell a base, and no side had a building against them (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\"). Each side guards its coast in its own way.",
+  do=["UNCC Battleship Turret, tier 3: three shells in one salvo every 25 seconds, 18 tiles, nothing nearer than 5. Fires at what its own side sees: big ships first, then heavy vehicles and buildings on land, never by itself at soldiers or small boats. A half turn takes 15 seconds. It needs power to turn; without it it still fires where it points.",
+      "NALF Torpedo Boathouse, tier 2, on the shore like NV03, turned to the water. Other sides see a neutral boathouse until it fires, a soldier stands beside it, or a detector is near (U14). Two torpedoes, one after the other, 10 tiles straight ahead in a lane 2 tiles wide. Heavy damage to frigates and larger, a gunboat may turn out of the way since the wake shows. A supply truck brings new ones for a third of the price.",
+      "GEC Harbour Mine Station, tier 2, within 4 tiles of the shore, needs power. The player draws a field of up to 6 mines on water within 12 tiles, joined to the station by cable. A ship over the loop is reported even if nobody sees it. By itself (standard) the station fires the nearest mine at an enemy ship and lets own, allied and civilian ships pass; or only on order. A used mine is laid again for its price in 40 seconds.",
+      "Against them: aircraft and landings from the side for the turret, scouts and coming in from an angle for the boathouse, a power cut, or a saboteur on the cable for the mines.",
+      "The boathouse and the mine station can only be placed where a sea or lake is open to ships, and are greyed out with the reason on maps without one. The turret can stand anywhere."],
+  gate="Tests: each at each ship size, spotter and none, slow turning, power cut, lane and dodging, disguise found out in three ways, own and civilian ship over a mine, cable cut, refilling, land map, saves and replays. A cruiser with an escort can still win against one of each. GIF of each.")
+J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/pathfinding, src/ui, public/assets/data", "M", ["B07", "U14", "EC10", "EC05"],
+  read=[DEFENCES, B50_DEFENCES],
+  goal="The second new defence of each side, for the land (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\").",
+  do=["UNCC Dragon's Teeth, tier 1: placed by dragging like a wall. Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
+      "NALF Buried Tank, tier 2: build it for its price, or cheaper by ordering a Salvage Mechanic to a tank wreck (EC10): he digs it in where it lies, or within 6 tiles of it. It keeps the gun and range of the tank it was, turns all round, takes half damage from the front and full from behind and above. Hidden until it fires (U14). It can't be dug out again. A Front tank that is badly damaged can be dug in as well.",
+      "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
+      "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
+  gate="Tests: route round and through a gap, soldiers through, clearing, own vehicles shut in, wreck of each side becomes a buried tank with its gun, damage by direction, hidden and seen, turret up and down with damage, jam, no power, driving over, each order, saves and replays. GIF of each.")
+J("AI50", "Computer players build and use the new defences, and get past them", "AI opponent", "src/ai", "M", ["AI41", "AI06", "AB23", "AB24", "AB25", "AB26", "AB27", "AB28", "AB29", "AB30"],
+  read=[DEFENCES, "src/ai/economy/BaseEconomist.js", "docs/gameplay/computer-player-styles.md"],
+  goal="Each side defends in its own way, and attacks the weak spot of the others.",
+  do=["UN: blockhouses at the gates with rifles and bazookas, rocket batteries behind the wall, a Counter-Battery Post after it was shelled, missiles once it has seen bombers, always with flak. Front: mortar pits behind hills and houses, hidden bunkers on the approaches, traps on roads. Geneva: observation posts in front first, batteries far back, no battery without at least two spotters.",
+      "Attacking: hunt spotters before driving at Geneva, move guns after two shots against the UN radar, send flame or shells against bunkers, come in low where missiles stand, come close to what can't hit near.",
+      "On maps with a sea each side guards the water in front of its base and yard with its own building (AB29) once it has seen an enemy ship or yard, and none on land maps. UN: Dragon's Teeth across open ground, with a gap in front of its guns. Front: digs in tank wrecks near its base. Geneva: Rising Turrets where shells fall often. Attacking: engineers clear teeth, ships don't sail twice into a lane where one was sunk.",
+      "By what it has seen, never by what is hidden. The styles of AI45 set how much goes into defence. Easy builds mostly pillboxes and mortar pits, Hard and Brutal use all of it."],
+  gate="Tests per rule. In 20 minutes on 3 seeds each side builds at least three kinds, and no Upright Missile Battery stands without a spotter. In 10 matches with these defences attackers still win some, and none ends in a standstill. Pictures of one base per side.")
+J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio", "S", ["AU03", "C29", "AB23", "AB29", "AB30"], read=["docs/design-system/audio-language.md", DEFENCES],
+  goal="You know by ear what is firing, and whether to run.",
+  do=["Mortar: hollow cough, a pause, whistle, crack. Rocket battery: 24 rushing howls that run into one another. Upright missile: hiss of the lid, roar that climbs and fades, a short silence, thin whistle down. Crate rockets: heavy, uneven howl. Drum trap: thump and whoosh.",
+      "Counter-battery: motor of the dish, clicks that come closer together as the place gets clearer, two howitzers. Missile site: rails that rise, a sharp start.",
+      "Battleship turret: grinding of the drum, then the deepest gun of the match, and shells that pass like trains. Torpedo: doors, splash, a hiss that runs away. Mine: click, dull blow under water, falling spray. Buried tank: shovels while it is dug in. Rising turret: electric motor up, two quick cracks, down, clank.",
+      "Chalet shutters, field telephone ringing in the observation post, dead line when the wire is cut.",
+      "Captions for the missile and the barrage with their direction. The missile's start is heard further than its hit."],
+  gate="All on one page to listen to; each is told from the others with eyes closed; loudness and number of voices by AU07.")
+
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
 FW("FW02", "Shroud and fog rendering", "M", ["FW01", "DS15"], "Unexplored/out-of-sight rendering per Q41, smoothed.", "Screenshot; 60 FPS with 200 units.", ["Q41"])
@@ -3095,6 +3264,39 @@ J("EC56", "The right vehicle for every material: one table for road, rail and se
       "Loads behave as what they are when hit: a tank wagon or tanker burns and may set light to the next one (C05), crystal leaks and harms people near it, animals run off, ore and steel lie about as crates (EC28). An empty one only breaks.",
       "Older saves: goods on a train stay on it until they are unloaded, then the wagons get their kinds."],
   gate="Tests: every material has a truck, a wagon and a box; wrong loads refused; diesel by train with and without a pipeline; wagons changed by itself and fixed by the player; each kind hit while full and empty; computer player; older saves with a loaded train; same result twice. Goods per minute between two bases before and after. GIF of a train with four kinds of wagon.")
+# Markus, 28 Dec 2026: lines wait until something is short, and that holds up building.
+J("EC68", "Tell a line what to bring, from where, to where, and how much to keep ready", "Economy", "src/game/lineOrders.js, src/ecs/economy, src/core/CommandSystem.js, src/ai/economy, src/ui, public/assets/data/rules.json, public/locales", "L", ["EC22"],
+  read=["docs/gameplay/power-and-transport.md", "src/game/lineOrders.js", "src/ecs/economy/TransportSystem.js", "src/ui/BaseControls.js", "src/ai/economy/BaseEconomist.js", CARDS],
+  goal="Markus, 28 Dec 2026: \"instead of selecting what you want transported from where and to where, the train/pipeline/electricity grid all wait till a requirement is found before deciding to ship... this delays building of units and buildings as the train or oil or diesal or whatever is moved to the correct locations\". Measured that day on a railway of 72 tiles: a building ordered at an empty base got its first goods 60 to 75 seconds later, because the train had to come back empty first. This changes his pick of 27 Dec, where lines first bring what a base is building with and otherwise only even out.",
+  do=["**Setting a line.** Click a railway, pipeline, undersea pipe or power line, or a base. For each material: from which base, to which base, and how much to keep ready there, as one readable line: `Bring steel from Headquarters 1 to Headquarters 2, keep 40 there`. Icons of the materials, plus and minus, and `as much as fits`. The two ends of the line are filled in already. `Leave at least` protects the base that gives.",
+      "**Ahead of time.** A set line ships whenever the target is below its mark, without waiting for a build. What is on its way counts, so nothing is sent twice. A train that has nothing to do waits loaded at the station of the base that gives, not empty at the other end.",
+      "**Longer ways.** From and to may be any two bases that are joined, also over a third one: the goods change trains or pipes there. If they aren't joined, the menu says so and offers to lay the line.",
+      "**A build that is short goes first**, within the same load: what a stopped or paused build at the target needs comes before the marks, and one trip mixes materials.",
+      "**Lines that nobody has set** still work by themselves, but no longer wait: they keep a small stock ready at each base, enough for one typical building of the present tier (numbers in `rules.json`), and even out the rest. The four settings of today (by itself, one way, back, off) and the materials that are switched off keep their meaning, also in older saves.",
+      "**Power** moves at once inside a network, so there is nothing to send ahead. For a power line the player sets instead who is fed first when there is too little, how much may cross at most, and how much the giving side keeps. EC27 decides what goes dark inside one base.",
+      "**What the player sees:** the line shows small marks for what is on the way and when it arrives, and the panel says how full each mark is and what holds it back: nothing to spare, track cut, train too small.",
+      "One plan for all: goods trucks (EC57), wagons of a kind (EC56), bought trains (EC43), ships (NV16) and the list of all routes (UI51) use the same orders. Setting a line is a command, so it works online and in replays.",
+      "Computer players set their lines by the same rules: stock for the next two things in their plan goes to the base that will build them. Easy leaves lines to themselves, Hard and Brutal plan further ahead."],
+  gate="Tests: each kind of line, mark reached and not passed, giving base protected, goods on the way counted, two marks that pull in opposite directions, a third base in between, cut line, base lost, build that is short goes first, unset lines, old saves and replays, computer players per level. Table: time from order to first payment and to a finished advanced power plant at an empty second base 40, 72 and 140 tiles away, before and after, with and without a set line. Screenshot of the menu at 1280 x 720 and GIF of a stock filling before anything is ordered.")
+J("EC69", "A stopped build at a second base says why nothing comes, and trains leave in time", "Economy", "src/game/lineOrders.js, src/ecs/economy/TransportSystem.js, src/ecs/building/BaseBuildingSystem.js, src/ui, public/locales", "S", ["EC22"],
+  read=["src/game/lineOrders.js", "src/ecs/economy/TransportSystem.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Seen in Markus's match on 28 Dec 2026, minute 28: Headquarters 2 has a railway, and its advanced power plant waits for steel and copper while all bases together hold 238 steel and 14 copper. The train had just brought exactly the 4 concrete and 3 crystal that the plant needs, but no steel or copper. In a test with the same goods and nothing else ordered, one trip brought all four, so something held the two back and the screen doesn't say what. The small fix before EC68.",
+  do=["Find the cause first, with a test that builds the match again. Suspects: the first base keeps goods for orders of its own (`needOf` counts everything in its lines, also what is far down the list), a material switched off for the line, or goods that lie at a third base without a station.",
+      "A base holds back only what the things it is making now and next need, not its whole list.",
+      "When a train stands empty at the far end and a build there is short, it leaves at once instead of after its waiting time.",
+      "Evening out mixes materials: today the one with the most to spare fills all 12 places, so in the test an empty base got a train of nothing but steel, twice.",
+      "The stopped build and the panel of the line name the reason: `Steel: Headquarters 1 needs its own`, `Copper: 4 on the way, 40 s`, `No line to Headquarters 2`. The warnings of EC52 use the same reasons."],
+  gate="Tests: the situation of the picture, each reason, long own list at the giving base, mixed loads, third base without a station, no goods lost or sent twice. Before and after: time until the plant is built. Screenshot of the reason on the build and on the line.")
+J("EC70", "Trains drive into the station, along the platform, and never turn round on the spot", "Economy", "src/ecs/economy/TransportSystem.js, src/ecs/economy/NetworkLines.js, src/ecs/building, src/rendering, src/ui/kit/lineArt.js, src/ui/lineTool.js", "M", ["EC22"],
+  read=["src/ecs/economy/TransportSystem.js", "src/ui/kit/lineArt.js", "docs/gameplay/buildings-from-parts.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Markus, 28 Dec 2026, with a picture: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended if traveling both ways\". The path of a train ends at the middle point of the station, half a tile beside the row of the track, so the rails kink just before the wall and stop there. The train is drawn on top of the roof, and when it leaves it turns by 180 degrees within one step.",
+  do=["A station has a track of its own: a straight bed along its longer side with two ends where a railway may join. The line runs to the nearer end, then along the platform. No kink within 3 tiles of the station; the last curve is outside.",
+      "The train stops with its whole length beside the platform, with the engine at the far end, not at the middle point of the building.",
+      "Drawing order: ground, bed and rails, platform edge, train, then roof, crane and signs. The station picture is split into a lower and an upper part (GV90). Until those pictures are in, the train is hidden under the roof of the present picture as far as the roof reaches, never on top of it.",
+      "The station can be turned before it is placed (key as for other buildings), and turns to the track by itself when a line is laid. Tracks come from left, right, top and bottom, and at a slant by a curve.",
+      "**Double ended:** a train that goes back drives the other way without turning. Engines of the UN and the Front have a cab or an engine at both ends, Geneva's railcar has one at each end anyway. Lights change over: white in front, red behind. The picture of today is turned round only while the train is out of sight under the roof, until GV90 is in.",
+      "Trains that are longer than their platform, second tracks and sidings follow the same bed, so that EC42, EC43 and EC44 only make it longer. Older saves: stations stay where they stand and get the nearest fitting track."],
+  gate="Tests: a track from each of 8 directions to a station in each position, no kink within 3 tiles, the train within the bed while it loads, drawing order of every part at every arrival, no turn of more than 15 degrees within one step, both stations of a line, older saves, torn track in front of the station, replays. Screenshots of all arrivals in one sheet for each side, and GIF of a train that arrives, loads and leaves backwards.")
 J("EC57", "Goods trucks: haul between your bases by road", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC56", "SA-U35"],
   read=[LASTING, "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md", "src/ecs/economy/BaseStockSystem.js", "src/game/lineOrders.js"],
   goal="Each base has its own stock, but without a railway nothing gets from one to the other. A road and a few trucks are the simplest answer, and the first thing a real army does.",
@@ -3298,15 +3500,14 @@ J("U33", "Workers say why they stand still", "Unit behaviour", "src/ecs/economy,
       "Send one event when it begins, at most one a minute for the same reason in one base, with place and unit, for the warnings of EC52 and alerts (UI05), the sign and button (UI38) and computer players.",
       "Give the number of working and waiting vehicles per base and kind, for the panel and for tests."],
   gate="Tests: every reason, begins and ends, no flood of messages, counts right after losses, capture and loading a save.")
-J("EC34", "Harvesters and trucks choose better: next field, best refinery, fair share of mines", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
-  goal="No harvester stands idle while there is crystal on the map that it can reach, and trucks don't all queue at one mine.",
+J("EC34", "Harvesters choose better: next field, best refinery", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
+  goal="No harvester stands idle while there is crystal on the map that it can reach, as metal trucks and oil tankers already do for mines, rigs and refineries (Markus, 28 Dec 2026).",
   do=["Fields and refineries further away: `searchRadius` is 2000 pixels (41 tiles) and the refinery search 4000 (83 tiles), while maps are 256 to 1024 tiles wide. Look near first, then in widening steps over the whole known map, for a field that is worth the way.",
       "Judge by the way to drive, not as the crow flies. A place that can't be reached is left out for 2 minutes instead of being tried every 2 seconds forever.",
       "Keep to one field until it is empty, and prefer one near its own refinery. With less than a quarter of the hold free and a long way to the next crystal, go home first.",
-      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first.",
-      "Metal trucks: spread over mines and rigs by what lies there, how fast it is dug and which trucks are on their way. Wait at the mine until at least half full, or 30 seconds; today a truck leaves with whatever little is there.",
+      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first. `findBestRefinery` in MetalTruckSystem.js does it for trucks: share it.",
       "Keep it cheap: 60 harvesters on 1024 x 1024 within 0.5 ms per game step on average."],
-  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, three trucks on two mines, small loads, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
+  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
 J("EC35", "An hour of work without a single order", "Economy", "tests, scripts", "S", ["U31", "U32", "U33", "EC34", "EC31"], read=[WORK],
   goal="Proof that the economy runs by itself, in the real match and not only in tests of single systems.",
   do=["A headless run of the real match for an hour on 5 seeds, all three sides, without an order after the first buildings and mines; once in peace, once with a raid every 5 minutes.",
@@ -3805,6 +4006,7 @@ J("B19", "Streets between buildings", "Base building", "src/ai, src/ecs/building
   do=["Computer players leave a street of two tiles between buildings, three on the side where vehicles come out, and keep the way to mines and exits open. Walls and guns may touch. This is the plan for every computer player until AI46 gives each style its own; after that a messy one leaves out the streets and the order, but never the way out for vehicles.",
       "Order the base by use: power at the back, factories by the exit, guns outside, stores beside the railway.",
       "When a player places a building, show the way out for vehicles, and warn when the new building would close it. Placing it stays allowed.",
+      "The ghost snaps to a spot with a free lane of one tile to the next building when there is one within two tiles; holding a key puts it wall to wall. In Markus's picture of 28 Dec 2026 a power plant touches the headquarters, and a substation the station, so nobody gets between them. Walls, guns and light poles don't snap.",
       "After some use, streets show as worn ground (M19)."],
   gate="Tests: every vehicle leaves every building of ten computer bases, distances, no base stops growing for lack of room. Screenshots of a base after 15 minutes, before and after.")
 J("U36", "An army marches in order", "Unit behaviour", "src/ecs, src/pathfinding, src/game", "M", ["U04", "U27"],
@@ -3887,6 +4089,34 @@ J("AI47", "How each style fights, raids, trades and makes friends", "AI opponent
       "Where talks, towns, spies or sabotage aren't built yet or are switched off, those weights go to scouting and to attacks on weak spots, so the Schemer works in a match of two as well.",
       "Every style sees only what its units see, aims at the person no more than at other computer players (AI38), and shows how it plays by what it does, never by hidden rules."],
   gate="Tests: target order, group sizes and when to leave for the Raider; counterattack of the Defender; no attack by the Schemer during a pact; behaviour with talks and towns off. Six headless matches per style with 2 and 4 sides: first contact, kinds of targets, losses. A clip of a raid and of a Defender's counterattack.")
+J("UI54", "Prices on the build pictures that can be read", "Interface", "src/ui/kit/cameo.js, src/ui/kit/kit.css, docs/design-system/build-tiles.md", "S", ["UI34"],
+  read=["docs/design-system/build-tiles.md", "src/ui/kit/cameo.js", "src/ui/kit/kit.css", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In Markus's picture of 28 Dec 2026 the prices cover the lower half of the small pictures in two rows of 9 px figures. What is missing has a `!` in front that reads as a stray `:`, and with nearly everything missing the whole menu is orange. The pictures themselves are dark on dark.",
+  do=["The price goes below the picture, not over it, with the name above or below it. At most four materials per row, icons at 14 px and figures at 12 px or larger (DS22). When there are more, the tile grows by a row; nothing is cut off or runs out of the tile.",
+      "What is missing: the figure alone in the warning colour with a small mark that is still readable without colour, such as a line below it. No `!` in front. What the base has stays quiet white.",
+      "Pointing at the tile gives have and need per material: `Steel 0 of 3, 238 in other bases`.",
+      "Pictures: lift them off the background with a lighter ground or a thin edge light, by the same rule for all tiles, and check at the real size.",
+      "The panel's width, scrollbar and the text `Paused, waiting for` are being mended separately on 28 Dec 2026; build on what is there."],
+  gate="Real browser at 1280 x 720 and 1920 x 1080, interface size 80 to 150%: no price outside its tile, none over the picture, contrast at least 4.5 to 1. Screenshots for each side with nothing, some and everything missing, and in grey.")
+J("UI56", "See at a glance which builds are stopped by a shortage", "Interface", "src/ui/BaseControls.js, src/ui/kit, src/rendering, docs/design-system/build-tiles.md, public/locales", "S", ["UI34"],
+  read=["docs/design-system/build-tiles.md", "docs/design-system/accessibility.md", "src/ui/BaseControls.js", "src/ui/kit/cameo.js", "src/ui/kit/worldOverlays.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Markus, 28 Dec 2026: \"make it more obvious which builds are not working because of materials shortages, the icon should be highlighted more obviously\". Today a stopped build has small white words over a darkened picture and a thin blue line, while the prices of everything else glow orange, so the one that is stuck stands out least.",
+  do=["Start from the build menu as the PR of 28 Dec 2026 on its cut-off column and `Paused` text leaves it.",
+      "A build that has begun and stopped for lack of material gets a strong look that nothing else in the menu has: a thick edge in the warning colour round the whole tile, its picture still bright enough to recognise, and the solid icon of each missing material large in the middle (at least 28 px, up to three, then `+1`). Below it have and need, `1 / 4`. The edge pulses three times when it stops, then stays lit; with reduced motion it only stays lit.",
+      "It can be told apart without colour: slanted stripes in the edge, the material's icon, and the words. Stopped for lack of power gets the same edge with the bolt, put on hold by the player stays quiet with the pause sign, and waiting in line stays plain.",
+      "Something that hasn't begun and can't be paid is not stopped: only its missing figures are marked (UI54), so that the strong look means one thing.",
+      "It shows wherever the build shows: a mark with a number on the tab and on the group of a building whose tile is out of sight, a line in the overview of all bases (UI30), and over the building on the map, where the missing material's icon stands above the factory or unfinished building. On the radar and at far zoom nothing is added.",
+      "Pointing at it says what is missing, how much, and what is on the way: `Steel: 3 missing, 12 on the way, 40 s` (EC69). A click leads to the trade menu (UI49) once that is in. The icon in the resource bar that the build waits for lights up with it (EC52). A screen reader hears it once.",
+      "It ends the moment the goods arrive, with one short green flash, and doesn't flicker when goods come and go within two seconds."],
+  gate="Tests: stopped by one, three and five materials, by power, on hold, in line, not affordable; mark on tab and building; reduced motion; no flicker; texts from the language files. Contrast at least 3 to 1 between the edge and its surroundings. Real browser at 1280 x 720 and 1920 x 1080 with one stopped build among twelve tiles that can't be paid: a screenshot, the same in grey and shrunk to half, in which the stopped one is still the first thing seen.")
+J("UI55", "The top bar says what its figures are", "Interface", "src/ui, public/locales", "S", ["UI34"],
+  read=["docs/design-system/in-play-menus.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="In the match of 28 Dec 2026 the bar shows `L` and `G` beside two power bars, `42` twice, `18`, `24` and `0/  0`, and nothing says what they mean.",
+  do=["Everything in the bar explains itself when pointed at, touched or reached with the keyboard: name, this base, all bases, and what it is good for. `L` and `G` become a small picture of one base and of several, with `This base` and `All bases` in the text.",
+      "The same number may not stand twice for different things without a word: check what shield, sun and cloud show, and drop what a player can't act on.",
+      "Figures keep a fixed width without a gap in the middle: `0/0`, not `0/  0`. A stock that a stopped build waits for shows in the warning colour (EC52).",
+      "The bar stays as small as it is (Markus, 27 Dec 2026)."],
+  gate="Tests: every item has a text in the language files and can be reached by keyboard; no gap at 0, 99 and 12345. Screenshots at 1280 x 720 and 1920 x 1080 with each text open.")
 J("UI53", "Setup: pick a style for each computer player, or leave it to chance", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, public/locales", "S", ["AI45", "UI32"], read=[STYLES, "src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md"],
   goal="Choose who you want to play against, or find out as you go.",
   do=["Next to the level in each computer player's row: Style, with `Surprise me` first and as the default, then the six by name, each with a small picture of its base and one line on what to expect.",
@@ -3924,7 +4154,8 @@ J("AI11", "Computer players go for the new wins, and stop others", "AI opponent"
 J("AI12", "Computer players at night", "AI opponent", "src/ai", "S", ["AI06", "B12", "C12", "U20", "AB17", "AB18"],
   goal="Computer players use the lights and the dark by the same rules as the player.",
   do=["They keep lights on while nobody bombs them, and switch to the automatic setting after the first night raid.",
-      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. They set trip flares on the paths to their bases and fire star shells when attacked in the dark. Harder levels do this better, not with extra sight."],
+      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. They set trip flares on the paths to their bases and fire star shells when attacked in the dark. Harder levels do this better, not with extra sight.",
+      "They fire at the white lights of Geneva that they see, and Geneva shades its own on a raid (B30)."],
   gate="Sim tests for the lights and for choosing lit targets; no use of anything unseen.")
 J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["AI05", "EM05"], read=[EMO, "src/ai/tactics/AttackWavePlanner.js"],
   goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
@@ -4544,9 +4775,9 @@ for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
                                ("pylon", f"{_name} Pylon (holds high voltage wires)", [])]
 # Railways (Markus, 27 Dec 2026). Tracks, pipes and undersea lines are drawn by the game (src/ui/kit/lineArt.js) and need no art row.
 RAIL_ART = {
-    "rail-station": ["3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails through the middle.",
+    "rail-station": ["3x2 tiles, low: a loading platform with a small crane and a shed. Tracks arrive from any side, so keep the edges open and leave a straight bed of rails from one short side to the other. Two layers: bed and platform below, roof and crane above, so that the train goes in between (EC70, GV90).",
                      "Idle and loading looks. It needs no power."],
-    "train": ["3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways, so both ends may lead.",
+    "train": ["3x1 tiles: a short steam or diesel engine with one goods wagon behind it, in one picture. It drives both ways without turning, so it has a cab at both ends (EC70, GV90).",
               "Empty and loaded looks. A second, armoured look for UN Command's tier 3 upgrade.",
               "It sits on tracks 14 px apart, drawn by the game."],
 }
@@ -4618,7 +4849,8 @@ BIG_FOOTPRINTS = {"hq": "5x5", "factory": "5x5", "refinery": "4x4", "repair": "5
 # Buildings every side needs, whose rules are shared: their stats rows stay SA-B18 and so on, and the 1950s drawing is a W row.
 SHARED_BUILDINGS = ["farm", "petrochem", "naval-yard", "pier"]
 ERA_1950 = ("It must look built between 1947 and 1956: rivets, cast steel, canvas, wood, glass tubes and dials. No smooth composite armour, "
-            "missiles other than plain rockets and a wire-guided one, lasers, rail guns, VTOL, drones or screens.")
+            "missiles other than plain rockets, wire-guided ones and those of the UNCC Air Defence Missile Site, the GEC Upright Missile Battery and the superweapons, "
+            "lasers, rail guns, VTOL, drones or screens.")
 
 FACTIONS = [("A", "Faction A"), ("B", "Faction B"), ("C", "Faction C")]
 GFX_IDS, STAT_IDS = [], []
@@ -4955,6 +5187,9 @@ GSH = [
     ("GV82", "Dry thunderstorms: lightning without rain", "For PL31. High anvil clouds as moving shadows, grey rain veils that end in the air, gusts through grass and trees; lightning in at least 12 shapes, inside clouds, between clouds and to the ground, forked and single, with a flash of light on the land and long shadows, by day, dusk and night, and a soft version for reduced motion; a struck tree that splits and smokes, struck mast, chimney and pylon with sparks, a smoulder below the ground that breaks out; first flames join on to GV18 and GV19; lightning rods for the three sides, a fire watch on a tower with field glasses.", []),
     ("GV83", "Recovery: planting, wetlands, meadows and land won from the sea", "For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch.", []),
     ("GV84", "Talks: envoys, inspectors, letters and seals", "For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons.", []),
+    ("GV95", "Upright missile, rocket salvo, shell tracks and burning drums", "For C29 and AB23 to AB30 (docs/gameplay/base-defences.md). Upright missile: lid opens, gas and dust out of the tube, slim ivory missile straight up on a white plume, leaning over, a thin crooked trail that the wind takes away, coming down nose first; as pictures for each part of the flight with its shadow on the ground. Salvo: 24 small rockets one after the other with a wall of smoke behind the launcher. Four heavy crate rockets with a ragged tail and splintering crates. Mortar: flash and smoke ring over the pit, the shell small at the top of its arc. Anti-aircraft missile: start from the rail, first stage that falls off, burst in the air. Fan of burning oil from a bank, 8 seconds, then black ground. Radar circles on the map in three steps, and a thin line from spotter to battery. Telephone wire on thin posts, whole and cut. Muzzle blast of three battleship guns that flattens the grass, and three tall splashes in the water. Torpedo wake, and a column of water where it or a mine goes off. Earth thrown up while a tank is dug in, dust from the rising turret. At least 3 versions of each burst and plume, simulated as in scripts/art/hd/fx.", []),
+    ("GV89", "Geneva's white arc lights on vehicles, buildings and poles", "For B30, beside GV09 and GV70. Cold white light with a slightly blue edge, clearly brighter and sharper than the yellow lamps of the others. A cone for headlamps in 16 directions with a soft end, long and narrow for one lamp, wide for two, and the glare seen from in front; a white pool for buildings and poles, and the glow of a white base from afar. A short flicker when a lamp strikes, a lamp that dies, one that hangs broken. Small round lamp housings with ribs and a thick front glass that fit on the 1950s vehicles and buildings of Geneva without redrawing them, and an icon for the upgrade and its three settings. It must light the ground without washing out side colours, health bars or the outline of units. A 2050 version with flat lamps.", []),
+    ("GV90", "Stations a train can drive into, and trains with two ends", "For EC70 and EC42, three sides. Markus, 28 Dec 2026: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended\". Every station as two pictures that fit exactly: below, a straight bed with rails from one short side to the other and the platform beside it; above, roof, crane, lamps and signs, with a see-through shadow on the train. Lying and standing (3x2 and 2x3 tiles), each with one end piece, one middle piece and one end piece, so that a platform can be longer. Geneva's station of today is a closed tank hall with no way in: open it on both short sides. Trains: a cab at both ends for the UN's and the Front's engine and for Geneva's railcar, also a driving wagon for the end of a long train, front and tail lamps, in 16 directions like the wagons of GV52, empty and loaded, damaged and as wreck. Curved rails for the way into the station, and buffers for an end that isn't used. The pictures of today stay in the files.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -5767,7 +6002,7 @@ UNITS_2050 = {
          "1x armoured 6x6 composite fuel bowser with retractable refuel booms and empty/full gauge.",
          "1x T1 field refueller (`FU01`).", [], []),
         ("train", "NCZM Composite Electro-Diesel & Armoured Railgun Consist", "vehicle on rails", 1, "a-2050-train", "draw",
-         "3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge.",
+         "3x1 modern sleek olive-slate composite locomotive + goods car (empty/loaded + armoured T3 variant) on 14 px gauge, with a cab or driving end at both ends (EC70).",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("oil-tanker", "NCZM Armoured Fuel Road Tanker", "vehicle", 2, "a-2050-oil-tanker", "draw",
          "2x armoured 8x8 composite road tanker with a sealed ribbed tank, foam nozzles and a hose boom.",
@@ -5870,7 +6105,7 @@ UNITS_2050 = {
          "1x nimble 4x4 tactical refuel pickup with baffled tank, hose reel and empty/full states.",
          "1x T1 field refueller (`FU01`).", [], []),
         ("train", "ERF Heavy Diesel-Electric Basin Consist", "vehicle on rails", 1, "b-2050-train", "draw",
-         "3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge.",
+         "3x1 weathered slate-and-tan twin-cab diesel-electric locomotive + cargo flatcar (empty/loaded) on 14 px gauge, with a cab or driving end at both ends (EC70).",
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("oil-tanker", "ERF Bladder Tanker", "vehicle", 2, "b-2050-oil-tanker", "draw",
          "2x six-wheeled tanker with a patched steel tank and roped fuel bladders in slate and tan.",
@@ -5963,7 +6198,7 @@ UNITS_2050 = {
          "1x smooth white 6x6 autonomous battery-bank truck with charging cable boom and charge indicator. " + _GOS_CLEAN,
          "1x T1 field clean-energy/coolant resupply (`FU01`).", [], ["Q54"]),
         ("train", "GOS Autonomous White Mag-Traction Railcar", "vehicle on rails", 1, "c-2050-train", "draw",
-         "3x1 sleek windowless white electric rail locomotive + enclosed goods car (empty/loaded) on 14 px gauge. " + _GOS_CLEAN,
+         "3x1 sleek windowless white electric rail locomotive + enclosed goods car (empty/loaded) on 14 px gauge, with a cab or driving end at both ends (EC70). " + _GOS_CLEAN,
          "3x1 `EC22` rail consist spawned by 2050 rail stations.", [], []),
         ("sabotage-team", "GOS Sabotage Team", "infantry", 2, "c-2050-sabotage-team", "CU02", "",
          "T2 stealth two-person sabotage team (`CU01`): switches off enemy buildings for 60 s.", [], []),
@@ -6020,7 +6255,7 @@ BUILDINGS_2050 = {
          "1x1 bolted galvanised composite lattice pylon with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.",
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "NCZM 2050 Intermodal Rail Terminal", 3, 2, 1, "a-2050-rail-station", "draw",
-         "3x2 concrete composite loading platform, overhead container hoist and open straight rail bed through the middle.",
+         "3x2 concrete composite loading platform, overhead container hoist and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70).",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "NCZM Fortified Container Terminal", 8, 5, 3, "a-2050-container-quay", "draw",
          "8x5 (4 shore facings) quay with two tall gantry cranes, blast walls between the stacks and rail lanes.",
@@ -6070,7 +6305,7 @@ BUILDINGS_2050 = {
          "1x1 angular dark-steel lattice mast with cross-arm ending 8 px left/right, 14 px up for game-drawn wires.",
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "ERF 2050 Intermodal Rail Terminal", 3, 2, 1, "b-2050-rail-station", "draw",
-         "3x2 low corrugated-slate freight deck with container crane and open straight rail bed through the middle.",
+         "3x2 low corrugated-slate freight deck with container crane and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70).",
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "ERF Salvaged Box Harbour", 8, 5, 3, "b-2050-container-quay", "draw",
          "8x5 (4 shore facings) quay of welded pontoons with two second-hand gantry cranes and floodlights.",
@@ -6155,7 +6390,7 @@ BUILDINGS_2050 = {
          "1x1 slim white/titanium tapered monopole pylon with flat cross-arm ending 8 px left/right, 14 px up for game-drawn wires. " + _GOS_CLEAN,
          "1x1 carries `EC21` overhead lines.", [], []),
         ("rail-station", "GOS 2050 Intermodal Rail Terminal", 3, 2, 1, "c-2050-rail-station", "draw",
-         "3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed through the middle. " + _GOS_CLEAN,
+         "3x2 sleek white automated transfer canopy, robotic container arm and open straight rail bed from one short side to the other; roof, crane and hoist as a layer above the train (EC70). " + _GOS_CLEAN,
          "3x2 loads/unloads 2050 `train` consists (`EC22`).", [], []),
         ("container-quay", "GOS Automated Container Terminal", 8, 5, 3, "c-2050-container-quay", "draw",
          "8x5 (4 shore facings) white quay with two crewless gantry cranes and driverless box carriers. " + _GOS_CLEAN,
@@ -6845,6 +7080,42 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "EC67", "question": "How much oil does a pipe take from a rig?",
+        "chose": "90 a minute, what an ordinary seep gives. Stronger pumps make it 135, for a rich seep",
+        "instead_of": ["30 a minute, like a pipe between two bases", "Whatever the rig pumps"],
+        "why": "At 30 a minute a pipe would bring less than two tankers and nobody would lay one.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC67", "question": "Do tankers still come to a rig with a pipe?",
+        "chose": "No, not while the pipe works. They serve the other rigs, and come back when the pipe is stopped or torn",
+        "instead_of": ["Both share the store"],
+        "why": "A tanker beside an empty store only waits. A torn pipe must not stop the oil altogether.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC67", "question": "Which computer players lay pipes from their rig?",
+        "chose": "All but the easy level, as soon as the rig stands. Easy keeps to tankers",
+        "instead_of": ["Every level", "Only hard and brutal"],
+        "why": "A pipe costs a few steel and saves two tankers, so a normal player would do it. Easy stays the weakest.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which mine does a metal truck go to, now that it balances?",
+        "chose": "Of the mines it can reach with at least half a load no other truck comes for, the one whose material its base has least of, counting loads on their way; four tiles more to drive count as one unit more in stock",
+        "instead_of": ["The lowest material at any distance", "The nearest mine first"],
+        "why": "Markus asked for the lowest resource from an available mine. The small charge for distance keeps a truck from crossing a huge map over a few units.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which refinery does a loaded truck go to?",
+        "chose": "Where it is unloaded soonest, by the way and the line there, among the refineries of the base its mine lies nearest to; any other when that base can take nothing",
+        "instead_of": ["The soonest of all bases"],
+        "why": "Markus asked for the closest and most available one. Every base has its own stock, and the truck was sent for what that base lacks.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "How long does a truck wait for a load?",
+        "chose": "Until it is half full, at most 30 seconds; oil tankers the same",
+        "instead_of": ["Leave with whatever is there"],
+        "why": "Tankers drove home with an eighth of a load and filled the way to the refinery.",
+    },
     {
         "date": "2026-12-28", "job": "EC51", "question": "How does the first oil tanker work, before it has its own stats and drawing?",
         "chose": "Like the metal truck: same size, load and rounds, tier 2; it shows the metal truck's picture in rust",
@@ -8945,6 +9216,72 @@ RUN_CHOICES = [
         "instead_of": ["A fixed style", "Tell the style at the start"],
         "why": "Finding out who you face is part of the fun, and anyone who wants a certain opponent can pick it.",
     },
+    {
+        "date": "2026-12-28", "job": "B30", "question": "Do Geneva's bright white lights have a drawback?",
+        "chose": "Yes: they are seen from further away and help aircraft aim, and the player can shade them, or leave it to automatic",
+        "instead_of": ["Only an advantage", "Always on once bought"],
+        "why": "It fits the night, blackout and bombing jobs, where light helps you see and gives you away. With no drawback every Geneva player would buy it and never think about light again.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB29", "question": "What are the two more defences for each side for?",
+        "chose": "One against ships and one for the land",
+        "instead_of": ["Two more guns for the land", "One against aircraft and one for the land"],
+        "why": "Ships that shell a base are queued, but no side had a building against them. More guns for the land would be close to what is there.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB30", "question": "Which wrecks can the Front dig in?",
+        "chose": "Tank wrecks of every side, and each keeps its own gun",
+        "instead_of": ["Only the Front's own tanks", "No wrecks, one standard gun"],
+        "why": "The Front lives on what others leave behind. An enemy who loses tanks at its gates then makes the gates stronger, which no other side can do.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB24", "question": "What is the UN's special defence, beside Geneva's missile and the Front's mortars?",
+        "chose": "A radar that finds the gun by its shell, with two howitzers that answer",
+        "instead_of": ["A turret from a scrapped warship in concrete", "Only the rocket battery"],
+        "why": "The UN is about caution and protection, so it answers fire instead of starting it. It is a real device of the Korean War, and it gives the three big defences a circle in which each beats another.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB23", "question": "Does Geneva's upright missile also shoot at aircraft?",
+        "chose": "No, only at the ground and at ships",
+        "instead_of": ["Both", "Aircraft only"],
+        "why": "Markus wants spotters to find the target, which fits the ground. Geneva already has radar flak, and one building that does everything would leave no gap to attack.",
+    },
+    {
+        "date": "2026-12-28", "job": "AB27", "question": "What is the price of a gun hidden in a house?",
+        "chose": "Trust in towns nearby falls when it fires, and whoever saw it keeps a mark",
+        "instead_of": ["No price", "Leave the disguise out"],
+        "why": "Swiss forts really looked like chalets. The price keeps it from being the best gun for every place, and fits the story, where towns decide whom they trust.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC68", "question": "What does a railway or pipeline do that the player hasn't set?",
+        "chose": "It works by itself as before, but keeps a small stock ready at each base instead of waiting for a shortage",
+        "instead_of": ["It does nothing until it is set", "It waits for a shortage as today"],
+        "why": "Markus wants goods to be there before they are needed. Nobody should have to set up every line, and the first railway of a new player should be of use at once.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC68", "question": "What can the player set on a power line, where nothing travels?",
+        "chose": "Who is fed first, how much may cross, and how much the giving side keeps",
+        "instead_of": ["Leave power lines out", "Batteries that are filled ahead of time"],
+        "why": "Power crosses a network at once, so there is no delay to remove. What can go wrong is that one base drains the other.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Which finished buildings may a headquarters put in another base?",
+        "chose": "Substations and railway stations, which join bases, and whatever a lost headquarters left ready. Farms go up to 40 tiles from their own base. An outpost without a headquarters belongs to the nearest base with one",
+        "instead_of": ["Nothing at all outside its own base"],
+        "why": "Markus: a headquarters at base 1 should not build in base 2. A new base has no materials until a line reaches it, so the line must be able to come from the old base",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "What does the letter W do until the camera keys change (UI12)?",
+        "chose": "It opens the headquarters at its defences. A, S, D and the arrow keys still scroll",
+        "instead_of": ["Keep W for scrolling and leave defences without a key"],
+        "why": "The keys Q, W, E, R and T belong together, and the arrow keys and the screen edge scroll up as well",
+    },
+    {
+        "date": "2026-12-28", "job": "UI02", "question": "Does the strip show a Ships icon before there is a naval yard?",
+        "chose": "No, it appears as soon as a side can build one",
+        "instead_of": ["A grey icon that can never work"],
+        "why": "A button that cannot do anything yet only takes room",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -8997,7 +9334,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
-FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
+FIRST = ["GM02", "GM28", "AI34", "UI13", "EC59", "AI41", "AI42", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "U45", "M51", "U44", "M56", "AU28", "U46", "EC51", "EC52", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30", "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "U07", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03",
          "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20", "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -9017,6 +9354,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
     "R01": "PRs #549, #551 and #555: the web link, published on Markus's word",
     "EC31": "the PR \"EC31: Every new refinery comes with a harvester\"",
@@ -9067,5 +9405,6 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }

@@ -7,7 +7,7 @@ Where every load goes, what happens to it there, and why food gets a building of
 ```mermaid
 flowchart LR
   M[Mine] -->|metal truck, tips| R
-  O[Oil rig] -->|oil tanker, hose| R
+  O[Oil rig] -->|pipeline, or oil tanker with a hose| R
   C[Crystal field] -->|crystal harvester| R
   R[Refinery:<br>one spot for each material] --> S[(Stock of the base)]
   F[Farm: grain] -->|food harvester, tips| D
