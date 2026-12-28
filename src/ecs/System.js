@@ -35,6 +35,11 @@ import {
     stanceChaseLimitPx,
     stanceOf
 } from "./combat/stances.js";
+import {
+    notifyOutOfReachHit,
+    stepOutOfReachReaction,
+    stepUnarmedOutOfReachReactions
+} from "./combat/outOfReachReaction.js";
 import { isUnitFleeingInPanic, isUnitPanicking } from "./emotion/panic.js";
 import {
     clampAngleToArc,
@@ -897,7 +902,23 @@ export class CombatSystem extends System {
         const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
         const damage = health.takeDamage(hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier), combat.damageType);
         if (damage > 0) {
-            recordIncomingFire(target, attacker.id, sideOf(attacker), this.world?.simTimeMs ?? combat.simNow());
+            const nowMs = this.world?.simTimeMs ?? combat.simNow();
+            const aPos = attacker.getComponent(TransformComponent);
+            const tPos = target.getComponent(TransformComponent);
+            recordIncomingFire(target, attacker.id, sideOf(attacker), nowMs);
+            notifyOutOfReachHit({
+                world: this.world,
+                tileMap: this.tileMap,
+                target,
+                attacker,
+                attackerId: attacker.id,
+                attackerSide: sideOf(attacker),
+                hitX: tPos?.x ?? null,
+                hitY: tPos?.y ?? null,
+                shotVx: aPos && tPos ? tPos.x - aPos.x : null,
+                shotVy: aPos && tPos ? tPos.y - aPos.y : null,
+                simTimeMs: nowMs
+            });
         }
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
@@ -933,6 +954,7 @@ export class AISystem extends System {
     
     update() {
         this.targets = null; // positions changed since the last step
+        stepUnarmedOutOfReachReactions(this.world);
         for (const entity of this.entities) {
             if (!entity.active) continue;
             
@@ -946,6 +968,7 @@ export class AISystem extends System {
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
             if (this.attackMoves(entity, ai)) continue;
+            if (stepOutOfReachReaction(entity, this.world)) continue;
             this.updateBehavior(entity);
         }
     }

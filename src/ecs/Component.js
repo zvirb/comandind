@@ -323,6 +323,17 @@ export class UnitComponent extends Component {
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range
+        this.outOfReachReaction = null; // active U63 reaction state
+        this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
+    }
+
+    shiftPosition(shift) {
+        const r = this.outOfReachReaction;
+        if (!r) return;
+        if (Number.isFinite(r.goalX)) r.goalX += shift.x;
+        if (Number.isFinite(r.goalY)) r.goalY += shift.y;
+        if (Number.isFinite(r.postX)) r.postX += shift.x;
+        if (Number.isFinite(r.postY)) r.postY += shift.y;
     }
 }
 

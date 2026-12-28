@@ -785,6 +785,11 @@ export class GameScene {
                 }
             }
         };
+        this.world.onOutOfReachFire = (ev) => {
+            if (ev.side === this.playerId) {
+                this.emitAlert({ kind: "under-long-range-fire", x: ev.x, y: ev.y });
+            }
+        };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
                 effects.unitDied(death);
@@ -1517,17 +1522,20 @@ export class GameScene {
         this.noticeTimer = null;
     }
 
-    /** Place player-controlled units in a block at the centre of the view. */
-    spawnUnits(unitId, count, faction) {
+    /** Place player-controlled units in a block at the centre of the view (optional tile offset). */
+    spawnUnits(unitId, count, faction, offsetTiles = null) {
         const { camera } = this.services;
+        const tileSize = this.services.gameData.getTileSize();
         const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-        const spacing = 2 * this.services.gameData.getTileSize();
+        const baseX = centre.x + (Number(offsetTiles?.x) || 0) * tileSize;
+        const baseY = centre.y + (Number(offsetTiles?.y) || 0) * tileSize;
+        const spacing = 2 * tileSize;
         const columns = Math.ceil(Math.sqrt(count));
         const rows = Math.ceil(count / columns);
         const units = [];
         for (let i = 0; i < count; i++) {
-            const x = centre.x + ((i % columns) - (columns - 1) / 2) * spacing;
-            const y = centre.y + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
+            const x = baseX + ((i % columns) - (columns - 1) / 2) * spacing;
+            const y = baseY + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
             const unit = this.entityFactory.createPlayerUnit(unitId, x, y, faction);
             if (unit) units.push(unit);
         }
