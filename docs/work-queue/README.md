@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1609 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1614 rows.
 
 | File | What it is |
 |---|---|
@@ -63,6 +63,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Civil services, flights and people at work (TW14-TW17, GV42-GV46, AU20, VO08, EX22):** ambulances and hospitals, police, passenger jets and other civil aircraft, town works and some 60 further trades (docs/gameplay/civil-services-and-flights.md). Asked for by Markus, 27 Dec 2026.
 - **The civilian side (TW18-TW22, AI32, GM18, UI39, GV47):** a side run by the computer that builds and rebuilds towns, leads their people, trades and bargains with the players; later a person can take the seat (docs/gameplay/civilian-side.md). Asked for by Markus, 28 Dec 2026.
 - **Difficulty in every mode (GM19, M42, CM13, MP13):** two players with one faction, an opponent in matches from the map editor, and levels for campaigns and for computer players online. Offered after Markus asked about it, 28 Dec 2026.
+- **Middle Eastern buildings, rooftops and cursors (CV29, CV30, U39, GV51, UI13, UI40):** the desert countryside and old towns, soldiers on flat roofs, and order cursors in the match. Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).
