@@ -36,7 +36,20 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-terrace-house": Object.freeze({ name: "Desert terrace house", width: 2, height: 2, headroomTiles: 2.2 }),
     "n-1950-courtyard-house": Object.freeze({ name: "Desert courtyard house", width: 2, height: 2, headroomTiles: 1.8 }),
     "n-1950-coffee-house": Object.freeze({ name: "Corner coffee house", width: 1, height: 1, headroomTiles: 1.5 }),
-    "n-1950-store-shed": Object.freeze({ name: "Desert store shed", width: 1, height: 1, headroomTiles: 1.2 })
+    "n-1950-store-shed": Object.freeze({ name: "Desert store shed", width: 1, height: 1, headroomTiles: 1.2 }),
+    // CV04: what a friendly town gives you (desert & green)
+    "n-1950-lookout-tower": Object.freeze({ name: "Lookout tower (desert)", width: 1, height: 1, headroomTiles: 2.8 }),
+    "n-1950-doctors-house": Object.freeze({ name: "Doctor's house (desert)", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-guest-house": Object.freeze({ name: "Guest house (desert)", width: 2, height: 2, headroomTiles: 2.0 }),
+    "n-1950-guides-hut": Object.freeze({ name: "Guides' hut (desert)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-repair-yard": Object.freeze({ name: "Repair yard (desert)", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-bakery": Object.freeze({ name: "Bakery (desert)", width: 1, height: 1, headroomTiles: 1.8 }),
+    "n-1950-lookout-tower-green": Object.freeze({ name: "Lookout tower (green)", width: 1, height: 1, headroomTiles: 2.8 }),
+    "n-1950-doctors-house-green": Object.freeze({ name: "Doctor's house (green)", width: 1, height: 1, headroomTiles: 1.7 }),
+    "n-1950-guest-house-green": Object.freeze({ name: "Guest house (green)", width: 2, height: 2, headroomTiles: 2.0 }),
+    "n-1950-guides-hut-green": Object.freeze({ name: "Guides' hut (green)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-repair-yard-green": Object.freeze({ name: "Repair yard (green)", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-bakery-green": Object.freeze({ name: "Bakery (green)", width: 1, height: 1, headroomTiles: 1.8 })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
