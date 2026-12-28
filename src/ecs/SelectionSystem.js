@@ -284,7 +284,13 @@ export class SelectionSystem extends System {
             return;
         }
 
-        if (this.selectedEntities.size > 0) {
+        if (this.selectedEntities.size === 1) {
+            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+
+        if (this.selectedEntities.size > 1) {
             this.isFormationDragging = true;
             this.formationDragStart = { x: event.clientX, y: event.clientY };
             this.formationDragEnd = { x: event.clientX, y: event.clientY };

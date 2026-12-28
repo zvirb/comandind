@@ -185,12 +185,12 @@ export class PathfindingSystem extends System {
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
             const theirs = other.path[other.path.length - 1];
-            if (plan.group?.isDrag && plan.group?.forward && plan.group?.right) {
+            if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
                 const dSlotX = theirs.x - end.x;
                 const dSlotY = theirs.y - end.y;
                 const alongForward = dSlotX * plan.group.forward.x + dSlotY * plan.group.forward.y;
                 const alongRight = Math.abs(dSlotX * plan.group.right.x + dSlotY * plan.group.right.y);
-                if (alongRight > tileSize * 0.75 || alongForward <= tileSize * 0.35) continue;
+                if (alongRight > tileSize * 0.35 || alongForward <= tileSize * 0.35) continue;
             }
             if (far(theirs) <= bestFar || !this.canDrive(movement, at, theirs)) continue;
             const owner = this.world.getEntityById(id);

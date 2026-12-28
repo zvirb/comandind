@@ -256,16 +256,21 @@ export function computeOrientedFormationSlots({
                 ? Math.max(1, Math.min(members.length, Math.floor(dragLen / spacing) + 1))
                 : null;
             const localSlots = localFormationGrid(members.length, hasDrag ? "line" : mode, spacing, dragCols);
-            // Sort members by projection along right-vector so lines don't criss-cross
+            // Tactical squads/drags use front-to-back then per-rank left-to-right ordering; large crowds keep right-projection ordering for dynamic back-filling
+            const useTwoStage = hasDrag || members.length <= 12;
             const orderedMembers = [...members].sort((a, b) => {
-                const pa = (Number(a.x) || 0) * rx + (Number(a.y) || 0) * ry;
-                const pb = (Number(b.x) || 0) * rx + (Number(b.y) || 0) * ry;
-                if (Math.abs(pa - pb) > 1e-3) return pa - pb;
+                const pa = useTwoStage
+                    ? (Number(a.x) || 0) * fx + (Number(a.y) || 0) * fy
+                    : (Number(a.x) || 0) * rx + (Number(a.y) || 0) * ry;
+                const pb = useTwoStage
+                    ? (Number(b.x) || 0) * fx + (Number(b.y) || 0) * fy
+                    : (Number(b.x) || 0) * rx + (Number(b.y) || 0) * ry;
+                if (Math.abs(pa - pb) > 1e-3) return useTwoStage ? pb - pa : pa - pb;
                 return (a.id ?? 0) - (b.id ?? 0);
             });
             const minBack = Math.min(...localSlots.map((s) => s.localBack)) - spacing * 0.5;
             const maxBack = Math.max(...localSlots.map((s) => s.localBack)) + spacing * 0.5;
-            return { members: orderedMembers, localSlots, spacing, minBack, maxBack, depth: maxBack - minBack };
+            return { members: orderedMembers, useTwoStage, localSlots, spacing, minBack, maxBack, depth: maxBack - minBack };
         });
 
     const totalDepth = blocks.reduce((sum, b) => sum + b.depth, 0);
@@ -276,12 +281,31 @@ export function computeOrientedFormationSlots({
 
     for (const block of blocks) {
         const blockCenterBack = cursorBack - block.minBack;
-        // Order slots front-to-back, left-to-right for predictable assignment
+        // Order slots front-to-back, left-to-right; within each rank slice sort assigned members left-to-right for squads/drags
         const orderedSlots = [...block.localSlots].sort((a, b) => (a.rank - b.rank) || (a.localRight - b.localRight));
+        let rankedMembers;
+        if (block.useTwoStage) {
+            rankedMembers = [];
+            for (let start = 0; start < orderedSlots.length;) {
+                const rank = orderedSlots[start].rank;
+                let end = start + 1;
+                while (end < orderedSlots.length && orderedSlots[end].rank === rank) end++;
+                const slice = block.members.slice(start, end).sort((a, b) => {
+                    const pa = (Number(a.x) || 0) * rx + (Number(a.y) || 0) * ry;
+                    const pb = (Number(b.x) || 0) * rx + (Number(b.y) || 0) * ry;
+                    if (Math.abs(pa - pb) > 1e-3) return pa - pb;
+                    return (a.id ?? 0) - (b.id ?? 0);
+                });
+                rankedMembers.push(...slice);
+                start = end;
+            }
+        } else {
+            rankedMembers = block.members;
+        }
         let maxRankInBlock = 0;
 
-        for (let i = 0; i < block.members.length; i++) {
-            const member = block.members[i];
+        for (let i = 0; i < rankedMembers.length; i++) {
+            const member = rankedMembers[i];
             const ls = orderedSlots[i];
             const back = blockCenterBack + ls.localBack;
             const rawX = centerX + rx * ls.localRight - fx * back;
