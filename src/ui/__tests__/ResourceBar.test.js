@@ -156,7 +156,7 @@ describe("ResourceBar DOM (UI01)", () => {
         // Smog step 3 (65/100 Acid Smog)
         const smog = document.getElementById("smog-badge");
         expect(smog.dataset.smogStep).toBe("3");
-        expect(smog.title).toContain("Acid Smog");
+        expect(smog.getAttribute("aria-label")).toContain("Acid Smog");
 
         // Power rows: local none, global LOW badge
         const localRow = bar.barEl.querySelector("[data-power-scope='local']");
