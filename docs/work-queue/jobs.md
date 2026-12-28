@@ -8023,7 +8023,7 @@ _Queue position 1294 · size M · area src/game, src/ui, src/ecs/building_
 4. What follows, by what was signed: a warning with 3 minutes to mend it, a payment, the end of the deal, or a reason for war. Forgiving is allowed and earns trust. An honest accident (plant captured, trees burnt by lightning) isn't a breach and can be shown.
 5. Every side has a name for keeping its word, from what is known of it. It weighs in every later talk and in the trust of towns (GM05), and mends slowly.
 
-**Gate:** Tests: each way to cheat and to find out, each view, late and mended, accident, inspector refused, shot and bribed by nothing, payment, reputation, computer players without secret knowledge, saves and replays.
+**Gate:** Tests: each way to cheat and to find out, each view, late and mended, accident, inspector let in, refused and shot, payment, reputation, computer players without secret knowledge, saves and replays.
 
 **Starts after:** GM21, PL05, PL11
 
