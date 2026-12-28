@@ -1,6 +1,6 @@
 # Civilian buildings
 
-Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV30` draw and place it. Nobody can build these; they belong to the map.
+Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV33` draw and place it. Nobody can build these; they belong to the map.
 
 **What was there.** `GT04` and `GT06` drew a hospital, a church, five small houses, a brick block, a water tower and a barn. They are flat, simple pictures in a European style. They stay in the repo, and the new ones get names of their own.
 
@@ -22,6 +22,7 @@ Markus asked on 27 December 2026 whether there are enough civilian buildings in 
 | **What a friendly town gives,** one set per climate | Lookout tower, doctor's house, guest house with beds (G), guide's hut, repair yard with rails, pipes and poles, bakery and grain store | `GM11` to `GM15` | `CV04` |
 | **Oasis, river village and desert road** | Mud-brick houses (G), walled farm (G), pigeon tower, waterwheel, lifting pole well, oven; caravan inn (G), domed tomb, police fort (G), tea stall; herders' tents | Every desert map | `CV29` |
 | **Old town and new streets** | House with carved bay windows (G), covered market lanes, bath house, Koran school, fountain house, town gate, workshops, wind tower house (G), brick tower house (G); flats with curved balconies (G), arcaded shops, cinema, station, villa; mosque, church and synagogue | Cairo and other desert cities | `CV30` |
+| **Bazaar street** | House pieces of 1 to 4 floors that share walls and stack up, rooms and arches over the lane, cloths from house to house, stalls and lanterns, steps up a hill (G) | Old quarters of desert towns and cities (`TW23`, `U40`) | `CV31` |
 | **Small harbour** | Quay, boat shed, net loft, customs house with a weighbridge, warehouse (G), lighthouse, moored fishing boats | Panels 1.1 and 3.3, coast maps | `CV05` |
 | **Green and Alpine village** | Stone farmhouse (G), timber chalet (G), village shop, inn (G), village hall with a clock and a flag mast (G), village church, covered well, small coal power plant with a chain on its gate; all with snow too | Panels 4.7 and 4.8, the Front's fourth mission, green and winter maps | `CV06` |
 | **Places of the missions** | Refugee camp: family tents, kitchen, school tent, water tank. Cairo: newspaper office with its presses, café, tram stop | Panels 2.1, 3.1 and 3.4, the Front's first and third missions | `CV07` |
@@ -90,4 +91,6 @@ From Markus's building roster of 27 December 2026. **New** marks what the lists 
 
 **Kits.** Four sets of walls, roofs, fronts and signs on shared blocks: **Coastal Stone**, **European Brick**, **Plain Concrete** and, for 2050, **White Composite**. One three-storey block can then be a bank, a clinic, a newspaper office or a hotel.
 
-**Order.** 1. Kits (`CV01`). 2. Desert town, camp and small harbour, for the first missions (`CV02` to `CV05`, `CV07`). 3. Villages (`CV06`, `CV08`, `CV21`) and the places of the story (`CV26`). 4. Big towns (`CV12` to `CV17`, `CV22`). 5. Major cities (`CV23` to `CV25`). 6. Everything for 2050, after the First War can be played.
+**Many houses from one model.** `CV32` builds houses from recipes: size, floors, kit, roof, front and wear. The game paints walls, doors and awnings (`M43`), so colours need no pictures of their own. `CV33` makes rows of terrace houses with it.
+
+**Order.** 1. Kits (`CV01`) and recipes (`CV32`). 2. Desert town, camp and small harbour, for the first missions (`CV02` to `CV05`, `CV07`). 3. Villages (`CV06`, `CV08`, `CV21`) and the places of the story (`CV26`). 4. Big towns (`CV12` to `CV17`, `CV22`). 5. Major cities (`CV23` to `CV25`). 6. Everything for 2050, after the First War can be played.
