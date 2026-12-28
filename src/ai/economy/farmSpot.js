@@ -13,8 +13,8 @@ const STEP_TILES = 2;
 const TILES_PER_FIELD = 0.5;
 const FIELD_TERRAIN = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
 
-/** The base's own point to start from is in pixels; returns `{ tx, ty, x, y }`, or null when no good ground is near. */
-export function findFarmSpot(baseSystem, side, buildingType, from) {
+/** The base's own point to start from is in pixels, `yardId` the headquarters that built the farm; returns `{ tx, ty, x, y }`, or null when no good ground is near. */
+export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null) {
     const { tileMap, buildingDefs } = baseSystem;
     const { width, height } = buildingDefs.get(buildingType);
     const { tileSize } = tileMap;
@@ -38,6 +38,6 @@ export function findFarmSpot(baseSystem, side, buildingType, from) {
         }
     }
     spots.sort((a, b) => b.score - a.score || a.ty - b.ty || a.tx - b.tx);
-    const best = spots.find(({ tx, ty }) => baseSystem.evaluate(side, buildingType, tx, ty).valid);
+    const best = spots.find(({ tx, ty }) => baseSystem.evaluate(side, buildingType, tx, ty, yardId).valid);
     return best ? { tx: best.tx, ty: best.ty, x: (best.tx + width / 2) * tileSize, y: (best.ty + height / 2) * tileSize } : null;
 }
