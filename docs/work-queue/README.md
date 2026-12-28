@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1628 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1732 rows.
 
 | File | What it is |
 |---|---|
@@ -33,6 +33,8 @@ Everything needed to take the game from today's repo (7 Dec 2026 review) to a fi
 When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every graphics and interface row keeps waiting.
 
 ## Row types
+
+- **Player unit art review (UR01–UR104)** covers five reference units, 42 other 1950s designs, 48 original 2050 designs and their active successors, four shared visual passes, four logistics roles and a final comparison. Search by reviewed sprite ID. Existing drawing jobs own first renders.
 
 - **Questions (Q01-Q85):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
