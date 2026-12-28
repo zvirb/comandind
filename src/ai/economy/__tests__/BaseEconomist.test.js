@@ -171,7 +171,8 @@ test("orders one food-harvester once a completed farm and factory stand", () => 
 
 test("no level has a largest army; the easier two add to theirs more slowly", () => {
     ["hq", "power", "refinery", "barracks", "factory"].forEach((type) => addBuilding(type));
-    for (let i = 0; i < 200; i++) addUnit("infantry-rifle");
+    const armed = [...unitDefs.values()].find(({ weapon }) => weapon).id;
+    for (let i = 0; i < 200; i++) addUnit(armed);
     economist.unlocked = new Set(unitDefs.keys());
     const rich = { ...PLENTY, food: 900, steel: 900 };
     const armyOrder = (difficulty, minutes) => {
