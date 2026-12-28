@@ -93,7 +93,9 @@ export class ResourceFieldSystem extends System {
         getRegrowthMultiplier = null,
         onSeedCrystal = null,
         onClearCrystal = null,
-        onDepletedChange = null
+        onDepletedChange = null,
+        startingPositions = [],
+        startClearRadiusTiles = 10
     } = {}) {
         super(world);
         this.tileMap = tileMap;
@@ -103,6 +105,8 @@ export class ResourceFieldSystem extends System {
         this.onClearCrystal = onClearCrystal;
         this.groundTaken = false; // something was built since the last step
         this.onDepletedChange = onDepletedChange;
+        this.startingPositions = Array.isArray(startingPositions) ? startingPositions.map((p) => ({ x: p.x, y: p.y })) : [];
+        this.startClearRadiusTiles = Number.isFinite(startClearRadiusTiles) ? Math.max(0, startClearRadiusTiles) : 10;
         this.knownDepleted = new Set();
         this.nodeEntries = new Map();
         this.treeEntries = new Map();
@@ -131,8 +135,15 @@ export class ResourceFieldSystem extends System {
     }
 
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
-    shiftPosition() {
+    shiftPosition(shift) {
         this.knownDepleted.clear();
+        if (shift && this.startingPositions.length > 0) {
+            this.startingPositions = this.startingPositions.map((pos) => (
+                typeof shift.tile === "function"
+                    ? shift.tile(pos)
+                    : { x: pos.x + (shift.dx || 0), y: pos.y + (shift.dy || 0) }
+            ));
+        }
     }
 
     /** Crystals under a building, a track or an unpacked mine are gone for good. */
@@ -269,6 +280,12 @@ export class ResourceFieldSystem extends System {
             const ty = baseTy + dy;
             const key = `${tx},${ty}`;
             if (occupiedTiles.has(key)) continue;
+            if (
+                this.startClearRadiusTiles > 0
+                && this.startingPositions.some((pos) => Math.hypot(tx - pos.x, ty - pos.y) < this.startClearRadiusTiles)
+            ) {
+                continue;
+            }
 
             if (this.tileMap) {
                 if (!this.tileMap.inBounds(tx, ty)) continue;
