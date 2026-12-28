@@ -1241,14 +1241,37 @@ J("NV12", "A slipway's length decides how big a ship you can build", "Base build
       "The pier takes more berths, a crane and a warehouse.",
       "A ship on the slipway can be seen growing, and be hit there."],
   gate="Tests: every ship at every length, a hit slipway, dock, berths, coast shapes, saves. GIF of a cruiser from keel to launch.")
+# Markus, 28 Dec 2026: "are train stations extendable so that we can unload more than one carriage at a time? how are trains added to a train line?
+# are they purchased or automatic? how are the limits set up? do we have a way to build two way train lines?" EC42 to EC44 answer that.
 J("EC42", "Longer platforms, longer trains", "Economy", "src/ecs/economy, src/ecs/building, public/assets/data", "M", ["B20", "EC22"],
   read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js"],
-  goal="A railway grows with the war.",
-  do=["Each platform piece lets the train carry one wagon more. The shorter of the two stations decides.",
+  goal="A railway grows with the war, and a longer station unloads several wagons at the same time (Markus, 28 Dec 2026).",
+  do=["The station that stands today is one platform for one wagon. Each platform piece adds room for one wagon more. The shorter of the two stations decides how many wagons a train may have.",
+      "Loading and unloading take time per wagon (first number 6 seconds, in the data) instead of happening at once. Every wagon beside a platform is worked on at the same time. When a piece is lost, the train moves forward and the remaining wagons follow in turn. The engine's own tank fills meanwhile.",
+      "Until EC43 is in, trains get the wagons their platforms have room for by themselves.",
       "A siding lets two trains pass, so a line can have two. Water and coal at the station keep steam trains on time.",
       "A loading ramp lets tanks ride on flat wagons: a slow, thirsty army gets to the front fresh and with full tanks.",
       "Every wagon can be shot by itself. What it carried is lost or burns."],
-  gate="Tests: lengths, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+  gate="Tests: lengths, six wagons at six, three and one platform with the time each takes, a platform lost while unloading, two trains, a blocked siding, tanks loaded and unloaded, a wagon lost, saves and replays. GIF of a train with six wagons and two tanks.")
+J("EC43", "Buy trains and wagons, and see how many a railway can take", "Economy", "src/ecs/economy, src/game, src/ui, public/assets/data", "M", ["EC42"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/game/lineOrders.js", "src/ui/BaseControls.js"],
+  goal="The player decides how many trains a railway gets and always sees the limit and its reason. Today every finished railway gets one free train, no second one can be bought, and nothing on the screen says so.",
+  do=["The first train with one wagon still comes free with the track, and comes back free 30 seconds after it is lost. More trains and wagons are bought in the panel of the line, and are paid for by the base of the station where they appear. The train's price is already in `units.json` but was never charged; add one for a wagon. Bought ones that are lost must be bought again.",
+      "The panel shows trains and wagons as `2 of 3` with a button to add and one to remove (half the price back, once unloaded), and why it is full: `Add a siding for another train`, `Station North needs a longer platform`.",
+      "Limits come only from what is built, and their numbers are in `rules.json`: a single track takes one train and one more for each siding; a double track (EC44) takes two and one more for each full 30 tiles; platforms limit the wagons. There is no limit on railways, stations or trains in all.",
+      "Trains on one track keep their distance and wait instead of running into each other. When a siding is lost, the train that no longer fits waits at a station and is not taken away.",
+      "Orders of the line (forward, back, off, materials) hold for all its trains; goods already on the way count, so that two trains don't bring the same thing.",
+      "Computer players buy a second train when goods pile up at a station."],
+  gate="Tests: price and paying base, free first train, lost bought train, each limit with its reason, siding lost with two trains out, refund, orders, no double deliveries, older saves with one train, replays. Goods moved in 10 minutes with one, two and three trains. Real browser: buy a train and a wagon; screenshot of the panel when full.")
+J("EC44", "Double track: trains in both directions at once", "Economy", "src/ecs/economy, src/ecs/building, src/ui, public/assets/data", "M", ["EC43"],
+  read=[PARTS, "docs/gameplay/power-and-transport.md", "src/ecs/economy/NetworkLines.js", "src/ecs/economy/TransportSystem.js", "src/ui/lineTool.js"],
+  goal="A railway gets a second track beside the first, so that trains run both ways at the same time without waiting for each other (Markus, 28 Dec 2026). Today one train goes back and forth on a single track, and a second track between the same two stations is refused.",
+  do=["Tier 2. Choose double when laying a railway, or click one that stands and add the second track. It lies one tile beside the first by itself and can be dragged like any line; the ghost shows where there is no room. The second track costs as much as the first.",
+      "Each track has one direction, and trains change over at the stations. Nobody has to set signals.",
+      "It crosses gaps by the same rule as the first (up to 4 tiles). Where only one track fits, the ghost offers a short single stretch, and trains take turns there.",
+      "Each track can be cut by itself. With one cut the other works as a single track with waiting trains until the first is mended, so a double line is also harder to stop.",
+      "Taking the second track up again gives back half its steel. It is still one line with one panel and one set of orders."],
+  gate="Tests: laying at once and later, no room, single stretch, both directions, each track cut and mended with trains out, cut at both, taking up, saves and replays, older saves. Goods moved in 10 minutes over 100 tiles: single, single with siding, double. GIF of two trains passing each other.")
 # Markus, 28 Dec 2026: "buildings have staff relevant to their function that automatically appear and walk around the base or do work around and
 # in their respective building" and "this includes civilian buildings as well". The page docs/gameplay/building-staff.md lists who works where.
 STAFF = "docs/gameplay/building-staff.md"
@@ -1370,7 +1393,7 @@ J("EC51", "The oil rig on land pumps diesel", "Economy", "src/ecs/economy, src/m
   goal="Markus, 28 Dec 2026: \"what vehicle pumps oil out of the ground?\" None does yet. Vehicles burn diesel, a match starts with none, and trading is the only way to get any. Oil seeps lie on the maps unused, and the metal truck already knows how to load at a rig.",
   do=["`oil-rig`: a land vehicle of the size of the mobile mine, tier 2, made in the vehicle factory by all three sides. If its stats rows (SA-U24 and its sisters) are not done yet, add plain values, and show it with the mobile mine's picture in another tint until its own is drawn (GA-U24 and its sisters).",
       "It drives to an oil seep, unpacks there and stays for good (Q63), needs no power, and pumps into its own store at a steady rate for the whole match. `EC23` says how seams last; the same holds here, and the rush at the start and the levels come with EC48. One rig per seep. A mobile mine is still refused there, with the rig named as what fits.",
-      "The metal truck fetches the diesel and brings it to the refinery of its base. A new rig comes with a truck if EC31 is built.",
+      "The metal truck fetches the diesel and brings it to the refinery of its base. A new rig brings no truck of its own, like a new mine (EC31).",
       "A destroyed rig burns for some seconds and hurts what stands close (C05). The seep stays and can be used again.",
       "Unpack key, cursor and panel work as for the mine. The seep lights up on the map and the radar while a rig is selected.",
       "The computer player builds a rig as soon as it can and a seep is in reach, and a second one when diesel still runs short.",
@@ -2004,16 +2027,15 @@ J("EC45", "Geneva offers a town street lights", "Economy", "src/ecs/economy, src
       "The others answer: the UN brings a generator and puts plain lamps on Geneva's posts, slowly and for nothing; the Front can cut the cable, or tap it so that the lights stay on without Geneva. Both win the trust that Geneva loses.",
       "Computer players: Geneva offers lights to towns it can feed and protect, sends no bill it couldn't enforce, and switches off a town that turned to an enemy. The others light up a town that Geneva left dark."],
   gate="Tests: offer, refusal and its reason, price, van stopped and shot, one bill only, trust up and down, switching off lamps alone and everything, UN and Front answers, all three computer players, saves and replays. GIF: dark town, fitters at work, lit town, switched off.")
-# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"
-J("EC31", "Every refinery comes with a harvester, every mine with a truck", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
+# Markus, 27 Dec 2026, playing: "refineries dont start with their harvestor, mines should do the same"; 28 Dec 2026: "not the mine"
+J("EC31", "Every refinery comes with a harvester", "Economy", "src/ecs/economy, src/ecs/building, src/scenes/GameScene.js", "S", ["B04", "EC18"],
   read=["src/ecs/economy/MatchEconomy.js", "src/ecs/economy/MobileMineSystem.js", "src/ecs/building/BaseBuildingSystem.js", "src/scenes/GameScene.js"],
-  goal="A new refinery or mine starts working by itself, because the vehicle that serves it comes with it at no extra cost.",
+  goal="A new refinery starts working by itself, because its harvester comes with it at no extra cost. A new mine brings no truck (Markus, 28 Dec 2026: \"not the mine\"); the free truck at the start of a match stays.",
   do=["When a refinery is finished, one crystal harvester (`harvester`) appears at its dock and drives to the nearest crystal by itself. It counts from the moment the building stands complete, not when it is placed.",
-      "When a mobile mine has unpacked on a seam, one metal truck (`mine-truck`) appears beside it and starts hauling. The first mine of a match already has its truck: the free one at the start. It gets no second one.",
       "Once per building: not again after repair, power loss, capture, loading a save or map growth. The vehicle belongs to whoever owns the building at that moment.",
       "It comes out on the nearest free ground that its size fits, and waits if there is none. Selling the refinery pays back nothing for the vehicle.",
       "Put which building brings which vehicle in the data, not in the code. Computer players and headless matches follow the same rule."],
-  gate="Tests: one vehicle per refinery and mine for all three sides, the first mine's truck, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and unpack a second mine, and see crystal and steel rise without any order; GIF.")
+  gate="Tests: one harvester per refinery for all three sides, no truck with a new mine, a blocked exit, a refinery lost while it goes up, saves and replays. Played in the real game: build a refinery and see crystal rise without any order; GIF.")
 J("EC30", "A little crystal in the fuel tank", "Economy", "src/ecs/supply, public/assets/data", "S", ["FU01", "EC15"], read=["docs/gameplay/fuel-and-supply.md"],
   goal="UN Command and the Front stir a little Cherenkovite into their diesel, so that it burns longer. They don't know why it works.",
   do=["A tier 2 upgrade for these two sides, beside Geneva's own fuel rules: filling a vehicle also takes a little crystal, and it then drives further. The player can switch it off to save crystal, and without crystal vehicles fill up with plain diesel as before.",
@@ -3024,6 +3046,39 @@ J("VO11", "Voices and radio for the race to win", "Audio", "scripts/audio, publi
       "The radio in towns talks about it in its own words (WL10), glad or worried by what the town thinks.",
       "A gavel and murmur in the council, church bells and ship's horns for a peace, a short tune for each kind of win in the style of the side. Low warnings and these never talk over each other (EC52)."],
   gate="Listening page with all lines; each warning once; loudness as VO06; every line with text in the language files.")
+# ---- Trade for a build that stands still (Markus, 28 Dec 2026: "have a trade menu pop up if you click asking for a trade on the stopped build that needs resources.  It should
+# automatically offer to trade the currently missing resource for the one you need"). Section 7 of the click-for-options page.
+J("EC55", "Work out the trade that gets a stopped build going again", "Economy", "src/ecs/economy, src/core/CommandSystem.js, src/ai/economy", "M", ["EC12"],
+  read=[CARDS, "src/ecs/economy/StockpileSpending.js", "src/ecs/economy/trade.js", "src/ai/economy/BaseEconomist.js", "docs/design-system/resources-economy.md"],
+  goal="One function that says what to give and what to get, so that the menu (UI49), the warnings (EC52) and the computer players all make the same sensible offer.",
+  do=["Asked with a base and a stopped build, it gives back the lines of a trade: get this much of each thing that is missing, give this much of something else, at the rate of that side (4, 3 or 2 for 1).",
+      "Count what the whole rest of the build still needs, not only the next payment. `advanceStagedBuild` reports the shortage of one step, and a trade for that alone would stop again a moment later.",
+      "Give what this base has most of to spare. To spare is what lies in its stock, less what this build and the others in line there still need, less a reserve for a few minutes of fuel and food. The reserves are in `rules.json`. If one thing isn't enough, take the next as well.",
+      "Several things missing make several lines of one trade, and nothing is promised twice. If there isn't enough to give, it offers the part that is possible and says how much is still missing.",
+      "First look whether another own base has the thing to spare and a line, train or truck joins the two: that costs nothing and is offered before the exchange. Each base has its own stock, so everything goes to the base that builds.",
+      "Energy can't be traded for. If it is what is missing, the offer is diesel to burn, or says that a power plant is needed.",
+      "One command takes all lines of a trade together, or none. If the stock has changed in the meantime, it is refused with the reason and worked out again. The build goes on by itself when the goods are there: at once until EC40 is built, by vehicle afterwards.",
+      "`BaseEconomist.trade` uses the same function for a stopped build in place of its own rule."],
+  gate="Tests: one, two and four things missing; nothing to spare; part of it possible; two stopped builds in one base; the reserve is never touched; rate changes while the menu is open; energy; another own base with and without a line; refused as a whole; same result twice, saves and replays. 200 random stocks: an accepted trade never stops another build, and a build with a full offer never stops again for the same thing unless something else took it.")
+J("UI49", "Ask for a trade: a filled-in trade menu on a stopped build", "Interface", "src/ui, public/locales", "M", ["EC55", "UI02", "DS-OK"],
+  read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/design-system/resource-icons.js"],
+  goal="Markus, 28 Dec 2026: \"have a trade menu pop up if you click asking for a trade on the stopped build that needs resources\". Two clicks and the build goes on. Mock-up: https://claude.ai/artifact/6tp8NfshAGnf7ZTKSm8wN4",
+  do=["A build that waits for a material shows what it waits for and the button `Ask for a trade`: on its picture in the card of the building that makes it, on the card of an unfinished building on the map, and on the warning line of EC52 when that exists.",
+      "A click opens the menu beside the card with the offer of EC55 filled in. Each line reads from left to right: what you give, what you get, with icon, name and amount. Below: the rate and why it is that, what is left in this base afterwards, when it arrives.",
+      "The player can choose another thing to give (each shows how much is to spare), change the amount, take a line out, accept or close. Things that the player has not met yet don't show. What would stop another build is marked and says which one.",
+      "If only part of it can be paid, or nothing, it says so in a sentence and names what helps: `Build a mine for steel`, `A refinery makes trades cheaper`, `The east base has steel, but no line joins them`.",
+      "After accepting, the build shows `4 steel on the way, 0:50` in place of the button, and goes on by itself. A lost delivery (EC40) brings the button back.",
+      "It never trades by itself without that click. The match goes on while it is open, only one is open at a time, and it closes when the build is cancelled or goes on for another reason. Enter accepts, Esc closes, everything works with keyboard and screen reader.",
+      "The quick trade in the drawer of the resource bar and the one on the refinery's card open the same menu, empty."],
+  gate="Tests: each way in, one and three things missing, changed amounts, nothing to spare, build cancelled while it is open, stock used up while it is open, two bases with the same shortage, keyboard alone, all texts from the language files, longest language at 1280 x 720. Played: a tank that stopped for steel goes on after two clicks. Screenshots beside the mock-up, video.")
+J("UI50", "Ask another side for what a stopped build needs", "Interface", "src/ui, src/game, src/ai", "S", ["UI49", "UI44", "AI36"],
+  read=[CARDS, TALKS],
+  goal="An ally with too much steel can be a better partner than the exchange.",
+  do=["A second page in the menu of UI49: the living sides that will talk to you, allies first. A click fills in the same trade as an offer of GM21, one for one to begin with, and sends it. `Change it` opens the table (UI44) with it already laid out.",
+      "Nobody is told more than the offer itself: not that a build stands still, nor what lies in your stock. You see what others have only if they share it with you or you have scouted it.",
+      "The build shows `Asked the Front, 2:40 left` while it waits. A yes sends goods to the base that builds, by the rules of GM21 for keeping goods until both sides have delivered; a no gives the reason, and the exchange is one click away.",
+      "A computer player answers by AI36 and may ask for something else. An ally that has the thing to spare mostly says yes. Computer players may ask people in the same way, by the limit of AI36."],
+  gate="Tests: yes, no, another offer, no answer in time, ally, rival, at war, nobody to ask, build cancelled while asked, two people online, nothing leaks. Played once with an ally played by the computer; screenshot.")
 # ---- Work vehicles by themselves (Markus, 27 Dec 2026: "harvester behaviour and all other similar units need to have behaviour programmed in... what they do automatically")
 WORK = "docs/gameplay/work-vehicles.md"
 J("U30", "Work vehicles: one set of rules for what they do by themselves", "Unit behaviour", "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["EC18", "FU01", "C08"], read=[WORK, "src/ecs/HarvesterAISystem.js", "src/ecs/economy/MetalTruckSystem.js", "src/ecs/economy/haulage.js", "src/ecs/supply/SupplySystem.js"],
@@ -4566,6 +4621,7 @@ GSH = [
     ("GV49", "Helipads for the UN and Geneva", "For B22: 2 x 2 pads that fit beside any building, plain and with a wind sock, lamps, a fuel hose and a small shed, damaged and destroyed. UN: concrete with a painted ring. Geneva: raised alloy deck with thin rails. Neutral hospitals use the UN's shape without its colours. No red cross.", []),
     ("GV50", "Parts for all other buildings, three sides", "For B23 to B25, EC41, EC42 and NV12, the list in docs/gameplay/buildings-from-parts.md: huts, mess, firing range, ward and operating tents, signals hut, staff bunker, assembly hall, parts store, paint shop, repair bay, crane, unloading dock, round tanks, settling pond, field, barn, mill, boiler house, coal heap, cooling tower, second mast, height finder, trench, ammunition pit, sheds with earth banks, slipway piece, dry dock, platform piece, siding, loading ramp. Each belongs to its side by shape and not only by colour, joins its main building without a gap, and has building stages, damaged and destroyed pictures. Main buildings are not drawn again.", []),
     ("GV51", "Roofs that soldiers can stand on", "For U39: the front edge of every flat roof that takes soldiers as a layer of its own, so that they stand behind it and not on the picture; marks for places and height in the building's data; a door or hatch and the last steps of a stair; sandbags, a net and a crate that appear while a roof is held. Soldiers of all three sides kneeling, lying at the edge, firing down, spotting with field glasses and falling back, in 16 directions. First for the houses of CV02, the headquarters, barracks and bunkers; later rows add their own roofs. Pictures of a house empty and held, by day and night.", ["CV02"]),
+    ("GV52", "Engines, wagons and double track, three sides", "For EC42 to EC44. The train is drawn as one picture with one wagon (the train rows of each side), so a longer train needs its parts: engine alone, closed wagon, open wagon, tank wagon and flat wagon for tanks, each about 1.5 tiles long, in 16 directions so that they follow a bend, empty and loaded, damaged, burning and as wreck. Track pieces for a second track beside the first, for the points at a station and a siding, and for one track cut beside one that is whole. Same look and size as the train that exists, which stays.", []),
     ("GV53", "Staff of base buildings, three sides", "For B26 to B28 (docs/gameplay/building-staff.md), on the infantry rig, in the clothes and manner of each side: general or leader, staff officer, signaller, messenger, guards at the door (stand, salute, relieve, challenge, fire), drill sergeant, recruit, cook, fitter, welder, mechanic, foreman, dock hand, furnace worker, person in protective clothing, stoker, electrician, radar operator, scientist, ground crew, marshaller, armourer, shipwright, docker, storeman, station master, stretcher bearer, sweeper, bomb crew, winch man, launch director, gun loader, printer, interpreter, sales manager, hostess, digger, driller, shift foreman. Share bodies and movements and change clothes, headgear and tools. Movements: walk, carry, push a trolley, kneel and work, lie under a vehicle, work overhead, shovel, wave in, write, point, telephone, sit, eat, sleep, run, crouch, fall. Smaller and plainer than soldiers who fight, no weapon except the guards, and told apart from units at a glance. No red cross.", []),
     ("GV54", "Open gates, windows and work places", "For B27 and TW24: places where work can be seen, as layers that fit the buildings: open factory gate with a hull on the crane, repair bay with a pit, map table with a lamp and awning, plotting table, dock with hose and flap, bench, tool chest, blackboard, field kitchen, trolley with bombs, ladder and scaffold, sentry box, trench and cellar door. For towns: open shop front with a counter, baker's oven, barber's chair, anvil, tailor's machine, market scales, shutters up and down, ticket window, teacher's yard. By day, by lamp and in the dark. A list in the building's data says where each place, door and window is.", ["CV32"]),
     ("GV55", "Clothes and tools for the trades of a town", "For TW24 (docs/gameplay/building-staff.md): on the rig of GV30, so that only clothes, hats and things in the hand are new. Baker, cook, waiter, barber, tailor, smith, dyer, laundry and bath attendant, butcher, hotel porter, maid, doorman, bank clerk, broker, typist, judge, usher, teacher, librarian, curator, postman, telegraphist, printer, newsboy, station master, conductor, ticket seller, docker, net mender, harbour master, lighthouse keeper, pump attendant, foundry worker, stoker, meter reader, dustman, gardener, zoo keeper, lifeguard, projectionist, ride operator, mason, hod carrier, camp warden. Desert, green and winter clothes. Two or three movements of their trade each. Only those who are not in GV43, GV44, GV45 or TW07 already: compare the lists first.", ["GV30", "GV45"]),
@@ -6331,6 +6387,24 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "EC43", "question": "Are trains bought or do they come by themselves?",
+        "chose": "The first train with one wagon comes free with the track, further trains and wagons are bought in the panel of the line",
+        "instead_of": ["Every train is bought, also the first", "All trains come free, as many as the track takes"],
+        "why": "A new railway works at once, as it does now, and a busy one is a decision with a price.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC43", "question": "What limits the number of trains on a railway?",
+        "chose": "What is built: one on a single track and one more for each siding, two on a double track and one more for each full 30 tiles; platforms limit the wagons",
+        "instead_of": ["A fixed number for every railway", "No limit, and trains block each other"],
+        "why": "The player can see each limit on the map and remove it by building. There is no limit in all, as Markus asked on 28 Dec 2026.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC44", "question": "How does a two-way railway work?",
+        "chose": "A second track beside the first in one line, each with its own direction, in tier 2, for the price of the first",
+        "instead_of": ["Two separate railways between the same stations", "Signals that the player sets"],
+        "why": "Trains pass each other without any work for the player, and a line cut on one side goes on slowly on the other.",
+    },
+    {
         "date": "2026-12-28", "job": "QA03", "question": "How should the 50-match balance gate account for starting position?",
         "chose": "Play 25 fixed seeds twice with swapped starts, measuring each faction over its own games.",
         "instead_of": ["Randomly draw all 50 starts", "Divide each side's wins by the entire suite"],
@@ -7549,10 +7623,10 @@ RUN_CHOICES = [
         "why": "Troops near their own base would be on alert all the time, and tiredness at night would mean nothing.",
     },
     {
-        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a refinery and a mine, and does the first mine get a second truck?",
-        "chose": "A crystal harvester with each refinery and a metal truck with each mine. The free truck at the start of a match is the first mine's",
-        "instead_of": ["A food harvester with the refinery", "A second truck for the first mine"],
-        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. The start already gives a mine and its truck as a pair.",
+        "date": "2026-12-27", "job": "EC31", "question": "Which vehicle comes with a new refinery, and does a new mine bring one?",
+        "chose": "A crystal harvester with each refinery, and nothing with a mine. The free truck at the start of a match stays",
+        "instead_of": ["A food harvester with the refinery", "A metal truck with each mine"],
+        "why": "The crystal harvester is the refinery's own vehicle, and food harvesters belong to farms. Markus took the mine out on 28 Dec 2026: \"not the mine\".",
     },
     {
         "date": "2026-12-27", "job": "QA16", "question": "How should loopable duplicate-concept detection, grouping and UI-to-sink propagation verification extend QA15?",
@@ -8244,6 +8318,18 @@ RUN_CHOICES = [
         "instead_of": ["All of them", "War and talks by itself"],
         "why": "Same as for GM04: no new player should lose to a clock they have never heard of.",
     },
+    {
+        "date": "2026-12-28", "job": "EC55", "question": "Which way round does the filled-in trade go?",
+        "chose": "You get what the build is missing and give what that base has most of to spare",
+        "instead_of": ["Always the same thing given, chosen by the player once"],
+        "why": "Markus's sentence can be read two ways, but only this one gets the build going again.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI49", "question": "Does the game ever trade by itself?",
+        "chose": "No. It fills in the offer, and the player accepts it",
+        "instead_of": ["Trade at once when something is missing", "A switch for it in each base"],
+        "why": "He asked for a menu that offers. Goods given away can't be taken back.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -8316,6 +8402,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC31": "the PR \"EC31: Every new refinery comes with a harvester\"",
     "EC38": "PR #494",
     "F22": "PR #494",
     # Built together for "please also add sound track and sound effect generation" (Markus, 27 Dec 2026).

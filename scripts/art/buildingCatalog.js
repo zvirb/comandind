@@ -20,6 +20,34 @@ export const BUILDING_ANIMS = Object.freeze({
     build: Object.freeze({ frames: 8, fps: 5, loop: false })
 });
 
+export const CIVILIAN_BUILDING_ANIMS = Object.freeze({
+    lit: Object.freeze({ frames: 4, fps: 4, loop: true }),
+    dark: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    damaged: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    ruined: Object.freeze({ frames: 1, fps: 1, loop: true })
+});
+
+/** 1950s neutral civilian buildings (CV02+); no team colour, four states. */
+export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
+    // CV02: homes of a desert coast town
+    "n-1950-desert-house-1": Object.freeze({ name: "Desert coast house (1)", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-desert-house-2": Object.freeze({ name: "Desert coast house (2)", width: 1, height: 1, headroomTiles: 1.8 }),
+    "n-1950-desert-house-3": Object.freeze({ name: "Desert coast house (3)", width: 1, height: 1, headroomTiles: 1.6 }),
+    "n-1950-terrace-house": Object.freeze({ name: "Desert terrace house", width: 2, height: 2, headroomTiles: 2.2 }),
+    "n-1950-courtyard-house": Object.freeze({ name: "Desert courtyard house", width: 2, height: 2, headroomTiles: 1.8 }),
+    "n-1950-coffee-house": Object.freeze({ name: "Corner coffee house", width: 1, height: 1, headroomTiles: 1.5 }),
+    "n-1950-store-shed": Object.freeze({ name: "Desert store shed", width: 1, height: 1, headroomTiles: 1.2 }),
+    // CV03: centre of a desert town
+    "n-1950-mosque": Object.freeze({ name: "Desert mosque", width: 2, height: 2, headroomTiles: 3.0 }),
+    "n-1950-coptic-church": Object.freeze({ name: "Coptic church", width: 2, height: 2, headroomTiles: 2.4 }),
+    "n-1950-market": Object.freeze({ name: "Desert market", width: 3, height: 2, headroomTiles: 1.8 }),
+    "n-1950-town-hall": Object.freeze({ name: "Desert town hall", width: 2, height: 2, headroomTiles: 2.6 }),
+    "n-1950-school": Object.freeze({ name: "Desert school", width: 2, height: 2, headroomTiles: 1.9 }),
+    "n-1950-street-tap": Object.freeze({ name: "Street tap and well", width: 1, height: 1, headroomTiles: 1.4 })
+});
+
+export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
+
 export const BUILDING_SPECS = Object.freeze({
     hq: Object.freeze({ name: "Headquarters", width: 5, height: 5, headroomTiles: 3.0 }),
     power: Object.freeze({ name: "Power plant", width: 2, height: 2, headroomTiles: 2.0 }),
@@ -52,17 +80,30 @@ export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
 export const BUILDING_SPECS_1950 = Object.freeze(Object.fromEntries(Object.entries(ROSTER_1950).flatMap(([prefix, { buildings }]) =>
     Object.entries(buildings).map(([id, spec]) => [`${prefix}-1950-${id}`, Object.freeze(spec)]))));
 
-/** Spec of a 2050 building role (`hq`) or a 1950s sprite id (`a-1950-command-post`). */
-export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role];
+/** Spec of a 2050 building role (`hq`), a 1950s faction building (`a-1950-command-post`), or a 1950s civilian building (`n-1950-desert-house-1`). */
+export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role] ?? CIVILIAN_BUILDING_SPECS_1950[role];
 
-/** Build the DS14 sprite.json object for a building role or 1950s sprite id. */
+/** Build the DS14 sprite.json object for a building role, 1950s faction building or 1950s civilian building. */
 export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
     const spec = buildingSpec(role);
     if (!spec) throw new Error(`Unknown building role: ${role}`);
+    const isCivilian = role in CIVILIAN_BUILDING_SPECS_1950;
     const facings = spec.facings ?? 1;
     const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;
     const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
     const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
+    if (isCivilian) {
+        return {
+            size: frame.size,
+            anchor: frame.anchor,
+            facings,
+            team: false,
+            nightMask: true,
+            animations: Object.fromEntries(
+                Object.entries(CIVILIAN_BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
+            )
+        };
+    }
     return {
         size: frame.size,
         anchor: frame.anchor,

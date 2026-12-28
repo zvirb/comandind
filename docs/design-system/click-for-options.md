@@ -1,6 +1,6 @@
 # DS29 Click a thing to get its own options
 
-**Status: asked for by Markus on 28 December 2026.** It adds to [menus during a match](in-play-menus.md) (`DS28`). Where the two differ, this page wins. Rows: `UI02`, `UI03`, `UI41`, `UI42`, `B14`. Keys: `docs/gameplay/keyboard-shortcuts.md`.
+**Status: asked for by Markus on 28 December 2026.** It adds to [menus during a match](in-play-menus.md) (`DS28`). Where the two differ, this page wins. Rows: `UI02`, `UI03`, `UI41`, `UI42`, `B14`, and for section 7 `EC55`, `UI49`, `UI50`. Keys: `docs/gameplay/keyboard-shortcuts.md`.
 
 Mock-up to try: https://claude.ai/artifact/BtFvaNhtDfTAShE9YuBKrd (private to Markus).
 
@@ -79,3 +79,25 @@ The strip is about 200 x 28 px and stands under the map by default. The card ope
 ## 6. For every later job
 
 A job that adds a building, a unit or an ability adds its options to the card of that thing, through the one table of `UI02`, and gets no button of its own in the resource bar. If the option must be reachable from anywhere, the job says why and adds a line to section 4.
+
+## 7. A build that stands still: ask for a trade
+
+> "add an option to the queue to have a trade menu pop up if you click asking for a trade on the stopped build that needs resources.  It should automatically offer to trade the currently missing resource for the one you need." (Markus, 28 December 2026)
+
+Mock-up to try: https://claude.ai/artifact/6tp8NfshAGnf7ZTKSm8wN4 (private to Markus).
+
+A build that waits for a material has the button **Ask for a trade**. The menu opens beside it, already filled in. One more click accepts it, and the build goes on by itself.
+
+| What | Rule |
+|---|---|
+| Get | All that the rest of the build is missing, not only the next payment |
+| Give | What this base has most of to spare: its stock, less what is in line there, less a reserve of fuel and food |
+| Rate | That of the exchange: 4 for 1, 3 for 1 with a working refinery, 2 for 1 with a trade depot |
+| Several things missing | Several lines, accepted together |
+| Not enough to give | The part that is possible, and what else would help |
+| Another own base has it, and a line joins them | Offered first, because it costs nothing |
+| Energy is missing | Can't be traded for: diesel to burn, or a power plant |
+| Where it goes | To the base that builds, by vehicle (`EC40`) |
+| Another side | Second page of the menu: the same trade as an offer in the talks (`UI50`) |
+
+Nothing is ever traded without the click.
