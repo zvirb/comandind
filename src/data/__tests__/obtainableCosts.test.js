@@ -13,7 +13,8 @@ describe("everything a player can order can be paid for", () => {
     const costs = [
         ...Object.entries(read("units.json")),
         ...Object.entries(read("buildings.json")),
-        ...Object.entries(rules.upgrades)
+        ...Object.entries(rules.upgrades),
+        ...Object.entries(rules.techTiers || {}).map(([tier, spec]) => [`techTiers.${tier}`, spec])
     ].filter(([, def]) => def?.costs);
 
     test.each(costs)("%s", (id, { costs: cost }) => {

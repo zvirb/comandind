@@ -15,7 +15,7 @@ import rulesSchema from "./schemas/rules.schema.json";
 import emotionsSchema from "./schemas/emotions.schema.json";
 import townRulesSchema from "./schemas/town-rules.schema.json";
 import { validateSchema, show } from "./schemaValidator.js";
-import { lockedCostErrors } from "../ecs/building/techTree.js";
+import { lockedCostErrors, lockedTierResearchErrors } from "../ecs/building/techTree.js";
 import { weaponFieldErrors } from "../ecs/combat/weapons.js";
 import { missingArmourErrors } from "../ecs/combat/damage.js";
 
@@ -157,6 +157,9 @@ export function validateGameData(raw = {}) {
             }
             if (name === "town-rules") {
                 for (const error of townRulesCrossFieldErrors(data)) errors.push({ file, ...error });
+            }
+            if (name === "rules") {
+                for (const error of lockedTierResearchErrors(data.techTiers, data.resources)) errors.push({ file, ...error });
             }
             continue;
         }

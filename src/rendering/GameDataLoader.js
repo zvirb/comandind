@@ -12,6 +12,7 @@ import {
     placeholderShape,
     rosterForFaction
 } from "../data/gameData.js";
+import { fetchWithRetries } from "../utils/retry.js";
 import { DataValidationError, resolveWeapons, validateGameData } from "../data/dataValidation.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -28,7 +29,7 @@ import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 export class GameDataLoader {
     constructor({ basePath = DATA_BASE_PATH, fetchFn } = {}) {
         this.basePath = basePath;
-        this.fetchFn = fetchFn || ((url) => fetch(url, { cache: "no-store" }));
+        this.fetchFn = fetchFn || ((url) => fetchWithRetries(url, { cache: "no-store" }));
         this.units = new Map();
         this.buildings = new Map();
         this.weapons = new Map();
