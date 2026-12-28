@@ -89,13 +89,17 @@ test("expansion fields never overlap", () => {
 });
 
 test("the ground is the same for all four players", async () => {
-    const { terrain } = await generate(4, 11);
+    const { terrain, stripMines } = await generate(4, 11);
     const size = terrain.length;
+    // Not the mines and the room round them: each player's lie on the same hand, so they turn instead of mirroring
+    const atMine = (x, y) => stripMines.some((site) => x >= site.x - 5 && x < site.x + site.width + 5
+        && y >= site.y - 5 && y < site.y + site.height + 5);
     let different = 0;
     for (let y = 1; y < size; y++) {
-        for (let x = 1; x < size; x++) if (terrain[y][x] !== terrain[size - y][x]) different++;
+        for (let x = 1; x < size; x++) {
+            if (terrain[y][x] !== terrain[size - y][x] && !atMine(x, y) && !atMine(x, size - y)) different++;
+        }
     }
-    // Only the mines, whose ramps point different ways
     expect(different / (size * size)).toBeLessThan(0.005);
 });
 
