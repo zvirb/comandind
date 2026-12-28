@@ -2,10 +2,11 @@
  * Mobile mine vehicle system: unpack on a solid strip-mine seam for good and
  * dig that patch into its own store, off-grid (EC13, EC19, EC20, EC23 / Q63).
  *
- * Normal skirmish seams never run out: digging takes nothing away, and output
- * is governed by the patch's richness (`yieldPerMinute`, around 90/min), the
- * mine's store capacity, and the trucks hauling it away. Scripted `finite: true`
- * sites still deplete down to bare rock.
+ * A patch of seam (`pocketId`) takes one mine, own or rival. Normal skirmish
+ * seams never run out: digging takes nothing away, and output is governed by
+ * the patch's richness (`yieldPerMinute`, around 90/min), the mine's store
+ * capacity, and the trucks hauling it away. Scripted `finite: true` sites
+ * still deplete down to bare rock.
  * Solid seams (`steel`, `concrete`, `copper`) only — oil/diesel seeps are
  * explicitly refused (reserved for `oil-rig` in EC51).
  *
@@ -26,6 +27,7 @@ import { System } from "../System.js";
 export const MOBILE_MINE_UNIT_ID = "mobile-mine";
 export const SOLID_SEAM_RESOURCES = Object.freeze(["steel", "concrete", "copper"]);
 export const DEFAULT_MOBILE_MINE_CAPACITY = 60;
+/** With the interval 90 a minute, about what a headquarters and two factories spend while they build without a break. */
 export const DEFAULT_MOBILE_MINE_DIG_PER_MINUTE = 90;
 export const DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS = 2000;
 export const DEFAULT_MOBILE_MINE_DIG_RATE = 3; // 3 per 2000ms = 90/min
@@ -38,7 +40,6 @@ export const MOBILE_MINE_REASONS = Object.freeze({
     STAYS_UNPACKED: "stays-unpacked",
     OIL_SEEP_FORBIDDEN: "oil-seep-forbidden",
     NOT_A_SEAM: "not-a-seam",
-    SEAM_DEPLETED: "seam-depleted",
     SEAM_OCCUPIED: "seam-occupied",
     UNSUPPORTED_RESOURCE: "unsupported-resource"
 });
@@ -100,7 +101,6 @@ export class MobileMineComponent extends Component {
     isSpent() {
         return Boolean(this.exhausted && this.isEmpty());
     }
-
     getLoadPercentage() {
         return this.storeCapacity > 0 ? Math.min(1, this.storedAmount / this.storeCapacity) : 0;
     }
@@ -182,7 +182,6 @@ export function nextSeamTile(site, mine) {
     }
     return next;
 }
-
 /**
  * Validate whether `entity` can unpack at tile `(tx, ty)` (defaults to its
  * current transform tile). A mine that was destroyed frees its patch.
@@ -226,9 +225,7 @@ export function canUnpackMobileMine({
         (x, y, site, seam) => isSeamPocketOccupied(world, site.id, seam.pocketId, entity.id)
     );
     if (!query.free) {
-        let reason = MOBILE_MINE_REASONS.NOT_A_SEAM;
-        if (query.reason === "depleted") reason = MOBILE_MINE_REASONS.SEAM_DEPLETED;
-        else if (query.reason === "occupied") reason = MOBILE_MINE_REASONS.SEAM_OCCUPIED;
+        const reason = query.reason === "occupied" ? MOBILE_MINE_REASONS.SEAM_OCCUPIED : MOBILE_MINE_REASONS.NOT_A_SEAM;
         return { valid: false, reason, tx: tileX, ty: tileY, site: query.site, seam: query.seam };
     }
 
@@ -350,7 +347,7 @@ export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSiz
 }
 
 /**
- * ECS system for mobile mines: unpack orders, digging, filling, running out, and
+ * ECS system for mobile mines: unpack orders, digging, filling, and
  * freeing the patch when a mine is destroyed.
  */
 export class MobileMineSystem extends System {

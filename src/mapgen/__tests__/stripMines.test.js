@@ -158,7 +158,6 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
             resourceType: "steel",
             reason: "occupied"
         });
-
         // Endless harvest takes nothing away and heals legacy depletion flags
         const endlessRes = harvestSeamTile(endless, seam.x, seam.y, 999);
         expect(endlessRes.depleted).toBe(false);
@@ -222,7 +221,6 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         const saved = serializeMatch({ world, tileMap, stripMines: [site] });
         const loadedMatch = deserializeMatch(saved, { world: new World() });
         expect(loadedMatch.stripMines).toEqual([site]);
-        expect(loadedMatch.stripMines[0].seamTiles[0].surface).toBe("rock");
         expect("minePad" in loadedMatch.stripMines[0]).toBe(false);
 
         const mapJson = saveMapFile({ tileMap, stripMines: [site] });
@@ -234,7 +232,7 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         const shifted = shiftStripMineSite(site, shift);
         expect(shifted.seamTiles[0].x).toBe(site.seamTiles[0].x);
         expect(shifted.seamTiles[0].y).toBe(site.seamTiles[0].y + 32);
-        expect(shifted.seamTiles[0].surface).toBe("rock");
+        expect(shifted.seamTiles[0].surface).toBe("copper");
     });
 
     test("minimap helper reveals strip mines only after explored", async () => {

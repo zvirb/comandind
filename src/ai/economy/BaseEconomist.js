@@ -282,7 +282,7 @@ export class BaseEconomist {
         const mineId = this.unitId("mobile-mine");
         const truckId = this.unitId("mine-truck");
         const coming = census.queued[mineId] || 0;
-        const working = census.mines.filter((mine) => !mine.isSpent()).length + coming;
+        const working = census.mines.filter((mine) => !mine.isSpent?.()).length + coming;
         const trucks = census.trucks + (census.queued[truckId] || 0);
 
         // Without a mine and a truck nothing comes in: they go before everything a factory could make

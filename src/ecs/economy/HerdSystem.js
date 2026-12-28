@@ -20,6 +20,7 @@ import {
 } from "../../game/livestock.js";
 import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
+import { builtTiles } from "./builtTiles.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
 
 /** Ground that wheat and pasture grow on. */
@@ -146,9 +147,11 @@ export class HerdSystem extends System {
     /** Which tiles round each farm are wheat and which are its pen. Farms that stand close share the ground, the oldest first. */
     layFields() {
         this.farms = new Map();
-        const taken = new Set();
         const pens = [];
-        for (const entity of [...this.entities].filter((e) => e.active && e.hasComponent(FarmComponent)).sort(byId)) {
+        const farms = [...this.entities].filter((e) => e.active && e.hasComponent(FarmComponent)).sort(byId);
+        // Nothing is sown on tracks, pipes, unpacked mines or crystals either
+        const taken = farms.length > 0 ? builtTiles(this.world, this.tileMap, { crystals: true }) : new Set();
+        for (const entity of farms) {
             const building = entity.getComponent(BuildingComponent);
             if (!building || building.constructing) continue;
             const farm = entity.getComponent(FarmComponent);

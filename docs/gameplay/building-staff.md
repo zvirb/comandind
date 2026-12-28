@@ -46,7 +46,8 @@ A test goes through all buildings in the data and fails when one lacks any of th
 | Barracks | Drill sergeant, recruits, cook, quartermaster | Drill and press-ups while soldiers are in training, washing, boots being cleaned, a queue for food |
 | Vehicle factory | Fitters, welder, crane driver, foreman, test driver | Sparks and a hull on the crane while something is built, the foreman waves the finished vehicle out |
 | Repair building | Mechanics, tyre fitter, spare parts clerk | Two or three crowd round the vehicle that stands in it: one under it, one in the engine, one hands up tools |
-| Refinery | Dock hands, furnace worker, chemist in protective clothing, weigher | A dock hand waves each truck in, couples the hose or opens the flap, shovels up what fell |
+| Refinery | Dock hands, loader driver, crusher man, furnace man, chemist in protective clothing, weigher | A dock hand waves each truck to the bay of its material; the heap there is worked in its own way ([refinery and food](refinery-and-food.md)) |
+| Food depot | Storekeeper, miller, bakers, butcher, drover | Sacks on the platform, bread out at five in the morning, a cook who fetches it for the mess |
 | Power station | Stokers, engineer with a clipboard, electricians | Coal shovelled, gauges read; electricians climb a pylon that was mended |
 | Radar or listening post | Operators, plotter, technician | Headphones and a plotting table; somebody points at the sky when planes come |
 | Laboratory | Scientists, assistant, guard | A blackboard, cases carried with tongs, heads round the door after a bang |

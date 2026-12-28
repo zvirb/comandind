@@ -85,7 +85,7 @@ describe("what it has", () => {
 });
 
 describe("mines", () => {
-    test("orders a new mine once the ones it has are exhausted on finite sites, not while endless mines work", () => {
+    test("orders a new mine once the ones it has are lost or exhausted on finite sites, not while endless mines work", () => {
         ["hq", "power", "barracks", "refinery", "factory"].forEach((type) => addBuilding(type));
         addUnit("mine-truck", new MetalTruckComponent());
         const mines = [addMine("unpacked"), addMine("unpacked")];
@@ -100,6 +100,13 @@ describe("mines", () => {
             const mc = mine.getComponent(MobileMineComponent);
             mc.exhausted = true;
             mc.storedAmount = 0;
+        });
+        expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
+        // Lost mines also trigger a replacement
+        mines.forEach((mine) => {
+            const mc = mine.getComponent(MobileMineComponent);
+            mc.exhausted = false;
+            mine.active = false;
         });
         expect(order()).toEqual({ itemId: "mobile-mine", category: "unit" });
         expect(order({}, 0, { hasSeam: false })?.itemId).not.toBe("mobile-mine");

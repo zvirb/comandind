@@ -49,7 +49,6 @@ export {
     MobileMineComponent,
     isMobileMineEntity,
     isSeamPocketOccupied,
-    nextSeamTile,
     findUnpackTile,
     canUnpackMobileMine,
     unpackMobileMine,
