@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1774 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1788 rows.
 
 | File | What it is |
 |---|---|
@@ -76,6 +76,10 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Australian surprises and animal noises (M49, GV65, AU24):** drop bears, boxing kangaroos and kookaburras, and a voice for every bird and animal. Asked for by Markus, 28 December 2026.
 - **Mines that grow and resources that last (EC23, EC46-EC51, M50, GV66, GV67, AU25):** no seam or oil seep runs out; an oil rig on land pumps diesel; mines and oil fields go deeper by upgrades; fields rest, crystal keeps its root, and a new pair of animals comes out of the forest when a herd is gone (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Warnings when something runs low (EC52, AU27):** one line, one tone and one voice for each shortage, naming what is short and who stopped. Asked for by Markus, 28 December 2026.
+- **Slopes, cliffs and deep ore (M51-M54, U44, GV68, GV69):** pit walls stop vehicles, vehicles tilt on ramps, cliffs are built from large pieces as in the original games (docs/gameplay/cliffs-and-slopes.md), ores lie together as in real mining areas and deep under signs on the ground (docs/gameplay/where-ore-lies.md). Asked for by Markus, 28 December 2026.
+- **Room for the base and fields further out (M55, M56):** the first crystal field moves away from the headquarters, and every start gets second and third fields. Asked for by Markus, 28 December 2026.
+- **Traffic in the base (U45, U46, AU28):** trucks clear the dock, idle vehicles make room, and waiting ones honk. Asked for by Markus, 28 December 2026.
+- **Light poles (B29, GV70):** cheap light for bases of all sides, with the lamps of TW25 and the switch of B12. Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

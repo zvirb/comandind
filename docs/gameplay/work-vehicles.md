@@ -31,6 +31,7 @@ flowchart TD
 - **Safe way.** Of two ways it takes the one away from known enemy guns, unless that is more than twice as long. It only knows what its side has seen.
 - **Fleeing.** It drives to the nearest guns, turret or base of its side, stays 20 seconds after the last shot, then returns to its work. If it is attacked again at the same place, it avoids that place for 3 minutes.
 - **No crowding.** Two vehicles don't take the same job while another job is free.
+- **It keeps out of the way:** an empty truck leaves the dock, idle vehicles clear docks, gates and ramps, and one that waits honks until the others make room (planned, `U45`, `U46`).
 - **It says why it waits:** no crystal, no refinery, no way through, no fuel, storage lost, too dangerous.
 - **The same for all three sides and for computer players.**
 

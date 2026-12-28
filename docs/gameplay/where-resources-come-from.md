@@ -6,6 +6,8 @@ Mines and oil last the whole match. You don't move on from a mine, you make it b
 
 This page is the plan. Until `EC23` is built, seams in the game still run out. Until `EC51` is built, nothing pumps oil, and trading is the only way to get diesel.
 
+Which materials lie near one another, and how you find ore that lies deep: [where ore lies](where-ore-lies.md).
+
 ## Does it run out?
 
 | Resource | Runs out? | What limits it | How you get more | Row |
