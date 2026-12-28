@@ -22,7 +22,7 @@ import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./mini
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, panelManager = null, faction = "factionA" } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, panelManager = null, faction = "factionA" } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -31,7 +31,8 @@ export class Minimap {
         this.isVisible = isVisible;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
         this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
-        this.reducedMotion = reducedMotion;
+        this.reducedMotion = Boolean(reducedMotion);
+        this.shapeCues = shapeCues !== false;
         this.panelManager = panelManager;
         this.faction = faction;
         this.destroyed = false;
@@ -111,6 +112,16 @@ export class Minimap {
 
         this.resize();
         this.rebuildTerrainCache();
+        this.update();
+    }
+
+    setReducedMotion(reduced) {
+        this.reducedMotion = Boolean(reduced);
+        this.update();
+    }
+
+    setShapeCues(enabled) {
+        this.shapeCues = Boolean(enabled);
         this.update();
     }
 
@@ -285,7 +296,7 @@ export class Minimap {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y, this.world);
+                drawMark(ctx, mark, at.x, at.y, this.world, { shapeCues: this.shapeCues });
             }
         }
 

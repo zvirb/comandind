@@ -306,12 +306,12 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 /* ---- Top Resource & Power Bar (DS28 / UI01) ---- */
 .resource-bar {
   position: fixed; top: 4px; left: 50%; transform: translateX(-50%); z-index: 900;
-  display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px;
-  height: 32px; width: fit-content; max-width: calc(100vw - 8px);
-  padding: 0 6px; overflow: hidden; white-space: nowrap; user-select: none;
+  display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem;
+  height: 2rem; width: fit-content; max-width: calc(100vw - 8px);
+  padding: 0 0.375rem; overflow: hidden; white-space: nowrap; user-select: none;
   background: var(--hud-surface); border: var(--border-hairline) solid var(--hud-border);
   border-radius: var(--radius-md); box-shadow: var(--shadow-float);
-  font: 500 11px/1 var(--font-ui);
+  font: 500 0.6875rem/1 var(--font-ui);
 }
 .resource-bar__resources { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px; min-width: 0; }
 .resource-bar__chip {
