@@ -32,16 +32,22 @@ import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch 
 import { getMissingResources, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
-import { cancelStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
+import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints, isNearFriendlyBuilding } from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
-import { buildOptions, ownedBuildings } from "./techTree.js";
+import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./techTree.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
 
 export const BUILDER_TYPE = "hq";
 /** DS20: about one second of building for every 80 credits, never under 3 seconds. */
 const CREDITS_PER_SECOND = 80;
 const MIN_BUILD_SECONDS = 3;
+export const MAX_RESEARCH_STEPS = 200;
+
+/** Cap staged research instalments so save files stay compact over 12–20 minute tiers. */
+export function researchStepCount(durationMs) {
+    return Math.min(MAX_RESEARCH_STEPS, Math.max(1, Math.round(durationMs / 1000)));
+}
 
 /** What the player reads when a building or a line can't be made. */
 export const BUILD_MESSAGES = Object.freeze({
@@ -103,7 +109,13 @@ export class BaseBuildingSystem extends System {
             onReady
         });
         if (!match.construction) match.construction = {};
-        if (match.players) attachUniqueFactionAliases(match.construction, match.players);
+        if (!match.researchedTiers) match.researchedTiers = {};
+        if (!match.tierResearch) match.tierResearch = {};
+        if (match.players) {
+            attachUniqueFactionAliases(match.construction, match.players);
+            attachUniqueFactionAliases(match.researchedTiers, match.players);
+            attachUniqueFactionAliases(match.tierResearch, match.players);
+        }
     }
 
     /** All active side ids in this match. */
@@ -195,13 +207,62 @@ export class BaseBuildingSystem extends System {
         }).sort((a, b) => a.id - b.id);
     }
 
+    /** Completed tier numbers for `side` (tier 1 is always open). */
+    researchedTiersOf(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        const list = this.match.researchedTiers?.[side];
+        return Array.isArray(list) ? list : [1];
+    }
+
+    /** Highest open tech tier for `side`, requiring both prerequisite buildings and completed research. */
+    currentTierOf(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        return currentTier(
+            this.rules.techTiers,
+            ownedBuildings(this.entities, side, this.buildingDefs),
+            this.researchedTiersOf(side)
+        );
+    }
+
+    /** Active tier research state at a headquarters for `side`, or null. */
+    researchOf(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        return this.match.tierResearch?.[side] ?? null;
+    }
+
+    /** Next unresearched tier spec (`{ tier, buildings, missingBuildings, canStart, seconds, costs }`), or null at Tier 4. */
+    nextResearchOf(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        return nextTierResearch(
+            this.rules.techTiers,
+            ownedBuildings(this.entities, side, this.buildingDefs),
+            this.researchedTiersOf(side)
+        );
+    }
+
+    /** Record `tier` as researched for `side`, clearing active research for that tier or lower. */
+    markTierResearched(sideOrFaction, tier) {
+        const side = this.resolveSide(sideOrFaction);
+        const targetTier = Number(tier);
+        if (!Number.isInteger(targetTier) || targetTier < 2 || targetTier > 4) return false;
+        this.match.researchedTiers ??= {};
+        const prev = this.researchedTiersOf(side);
+        if (!prev.includes(targetTier)) {
+            this.match.researchedTiers[side] = [...new Set([1, ...prev, targetTier])].sort((a, b) => a - b);
+        }
+        if (this.match.tierResearch?.[side]?.tier <= targetTier) {
+            this.match.tierResearch[side] = null;
+        }
+        return true;
+    }
+
     /** What the side can build, with what is missing for the rest. */
     optionsOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
         const defs = rosterForFaction(this.buildingDefs, faction, "buildings")
             .filter((def) => !this.isYard(def.id) && def.buildMenu !== false);
-        return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs));
+        return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
     /** Units the side can train from its own roster, with what is missing for the rest. */
@@ -210,7 +271,7 @@ export class BaseBuildingSystem extends System {
         const faction = this.factionOf(side);
         const defs = rosterForFaction(this.unitDefs, faction, "units")
             .filter((def) => def.buildMenu !== false);
-        return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs));
+        return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
     /** The transport upgrades the side can still get, with what is missing. */
@@ -218,7 +279,7 @@ export class BaseBuildingSystem extends System {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
         const open = upgradesFor(this.rules, faction).filter(({ id }) => !hasUpgrade(this.match, side, id));
-        return buildOptions(open, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs));
+        return buildOptions(open, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
     /** Buildings still needed before this kind of line can be laid. */
@@ -244,7 +305,9 @@ export class BaseBuildingSystem extends System {
         const side = this.resolveSide(sideOrFaction);
         return [...this.entities].filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return entity.active && (building.playerId ?? building.faction) === side && this.isYard(building) && !building.constructing;
+            return entity.active && !entity.destroyed && (building.playerId ?? building.faction) === side
+                && this.isYard(building) && !building.constructing && !building.selling
+                && !entity.getComponent(HealthComponent)?.isDead;
         }).sort((a, b) => a.id - b.id);
     }
 
@@ -279,15 +342,22 @@ export class BaseBuildingSystem extends System {
     /** What the buildings and units ordered at a base still cost: `{ resource: amount }`. */
     needOf(faction, base) {
         const need = {};
-        if (!this.match.construction[faction]) return need;
-        const yard = this.yardOf(faction);
-        const queues = [yard.queue, ...Object.values(yard.unitQueues || {})];
-        for (const q of queues) {
-            for (const entry of q.items || []) {
-                if (this.payingBase(faction, entry) !== base) continue;
-                for (const step of entry.build.schedule.slice(entry.build.completedSteps)) {
-                    for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
+        if (this.match.construction[faction]) {
+            const yard = this.yardOf(faction);
+            const queues = [yard.queue, ...Object.values(yard.unitQueues || {})];
+            for (const q of queues) {
+                for (const entry of q.items || []) {
+                    if (this.payingBase(faction, entry) !== base) continue;
+                    for (const step of entry.build.schedule.slice(entry.build.completedSteps)) {
+                        for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
+                    }
                 }
+            }
+        }
+        const research = this.researchOf(faction);
+        if (research && this.payingBase(faction, research) === base) {
+            for (const step of research.build.schedule.slice(research.build.completedSteps, research.build.completedSteps + 2)) {
+                for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
             }
         }
         return need;
@@ -447,6 +517,8 @@ export class BaseBuildingSystem extends System {
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
+        if (type === COMMAND_TYPES.RESEARCH_TIER) return this.startTierResearch(faction, order.tier ?? null, order.buildingId ?? null);
+        if (type === COMMAND_TYPES.CANCEL_RESEARCH) return this.cancelTierResearch(faction, order.buildingId ?? null);
         return false;
     }
 
@@ -458,12 +530,15 @@ export class BaseBuildingSystem extends System {
         const option = (isUpgrade ? this.upgradeOptionsOf(faction) : this.optionsOf(faction)).find(({ id }) => id === itemId);
         if (!option) return false;
         if (!option.unlocked) {
-            const ownerFaction = this.factionOf(faction);
-            const names = option.missing.map((id) => {
-                const resolved = resolveForFaction(id, "buildings", ownerFaction, this.buildingDefs) || id;
-                return this.buildingDefs.get(resolved)?.name || id;
-            });
-            return this.refuse(faction, `Build first: ${names.join(", ")}.`);
+            if (option.missing.length > 0) {
+                const ownerFaction = this.factionOf(faction);
+                const names = option.missing.map((id) => {
+                    const resolved = resolveForFaction(id, "buildings", ownerFaction, this.buildingDefs) || id;
+                    return this.buildingDefs.get(resolved)?.name || id;
+                });
+                return this.refuse(faction, `Build first: ${names.join(", ")}.`);
+            }
+            return this.refuse(faction, `Research Tier ${option.missingTier} first.`);
         }
         const { queue } = this.yardOf(faction);
         const { id: payer } = yards.find(({ id }) => id === yardId) ?? yards[0];
@@ -483,12 +558,15 @@ export class BaseBuildingSystem extends System {
         const option = this.unitOptionsOf(faction).find(({ id }) => id === itemId);
         if (!option) return false;
         if (!option.unlocked) {
-            const ownerFaction = this.factionOf(faction);
-            const names = option.missing.map((id) => {
-                const resolved = resolveForFaction(id, "buildings", ownerFaction, this.buildingDefs) || id;
-                return this.buildingDefs.get(resolved)?.name || id;
-            });
-            return this.refuse(faction, `Build first: ${names.join(", ")}.`);
+            if (option.missing.length > 0) {
+                const ownerFaction = this.factionOf(faction);
+                const names = option.missing.map((id) => {
+                    const resolved = resolveForFaction(id, "buildings", ownerFaction, this.buildingDefs) || id;
+                    return this.buildingDefs.get(resolved)?.name || id;
+                });
+                return this.refuse(faction, `Build first: ${names.join(", ")}.`);
+            }
+            return this.refuse(faction, `Research Tier ${option.missingTier} first.`);
         }
         const def = this.unitDefs.get(itemId);
         const capability = producerCapabilityForUnit(def);
@@ -752,10 +830,115 @@ export class BaseBuildingSystem extends System {
         }
     }
 
+    /** Start researching the next tech tier at a standing headquarters (B10 / Q74). */
+    startTierResearch(sideOrFaction, requestedTier = null, yardId = null) {
+        const side = this.resolveSide(sideOrFaction);
+        const yards = this.yardsOf(side);
+        if (yards.length === 0) return this.refuse(side, "no-headquarters");
+        if (this.researchOf(side)) return this.refuse(side, "Tier research is already running.");
+        const next = this.nextResearchOf(side);
+        if (!next) return false;
+        if (requestedTier !== null && requestedTier !== undefined && requestedTier !== next.tier) {
+            return this.refuse(side, `Research Tier ${next.tier} first.`);
+        }
+        if (!next.canStart) {
+            const ownerFaction = this.factionOf(side);
+            const names = next.missingBuildings.map((id) => {
+                const resolved = resolveForFaction(id, "buildings", ownerFaction, this.buildingDefs) || id;
+                return this.buildingDefs.get(resolved)?.name || id;
+            });
+            return this.refuse(side, `Build first: ${names.join(", ")}.`);
+        }
+        const hq = yards.find(({ id }) => id === yardId) ?? yards[0];
+        const at = hq.getComponent(TransformComponent);
+        const durationMs = this.match.instantBuild ? 1 : Math.max(1000, Math.round((next.seconds || 1) * 1000));
+        const totalSteps = this.match.instantBuild ? 1 : researchStepCount(durationMs);
+        const build = createStagedBuild({
+            id: `${side}:tier:${next.tier}`,
+            faction: side,
+            cost: next.costs,
+            totalSteps
+        });
+        this.match.tierResearch ??= {};
+        this.match.tierResearch[side] = {
+            id: `${side}:tier:${next.tier}`,
+            tier: next.tier,
+            hqId: hq.id,
+            payer: hq.id,
+            hqX: at?.x ?? null,
+            hqY: at?.y ?? null,
+            payerX: at?.x ?? null,
+            payerY: at?.y ?? null,
+            buildTimeMs: durationMs,
+            progressMs: 0,
+            build,
+            paused: false,
+            missingResource: null,
+            missingLabel: null,
+            pausedMessage: null
+        };
+        return true;
+    }
+
+    /** Stop active tier research; materials already paid stay paid so losing or cancelling an HQ never refunds consumed instalments. */
+    cancelTierResearch(sideOrFaction, yardId = null) {
+        const side = this.resolveSide(sideOrFaction);
+        const research = this.researchOf(side);
+        if (!research) return false;
+        if (yardId !== null && yardId !== undefined && research.hqId !== yardId) return false;
+        this.match.tierResearch[side] = null;
+        return true;
+    }
+
+    /** Advance active tier research at its headquarters, paying bit by bit and stopping without refund if the headquarters falls. */
+    updateTierResearch(sideOrFaction, dtMs) {
+        const side = this.resolveSide(sideOrFaction);
+        const research = this.researchOf(side);
+        if (!research || dtMs <= 0) return;
+        const hq = this.yardsOf(side).find(({ id }) => id === research.hqId);
+        if (!hq) {
+            this.match.tierResearch[side] = null;
+            return;
+        }
+        const stepDurationMs = research.buildTimeMs / research.build.totalSteps;
+        let remainingMs = dtMs;
+        while (!research.build.completed) {
+            const nextThresholdMs = research.build.completedSteps * stepDurationMs;
+            if (research.progressMs + remainingMs + 1e-6 < nextThresholdMs) {
+                research.progressMs += remainingMs;
+                remainingMs = 0;
+                break;
+            }
+            const stepResult = this.payFrom(side)(this.match, research, (stock) => advanceStagedBuild(stock, research.build));
+            if (stepResult.status === "paused") {
+                research.paused = true;
+                research.missingResource = stepResult.missingResource;
+                research.missingLabel = stepResult.missingLabel;
+                research.pausedMessage = stepResult.pausedMessage;
+                research.progressMs = Math.max(research.progressMs, nextThresholdMs);
+                return;
+            }
+            research.paused = false;
+            research.missingResource = null;
+            research.missingLabel = null;
+            research.pausedMessage = null;
+        }
+        if (research.build.completed) {
+            const finishRemain = Math.max(0, research.buildTimeMs - research.progressMs);
+            if (remainingMs + 1e-6 >= finishRemain) {
+                this.markTierResearched(side, research.tier);
+                this.onReady?.(side, `tier-${research.tier}`, "research");
+            } else {
+                research.progressMs += remainingMs;
+            }
+        }
+    }
+
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
+            this.updateTierResearch(faction, deltaTime * 1000);
             if (!this.match.construction[faction]) continue;
             const yard = this.yardOf(faction);
             const { queue, ready } = yard;

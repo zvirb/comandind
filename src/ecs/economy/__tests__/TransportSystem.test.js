@@ -41,7 +41,7 @@ const gameData = {
 const START = { food: 30, concrete: 100, steel: 100, copper: 100, diesel: 40, "dirty-energy": 50 };
 
 /** A big base in the west with everything, and a second headquarters 60 tiles to the east. */
-function setUp({ faction = "factionA", match = createMatchState({ startingResources: START }), empty = false } = {}) {
+function setUp({ faction = "factionA", match = createMatchState({ startingResources: START, researchedTiers: [1, 2] }), empty = false } = {}) {
     const world = new World();
     const tileMap = new TileMap({ width: 110, height: 50, tileSize: T });
     const entityFactory = new EntityFactory(world, gameData);

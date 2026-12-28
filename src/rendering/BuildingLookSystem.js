@@ -151,6 +151,12 @@ export class BuildingLookSystem extends System {
                 }
             }
         }
+        if (this.base?.match?.tierResearch) {
+            for (const side of Object.keys(this.base.match.tierResearch)) {
+                const tierResearch = this.base.researchOf?.(side);
+                if (tierResearch?.hqId && !tierResearch.paused) workingIds.add(tierResearch.hqId);
+            }
+        }
 
         if (this.world?.entities) {
             for (const entity of this.world.entities) {

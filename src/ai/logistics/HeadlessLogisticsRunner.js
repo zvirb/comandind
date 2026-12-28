@@ -103,6 +103,7 @@ export function runHeadlessLogisticsMatch({
     tileSize = 48,
     durationSeconds = 420,
     startingResources = DEFAULT_START_STOCK,
+    researchedTiers = [1, 2],
     cutAtSeconds = null,
     cutFaction = factions[0],
     cutKind = "pipeline",
@@ -118,7 +119,8 @@ export function runHeadlessLogisticsMatch({
     const tileMap = new TileMap({ width: mapWidth, height: mapHeight, tileSize });
     const match = createMatchState({
         startingResources,
-        factions
+        factions,
+        researchedTiers
     });
     const entityFactory = new EntityFactory(world, gameData);
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });

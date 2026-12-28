@@ -1,11 +1,17 @@
 export {
     TIERS,
     ownedBuildings,
+    tierSpec,
+    tierBuildings,
+    hasResearchedTier,
     currentTier,
     missingBuildings,
+    missingResearchTier,
+    nextTierResearch,
     buildOptions,
     unlockedResources,
-    lockedCostErrors
+    lockedCostErrors,
+    lockedTierResearchErrors
 } from "./techTree.js";
 export {
     activeProducers,

@@ -602,7 +602,8 @@ export class SkirmishMatchAI {
             side: ctrl.playerId,
             tileMap: this.tileMap,
             miningRules: this.baseSystem?.rules?.mining,
-            activeTypes
+            activeTypes,
+            maxTier: this.baseSystem?.currentTierOf?.(ctrl.playerId) ?? 4
         });
         if (seam) ctrl.seamOf.set(entity.id, seam);
         else ctrl.seamOf.delete(entity.id);
@@ -782,7 +783,8 @@ export class SkirmishMatchAI {
             hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize, new Set(), {
                 side: ctrl.playerId,
                 tileMap: this.tileMap,
-                miningRules: this.baseSystem?.rules?.mining
+                miningRules: this.baseSystem?.rules?.mining,
+                maxTier: this.baseSystem?.currentTierOf?.(ctrl.playerId) ?? 4
             }) !== null,
             hasSeep: chooseSeep(this.world, this.dieselSeeps, yardPos.x, yardPos.y, this.tileMap.tileSize, { side: ctrl.playerId }) !== null
         });
