@@ -10,12 +10,12 @@ export class CardStrip {
     /** @param {{ kinds: object[], onOpen: (id: string) => void }} options */
     constructor({ kinds, onOpen }) {
         this.shown = "";
-        this.buttons = Object.fromEntries(kinds.map(({ id, key }) => {
+        this.buttons = Object.fromEntries(kinds.map(({ id }) => {
             const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
             picture.innerHTML = TAB_ICONS[id];
             const badge = el("span", { class: "card-strip__badge", "aria-hidden": "true" });
             const node = el("button", {
-                type: "button", class: "card-strip__btn", "data-kind": id, "aria-keyshortcuts": key.toUpperCase(), onclick: () => onOpen(id)
+                type: "button", class: "card-strip__btn", "data-kind": id, onclick: () => onOpen(id)
             }, picture, badge);
             return [id, { node, badge }];
         }));
@@ -23,14 +23,15 @@ export class CardStrip {
             ...Object.values(this.buttons).map(({ node }) => node));
     }
 
-    /** `states`: `{ id, title, missing, open, ready, working, trouble }` for each kind. */
+    /** `states`: `{ id, title, key, missing, open, ready, working, trouble }` for each kind. */
     show(states) {
-        const key = JSON.stringify(states);
-        if (key === this.shown) return;
-        this.shown = key;
-        for (const { id, title, missing, open, ready, working, trouble } of states) {
+        const shown = JSON.stringify(states);
+        if (shown === this.shown) return;
+        this.shown = shown;
+        for (const { id, title, key, missing, open, ready, working, trouble } of states) {
             const { node, badge } = this.buttons[id];
             node.title = title;
+            node.setAttribute("aria-keyshortcuts", key);
             node.setAttribute("aria-label", title);
             node.setAttribute("aria-disabled", String(missing));
             node.setAttribute("aria-pressed", String(open));

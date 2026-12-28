@@ -875,15 +875,15 @@ J("U23", "Airborne troop transport and heavy-lift vehicle carryall", "Unit behav
   do=["Support `air-transport` loading/unloading of infantry squads: helicopter lands on clear passable ground to embark/disembark troops (refusing water, cliffs or blocked footprints) and loses passengers if shot down in flight.",
       "Support `vehicle-carryall` underslung pickup and drop-off of 1 friendly vehicle (including `MCV`, `Harvester`, `Mobile Mine` or tank) across cliffs, rivers and islands, respecting vehicle `SZ05` landing footprint clearance."],
   gate="Deterministic tests for infantry airlift over water/walls, vehicle carryall lift/drop clearance, mid-air shootdown loss and save/load; GIF.")
-J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard, Hold Fire and WASD hotkey conflict fix", "Unit behaviour",
+J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort/Guard and Hold Fire", "Unit behaviour",
   "src/ecs, src/core/CommandSystem.js, src/scenes/gameInput.js", "M", ["U05", "U07", "U08", "C03"], decisions=["Q43"],
-  goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance) and resolve the WASD vs Attack-move/Stop hotkey collision in gameInput.js.",
+  goal="Complete the standard RTS unit command card (Scatter, true looping Patrol, target-entity Escort/Guard, Hold Fire stance).",
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
       "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
-      "Resolve `gameInput.js` unconditionally binding `A`/`S`/`D` to camera scroll so standard RTS command hotkeys (`A` Attack-move, `S` Stop, `X` Scatter, `H` Hold) work cleanly alongside Arrow-key / middle-drag. The keys are in docs/gameplay/keyboard-shortcuts.md; UI12 builds the key map, so use it if it is in."],
-  gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and conflict-free default hotkeys.")
+      "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
+  gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
 # Unit emotions. Markus, 26 Dec 2026, picked "Full emotions": "Units feel fear, anger, pride and loyalty, and act on them. Richer,
 # but more to build and harder to balance." Every row follows docs/gameplay/unit-emotions.md. Looks and sounds are GU-MOOD and AU08.
@@ -2078,14 +2078,16 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
       "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. The keys work in every window, pausing stops all of them, and leaving the match by the menu (UI10) closes the extra ones. Closing the first one asks first and closes the others; after a reload they can be opened again.",
       "Extra windows show only what the player may see. Nothing is sent over the network for them."],
   gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
-J("UI21", "RTS tactical navigation & selection UX: camera bookmarks, base/idle cycling, alert jump and subgroup Tab focus", "Interface",
-  "src/ui, src/core/Camera.js", "M", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
-  goal="Essential RTS navigation and multi-unit micro controls for managing 2-hour multi-base matches on 256x256 to 1024x1024 maps.",
-  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "src/ui/BaseControls.js", "src/ecs/SelectionSystem.js"],
-  do=["Implement 4+ camera location bookmarks (`Shift+F1..F4` save, `F1..F4` jump; F5 would reload the page), **Cycle Bases / Jump to HQ** (`Backspace` / `Home`), and **Jump to Last Alert** (`Space`, `DS19` §4 `180 ms` eased glide or instant per setting).",
-      "Add an **Idle Economy / Builder Finder** button & hotkey (`.`) cycling idle builders, harvesters, metal trucks, supply trucks and undeployed mobile mines/oil rigs.",
-      "Add **Subgroup `Tab` / `Shift+Tab` Cycling** and portrait `Click` (isolate) / `Shift+Click` (remove) / `Ctrl+Click` (filter type) in the `UI03` selection panel so mixed armies can trigger specialist abilities without losing their group selection."],
-  gate="Tests for camera bookmarks, base/alert/idle cycling and selection subgroup Tab/Ctrl/Shift filtering; GIF.")
+# Markus, 28 Dec 2026: "we also need shortcuts to take us home, select all units on the screen and other common rts shortcuts". Those keys came with UI12.
+J("UI21", "Pick single units out of a group in the selection panel, and glide to an alert", "Interface",
+  "src/ui, src/core/Camera.js", "S", ["DS-OK", "U01", "U02", "UI03", "UI05", "EC22"],
+  goal="Handle a mixed army by its pictures. The keys for home, next base, last alert, saved places, idle workers and Tab are in the game since UI12 (src/scenes/matchShortcuts.js); this adds what needs the selection panel.",
+  read=["docs/design-system/hud-layout.md", "docs/design-system/gameplay-feel.md", "docs/gameplay/keyboard-shortcuts.md", "src/scenes/matchShortcuts.js", "src/ecs/SelectionSystem.js"],
+  do=["A click on a picture in the `UI03` panel picks only that unit, with Shift it leaves the group, with Ctrl only its kind stays.",
+      "The panel shows which kind `Tab` has picked out of the group, and the group comes back as `Tab` does it now.",
+      "Jumps glide for 180 ms (`DS19` section 4), or go at once with reduced motion or by a setting. Today they all go at once.",
+      "The idle key `.` also finds supply trucks and mobile mines and oil rigs that wait to be unpacked. The button for it is `UI38`."],
+  gate="Tests for the three clicks, the mark on the panel, the glide and what the idle key finds; GIF.")
 J("UI22", "Replay Theatre browser, timeline scrubber, observer HUD and multi-tab post-match analytics", "Interface",
   "src/ui, src/core/ReplaySystem.js", "M", ["DS-OK", "E07", "UI11", "FW02"],
   goal="Give players a full Replay Browser & Observer Theatre UI for E07 replays plus rich multi-tab post-match graphs on the Results screen.",
@@ -7097,6 +7099,36 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-28", "job": "UI12", "question": "What does Ctrl and A pick?",
+        "chose": "All units on the screen, and pressed again all on the map. Never buildings",
+        "instead_of": ["All units on the map at once", "Units and buildings, as before"],
+        "why": "Markus asked for all units on the screen. The second press keeps the old use.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "Which key picks the whole army?",
+        "chose": "F8, every unit with a gun and no work vehicles",
+        "instead_of": ["Leave it out, since Ctrl and A twice picks everything"],
+        "why": "Trucks and builders in an attack are the usual accident. F8 was free, and browsers don't use it.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "How does hold position work, when no unit listened to it?",
+        "chose": "The unit stops and shoots at what comes in range, but doesn't chase. The next order ends it",
+        "instead_of": ["A lasting stance that stays through moves", "Leave hold for U24"],
+        "why": "It is what players know from other strategy games, and one key less to undo it.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "What does an attack-move do on the way?",
+        "chose": "Units stop for every enemy they can hurt, and go on when it is gone. Computer players' attacks work the same",
+        "instead_of": ["Drive to the place and only fight there, as before"],
+        "why": "Before, a unit forgot its attack when no enemy stood near it at the start, and drove past the ones on the way.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI12", "question": "Which key marks the map for an ally after a defeat, now that M is kept for the big map?",
+        "chose": "X",
+        "instead_of": ["M until the big map is built"],
+        "why": "A key that changes its meaning later has to be learned twice. X marks the spot, and a beaten player has no units to scatter.",
+    },
+    {
         "date": "2026-12-28", "job": "EC67", "question": "How much oil does a pipe take from a rig?",
         "chose": "90 a minute, what an ordinary seep gives. Stronger pumps make it 135, for a rich seep",
         "instead_of": ["30 a minute, like a pipe between two bases", "Whatever the rig pumps"],
@@ -9376,6 +9408,7 @@ HOLDS = {}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
     "EC51": "the PR \"EC51: Oil rigs on land pump diesel, and oil tankers fetch it\"",
     "R01": "PRs #549, #551 and #555: the web link, published on Markus's word",

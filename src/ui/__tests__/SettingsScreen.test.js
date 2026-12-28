@@ -65,9 +65,9 @@ describe("settingsStore (UI09)", () => {
         expect(settings.hotkeys.stop).toBe(DEFAULT_HOTKEYS.pause);
         expect(settings.hotkeys.pause).toBe(DEFAULT_HOTKEYS.stop);
 
-        const ok = rebindHotkey(settings, "attackMove", "KeyZ");
+        const ok = rebindHotkey(settings, "attackMove", "Shift+KeyZ");
         expect(ok.ok).toBe(true);
-        expect(settings.hotkeys.attackMove).toBe("KeyZ");
+        expect(settings.hotkeys.attackMove).toBe("Shift+KeyZ");
 
         const reset = resetSettingsSection(settings, "hotkeys");
         expect(reset.hotkeys).toEqual(DEFAULT_HOTKEYS);
