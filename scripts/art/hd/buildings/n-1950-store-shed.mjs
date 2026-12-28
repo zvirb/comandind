@@ -7,6 +7,7 @@ import {
     Z_DEPTH_SCALE,
     CIVILIAN_KITS,
     addDoor,
+    addRearAndSideDetails,
     addRoof,
     addRoofVents,
     applyCivilianBuildingState,
@@ -58,6 +59,8 @@ export function buildBuilding(THREE, materials) {
     const { topY } = addRoof(THREE, body, { width: w, depth: d, baseY: baseY + h, kit, seed: 742 });
     body.children[body.children.length - 1].position.set(0, baseY + h, -0.06 * Z_DEPTH_SCALE);
     addRoofVents(THREE, body, { x: 0.18, y: topY, z: -0.10 * Z_DEPTH_SCALE, kit, count: 1 });
+
+    addRearAndSideDetails(THREE, body, parts, { x: 0, y0: baseY, z: -0.06 * Z_DEPTH_SCALE, w, d, h, kit, sideWindows: 1, backDoor: true });
 
     const { scorch, cracks } = createDamageOverlays(THREE, w, d, h);
     body.add(scorch, cracks);

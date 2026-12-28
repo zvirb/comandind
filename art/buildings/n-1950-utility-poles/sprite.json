@@ -8,6 +8,16 @@
     0.8212
   ],
   "facings": 1,
+  "facingIds": [
+    0
+  ],
+  "doors": [
+    {
+      "facing": 0,
+      "dx": 0,
+      "dz": 0.5
+    }
+  ],
   "team": false,
   "nightMask": true,
   "animations": {
