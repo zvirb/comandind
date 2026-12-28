@@ -118,7 +118,8 @@ function averageTile(tiles, fallback = [0, 0]) {
 export function findBuildingPlacementNearBase(baseSystem, faction, buildingType, targetBase, {
     towardPoint = null,
     anchorPoint = null,
-    maxRadius = 10
+    maxRadius = 10,
+    directFacing = false
 } = {}) {
     if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return null;
     const def = baseSystem.buildingDefs.get(buildingType);
@@ -163,9 +164,18 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                         const relY = py - center.y;
                         const along = (relX * vx + relY * vy) / vLen / tileSize;
                         const perp = Math.abs(relX * (-vy) + relY * vx) / vLen / tileSize;
-                        // Slightly favour building on the near side facing the target base, off the exact center strip.
-                        score -= Math.min(2.5, along * 0.25);
-                        if (perp < 2) score += 1.2;
+                        if (directFacing) {
+                            // Refineries sit between HQ and field with room for the dock and queue lane.
+                            const distToField = dist(px, py, towardPoint.x, towardPoint.y) / tileSize;
+                            score = distToField + perp * 0.8;
+                            if (along < 4) score += (4 - along) * 4;
+                            if (perp > 3.5) score += (perp - 3.5) * 3;
+                            if (distToField < 5.5) score += (5.5 - distToField) * 6;
+                        } else {
+                            // Slightly favour building on the near side facing the target base, off the exact center strip.
+                            score -= Math.min(2.5, along * 0.25);
+                            if (perp < 2) score += 1.2;
+                        }
                     }
 
                     if (

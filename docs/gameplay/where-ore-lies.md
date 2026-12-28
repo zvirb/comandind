@@ -21,6 +21,8 @@ flowchart LR
 | Copper mountain | About 60 percent copper, 25 iron ore, 15 limestone | At Bingham in Utah rich copper ore lies in limestone beds beside the main body, with iron minerals in and around it [3] | Bare broken hills with cliffs |
 | Oil basin | Oil and helium, limestone at the border | Oil lies in layered rock: sand, limestone and shale, caught under a dense layer [4][5] | Flat land, pale rock, salt patches |
 
+Some of a second material comes up with the main one: limestone with iron ore, iron ore with copper, helium with oil. How much, and what takes it away: [from the ground to the stock](where-resources-come-from.md#from-the-ground-to-the-stock).
+
 The shares are chosen for the game. Every start lies in ironstone country, so steel and concrete are close, as today. Coal isn't a material in the game, so it shows only as dark bands in the ironstone pits. Row: `M53`.
 
 ## How you find ore that lies deep

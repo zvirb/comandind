@@ -11,6 +11,7 @@
 import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "../map/TileMap.js";
 import { createDieselSeep, createMarineOilSeep } from "../map/mapFeatures.js";
 import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
+import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
 import { resolveAutotileGrid } from "../mapgen/AutoTiler.js";
 
 export const EDITOR_BIOMES = Object.freeze(["temperate", "desert", "winter"]);
@@ -386,6 +387,15 @@ export class MapEditorModel {
         }
         if (this.resources.size === 0 && this.dieselSeeps.length === 0 && this.marineOilSeeps.length === 0) {
             warnings.push("No crystal fields or oil seeps placed yet.");
+        }
+        for (const s of this.startingPositions) {
+            if (!this.inBounds(s.x, s.y)) continue;
+            for (const node of this.resources.values()) {
+                if (Math.hypot(node.x - s.x, node.y - s.y) < START_CRYSTAL_CLEAR_RADIUS) {
+                    warnings.push(`Crystal within ${START_CRYSTAL_CLEAR_RADIUS} tiles of Start P${s.player} leaves little room for the base.`);
+                    break;
+                }
+            }
         }
         return {
             valid: errors.length === 0,

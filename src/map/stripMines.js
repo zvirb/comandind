@@ -805,7 +805,8 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     const centerX = Math.floor(width / 2);
     const centerY = Math.floor(height / 2);
     const minDim = Math.min(width, height);
-    const compact = minDim < 120;
+    const denseSmallEight = minDim <= 160 && startingPositions.length >= 8;
+    const compact = minDim < 120 || denseSmallEight;
     const sites = [];
 
     const overlapsResource = (rect) => {
@@ -838,9 +839,9 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         return false;
     };
 
-    const distFromStart = compact
-        ? Math.max(8, Math.floor(minDim * 0.28))
-        : Math.max(12, Math.min(18, Math.floor(minDim * 0.24)));
+    const distFromStart = minDim < 120
+        ? Math.max(8, Math.min(14, Math.floor(minDim * 0.2)))
+        : (denseSmallEight ? 14 : Math.max(15, Math.min(16, Math.floor(minDim * 0.24))));
 
     const tryPlace = (idealCenterX, idealCenterY, resourceType, roleKey, meta) => {
         const spec = pickShapeSpec(roleKey, seed, compact);
@@ -934,7 +935,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     // 2. Further-out copper expansion basins equidistant around center
     if (startingPositions.length >= 2) {
         const expCount = startingPositions.length === 8 ? 4 : startingPositions.length;
-        const expRadius = Math.floor(minDim * 0.28);
+        const expRadius = Math.floor(minDim * (minDim < 192 ? 0.21 : 0.28));
         const phaseOffset = Math.PI / startingPositions.length;
         for (let i = 0; i < expCount; i++) {
             const angle = (i * 2 * Math.PI) / expCount + phaseOffset;
@@ -952,8 +953,9 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         if (minDim > 256) {
             const outerCount = 4;
             const outerRadius = Math.floor(minDim * 0.36);
+            const outerAngleOffset = startingPositions.length === 8 ? Math.PI / 8 : Math.PI / 4;
             for (let i = 0; i < outerCount; i++) {
-                const angle = (i * 2 * Math.PI) / outerCount + Math.PI / 4;
+                const angle = (i * 2 * Math.PI) / outerCount + outerAngleOffset;
                 const ex = centerX + symRound(Math.cos(angle) * outerRadius);
                 const ey = centerY + symRound(Math.sin(angle) * outerRadius);
                 tryPlace(ex, ey, "copper", "copper-outer", {

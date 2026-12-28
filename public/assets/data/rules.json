@@ -267,6 +267,7 @@
     "storeCapacity": 60,
     "referencePatchAmount": 110,
     "referenceSeepAmount": 220,
+    "crystalFieldUnits": 50,
     "minRichness": 0.45,
     "maxRichness": 2.5,
     "truck": {

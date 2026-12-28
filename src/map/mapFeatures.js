@@ -863,6 +863,52 @@ export function placeBolideCraters(terrain, resources = [], startingPositions = 
 }
 
 /**
+ * Pick the anchor tile for a green crystal field's Blossom Tree (M55):
+ * on a starter field (centroid <= 20 tiles from a start), place it on the far
+ * side away from the base so regrowth leans away from the HQ; otherwise center it.
+ */
+function pickBlossomTreeAnchor(field, startingPositions) {
+    let fcx = 0;
+    let fcy = 0;
+    for (const tile of field) {
+        fcx += tile.x;
+        fcy += tile.y;
+    }
+    fcx /= field.length;
+    fcy /= field.length;
+
+    let nearestStart = null;
+    let nearestDist = Infinity;
+    for (const pos of startingPositions || []) {
+        const d = Math.hypot(fcx - pos.x, fcy - pos.y);
+        if (d < nearestDist) {
+            nearestDist = d;
+            nearestStart = pos;
+        }
+    }
+
+    if (nearestStart && nearestDist > 1e-6 && nearestDist <= 20) {
+        const ux = (fcx - nearestStart.x) / nearestDist;
+        const uy = (fcy - nearestStart.y) / nearestDist;
+        let best = field[0];
+        let bestProj = -Infinity;
+        let bestPerp = Infinity;
+        for (const tile of field) {
+            const proj = (tile.x - nearestStart.x) * ux + (tile.y - nearestStart.y) * uy;
+            const perp = Math.abs((tile.x - fcx) * (-uy) + (tile.y - fcy) * ux);
+            if (proj > bestProj + 1e-6 || (Math.abs(proj - bestProj) <= 1e-6 && perp < bestPerp)) {
+                bestProj = proj;
+                bestPerp = perp;
+                best = tile;
+            }
+        }
+        return best;
+    }
+
+    return field[Math.floor(field.length / 2)];
+}
+
+/**
  * Place fair bolide craters, diesel seeps (tier 2), wild herds, green-field
  * Blossom Trees, and offshore marine oil seeps clear of each other (HM05 / HM08 / M17).
  */
@@ -922,47 +968,63 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         return true;
     };
 
-    const findFreeSpot = (idealX, idealY, w, h) => {
+    const findFreeSpot = (idealX, idealY, w, h, refPos = null, targetDist = null) => {
         const bx = clampInt(idealX, margin, Math.max(margin, width - w - margin));
         const by = clampInt(idealY, margin, Math.max(margin, height - h - margin));
+        const localMaxX = Math.max(margin, width - w - margin);
+        const localMaxY = Math.max(margin, height - h - margin);
         for (let r = 0; r <= 18; r++) {
+            let best = null;
+            let bestDistErr = Infinity;
+            let bestIdealDist = Infinity;
             for (let oy = -r; oy <= r; oy++) {
                 for (let ox = -r; ox <= r; ox++) {
                     if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                    const cx = clampInt(bx + ox, margin, maxX);
-                    const cy = clampInt(by + oy, margin, maxY);
+                    const cx = clampInt(bx + ox, margin, localMaxX);
+                    const cy = clampInt(by + oy, margin, localMaxY);
                     const rect = { x: cx, y: cy, width: w, height: h };
-                    if (isClear(rect)) return { x: cx, y: cy };
+                    if (!isClear(rect)) continue;
+                    const idealDist = Math.hypot(cx - idealX, cy - idealY);
+                    const distErr = refPos && Number.isFinite(targetDist)
+                        ? Math.abs(Math.hypot(cx + (w - 1) / 2 - refPos.x, cy + (h - 1) / 2 - refPos.y) - targetDist)
+                        : idealDist;
+                    if (distErr < bestDistErr - 1e-6 || (Math.abs(distErr - bestDistErr) <= 1e-6 && idealDist < bestIdealDist)) {
+                        bestDistErr = distErr;
+                        bestIdealDist = idealDist;
+                        best = { x: cx, y: cy };
+                    }
                 }
             }
+            if (best) return best;
         }
         return { x: bx, y: by };
     };
 
-    // Starter steel/concrete mines sit around 8..13 tiles from start; put diesel further out (tier 2)
-    const starterMineDist = Math.max(8, Math.min(13, Math.floor(Math.min(width, height) * 0.24)));
-    const dieselDist = starterMineDist + 4;
-    const herdDist = Math.max(5, Math.min(8, starterMineDist - 2));
+    // Starter pits sit on +-90° flanks (12..16 tiles), crystal field sits inward (14 tiles).
+    // Place the diesel seep (16 tiles) and wild herd on opposite inward flanks so all four
+    // stay on distinct sides, symmetric for every start, even near the map's edge (M55).
+    const dieselDist = minDim < 96 ? Math.max(9, Math.floor(minDim * 0.16)) : 16;
+    const herdDist = minDim < 96 ? 7 : 11;
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
         const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
 
         // 1. Diesel seep (single tile centered inside a 3x3 level clearing)
-        const dAngle = baseAngle + Math.PI * 0.35;
+        const dAngle = baseAngle + Math.PI * 0.78;
         const dIdealX = pos.x + symRound(Math.cos(dAngle) * dieselDist) - 1;
         const dIdealY = pos.y + symRound(Math.sin(dAngle) * dieselDist) - 1;
-        const dPos = findFreeSpot(dIdealX, dIdealY, 3, 3);
+        const dPos = findFreeSpot(dIdealX, dIdealY, 3, 3, pos, dieselDist);
         const seep = createDieselSeep({ id: `diesel-p${pid}`, x: dPos.x + 1, y: dPos.y + 1, ownerPlayerId: pid });
         dieselSeeps.push(seep);
         occupiedRects.push({ x: dPos.x, y: dPos.y, width: 3, height: 3 });
         clearRect(terrain, { x: dPos.x, y: dPos.y, width: 3, height: 3 }, "sand-1");
 
         // 2. Wild herd (2x2 open passable grazing spot)
-        const hAngle = baseAngle - Math.PI * 0.35;
+        const hAngle = baseAngle - Math.PI * 0.78;
         const hIdealX = pos.x + symRound(Math.cos(hAngle) * herdDist) - 1;
         const hIdealY = pos.y + symRound(Math.sin(hAngle) * herdDist) - 1;
-        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2);
+        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2, pos, herdDist);
         const herd = createWildHerd({ id: `herd-p${pid}`, x: hPos.x, y: hPos.y, ownerPlayerId: pid });
         wildHerds.push(herd);
         occupiedRects.push({ x: hPos.x, y: hPos.y, width: 2, height: 2 });
@@ -976,8 +1038,7 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         const isGreen = field.some((t) => t && t.type === "green");
         const isBlue = field.some((t) => t && t.type === "blue");
         if (!isGreen || isBlue) continue;
-        // Center tile is the first tile in our symmetric diamond generator
-        const anchor = field[0];
+        const anchor = pickBlossomTreeAnchor(field, startingPositions);
         blossomTrees.push(createBlossomTree({
             id: `blossom-f${i}`,
             x: anchor.x,

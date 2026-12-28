@@ -41,8 +41,9 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 | Oil pipeline | headquarters or refinery | diesel | land, gaps up to 8 tiles |
 | Undersea oil pipe | headquarters or refinery | diesel | water |
 | Undersea power cable | substation | power | water |
-| Railway | railway station | steel, copper, concrete, food, crystal | land, gaps up to 4 tiles |
+| Railway | railway station | steel, copper, concrete, food, crystal; diesel in tank wagons once `EC56` is built | land, gaps up to 4 tiles |
 
+- Planned: goods trucks by road (`EC57`), trains that load at a mine or oil field (`EC58`) and container ships between quays (`NV16`, `NV17`). Which vehicle carries what is in [where resources come from](where-resources-come-from.md).
 - They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them.
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
 - **Click a line** to send goods one way only, stop it, or keep a material off the train.

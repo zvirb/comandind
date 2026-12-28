@@ -67,7 +67,8 @@ test("every player has the same fields at the same distances, the first ones clo
             })
             .sort((a, b) => a.distance - b.distance || a.size - b.size));
         for (const list of distances) {
-            expect(list[0].distance).toBeLessThan(7);
+            expect(list[0].distance).toBeGreaterThanOrEqual(13);
+            expect(list[0].distance).toBeLessThan(16);
             expect(list[2].distance).toBeLessThan(28);
             // Starts and fields are rounded to whole tiles
             list.forEach(({ distance }, i) => expect(Math.abs(distance - distances[0][i].distance)).toBeLessThan(3));
