@@ -232,14 +232,24 @@ export class BaseControls {
             })
         );
         const [current] = line;
+        const capabilities = Object.keys(unitLines);
+        const producersOf = Object.fromEntries(capabilities.map((cap) => [cap, this.base.producersOf(this.playerId, cap)]));
+        const producerKey = [
+            [yard?.id, ...yards.map(({ id }) => this.base.lineOf(this.playerId, id).map((entry) => entry.id))],
+            ...capabilities.map((cap) => producersOf[cap].map((entity) => [
+                entity.id, this.base.producerPowerStatus(entity).online,
+                this.base.unitLineOf(this.playerId, cap, entity.id).map(({ id, pausedMessage }) => [id, pausedMessage])
+            ]))
+        ];
         const unitKey = Object.entries(unitLines).map(([cap, { prod, line: ul, paused }]) => [
             cap, prod?.id ?? null, ul.map(({ id, itemId }) => [id, itemId]), paused
         ]);
-        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, place, ready, current?.pausedMessage, this.ghost.buildingType]);
+        const key = JSON.stringify([options, units, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, unitKey, producerKey, queue.items.map(({ pausedMessage }) => pausedMessage), place, ready, current?.pausedMessage, this.ghost.buildingType]);
         if (key === this.listKey) return;
         this.listKey = key;
         this.building = null;
         this.unitProgress = new Map();
+        this.producerNotes = [];
         this.unitSteppers ??= new Map();
         this.title.textContent = place;
         const name = (id) => this.base.itemOf(id)?.name || id;
@@ -266,7 +276,7 @@ export class BaseControls {
             const cancelOwner = isUnit ? prod : yard;
             const node = el("button", {
                 type: "button",
-                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}`,
+                class: `base-item${isReady ? " is-ready" : ""}${activeItem?.itemId === id ? " is-building" : ""}${canCancel ? " has-cancel" : ""}${isReady ? " has-another" : ""}`,
                 disabled: elsewhere || (!unlocked && !isReady),
                 [attr]: id,
                 "aria-pressed": this.ghost.buildingType === id ? "true" : undefined,
@@ -310,18 +320,33 @@ export class BaseControls {
                     this.cancelOrder(id, cancelOwner, category);
                 }
             }, "×") : null;
-            return el("div", { class: "base-item-row" }, node, cancelBtn);
+            // A finished one that waits for its place must not stop the headquarters from making the next
+            const anotherBtn = isReady && unlocked ? el("button", {
+                type: "button",
+                class: "base-item__cancel base-item__another",
+                "data-another": id,
+                title: `Build another ${name(id)}`,
+                "aria-label": `Build another ${name(id)}`,
+                onclick: () => this.order(id, category)
+            }, "+") : null;
+            return el("div", { class: "base-item-row" }, node, anotherBtn, cancelBtn);
         };
         const infantry = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-infantry");
         const vehicles = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-vehicles");
         const aircraft = units.filter(({ id }) => producerCapabilityForUnit(this.base.unitDefs.get(id)) === "build-air");
+        const rowsOf = (cap) => (unitLines[cap]
+            ? this.producerRows(producersOf[cap], unitLines[cap].prod, (id) => this.base.unitLineOf(this.playerId, cap, id)) : []);
         this.list.replaceChildren(
+            ...this.producerRows(yards, yard, (id) => this.base.lineOf(this.playerId, id)),
             ...options.map(item("building")),
             ...(infantry.length > 0 ? [el("h3", {}, "Infantry")] : []),
+            ...rowsOf("build-infantry"),
             ...infantry.map(item("unit")),
             ...(vehicles.length > 0 ? [el("h3", {}, "Vehicles")] : []),
+            ...rowsOf("build-vehicles"),
             ...vehicles.map(item("unit")),
             ...(aircraft.length > 0 ? [el("h3", {}, "Aircraft")] : []),
+            ...rowsOf("build-air"),
             ...aircraft.map(item("unit")),
             ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
             ...upgrades.map(item("upgrade"))
@@ -341,6 +366,10 @@ export class BaseControls {
         if (this.unitProgress) {
             for (const item of this.unitProgress.values()) updateBar(item, item.entry, item.stepper);
         }
+        for (const { note, entity, line } of this.producerNotes ?? []) {
+            const text = this.producerStatus(entity, line);
+            if (note.textContent !== text) note.textContent = text;
+        }
     }
 
     /** What the queue holds, to redraw the list as soon as something starts or is done. */
@@ -352,15 +381,20 @@ export class BaseControls {
         return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
     }
 
-    /** The headquarters that the list is about: the one of the base in view, or the oldest one when that base has none. */
+    /** The headquarters that the player is building from, see `buildingFrom`. */
     localYard(yards = this.base.yardsOf(this.playerId)) {
-        const depots = this.localBase()?.depots ?? [];
-        return yards.find(({ id }) => depots.some((depot) => depot.id === id)) ?? yards[0] ?? null;
+        return this.buildingFrom(yards);
     }
 
-    /** The unit producer of `capability` nearest the middle of the screen (oldest on tie). */
+    /** The unit producer of `capability` that the player is building from, see `buildingFrom`. */
     localProducer(capability) {
-        const producers = this.base.producersOf(this.playerId, capability);
+        return this.buildingFrom(this.base.producersOf(this.playerId, capability));
+    }
+
+    /** The one building that takes the next order: the selected one, else the one nearest the middle of the screen (oldest on tie). */
+    buildingFrom(producers) {
+        const selected = this.selectedBuilding();
+        if (producers.includes(selected)) return selected;
         if (producers.length <= 1) return producers[0] ?? null;
         const centre = this.centre();
         let best = producers[0];
@@ -374,6 +408,42 @@ export class BaseControls {
             }
         }
         return best;
+    }
+
+    /**
+     * One row for each of several buildings of a kind: what it makes, and which one takes the next order.
+     * A click selects that building, so orders go there also while another place is on the screen.
+     */
+    producerRows(producers, chosen, lineOf) {
+        if (producers.length <= 1) return [];
+        return producers.map((entity, index) => {
+            const line = lineOf(entity.id);
+            const [entry] = line;
+            const status = this.producerStatus(entity, line);
+            const note = el("span", { class: "base-producer__note" }, status);
+            if (entry && !entry.pausedMessage) this.producerNotes.push({ note, entity, line });
+            const { buildingType } = entity.getComponent(BuildingComponent);
+            return el("button", {
+                type: "button",
+                class: "base-producer",
+                "data-producer": entity.id,
+                "aria-pressed": String(entity === chosen),
+                title: entity === chosen ? "Your next order goes here" : "Build from this one",
+                onclick: () => {
+                    this.selectionSystem.clearSelection();
+                    this.selectionSystem.selectEntity(entity);
+                    this.refresh();
+                }
+            }, el("span", {}, `${this.base.itemOf(buildingType)?.name || buildingType} ${index + 1}`), note);
+        });
+    }
+
+    producerStatus(entity, [entry, ...waiting]) {
+        const isYard = this.base.isYard(entity.getComponent(BuildingComponent));
+        if (!entry) return isYard || this.base.producerPowerStatus(entity).online ? "Free" : "No power";
+        const name = this.base.itemOf(entry.itemId)?.name || entry.itemId;
+        const state = entry.pausedMessage || `${Math.floor(Math.min(1, entry.progressMs / entry.buildTimeMs) * 100)}%`;
+        return `${name}: ${state}${waiting.length > 0 ? `, ${waiting.length} waiting` : ""}`;
     }
 
     order(itemId, category) {
