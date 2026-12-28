@@ -85,9 +85,10 @@ export function placesAround({ tx, ty, width, height }, size) {
  * @param {{tx:number,ty:number,width:number,height:number}} options.building - its tiles
  * @param {MovementComponent} options.movement - of the unit that comes out
  * @param {Iterable} [options.entities] - units that may stand in the way
+ * @param {Array<{x:number,y:number,r:number}>} [options.avoidZones] - active knot zones not to spawn into (U64)
  * @returns {{x:number,y:number}|null} the unit's middle in pixels, or null while no side is open
  */
-export function findUnitExit({ nav, building, movement, entities = [] }) {
+export function findUnitExit({ nav, building, movement, entities = [], avoidZones = [] }) {
     const { tileSize } = nav.map;
     const { movementClass } = movement;
     if (movementClass === "air") return findAirfieldSpot({ building, tileSize, entities });
@@ -101,10 +102,13 @@ export function findUnitExit({ nav, building, movement, entities = [] }) {
         const at = entity.getComponent(TransformComponent);
         if (theirs && at && theirs.movementClass !== "air") others.push({ x: at.x, y: at.y, r: bodyRadius(theirs, tileSize) });
     }
+    const zones = Array.isArray(avoidZones) ? avoidZones : [];
     for (const { ax, ay } of placesAround(building, size)) {
         if (!layer.fits(ax, ay)) continue;
         const x = (ax + size / 2) * tileSize;
         const y = (ay + size / 2) * tileSize;
+        const inKnot = zones.some((z) => (x - z.x) * (x - z.x) + (y - z.y) * (y - z.y) < (z.r + radius) * (z.r + radius));
+        if (inKnot) continue;
         const taken = others.some((o) => (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < (o.r + radius) * (o.r + radius));
         if (!taken && hasWayOut(layer, ax, ay)) return { x, y };
     }
