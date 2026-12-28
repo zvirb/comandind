@@ -154,6 +154,24 @@ export class GameAudio {
         this.play(CLICKS[this.faction] ?? "ui-click-a");
     }
 
+    /** Short audible sample when a player releases a volume slider (UI29). */
+    playSample(bus = "ui") {
+        this.engine.unlock();
+        const sampleByBus = {
+            master: "ui-click-a",
+            music: "ui-upgrade",
+            effects: "building-placed",
+            voice: "ui-ready",
+            ui: CLICKS[this.faction] ?? "ui-click-a"
+        };
+        const id = sampleByBus[bus] || "ui-click-a";
+        try {
+            return this.play(id);
+        } catch {
+            return false;
+        }
+    }
+
     /** A sound the player must not miss: music and battle step back for it. */
     alarm(id) {
         if (!this.play(id)) return false;

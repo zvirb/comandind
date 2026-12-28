@@ -881,7 +881,7 @@ J("U24", "Core RTS unit commands: Scatter (X), looping Patrol (L), entity Escort
   read=["src/core/CommandSystem.js", "src/scenes/gameInput.js", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
   do=["Add `COMMAND_TYPES.SCATTER` (`X`): selected units immediately disperse to distinct passable neighbouring tiles to dodge vehicle crush (`U11`), artillery and air runs.",
       "Upgrade `PATROL` (`L`) into a multi-leg loop (`A <-> B` or shift-queued loop) that engages enemies within stance range and resumes the patrol leg, and upgrade `GUARD` (`targetId`) to escort a moving friendly vehicle/aircraft/harvester.",
-      "Add `return_fire` and `hold_fire` to `VALID_STANCES` so camouflaged ambush units (`U14`) hold fire until ordered.",
+      "Add `hold_fire` to `STANCES` and `STANCE_LIST` in `src/ecs/combat/stances.js`, where the other four live since U07, and a button for it, so camouflaged ambush units (`U14`) hold fire until ordered.",
       "Attack-move, stop, guard a place and hold have their keys since UI12. The keys of the new orders wait in `src/core/keyMap.js`: take out their `later` mark and add what they do in `src/scenes/matchShortcuts.js`. A click on a unit after `G` escorts it."],
   gate="Unit tests for Scatter dispersion, looping Patrol with combat resume, Escort following a moving truck, Hold Fire ambush preservation and each new key.")
 
@@ -1888,7 +1888,7 @@ J("UI02", "Click a building to build from it, and a strip of icons that opens it
       "A building ready to place makes the Base icon blink, and a click there starts placing. Another of its kind can be ordered meanwhile. Sell and repair stand on the card, and stay as tools with the keys V and C. The rally point (B05) is on the card. Power bars are in the resource bar (UI01).",
       "The trouble of a building that stands still shows on its strip icon and in words on its card: no power, what is missing, exit blocked."],
   gate="Tests: two bases with two barracks and two factories each; one press makes one unit in the building on the card, also after scrolling away and by key; next building by the same key; a lost building closes its card; pin; ready building; replay gives the same match. Covered part of a 1280 x 720 window with nothing selected, at most 12%. GIF.")
-UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
+UI("UI03", "Selection panel with the orders", "M", ["U01", "UI02"], "This is the card of UI02 for units, in the same frame and from the same table (docs/design-system/click-for-options.md). Pictures of the selected units with health, fuel, rank and feeling, a grid when several are selected, and beside it up to eight orders, each with its icon and key (docs/gameplay/keyboard-shortcuts.md). The orders that stand in the resource bar today move here: Unpack, Refuel, Hunt and Air drop (UI01), and so do the four stance buttons of the small card for armed units (U07, src/ui/BaseControls.js). An order that the selection can't follow leaves its place empty. Units and buildings in one selection show the units. Hidden when nothing is selected.", "Tests for mixed selections and for each order; screenshots of one unit, many units and a building.")
 # Markus, 28 Dec 2026, right after the idea above: "apply this logic further in the game"
 J("UI41", "A card for every other building: lab, mine, farm, refinery, power, repairs, superweapon", "Interface", "src/ui", "M", ["UI02", "UI03"],
   read=[CARDS, MENUS, "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/work-vehicles.md"],
@@ -7321,6 +7321,30 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Where does the player choose a stance before the selection panel (UI03) is there?",
+        "chose": "Four buttons on a small card when units with guns are selected, and Shift with A, G or R (Shift and E for aggressive with the WASD keys). H stays hold",
+        "instead_of": ["Keys only, which nobody would find"],
+        "why": "The button that is pressed shows the stance. UI03 takes the buttons over.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Do the player's own units act by themselves, also before they get their first stance?",
+        "chose": "Yes, by the same rules as the computer's: on guard from the start. Until now they were built without that part, so they stood still and an attack order on a place didn't make them fight on the way. Units in older saves learn it when the match is loaded",
+        "instead_of": ["Only after the player has set a stance once"],
+        "why": "Guard is the stance the card shows from the start, so it has to be true.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "What does a unit do when the enemy it goes after drives out of sight?",
+        "chose": "It drives to where it last saw the enemy, as far as its stance lets it, and goes on from there if it sees it again",
+        "instead_of": ["Give up at once. Units see about as far as they shoot until C25, so nobody would ever chase"],
+        "why": "Aggressive would do next to nothing in a real match otherwise. Who shoots from out of sight is U63.",
+    },
+    {
+        "date": "2026-12-28", "job": "U07", "question": "Which stance does a unit have after hold ends?",
+        "chose": "The one it had before. Hold still ends with the next order, as since UI12",
+        "instead_of": ["Always guard, which would forget the player's choice"],
+        "why": "Holding is a pause, the other three are a lasting choice.",
+    },
     {
         "date": "2026-12-28", "job": "B34", "question": "How long does a building wait for units to leave its ground?",
         "chose": "8 seconds, as a headquarters does. Then it goes back to the finished buildings, nothing is lost, and a line says who was in the way",

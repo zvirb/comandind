@@ -9,10 +9,10 @@
 import { STATS_RESOURCE_IDS, buildChartSeries } from "../game/matchStats.js";
 import { ordinalPlace } from "../game/winConditions.js";
 import { ICONS } from "../theme/icons.js";
-import { TEAM_COLORS, applyTheme, installTheme } from "../theme/index.js";
+import { applyTheme, getTeamColors, installTheme } from "../theme/index.js";
 import { formatClock, formatCount } from "../theme/typography.js";
 import { button, el, icon, panel, tabs } from "./kit/controls.js";
-import { loadSettings } from "./settingsStore.js";
+import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "results-screen-styles";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -299,12 +299,13 @@ function tierText(ms) {
     return formatClock(ms / 1000);
 }
 
-function swatch(colorIndex) {
-    const tc = TEAM_COLORS[(colorIndex || 0) % TEAM_COLORS.length];
+function swatch(colorIndex, showShapes = true) {
+    const palette = getTeamColors();
+    const tc = palette[(colorIndex || 0) % palette.length];
     return el(
         "span",
         { class: "results-swatch", style: `background:${tc.base}`, title: tc.name, "aria-hidden": "true" },
-        el("i", { "data-shape": tc.shape })
+        showShapes ? el("i", { "data-shape": tc.shape }) : null
     );
 }
 
@@ -343,10 +344,11 @@ function buildChart(doc, title, samples, players, field) {
         }));
     }
 
+    const palette = getTeamColors();
     data.series.forEach((line, idx) => {
         if (line.points.length === 0) return;
         const player = players[idx];
-        const tc = TEAM_COLORS[(player?.colorIndex ?? idx) % TEAM_COLORS.length];
+        const tc = palette[(player?.colorIndex ?? idx) % palette.length];
         const coords = line.points.map((pt) => {
             const cx = padL + pt.x * innerW;
             const cy = padT + (1 - pt.y) * innerH;
@@ -412,7 +414,8 @@ export class ResultsScreen {
         applyTheme({
             faction: params.playerFaction || params.stats?.playerFaction || "factionA",
             scale: saved.display.uiScale,
-            reducedMotion: saved.accessibility.reducedMotion
+            reducedMotion: saved.accessibility.reducedMotion,
+            colorVision: saved.accessibility.colorVision
         }, this.doc.documentElement);
         this.build();
     }
@@ -546,11 +549,12 @@ export class ResultsScreen {
         const stats = this.normalizedStats();
         const players = stats.players || [];
 
+        const showShapes = effectiveShapeCues(loadSettings());
         if (this.activeTab === "overview") {
             const rows = players.map((p, i) => el(
                 "tr",
                 {},
-                el("td", {}, el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i), playerLabel(p, i))),
+                el("td", {}, el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i, showShapes), playerLabel(p, i))),
                 el("td", { class: "is-num" }, formatCount(p.unitsBuilt)),
                 el("td", { class: "is-num" }, formatCount(p.unitsLost)),
                 el("td", { class: "is-num" }, formatCount(p.unitsDestroyed)),
@@ -603,7 +607,7 @@ export class ResultsScreen {
             const rows = players.map((p, i) => el(
                 "tr",
                 {},
-                el("td", {}, el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i), playerLabel(p, i))),
+                el("td", {}, el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i, showShapes), playerLabel(p, i))),
                 ...STATS_RESOURCE_IDS.map((id) => el("td", { class: "is-num" }, formatCount(p.materialsGathered?.[id] ?? 0)))
             ));
             this.bodyEl.replaceChildren(el(
@@ -619,7 +623,7 @@ export class ResultsScreen {
         const legend = el(
             "div",
             { class: "results-legend" },
-            ...players.map((p, i) => el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i), playerLabel(p, i)))
+            ...players.map((p, i) => el("span", { class: "results-player-cell" }, swatch(p.colorIndex ?? i, showShapes), playerLabel(p, i)))
         );
         this.bodyEl.replaceChildren(
             el(

@@ -65,8 +65,8 @@ import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
-import { prefersReducedMotion } from "../theme/css.js";
-import { loadSettings } from "../ui/settingsStore.js";
+import { applyTheme, prefersReducedMotion } from "../theme/css.js";
+import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
@@ -196,6 +196,12 @@ export class GameScene {
         this.mapMarksGraphic = null;
         this._sightRoleKey = null;
         this._markArmed = false;
+        this.invertZoom = false;
+        this.fpsCounterEl = null;
+        this.fpsFrames = 0;
+        this.fpsElapsedSec = 0;
+        this.unsubscribeSettings = null;
+        this.lastColorVision = null;
         this.alertManager = null;
         this.alertFeed = null;
         this._wasLowPower = false;
@@ -590,6 +596,7 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
@@ -632,6 +639,9 @@ export class GameScene {
             });
         }
         this.createResourceHud();
+        this.applySettings(loadSettings());
+        this.unsubscribeSettings?.();
+        this.unsubscribeSettings = subscribeSettings((settings) => this.applySettings(settings));
         this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
         this._wasLowPower = false;
         if (typeof document !== "undefined" && document.body) {
@@ -1054,7 +1064,8 @@ export class GameScene {
 
         const zoom = (event) => {
             if (event.delta === 0) return;
-            camera.stepZoom(event.delta > 0 ? 1 : -1, event.clientX, event.clientY);
+            const dir = (event.delta > 0 ? 1 : -1) * (this.invertZoom ? -1 : 1);
+            camera.stepZoom(dir, event.clientX, event.clientY);
         };
         bind("pinchzoom", zoom);
         bind("wheelzoom", zoom);
@@ -1382,16 +1393,97 @@ export class GameScene {
         }
     }
 
+    /** Apply every live setting immediately during a match (UI29). */
+    applySettings(settings) {
+        if (!settings) return;
+        const { camera, audio } = this.services;
+        const reducedMotion = Boolean(settings.accessibility?.reducedMotion) || prefersReducedMotion();
+        const colorVision = settings.accessibility?.colorVision || "off";
+        const shapes = effectiveShapeCues(settings);
+        const uiScale = settings.display?.uiScale ?? 1;
+
+        if (camera) {
+            camera.setScrollSpeedMultiplier?.(settings.controls?.scrollSpeed ?? 1);
+            camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
+            camera.setReducedMotion?.(reducedMotion);
+        }
+        this.invertZoom = Boolean(settings.controls?.invertZoom);
+
+        if (typeof document !== "undefined" && document.documentElement) {
+            applyTheme({
+                faction: this.playerFaction,
+                scale: uiScale,
+                reducedMotion,
+                colorVision
+            }, document.documentElement);
+        }
+
+        this.panelManager?.setScale(uiScale);
+        this.minimap?.resize();
+        this.minimap?.setReducedMotion(reducedMotion);
+        this.minimap?.setShapeCues(shapes);
+        if (this.seepOverlay) this.seepOverlay.reducedMotion = reducedMotion;
+
+        this.selectionSystem?.setHealthBarMode(settings.accessibility?.healthBars || "smart");
+        this.selectionSystem?.setShapeCues(shapes);
+        this.resourceBar?.applyColorVision();
+
+        if (this.lastColorVision !== null && this.lastColorVision !== colorVision && this.world?.entities && this.entityFactory?.refreshEntityOwnerVisual) {
+            for (const entity of this.world.entities) {
+                this.entityFactory.refreshEntityOwnerVisual(entity);
+            }
+        }
+        this.lastColorVision = colorVision;
+
+        this.setFpsCounterVisible(Boolean(settings.display?.showFps));
+        audio?.applySettings?.(settings);
+        if (settings.hotkeys) {
+            this.keyMap.use(settings.hotkeys);
+            this.showKeys();
+        }
+    }
+
+    setFpsCounterVisible(visible) {
+        if (typeof document === "undefined" || !document.body) return;
+        if (visible) {
+            if (!this.fpsCounterEl) {
+                const counter = document.createElement("div");
+                counter.id = "fps-counter";
+                counter.setAttribute("aria-label", "Frames per second");
+                counter.style.cssText = [
+                    "position:fixed",
+                    "top:4px",
+                    "left:6px",
+                    "z-index:920",
+                    "padding:2px 6px",
+                    "background:rgba(11,13,16,0.78)",
+                    "border:1px solid var(--hud-border,#525C50)",
+                    "border-radius:2px",
+                    "color:var(--hud-ink-primary,#F2EFE6)",
+                    "font:600 11px/1.2 var(--font-mono,monospace)",
+                    "font-variant-numeric:tabular-nums",
+                    "pointer-events:none"
+                ].join(";");
+                counter.textContent = "— FPS";
+                document.body.appendChild(counter);
+                this.fpsCounterEl = counter;
+                this.fpsFrames = 0;
+                this.fpsElapsedSec = 0;
+            }
+            this.fpsCounterEl.hidden = false;
+        } else if (this.fpsCounterEl) {
+            this.fpsCounterEl.remove();
+            this.fpsCounterEl = null;
+        }
+    }
+
     openSettings(initialTab = "controls") {
         if (this.settingsOverlay) return;
         this.inGameMenu?.setVisible(false);
         this.settingsOverlay = new SettingsScreen({
             initialTab,
-            onChange: (settings) => {
-                this.services.audio?.applySettings(settings);
-                this.keyMap.use(settings.hotkeys);
-                this.showKeys();
-            },
+            onChange: (settings) => this.applySettings(settings),
+            onVolumeSample: (bus) => this.services.audio?.playSample(bus),
             onClose: () => this.closeSettingsOverlay()
         });
         this.settingsOverlay.show();
@@ -1867,6 +1959,16 @@ export class GameScene {
                 match: this.match
             });
         }
+        if (this.fpsCounterEl) {
+            this.fpsFrames += 1;
+            this.fpsElapsedSec += Number.isFinite(deltaTime) ? deltaTime : (1 / 60);
+            if (this.fpsElapsedSec >= 0.5) {
+                const fps = Math.round(this.fpsFrames / this.fpsElapsedSec);
+                this.fpsCounterEl.textContent = `${fps} FPS`;
+                this.fpsFrames = 0;
+                this.fpsElapsedSec = 0;
+            }
+        }
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -2288,6 +2390,9 @@ export class GameScene {
         this.selectionSystem = null;
 
         this.removeResourceHud();
+        this.unsubscribeSettings?.();
+        this.unsubscribeSettings = null;
+        this.setFpsCounterVisible(false);
         if (this.panelManager) {
             this.panelManager.destroy();
             this.panelManager = null;

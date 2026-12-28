@@ -179,15 +179,76 @@ export function loadSettings(storage = (typeof localStorage !== "undefined" ? lo
     }
 }
 
-/** Persist settings to Storage and mirror sound settings into AU01's key. */
+/** Persist settings to Storage, mirror sound settings into AU01's key, and notify live listeners. */
 export function saveSettings(settings, storage = (typeof localStorage !== "undefined" ? localStorage : null)) {
     const clean = createSettings(settings);
-    if (!storage || typeof storage.setItem !== "function") return false;
-    try {
-        storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...clean, hotkeys: changedKeys(clean.keySet, clean.hotkeys) }));
-        saveAudioSettings(clean.sound, storage);
-        return true;
-    } catch {
-        return false;
+    let saved = false;
+    if (storage && typeof storage.setItem === "function") {
+        try {
+            storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...clean, hotkeys: changedKeys(clean.keySet, clean.hotkeys) }));
+            saveAudioSettings(clean.sound, storage);
+            saved = true;
+        } catch {
+            saved = false;
+        }
     }
+    notifySettings(clean);
+    return saved;
 }
+
+const settingsListeners = new Set();
+
+/** Subscribe to live settings changes across menus, match, and editor. Returns unsubscribe fn. */
+export function subscribeSettings(listener) {
+    if (typeof listener !== "function") return () => {};
+    settingsListeners.add(listener);
+    return () => settingsListeners.delete(listener);
+}
+
+/** Broadcast sanitized settings to every live subscriber. */
+export function notifySettings(settings) {
+    const clean = createSettings(settings);
+    for (const listener of [...settingsListeners]) {
+        try {
+            listener(clean);
+        } catch {
+            // Keep notifying remaining listeners
+        }
+    }
+    return clean;
+}
+
+/** Shape cues stay forced on whenever a colour-vision mode is active (DS22 / UI29). */
+export function effectiveShapeCues(settings) {
+    const a = settings?.accessibility;
+    if (!a) return true;
+    return Boolean(a.shapeCues) || (Boolean(a.colorVision) && a.colorVision !== "off");
+}
+
+/** Every live stored setting leaf path and the runtime consumer that reads it (UI29 gate). */
+export const SETTING_READERS = Object.freeze({
+    "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
+    "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
+    "controls.invertZoom": "GameScene.applySettings -> GameScene.invertZoom wheelzoom handler",
+    keySet: "SettingsScreen / keyMap preset selector",
+    "hotkeys.*": "GameScene.applySettings -> keyMap.use",
+    "sound.muted": "GameAudio.applySettings -> AudioEngine.setMuted",
+    "sound.volumes.master": "GameAudio.applySettings -> AudioEngine.setVolume('master')",
+    "sound.volumes.music": "GameAudio.applySettings -> AudioEngine.setVolume('music')",
+    "sound.volumes.effects": "GameAudio.applySettings -> AudioEngine.setVolume('effects')",
+    "sound.volumes.voice": "GameAudio.applySettings -> AudioEngine.setVolume('voice')",
+    "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
+    "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
+    "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
+    "accessibility.colorVision": "applyTheme + theme/colors palettes + ResourceBar + players + SelectionSystem",
+    "accessibility.healthBars": "GameScene.applySettings -> SelectionSystem.setHealthBarMode",
+    "accessibility.reducedMotion": "applyTheme + Camera.setReducedMotion + Minimap.setReducedMotion",
+    "accessibility.shapeCues": "effectiveShapeCues -> SelectionSystem.setShapeCues + Minimap.setShapeCues + setup/results tables"
+});
+
+/** Stored settings explicitly deferred to another queue row (hidden or pending). */
+export const DEFERRED_SETTINGS = Object.freeze({
+    "display.quality": "P04",
+    "advisor.enabled": "LL01",
+    "advisor.endpoint": "LL01"
+});
