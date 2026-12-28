@@ -39,6 +39,7 @@ import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
@@ -437,6 +438,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Pass 3: attach restored entities to matching systems in deterministic ID order
     const ordered = Array.from(entityById.values()).sort((a, b) => a.id - b.id);
     for (const entity of ordered) {
+        // In matches saved before U07 the player's own units had no post, so they neither guarded nor chased
+        if (entity.getComponent(UnitComponent)?.playerControlled && entity.hasComponent(CombatComponent) && !entity.hasComponent(AIComponent)) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            entity.addComponent(guardPost(x, y));
+        }
         world.refreshEntity(entity);
     }
 
