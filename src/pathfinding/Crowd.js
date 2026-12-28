@@ -18,7 +18,7 @@
  * Only plain arithmetic and square roots, so every computer in a match gets
  * the same answer.
  */
-import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
@@ -40,11 +40,16 @@ const CALM_TIME = 3;
 const CIRCLE_TIME = 6;
 /** Seconds without getting nearer after which a unit in front of parked strangers stays where it is. */
 const LONGEST_CIRCLE = 30;
+/** The radius in pixels, that of a tank, after which the size of a full parking place is reckoned. */
+const FULL_PLACE = 22;
 /** After this many tries a unit no longer settles for a place still further from its goal. */
 const MOST_TRIES = 3;
 /** Seconds a unit keeps stepping aside after it was asked, and keeps to the side it chose. */
 const YIELD_TIME = 0.4;
 const BACK_OFF_TIME = 1.5;
+/** A unit on hold goes back to its post once no friend has driven within so many tiles for that many seconds. */
+const POST_ROOM = 2.8;
+const POST_CLEAR_TIME = 0.5;
 /** Seconds without room to step aside, after which a unit on its way stops trying to. */
 const BOXED_TIME = 3;
 const SIDE_TIME = 0.6;
@@ -100,6 +105,7 @@ export class Crowd {
     /** The map grew: `shift` as in MapShift. */
     shiftPosition(shift) {
         for (const body of this.bodies.values()) {
+            body.post = shift.point(body.post);
             if (body.goalX === null) continue;
             body.goalX += shift.x;
             body.goalY += shift.y;
@@ -128,6 +134,9 @@ export class Crowd {
         for (const body of this.list) {
             if (!body.moving && body.free) this.stand(body);
         }
+        for (const body of this.list) {
+            if (body.post) this.returnToPost(body);
+        }
         this.helpStuck(movers);
     }
 
@@ -143,7 +152,8 @@ export class Crowd {
             if (!body || body.entity !== entity) {
                 body = {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
-                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null
+                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
+                    post: null, postClear: 0
                 };
                 this.bodies.set(entity.id, body);
             }
@@ -442,9 +452,9 @@ export class Crowd {
     }
 
     // ------------------------------------------------------------ giving way
-    /** Can `other` be told to move for a unit of `body`'s side? */
+    /** Can `other` be told to move for a unit of `body`'s side, or of an ally? */
     obeys(body, other) {
-        return other.free && other.faction !== null && other.faction === body.faction;
+        return other.free && this.isFriend(body, other);
     }
 
     /** Units of one side, and of allies, make way for each other. */
@@ -463,6 +473,10 @@ export class Crowd {
             if (this.knots?.isMakingWay(other.id)) return; // it is on its way out already
         }
         if (other.yieldTime > 0 && other.yieldFor !== asker && goesFirst(other.yieldFor, asker) < 0) return;
+        if (!other.moving && !other.post && isOnHold(other)) {
+            other.post = { x: other.x, y: other.y };
+            other.postClear = 0;
+        }
         other.yieldTime = other.moving ? BACK_OFF_TIME : YIELD_TIME;
         other.yieldX = ux;
         other.yieldY = uy;
@@ -471,6 +485,23 @@ export class Crowd {
         // Leave towards the side it already stands on
         const across = ux * (other.y - body.y) - uy * (other.x - body.x);
         other.yieldSide = across >= 0 ? 1 : -1;
+    }
+
+    /** A unit on hold that made way goes back to where it stood, once nobody drives past there any more. */
+    returnToPost(body) {
+        const { post, movement } = body;
+        if (movement.isMoving || !isOnHold(body)) {
+            body.post = null; // it has other orders now
+            return;
+        }
+        const room = POST_ROOM * this.tileSize;
+        const isBusy = body.yieldTime > 0 || this.list.some((other) => other !== body && other.moving && other.air === body.air
+            && this.isFriend(body, other)
+            && (squareTo(other.x, other.y, body.x, body.y) < room * room || squareTo(other.x, other.y, post.x, post.y) < room * room));
+        body.postClear = isBusy ? 0 : body.postClear + this.deltaTime;
+        if (body.postClear < POST_CLEAR_TIME) return;
+        body.post = null;
+        if (squareTo(body.x, body.y, post.x, post.y) > body.r * body.r / 4) movement.setTarget(post.x, post.y);
     }
 
     /** Get out of the asker's way. False if there is no room to. */
@@ -646,8 +677,9 @@ export class Crowd {
         if (isParked && body.circling > 4 * patience && sameGoal(body, blocker)) return true;
         // Others parked all over the last bit of its way, and won't make way for it
         if (isParked && body.circling > LONGEST_CIRCLE && body.left < 12 * body.r) return true;
-        const far = 26 * body.r; // it may have been pushed back out
-        return body.closest < 18 * body.r
+        const size = Math.min(body.r, FULL_PLACE); // twenty wide trucks don't need sixteen tiles to park
+        const far = 26 * size; // it may have been pushed back out
+        return body.closest < 18 * size
             && squareTo(body.x, body.y, body.goalX, body.goalY) < far * far
             && this.groundIsClear(body, body.goalX, body.goalY);
     }
@@ -708,7 +740,9 @@ export class Crowd {
                 strayed: Boolean(b.strayed),
                 stopped: Boolean(b.stopped),
                 goalX: b.goalX ?? null,
-                goalY: b.goalY ?? null
+                goalY: b.goalY ?? null,
+                post: b.post ? { ...b.post } : null,
+                postClear: b.postClear
             }))
         };
     }
@@ -753,6 +787,8 @@ export class Crowd {
                 stopped: Boolean(entry.stopped),
                 goalX: entry.goalX ?? null,
                 goalY: entry.goalY ?? null,
+                post: entry.post ? { x: entry.post.x, y: entry.post.y } : null,
+                postClear: entry.postClear ?? 0,
                 movement,
                 transform,
                 unit,
@@ -791,6 +827,12 @@ export class Crowd {
 /** Order of going: the earlier order first, and within one order whoever is nearer to its goal. */
 function goesFirst(a, b) {
     return a.rank - b.rank || a.left - b.left || a.id - b.id;
+}
+
+/** Was the unit told to stay where it is? */
+function isOnHold({ entity }) {
+    const command = entity.getComponent(CommandComponent);
+    return command?.stance === "hold" && !command.currentCommand;
 }
 
 /** Were both sent to exactly the same point? */

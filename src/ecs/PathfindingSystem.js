@@ -388,6 +388,7 @@ export class PathfindingSystem extends System {
                 stale: false
             };
             movement.planRank = rank;
+            if (ordered) this.knots.leave(entity.id); // a new order counts at once, also for one that makes way
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
         }
@@ -767,6 +768,11 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** Where units of this side are untying a knot right now, for factories (U64). */
+    getActiveKnotZones(side) {
+        return this.knots.zones(side);
+    }
+
     toJSON() {
         return {
             nextRank: this.nextRank,
@@ -785,6 +791,9 @@ export class PathfindingSystem extends System {
                 index: p.index ?? 0,
                 stale: Boolean(p.stale),
                 parking: Boolean(p.parking),
+                // Its own route, where it goes round somebody at the moment
+                route: p.route && p.route !== p.path ? p.route.map(({ x, y }) => ({ x, y })) : null,
+                hasRoute: Boolean(p.route),
                 hasPath: Array.isArray(p.path) && p.path.length > 0
             })),
             crowd: this.crowd ? this.crowd.toJSON() : null,
@@ -823,6 +832,7 @@ export class PathfindingSystem extends System {
                 speedCap: entry.speedCap ?? null,
                 rank: entry.rank,
                 path: hasRestoredPath ? movement.path : [],
+                route: entry.route ?? (entry.hasRoute && hasRestoredPath ? movement.path : undefined),
                 index: entry.index ?? movement.pathIndex ?? 0,
                 stale: hasRestoredPath ? Boolean(entry.stale) : true,
                 parking: Boolean(entry.parking)

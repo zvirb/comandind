@@ -131,6 +131,14 @@ export class Knots {
         if (member && !member.first) member.path = path;
     }
 
+    /** Circles around the units of a side that are untying a knot, so that its factories send nobody else into it. */
+    zones(side) {
+        return [...this.members.keys()]
+            .map((id) => this.crowd.bodies.get(id))
+            .filter((body) => body && (body.faction === side || body.unit?.faction === side))
+            .map(({ x, y, r }) => ({ x, y, r: r + this.tileSize }));
+    }
+
     // ------------------------------------------------------------ looking
     update(deltaTime) {
         if (!this.nav) return;
