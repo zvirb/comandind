@@ -238,7 +238,8 @@ export class LoadingScreen {
         applyTheme({
             faction: params.playerFaction || params.faction || "factionA",
             scale: saved.display.uiScale,
-            reducedMotion: saved.accessibility.reducedMotion
+            reducedMotion: saved.accessibility.reducedMotion,
+            colorVision: saved.accessibility.colorVision
         }, this.doc.documentElement);
         this.build();
     }

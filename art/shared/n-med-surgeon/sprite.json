@@ -1,0 +1,39 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "kneel-bandage": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "comfort-wash": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "rest": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

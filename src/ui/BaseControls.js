@@ -16,11 +16,12 @@ import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, HealthComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
@@ -37,7 +38,7 @@ import { button, el, tabs } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
-import { CARD_KINDS, pageOf } from "./cardKinds.js";
+import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo } from "./kit/cameo.js";
 import { CameoSheet } from "./cameoAtlas.js";
@@ -87,10 +88,11 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onOrder, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
+        this.unitsShown = []; // selected units whose card is open
         this.page = "buildings"; // of the headquarters
         this.lastUsed = {}; // capability -> id of the building whose card was open last
         this.lastCard = null;
@@ -948,25 +950,42 @@ export class BaseControls {
         return Boolean(this.onTrade && def && !building.constructing && hasBuildingCapability(building.buildingType, "dropoff", this.base.buildingDefs));
     }
 
-    /** The player's one selected unit, when no building is selected. */
-    selectedUnit() {
-        const [entity, ...others] = this.selectionSystem.selectedEntities;
-        if (!entity?.active || others.length > 0) return null;
-        const unit = entity.getComponent(UnitComponent);
-        return unit && (unit.playerId ?? unit.faction) === this.playerId ? entity : null;
+    selectedUnits() {
+        return [...this.selectionSystem.selectedEntities].filter((entity) => {
+            const unit = entity?.active ? entity.getComponent(UnitComponent) : null;
+            return unit && (unit.playerId ?? unit.faction) === this.playerId;
+        });
+    }
+
+    /** The card of units: who is in panic, and how those with guns act by themselves. */
+    unitNodes(panicText, stance) {
+        const nodes = panicText ? [el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText)] : [];
+        if (!stance) return nodes;
+        const buttons = Object.entries(STANCE_WORDS).map(([id, { label, action, text }]) => {
+            const node = button({ label, pressed: stance.shared === id, onClick: () => this.onStance(id) });
+            node.dataset.stance = id;
+            node.title = `${this.keyMap.hint(label, action)}. ${text}`;
+            return node;
+        });
+        return [...nodes, el("div", { class: "base-panel__row", id: "unit-stances", role: "group", "aria-label": "How they act by themselves" }, ...buttons)];
+    }
+
+    stanceOfUnits(units) {
+        const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
+            .map((unit) => unit.getComponent(CommandComponent)?.stance));
+        return stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
     }
 
     updateBuildingBox() {
         const { entity } = this.card();
-        const unitEntity = entity && this.selectedBuildings().length > 0 ? null : this.selectedUnit();
-        const panicText = unitEntity ? formatUnitPanicStatus(unitEntity, this.world.simTimeMs) : null;
-        this.unitShown = panicText ? unitEntity : null;
-        if (panicText || !entity) {
-            const unitKey = JSON.stringify(["unit", unitEntity?.id ?? null, panicText]);
-            if (unitKey === this.boxKey) return;
-            this.boxKey = unitKey;
-            this.buildingBox.hidden = !panicText;
-            if (panicText) this.buildingBox.replaceChildren(el("p", { id: "unit-panic-status", class: "is-refused", role: "status" }, panicText));
+        const units = this.selectedUnits();
+        const panicText = units.length === 1 ? formatUnitPanicStatus(units[0], this.world.simTimeMs) : null;
+        const stance = this.stanceOfUnits(units);
+        this.unitsShown = panicText || stance ? units : [];
+        if (this.unitsShown.length > 0 || !entity) {
+            this.boxKey = "unit-card";
+            this.buildingBox.hidden = true;
+            this.buildingBox.replaceChildren();
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
@@ -1365,9 +1384,11 @@ export class BaseControls {
             playerId: this.playerId,
             keyMap: this.keyMap
         });
+        const stance = this.stanceOfUnits(mode.units);
         const key = JSON.stringify([
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
-            orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled])
+            orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
+            stance
         ]);
         if (key === this.unitCardKey) return;
         this.unitCardKey = key;
@@ -1453,8 +1474,9 @@ export class BaseControls {
             return btn;
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
+        const stanceNodes = stance ? this.unitNodes(null, stance) : [];
 
-        this.unitCard.replaceChildren(...rosterNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...stanceNodes, ordersGrid);
         this.unitCard.hidden = false;
     }
 
@@ -1462,14 +1484,15 @@ export class BaseControls {
     showCard() {
         const { entity, group } = this.card();
         const line = this.tool === "line" ? this.base.rules.lines[this.lineTool.kind].name : this.pickedLine()?.rule.name;
-        const units = !line ? this.selectedUnitsShown : [];
+        const units = !line ? (this.selectedUnitsShown.length > 0 ? this.selectedUnitsShown : this.unitsShown) : [];
         const hasUnits = units.length > 0;
         const unit = hasUnits && units.length === 1 ? units[0] : (!hasUnits ? this.unitShown : null);
         const isYard = Boolean(this.kindOf(entity)?.page);
         const onBuildings = isYard && this.page === "buildings";
         const nameOf = (id) => this.base.itemOf(id)?.name || id;
-        const title = line ?? (hasUnits
-            ? (units.length === 1 ? nameOf(units[0].getComponent(UnitComponent).unitType) : `${units.length} units`)
+        const unitTypes = [...new Set(units.map((one) => one.getComponent(UnitComponent).unitType))];
+        const unitTitle = unitTypes.length > 1 ? `${units.length} units` : `${nameOf(unitTypes[0])}${units.length > 1 ? ` × ${units.length}` : ""}`;
+        const title = line ?? (hasUnits ? unitTitle
             : unit ? nameOf(unit.getComponent(UnitComponent).unitType)
                 : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
         if (this.title.textContent !== title) this.title.textContent = title;

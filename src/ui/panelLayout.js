@@ -33,7 +33,7 @@ export function panelConstraints(id, vw = 1280, vh = 720) {
             minWidth: 280,
             minHeight: 32,
             maxWidth: safeW - VIEWPORT_MARGIN_PX * 2,
-            maxHeight: 40
+            maxHeight: 48
         };
     case "map": {
         const maxSide = Math.max(140, Math.floor(safeH * 0.6));

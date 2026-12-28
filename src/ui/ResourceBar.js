@@ -8,6 +8,7 @@
 
 import { RESOURCE_IDS } from "../data/gameData.js";
 import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
+import { getResourceColors } from "../theme/colors.js";
 import { formatClock } from "../theme/typography.js";
 import { KeyMap } from "../core/keyMap.js";
 import { button, el, icon } from "./kit/controls.js";
@@ -138,7 +139,7 @@ export class ResourceBar {
                 globalEl,
                 emptyTag
             );
-            this.chips[id] = { btn, localEl, sepEl, globalEl, emptyTag, def };
+            this.chips[id] = { btn, ico, localEl, sepEl, globalEl, emptyTag, def };
             resGroup.appendChild(btn);
         }
 
@@ -764,6 +765,15 @@ export class ResourceBar {
         if (this.drawerOpen) {
             this._positionDrawer();
             this._updateTradeNote();
+        }
+    }
+
+    /** Recolour resource chip icons for the active colour-vision palette (UI29). */
+    applyColorVision() {
+        const colors = getResourceColors();
+        for (const [id, chip] of Object.entries(this.chips)) {
+            if (!chip?.ico) continue;
+            chip.ico.style.color = colors[id] || chip.def?.color || "#94a3b8";
         }
     }
 

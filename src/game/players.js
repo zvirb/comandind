@@ -12,7 +12,7 @@
  */
 
 import { FACTION_IDS, NEUTRAL_FACTION, parseColor } from "../data/gameData.js";
-import { NEUTRAL_COLOR, TEAM_COLORS } from "../theme/colors.js";
+import { NEUTRAL_COLOR, TEAM_COLORS, getTeamColors } from "../theme/colors.js";
 
 const FACTION_SET = new Set(FACTION_IDS);
 
@@ -196,18 +196,19 @@ export function teamOfSide(matchOrWorld, side) {
  */
 export function teamColorEntryOfSide(matchOrWorld, side, colorIndexOverride = null) {
     if (!side || side === NEUTRAL_FACTION) return NEUTRAL_COLOR;
+    const palette = getTeamColors();
     if (Number.isInteger(colorIndexOverride)) {
-        const idx = ((colorIndexOverride % TEAM_COLORS.length) + TEAM_COLORS.length) % TEAM_COLORS.length;
-        return TEAM_COLORS[idx];
+        const idx = ((colorIndexOverride % palette.length) + palette.length) % palette.length;
+        return palette[idx];
     }
     const player = resolvePlayer(matchOrWorld, side);
     if (player && Number.isInteger(player.colorIndex)) {
-        const idx = ((player.colorIndex % TEAM_COLORS.length) + TEAM_COLORS.length) % TEAM_COLORS.length;
-        return TEAM_COLORS[idx];
+        const idx = ((player.colorIndex % palette.length) + palette.length) % palette.length;
+        return palette[idx];
     }
     const faction = factionOfSide(matchOrWorld, side);
     const fIdx = FACTION_IDS.indexOf(faction);
-    return TEAM_COLORS[fIdx >= 0 ? fIdx : 0] || TEAM_COLORS[0];
+    return palette[fIdx >= 0 ? fIdx : 0] || palette[0];
 }
 
 /**
