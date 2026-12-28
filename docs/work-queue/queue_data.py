@@ -1533,6 +1533,19 @@ J("B29", "Light poles: cheap light anywhere in the base", "Base building", "publ
       "The lamp itself is the one of TW25, lit, flickering, shot out and lying flat: one system for towns and bases. Geneva can put the same pole in a town (EC45).",
       "The computer player sets poles at gates, docks, power stations and on roads to mines from the first night on, more at higher levels, and goes dark when bombers come."],
   gate="Tests: placing one and a row, on a wall, price, light and sight for both sides, hidden units, base switch and single switch, no power, oil lamp, shot out, run over, saves, computer player; under 1 ms per frame with 400 lamps together with TW25. Screenshots of a base at night with no poles, with poles, and dark.")
+J("B30", "Geneva's white arc lights: an upgrade that lets buildings and vehicles see further at night", "Base building", "public/assets/data/rules.json, src/game/dayNight.js, src/game/upgrades.js, src/ecs, src/ui, src/ai", "M", ["M16", "B12", "C12", "B29", "GV89"],
+  read=["src/game/dayNight.js", "src/game/upgrades.js", "docs/gameplay/small-things.md", "docs/gameplay/keyboard-shortcuts.md", CARDS],
+  goal="Markus, 28 Dec 2026: \"add to geneva an upgrade for white lights on buildings and vehicles that are much brighter and allow them to spot further at night\". It is a real lamp of the time: Osram sold the first xenon arc lamps in 1952, with a white light close to that of the sun (https://en.wikipedia.org/wiki/Xenon_arc_lamp).",
+  do=["`white-arc-lights` in `upgrades` of `rules.json`, for Geneva alone, from tier 2, bought once for the whole side like the other upgrades. First price: 6 copper, 4 crystal, 2 steel, 30 seconds.",
+      "**Vehicles** on wheels and tracks get white headlamps. At night they see ahead, in a cone of 90 degrees, a quarter further than by day (today every vehicle sees 60% as far at night), and to the sides and back about 75%. They drive off the road at full speed. A vehicle that turns sweeps its light round. Harvesters and builders get them too.",
+      "**Buildings** see at night a quarter further than by day, and light up the ground for 8 tiles round the base instead of 3. Geneva's light poles (B29) reach 8 tiles instead of 5. Units of all sides in that light are seen as by day. Hidden ones stay hidden: finding them is still the work of detectors (U14).",
+      "**The price:** bright light is seen from afar. A vehicle with white lights on can be seen by enemies from 16 tiles, not 3, and counts as a lit target for aircraft (C12). A white base glows further than any other on the enemy's view.",
+      "**So it has a switch.** White, shaded (as before the upgrade) or automatic, for the chosen vehicles and for each base beside the switch of B12, by a button and a free key from the shortcut list. Automatic is the start: white while guarding, working or fighting, shaded on a move order through land that isn't yours and when enemy aircraft are seen. Off is always one press away.",
+      "Buildings draw a little more power for it, and a base short of power falls back to its ordinary lamps before anything goes dark (EC27). Vehicles use no extra fuel. A vehicle that is badly damaged loses one of its lamps and half of its reach until it is repaired.",
+      "All of it goes through the one light function in `dayNight.js`, with the numbers in the rules, so that what is seen and what is drawn agree. By day nothing changes, and the upgrade says so on its button when the match is set to always day.",
+      "Aircraft, ships and soldiers don't get it. A captured Geneva vehicle keeps its lamps.",
+      "The computer player of Geneva buys it before its second night, keeps bases white until the first raid from the air, and drives raids with shaded lamps. The others aim night bombers and guns at white lights that they see."],
+  gate="Tests: only Geneva can buy it, sight ahead, to the side and round buildings by day, night and moon, hidden units, seen from afar with white and shaded lamps, aircraft aim, the three settings and automatic, short power, a broken lamp, capture, saves and replays, computer player; under 1 ms per frame with 100 white vehicles. GIF of the same night drive before and after the upgrade, and with the lamps shaded.")
 CLIFFS = "docs/gameplay/cliffs-and-slopes.md"
 DISTRICTS = "docs/gameplay/where-ore-lies.md"
 # Markus, 28 Dec 2026: slopes, cliffs like the original games built them, ores that lie near one another, and deep.
@@ -3020,7 +3033,7 @@ J("AI38", "Computer players in matches with many sides: choose a way to win, and
   do=["Each looks at all sides every minute from what it can see: strength, ways to win, distance, promises. The nearest danger and the side closest to winning weigh most.",
       "When a clock runs, sides that aren't allied with its owner turn on it, more of them the less time is left, and make peace among themselves for that long if talks are on.",
       "No more than half of the computer players choose the same target unless a clock is running. Being a person counts for nothing, on every level.",
-      "Each picks its own way to win by faction, land and the ticked ways, and changes it when another has overtaken it. It leaves an enemy alone who holds back a third one.",
+      "Each picks its own way to win by faction, land and the ticked ways, and changes it when another has overtaken it. Its style (AI45), once built, weighs in as well. It leaves an enemy alone who holds back a third one.",
       "Time per game step with 7 computer players stays within the budget of the AI group."],
   gate="Tests: target choice in 20 set situations, a person treated like a computer player, clocks attacked in time; 12 headless matches with 4 and 8 sides: no side always beaten first, at least four different ways to win, all end within three hours of match time.")
 J("AI39", "Computer players in council, peace, protection, trade and the cure", "AI opponent", "src/ai", "M", ["AI36", "AI38", "GM30", "GM31", "GM32", "GM33", "GM34"], read=[WINS, TALKS],
@@ -3259,7 +3272,7 @@ J("AI44", "Computer players write trade orders, each level as well as it can", "
       "`Normal` builds it early in tier 2. Two orders for the two things that stopped it most, amounts to keep from what is in line, a limit a quarter above the usual price. It looks again every four minutes and takes an order back that isn't needed.",
       "`Hard` plans for the next tier: it reads what that costs and buys it slowly while it is cheap. It sets limits by the chart, uses a town or an ally when that is better, takes the speciality it uses most, sends an escort where a load was lost, and raids the routes of others that it has seen.",
       "`Brutal` does all of it for every base: sells at the top and fills a storehouse at the bottom, makes dear what its scouts saw the enemy lack, keeps two partners and two ways, and stops trading with a rival a minute before it attacks. Its bonus of today (`AIDifficulty.js`) is not used for trade.",
-      "What the levels do is a table in the data, not code for each. Hard and Brutal know a rival's shortages only from what they have seen: idle factories, missing kinds of units, trucks on the road.",
+      "What the levels do is a table in the data, not code for each. The style (AI45) decides how much a computer player wants to trade, the level how well it does it. Hard and Brutal know a rival's shortages only from what they have seen: idle factories, missing kinds of units, trucks on the road.",
       "A player can ask an ally run by the computer for an order (`Ally`, EC65), and gets an answer by its level and by what it can spare. Uses EC64 to EC66 as they come, and works without them."],
   gate="Tests per level: when it is built, orders written, limits, looked at again, taken back; no use of things unseen; same commands as a person; no trade below the price a person pays. 10 headless matches per level on the same maps and seeds with the resource bonus off: minutes with a stopped build and goods paid for 1 both fall from each level to the next, and each level does better with the building than without it.")
 J("AU32", "Sounds of the trading buildings", "Audio", "src/audio", "S", ["AU10", "EC63"], read=["docs/design-system/audio-language.md"],
@@ -3298,15 +3311,14 @@ J("U33", "Workers say why they stand still", "Unit behaviour", "src/ecs/economy,
       "Send one event when it begins, at most one a minute for the same reason in one base, with place and unit, for the warnings of EC52 and alerts (UI05), the sign and button (UI38) and computer players.",
       "Give the number of working and waiting vehicles per base and kind, for the panel and for tests."],
   gate="Tests: every reason, begins and ends, no flood of messages, counts right after losses, capture and loading a save.")
-J("EC34", "Harvesters and trucks choose better: next field, best refinery, fair share of mines", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
-  goal="No harvester stands idle while there is crystal on the map that it can reach, and trucks don't all queue at one mine.",
+J("EC34", "Harvesters choose better: next field, best refinery", "Economy", "src/ecs/HarvesterAISystem.js, src/ecs/economy", "M", ["U30"], read=[WORK, "src/ecs/ResourceComponents.js", "src/ecs/economy/RefineryDockQueue.js"],
+  goal="No harvester stands idle while there is crystal on the map that it can reach, as metal trucks and oil tankers already do for mines, rigs and refineries (Markus, 28 Dec 2026).",
   do=["Fields and refineries further away: `searchRadius` is 2000 pixels (41 tiles) and the refinery search 4000 (83 tiles), while maps are 256 to 1024 tiles wide. Look near first, then in widening steps over the whole known map, for a field that is worth the way.",
       "Judge by the way to drive, not as the crow flies. A place that can't be reached is left out for 2 minutes instead of being tried every 2 seconds forever.",
       "Keep to one field until it is empty, and prefer one near its own refinery. With less than a quarter of the hold free and a long way to the next crystal, go home first.",
-      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first.",
-      "Metal trucks: spread over mines and rigs by what lies there, how fast it is dug and which trucks are on their way. Wait at the mine until at least half full, or 30 seconds; today a truck leaves with whatever little is there.",
+      "Refinery: shortest way plus waiting time, so that a second refinery takes load off the first. `findBestRefinery` in MetalTruckSystem.js does it for trucks: share it.",
       "Keep it cheap: 60 harvesters on 1024 x 1024 within 0.5 ms per game step on average."],
-  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, three trucks on two mines, small loads, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
+  gate="Tests: field 150 tiles away, walled off field, empty field, two refineries, fairness between start positions, saves and replays. Income table before and after for 5 seeds of 30 minutes; time per step with 60 harvesters.")
 J("EC35", "An hour of work without a single order", "Economy", "tests, scripts", "S", ["U31", "U32", "U33", "EC34", "EC31"], read=[WORK],
   goal="Proof that the economy runs by itself, in the real match and not only in tests of single systems.",
   do=["A headless run of the real match for an hour on 5 seeds, all three sides, without an order after the first buildings and mines; once in peace, once with a raid every 5 minutes.",
@@ -3802,7 +3814,7 @@ J("B18", "Build times that fit a long match", "Base building", "public/assets/da
 J("B19", "Streets between buildings", "Base building", "src/ai, src/ecs/building, src/map", "S", ["AI18", "B15"],
   read=["src/ai/logistics/LineNetworkController.js", "src/ecs/building"],
   goal="A base looks like a place where people and trucks work. Computer players put every building on the nearest free spot, so theirs stand wall to wall, trucks have no way through and one fire takes the lot.",
-  do=["Computer players leave a street of two tiles between buildings, three on the side where vehicles come out, and keep the way to mines and exits open. Walls and guns may touch.",
+  do=["Computer players leave a street of two tiles between buildings, three on the side where vehicles come out, and keep the way to mines and exits open. Walls and guns may touch. This is the plan for every computer player until AI46 gives each style its own; after that a messy one leaves out the streets and the order, but never the way out for vehicles.",
       "Order the base by use: power at the back, factories by the exit, guns outside, stores beside the railway.",
       "When a player places a building, show the way out for vehicles, and warn when the new building would close it. Placing it stays allowed.",
       "After some use, streets show as worn ground (M19)."],
@@ -3842,7 +3854,7 @@ J("AI41", "Computer players keep building: guns, radar, repair, more mines and a
   goal="An opponent that still grows after ten minutes. Today its base stops at seven buildings for good: headquarters, power plant, barracks, refinery, factory and two farms. In 45 minutes (28 Dec 2026, two seeds, normal and hard) it never built a gun, a radar, a workshop, a third mine or a second base, with thousands of steel and concrete unused.",
   do=["`BaseEconomist` spends what lies unused on what the base lacks most: guns where it was attacked, radar, repair, a second barracks or factory when the lines are full, another mine or farm for the material that stops it.",
       "When its fields or seams near home are taken, it sends a builder with an escort to the next good place and starts a second base there. AI10 links the two.",
-      "Each side by its own taste: UN Command walls and guns, the Front many small ones spread out, Geneva few and dear. Easy builds later, Brutal sooner, by the same rules and prices as a player.",
+      "Each side by its own taste: UN Command walls and guns, the Front many small ones spread out, Geneva few and dear. Easy builds later, Brutal sooner, by the same rules and prices as a player. Keep the weights in one table, because AI45 adds the six styles to it.",
       "Research of the tiers comes with B10. AI03 goes on from here with rigs, trade and clean energy."],
   gate="`GameSceneAIMatch` test over 20 minutes on two seeds: at least 10 kinds of buildings, three guns and four mines or a second base, and never more than five minutes of income unused. Step time before and after. Pictures of the base at 5, 10 and 20 minutes.")
 J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M", ["AI18", "AI05"],
@@ -3853,6 +3865,55 @@ J("AI42", "Computer armies finish what they start", "AI opponent", "src/ai", "M"
       "Buy what wins, not what is cheap: one side held 47 scouts and 13 light tanks after 30 minutes, because scouts were all it could pay for. At most three scouts, and save for the next tank.",
       "Gather on open ground at the edge of the base towards the enemy. Today the army stands in a heap on its own crystal field, in the way of the harvesters."],
   gate="Headless and real matches, computer against computer, on six seeds: a building falls within 20 minutes in at least five, and most end within the match length of QA06. An idle player is beaten within 12 minutes. No knowledge of what it hasn't seen.")
+STYLES = "docs/gameplay/computer-player-styles.md"
+
+J("AI45", "Six styles for computer players: messy, defender, architect, raider, tycoon, schemer", "AI opponent", "src/ai, public/assets/data", "M", ["AI41", "AI42"], read=[STYLES, "src/ai/SkirmishMatchAI.js", "src/ai/economy/BaseEconomist.js", "src/ai/difficulty/AIDifficulty.js"],
+  goal="Markus, 28 Dec 2026: \"make the ai players who play as computer players have different personalities\". Today two computer players with the same faction and level do the same things in the same order.",
+  do=["A style is a row in a data table of weights, not code of its own: what it builds first, shares of spending for army, defence, economy, research and friends, how much it keeps back, how early and how large its attacks are, what it likes to hit, how far it spreads, how much it trades and talks, which way to win it leans to, and which layout it uses (AI46).",
+      "Three things stay apart and add up. The level (AI07) says how well and how fast it plays, the faction (AI41) what it has and favours, the style what it wants. A style gives no bonus, no lower price and no extra sight.",
+      "Need comes before style. Without power, food or a refinery every style builds that first, and every style defends its base when attacked. A Raider without cars raids with soldiers.",
+      "Small differences within a style, drawn from the match seed: up to a tenth on each weight. Two Defenders in one match are alike, never the same.",
+      "The style is in the match settings, saves, replays and the messages of online matches. Old saves without one load with even weights, which is how computer players play today.",
+      "It keeps its style for the whole match. It may drift when it stops working: after three attacks lost in a row the Raider spends more on its economy, and a Defender who is far ahead goes on the attack.",
+      "Computer players of campaigns and events can be given a style by the mission."],
+  gate="Tests: the table is complete for each style, need before style in 12 set situations, same seed gives the same match, saves and replays, an old save loads. 20 minutes headless for each style, same map, faction and level: shares of spending, first attack, number of buildings and mines differ as the table says. Step time before and after.")
+J("AI46", "Base layouts for each style, with a grid that lines up with the land", "AI opponent", "src/ai, src/ecs/building, src/map", "L", ["AI45", "B19", "B06"], read=[STYLES, "src/map", "src/ecs/building"],
+  goal="You can tell from the air who lives there. The messy base grows wherever there is room, the Defender lives behind walls, and the Architect's base is a joy to look at and joins the cliffs, water and woods around it.",
+  do=["**Messy:** the nearest free spot that brings most, for example the refinery next to the crystals and the factory next to the refinery. No streets, no order, no walls. Vehicles can always leave: a spot that would shut in a building, a mine or a field is refused.",
+      "**Defender:** finds the narrow ways into its land from the walking data and closes the nearest ones first with a wall, a gate, guns behind it and light. Later a second line. Guns cover each other, some look to the back and some to the sky. Power stands in the middle.",
+      "**Architect:** looks at the land before the first building. It finds the long straight edges within about 40 tiles (cliff, water, thick wood, road, rail) and takes the direction and starting line of its grid from the longest. Buildings stand on whole tiles, so along a diagonal edge the rows and the wall go in steps. Blocks of the same size, streets of two tiles, an avenue of three from headquarters to the main gate, buildings of a kind in rows with their fronts in line.",
+      "The Architect's wall runs along the grid from one obstacle to the next, so that cliffs and water do half of the work: it ends flush against them, corners are right angles, gates stand at the end of a street. Where the land bends, the wall takes a step and never leaves a gap.",
+      "The Architect adds what is cheap and pretty once the base can pay for it: light poles at equal distances (B29), trees along the avenue and flower beds at headquarters if those exist (TW28). It rebuilds what was destroyed on the same spot, and clears rubble first.",
+      "If a grid leaves too little room, the Architect uses smaller blocks, then a second grid behind the next obstacle, and at last single free spots. No style ever stops growing because of its layout.",
+      "**Raider:** small and close together, near a way out, cheap to lose. **Tycoon:** stores, stations and trade in the middle, a small base at every good field or mine. **Schemer:** tidy enough with streets as in B19, and small posts close to towns and allies.",
+      "The plan of a base is worked out in slices, never more than 2 ms in one game step."],
+  gate="Tests on 12 generated maps and the test maps with cliffs, coast and woods: all vehicles can leave in every style; the Architect's fronts are in line in at least nine of ten buildings and its wall has no gap that a soldier can pass; the Defender's guns cover each gate; no style has fewer than 20 buildings after 25 minutes for lack of room. Screenshots of all six bases on the same land after 10 and 25 minutes, looked at and compared with the page linked in the doc.")
+J("AI47", "How each style fights, raids, trades and makes friends", "AI opponent", "src/ai", "L", ["AI45", "AI44"], read=[STYLES, WINS, "src/ai/tactics/AttackWavePlanner.js", "src/ai/tactics/BaseDefenceResponder.js", "src/ai/army/ArmyComposer.js"],
+  goal="Each style asks something else of the player: hold out early, break a wall, cut roads, or keep your friends.",
+  do=["**Messy:** sends what it has as soon as it is enough, often and from one side, and replaces losses quickly.",
+      "**Defender:** lets others come, strikes back while the attackers are weak, and moves its line forward with new walls and guns. It leans to artillery and to ways to win that take holding out.",
+      "**Architect:** few but complete attacks, with every kind of unit, repair and supplies behind them, and comes home to repair. It stops a wave rather than send half of one.",
+      "**Raider:** three to six fast units from the first minutes, two groups at a time. Targets in this order: harvesters and trucks, mines and farms, power lines and pylons, lone buildings. Leaves when tanks come, and hits another place. Turns to the main base when the enemy's income has halved.",
+      "**Tycoon:** escorts and a few guns early, pays for peace or an ally when it can, a second and third mine before the second factory, and trade as soon as the building is there (AI44). From about minute 40 of a long match, or once its income is half as much again as its enemy's, it sends one large wave after the other.",
+      "**Schemer:** scouts all the time, helps towns and asks for their help, offers pacts, joins the attack on a side that is already in a fight, and sabotages with engineers and spies as far as units for it exist. It keeps the promises that the rules hold it to (GM22), and ends a pact in the proper way before it attacks.",
+      "Where talks, towns, spies or sabotage aren't built yet or are switched off, those weights go to scouting and to attacks on weak spots, so the Schemer works in a match of two as well.",
+      "Every style sees only what its units see, aims at the person no more than at other computer players (AI38), and shows how it plays by what it does, never by hidden rules."],
+  gate="Tests: target order, group sizes and when to leave for the Raider; counterattack of the Defender; no attack by the Schemer during a pact; behaviour with talks and towns off. Six headless matches per style with 2 and 4 sides: first contact, kinds of targets, losses. A clip of a raid and of a Defender's counterattack.")
+J("UI53", "Setup: pick a style for each computer player, or leave it to chance", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, public/locales", "S", ["AI45", "UI32"], read=[STYLES, "src/ui/skirmishSetupModel.js", "docs/design-system/screen-flows.md"],
+  goal="Choose who you want to play against, or find out as you go.",
+  do=["Next to the level in each computer player's row: Style, with `Surprise me` first and as the default, then the six by name, each with a small picture of its base and one line on what to expect.",
+      "`Surprise me` is drawn from the match seed. With up to six computer players no style comes twice. The setup and the loading screen say `Surprise`, and don't give it away.",
+      "The list of players in a match shows a style that was picked. For a surprise it shows a question mark until the match is over, then the end screen names it.",
+      "The last choice is kept for the next match. In online matches the host picks, and all see it.",
+      "Works with keyboard and at 125%, and all words are in the language files."],
+  gate="Tests that the style reaches the match, that chance follows the seed and does not repeat, and that the surprise is told nowhere before the end. Screenshots of the setup with 2 and 8 players at 1280 x 720 and 125%.")
+J("QA20", "Every style against every other, and none too strong", "Quality", "tests, scripts", "M", ["AI46", "AI47"], read=[STYLES, "src/ai/difficulty/AIDifficulty.js"],
+  goal="Six styles that are all worth meeting, each with a weakness that a player can find.",
+  do=["A script that plays all 21 pairs headless on four maps with sides swapped, same faction and level, and writes a table: who won, how long, first attack, buildings lost, income.",
+      "Each style wins between 35 and 65 of 100 matches over all pairs. A pair may be lopsided up to 75 to 25, since a Raider should trouble a Tycoon and a Defender a Raider. Correct the weights, never add bonuses.",
+      "The levels still count for more than the style: Hard beats Normal in at least 7 of 10 with any styles.",
+      "A short run of six matches joins the nightly tests, not the ones for each pull request."],
+  gate="The table before and after in docs/gameplay/computer-player-styles.md, with map, seeds and commit. No match without an end, no computer player that stands still for more than five minutes.")
 J("F24", "Take out code that no match uses", "Foundation", "src", "M", ["F21"],
   read=["src/index.js", "docs/work-queue/house-rules.md"],
   goal="Whoever looks for how something works finds the code that does it. On 28 Dec 2026, 83 of 507 source files, about 25,000 of 115,000 lines, are never reached from `src/index.js`. Some are tools and stay, but many are older versions that look like the real thing. One of them is a neural network that judges maps with random numbers it was never trained on.",
@@ -3875,7 +3936,8 @@ J("AI11", "Computer players go for the new wins, and stop others", "AI opponent"
 J("AI12", "Computer players at night", "AI opponent", "src/ai", "S", ["AI06", "B12", "C12", "U20", "AB17", "AB18"],
   goal="Computer players use the lights and the dark by the same rules as the player.",
   do=["They keep lights on while nobody bombs them, and switch to the automatic setting after the first night raid.",
-      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. They set trip flares on the paths to their bases and fire star shells when attacked in the dark. Harder levels do this better, not with extra sight."],
+      "They send bombers at night against lit bases, drop flares first against dark ones, and send raiders and Saboteurs at night. They set trip flares on the paths to their bases and fire star shells when attacked in the dark. Harder levels do this better, not with extra sight.",
+      "They fire at the white lights of Geneva that they see, and Geneva shades its own on a raid (B30)."],
   gate="Sim tests for the lights and for choosing lit targets; no use of anything unseen.")
 J("EM09", "Computer players reckon with fear", "AI opponent", "src/ai", "S", ["AI05", "EM05"], read=[EMO, "src/ai/tactics/AttackWavePlanner.js"],
   goal="Computer players pull a shaken army back to recover and press an attack when the other side starts to run. They feel by the same rules as the player.",
@@ -4906,6 +4968,7 @@ GSH = [
     ("GV82", "Dry thunderstorms: lightning without rain", "For PL31. High anvil clouds as moving shadows, grey rain veils that end in the air, gusts through grass and trees; lightning in at least 12 shapes, inside clouds, between clouds and to the ground, forked and single, with a flash of light on the land and long shadows, by day, dusk and night, and a soft version for reduced motion; a struck tree that splits and smokes, struck mast, chimney and pylon with sparks, a smoulder below the ground that breaks out; first flames join on to GV18 and GV19; lightning rods for the three sides, a fire watch on a tower with field glasses.", []),
     ("GV83", "Recovery: planting, wetlands, meadows and land won from the sea", "For PL29 and PL30. Planting crews of the three sides and townspeople with spades, a truck of seedlings; each kind of tree as seedling, young and half grown, on ash, dry and shelled ground; a weir being closed, ground that fills, reeds, lilies, herons, dragonflies; a meadow from bare earth to flowers; grass that turns green outward from water; streams that fill, thin new ice, first snow; land behind a dike: water, mud with pools, salt crust, furrows, first wheat, and a pump house at work; 2050 air washers for the three sides, still and running. In-between pictures, no switch.", []),
     ("GV84", "Talks: envoys, inspectors, letters and seals", "For UI44, UI45 and GM22 to GM26 (docs/gameplay/climate-talks.md). Portrait of one envoy per side, 1950s first: a UN diplomat in a grey suit with a folder, a Front speaker in a worn jacket with a scarf, a Geneva director with glasses and gloves, each calm, pleased, doubtful, angry and leaving, with slow blinking and small moves; later their 2050 successors. A letter in the paper of each side, stamp, seal, torn in two. On the map: inspector on foot and his marked car in 16 directions, white flag, measuring post, sealed gate and cold chimney, tent for talks with table and flags, handshake, a flag taken down, demonstrators with signs without words. Small signs for each term of the page and for how two sides stand, in the solid style of the resource icons.", []),
+    ("GV89", "Geneva's white arc lights on vehicles, buildings and poles", "For B30, beside GV09 and GV70. Cold white light with a slightly blue edge, clearly brighter and sharper than the yellow lamps of the others. A cone for headlamps in 16 directions with a soft end, long and narrow for one lamp, wide for two, and the glare seen from in front; a white pool for buildings and poles, and the glow of a white base from afar. A short flicker when a lamp strikes, a lamp that dies, one that hangs broken. Small round lamp housings with ribs and a thick front glass that fit on the 1950s vehicles and buildings of Geneva without redrawing them, and an icon for the upgrade and its three settings. It must light the ground without washing out side colours, health bars or the outline of units. A 2050 version with flat lamps.", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
     ("GV87", "Containers: boxes for every material, stacked, hanging, floating and broken", "For NV16, NV17 and EC57 (docs/gameplay/where-resources-come-from.md). Boxes about 1 tile long as single pictures, so that the game stacks what is really aboard: closed ribbed steel box, open top with steel beams, with ore and with stone, round tank in a frame, white cooled box, slatted box for animals, thick shielded box with a blue slit. Each in 16 directions on a truck, in 4 directions on the ground and on deck, hanging from a crane, floating half under water, burst with its load spilt, and burning for the tank. In the 1950s plain silver and red-brown boxes with rivets and wooden floors; a second set for 2050. No real company names or signs.", []),
     ("GV85", "Council, trade and the cure on the map", "For GM30, GM33 and GM34 (docs/gameplay/ways-to-win.md). A neutral council house of the 1950s in three climates, whole, damaged and destroyed, with flags of the sides that are present; cars that arrive, delegates of the three sides who climb the steps, talk in groups, raise hands, applaud and walk out; the council tent. Trade house with a scale over the door, sacks, crates and barrels that change with the goods, clerks who count, two traders who shake hands. For the cure: a sampling team with tongs and lead box at a crystal field, laboratory window with light at night, trial tent with doctor, nurse and a queue of townspeople, a medicine truck in 16 directions, open and closed, crates carried in, a child that waves. All as moving pictures by day and night, with 2050 versions later.", []),
@@ -6796,6 +6859,24 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which mine does a metal truck go to, now that it balances?",
+        "chose": "Of the mines it can reach with at least half a load no other truck comes for, the one whose material its base has least of, counting loads on their way; four tiles more to drive count as one unit more in stock",
+        "instead_of": ["The lowest material at any distance", "The nearest mine first"],
+        "why": "Markus asked for the lowest resource from an available mine. The small charge for distance keeps a truck from crossing a huge map over a few units.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "Which refinery does a loaded truck go to?",
+        "chose": "Where it is unloaded soonest, by the way and the line there, among the refineries of the base its mine lies nearest to; any other when that base can take nothing",
+        "instead_of": ["The soonest of all bases"],
+        "why": "Markus asked for the closest and most available one. Every base has its own stock, and the truck was sent for what that base lacks.",
+    },
+    {
+        "date": "2026-12-28", "job": "EC34", "question": "How long does a truck wait for a load?",
+        "chose": "Until it is half full, at most 30 seconds; oil tankers the same",
+        "instead_of": ["Leave with whatever is there"],
+        "why": "Tankers drove home with an eighth of a load and filled the way to the refinery.",
+    },
     {
         "date": "2026-12-28", "job": "EC51", "question": "How does the first oil tanker work, before it has its own stats and drawing?",
         "chose": "Like the metal truck: same size, load and rounds, tier 2; it shows the metal truck's picture in rust",
@@ -8877,6 +8958,30 @@ RUN_CHOICES = [
         "chose": "Yes, in every match, at the same slow pace: at most one new building in about 8 minutes, and only from what is left above a reserve",
         "instead_of": ["Only rebuild in matches under an hour, as TW18 had it"],
         "why": "Markus asked that towns keep rebuilding and grow when they can pay for it, but not too quickly. The pause already keeps short matches calm.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI45", "question": "How do the personalities of computer players go together with the levels?",
+        "chose": "They are separate: any of the six styles can be easy, normal, hard or brutal, and a style brings no bonus",
+        "instead_of": ["One style for each level", "One style for each faction"],
+        "why": "Markus asked for different personalities. Kept apart, six styles on four levels give 24 kinds of opponent for each side.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI45", "question": "Which three styles join the messy, the defensive and the neat one?",
+        "chose": "Raider, Tycoon and Schemer",
+        "instead_of": ["A style that only rushes, one that only climbs the tiers, one that hides"],
+        "why": "Markus asked for three more. These three use the parts of the game that the first three leave aside: supply, trade, and towns and talks.",
+    },
+    {
+        "date": "2026-12-28", "job": "UI53", "question": "What does a new match start with?",
+        "chose": "Surprise me: drawn by chance, told only when the match is over",
+        "instead_of": ["A fixed style", "Tell the style at the start"],
+        "why": "Finding out who you face is part of the fun, and anyone who wants a certain opponent can pick it.",
+    },
+    {
+        "date": "2026-12-28", "job": "B30", "question": "Do Geneva's bright white lights have a drawback?",
+        "chose": "Yes: they are seen from further away and help aircraft aim, and the player can shade them, or leave it to automatic",
+        "instead_of": ["Only an advantage", "Always on once bought"],
+        "why": "It fits the night, blackout and bombing jobs, where light helps you see and gives you away. With no drawback every Geneva player would buy it and never think about light again.",
     },
 ]
 

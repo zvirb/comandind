@@ -4,6 +4,7 @@ import { SelectableComponent, TransformComponent, HealthComponent, CommandCompon
 import { areEnemies } from "./combat/targeting.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
+import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { barAlpha } from "../theme/art.js";
 import { SIGNAL_COLORS, STATUS_COLORS, toPixi } from "../theme/colors.js";
@@ -68,6 +69,7 @@ export class SelectionSystem extends System {
         this.formationDragEnd = { x: 0, y: 0 };
         this.formationShiftQueued = false;
         this.onPointPicked = null; // set while the player chooses a place on the map
+        this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
         this.deferEscape = false; // GameScene owns ordered Escape handling when true
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
@@ -196,6 +198,7 @@ export class SelectionSystem extends System {
             picked(worldPos);
             return;
         }
+        if (this.commandsDisabled) return;
 
         this.isBoxSelecting = true;
         this.boxSelectStart = { x: event.clientX, y: event.clientY };
@@ -274,9 +277,18 @@ export class SelectionSystem extends System {
             this.onPointPicked = null; // changed their mind
             return;
         }
+        if (this.commandsDisabled) return;
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
 
         const target = this.getEntityAtPosition(worldPos.x, worldPos.y);
+        if (target && isEmptyCapturableBuilding(target)) {
+            const engineerIds = [...this.selectedEntities].filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
+            if (engineerIds.length > 0) {
+                this.issueCommandToSelected("capture", { entityIds: engineerIds, targetId: target.id }, event.shiftKey);
+                this.showCommandMarker(worldPos.x, worldPos.y, "move");
+                return;
+            }
+        }
         if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
             this.issueCommandToSelected("attack", { targetId: target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "attack");
@@ -764,10 +776,20 @@ export class SelectionSystem extends System {
      * Issue command to selected units
      */
     issueCommandToSelected(command, target, queued = false) {
+        if (this.commandsDisabled) return;
         // Route player orders through the deterministic command queue when wired (E03)
         if (this.commandSystem && this.selectedEntities.size > 0) {
             const entityIds = Array.from(this.selectedEntities).map((entity) => entity.id);
             const tick = (this.world?.tick ?? 0) + 1;
+            if (command === "capture" && target?.targetId) {
+                const captureIds = Array.isArray(target.entityIds) && target.entityIds.length > 0
+                    ? target.entityIds
+                    : Array.from(this.selectedEntities).filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
+                if (captureIds.length > 0) {
+                    this.commandSystem.enqueue(COMMAND_TYPES.CAPTURE, { entityIds: captureIds, targetId: target.targetId, queued }, { tick });
+                }
+                return;
+            }
             if (command === "move" && target) {
                 const payload = { entityIds, x: target.x, y: target.y, queued };
                 if (Number.isFinite(target.endX) && Number.isFinite(target.endY)) {

@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1991 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1998 rows.
 
 | File | What it is |
 |---|---|
@@ -87,6 +87,8 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Climate talks (GM20-GM26, UI44, UI45, AI36, AI37, TW26, MP14, VO10, GV84):** offers with conditions, kept and broken promises, ultimatums, wars with an aim and peace over the warming, in skirmishes with 2 to 8 sides (docs/gameplay/climate-talks.md, with a mock-up). Asked for by Markus, 28 December 2026.
 - **Ways to win for 2 to 8 sides (GM27-GM37, UI46-UI48, AI38, AI39, MP15, QA19, VO11, GV85, GV86):** the wins of GM04 to GM10 with numbers for many sides, wins by council, peace, protection, trade, a cure, a set end, secret aims and holding out together, who shares a win, and what a beaten player does (docs/gameplay/ways-to-win.md). Asked for by Markus, 28 December 2026.
 - **A trading building that players set up (EC63-EC66, UI52, AI44, AU32, and unit rows for `trade-depot`):** orders written as sentences, prices that move, partners and routes that can be raided, parts to build on, and computer players that use it by their level (section 8 of docs/design-system/click-for-options.md). Asked for by Markus, 28 December 2026.
+- **Six styles of computer player (AI45-AI47, UI53, QA20; edits to B19, AI38, AI41, AI44):** messy, defender, architect, raider, tycoon and schemer, each with its own base, way to fight and weakness, on any level (docs/gameplay/computer-player-styles.md). Asked for by Markus, 28 December 2026.
+- **Geneva's white arc lights (B30, GV89; edit to AI12):** an upgrade that lets its vehicles and buildings see further at night, seen from afar themselves, with a switch. Asked for by Markus, 28 December 2026.
 - **Clean power plants (EC60-EC62, M57, AI43, AU31, GV88, the last two `W` rows of each side and the last two 2050 `Y` rows of each side):** wind, water, steam, sun and small reactors, each true to its time and side, and where they can stand (docs/gameplay/clean-power.md). Asked for on 28 December 2026.
 - **From the ground to the stock (EC56-EC58, UI51, NV16, NV17, AI40, AU30, GV87, and unit rows for `oil-tanker`, `cargo-truck`, `container-ship`, `container-quay`):** the fitting truck, train wagon and ship for every material, trains that load at the mine, and what each deposit yields together (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Trade for a stopped build (EC55, UI49, UI50):** a button on a build that waits for a material opens a trade menu that is already filled in, with the exchange or with another side (section 7 of docs/design-system/click-for-options.md, with a mock-up). Asked for by Markus, 28 December 2026.

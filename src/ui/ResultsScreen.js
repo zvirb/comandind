@@ -7,6 +7,7 @@
  */
 
 import { STATS_RESOURCE_IDS, buildChartSeries } from "../game/matchStats.js";
+import { ordinalPlace } from "../game/winConditions.js";
 import { ICONS } from "../theme/icons.js";
 import { TEAM_COLORS, applyTheme, installTheme } from "../theme/index.js";
 import { formatClock, formatCount } from "../theme/typography.js";
@@ -444,6 +445,9 @@ export class ResultsScreen {
         const outcome = this.params.outcome || "ended";
         const title = this.params.title || OUTCOME_TITLES[outcome] || OUTCOME_TITLES.ended;
         const reason = REASON_LABELS[this.params.reason] || null;
+        const placeText = Number.isInteger(this.params.place) && (this.params.totalSides ?? 0) >= 2
+            ? `${ordinalPlace(this.params.place)} of ${this.params.totalSides}`
+            : null;
         const clockText = formatClock((this.params.durationMs || 0) / 1000);
         const metaParts = [clockText];
         if (this.params.mapName) metaParts.push(this.params.mapName);
@@ -462,6 +466,7 @@ export class ResultsScreen {
                 "div",
                 { class: "results-header__left" },
                 el("h2", { class: `font-display-lg results-outcome--${outcome}` }, title),
+                placeText ? el("span", { class: "ui-badge", id: "results-place-badge" }, placeText) : null,
                 reason ? el("span", { class: "ui-badge" }, reason) : null
             ),
             el("span", { class: "results-meta" }, metaParts.join(" · "))

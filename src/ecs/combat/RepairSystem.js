@@ -9,10 +9,11 @@
  * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
  */
 
-import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { atBase, baseAt } from "../../game/baseStocks.js";
 import { spendFactionResources } from "../../game/matchState.js";
+import { isEmptyCapturableBuilding, isEngineerEntity } from "../../game/winConditions.js";
 import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 /** What a bay can lift. Soldiers, planes and ships are mended elsewhere. */
@@ -32,11 +33,11 @@ export function repairCost(entity, { costShare, paidIn }) {
 }
 
 export class RepairSystem extends System {
-    constructor(world, { match, rules, tileSize = 48 }) {
+    constructor(world, { match, rules, tileSize = 48, onCapture = null, onEvent = null }) {
         super(world);
         this.requiredComponents = [TransformComponent, HealthComponent];
         this.priority = 3.6; // after shots landed, before BuildingDamageSystem looks at the health
-        Object.assign(this, { match, rules, tileSize });
+        Object.assign(this, { match, rules, tileSize, onCapture, onEvent });
         this.states = new Map(); // what is being mended in this step, for the picture
     }
 
@@ -65,16 +66,79 @@ export class RepairSystem extends System {
                 if (this.isDamaged(entity)) this.mend(entity, deltaTime / buildingSeconds, true);
                 else if (!building.constructing) building.repairing = false;
             }
+            const unit = entity.getComponent(UnitComponent);
+            if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
+                if (this.runEngineerCapture(entity)) continue;
+            }
             if (damaged.length === 0) continue;
             if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
                 this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
-            } else {
-                const unit = entity.getComponent(UnitComponent);
-                if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
-                    this.runEngineer(entity, damaged, deltaTime);
-                }
+            } else if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
+                this.runEngineer(entity, damaged, deltaTime);
             }
         }
+    }
+
+    /**
+     * Move an engineer with a `capture` command up to an empty capturable building
+     * and take ownership on arrival (GM28 Do #4 / Q47). Consumes the engineer.
+     */
+    runEngineerCapture(engineer) {
+        if (!isEngineerEntity(engineer)) return false;
+        const cmd = engineer.getComponent(CommandComponent);
+        if (!cmd || cmd.currentCommand !== "capture") return false;
+        const targetId = cmd.commandTarget?.targetId;
+        const target = targetId ? this.world?.getEntityById?.(targetId) : null;
+        const movement = engineer.getComponent(MovementComponent);
+        if (!isEmptyCapturableBuilding(target)) {
+            movement?.stop();
+            cmd.clearCommands();
+            return false;
+        }
+        const { x, y } = engineer.getComponent(TransformComponent);
+        const reach = Math.max(1.2, this.rules?.engineerReach ?? 1.35) * this.tileSize;
+        const bPos = this.placeOf(target);
+        const dist = distanceToEdge(x, y, { ...bPos, ...halfSize(target) });
+        if (dist > reach) {
+            if (movement && !movement.isMoving) {
+                movement.setTarget(bPos.x, bPos.y);
+            }
+            return true;
+        }
+
+        const engUnit = engineer.getComponent(UnitComponent);
+        const bComp = target.getComponent(BuildingComponent);
+        const prevSide = bComp.formerSide || null;
+        bComp.playerId = engUnit.playerId || engUnit.faction;
+        bComp.faction = engUnit.faction;
+        bComp.team = engUnit.team ?? null;
+        bComp.colorIndex = Number.isInteger(engUnit.colorIndex) ? engUnit.colorIndex : null;
+        bComp.empty = false;
+        bComp.powered = true;
+        bComp.repairing = false;
+        bComp.selling = false;
+        if (typeof this.world?.refreshEntity === "function") {
+            this.world.refreshEntity(target);
+        }
+        movement?.stop();
+        cmd.clearCommands();
+        engineer.active = false;
+        if (typeof this.world?.removeEntity === "function") {
+            this.world.removeEntity(engineer);
+        }
+        const payload = {
+            type: "building-captured",
+            buildingId: target.id,
+            buildingType: bComp.buildingType,
+            side: bComp.playerId,
+            faction: bComp.faction,
+            previousSide: prevSide,
+            engineerId: engineer.id,
+            entity: target
+        };
+        if (typeof this.onCapture === "function") this.onCapture(payload);
+        if (typeof this.onEvent === "function") this.onEvent(payload);
+        return true;
     }
 
     /** One vehicle at a time, the oldest first. */

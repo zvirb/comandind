@@ -11,11 +11,29 @@
 
 import { roleOf } from "../data/capabilities.js";
 import { NEUTRAL_FACTION } from "../data/gameData.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import {
+    AIComponent,
+    BuildingComponent,
+    CombatComponent,
+    CommandComponent,
+    HealthComponent,
+    MovementComponent,
+    UnitComponent,
+    VelocityComponent
+} from "../ecs/Component.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { sideOf, teamKeyForSide } from "../ecs/combat/targeting.js";
 import { isConstructionYardEntity, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
+import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { hasFactionSurrendered, markFactionSurrendered } from "./matchState.js";
+import { resolvePlayer } from "./players.js";
+
+export const NEUTRAL_ENTITY_COLOR = 0x8d959e;
 
 export const WIN_CONDITION_IDS = Object.freeze({
     DESTROY_BUILDINGS: "destroy-buildings",
@@ -164,40 +182,284 @@ export function isSideEliminated(faction, assets = null, {
     return { eliminated: vitalBuildings + mcvs === 0, reason: WIN_CONDITION_IDS.DESTROY_BUILDINGS };
 }
 
+/** Format a 1-based place rank (`1` -> `"1st"`, `2` -> `"2nd"`, `3` -> `"3rd"`, `4` -> `"4th"`). */
+export function ordinalPlace(place) {
+    const n = Math.max(1, Math.trunc(Number(place) || 1));
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    const mod10 = n % 10;
+    if (mod10 === 1) return `${n}st`;
+    if (mod10 === 2) return `${n}nd`;
+    if (mod10 === 3) return `${n}rd`;
+    return `${n}th`;
+}
+
+/** Human-readable label for a side id (uses player label when available). */
+export function labelOfSide(match, side, factions = null) {
+    if (!side) return "unknown";
+    const player = match?.players ? resolvePlayer(match, side) : null;
+    const factionId = player?.faction || side;
+    const factionName = factions?.get?.(factionId)?.name || factions?.[factionId]?.name || null;
+    if (player?.name) return player.name;
+    if (player?.id && /^player(\d+)$/i.test(player.id)) {
+        const num = player.id.replace(/^player/i, "");
+        return factionName ? `Player ${num} (${factionName})` : `Player ${num}`;
+    }
+    return factionName || String(side);
+}
+
+/** True iff `side` has already been recorded as eliminated or surrendered in `match`. */
+export function isSideOut(match, side) {
+    if (!match || !side) return false;
+    return Boolean(match.eliminations?.[side] || hasFactionSurrendered(match, side));
+}
+
+/** Return sorted list of non-eliminated allied side IDs for `side` (excluding `side` itself). */
+export function getLivingAllies(match, world, side, { buildingDefs = null, unitDefs = null } = {}) {
+    if (!side || !match) return [];
+    const players = Array.isArray(match.players) ? match.players : [];
+    const selfPlayer = players.find((p) => p && (p.id === side || (!p.id && p.faction === side)));
+    if (!selfPlayer || !selfPlayer.team || selfPlayer.team === "none") return [];
+    const assetsBySide = world?.entities ? collectSideAssets(world, { buildingDefs, unitDefs }) : null;
+    const allies = [];
+    for (const p of players) {
+        if (!p || p.type === "open" || !p.faction || p.faction === NEUTRAL_FACTION) continue;
+        const other = p.id ? String(p.id) : p.faction;
+        if (other === side) continue;
+        const sameTeam = p.team && p.team !== "none" && String(p.team) === String(selfPlayer.team);
+        if (!sameTeam && !(world && teamKeyForSide(side, world) === teamKeyForSide(other, world))) continue;
+        if (isSideOut(match, other)) continue;
+        if (assetsBySide) {
+            const assets = assetsBySide.get(other);
+            if (!assets || (assets.vitalBuildings + assets.units + assets.hqs + assets.mcvs === 0)) continue;
+        }
+        allies.push(other);
+    }
+    return allies.sort();
+}
+
+/** True iff `entity` is an alive empty building that an engineer can capture (GM28 Do #4). */
+export function isEmptyCapturableBuilding(entity) {
+    if (!isEntityAlive(entity)) return false;
+    const b = entity.getComponent(BuildingComponent);
+    if (!b || !b.empty || b.isWall) return false;
+    if (entity.hasComponent(LinePostComponent) || entity.hasComponent(MobileMineComponent)) return false;
+    if (NON_VITAL_SET.has(b.buildingType)) return false;
+    return true;
+}
+
+/** True iff `entity` is an alive engineer unit. */
+export function isEngineerEntity(entity, unitDefs = null) {
+    if (!isEntityAlive(entity)) return false;
+    const u = entity.getComponent(UnitComponent);
+    if (!u || !u.faction || u.faction === NEUTRAL_FACTION || u.commanderless) return false;
+    if (u.isEngineer) return true;
+    if (u.unitType === "engineer") return true;
+    const def = lookupDef(unitDefs, u.unitType);
+    if (Array.isArray(def?.capabilities) && def.capabilities.includes("engineer")) return true;
+    return false;
+}
+
+function buildEliminationMessages(side, place, totalSides, reason, defeatedBy, match, factions = null) {
+    const placeText = `${ordinalPlace(place)} of ${totalSides}`;
+    const sideLabel = labelOfSide(match, side, factions);
+    const killerLabel = defeatedBy ? labelOfSide(match, defeatedBy, factions) : null;
+    let wayText;
+    if (reason === "surrender") {
+        wayText = killerLabel ? `surrendered under attack from ${killerLabel}` : "surrendered";
+    } else if (reason === WIN_CONDITION_IDS.DESTROY_HQ) {
+        wayText = killerLabel ? `headquarters destroyed by ${killerLabel}` : "headquarters destroyed";
+    } else if (reason === WIN_CONDITION_IDS.DESTROY_ALL) {
+        wayText = killerLabel ? `all forces wiped out by ${killerLabel}` : "all forces wiped out";
+    } else {
+        wayText = killerLabel ? `all buildings lost to ${killerLabel}` : "all buildings lost";
+    }
+    return {
+        wayText,
+        selfMessage: `You finished ${placeText} — ${wayText}.`,
+        publicMessage: `${sideLabel} is out (${placeText}) — ${wayText}.`
+    };
+}
+
 /**
- * Mark `faction` as surrendered in `match` and destroy all of its living entities in `world`.
- * Leaves buildings active until `BuildingDamageSystem` handles their explosion/rubble when present.
+ * Retire all surviving assets left behind by a beaten side (GM28 Do #4 & #5):
+ * - Surviving field units without a commander stop in place (WL11 hook: `commanderless = true`).
+ * - Buildings stand empty (`empty = true`) and unpowered, ready for engineer capture.
+ * - Unpacked mines, network line posts, and trains go to nobody (`NEUTRAL_FACTION`, not capturable).
+ *
+ * Idempotent: calling twice on an already-retired side does nothing.
  */
-export function surrenderSide(faction, { match = null, world = null } = {}) {
-    if (!faction || faction === NEUTRAL_FACTION) {
-        return { ok: false, reason: "invalid_faction", destroyedIds: [] };
-    }
-    if (match && !markFactionSurrendered(match, faction)) {
-        return { ok: false, reason: "already_surrendered", destroyedIds: [] };
+export function retireBeatenSide(side, { match = null, world = null, buildingDefs = null, onVisualChange = null } = {}) {
+    if (!side || side === NEUTRAL_FACTION) {
+        return { ok: false, reason: "invalid_faction", retiredIds: [], destroyedIds: [] };
     }
 
-    const destroyedIds = [];
-    if (world?.entities) {
-        const hasBuildingDamageSystem = Array.isArray(world.systems)
-            && world.systems.some((sys) => sys?.constructor?.name === "BuildingDamageSystem");
-        const targets = Array.from(world.entities)
-            .filter((entity) => isEntityAlive(entity) && sideOf(entity) === faction)
-            .sort((a, b) => a.id - b.id);
-
-        for (const entity of targets) {
-            const hp = entity.getComponent(HealthComponent);
-            if (hp) {
-                hp.currentHealth = 0;
-                hp.isDead = true;
-            }
-            if (!entity.hasComponent(BuildingComponent) || !hasBuildingDamageSystem) {
-                entity.active = false;
-            }
-            destroyedIds.push(entity.id);
+    if (match?.construction && side in match.construction) {
+        const q = match.construction[side];
+        if (q && typeof q === "object") {
+            if (Array.isArray(q.buildings)) q.buildings = [];
+            if (Array.isArray(q.units)) q.units = [];
+            if (Array.isArray(q.queue)) q.queue = [];
         }
     }
 
-    return { ok: true, faction, destroyedIds };
+    const retiredIds = [];
+    if (world?.entities) {
+        const targets = Array.from(world.entities)
+            .filter((entity) => isEntityAlive(entity) && sideOf(entity) === side)
+            .sort((a, b) => a.id - b.id);
+
+        for (const entity of targets) {
+            const building = entity.getComponent(BuildingComponent);
+            const unit = entity.getComponent(UnitComponent);
+            const mine = entity.getComponent(MobileMineComponent);
+            const isLineOrTrain = entity.hasComponent(LinePostComponent) || entity.hasComponent(TrainComponent);
+            const isUnpackedMine = Boolean(mine?.unpacked);
+            const prevFaction = building?.formerFaction || unit?.formerFaction || building?.faction || unit?.faction || side;
+
+            if (isLineOrTrain || isUnpackedMine) {
+                if (building) {
+                    building.formerSide = side;
+                    building.formerFaction = prevFaction;
+                    building.playerId = NEUTRAL_FACTION;
+                    building.faction = NEUTRAL_FACTION;
+                    building.team = null;
+                    building.colorIndex = null;
+                    building.empty = false;
+                    building.powered = false;
+                    building.repairing = false;
+                    building.selling = false;
+                }
+                if (unit) {
+                    unit.formerSide = side;
+                    unit.formerFaction = prevFaction;
+                    unit.playerId = NEUTRAL_FACTION;
+                    unit.faction = NEUTRAL_FACTION;
+                    unit.team = null;
+                    unit.colorIndex = null;
+                    unit.commanderless = true;
+                    unit.canMove = false;
+                    unit.canAttack = false;
+                }
+                if (isUnpackedMine && mine) {
+                    mine.state = "idle";
+                }
+                const cmd = entity.getComponent(CommandComponent);
+                if (cmd) cmd.clearCommands();
+                const move = entity.getComponent(MovementComponent);
+                if (move) {
+                    move.stop();
+                    move.pace = 0;
+                }
+                const vel = entity.getComponent(VelocityComponent);
+                if (vel) {
+                    vel.vx = 0;
+                    vel.vy = 0;
+                }
+                const combat = entity.getComponent(CombatComponent);
+                if (combat) combat.target = null;
+                if (typeof world.refreshEntity === "function") world.refreshEntity(entity);
+                if (typeof onVisualChange === "function") onVisualChange(entity);
+                retiredIds.push(entity.id);
+                continue;
+            }
+
+            if (building) {
+                const def = lookupDef(buildingDefs, building.buildingType);
+                const isWall = Boolean(building.isWall || def?.isWall || NON_VITAL_SET.has(building.buildingType));
+                building.formerSide = side;
+                building.formerFaction = prevFaction;
+                building.playerId = NEUTRAL_FACTION;
+                building.faction = NEUTRAL_FACTION;
+                building.team = null;
+                building.colorIndex = null;
+                building.empty = !isWall;
+                building.powered = false;
+                building.repairing = false;
+                building.selling = false;
+                building.constructing = false;
+                building.constructionProgress = 1;
+                const cmd = entity.getComponent(CommandComponent);
+                if (cmd) cmd.clearCommands();
+                const combat = entity.getComponent(CombatComponent);
+                if (combat) combat.target = null;
+                const ai = entity.getComponent(AIComponent);
+                if (ai) ai.target = null;
+                if (typeof world.refreshEntity === "function") world.refreshEntity(entity);
+                if (typeof onVisualChange === "function") onVisualChange(entity);
+                retiredIds.push(entity.id);
+                continue;
+            }
+
+            if (unit) {
+                unit.formerSide = side;
+                unit.formerFaction = prevFaction;
+                unit.playerId = NEUTRAL_FACTION;
+                unit.faction = NEUTRAL_FACTION;
+                unit.team = null;
+                unit.colorIndex = null;
+                unit.commanderless = true;
+                unit.canMove = false;
+                unit.canAttack = false;
+                const cmd = entity.getComponent(CommandComponent);
+                if (cmd) cmd.clearCommands();
+                const move = entity.getComponent(MovementComponent);
+                if (move) {
+                    move.stop();
+                    move.pace = 0;
+                }
+                const vel = entity.getComponent(VelocityComponent);
+                if (vel) {
+                    vel.vx = 0;
+                    vel.vy = 0;
+                }
+                const combat = entity.getComponent(CombatComponent);
+                if (combat) combat.target = null;
+                const ai = entity.getComponent(AIComponent);
+                if (ai) ai.target = null;
+                const harvester = entity.getComponent(HarvesterComponent);
+                if (harvester) {
+                    if (harvester.targetResourceNode?.release) harvester.targetResourceNode.release();
+                    harvester.targetResourceNode = null;
+                    harvester.state = "idle";
+                }
+                const truck = entity.getComponent(MetalTruckComponent);
+                if (truck) {
+                    truck.targetExtractorId = null;
+                    truck.driveOrder = null;
+                    truck.state = "idle";
+                }
+                const food = entity.getComponent(FoodHarvesterComponent);
+                if (food) {
+                    food.targetFarmId = null;
+                    food.targetAnimalId = null;
+                    food.driveOrder = null;
+                    food.state = "idle";
+                }
+                if (typeof world.refreshEntity === "function") world.refreshEntity(entity);
+                if (typeof onVisualChange === "function") onVisualChange(entity);
+                retiredIds.push(entity.id);
+            }
+        }
+    }
+
+    return { ok: true, faction: side, retiredIds, destroyedIds: retiredIds };
+}
+
+/**
+ * Mark `faction` as surrendered in `match` and retire all of its living entities in `world`
+ * according to GM28 Do #4 & #5 (units stop, buildings stand empty, mines & lines go to nobody).
+ */
+export function surrenderSide(faction, { match = null, world = null, buildingDefs = null, onVisualChange = null } = {}) {
+    if (!faction || faction === NEUTRAL_FACTION) {
+        return { ok: false, reason: "invalid_faction", destroyedIds: [], retiredIds: [] };
+    }
+    if (match && !markFactionSurrendered(match, faction)) {
+        return { ok: false, reason: "already_surrendered", destroyedIds: [], retiredIds: [] };
+    }
+
+    const retired = retireBeatenSide(faction, { match, world, buildingDefs, onVisualChange });
+    return { ok: true, faction, destroyedIds: retired.retiredIds, retiredIds: retired.retiredIds };
 }
 
 function buildParticipants(players, knownSides, assetsBySide, match) {
@@ -243,9 +505,68 @@ function buildParticipants(players, knownSides, assetsBySide, match) {
     return [...bySide.values()];
 }
 
+function findLastAttacker(side, { match, world, surviving }) {
+    const recorded = match?.lastAttackerBySide?.[side];
+    if (recorded && recorded !== side && recorded !== NEUTRAL_FACTION) {
+        return recorded;
+    }
+    if (world?.entities) {
+        let bestId = -1;
+        let killer = null;
+        for (const entity of world.entities) {
+            const b = entity.getComponent(BuildingComponent);
+            const u = entity.getComponent(UnitComponent);
+            const ownerSide = b?.formerSide || u?.formerSide || b?.playerId || u?.playerId || b?.faction || u?.faction;
+            if (ownerSide !== side) continue;
+            const hp = entity.getComponent(HealthComponent);
+            if (hp?.isDead && hp.killedBy && hp.killedBy !== side && hp.killedBy !== NEUTRAL_FACTION) {
+                if (entity.id > bestId) {
+                    bestId = entity.id;
+                    killer = hp.killedBy;
+                }
+            }
+        }
+        if (killer) return killer;
+    }
+    if (!hasFactionSurrendered(match, side) && Array.isArray(surviving) && surviving.length === 1) {
+        return surviving[0].side;
+    }
+    return null;
+}
+
+function buildStandings(entered, eliminations, winningSides) {
+    const totalSides = entered.length;
+    const winnerSet = new Set(winningSides || []);
+    return entered.map((p) => {
+        const record = eliminations?.[p.side];
+        if (record) {
+            return {
+                side: p.side,
+                faction: p.faction,
+                place: record.place,
+                totalSides: record.totalSides ?? totalSides,
+                reason: record.reason,
+                defeatedBy: record.defeatedBy ?? null,
+                eliminated: true
+            };
+        }
+        return {
+            side: p.side,
+            faction: p.faction,
+            place: winnerSet.has(p.side) ? 1 : null,
+            totalSides,
+            reason: winnerSet.has(p.side) ? "winner" : null,
+            defeatedBy: null,
+            eliminated: false
+        };
+    }).sort((a, b) => ((a.place ?? 99) - (b.place ?? 99)) || a.side.localeCompare(b.side));
+}
+
 /**
  * Evaluate whether the match has ended under `winCondition` (or surrender).
  * Mutates `knownSides` (if supplied as a Set) to record any side that has entered the match.
+ * Records every newly eliminated side's place, reason, attacker, and messages in `match.eliminations`
+ * and retires its leftover units, buildings, mines, and lines (GM28).
  */
 export function evaluateMatchOutcome({
     world,
@@ -257,7 +578,9 @@ export function evaluateMatchOutcome({
     knownSides = null,
     singlePlayer = true,
     buildingDefs = null,
-    unitDefs = null
+    unitDefs = null,
+    factions = null,
+    onVisualChange = null
 } = {}) {
     const mode = normalizeWinCondition(winCondition);
     const assetsBySide = collectSideAssets(world, { buildingDefs, unitDefs });
@@ -273,20 +596,31 @@ export function evaluateMatchOutcome({
                 if (did) knownSides.add(side);
             }
         }
+        if (match?.eliminations) {
+            for (const side of Object.keys(match.eliminations)) {
+                knownSides.add(side);
+            }
+        }
     }
 
     const participants = buildParticipants(players, knownSides, assetsBySide, match);
     const entered = participants.filter((p) => (
         knownSides instanceof Set
             ? knownSides.has(p.side)
-            : (assetsBySide.has(p.side) || hasFactionSurrendered(match, p.side))
+            : (assetsBySide.has(p.side) || hasFactionSurrendered(match, p.side) || Boolean(match?.eliminations?.[p.side]))
     ));
+
+    if (match && !match.eliminations) match.eliminations = {};
+    const eliminations = match?.eliminations || {};
 
     const statusBySide = new Map();
     const defeatedSides = [];
     const surviving = [];
     for (const p of entered) {
-        const status = isSideEliminated(p.side, assetsBySide.get(p.side), { winCondition: mode, match });
+        const alreadyRecorded = Boolean(eliminations[p.side]);
+        const status = alreadyRecorded
+            ? { eliminated: true, reason: eliminations[p.side].reason }
+            : isSideEliminated(p.side, assetsBySide.get(p.side), { winCondition: mode, match });
         statusBySide.set(p.side, status);
         if (status.eliminated) defeatedSides.push(p.side);
         else surviving.push(p);
@@ -298,25 +632,6 @@ export function evaluateMatchOutcome({
             ? participants.find((p) => p.faction === playerFaction).side
             : null);
 
-    // Immediate defeat in single-player when the local player surrenders.
-    if (singlePlayer && localSide && hasFactionSurrendered(match, localSide)) {
-        const opponents = surviving.filter((p) => p.side !== localSide);
-        const winningTeam = opponents[0]?.teamKey ?? null;
-        const winningSides = winningTeam
-            ? opponents.filter((p) => p.teamKey === winningTeam).map((p) => p.side)
-            : [];
-        return {
-            over: true,
-            outcome: "lost",
-            winner: winningSides[0] ?? null,
-            winningSides,
-            winningTeam,
-            defeatedSides,
-            reason: "surrender",
-            winCondition: mode
-        };
-    }
-
     const enteredTeams = new Set(entered.map((p) => p.teamKey));
     if (enteredTeams.size < 2) {
         return {
@@ -326,9 +641,45 @@ export function evaluateMatchOutcome({
             winningSides: [],
             winningTeam: null,
             defeatedSides,
+            newEliminations: [],
+            eliminations,
+            standings: buildStandings(entered, eliminations, []),
             reason: null,
             winCondition: mode
         };
+    }
+
+    // Record newly eliminated sides and retire their leftovers (GM28 Do #1, #4, #5).
+    const enteredIdSet = new Set(entered.map((p) => p.side));
+    const newlyEliminated = defeatedSides.filter((side) => !eliminations[side]);
+    const newEliminations = [];
+    if (newlyEliminated.length > 0) {
+        const totalSides = entered.length;
+        const alreadyOut = Object.keys(eliminations).filter((s) => enteredIdSet.has(s)).length;
+        const place = Math.max(1, totalSides - alreadyOut - newlyEliminated.length + 1);
+        for (const side of newlyEliminated) {
+            const reason = hasFactionSurrendered(match, side)
+                ? "surrender"
+                : (statusBySide.get(side)?.reason || mode);
+            const defeatedBy = findLastAttacker(side, { match, world, surviving });
+            const { wayText, selfMessage, publicMessage } = buildEliminationMessages(
+                side, place, totalSides, reason, defeatedBy, match, factions
+            );
+            retireBeatenSide(side, { match, world, buildingDefs, onVisualChange });
+            const entry = {
+                side,
+                place,
+                totalSides,
+                reason,
+                defeatedBy,
+                wayText,
+                tick: Math.trunc(world?.tick ?? 0),
+                selfMessage,
+                publicMessage
+            };
+            eliminations[side] = entry;
+            newEliminations.push(entry);
+        }
     }
 
     const survivingTeams = new Set(surviving.map((p) => p.teamKey));
@@ -340,6 +691,9 @@ export function evaluateMatchOutcome({
             winningSides: [],
             winningTeam: null,
             defeatedSides,
+            newEliminations,
+            eliminations,
+            standings: buildStandings(entered, eliminations, []),
             reason: null,
             winCondition: mode
         };
@@ -353,6 +707,9 @@ export function evaluateMatchOutcome({
             winningSides: [],
             winningTeam: null,
             defeatedSides,
+            newEliminations,
+            eliminations,
+            standings: buildStandings(entered, eliminations, []),
             reason: "mutual-destruction",
             winCondition: mode
         };
@@ -375,6 +732,8 @@ export function evaluateMatchOutcome({
         outcome = localWon ? "won" : "lost";
     }
 
+    void singlePlayer; // reserved for future netcode parity
+
     return {
         over: true,
         outcome,
@@ -382,6 +741,9 @@ export function evaluateMatchOutcome({
         winningSides,
         winningTeam,
         defeatedSides,
+        newEliminations,
+        eliminations,
+        standings: buildStandings(entered, eliminations, winningSides),
         reason,
         winCondition: mode
     };

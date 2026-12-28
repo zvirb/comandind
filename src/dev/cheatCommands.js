@@ -6,6 +6,7 @@ import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPE
 import { resolveSideId } from "../game/players.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { addUpgrade } from "../game/upgrades.js";
+import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
 /**
@@ -346,6 +347,56 @@ export const COMMANDS = {
         run(scene) {
             scene.endMatch("lost");
             return "Match lost";
+        }
+    },
+    surrender: {
+        usage: "surrender [side]",
+        help: "Surrender a side (defaults to the human player) and keep the match going if 2+ rival teams remain",
+        run(scene, [faction]) {
+            const side = faction ? parseFaction(faction, scene.match) : scene.playerId;
+            const res = surrenderSide(side, {
+                match: scene.match,
+                world: scene.world,
+                buildingDefs: scene.services?.gameData?.buildings,
+                onVisualChange: (entity) => scene.entityFactory?.refreshEntityOwnerVisual(entity)
+            });
+            if (!res.ok) throw new CheatError(`Could not surrender ${side}: ${res.reason}`);
+            scene.checkMatchOutcome?.();
+            return `${side} surrendered (${res.retiredIds.length} entities retired)`;
+        }
+    },
+    defeat: {
+        usage: "defeat [side] [attacker]",
+        help: "Destroy a side's vital assets (optionally attributing the defeat to attacker) and evaluate match outcome",
+        run(scene, [faction, attacker]) {
+            const side = faction ? parseFaction(faction, scene.match) : scene.playerId;
+            const killer = attacker ? parseFaction(attacker, scene.match) : null;
+            if (killer && scene.match?.lastAttackerBySide) {
+                scene.match.lastAttackerBySide[side] = killer;
+            }
+            let count = 0;
+            for (const entity of [...scene.world.entities]) {
+                const b = entity.getComponent(BuildingComponent);
+                const u = entity.getComponent(UnitComponent);
+                const owner = b?.playerId ?? u?.playerId ?? b?.faction ?? u?.faction;
+                if (owner !== side) continue;
+                const isHq = Boolean(b?.isHeadquarters || b?.buildingType === "hq");
+                const isBuilder = Boolean(u?.isBuilder);
+                const killIt = scene.winCondition === "destroy-hq"
+                    ? (isHq || isBuilder)
+                    : (scene.winCondition === "destroy-all" ? true : (Boolean(b) || isBuilder));
+                if (!killIt) continue;
+                const hp = entity.getComponent(HealthComponent);
+                if (hp) {
+                    hp.currentHealth = 0;
+                    hp.isDead = true;
+                    if (killer) hp.killedBy = killer;
+                }
+                entity.active = false;
+                count++;
+            }
+            scene.checkMatchOutcome?.();
+            return `Defeated ${side}${killer ? ` by ${killer}` : ""} (${count} assets lost)`;
         }
     }
 };

@@ -53,8 +53,18 @@ export class RadarContacts {
      * @param {() => boolean} [options.isOn] - whether the player has a radar; without one nothing is reported
      * @param {(ping: {x: number, y: number}) => void} [options.onSpotted]
      */
-    constructor({ world, faction, getMap, isOn = () => true, onSpotted = () => {}, dayNight = null, anomalyRules = null }) {
-        Object.assign(this, { world, faction, getMap, isOn, onSpotted, dayNight });
+    constructor({
+        world,
+        faction,
+        getMap,
+        isOn = () => true,
+        onSpotted = () => {},
+        dayNight = null,
+        anomalyRules = null,
+        getViewerSides = null,
+        seeWholeMap = null
+    }) {
+        Object.assign(this, { world, faction, getMap, isOn, onSpotted, dayNight, getViewerSides, seeWholeMap });
         this.anomalyRules = normalizeAnomalyRules(anomalyRules);
         this.grid = null;
         this.time = 0;
@@ -65,9 +75,25 @@ export class RadarContacts {
         this.pings = []; // { x, y, time }, in world pixels
     }
 
-    /** Whether the player may see this on the radar: all of their own, others only while in sight. */
+    _activeViewerSides() {
+        if (typeof this.getViewerSides === "function") {
+            const list = this.getViewerSides();
+            return Array.isArray(list) ? list.filter(Boolean) : [];
+        }
+        return this.faction ? [this.faction] : [];
+    }
+
+    _isWholeMap() {
+        return typeof this.seeWholeMap === "function" && Boolean(this.seeWholeMap());
+    }
+
+    /** Whether the player may see this on the radar: all of their own/allied viewers', others only while in sight (or whole map). */
     shows(entity) {
-        return sideOf(entity) === this.faction || this.visible.has(entity.id);
+        if (this._isWholeMap()) return true;
+        const viewers = this._activeViewerSides();
+        const owner = sideOf(entity);
+        if (owner && viewers.includes(owner)) return true;
+        return this.visible.has(entity.id);
     }
 
     /** Displayed radar/minimap world position for an entity, applying bolide magnetic anomaly jitter when unhardened. */
@@ -105,15 +131,36 @@ export class RadarContacts {
         const { width, height, tileSize } = map;
         const craters = map.bolideCraters || [];
         const rimBonus = this.anomalyRules.rimRangeBonusTiles;
+        const wholeMap = this._isWholeMap();
+        const viewers = this._activeViewerSides();
+        const viewerSet = new Set(viewers);
         const ours = [];
         const others = [];
         for (const entity of this.world.entities) {
             if (!entity.active || entity.destroyed || !entity.hasComponent(TransformComponent)) continue;
             const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-            if (owner) ((owner.playerId ?? owner.faction) === this.faction ? ours : others).push(entity);
+            if (!owner) continue;
+            const side = sideOf(entity);
+            if (side && viewerSet.has(side)) ours.push(entity);
+            else others.push(entity);
         }
-        if (this.dayNight) {
-            this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(this.faction, entity)).map((entity) => entity.id));
+        if (wholeMap) {
+            this.visible = new Set(others.map((entity) => entity.id));
+            if (this.grid?.width === width && this.grid?.height === height) {
+                for (const viewer of viewers) {
+                    const seen = this.grid.visible?.get?.(viewer);
+                    if (seen) seen.fill(1);
+                }
+            }
+        } else if (this.dayNight && viewers.length === 1) {
+            const viewer = viewers[0];
+            this.visible = new Set(others.filter((entity) => this.dayNight.canSeeEntity(viewer, entity)).map((entity) => entity.id));
+        } else if (this.dayNight && viewers.length > 1) {
+            this.visible = new Set(
+                others
+                    .filter((entity) => viewers.some((viewer) => this.dayNight.canSeeEntity(viewer, entity)))
+                    .map((entity) => entity.id)
+            );
         } else {
             const hasElev = Boolean(map && (typeof map.getElevation === "function" || map.elevation));
             if (this.grid?.width !== width || this.grid?.height !== height) {
@@ -125,7 +172,7 @@ export class RadarContacts {
                 tileSize,
                 getSightRadius: (entity) => (hasElev ? sightOf(entity, tileSize) : sightOf(entity, tileSize, map, rimBonus))
             });
-            this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize)).map((entity) => entity.id));
+            this.visible = new Set(others.filter((entity) => this.isInSight(entity, tileSize, viewers)).map((entity) => entity.id));
         }
 
         this.directSightIds = new Set();
@@ -170,15 +217,16 @@ export class RadarContacts {
         }
     }
 
-    isInSight(entity, tileSize) {
+    isInSight(entity, tileSize, viewers = this._activeViewerSides()) {
         const building = entity.getComponent(BuildingComponent);
         if (building?.buried) return false;
+        if (viewers.length === 0) return false;
         const { x, y } = entity.getComponent(TransformComponent);
         const [halfW, halfH] = [(building?.footprintWidth ?? 0) / 2, (building?.footprintHeight ?? 0) / 2];
         const tile = (at) => Math.floor(at / tileSize);
         for (let ty = tile(y - halfH); ty <= tile(y + Math.max(0, halfH - 1)); ty++) {
             for (let tx = tile(x - halfW); tx <= tile(x + Math.max(0, halfW - 1)); tx++) {
-                if (this.grid.isTileVisible(this.faction, tx, ty)) return true;
+                if (viewers.some((viewer) => this.grid.isTileVisible(viewer, tx, ty))) return true;
             }
         }
         return false;
