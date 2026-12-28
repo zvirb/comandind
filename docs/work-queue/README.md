@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1740 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 1746 rows.
 
 | File | What it is |
 |---|---|
@@ -71,6 +71,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **People at work in every building (B26-B28, TW24, GV53-GV55, VO09):** mechanics, generals, guards, dock hands and shopkeepers who come with their building and show what it is doing (docs/gameplay/building-staff.md). Asked for by Markus, 28 December 2026.
 - **Small things that give way (M44, M45, GV56, GV57, AU21):** fences, lamp posts, stalls, shrubs, flowers and crops that bend, break and come back (docs/gameplay/small-things.md). Asked for by Markus, 28 December 2026.
 - **Street lights (TW25, EC45, GV58):** lamps that light up and go dark with a town's power, and Geneva's offer to put up its own. Asked for by Markus, 28 December 2026.
+- **Aircraft crashes (C27, C28, U41, GV59, GV60, AU22):** aircraft that fall, hurt what they land on and never come down twice the same way, and crews who get out (docs/gameplay/aircraft-crashes.md). Asked for by Markus, 28 December 2026.
 - **Long matches (B10, B11, EC23, QA06, UI20, MP11):** matches of two hours or more (Q72-Q78): researched tiers, standing orders for bases, lasting seams, and saving on and offline.
 - **Ways to win and a more realistic war (AI10-AI12, GM04-GM15, AB15, AB16, EC24-EC27, M15, U19):** five new wins (Q79), towns, junctions, fuel depots, soldiers and other help from friendly towns, weather, rail bridges, and computer players that lay lines first.
 - **Ground that changes (M19-M25, U26, GT13, GV11, B17, GV14):** tiles get wet, muddy, cracked, burnt, shelled and touched by crystal; vehicles leave tracks, many soldiers leave footprints, busy ways become trails, and soldiers who spot strange tracks are more vigilant, gunfire tears up trees that slowly grow back, trucks crush flowers, and neglected buildings get moss (Markus, 27 Dec 2026).

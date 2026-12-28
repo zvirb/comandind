@@ -2408,6 +2408,12 @@ J("TW17", "People at work: town works, station, port, shops and days out", "Map"
       "Repairs: the line fitters mend a broken power line of the town, plumbers a burst main, the road gang fills shell holes in streets, slowly and only in quiet times. A player who guards them gains trust.",
       "A building with nobody left in it looks closed. Work stops in danger (TW03) and when the town is hungry."],
   gate="Tests: each trade has a place and hours, rounds by weather and climate, repairs, danger, limits on people and vehicles, saves; 60 FPS over a city. GIF of a morning in a town.")
+J("AU22", "Sounds of aircraft going down", "Audio", "src/audio", "S", ["AU14", "C28"], read=["docs/gameplay/aircraft-crashes.md", "docs/design-system/audio-language.md"],
+  goal="You hear that a plane is lost before you see where it falls.",
+  do=["Engine that coughs and stops, the rising howl of a dive, a jet flame going out, a helicopter that whirls, the airship's groaning frame, metal that tears, pieces that whistle.",
+      "Landings by ground: earth, wood, roof, water, sand and snow, runway with sparks; small, middle and large; at least 4 versions of each, so that sound and picture vary together.",
+      "The howl lasts as long as the fall. One fall is loud at a time, others stay in the background, and nothing is heard through the fog."],
+  gate="Tests: every version of C28 has its sounds, length fits the fall, limits, fog.")
 J("AU21", "Sounds of small things breaking, and of street lamps", "Audio", "src/audio", "S", ["AU14", "M44", "M45", "TW25"], read=["docs/gameplay/small-things.md", "docs/design-system/audio-language.md"],
   goal="You hear a tank go through a garden: boards crack, glass breaks, a bin rolls away.",
   do=["Wood, glass, thin metal, pottery, canvas, stone and water, three versions each at least, light and heavy. Leaves, reeds and dry branches for soldiers in shrubs, splashes for puddles.",
@@ -2743,6 +2749,36 @@ J("C25", "Each unit has its own sight", "Combat", "public/assets/data, src/fog, 
       "A tank with closed hatches sees less to the sides and behind (C26). Night, height and smoke act on the new numbers as they do now.",
       "Computer players send a scout before they attack. Range rings and tooltips show the real numbers."],
   gate="Tests: sight per type, scouting for artillery, night and height. Length and winner of ten set battles before and after, 300 units at no more than 0.5 ms extra per step, saves. Screenshot of the same place with a scout and a rifleman.")
+# Markus, 28 Dec 2026: "aircraft crash falling from the sky and do damage to whatever they land on.  This requires a number of different versions of each crash to ensure that they don't all look the same."
+CRASH = "docs/gameplay/aircraft-crashes.md"
+J("C27", "Aircraft that are shot down fall and hurt what they land on", "Combat", "src/ecs/combat, src/ecs/air, public/assets/data", "M", ["U13", "C05", "C06", "C17"],
+  read=[CRASH, "src/ecs/combat/UnitDeathSystem.js", "src/ecs/air/AirUnits.js", "src/ecs/combat/splash.js"],
+  goal="A downed bomber is still a danger until it lies on the ground. Today it blows up in the air, its wreck lies under it at once, and nobody below is hurt.",
+  do=["At zero health an aircraft becomes a falling one: no orders, no shots, no target for guns, no place in the count of units. It keeps its speed and direction, loses height for 1 to 6 seconds by kind, and lands where that takes it. The match's own random numbers choose the place, so every player and replay sees the same.",
+      "On landing it does damage by the table in docs/gameplay/aircraft-crashes.md: by weight, fuel left and bombs left, greatest at the hit and less along the slide, through the area damage of C05. It hurts friend, enemy and town alike, but always less than its own bombs would.",
+      "What it hits matters: buildings take it on the roof, a wood breaks (M24), water swallows it, a runway or road is blocked by the wreck until it is cleared. It leaves a furrow or a crater (M21). Fuel on board starts fires once C20 is built.",
+      "A shadow and smoke show where it is going to fall, and idle soldiers below run aside. Units with orders carry on.",
+      "The same for every other way down: no fuel left, a sunk carrier, a runway that is gone, an accident. Aircraft shot on the ground burn where they stand. Passengers of a transport are lost, except those whom U41 saves.",
+      "Trust: a warplane that falls on a town costs the shooter little, a civil one costs much (TW16). The atom bomb never goes off; it is lost, as C10 says.",
+      "The wreck lies at the place of the landing, not under the hit, and gives its materials there (EC10, EC33)."],
+  gate="Tests: each kind of aircraft on a field, building, wood, water and unit; damage by fuel and bombs and never above its own load; friend and enemy; not a target while falling; map edge; no fuel; victory is counted at once; saves in the middle of a fall; replays. GIF of a bomber that falls into a base.")
+J("C28", "Many versions of each crash", "Combat", "src/rendering, src/ecs/combat, public/assets/data", "M", ["C27", "GV59"],
+  read=[CRASH, "src/rendering/WreckLookSystem.js", "docs/design-system/effects.md"],
+  goal="Ten planes come down and no two look the same.",
+  do=["Put every crash together from four lists in the data: where it was hit (engine, wing, tail, fuel, bombs, crew), how it falls, how it lands and how the wreck lies. The page has the lists for propeller planes, jets, large planes, helicopters and the airship: at least 6 falls and 4 landings for each family.",
+      "The hit and the ground narrow the choice, so it makes sense: a lost wing rolls to that side, a hit helicopter without its tail rotor spins, a belly slide needs open ground, a nose stands up only in soft earth.",
+      "The path of C27 belongs to the version: a glide goes far, a dive falls close by. So the version comes from the match's random numbers. Small differences that change nothing in the game, such as smoke, pieces, speed of turning and mirror image, are made on the screen.",
+      "Never the same version twice in a row on one screen, and none of the last three for the same kind of aircraft while others fit.",
+      "Badly damaged aircraft show it before: thin smoke below half health, thick smoke and a cough of the engine below a quarter, so a fall doesn't come from nothing.",
+      "In a fall with pieces, each piece draws its own trail and hurts a little where it lands, at most 5 for one aircraft. The limits of docs/design-system/effects.md hold, and reduced motion gets a plain short glide."],
+  gate="Tests: 200 crashes per family use every version, no repeat in a row, only versions that fit the hit and the ground, same seed same crash, reduced motion, limits; 60 FPS with 10 falling at once. A page in `?debug=roster` that plays every version. GIF with twelve different crashes side by side.")
+J("U41", "Crews who jump out or climb out of the wreck", "Unit behaviour", "src/ecs, src/ecs/air", "S", ["C27", "GV60"], read=[CRASH, "docs/gameplay/unit-emotions.md"],
+  goal="A parachute above the wood after a dogfight: somebody has to be fetched.",
+  do=["When there is time and height, one to three of the crew jump. The parachute drifts with the wind (M31, once built) and lands within 10 tiles. In a hard landing one or two climb out of the wreck. Never both from every aircraft: about one crash in two has survivors, fewer in a dive or a break-up.",
+      "They are unarmed, slow and frightened, hide by themselves in the nearest cover and wait. Any unit of their side with a free place, or an ambulance or helicopter, picks them up; or they walk home when it is quiet.",
+      "A crew that comes home makes the next aircraft of that kind start with part of the old one's rank. The enemy can take them prisoner, where the camp row is built, but nobody shoots at people under a parachute by itself.",
+      "Townspeople who trust that side hide them and give a sign; others call the enemy."],
+  gate="Tests: chance by kind of fall, drift, landing on water and on roofs, hiding, picking up, rank carried over once only, no automatic fire, saves and replays. GIF of a jump and a pick-up.")
 J("C26", "Rifles blind a tank and don't shoot it to pieces", "Combat", "src/ecs/combat, public/assets/data", "S", ["C15", "C22"],
   read=["docs/gameplay/units-1950.md", "src/ecs/combat", "public/assets/data/rules.json"],
   goal="Armour counts. Today ten riflemen wreck a main tank in 28 seconds, because each bullet still does a fifth of its damage.",
@@ -3786,6 +3822,8 @@ GSH = [
     ("GV56", "Small things of streets and gardens, whole and broken", "For M44 (docs/gameplay/small-things.md): fences of wood, wire mesh and wattle with gates and corners, low stone, brick and mud walls, signposts, telegraph poles, stalls, carts, tables and chairs, benches, bins, letter boxes, crates, barrels, hydrants, troughs, washing lines, tents, sheds and bicycles. Each whole, bent or leaning, and flat or in pieces, with a few loose bits that can fly. Green, desert and winter, 1950s, at least 3 versions of the common ones. Fences and walls join in pieces of one tile, so that one piece can lie flat between two that stand.", []),
     ("GV57", "Shrubs, reeds, crops and flowers that move and break", "For M25 and M45 (docs/gameplay/small-things.md): at least 6 shrubs per climate, each whole, bent, bare and as a stump, burnt too; tall grass, reeds and flowers standing, parted, flat and cut off; wheat, vegetables and vines standing, flat and burnt. A short sway and shake of 6 to 8 pictures each. Loose leaves, petals, twigs, snow and spray as small effects.", []),
     ("GV58", "Street lamps, lit and dark, and the fitters who put them up", "For TW25 and EC45: oil lamp on a bracket, gas lamp, plain electric lamp on a wooden pole and on an iron post, and Geneva's lamp: slim ivory post, clean white light with a trace of cyan, a small enamel plate and no real brand. A hanging lamp for narrow desert lanes. Each unlit, lit, flickering, shot out, bent and lying flat, in green, desert and winter, with its pool of light as a separate picture (the way GV09 does it). Also: a lamplighter with his ladder, Geneva's fitters' van with posts on the roof, two fitters who dig, climb and pull cable, and the hole and half-built post. 1950s first; the 2050 lamps are the same list on a thin mast.", ["GV09"]),
+    ("GV59", "Aircraft crashes: falling, breaking and lying in pieces", "For C27 and C28 (docs/gameplay/aircraft-crashes.md): for every aircraft of the three sides and for the civil ones of GV42, from its own model. In the air: smoking, burning, without a left or right wing, without its tail, nose half and tail half, and turned over, in enough directions and tilts that a spin or tumble runs smoothly. For helicopters: rotor broken, rotor loose, tail boom off. For the airship: skin torn, folded in the middle, frame showing. On the ground: at least 4 wrecks each (belly slide, nose in the earth with the tail up, on its back, in scattered pieces), whole and burnt out, half sunk in water, in snow and in sand. Shared by all: long smoke and fire trails in several versions, a furrow in pieces of one tile, broken roof to lay over a building, splash and oil patch, loose wheels, propellers, engines and sheets of metal. No blood or bodies.", ["GV05", "GV12"]),
+    ("GV60", "Parachutes and crews on foot", "For U41: a parachute opening, hanging, swinging, landing and lying in a heap or in a tree, for each side's cloth; aircrew of each side in flying suit, helmet and life jacket, who fall, land, unbuckle, crouch, limp, wave and swim; a rubber boat. On the rig of GV30 if it is there.", []),
     ("GV14", "Moss, creepers and dirt for neglected buildings", "For B17: see-through pictures that lie over any building and are cut to its outline, in three strengths and at least 4 versions each. Temperate: moss, ivy, grass in the cracks. Desert: drifted sand, dust and dry weeds. Winter: lichen, icicles and snow that nobody clears. Thickest at the foot of walls and in corners, thin on roofs. In the light and colours of the HD buildings.", []),
     ("GT13", "Changed ground: wet, muddy, cracked, burnt, shelled, crystal-touched and worn", "For M19 to M23 and M26, in all three climates. Overlays with soft, uneven edges that lie on top of any plain ground tile, so that no square shows: damp and wet with puddles, mud, cracked dry earth, frozen ruts, scorched black, ash and grass growing back, churned earth, small and large craters dry and full of water, grey brittle grass and blue crystal veins, trampled grass and bare trail, and for M26 a trail half grown over, tracks half filled with snow or blown sand, ruts full of water, and burns and craters dusted with snow. At least 4 versions of each and 3 strengths. Also strips for tracks: ribbed tank tracks, truck tyres and light tyres in mud, snow and sand: one short straight piece of each whose ends overlap without a seam, as the game turns it to make curves and crossings. So tracks and footprints look pressed in from every side and cast no shadow; craters have one and are never turned. No ground tile is drawn again with a mark in it. And footprints for one soldier (snow), a few and many. Quiet enough that units of every player colour stand out at 50% zoom.", []),
     ("GU-UI-ICONS", "Interface icon set", "All command and status icons from DS06, and the symbols for smaller things. The resource, energy and smog icons are GU-RES.", []),
@@ -7080,6 +7118,18 @@ RUN_CHOICES = [
         "chose": "An offer that costs Geneva copper and steel, put up by fitters, under the same contract and bill as its power",
         "instead_of": ["Lights appear by themselves with Geneva's power", "A building the player places in the town"],
         "why": "It follows the story's free light that later costs money, and gives the others something to stop or copy.",
+    },
+    {
+        "date": "2026-12-28", "job": "C27", "question": "Can a player crash aircraft on purpose as a weapon?",
+        "chose": "No. A falling aircraft can't be steered, and always does less damage than its own bombs would",
+        "instead_of": ["The player picks where it falls", "Crashes hurt only one side"],
+        "why": "Markus wants crashes to hurt whatever they land on. A cheap plane must not become the best bomb.",
+    },
+    {
+        "date": "2026-12-28", "job": "C28", "question": "How do crashes get different versions?",
+        "chose": "Mixed from lists: where it was hit, how it falls, how it lands, how the wreck lies",
+        "instead_of": ["A fixed set of finished films for each aircraft"],
+        "why": "A few pictures for each step give many more different crashes, and each still fits the hit and the ground.",
     },
 ]
 
