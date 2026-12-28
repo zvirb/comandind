@@ -319,7 +319,11 @@ export class UnitComponent extends Component {
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
         this.experience = 0;
+        this.xpMilli = 0;
+        this.rank = 0;
         this.veterancy = "rookie"; // rookie, veteran, elite
+        this.selfHealCarryMilli = 0;
+        this.lastCombatMs = -1000000;
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range

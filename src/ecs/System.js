@@ -10,7 +10,8 @@ import {
     CombatComponent,
     CommandComponent,
     AIComponent,
-    BuildingComponent
+    BuildingComponent,
+    UnitComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
@@ -24,6 +25,7 @@ import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
+import { getUnitCombatModifiers } from "./combat/veterancy.js";
 import {
     STANCES,
     canAutoTargetInStance,
@@ -885,6 +887,10 @@ export class CombatSystem extends System {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
         attacker.getComponent(FuelComponent)?.burnShot();
+        const attackerUnit = attacker.getComponent(UnitComponent);
+        if (attackerUnit) {
+            attackerUnit.lastCombatMs = this.world?.simTimeMs ?? combat.simNow();
+        }
         const projectiles = this.getProjectileSystem();
         const tileSize = projectiles?.tileSize ?? 48;
         checkVolatileMisfire(this.world, attacker, tileSize);
@@ -895,13 +901,25 @@ export class CombatSystem extends System {
         }
         const health = target.getComponent(HealthComponent);
         const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
-        const damage = health.takeDamage(hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier), combat.damageType);
+        const { damagePermille } = getUnitCombatModifiers(attacker, this.combatRules?.veterancy);
+        const damage = health.takeDamage(
+            hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier * (damagePermille / 1000)),
+            combat.damageType
+        );
         if (damage > 0) {
             recordIncomingFire(target, attacker.id, sideOf(attacker), this.world?.simTimeMs ?? combat.simNow());
         }
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
         this.world?.emotionSystem?.recordDamage({
+            attackerId: attacker.id,
+            attackerSide: sideOf(attacker),
+            target,
+            damage,
+            maxHealth: health.maxHealth,
+            killed: health.isDead
+        });
+        this.world?.veterancySystem?.recordDamage({
             attackerId: attacker.id,
             attackerSide: sideOf(attacker),
             target,

@@ -395,9 +395,10 @@ export function exportUnitLoyaltyState(entity) {
     const unit = entity?.getComponent?.("UnitComponent");
     const em = entity?.getComponent?.("EmotionComponent");
     if (!em) return null;
+    const rank = Math.max(0, Math.trunc(Number(em.rank) || 0), Math.trunc(Number(unit?.rank) || 0));
     return {
         unitType: unit?.unitType ?? null,
-        rank: Math.max(0, Math.trunc(Number(em.rank) || 0)),
+        rank,
         loyalty: clampEmotion(em.loyalty)
     };
 }
@@ -410,7 +411,13 @@ export function restoreUnitLoyaltyState(entity, saved, rules = DEFAULT_EMOTION_R
         em.loyalty = clampEmotion(saved.loyalty, rules);
     }
     if (saved.rank !== undefined) {
-        em.rank = Math.max(0, Math.trunc(Number(saved.rank) || 0));
+        const cleanRank = Math.max(0, Math.trunc(Number(saved.rank) || 0));
+        em.rank = cleanRank;
+        const unit = entity?.getComponent?.("UnitComponent");
+        if (unit) {
+            unit.rank = cleanRank;
+            unit.veterancy = cleanRank >= 5 ? "elite" : cleanRank >= 1 ? "veteran" : "rookie";
+        }
     }
     return true;
 }
