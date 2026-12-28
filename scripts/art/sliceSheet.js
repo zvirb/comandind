@@ -11,6 +11,8 @@ import path from "path";
 import { Image } from "canvas";
 import { getSheetLayout } from "./unitCatalog.js";
 
+// The sheets used last. All of them together, unpacked, don't fit in 16 GB of memory
+const KEPT_SHEETS = 4;
 const imageCache = new Map();
 
 function loadPngSync(pngPath) {
@@ -21,7 +23,15 @@ function loadPngSync(pngPath) {
         }
         img = new Image();
         img.src = fs.readFileSync(pngPath);
-        imageCache.set(pngPath, img);
+    }
+    // Last in the map is the newest
+    imageCache.delete(pngPath);
+    imageCache.set(pngPath, img);
+    if (imageCache.size > KEPT_SHEETS) {
+        const [oldest, unused] = imageCache.entries().next().value;
+        imageCache.delete(oldest);
+        // Gives the pixels back at once, without waiting for the garbage collector
+        unused.src = Buffer.alloc(0);
     }
     return img;
 }

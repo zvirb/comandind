@@ -68,6 +68,7 @@ export function createMatchState({
     startingResources = null,
     factions = FACTION_IDS,
     players = null,
+    researchedTiers = null,
     speed = 1,
     paused = false,
     timeOfDay = "cycle",
@@ -80,9 +81,24 @@ export function createMatchState({
     const sideIds = Array.isArray(players) && players.length > 0
         ? players.map((p) => p.id)
         : factions;
+    const normalizeTiers = (value) => (
+        Array.isArray(value)
+            ? [...new Set([1, ...value.filter((t) => Number.isInteger(t) && t >= 1 && t <= 4)])].sort((a, b) => a - b)
+            : [1]
+    );
+    const tiersFor = (id) => {
+        if (Array.isArray(researchedTiers)) return normalizeTiers(researchedTiers);
+        if (researchedTiers && typeof researchedTiers === "object") {
+            const p = Array.isArray(players) ? players.find((entry) => entry.id === id) : null;
+            return normalizeTiers(researchedTiers[id] ?? (p ? researchedTiers[p.faction] : null));
+        }
+        return [1];
+    };
     const match = {
         credits: Object.fromEntries(sideIds.map((id) => [id, startingCredits])),
         resources: Object.fromEntries(sideIds.map((id) => [id, createResourcePool(startingResources || {})])),
+        researchedTiers: Object.fromEntries(sideIds.map((id) => [id, tiersFor(id)])),
+        tierResearch: Object.fromEntries(sideIds.map((id) => [id, null])),
         pollution: 0,
         emissions: Object.fromEntries(sideIds.map((id) => [id, 0])),
         surrendered: Object.fromEntries(sideIds.map((id) => [id, false])),
@@ -105,7 +121,7 @@ export function createMatchState({
         stepCarry: 0
     };
     if (match.players) {
-        for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits"]) {
+        for (const key of ["credits", "resources", "researchedTiers", "tierResearch", "emissions", "surrendered", "startingUnits"]) {
             attachUniqueFactionAliases(match[key], match.players);
         }
     }

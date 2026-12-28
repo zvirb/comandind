@@ -41,6 +41,7 @@ import { KeyMap, chordOf } from "../core/keyMap.js";
 import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
+import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
 import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
 import { getFactionResources } from "../game/matchState.js";
@@ -88,8 +89,9 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+        this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
         this.unitsShown = []; // selected units whose card is open
@@ -188,11 +190,12 @@ export class BaseControls {
         this.numbers = el("div", { class: "base-card__numbers", id: "card-numbers", role: "group", "aria-label": "Which one takes your orders" });
         this.status = el("p", { class: "base-card__status", id: "card-status", role: "status" });
         this.pages = el("div", { id: "card-pages" });
+        this.tierBox = el("div", { class: "base-panel__tier", id: "tier-research-box", hidden: true });
         this.unitCard = el("div", { class: "unit-card", id: "unit-card", hidden: true });
         this.unitCardKey = "";
         this.selectedUnitsShown = [];
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
-        this.body = el("div", { class: "base-card__body" }, this.list, this.rangeButton, this.lineList, this.lineBox);
+        this.body = el("div", { class: "base-card__body" }, this.tierBox, this.list, this.rangeButton, this.lineList, this.lineBox);
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Selected building", "data-faction": this.faction, hidden: true },
             el("div", { class: "ui-panel" },
                 el("div", { class: "base-card__head" }, this.title, this.pinButton, this.closeButton),
@@ -409,12 +412,18 @@ export class BaseControls {
         const { entity } = this.card();
         const open = this.kindOf(entity)?.id;
         const { readyEntries } = this.base.yardOf(this.playerId);
+        const research = this.base.researchOf?.(this.playerId) ?? null;
         this.strip.show(this.kinds.map((kind) => {
             const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
             const states = makers.map((maker) => {
                 const line = this.lineOfMaker(kind, maker.id);
                 const mine = !page || (line[0] && pageOf(this.base.itemOf(line[0].itemId), this.base.buildingDefs) === page);
+                const researchHere = id === "base" && research?.hqId === maker.id;
+                if (!mine && researchHere) {
+                    const still = Boolean(research.pausedMessage);
+                    return { works: !still, still, text: still ? `Tier ${research.tier}: ${research.pausedMessage}` : `Researching Tier ${research.tier}` };
+                }
                 const still = mine && (line[0] ? Boolean(line[0].pausedMessage) : !page && !this.base.producerPowerStatus(maker).online);
                 return { works: Boolean(mine && line[0] && !still), still, text: still ? this.producerStatus(maker, line) : "" };
             });
@@ -503,6 +512,9 @@ export class BaseControls {
             ? this.base.optionsOf(this.playerId).filter(({ id, missing }) => missing.length <= 1 && pageOf(buildingDefs.get(id), buildingDefs) === this.page)
             : this.base.unitOptionsOf(this.playerId).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
         const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
+        const researched = this.base.researchedTiersOf?.(this.playerId) ?? [1];
+        const research = this.base.researchOf?.(this.playerId) ?? null;
+        const nextResearch = this.base.nextResearchOf?.(this.playerId) ?? null;
         const makerLines = makers.map((maker) => this.lineOfMaker(kind, maker.id));
         const pool = getFactionResources(this.base.match, this.playerId);
         const paying = entity ? this.base.payingBase(this.playerId, { payer: entity.id }) : null;
@@ -520,10 +532,12 @@ export class BaseControls {
             entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
             basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
+            researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
             RESOURCE_IDS.map((rid) => [Math.floor(tileStock[rid] ?? 0), otherStock[rid] ?? 0])
         ]);
         if (key === this.listKey) return;
         this.listKey = key;
+        this.updateTierBox(entity, isYard, researched, research, nextResearch);
         const opened = `${entity?.id}/${kind?.id}`;
         if (opened !== this.openedCard) this.body.scrollTop = 0;
         this.openedCard = opened;
@@ -534,8 +548,14 @@ export class BaseControls {
         const missingLabel = (missing) => missing
             .map((m) => name(resolveForFaction(m, "buildings", this.faction, buildingDefs) || m).toLowerCase())
             .join(" and ");
+        const lockReason = (missing, missingTier) => {
+            const parts = [];
+            if (missing.length > 0) parts.push(missingLabel(missing));
+            if (missingTier !== null && missingTier !== undefined) parts.push(`tier ${missingTier} research`);
+            return parts.join(" and ");
+        };
         let tiles = 0;
-        const item = (category) => ({ id, unlocked, missing }) => {
+        const item = (category) => ({ id, unlocked, missing, missingTier }) => {
             tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
             const tileCost = def?.costs || this.base.itemOf(id)?.costs || {};
@@ -559,7 +579,7 @@ export class BaseControls {
                 otherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
-                needs: missingLabel(missing),
+                needs: lockReason(missing, missingTier),
                 ready: isReady,
                 progress: isReady ? null : progress,
                 queue: waiting,
@@ -585,7 +605,25 @@ export class BaseControls {
                     ? `${name(id)} — At another headquarters`
                     : `${name(id)}${desc ? `: ${desc}` : ""}`;
             const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
-            node.title = [header, costTip].filter(Boolean).join("\n");
+            const tipModel = buildTooltipModel({
+                name: name(id),
+                cost: tileCost,
+                stock: tileStock,
+                otherStock,
+                def,
+                category,
+                gameData: this.gameData,
+                description: desc,
+                needs: !unlocked && !isReady ? missingLabel(missing) : "",
+                statusNote: canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : ""
+            });
+            node.removeAttribute("title");
+            node.title = "";
+            node.setAttribute("aria-description", [header, costTip].filter(Boolean).join(". "));
+            node.addEventListener("mouseenter", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node.addEventListener("focus", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node.addEventListener("mouseleave", () => this.buildTooltip?.hideSoon());
+            node.addEventListener("blur", () => this.buildTooltip?.hideSoon());
             node.addEventListener("contextmenu", (event) => {
                 event.preventDefault();
                 if (canCancel) this.cancelOrder(id, entity, category);
@@ -641,6 +679,110 @@ export class BaseControls {
             ...gridOf(upgrades, "upgrade")
         );
         this.showProgress();
+    }
+
+    /** Format research duration in seconds (e.g. `720` -> `12m`, `90` -> `1m 30s`). */
+    durationText(seconds) {
+        const total = Math.max(0, Math.round(Number(seconds) || 0));
+        if (total >= 60) {
+            const mins = Math.floor(total / 60);
+            const rem = total % 60;
+            return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`;
+        }
+        return `${total}s`;
+    }
+
+    /** Render the current tier, next-tier research action, active progress, and shortage notice on the HQ card. */
+    updateTierBox(entity, isYard, researched = [1], research = null, next = null) {
+        const isTechBuilding = Boolean(entity && !isYard && (() => {
+            const b = entity.getComponent(BuildingComponent);
+            return b && !b.constructing && b.buildingType === "tech";
+        })());
+        this.researchProgressTarget = null;
+        if (!isYard && !isTechBuilding) {
+            this.tierBox.replaceChildren();
+            return;
+        }
+        const tier = this.base.currentTierOf?.(this.playerId) ?? 1;
+        const yards = this.base.yardsOf(this.playerId);
+        const head = el(
+            "div",
+            { class: "base-panel__tier-head" },
+            el("strong", {}, "Tech tier"),
+            el("span", { class: "ui-badge", id: "current-tier-badge" }, tier >= 4 ? "Tier 4 · Max" : `Tier ${tier} of 4`)
+        );
+        if (research) {
+            const atOtherHq = Boolean(isYard && entity && research.hqId && entity.id !== research.hqId && yards.some((y) => y.id === research.hqId));
+            const noteText = research.pausedMessage
+                ? research.pausedMessage
+                : atOtherHq
+                    ? "At another headquarters"
+                    : `${Math.floor(Math.min(1, research.progressMs / Math.max(1, research.buildTimeMs)) * 100)}%`;
+            const node = el("button", {
+                type: "button",
+                class: `base-item is-building has-cancel${research.paused ? " is-paused" : ""}`,
+                "data-research-tier": String(research.tier),
+                title: "Right-click or press × to cancel",
+                oncontextmenu: (event) => {
+                    event.preventDefault();
+                    this.send(COMMAND_TYPES.CANCEL_RESEARCH, { buildingId: research.hqId });
+                }
+            }, el("span", { class: "base-item__name" }, `Researching Tier ${research.tier}`), el("span", { class: "base-item__note" }, noteText));
+            const cancelBtn = el("button", {
+                type: "button",
+                class: "base-item__cancel",
+                "data-cancel-research": String(research.tier),
+                title: `Cancel Tier ${research.tier} research`,
+                "aria-label": `Cancel Tier ${research.tier} research`,
+                onclick: (event) => {
+                    event.stopPropagation();
+                    this.send(COMMAND_TYPES.CANCEL_RESEARCH, { buildingId: research.hqId });
+                },
+                oncontextmenu: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.send(COMMAND_TYPES.CANCEL_RESEARCH, { buildingId: research.hqId });
+                }
+            }, "×");
+            if (this.researchEntry !== research) this.researchStepper = new SteppedValue();
+            this.researchEntry = research;
+            this.researchProgressTarget = {
+                node,
+                entry: research,
+                stepper: this.researchStepper,
+                note: research.pausedMessage || atOtherHq ? null : node.querySelector(".base-item__note")
+            };
+            this.tierBox.replaceChildren(head, el("div", { class: "base-item-row" }, node, cancelBtn));
+            return;
+        }
+        if (next) {
+            const missingNames = next.missingBuildings.map((id) => {
+                const resolved = resolveForFaction(id, "buildings", this.faction, this.base.buildingDefs) || id;
+                return (this.base.buildingDefs.get(resolved)?.name || id).toLowerCase();
+            });
+            const canOrder = yards.length > 0 && next.canStart;
+            const price = [this.costText(next.costs), next.seconds > 0 ? this.durationText(next.seconds) : ""].filter(Boolean).join(" · ");
+            const noteText = yards.length === 0
+                ? "Needs headquarters"
+                : !next.canStart
+                    ? `Needs ${missingNames.join(" and ")}`
+                    : price;
+            const targetHqId = isYard && entity ? entity.id : yards[0]?.id;
+            const node = el("button", {
+                type: "button",
+                class: "base-item",
+                disabled: !canOrder,
+                "data-research-tier": String(next.tier),
+                title: price ? `Research Tier ${next.tier} (${price})` : `Research Tier ${next.tier}`,
+                onclick: () => this.send(COMMAND_TYPES.RESEARCH_TIER, { tier: next.tier, ...(targetHqId && { buildingId: targetHqId }) })
+            }, el("span", { class: "base-item__name" }, `Research Tier ${next.tier}`), el("span", { class: "base-item__note" }, noteText));
+            this.tierBox.replaceChildren(head, el("div", { class: "base-item-row" }, node));
+            return;
+        }
+        const message = tier < 4 && researched.includes(4)
+            ? "Rebuild required tier buildings to reopen Tier 4."
+            : "All four tiers unlocked.";
+        this.tierBox.replaceChildren(head, el("p", { class: "base-panel__tier-note", role: "status" }, message));
     }
 
     showPages(ready) {
@@ -706,6 +848,9 @@ export class BaseControls {
             if (target.note && target.note.textContent !== text) target.note.textContent = text;
         };
         if (this.building) updateBar(this.building, this.progressEntry, this.buildProgress);
+        if (this.researchProgressTarget) {
+            updateBar(this.researchProgressTarget, this.researchProgressTarget.entry, this.researchProgressTarget.stepper);
+        }
         for (const { note, entity, line, short } of this.producerNotes ?? []) {
             const text = short ? this.shortStatus(entity, line) : this.producerStatus(entity, line);
             if (note.textContent !== text) note.textContent = text;
@@ -718,7 +863,10 @@ export class BaseControls {
         const unitIds = Object.entries(unitQueues)
             .map(([cap, uq]) => `${cap}:${uq.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}`)
             .join(";");
-        return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}`;
+        const research = this.base.researchOf?.(this.playerId);
+        const researched = this.base.researchedTiersOf?.(this.playerId)?.join(",") ?? "1";
+        const next = this.base.nextResearchOf?.(this.playerId);
+        return `${queue.items.map(({ id, pausedMessage }) => `${id}:${pausedMessage || ""}`)}/${ready.length}/${unitIds}/${researched}/${research ? `${research.id}:${research.pausedMessage || ""}` : ""}/${next ? `${next.tier}:${next.canStart}` : ""}`;
     }
 
     /**
@@ -1515,9 +1663,12 @@ export class BaseControls {
         if (this.title.textContent !== title) this.title.textContent = title;
         this.panel.hidden = !title;
         const building = !line && !hasUnits && !unit && entity;
+        const isTechBuilding = Boolean(building && !isYard && !entity.getComponent(BuildingComponent).constructing && entity.getComponent(BuildingComponent).buildingType === "tech");
         this.lineBox.hidden = !line;
+        if (this.panel.hidden) this.buildTooltip?.hideNow();
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
+        this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
         this.list.hidden = Boolean(line || hasUnits || unit);
         this.lineList.hidden = !building || !onBuildings;
         this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
@@ -1576,6 +1727,8 @@ export class BaseControls {
     }
 
     destroy() {
+        this.buildTooltip?.destroy();
+        this.buildTooltip = null;
         this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
         this.cameos?.destroy();

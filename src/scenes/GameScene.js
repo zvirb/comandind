@@ -14,11 +14,12 @@ import {
     TransformComponent,
     UnitComponent,
     BuildingComponent,
+    MovementComponent,
     EmotionComponent,
     EmotionSystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
-import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
@@ -73,7 +74,8 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { SCROLL_AXES, resolveEscapeAction } from "./gameInput.js";
+import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
+import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
@@ -159,6 +161,8 @@ export class GameScene {
         this.base = null; // buildings and power lines, in matches with a map
         this.baseControls = null;
         this.panelManager = null;
+        this.cursorController = null;
+        this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
         this.emotionSystem = null;
@@ -618,6 +622,7 @@ export class GameScene {
                 textures: this.services.textureAtlasManager,
                 teamColor: colorOfSide(this.match, this.playerId, this.services.gameData),
                 panelManager: this.panelManager,
+                gameData: this.services.gameData,
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
@@ -1013,9 +1018,23 @@ export class GameScene {
         };
 
         this.scrollInput = cameraScroll(camera, this.services.application.view);
-        bind("mousemove", (event) => this.baseControls?.onMouseMove(event));
+        this.setupCursorController(bind, camera);
+        bind("mousemove", (event) => {
+            this.baseControls?.onMouseMove(event);
+            this.cursorController?.setPointer({
+                clientX: event.clientX,
+                clientY: event.clientY,
+                shiftKey: Boolean(event.shiftKey),
+                overUi: false
+            });
+            this.cursorController?.update();
+        });
 
         bind("keydown", (event) => {
+            if (event.key === "Shift") {
+                this.cursorController?.setShift(true);
+                this.cursorController?.update();
+            }
             if (event.key === "Escape") {
                 if (!this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && this.resourceBar?.isDrawerOpen()) {
                     this.resourceBar.closeDrawer();
@@ -1075,6 +1094,10 @@ export class GameScene {
         });
 
         bind("keyup", (event) => {
+            if (event.key === "Shift") {
+                this.cursorController?.setShift(false);
+                this.cursorController?.update();
+            }
             const scroll = SCROLL_AXES[this.keyMap.match(event)?.id];
             if (scroll) this.scrollInput.key(scroll.axis, 0);
         });
@@ -1093,10 +1116,20 @@ export class GameScene {
 
         // Bound after the selection system's handler, so its orders are already given
         bind("mousedown", (event) => {
+            if (event.button === 1) {
+                this.cursorController?.setPanning(true);
+                this.cursorController?.update();
+            }
             if (this.christmas && event.button === 2) this.christmas.onOrder(event);
             if (this.baseControls) this.baseControls.onMouseDown(event);
         });
-        bind("mouseup", () => this.baseControls?.onMouseUp());
+        bind("mouseup", (event) => {
+            if (event?.button === 1) {
+                this.cursorController?.setPanning(false);
+                this.cursorController?.update();
+            }
+            this.baseControls?.onMouseUp();
+        });
 
         const zoom = (event) => {
             if (event.delta === 0) return;
@@ -1109,6 +1142,168 @@ export class GameScene {
         bind("trackpadpan", (event) => {
             camera.targetX += event.deltaX;
             camera.targetY += event.deltaY;
+        });
+    }
+
+    /** Install DS07 cursor controller so the canvas cursor matches the next click (UI13). */
+    setupCursorController(_bind, camera) {
+        const canvas = this.services.application?.view;
+        if (!canvas) return;
+        this.cursorController = new CursorController({
+            canvas,
+            resolve: (state) => this.resolveCursorForState(state, camera, canvas)
+        });
+        if (typeof window !== "undefined") {
+            const onMove = (event) => {
+                const overUi = Boolean(
+                    this.inGameMenu?.isOpen?.()
+                    || this.settingsOverlay
+                    || hasOpenDialog()
+                    || this.bigMap?.isOpen?.()
+                    || (event.target && event.target !== canvas)
+                );
+                this.cursorController?.setPointer({
+                    clientX: event.clientX,
+                    clientY: event.clientY,
+                    shiftKey: Boolean(event.shiftKey),
+                    overUi
+                });
+                this.cursorController?.update();
+            };
+            const onKey = (event) => {
+                if (typeof event.shiftKey === "boolean") {
+                    this.cursorController?.setShift(event.shiftKey);
+                    this.cursorController?.update();
+                }
+            };
+            const onUp = (event) => {
+                if (event.button === 1) {
+                    this.cursorController?.setPanning(false);
+                    this.cursorController?.update();
+                }
+            };
+            const onLeave = () => {
+                this.cursorController?.setOverUi(true);
+                this.cursorController?.update();
+            };
+            window.addEventListener("mousemove", onMove, { passive: true });
+            window.addEventListener("keydown", onKey, { passive: true });
+            window.addEventListener("keyup", onKey, { passive: true });
+            window.addEventListener("mouseup", onUp, { passive: true });
+            document?.addEventListener?.("mouseleave", onLeave);
+            this._windowCursorCleanup = () => {
+                window.removeEventListener("mousemove", onMove);
+                window.removeEventListener("keydown", onKey);
+                window.removeEventListener("keyup", onKey);
+                window.removeEventListener("mouseup", onUp);
+                document?.removeEventListener?.("mouseleave", onLeave);
+            };
+        }
+        this.cursorController.update();
+    }
+
+    /** Whether `worldPos` has been explored by the player (never leaks unexplored terrain). */
+    isExploredAt(worldPos) {
+        if (!this.contacts || this.contacts._isWholeMap?.() || !this.contacts.grid || !this.tileMap) return true;
+        const tile = this.tileMap.worldToTile(worldPos.x, worldPos.y);
+        if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
+        const viewers = this.contacts._activeViewerSides?.() || [this.playerId];
+        return this.contacts.grid.isExploredByTeam(viewers, tile.tx, tile.ty);
+    }
+
+    resolveCursorForState(state, camera, canvas) {
+        const uiBlocking = Boolean(
+            state.overUi
+            || this.inGameMenu?.isOpen?.()
+            || this.settingsOverlay
+            || hasOpenDialog()
+            || this.bigMap?.isOpen?.()
+        );
+        if (uiBlocking) return resolveMatchCursor({ overUi: true });
+
+        const rect = typeof canvas.getBoundingClientRect === "function"
+            ? canvas.getBoundingClientRect()
+            : { left: 0, top: 0, width: camera?.screenWidth || 0, height: camera?.screenHeight || 0 };
+        const localX = state.clientX - rect.left;
+        const localY = state.clientY - rect.top;
+
+        let overUiNow = false;
+        if (state.hasPointer && typeof document !== "undefined" && typeof document.elementFromPoint === "function") {
+            const topEl = document.elementFromPoint(state.clientX, state.clientY);
+            if (topEl && topEl !== canvas) overUiNow = true;
+        }
+        if (overUiNow) return resolveMatchCursor({ overUi: true });
+
+        const isPanning = Boolean(state.isPanning || camera?.isDragging);
+        if (isPanning) return resolveMatchCursor({ isPanning: true });
+
+        let edgeScroll = null;
+        if (state.hasPointer && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
+            const vel = edgeScrollVelocity(localX, localY, rect.width, rect.height, 1, camera?.edgeScrollMarginPx);
+            edgeScroll = edgeScrollCursor(vel.x, vel.y);
+        }
+        if (edgeScroll) return resolveMatchCursor({ edgeScroll });
+
+        const worldPos = (state.hasPointer && camera?.screenToWorld)
+            ? camera.screenToWorld(state.clientX, state.clientY, canvas)
+            : null;
+        const explored = worldPos ? this.isExploredAt(worldPos) : true;
+        const mode = this.selectionSystem?.pointPickMode || null;
+        if (mode) {
+            return resolveMatchCursor({ mode, explored });
+        }
+
+        const selection = this.selectionSystem;
+        if (!selection || !worldPos) return resolveMatchCursor({});
+
+        const hasSelectedUnits = selection.selectedEntities.size > 0;
+        const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
+        if (hasSelectedUnits) {
+            const isPassable = this.tileMap
+                ? (pos) => {
+                    const tile = this.tileMap.worldToTile(pos.x, pos.y);
+                    if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
+                    const movers = [...selection.selectedEntities].filter((e) => e?.active && e.hasComponent?.(MovementComponent));
+                    if (movers.length === 0) return true;
+                    return movers.some((e) => this.tileMap.isPassable(tile.tx, tile.ty, e.getComponent(MovementComponent)?.movementClass || "ground", { ignoreOccupancy: true }));
+                }
+                : null;
+            const canHarvestAt = (pos, target) => {
+                const selected = [...selection.selectedEntities];
+                const hasHarvester = selected.some((e) => e?.active && e.hasComponent?.(HarvesterComponent));
+                if (!hasHarvester) return false;
+                if (target?.hasComponent?.(ResourceNodeComponent)) {
+                    return target.getComponent(ResourceNodeComponent).canHarvest?.() !== false;
+                }
+                if (this.tileMap) {
+                    const tile = this.tileMap.worldToTile(pos.x, pos.y);
+                    return Boolean(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.getTerrain?.(tile.tx, tile.ty) === "crystal");
+                }
+                return false;
+            };
+            const order = selection.resolveRightClickOrder({
+                worldPos,
+                shiftKey: state.shiftKey,
+                isExplored: (pos) => this.isExploredAt(pos),
+                isPassable,
+                isTargetVisible,
+                canHarvestAt
+            });
+            return resolveMatchCursor({
+                hasSelectedUnits: true,
+                rightClickOrder: order?.kind || null,
+                explored,
+                shiftKey: state.shiftKey
+            });
+        }
+
+        const hovered = explored ? selection.getEntityAtPosition(worldPos.x, worldPos.y) : null;
+        const hoveredSelectable = Boolean(hovered && isTargetVisible(hovered));
+        return resolveMatchCursor({
+            hasSelectedUnits: false,
+            hoveredSelectable,
+            explored,
+            shiftKey: state.shiftKey
         });
     }
 
@@ -1205,7 +1400,7 @@ export class GameScene {
         this.showNotice("Click where the plane should drop fuel. Right-click to cancel.");
         this.selectionSystem.pickPoint(({ x, y }) => {
             this.commandSystem.enqueue(COMMAND_TYPES.AIR_DROP, { x, y }, { tick: this.world.tick + 1 });
-        });
+        }, "target");
     }
 
     airDropRefusal(reason) {
@@ -2008,6 +2203,7 @@ export class GameScene {
         }
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
+        this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
         if (this.world && !this.ending && this.matchStats) {
@@ -2377,6 +2573,10 @@ export class GameScene {
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
 
+        this._windowCursorCleanup?.();
+        this._windowCursorCleanup = null;
+        this.cursorController?.destroy();
+        this.cursorController = null;
         this.scrollInput?.destroy();
         this.scrollInput = null;
         for (const [event, handler] of this.inputBindings) {
