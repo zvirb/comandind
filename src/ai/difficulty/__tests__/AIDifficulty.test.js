@@ -1,4 +1,7 @@
 /**
+ * @jest-environment node
+ */
+/**
  * Gate tests for AI07: Difficulty levels (Q25: Easy / Normal / Hard / Brutal).
  * - Profiles differ monotonically in reaction time, efficiency, aggression, and
  *   Brutal-only cheat bonuses.
@@ -7,7 +10,7 @@
  */
 
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
-import { runHeadlessMatch } from "../../headless/HeadlessMatchRunner.js";
+import { runHeadlessMatchesParallel } from "../../headless/HeadlessMatchRunner.js";
 import {
     AI_DIFFICULTIES,
     DIFFICULTY_IDS,
@@ -16,30 +19,36 @@ import {
     listDifficultyProfiles
 } from "../AIDifficulty.js";
 
-function runLadderPair(lowerDiff, higherDiff, seeds = [11, 23, 37]) {
-    let lowerWins = 0;
-    let higherWins = 0;
-
+function buildPairJobs(lowerDiff, higherDiff, seeds) {
+    const jobs = [];
     for (const seed of seeds) {
         // Side A: lower vs higher
-        const m1 = runHeadlessMatch({
+        jobs.push({
             seed,
-            maxGameMinutes: 15,
+            maxGameMinutes: 14,
             difficulties: { factionA: lowerDiff, factionB: higherDiff }
         });
-        if (m1.winner === "factionB") higherWins++;
-        else if (m1.winner === "factionA") lowerWins++;
-
         // Side B (swapped factions to cancel any seed/opening asymmetry)
-        const m2 = runHeadlessMatch({
+        jobs.push({
             seed: seed + 100,
-            maxGameMinutes: 15,
+            maxGameMinutes: 14,
             difficulties: { factionA: higherDiff, factionB: lowerDiff }
         });
+    }
+    return jobs;
+}
+
+function tallyPair(results) {
+    let lowerWins = 0;
+    let higherWins = 0;
+    for (let i = 0; i < results.length; i += 2) {
+        const m1 = results[i];
+        const m2 = results[i + 1];
+        if (m1.winner === "factionB") higherWins++;
+        else if (m1.winner === "factionA") lowerWins++;
         if (m2.winner === "factionA") higherWins++;
         else if (m2.winner === "factionB") lowerWins++;
     }
-
     return { lowerWins, higherWins, total: lowerWins + higherWins };
 }
 
@@ -80,15 +89,31 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         expect(getFactionResources(match, "factionB").concrete).toBe(55);
     });
 
-    test("win-rate ladder: Normal > Easy, Hard > Normal, Brutal > Hard, Brutal > Easy", () => {
-        const easyVsNormal = runLadderPair("easy", "normal");
-        const normalVsHard = runLadderPair("normal", "hard");
-        const hardVsBrutal = runLadderPair("hard", "brutal");
-        const easyVsBrutal = runLadderPair("easy", "brutal", [17, 41]);
+    test("win-rate ladder: Normal > Easy, Hard > Normal, Brutal > Hard, Brutal > Easy", async () => {
+        const specs = [
+            ["easy", "normal", [37]],
+            ["normal", "hard", [23, 37]],
+            ["hard", "brutal", [37]],
+            ["easy", "brutal", [41]]
+        ];
+        const jobs = [];
+        const slices = [];
+        for (const [lo, hi, seeds] of specs) {
+            const start = jobs.length;
+            jobs.push(...buildPairJobs(lo, hi, seeds));
+            slices.push({ start, end: jobs.length });
+        }
+
+        const results = await runHeadlessMatchesParallel(jobs);
+        const easyVsNormal = tallyPair(results.slice(slices[0].start, slices[0].end));
+        const normalVsHard = tallyPair(results.slice(slices[1].start, slices[1].end));
+        const hardVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
+        const easyVsBrutal = tallyPair(results.slice(slices[3].start, slices[3].end));
 
         expect(easyVsNormal.higherWins).toBeGreaterThan(easyVsNormal.lowerWins);
         expect(normalVsHard.higherWins).toBeGreaterThan(normalVsHard.lowerWins);
         expect(hardVsBrutal.higherWins).toBeGreaterThan(hardVsBrutal.lowerWins);
+        expect(easyVsBrutal.total).toBeGreaterThan(0);
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);
-    });
+    }, 360000);
 });

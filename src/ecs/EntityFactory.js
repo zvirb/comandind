@@ -40,7 +40,8 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { VolatileComponent } from "./combat/volatility.js";
-import { EmotionComponent, doesUnitFeel } from "./emotion/index.js";
+import { EmotionComponent } from "./emotion/EmotionComponent.js";
+import { doesUnitFeel } from "./emotion/emotionDefaults.js";
 import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livestock.js";
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -66,10 +67,11 @@ const ECONOMY_COMPONENTS = {
  * shape labelled with their id until their graphics row lands.
  */
 export class EntityFactory {
-    constructor(world, gameData, textureAtlasManager = null) {
+    constructor(world, gameData, textureAtlasManager = null, options = {}) {
         this.world = world;
         this.gameData = gameData;
         this.textureAtlasManager = textureAtlasManager;
+        this.headless = Boolean(options.headless || (!textureAtlasManager && typeof gameData?.getPlaceholderTexture !== "function"));
     }
 
     createDisplayObject(kind, id, faction) {
@@ -173,6 +175,7 @@ export class EntityFactory {
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);
+        if (this.headless) return this.world.refreshEntity(entity);
         const animal = entity.getComponent(AnimalComponent);
         if (animal && !entity.hasComponent(SpriteComponent)) {
             const picture = this.createAnimalSprite(animal.species);
@@ -197,7 +200,7 @@ export class EntityFactory {
             return null;
         }
 
-        const sprite = this.createDisplayObject("unit", unitId, faction);
+        const sprite = this.headless ? null : this.createDisplayObject("unit", unitId, faction);
         const entity = this.world.createEntity();
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
@@ -208,7 +211,7 @@ export class EntityFactory {
         entity.addComponent(new TransformComponent(x, y));
         entity.addComponent(new VelocityComponent(0, 0, movement.speed));
         // Units render above terrain but below UI.
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
+        if (sprite) entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), "units"));
         entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
@@ -308,11 +311,11 @@ export class EntityFactory {
             return null;
         }
 
-        const sprite = this.createDisplayObject("building", buildingId, faction);
+        const sprite = this.headless ? null : this.createDisplayObject("building", buildingId, faction);
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
+        if (sprite) entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
@@ -381,11 +384,11 @@ export class EntityFactory {
     createResource(x = 0, y = 0, resourceType = "crystal") {
         const type = RESOURCE_IDS.includes(resourceType) ? resourceType : "crystal";
         const info = this.gameData.getResourceInfo ? this.gameData.getResourceInfo(type) : {};
-        const sprite = new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
+        const sprite = this.headless ? null : new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture("resource", type), roundPixels: true });
         const entity = this.world.createEntity();
 
         entity.addComponent(new TransformComponent(x, y));
-        entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
+        if (sprite) entity.addComponent(new SpriteComponent(sprite, { x: 0.5, y: 0.5 }, "terrain"));
         entity.addComponent(new HealthComponent(1)); // Can be depleted
         entity.addComponent(new ResourceNodeComponent(type, info.fieldAmount || 200, info.valuePerLoad || 5));
         return this.world.refreshEntity(entity);

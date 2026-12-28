@@ -144,4 +144,15 @@ describe("trade", () => {
         expect(trade({ steel: 90 })).toBeNull();
         expect(getFactionResources(economist.match, FACTION)).toBeDefined();
     });
+
+    test("trades surplus goods for diesel and copper once a vehicle factory stands", () => {
+        addBuilding("factory");
+        expect(trade({ steel: 90 })).toEqual({
+            type: "trade_resources", payload: { giveType: "steel", receiveType: "diesel", baseId: 7 }
+        });
+        expect(trade({ steel: 90, diesel: 4 })).toEqual({
+            type: "trade_resources", payload: { giveType: "steel", receiveType: "copper", baseId: 7 }
+        });
+        expect(trade({ steel: 90, diesel: 4, copper: 3 })).toBeNull();
+    });
 });

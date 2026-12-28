@@ -915,7 +915,7 @@ export class LineNetworkController {
     }
 
     _assignLineGuards({ world, existingLines, tileSize, busyDefenderIds, busyMenderIds, simTimeMs, commands }) {
-        if (this.maxGuardsPerLine <= 0) return;
+        if (this.maxGuardsPerLine <= 0 || !existingLines || existingLines.length === 0) return;
         const standingKeys = new Set(existingLines.filter((l) => l.stands).map((l) => lineKey(l)));
         for (const key of this.lineGuards.keys()) {
             if (!standingKeys.has(key)) this.lineGuards.delete(key);
@@ -1036,6 +1036,7 @@ export class LineNetworkController {
         baseSystem,
         powerSystem = null,
         transportSystem = null,
+        visibilityGrid = null,
         simTimeMs = Number(world?.simTimeMs) || 0,
         busyDefenderIds = new Set()
     } = {}) {
@@ -1048,8 +1049,9 @@ export class LineNetworkController {
         const defenders = busyDefenderIds instanceof Set ? busyDefenderIds : new Set(busyDefenderIds || []);
         const busyMenderIds = new Set();
 
-        // 1. Update fog-of-war honestly from our own active entities.
-        this._syncVisibility(world, tileMap);
+        // 1. Update fog-of-war honestly from our own active entities (reusing caller grid when provided).
+        if (visibilityGrid) this.visibilityGrid = visibilityGrid;
+        else this._syncVisibility(world, tileMap);
         this._scanRivalLinePosts(world, tileMap, simTimeMs);
 
         // 2. Track existing lines (healthy vs broken).

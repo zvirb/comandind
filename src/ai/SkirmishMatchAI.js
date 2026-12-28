@@ -43,9 +43,19 @@ import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tact
 /** How far from the headquarters new units gather, and how close is close enough for a crowd. */
 const RALLY_TILES = 9;
 const GATHERED_TILES = 6;
-/** Every wave is this much larger than the one before, up to a limit. */
-const WAVE_GROWTH = 2;
-const MAX_WAVE = 14;
+/** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
+const CADENCE_BY_DIFFICULTY = Object.freeze({
+    easy: Object.freeze({
+        buildMs: 9000,
+        placeMs: 5000,
+        waveGrowth: 0,
+        maxWave: 2,
+        microOverrides: Object.freeze({ enableFocusFire: false, enableRetreat: false, enableKiting: false })
+    }),
+    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, waveGrowth: 1, maxWave: 6, microOverrides: Object.freeze({}) }),
+    hard: Object.freeze({ buildMs: 400, placeMs: 350, waveGrowth: 2, maxWave: 11, microOverrides: Object.freeze({}) }),
+    brutal: Object.freeze({ buildMs: 150, placeMs: 200, waveGrowth: 2, maxWave: 14, microOverrides: Object.freeze({}) })
+});
 
 function dist(ax, ay, bx, by) {
     return Math.hypot((Number(bx) || 0) - (Number(ax) || 0), (Number(by) || 0) - (Number(ay) || 0));
@@ -157,11 +167,13 @@ export class SkirmishMatchAI {
         aiSlots.forEach((slot, idx) => {
             const faction = slot.faction;
             const difficulty = getDifficultyProfile(slot.aiDifficulty || "normal");
+            const cadence = CADENCE_BY_DIFFICULTY[difficulty.id] || CADENCE_BY_DIFFICULTY.normal;
             applyDifficultyStartingBonus(match, faction, difficulty.id);
 
             const opening = selectBuildOrder(faction, {
                 seed: Math.trunc(Number(seed) || 1) + idx * 31,
-                ...(buildOrders ? { buildOrders } : {})
+                ...(buildOrders ? { buildOrders } : {}),
+                ...(slot.openingId ? { openingId: slot.openingId } : {})
             });
             const executor = new BuildOrderExecutor({
                 faction,
@@ -170,34 +182,43 @@ export class SkirmishMatchAI {
                 unitDefs: baseSystem?.unitDefs || null,
                 techTiers: baseSystem?.rules?.techTiers
             });
+            const minWaveSize = Number.isFinite(slot.attackThreshold) && slot.attackThreshold > 0
+                ? Math.trunc(slot.attackThreshold)
+                : difficulty.attackThreshold;
+            const microOverrides = slot.enableMicro === false
+                ? { enableFocusFire: false, enableRetreat: false, enableKiting: false }
+                : cadence.microOverrides;
 
             this.controllers.push({
                 faction,
                 difficulty,
+                cadence,
                 executor,
                 scoutIntel: new ScoutIntel(),
                 visibilityGrid: null,
+                ownVisibilityGrid: null,
                 logistics: new LineNetworkController({ faction, playerId: faction }),
                 fuelSupply: new FuelSupplyController({ faction }),
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
-                    minWaveSize: difficulty.attackThreshold,
+                    minWaveSize,
                     retreatArrivalDist: GATHERED_TILES * tileMap.tileSize
                 }),
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
-                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, executor }),
+                economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, executor, difficulty }),
                 finder: new EnemyFinder({
                     starts: startingPositions,
                     tileSize: tileMap.tileSize,
                     typeOf: (id) => roleOf(id, baseSystem?.buildingDefs, null, "buildings") ?? id
                 }),
                 seamOf: new Map(), // mobile mine -> the seam it drives to
-                micro: createMicroControllerForDifficulty(difficulty.id),
+                micro: createMicroControllerForDifficulty(difficulty.id, microOverrides),
                 elapsedMs: difficulty.decisionIntervalMs,
                 lastCheatTick: 0,
                 lastDeployOrderMs: new Map(),
                 lastBuildOrderMs: -Infinity,
-                lastPlaceOrderMs: -Infinity
+                lastPlaceOrderMs: -Infinity,
+                lastLogisticsMs: -Infinity
             });
         });
     }
@@ -239,23 +260,38 @@ export class SkirmishMatchAI {
 
     _syncIntel(ctrl, simTimeMs) {
         const { width, height, tileSize } = this.tileMap;
-        if (!ctrl.visibilityGrid || ctrl.visibilityGrid.width !== width || ctrl.visibilityGrid.height !== height) {
-            ctrl.visibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
-        } else if (ctrl.visibilityGrid.tileMap !== this.tileMap) {
-            ctrl.visibilityGrid.setTileMap(this.tileMap);
-        }
-        const own = [];
+        const sharedGrid = this.world.dayNight?.visibilityGrid && this.world.tick > 0
+            ? this.world.dayNight.visibilityGrid
+            : null;
         const candidates = [];
+        const own = sharedGrid ? null : [];
         for (const entity of this.world.entities) {
+            const u = entity.getComponent(UnitComponent);
+            const b = u ? null : entity.getComponent(BuildingComponent);
+            if (!u && !b) continue;
             if (!isAlive(entity) || !entity.hasComponent(TransformComponent)) continue;
             const owner = sideOf(entity);
-            if (owner === ctrl.faction) own.push(entity);
-            else if (owner !== null) candidates.push(entity);
+            if (owner === ctrl.faction) {
+                if (own) own.push(entity);
+            } else if (owner !== null) {
+                candidates.push(entity);
+            }
         }
-        ctrl.visibilityGrid.syncEntities(own, {
-            tileSize,
-            getSightRadius: (entity) => sightOf(entity, tileSize)
-        });
+        if (sharedGrid) {
+            if (sharedGrid.tileMap !== this.tileMap) sharedGrid.setTileMap?.(this.tileMap);
+            ctrl.visibilityGrid = sharedGrid;
+        } else {
+            if (!ctrl.ownVisibilityGrid || ctrl.ownVisibilityGrid.width !== width || ctrl.ownVisibilityGrid.height !== height) {
+                ctrl.ownVisibilityGrid = new VisibilityGrid(width, height, { tileMap: this.tileMap });
+            } else if (ctrl.ownVisibilityGrid.tileMap !== this.tileMap) {
+                ctrl.ownVisibilityGrid.setTileMap(this.tileMap);
+            }
+            ctrl.ownVisibilityGrid.syncEntities(own, {
+                tileSize,
+                getSightRadius: (entity) => sightOf(entity, tileSize)
+            });
+            ctrl.visibilityGrid = ctrl.ownVisibilityGrid;
+        }
 
         const visibleEnemyIds = new Set();
         for (const entity of candidates) {
@@ -335,7 +371,7 @@ export class SkirmishMatchAI {
         const yardState = this.baseSystem.yardOf(ctrl.faction);
 
         // Place any finished building waiting in the ready slot.
-        if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= 800) {
+        if (yardState.ready.length > 0 && simTimeMs - ctrl.lastPlaceOrderMs >= ctrl.cadence.placeMs) {
             const buildingType = yardState.ready[0];
             const spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.faction, buildingType, yardBase);
             if (spot) {
@@ -351,7 +387,7 @@ export class SkirmishMatchAI {
             }
         }
 
-        if (simTimeMs - ctrl.lastBuildOrderMs < 1000) return;
+        if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
         const stock = getFactionResources(this.match, ctrl.faction);
         const command = ctrl.economist.nextCommand(yard, simTimeMs, {
             seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
@@ -417,17 +453,21 @@ export class SkirmishMatchAI {
         }
 
         // Multi-base power/pipeline/rail logistics + fog-honest rival raids (AI10)
-        const logRes = ctrl.logistics.update({
-            world: this.world,
-            match: this.match,
-            baseSystem: this.baseSystem,
-            powerSystem: this.powerSystem,
-            transportSystem: this.transportSystem,
-            simTimeMs,
-            busyDefenderIds
-        });
-        for (const cmd of logRes.commands) {
-            this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+        if (simTimeMs - ctrl.lastLogisticsMs >= 1500) {
+            ctrl.lastLogisticsMs = simTimeMs;
+            const logRes = ctrl.logistics.update({
+                world: this.world,
+                match: this.match,
+                baseSystem: this.baseSystem,
+                powerSystem: this.powerSystem,
+                transportSystem: this.transportSystem,
+                visibilityGrid: ctrl.visibilityGrid,
+                simTimeMs,
+                busyDefenderIds
+            });
+            for (const cmd of logRes.commands) {
+                this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+            }
         }
 
         // Unit-level micro tactics (AI09) on active non-retreating combat units
@@ -473,7 +513,7 @@ export class SkirmishMatchAI {
             rallyPoint,
             retreatPoint: rallyPoint
         });
-        if (action === "attack") waves.minWaveSize = Math.min(MAX_WAVE, waves.minWaveSize + WAVE_GROWTH);
+        if (action === "attack") waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
         if (state !== WAVE_STATES.ATTACKING || !target) {
             ctrl.waveAim = null;
             if (command) this._enqueue(ctrl, command.type, command.payload, tick);
@@ -503,6 +543,10 @@ export class SkirmishMatchAI {
                 addFactionResource(this.match, ctrl.faction, "concrete", gain);
                 addFactionResource(this.match, ctrl.faction, "steel", gain);
                 addFactionResource(this.match, ctrl.faction, "dirty-energy", gain * 0.5);
+                if (this.baseSystem?.producersOf(ctrl.faction, "build-vehicles").length > 0) {
+                    addFactionResource(this.match, ctrl.faction, "diesel", gain * 0.35);
+                    addFactionResource(this.match, ctrl.faction, "copper", gain * 0.25);
+                }
             }
 
             ctrl.elapsedMs += dtMs;
