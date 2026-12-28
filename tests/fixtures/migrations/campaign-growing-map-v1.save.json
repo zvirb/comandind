@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "seed": 1956,
+  "world": {
+    "tick": 45,
+    "simTimeMs": 3000,
+    "creationTime": 0,
+    "nextEntityId": 4,
+    "entities": [
+      {
+        "id": 1,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 144,
+            "y": 144,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "a-1950-line-tank",
+            "faction": "factionA",
+            "cost": 500
+          }
+        }
+      },
+      {
+        "id": 2,
+        "active": true,
+        "creationTime": 0,
+        "lastAccessTime": 0,
+        "components": {
+          "TransformComponent": {
+            "x": 288,
+            "y": 192,
+            "rotation": 0
+          },
+          "HealthComponent": {
+            "maxHealth": 100,
+            "currentHealth": 100
+          },
+          "UnitComponent": {
+            "unitType": "c-1950-precision-tank",
+            "faction": "factionC",
+            "cost": 500
+          }
+        }
+      }
+    ]
+  },
+  "match": {
+    "pollution": 12,
+    "emissions": {
+      "factionA": 6,
+      "factionB": 0,
+      "factionC": 6
+    }
+  },
+  "commandQueue": [],
+  "tileMap": null,
+  "stripMines": [
+    {
+      "id": "steel-p0",
+      "resourceType": "steel",
+      "x": 10,
+      "y": 10,
+      "width": 12,
+      "height": 12
+    }
+  ],
+  "dieselSeeps": [],
+  "marineOilSeeps": [],
+  "meta": {
+    "mode": "campaign",
+    "era": "classic",
+    "gameVersion": "0.0.9",
+    "campaign": {
+      "chapter": "first-war",
+      "mission": 2,
+      "carryOver": {
+        "veterans": [
+          1
+        ],
+        "stockpile": {
+          "steel": 20,
+          "concrete": 15
+        }
+      },
+      "squadState": {
+        "activeSquads": [
+          "alpha"
+        ]
+      },
+      "evacueeState": {
+        "rescued": 14,
+        "total": 20
+      },
+      "courierState": {
+        "delivered": true
+      },
+      "truceState": {
+        "active": false
+      },
+      "townContracts": [
+        {
+          "townId": "town-north",
+          "freeUntilTick": 900,
+          "billingActive": false
+        }
+      ],
+      "codexUnlocks": [
+        "compass-1954",
+        "basel-tin-1956-B"
+      ]
+    }
+  }
+}
