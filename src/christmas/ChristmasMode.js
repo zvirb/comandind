@@ -326,9 +326,12 @@ export class ChristmasMode {
 
     // --- Scene hooks ------------------------------------------------------
 
-    onKeyDown(event) {
-        if (event.key !== "m" && event.key !== "M") return;
+    toggleMute() {
         this.hud.say(this.sound.toggleMute() ? "Sound off. Peace on earth." : "Sound on. Sorry, neighbours.");
+    }
+
+    showKeys(keyMap) {
+        this.hud.showKeys(keyMap);
     }
 
     /**

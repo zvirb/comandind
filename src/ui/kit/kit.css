@@ -106,6 +106,9 @@
 .ui-cameo__tag { position: absolute; padding: 0.125rem 0.1875rem; background: rgba(11, 13, 16, 0.82); color: var(--hud-ink-primary); font: 600 0.6875rem/1 var(--font-mono); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
 .ui-cameo__tag:empty { display: none; }
 .ui-cameo__key { left: 0; top: 0; }
+/* On a building's card the digits only work, and show, right after the key of the card */
+.base-panel__list:not(.shows-keys) .ui-cameo__key { display: none; }
+.base-panel__list.shows-keys .ui-cameo__key { background: var(--hud-accent); color: var(--color-void); }
 .ui-cameo__queue { right: 0; top: 0; color: var(--signal-vet-pip); }
 .ui-cameo__cost { right: 0; bottom: 0; }
 .ui-cameo__cost--recipe { left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.125rem 0.25rem; padding: 0.125rem 0.1875rem; }

@@ -87,6 +87,8 @@ const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = Object.freeze(["aggressive", "guard", "hold"]);
+/** Orders after which a unit no longer holds its position. */
+const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
@@ -685,6 +687,14 @@ export function executeCommand(command, context = {}) {
             || (canHelp && (type === COMMAND_TYPES.SET_MAP_MARK || type === COMMAND_TYPES.HAND_OVER_STORES));
         if (!allowed) {
             return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
+        }
+    }
+
+    // Units that hold their position do so until the next order
+    if (ENDS_HOLD.has(type)) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const orders = entity.getComponent(CommandComponent);
+            if (orders?.stance === "hold") orders.stance = "guard";
         }
     }
 

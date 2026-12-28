@@ -265,3 +265,31 @@ test("with nothing selected the strip, the map and the bar cover at most 12% of 
     expect(find("#card-dock").hidden).toBe(true);
     expect(game.key("q")).toBe(false);
 });
+
+test("after the key of a card, digits pick a tile for three seconds, and V and C press its buttons (UI12)", () => {
+    jest.useFakeTimers();
+    try {
+        const { key, enqueue, onNotice } = game;
+        expect(key("v")).toBe(true);
+        expect(onNotice).toHaveBeenLastCalledWith("Click the building to sell first.");
+        const { barracks } = twoBases()[0];
+        game.run(1);
+        const list = find("#build-list");
+        expect(key("1")).toBe(false); // a group of units
+        key("e");
+        expect(list.classList.contains("shows-keys")).toBe(true);
+        expect(list.querySelector(".ui-cameo__key").textContent).toBe("1");
+        enqueue.mockClear();
+        expect(key("1")).toBe(true);
+        expect(enqueue).toHaveBeenCalledTimes(1);
+        expect(list.classList.contains("shows-keys")).toBe(false);
+        key("e");
+        jest.advanceTimersByTime(3100);
+        expect(key("1")).toBe(false);
+        expect(barracks.map(({ id }) => id)).toContain(game.open()[0]);
+        key("v");
+        expect(find("#sell-btn").textContent).toBe("Click again to sell");
+    } finally {
+        jest.useRealTimers();
+    }
+});

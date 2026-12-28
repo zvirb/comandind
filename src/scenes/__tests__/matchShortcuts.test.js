@@ -1,0 +1,259 @@
+/** Gate test for UI12 in the real match: home, bases, alerts, saved places, picking units and orders by key. */
+
+import fs from "fs";
+import * as PIXI from "pixi.js";
+import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+import { Camera } from "../../core/Camera.js";
+import { CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../ecs/index.js";
+import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { saveSettings, loadSettings, rebindHotkey } from "../../ui/settingsStore.js";
+import { GameScene } from "../GameScene.js";
+
+const T = 48;
+let gameData;
+let mapData;
+let scene;
+let listeners;
+let camera;
+
+beforeAll(async () => {
+    const pixels = document.createElement("canvas").getContext("2d").createImageData(1, 1);
+    global.ImageData ??= pixels.constructor;
+    const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
+    gameData = await new GameDataLoader({ fetchFn: readData }).loadGameData();
+    gameData.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
+    mapData = await createCompetitiveGenerator(2, { seed: 5 }).generateMap({ seed: 5 });
+}, 30000);
+
+beforeEach(() => {
+    localStorage.clear();
+    listeners = {};
+    const stage = new PIXI.Container();
+    camera = new Camera(stage, 800, 600);
+    scene = new GameScene({}, {
+        application: { stage, view: document.createElement("canvas"), renderer: { render: jest.fn() }, layers: { terrain: new PIXI.Container() }, addToLayer: jest.fn() },
+        camera,
+        inputHandler: {
+            on: (event, handler) => (listeners[event] ??= []).push(handler),
+            off: jest.fn(), isAlive: () => true, getMousePosition: () => ({ x: 0, y: 0 })
+        },
+        gameData,
+        textureAtlasManager: null
+    });
+    scene.enter({ mapData, seed: 5, players: [{ faction: "factionA" }, { faction: "factionB" }], playerFaction: "factionA" });
+});
+afterEach(() => scene.exit());
+
+const key = (name, more = {}) => {
+    const event = { key: name, preventDefault: jest.fn(), ...more };
+    listeners.keydown.forEach((handler) => handler(event));
+    return event.preventDefault.mock.calls.length > 0;
+};
+const run = (steps) => { for (let i = 0; i < steps; i++) scene.update(1 / 15); };
+const place = (entity) => entity.getComponent(TransformComponent);
+const type = (entity) => entity.getComponent(UnitComponent)?.unitType;
+const picked = () => [...scene.selectionSystem.selectedEntities];
+const notice = () => document.querySelector("#match-notice")?.textContent;
+const clearSpot = () => {
+    const { width, height } = scene.tileMap;
+    for (let y = 8; y < height - 8; y++) {
+        for (let x = 10; x < width - 10; x++) if (scene.tileMap.isBuildable(x, y, 5, 5)) return { x, y };
+    }
+    return null;
+};
+/** The place is in view (the camera stops at the edge of the map). */
+const sees = ({ x, y }) => x >= camera.x && x <= camera.x + 800 / camera.scale && y >= camera.y && y <= camera.y + 600 / camera.scale;
+const lookAway = () => {
+    const far = { x: scene.tileMap.width * T - 400, y: scene.tileMap.height * T - 300 };
+    camera.setPosition(camera.x > far.x / 2 ? 0 : far.x, camera.y > far.y / 2 ? 0 : far.y);
+};
+
+test("Home goes to the headquarters and then to the next one; without one it goes to the builder", () => {
+    const builder = scene.selectionSystem.ownUnits().find((entity) => canUnpack(entity));
+    lookAway();
+    expect(key("Home")).toBe(true);
+    expect(sees(place(builder))).toBe(true);
+
+    const spot = clearSpot();
+    const start = mapData.startingPositions[0];
+    const second = findSpotNear(start);
+    const one = scene.base.putUp("hq", "factionA", { tx: spot.x, ty: spot.y, width: 5, height: 5 });
+    const two = scene.base.putUp("hq", "factionA", { tx: second.x, ty: second.y, width: 5, height: 5 });
+    run(2);
+    lookAway();
+    key("Home");
+    expect(sees(place(one))).toBe(true);
+    key("Home");
+    expect(sees(place(two))).toBe(true);
+    key("Home");
+    expect(sees(place(one))).toBe(true);
+    // After looking elsewhere it starts at home again
+    key("Home");
+    lookAway();
+    key("Home");
+    expect(sees(place(one))).toBe(true);
+    lookAway();
+    expect(key("Backspace")).toBe(true);
+    const first = [one, two].find((hq) => sees(place(hq)));
+    key("Backspace");
+    expect([one, two].find((hq) => sees(place(hq)))).not.toBe(first);
+});
+
+const canUnpack = (entity) => /builder|mcv|crawler/.test(type(entity));
+function findSpotNear({ x, y }) {
+    for (let r = 0; r < 20; r++) {
+        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]]) {
+            if (scene.tileMap.isBuildable(x + dx, y + dy, 5, 5)) return { x: x + dx, y: y + dy };
+        }
+    }
+    return null;
+}
+
+test("Ctrl+A picks the units on the screen and then all, F8 the army, Tab one kind at a time, groups by digit", () => {
+    const near = scene.spawnUnits("rifle", 3, "factionA");
+    const tank = scene.spawnUnits("main-tank", 1, "factionA")[0];
+    const centre = scene.shortcuts.view();
+    camera.setPosition(camera.x < 1000 ? camera.x + 1500 : camera.x - 1500, camera.y);
+    const [far] = scene.spawnUnits("rifle", 1, "factionA");
+    camera.centerOn(centre.x, centre.y);
+    camera.setPosition(camera.targetX, camera.targetY);
+    run(1);
+    expect(key("a", { ctrlKey: true })).toBe(true);
+    expect(picked()).toEqual(expect.arrayContaining([...near, tank]));
+    expect(picked()).not.toContain(far);
+    key("a", { ctrlKey: true });
+    expect(picked()).toHaveLength(scene.selectionSystem.ownUnits().length);
+    expect(picked()).toContain(far);
+
+    key("F8");
+    expect(new Set(picked())).toEqual(new Set([...near, tank, far]));
+    key("Tab");
+    expect(new Set(picked().map(type)).size).toBe(1);
+    const first = type(picked()[0]);
+    key("Tab");
+    expect(new Set(picked().map(type)).size).toBe(1);
+    expect(type(picked()[0])).not.toBe(first);
+    key("Tab");
+    expect(picked()).toHaveLength(5);
+
+    scene.selectionSystem.selectOnly([tank]);
+    key("4", { ctrlKey: true });
+    scene.selectionSystem.selectOnly(near);
+    key("4", { shiftKey: true, code: "Digit4" });
+    scene.selectionSystem.clearSelection();
+    lookAway();
+    key("4");
+    expect(new Set(picked())).toEqual(new Set([tank, ...near]));
+    expect(sees(place(tank))).toBe(false);
+    key("4");
+    expect(sees(place(tank))).toBe(true);
+    // Setting a group anew lets the old members go
+    scene.selectionSystem.selectOnly([far]);
+    key("4", { ctrlKey: true });
+    key("4");
+    expect(picked()).toEqual([far]);
+    key("Delete");
+    run(1);
+    expect(far.active).toBe(true);
+});
+
+test("saved places, the last alert and the next idle worker", () => {
+    const here = { x: camera.x, y: camera.y };
+    key("F2");
+    expect(notice()).toContain("Nothing is saved here yet");
+    key("F2", { shiftKey: true });
+    lookAway();
+    expect(key("F2")).toBe(true);
+    expect(camera.x).toBeCloseTo(here.x);
+    expect(camera.y).toBeCloseTo(here.y);
+
+    key(" ");
+    expect(notice()).toBe("Nothing has happened yet.");
+    const [soldier] = scene.spawnUnits("rifle", 1, "factionA");
+    scene.shortcuts.shotLanded({ attackerSide: "factionB", hits: [{ target: soldier }] });
+    scene.shortcuts.shotLanded({ attackerSide: "factionA", hits: [{ target: soldier }] });
+    scene.shortcuts.shotLanded({ attackerSide: "factionB", hits: [{ target: soldier }] });
+    expect(scene.shortcuts.alerts).toHaveLength(1);
+    lookAway();
+    key(" ");
+    expect(sees(place(soldier))).toBe(true);
+
+    key(".");
+    expect(picked()).toHaveLength(1);
+    expect(picked()[0].getComponent(MovementComponent).isMoving).toBe(false);
+    expect(sees(place(picked()[0]))).toBe(true);
+});
+
+test("attack-move, guard, stop and hold go to the picked units with guns", () => {
+    key("s");
+    expect(notice()).toBe("Pick the units to stop first.");
+    const [tank] = scene.spawnUnits("main-tank", 1, "factionA");
+    const orders = tank.getComponent(CommandComponent);
+    scene.selectionSystem.selectOnly(scene.selectionSystem.ownUnits());
+    key("a");
+    listeners.mousedown.forEach((handler) => handler({ button: 0, clientX: 500, clientY: 300 }));
+    listeners.mouseup.forEach((handler) => handler({ button: 0, clientX: 500, clientY: 300 }));
+    run(3);
+    expect(orders.currentCommand).toBe("attack");
+    expect(orders.commandTarget.targetId).toBeUndefined();
+    expect(tank.getComponent(MovementComponent).isMoving).toBe(true);
+    const unarmed = scene.selectionSystem.ownUnits().find(canUnpack);
+    expect(unarmed.getComponent(CommandComponent).currentCommand).not.toBe("attack");
+    scene.selectionSystem.selectOnly([tank]);
+    key("h");
+    run(2);
+    expect(orders).toMatchObject({ currentCommand: null, stance: "hold" });
+    key("g");
+    listeners.mousedown.forEach((handler) => handler({ button: 0, clientX: 500, clientY: 300 }));
+    run(2);
+    expect(orders).toMatchObject({ currentCommand: "guard", stance: "guard" });
+});
+
+test("? lists the player's own keys, and a key changed in the settings works at once", () => {
+    const settings = loadSettings();
+    rebindHotkey(settings, "home", "KeyN");
+    saveSettings(settings);
+    key("?", { code: "Slash", shiftKey: true });
+    const row = (id) => document.querySelector(`#key-list [data-action=${id}] kbd`).textContent;
+    expect(row("home")).toBe("Home");
+    expect(document.querySelector("#key-list [data-action=bigMap]")).toBeNull(); // not built yet
+    const { x } = camera;
+    lookAway();
+    key("Home"); // the list is open
+    expect(camera.x).not.toBeCloseTo(x);
+
+    document.querySelector("#key-list-change").click();
+    expect(document.querySelector("#key-list")).toBeNull();
+    document.querySelector("[data-action=home] button").click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", code: "ShiftLeft", shiftKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", code: "KeyW", ctrlKey: true, cancelable: true }));
+    expect(document.querySelector(".settings-conflict-bar").textContent).toContain("The browser keeps Ctrl+W");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "L", code: "KeyL", shiftKey: true, cancelable: true }));
+    expect(loadSettings().hotkeys.home).toBe("Shift+KeyL");
+    scene.closeSettingsOverlay();
+    key("Home");
+    expect(camera.x).not.toBeCloseTo(x);
+    key("L", { shiftKey: true });
+    expect(camera.x).toBeCloseTo(x, -2);
+});
+
+test("P pauses, arrows scroll until they are let go, and the browser asks before the page closes", () => {
+    key("p");
+    expect(scene.match.paused).toBe(true);
+    key("Pause");
+    expect(scene.match.paused).toBe(false);
+    expect(key("ArrowRight")).toBe(true);
+    expect(camera.velocity.x).toBeGreaterThan(0);
+    listeners.keyup.forEach((handler) => handler({ key: "ArrowRight" }));
+    expect(camera.velocity.x).toBe(0);
+    key("d");
+    expect(camera.velocity.x).toBe(0);
+    const leave = () => {
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    expect(leave()).toBe(true);
+    scene.ending = true;
+    expect(leave()).toBe(false);
+});
