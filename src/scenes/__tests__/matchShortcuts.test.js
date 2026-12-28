@@ -239,10 +239,10 @@ test("the card of units with guns shows their stance, and its buttons and keys c
     run(2);
     expect(pressed()).toEqual(["return_fire"]);
 
-    // Work vehicles have none
+    // Work vehicles have no stance controls (their UI03 unit card still opens with their orders)
     scene.selectionSystem.selectOnly([scene.selectionSystem.ownUnits().find(canUnpack)]);
     expect(pressed()).toEqual([]);
-    expect(document.querySelector("#base-panel").hidden).toBe(true);
+    expect(document.querySelector("#unit-stances")).toBeNull();
     key("G", { code: "KeyG", shiftKey: true });
     expect(notice()).toBe("Pick units with guns first.");
 });

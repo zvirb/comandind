@@ -610,6 +610,7 @@ export class GameScene {
                 repairs: this.repairs,
                 herds: this.economy.herds,
                 transport: this.transport,
+                supply: this.supply,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
@@ -620,6 +621,13 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOrder: (orderId) => {
+                    if (orderId === "unpack") this.orderUnpack();
+                    else if (orderId === "refuel") this.orderRefuel();
+                    else if (orderId === "hunt") this.orderHunt();
+                    else if (orderId === "airDrop") this.orderAirDrop();
+                    else this.shortcuts?.run({ id: orderId });
+                },
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
@@ -2126,6 +2134,7 @@ export class GameScene {
             onHunt: () => this.orderHunt(),
             onAirDrop: () => this.orderAirDrop(),
             onFocus: () => this.focusGame(),
+            hideOrderBar: true,
             keyMap: this.keyMap,
             panelManager: this.panelManager
         });

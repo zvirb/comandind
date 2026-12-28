@@ -42,6 +42,7 @@ import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { CameoSheet } from "./cameoAtlas.js";
+import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
 import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
@@ -87,8 +88,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
         this.unitsShown = []; // selected units whose card is open
@@ -187,12 +188,15 @@ export class BaseControls {
         this.numbers = el("div", { class: "base-card__numbers", id: "card-numbers", role: "group", "aria-label": "Which one takes your orders" });
         this.status = el("p", { class: "base-card__status", id: "card-status", role: "status" });
         this.pages = el("div", { id: "card-pages" });
+        this.unitCard = el("div", { class: "unit-card", id: "unit-card", hidden: true });
+        this.unitCardKey = "";
+        this.selectedUnitsShown = [];
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.body = el("div", { class: "base-card__body" }, this.list, this.rangeButton, this.lineList, this.lineBox);
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Selected building", "data-faction": this.faction, hidden: true },
             el("div", { class: "ui-panel" },
                 el("div", { class: "base-card__head" }, this.title, this.pinButton, this.closeButton),
-                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox));
+                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox, this.unitCard));
         const roster = rosterForFaction(this.base.buildingDefs, this.faction, "buildings");
         const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
@@ -983,20 +987,22 @@ export class BaseControls {
         return [...nodes, el("div", { class: "base-panel__row", id: "unit-stances", role: "group", "aria-label": "How they act by themselves" }, ...buttons)];
     }
 
+    stanceOfUnits(units) {
+        const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
+            .map((unit) => unit.getComponent(CommandComponent)?.stance));
+        return stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
+    }
+
     updateBuildingBox() {
         const { entity } = this.card();
         const units = this.selectedUnits();
         const panicText = units.length === 1 ? formatUnitPanicStatus(units[0], this.world.simTimeMs) : null;
-        const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
-            .map((unit) => unit.getComponent(CommandComponent)?.stance));
-        const stance = stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
+        const stance = this.stanceOfUnits(units);
         this.unitsShown = panicText || stance ? units : [];
         if (this.unitsShown.length > 0 || !entity) {
-            const unitKey = JSON.stringify(["unit", units.length > 0, panicText, stance]);
-            if (unitKey === this.boxKey) return;
-            this.boxKey = unitKey;
-            this.buildingBox.hidden = this.unitsShown.length === 0;
-            this.buildingBox.replaceChildren(...this.unitNodes(panicText, stance));
+            this.boxKey = "unit-card";
+            this.buildingBox.hidden = true;
+            this.buildingBox.replaceChildren();
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
@@ -1371,28 +1377,152 @@ export class BaseControls {
         }
     }
 
-    /** Which parts of the card show: the line being laid or clicked, else the building, else nothing at all. */
+    _makeUnitThumb(unitInfo, w = 48, h = 36) {
+        const cameoId = this.cameos.resolve(this.faction, unitInfo.unitType, null);
+        const canvas = el("canvas", { class: "unit-card__thumb", width: w, height: h, "aria-hidden": "true" });
+        const ctx = canvas.getContext?.("2d");
+        if (ctx && cameoId) this.cameos.draw(ctx, w, h, cameoId, this.teamColor);
+        return canvas;
+    }
+
+    updateUnitCard() {
+        const mode = selectCardMode(this.selectionSystem.selectedEntities, this.playerId);
+        this.selectedUnitsShown = mode.units;
+        if (mode.kind !== "units") {
+            this.unitCardKey = "";
+            this.unitCard.hidden = true;
+            return;
+        }
+        const simTimeMs = this.world?.simTimeMs ?? 0;
+        const unitDefs = this.base?.unitDefs ?? null;
+        const infos = mode.units.map((u) => describeSelectedUnit(u, { unitDefs, simTimeMs }));
+        const orders = evaluateUnitOrders(mode.units, {
+            supply: this.supply,
+            playerId: this.playerId,
+            keyMap: this.keyMap
+        });
+        const stance = this.stanceOfUnits(mode.units);
+        const key = JSON.stringify([
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
+            orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
+            stance
+        ]);
+        if (key === this.unitCardKey) return;
+        this.unitCardKey = key;
+
+        const rosterNodes = [];
+        if (infos.length === 1) {
+            const info = infos[0];
+            const stats = [];
+            stats.push(el(
+                "div",
+                { class: "unit-card__meter", "data-state": info.hpState, title: `Health ${info.hpPct}%` },
+                el("span", { class: "unit-card__meter-label" }, "HP"),
+                el("span", { class: "unit-card__meter-track" }, el("i", { style: `width:${info.hpPct}%` })),
+                el("span", { class: "unit-card__meter-val" }, `${info.hpPct}%`)
+            ));
+            if (info.fuelPct !== null) {
+                const fState = info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
+                stats.push(el(
+                    "div",
+                    { class: "unit-card__meter unit-card__meter--fuel", "data-state": fState, title: `Fuel ${info.fuelPct}%` },
+                    el("span", { class: "unit-card__meter-label" }, "Fuel"),
+                    el("span", { class: "unit-card__meter-track" }, el("i", { style: `width:${info.fuelPct}%` })),
+                    el("span", { class: "unit-card__meter-val" }, `${info.fuelPct}%`)
+                ));
+            }
+            if (info.rank > 0) {
+                stats.push(el(
+                    "div",
+                    { class: "unit-card__rank", "aria-label": `Rank ${info.rank}` },
+                    "★".repeat(Math.min(3, info.rank))
+                ));
+            }
+            rosterNodes.push(el(
+                "div",
+                { class: "unit-card__single" },
+                this._makeUnitThumb(info, 56, 42),
+                el("div", { class: "unit-card__stats" }, ...stats)
+            ));
+            if (info.feeling) {
+                rosterNodes.push(el("p", { id: "unit-panic-status", class: "unit-card__feeling is-refused", role: "status" }, info.feeling));
+            }
+        } else {
+            const cells = infos.map((info, idx) => {
+                const entity = mode.units[idx];
+                const cell = el(
+                    "button",
+                    {
+                        type: "button",
+                        class: "unit-card__cell",
+                        title: `${info.name} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
+                        "aria-label": `${info.name}, ${info.hpPct}% health`,
+                        onclick: (event) => {
+                            if (event.shiftKey) {
+                                this.selectionSystem.deselectEntity?.(entity);
+                            } else {
+                                this.selectionSystem.selectOnly?.([entity]);
+                            }
+                            this.refresh();
+                        }
+                    },
+                    this._makeUnitThumb(info, 40, 30),
+                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` }))
+                );
+                return cell;
+            });
+            rosterNodes.push(el("div", { class: "unit-card__grid", role: "group", "aria-label": "Selected units" }, ...cells));
+        }
+
+        const orderCells = orders.map((slot) => {
+            if (!slot.supported) {
+                return el("span", { class: "unit-card__slot-empty", "aria-hidden": "true", "data-empty-slot": slot.id });
+            }
+            const btn = button({
+                label: slot.label,
+                iconId: slot.iconId,
+                disabled: slot.disabled,
+                onClick: () => this.onOrder?.(slot.id)
+            });
+            btn.id = slot.elementId;
+            btn.title = slot.title;
+            btn.classList.add("unit-card__order-btn");
+            btn.style.opacity = slot.opacity;
+            return btn;
+        });
+        const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
+        const stanceNodes = stance ? this.unitNodes(null, stance) : [];
+
+        this.unitCard.replaceChildren(...rosterNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.hidden = false;
+    }
+
+    /** Which parts of the card show: the line being laid or clicked, else the units, else the building, else nothing at all. */
     showCard() {
         const { entity, group } = this.card();
         const line = this.tool === "line" ? this.base.rules.lines[this.lineTool.kind].name : this.pickedLine()?.rule.name;
-        const units = this.unitsShown;
-        const unit = units.length > 0;
+        const units = !line ? (this.selectedUnitsShown.length > 0 ? this.selectedUnitsShown : this.unitsShown) : [];
+        const hasUnits = units.length > 0;
+        const unit = hasUnits && units.length === 1 ? units[0] : (!hasUnits ? this.unitShown : null);
         const isYard = Boolean(this.kindOf(entity)?.page);
         const onBuildings = isYard && this.page === "buildings";
         const nameOf = (id) => this.base.itemOf(id)?.name || id;
         const unitTypes = [...new Set(units.map((one) => one.getComponent(UnitComponent).unitType))];
         const unitTitle = unitTypes.length > 1 ? `${units.length} units` : `${nameOf(unitTypes[0])}${units.length > 1 ? ` × ${units.length}` : ""}`;
-        const title = line ?? (unit ? unitTitle
-            : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
+        const title = line ?? (hasUnits ? unitTitle
+            : unit ? nameOf(unit.getComponent(UnitComponent).unitType)
+                : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
         if (this.title.textContent !== title) this.title.textContent = title;
         this.panel.hidden = !title;
-        const building = !line && !unit && entity;
+        const building = !line && !hasUnits && !unit && entity;
         this.lineBox.hidden = !line;
-        this.panel.classList.toggle("is-line", Boolean(line || unit));
-        this.panel.classList.toggle("is-unit", Boolean(unit && !line));
-        this.list.hidden = Boolean(line || unit);
+        this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
+        this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
+        this.list.hidden = Boolean(line || hasUnits || unit);
         this.lineList.hidden = !building || !onBuildings;
         this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
+        this.unitCard.hidden = !hasUnits || Boolean(line);
+        if (hasUnits && !line) this.buildingBox.hidden = true;
         this.pinButton.setAttribute("aria-pressed", String(this.pinned));
         const health = building && entity.getComponent(HealthComponent);
         this.health.hidden = !health;
@@ -1408,6 +1538,7 @@ export class BaseControls {
     refresh() {
         this.placeDock();
         this.updateLineButtons();
+        this.updateUnitCard();
         this.updateBuildingBox();
         this.updateOrders();
         this.hideLineParts();
@@ -1421,8 +1552,13 @@ export class BaseControls {
 
     update() {
         const queueKey = this.queueKey();
-        if (++this.frames % REFRESH_FRAMES === 0) this.refresh();
-        else if (queueKey !== this.shownQueue) {
+        const selKey = [...(this.selectionSystem?.selectedEntities || [])].map((e) => e.id).join(",");
+        if (selKey !== this._lastSelKey) {
+            this._lastSelKey = selKey;
+            this.refresh();
+        } else if (++this.frames % REFRESH_FRAMES === 0) {
+            this.refresh();
+        } else if (queueKey !== this.shownQueue) {
             this.updateList();
             this.updateStrip();
         }
