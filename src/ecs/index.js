@@ -264,6 +264,26 @@ export {
     killPassengers
 } from "./transport/UnitTransportSystem.js";
 export {
+    UNDER_FIRE_POLICIES,
+    WAVE_PHASES,
+    WAVE_MODES,
+    DEFAULT_BOMBARD_SECONDS,
+    MIN_BOMBARD_SECONDS,
+    MAX_BOMBARD_SECONDS,
+    TURN_BACK_LOSS_RATIO,
+    clampBombardSeconds,
+    proposeLandingWaves,
+    isStormActive,
+    computeFormationOffsets,
+    avoidWreckPosition,
+    beachKey,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation,
+    serializeWaveLandings,
+    restoreWaveLandings,
+    WaveLandingSystem
+} from "./transport/WaveLandingSystem.js";
+export {
     DEFAULT_SINK_SECONDS,
     ShipTurretComponent,
     SinkingShipComponent,
