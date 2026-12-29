@@ -584,5 +584,11 @@
       { "rank": 4, "costMultiplierPermille": 7000, "damageBonusPercent": 24, "reloadSpeedupPercent": 16, "maxHpBonusPercent": 24, "selfHealPerSecond": 2 },
       { "rank": 5, "costMultiplierPermille": 10000, "damageBonusPercent": 30, "reloadSpeedupPercent": 20, "maxHpBonusPercent": 30, "selfHealPerSecond": 4 }
     ]
+  },
+  "campaign": {
+    "carryOver": {
+      "stockpileShare": 0.25,
+      "stockpileCap": 200
+    }
   }
 }
