@@ -23,18 +23,18 @@ export const ANIMAL_ANIMS = Object.freeze({
 });
 
 export const ANIMAL_CATALOG = Object.freeze({
-    deer: Object.freeze({ size: Object.freeze([88, 88]), anchor: Object.freeze([0.5, 0.66]) }),
-    gazelle: Object.freeze({ size: Object.freeze([88, 88]), anchor: Object.freeze([0.5, 0.66]) }),
-    reindeer: Object.freeze({ size: Object.freeze([88, 88]), anchor: Object.freeze([0.5, 0.66]) }),
-    kangaroo: Object.freeze({ size: Object.freeze([88, 88]), anchor: Object.freeze([0.5, 0.66]) }),
-    sheep: Object.freeze({ size: Object.freeze([72, 72]), anchor: Object.freeze([0.5, 0.66]) }),
-    pig: Object.freeze({ size: Object.freeze([72, 72]), anchor: Object.freeze([0.5, 0.66]) }),
-    hen: Object.freeze({ size: Object.freeze([56, 56]), anchor: Object.freeze([0.5, 0.66]) }),
-    goat: Object.freeze({ size: Object.freeze([72, 72]), anchor: Object.freeze([0.5, 0.66]) }),
-    cow: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
-    horse: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
-    camel: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
-    dog: Object.freeze({ size: Object.freeze([72, 72]), anchor: Object.freeze([0.5, 0.66]) })
+    deer: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
+    gazelle: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
+    reindeer: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
+    kangaroo: Object.freeze({ size: Object.freeze([96, 96]), anchor: Object.freeze([0.5, 0.66]) }),
+    sheep: Object.freeze({ size: Object.freeze([80, 80]), anchor: Object.freeze([0.5, 0.66]) }),
+    pig: Object.freeze({ size: Object.freeze([80, 80]), anchor: Object.freeze([0.5, 0.66]) }),
+    hen: Object.freeze({ size: Object.freeze([64, 64]), anchor: Object.freeze([0.5, 0.66]) }),
+    goat: Object.freeze({ size: Object.freeze([80, 80]), anchor: Object.freeze([0.5, 0.66]) }),
+    cow: Object.freeze({ size: Object.freeze([108, 108]), anchor: Object.freeze([0.5, 0.66]) }),
+    horse: Object.freeze({ size: Object.freeze([108, 108]), anchor: Object.freeze([0.5, 0.66]) }),
+    camel: Object.freeze({ size: Object.freeze([108, 108]), anchor: Object.freeze([0.5, 0.66]) }),
+    dog: Object.freeze({ size: Object.freeze([80, 80]), anchor: Object.freeze([0.5, 0.66]) })
 });
 
 export const ANIMAL_SPECIES = Object.freeze(Object.keys(ANIMAL_CATALOG));
@@ -275,7 +275,7 @@ function addAntlers(THREE, headPivot, { mat, baseY, baseZ, spread = 0.14, height
             [side * (spread + width * 0.45), baseY + height * 0.35, baseZ + (palmate ? -0.10 : 0.08)],
             [side * (spread + width * 0.90), baseY + height * 0.72, baseZ + (palmate ? -0.22 : 0.02)],
             [side * (spread + width * 0.78), baseY + height, baseZ + (palmate ? -0.40 : -0.12)]
-        ], (t) => (palmate ? 0.045 + 0.03 * Math.sin(t * Math.PI) : 0.044 * (1 - 0.55 * t)), mat, 12, 6);
+        ], (t) => (palmate ? 0.032 + 0.016 * Math.sin(t * Math.PI) : 0.044 * (1 - 0.55 * t)), mat, 12, 6);
         headPivot.add(beam);
 
         // Brow tine curving forward
@@ -283,7 +283,7 @@ function addAntlers(THREE, headPivot, { mat, baseY, baseZ, spread = 0.14, height
             [side * (spread + width * 0.22), baseY + height * 0.22, baseZ + 0.02],
             [side * (spread + width * 0.28), baseY + height * 0.30, baseZ - 0.24],
             [side * (spread + width * 0.18), baseY + height * 0.42, baseZ - (palmate ? 0.42 : 0.32)]
-        ], (t) => (palmate ? 0.036 : 0.028) * (1 - 0.55 * t), mat, 8, 5);
+        ], (t) => (palmate ? 0.025 : 0.028) * (1 - 0.55 * t), mat, 8, 5);
         headPivot.add(brow);
 
         // Mid tine
@@ -301,7 +301,7 @@ function addAntlers(THREE, headPivot, { mat, baseY, baseZ, spread = 0.14, height
         headPivot.add(t3);
 
         if (palmate) {
-            const palm = makeEllipsoid(THREE, 0.16, 0.10, 0.22, mat, 8, 6);
+            const palm = makeEllipsoid(THREE, 0.14, 0.032, 0.20, mat, 8, 6);
             palm.position.set(side * (spread + width * 0.82), baseY + height * 0.86, baseZ - 0.32);
             palm.rotation.set(0.3, side * 0.3, side * -0.4);
             headPivot.add(palm);
@@ -776,7 +776,13 @@ function buildCow(THREE) {
         seed: 701, streakColor: "#DAD3C4", variation: 14,
         patches: {
             color: "#26252A",
-            items: [[0.24, 0.36, 0.34, 0.16, 0.15], [0.74, 0.56, 0.32, 0.15, -0.18], [0.46, 0.78, 0.24, 0.12, 0.1]]
+            items: [
+                [0.22, 0.34, 0.13, 0.24, 0.35],
+                [0.31, 0.46, 0.10, 0.18, -0.2],
+                [0.72, 0.54, 0.14, 0.25, -0.3],
+                [0.63, 0.44, 0.09, 0.17, 0.25],
+                [0.48, 0.74, 0.12, 0.20, 0.15]
+            ]
         }
     });
     const muzzleMat = createHideMaterial(THREE, "#D6A7A5", { seed: 702, variation: 10, grainCount: 150 });

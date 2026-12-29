@@ -12,3 +12,34 @@ export {
     deserializeCampaignCarryOver,
     applyCampaignCarryOver
 } from "./carryOver.js";
+export {
+    FIRST_CAMPAIGN_MAP_SIZE,
+    CAMPAIGN_MISSION_SIZES,
+    MIN_SEAM_CROSSINGS,
+    generateCampaignGround,
+    generateCampaignGroundAsync,
+    openSeam,
+    openWaterSeam,
+    growMap,
+    growMapAsync
+} from "../map/growMap.js";
+export {
+    MissionValidationError,
+    SAMPLE_TEST_MISSION,
+    isHqType,
+    isRefineryType,
+    isBuilderType,
+    checkMissionSurvivability,
+    validateMissionFile,
+    loadMissionFile,
+    spawnEntitySpec,
+    applyMissionBaseDamage,
+    formatMissionLossSummary,
+    buildMissionBriefing
+} from "./missionFile.js";
+export {
+    MissionRuntime,
+    spawnMissionEntity,
+    spawnMissionEntities,
+    startCampaignMission
+} from "./missionRuntime.js";

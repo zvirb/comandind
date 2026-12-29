@@ -56,11 +56,18 @@ export function animalMotionPicture(motion, count) {
         return { animation: "walk", frame: pick(motion.phase, count("walk")) };
     }
     const cyclePos = ((motion.now / CYCLE_MS) + motion.offset) % 1;
-    if (cyclePos < GRAZE_SHARE && count("graze")) {
-        return { animation: "graze", frame: pick((motion.now / GRAZE_MS) + motion.offset, count("graze")) };
+    const feed = count("graze") ? "graze" : count("eat") ? "eat" : null;
+    if (cyclePos < GRAZE_SHARE && feed) {
+        return { animation: feed, frame: pick((motion.now / GRAZE_MS) + motion.offset, count(feed)) };
     }
     if (count("idle")) {
         return { animation: "idle", frame: pick((motion.now / IDLE_MS) + motion.offset, count("idle")) };
     }
-    return { animation: "graze", frame: pick((motion.now / GRAZE_MS) + motion.offset, Math.max(1, count("graze"))) };
+    const fallback = feed ?? "graze";
+    return { animation: fallback, frame: pick((motion.now / GRAZE_MS) + motion.offset, Math.max(1, count(fallback))) };
+}
+
+/** Resolve the collapse animation name (`death` on RA12 sheets, `fall` on GV* sheets). */
+export function animalFallAnimation(count) {
+    return count("death") ? "death" : count("fall") ? "fall" : null;
 }

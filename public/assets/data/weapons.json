@@ -145,6 +145,56 @@
     "warhead": "high-explosive",
     "trajectory": "ballistic"
   },
+  "mortar-nest-shell": {
+    "name": "82 mm mortar pit shell",
+    "damage": 28,
+    "range": 7.5,
+    "accurateRange": 5.8,
+    "minRange": 2,
+    "reload": 3,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 7.5
+    },
+    "splash": {
+      "radius": 1.25,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
+  },
+  "barrage-rocket": {
+    "name": "4.5-inch barrage rocket",
+    "damage": 34,
+    "range": 9,
+    "accurateRange": 6.5,
+    "minRange": 3,
+    "reload": 45,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9.5
+    },
+    "splash": {
+      "radius": 1.35,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic",
+    "salvo": {
+      "shots": 24,
+      "intervalSeconds": 0.1667,
+      "spreadTiles": 5,
+      "reloadSeconds": 45,
+      "minGroupEnemies": 3,
+      "orAnyVehicle": true
+    }
+  },
   "flak": {
     "name": "Flak cannon",
     "damage": 23,
@@ -897,7 +947,7 @@
   },
   "wire-atgm": {
     "name": "Wire-guided anti-tank missile",
-    "damage": 62,
+    "damage": 78,
     "range": 7.5,
     "accurateRange": 6.8,
     "minRange": 1.5,
@@ -907,16 +957,19 @@
     ],
     "projectile": {
       "type": "homing",
-      "speed": 11
+      "speed": 5.5
     },
     "splash": null,
     "warhead": "armour-piercing",
+    "wireGuided": true,
     "versus": {
-      "none": 0.3,
+      "none": 0.25,
       "wood": 0.95,
-      "light": 1.25,
-      "heavy": 1.45,
-      "concrete": 0.85
+      "light": 1.35,
+      "heavy": 1.55,
+      "concrete": 0.9,
+      "aircraft": 0,
+      "naval": 1.15
     },
     "trajectory": "direct"
   },
@@ -1184,6 +1237,37 @@
       "heavy": 1.5,
       "concrete": 1.15,
       "naval": 1.25
+    },
+    "trajectory": "direct"
+  },
+  "squash-head-shell": {
+    "name": "105 mm squash-head plastic-explosive shell",
+    "damage": 56,
+    "range": 5.5,
+    "accurateRange": 4.8,
+    "minRange": 0,
+    "reload": 2.4,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 13
+    },
+    "splash": {
+      "radius": 1.0,
+      "edgeDamage": 0.45
+    },
+    "warhead": "high-explosive",
+    "squashHead": true,
+    "versus": {
+      "none": 0.22,
+      "wood": 1.55,
+      "light": 1.18,
+      "heavy": 1.15,
+      "concrete": 1.65,
+      "aircraft": 0,
+      "naval": 1.15
     },
     "trajectory": "direct"
   }

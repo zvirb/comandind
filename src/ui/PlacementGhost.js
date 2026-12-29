@@ -8,6 +8,7 @@
 
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { drawPlacementGrid, drawRangeCircle, outlineArcs } from "./kit/worldOverlays.js";
+import { computeIndirectAnnulusUnseenTiles } from "../ecs/combat/indirectDefences.js";
 import {
     DEFAULT_BUILD_RADIUS_TILES,
     evaluateBuildingPlacement,
@@ -43,18 +44,22 @@ export class PlacementGhost {
         this.width = 1;
         this.height = 1;
         this.weaponRangeTiles = 0;
+        this.weaponMinRangeTiles = 0;
+        this.indirectSightCheck = null;
         this.coastalDef = null;
         this.facing = null;
         this.lastEvaluation = null;
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, coastalDef = null } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
         this.height = Math.max(1, Math.trunc(Number(height) || 1));
         this.weaponRangeTiles = Math.max(0, Number(weaponRangeTiles) || 0);
+        this.weaponMinRangeTiles = Math.max(0, Number(weaponMinRangeTiles) || 0);
+        this.indirectSightCheck = typeof indirectSightCheck === "function" ? indirectSightCheck : null;
         this.coastalDef = isCoastalBuilding(coastalDef) ? coastalDef : null;
         this.facing = null;
         this.lastEvaluation = null;
@@ -138,13 +143,30 @@ export class PlacementGhost {
             }
             this.rangeGraphics.stroke({ width: 2, color: PIXI_COLORS["signal-move"].color, alpha: 0.9 });
             if (this.weaponRangeTiles > 0) {
-                drawRangeCircle(
-                    this.rangeGraphics,
-                    worldX + wPx / 2,
-                    worldY + hPx / 2,
-                    this.weaponRangeTiles,
-                    "weapon"
-                );
+                const cx = worldX + wPx / 2;
+                const cy = worldY + hPx / 2;
+                if (this.indirectSightCheck && this.tileMap) {
+                    const unseen = computeIndirectAnnulusUnseenTiles({
+                        centerX: cx,
+                        centerY: cy,
+                        minRangeTiles: this.weaponMinRangeTiles,
+                        maxRangeTiles: this.weaponRangeTiles,
+                        tileSize,
+                        mapWidth: this.tileMap.width,
+                        mapHeight: this.tileMap.height,
+                        isTileSeen: this.indirectSightCheck
+                    });
+                    for (let i = 0; i < unseen.length; i++) {
+                        this.rangeGraphics.rect(unseen[i].tx * tileSize, unseen[i].ty * tileSize, tileSize, tileSize);
+                    }
+                    if (unseen.length > 0) {
+                        this.rangeGraphics.fill({ color: 0x0b0d10, alpha: 0.28 });
+                    }
+                }
+                drawRangeCircle(this.rangeGraphics, cx, cy, this.weaponRangeTiles, "weapon");
+                if (this.weaponMinRangeTiles > 0) {
+                    drawRangeCircle(this.rangeGraphics, cx, cy, this.weaponMinRangeTiles, "minimum");
+                }
             }
         }
 

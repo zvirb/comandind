@@ -76,6 +76,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
+const waterClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 50);
+renderer.clippingPlanes = [waterClipPlane];
 
 const scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xb8c7d9, 0x4a443c, 1.05));
@@ -166,6 +168,7 @@ window.renderBeast = ({ id, frameWidth, frameHeight, anchorY, ppm, supersample, 
         for (let c = 0; c < cols; c++) {
             const slot = columns[c];
             applyBeastPose(rig, id, slot.animation, slot.frame, slot.totalFrames);
+            waterClipPlane.constant = slot.animation === "water" ? 0 : 50;
 
             shadowPlane.visible = false;
             for (const st of meshes) st.mesh.material = st.origMat;

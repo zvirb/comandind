@@ -124,7 +124,7 @@ The 1950s `GA/B/C-U21..33` drawings are strictly 1947–1956 equipment (steam sh
 | `offshore-oil-rig` | `2x` | T3 | Armoured Jack-Up Offshore Rig | Amphibious Hover-Pontoon Rig | Autonomous Catamaran Drilling Rig |
 | `tanker-barge` | `2x` | T3 | Armoured Amphibious Crude/Helium Tanker | Amphibious Fuel & Helium Barge | Autonomous Twin-Hull Tanker |
 | `supply-truck` | `1x` | T1 | Armoured Field Fuel Bowser | Rapid-Refuel Pick-Up Rig | Mobile Battery & Coolant Truck |
-| `train` | `3×1` | T1 | Composite Electro-Diesel & Armoured Railgun Consist | Heavy Diesel-Electric Basin Consist | Autonomous White Mag-Traction Railcar |
+| `train` | `3×1` *(articulated `~1.5×1` engine + carriage, `EC77`)* | T1 | Composite Electro-Diesel & Armoured Railgun Consist | Heavy Diesel-Electric Basin Consist | Autonomous White Mag-Traction Railcar |
 | `heavy-infantry` | `1x` | T1 | **Exo-Braced Autocannon Gunner** (`a-2050-heavy-weapons-squad`) | **Breacher & Submachine Raider** (`b-2050-smg-raider`) & **Foot FPV Operator** (`b-2050-fpv-operator`) | **Smart-LMG Security Contractor** (`c-2050-heavy-contractor`) |
 | `tactical-infantry` | `1x` | T2 | **Purge Flamethrower Trooper** (`a-2050-flamethrower`), **NBC Trauma Medic** *(pale-blue stripe, zero red cross)* & **Laser-Target Spotter** | **Acoustic/Smoke Mortar Gunner**, **Thermal-Cloak Marksman** & **Heavy C-UAS / MANPADS Gunner** | **Laser-Uplink & Target Designator** & **Portable HPM Rifle Specialist** (`2.0×` vs drones) |
 | `chem-sprayer` | `1x` | T3 | *(see `Thermobaric Purge Bastion` & `Purge Flamethrower Trooper`)* | — | **GOS Autonomous Chemical Sprayer** (`c-2050-chem-sprayer`, tracked, `0` vehicle damage; fast crystal bloom on dead organics & slow ground seeding, `Q87`) |
