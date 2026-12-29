@@ -14,6 +14,7 @@ import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
 import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { canHijackEnemyVehicle, isNalfVehicleThief, isSabotageableBuilding, isSaboteurEntity } from "./combat/specialistsAndHeroes.js";
+import { isMineClearerUnit, isMineEntity } from "./combat/MineSystem.js";
 import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
@@ -518,6 +519,15 @@ export class SelectionSystem extends System {
                 return { kind: "capture", target, engineerIds };
             }
         }
+        if (target && isMineEntity(target) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const clearerIds = selectedArr
+                .filter((entity) => isMineClearerUnit(entity) && areEnemies(entity, target))
+                .map((entity) => entity.id);
+            if (clearerIds.length > 0 && (typeof isTargetVisible === "function" ? isTargetVisible(target) : (this.world?.stealthSystem?.canSideSeeTarget?.(this.playerFaction, target) ?? true))) {
+                return { kind: "clear_mine", target, clearerIds };
+            }
+        }
         if (target && target.hasComponent?.(BuildingComponent) && this.selectedEntities.size > 0) {
             const selectedArr = [...this.selectedEntities];
             const engineerIds = selectedArr.filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
@@ -595,6 +605,11 @@ export class SelectionSystem extends System {
             } else if (!order.clear) {
                 this.showCommandMarker(worldPos.x, worldPos.y, "move");
             }
+            return;
+        }
+        if (order.kind === "clear_mine") {
+            this.issueCommandToSelected("clear_mine", { entityIds: order.clearerIds, targetId: order.target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
         if (order.kind === "capture") {

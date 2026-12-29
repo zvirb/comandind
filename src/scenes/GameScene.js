@@ -50,6 +50,7 @@ import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../ecs/combat/MineSystem.js";
 import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -649,6 +650,11 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.specialistsAndHeroes);
+            this.mines = new MineSystem(this.world, {
+                tileMap: this.tileMap,
+                tileSize: this.tileMap.tileSize
+            });
+            this.world.addSystem(this.mines);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,

@@ -41,6 +41,7 @@ import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { SatchelChargeComponent } from "../ecs/combat/specialistsAndHeroes.js";
+import { MinefieldComponent } from "../ecs/combat/MineSystem.js";
 import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
 import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
@@ -211,6 +212,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CarrierDeckComponent,
     VolatileComponent,
     SatchelChargeComponent,
+    MinefieldComponent,
     OilFireComponent,
     EmotionComponent,
     TransportComponent,
