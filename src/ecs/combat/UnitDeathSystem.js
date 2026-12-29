@@ -13,6 +13,8 @@
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent } from "../air/AirUnits.js";
+import { SinkingShipComponent } from "./navalCombat.js";
+import { detonateVolatile } from "./volatility.js";
 
 export const DEFAULT_WRECK_DURATION_MS = 20000;
 export const DEFAULT_MAX_WRECKS = 60;
@@ -44,7 +46,8 @@ export class WreckComponent extends Component {
         createdAtMs = 0,
         durationMs = DEFAULT_WRECK_DURATION_MS,
         salvageValue = 1,
-        isAir = false
+        isAir = false,
+        isNaval = false
     } = {}) {
         super();
         this.unitType = unitType;
@@ -57,6 +60,7 @@ export class WreckComponent extends Component {
         this.durationMs = durationMs;
         this.salvageValue = salvageValue;
         this.isAir = Boolean(isAir);
+        this.isNaval = Boolean(isNaval);
     }
 }
 
@@ -148,15 +152,24 @@ export class UnitDeathSystem extends System {
             if (!unit || !health || !transform || !health.isDead || unit.deathHandled) continue;
 
             unit.deathHandled = true;
-            entity.active = false;
+            const sinking = entity.getComponent(SinkingShipComponent);
+            if (!sinking || sinking.complete) {
+                entity.active = false;
+            }
 
             const air = entity.getComponent(AircraftComponent);
             if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) {
                 continue;
             }
 
+            // Ensure volatile units (e.g. GEC Volatile Charge Sapper) burst even on non-projectile kills.
+            detonateVolatile(this.world, entity, this.world?.tileMap?.tileSize ?? 48);
+
             const unitDef = lookupDef(this.unitDefs, unit.unitType);
             const info = classifyUnitDeath(unit.unitType, unitDef, health);
+            if ((health.chemSprayCoatedUntilMs ?? 0) > nowMs && info.isInfantry) {
+                this.world?.chemicalResidueSystem?.notifyCoatedOrganicDeath?.(entity, transform.x, transform.y);
+            }
             const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
@@ -173,7 +186,8 @@ export class UnitDeathSystem extends System {
                     createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
                     salvageValue,
-                    isAir: info.isAir
+                    isAir: info.isAir,
+                    isNaval: unitDef?.movementClass === "naval"
                 }));
                 this.world.refreshEntity(wreckEntity);
             }

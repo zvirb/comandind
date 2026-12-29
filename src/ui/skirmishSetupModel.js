@@ -12,13 +12,75 @@ import { createSeededRng } from "../core/seededRandom.js";
 import { FACTION_IDS } from "../data/gameData.js";
 import { playerIdForSlot } from "../game/players.js";
 import {
+    DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
+    WATER_MODES,
     getMapSizeForPlayers,
     normalizeSeed,
+    normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
+import { buildAlliancesFromPlayers } from "../game/acrossTheWaterMode.js";
+import { EXTRA_WIN_CONDITIONS, normalizeExtraWinConditions } from "../game/winClocks.js";
+
+export { EXTRA_WIN_CONDITIONS };
+
+export const DEFAULT_SKIRMISH_MODE = "normal";
+export const SKIRMISH_MODES = Object.freeze([
+    Object.freeze({
+        id: "normal",
+        label: "Normal skirmish",
+        summary: "Standard skirmish battle across land or coast."
+    }),
+    Object.freeze({
+        id: "across-the-water",
+        label: "Across the water",
+        summary: "Large seas or rivers separate rivals; ship your army and supplies across."
+    })
+]);
+
+export const DEFAULT_ACROSS_WATER_KIND = "two-shores";
+export const ACROSS_WATER_KIND_OPTIONS = Object.freeze([
+    Object.freeze({ id: "two-shores", label: "Two shores" }),
+    Object.freeze({ id: "islands", label: "Islands" }),
+    Object.freeze({ id: "great-river", label: "Great river" })
+]);
+
+export const FALLBACK_ACROSS_WATER_MAP_SIZES = Object.freeze([
+    Object.freeze({ maxPlayers: 2, tiles: 384 }),
+    Object.freeze({ maxPlayers: 4, tiles: 512 }),
+    Object.freeze({ maxPlayers: 8, tiles: 768 })
+]);
+
+/** Normalize a skirmish mode id to `"normal"` or `"across-the-water"`. */
+export function normalizeSkirmishMode(mode) {
+    return mode === "across-the-water" ? "across-the-water" : DEFAULT_SKIRMISH_MODE;
+}
+
+/** Normalize an Across the water map kind id. */
+export function normalizeAcrossWaterKind(kind) {
+    return ACROSS_WATER_KIND_OPTIONS.some((opt) => opt.id === kind)
+        ? kind
+        : DEFAULT_ACROSS_WATER_KIND;
+}
+
+/** Return the descriptor entry for a skirmish mode id. */
+export function getSkirmishModeEntry(mode) {
+    const id = normalizeSkirmishMode(mode);
+    return SKIRMISH_MODES.find((entry) => entry.id === id) || SKIRMISH_MODES[0];
+}
+
+/** Return the active map-size table for the selected skirmish mode. */
+export function getEffectiveMapSizes(setup, mapSizes = [], acrossTheWaterMapSizes = FALLBACK_ACROSS_WATER_MAP_SIZES) {
+    if (normalizeSkirmishMode(setup?.skirmishMode) === "across-the-water") {
+        return Array.isArray(acrossTheWaterMapSizes) && acrossTheWaterMapSizes.length > 0
+            ? acrossTheWaterMapSizes
+            : FALLBACK_ACROSS_WATER_MAP_SIZES;
+    }
+    return mapSizes;
+}
 
 export const MAX_SKIRMISH_PLAYERS = 8;
 export const TEAM_COLOR_COUNT = 8;
@@ -193,20 +255,29 @@ export function getFactionOptions(factions) {
  * Q25, Q26, Q59, Q71, DS19, and M16.
  */
 export function createDefaultSkirmishSetup({
+    skirmishMode = DEFAULT_SKIRMISH_MODE,
+    acrossWaterKind = DEFAULT_ACROSS_WATER_KIND,
     mapId = RANDOM_MAP_ID,
     seed,
     biome,
+    waterMode = DEFAULT_WATER_MODE,
     speedId,
     startingMaterials,
     winCondition,
+    extraWinConditions = [],
     timeOfDay,
     superweapons = true,
     christmas = false
 } = {}) {
+    const validSkirmishMode = normalizeSkirmishMode(skirmishMode);
+    const validAcrossWaterKind = normalizeAcrossWaterKind(acrossWaterKind);
     const mapEntry = getMapPoolEntry(mapId);
     const validBiome = mapEntry.kind === "handmade"
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(biome) ? biome : SKIRMISH_BIOMES[0]);
+    const validWaterMode = mapEntry.kind === "handmade"
+        ? DEFAULT_WATER_MODE
+        : normalizeWaterMode(waterMode);
     const validSpeedId = SPEED_PRESETS.some((p) => p.id === speedId) ? speedId : DEFAULT_SPEED_ID;
     const validMaterials = STARTING_MATERIALS_OPTIONS.some((m) => m.id === startingMaterials)
         ? startingMaterials
@@ -234,12 +305,16 @@ export function createDefaultSkirmishSetup({
 
     return {
         slots,
+        skirmishMode: validSkirmishMode,
+        acrossWaterKind: validAcrossWaterKind,
         mapId: mapEntry.id,
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
+        waterMode: validWaterMode,
         speedId: validSpeedId,
         startingMaterials: validMaterials,
         winCondition: validWin,
+        extraWinConditions: normalizeExtraWinConditions(extraWinConditions),
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         christmas: Boolean(christmas)
@@ -386,19 +461,23 @@ export function computePreviewSize(mapWidth, mapHeight, maxWidth = 260, maxHeigh
 }
 
 /** Return the logical map dimensions for preview aspect ratio calculation. */
-export function getPreviewMapDimensions(setup, mapSizes = []) {
-    const mapEntry = getMapPoolEntry(setup?.mapId);
-    if (mapEntry.kind === "handmade" && mapEntry.width > 0 && mapEntry.height > 0) {
-        return { width: mapEntry.width, height: mapEntry.height };
+export function getPreviewMapDimensions(setup, mapSizes = [], acrossTheWaterMapSizes = FALLBACK_ACROSS_WATER_MAP_SIZES) {
+    const isAcrossWater = normalizeSkirmishMode(setup?.skirmishMode) === "across-the-water";
+    if (!isAcrossWater) {
+        const mapEntry = getMapPoolEntry(setup?.mapId);
+        if (mapEntry.kind === "handmade" && mapEntry.width > 0 && mapEntry.height > 0) {
+            return { width: mapEntry.width, height: mapEntry.height };
+        }
     }
     const activeCount = Math.max(2, getActiveSlots(setup).length);
-    if (Array.isArray(mapSizes) && mapSizes.length > 0) {
-        const size = getMapSizeForPlayers(activeCount, mapSizes);
+    const effectiveSizes = getEffectiveMapSizes(setup, mapSizes, acrossTheWaterMapSizes);
+    if (Array.isArray(effectiveSizes) && effectiveSizes.length > 0) {
+        const size = getMapSizeForPlayers(activeCount, effectiveSizes);
         if (size?.width > 0 && size?.height > 0) {
             return { width: size.width, height: size.height };
         }
     }
-    return { width: 256, height: 256 };
+    return isAcrossWater ? { width: 384, height: 384 } : { width: 256, height: 256 };
 }
 
 /**
@@ -446,11 +525,14 @@ export function validateSkirmishSetup(setup) {
     }
 
     const mapEntry = getMapPoolEntry(setup.mapId);
-    if (activePlayers > mapEntry.maxPlayers) {
+    const maxPlayers = Number.isInteger(setup.customMapMaxPlayers) && setup.customMapMaxPlayers > 0
+        ? setup.customMapMaxPlayers
+        : mapEntry.maxPlayers;
+    if (activePlayers > maxPlayers) {
         return {
             canStart: false,
             activePlayers,
-            reason: `${mapEntry.name} supports up to ${mapEntry.maxPlayers} players.`
+            reason: `${mapEntry.name} supports up to ${maxPlayers} players.`
         };
     }
 
@@ -492,7 +574,11 @@ export function validateSkirmishSetup(setup) {
  * Resolves `"random"` factions and unset start positions from `setup.seed`
  * using `createSeededRng`.
  */
-export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources } = {}) {
+export function buildMatchLaunchParams(setup, {
+    mapSizes,
+    acrossTheWaterMapSizes = FALLBACK_ACROSS_WATER_MAP_SIZES,
+    baseStartingResources
+} = {}) {
     const seed = normalizeSeed(setup.seed);
     const rng = createSeededRng(seed);
     const speedPreset = getSpeedPreset(setup.speedId);
@@ -503,8 +589,15 @@ export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources 
         baseStartingResources
     );
 
-    const mapEntry = getMapPoolEntry(setup.mapId);
-    const isHandmade = mapEntry.kind === "handmade";
+    const skirmishMode = normalizeSkirmishMode(setup.skirmishMode);
+    const isAcrossWater = skirmishMode === "across-the-water";
+    const acrossWaterKind = isAcrossWater ? normalizeAcrossWaterKind(setup.acrossWaterKind) : null;
+    const kindEntry = isAcrossWater
+        ? ACROSS_WATER_KIND_OPTIONS.find((opt) => opt.id === acrossWaterKind) || ACROSS_WATER_KIND_OPTIONS[0]
+        : null;
+
+    const mapEntry = isAcrossWater ? getMapPoolEntry(RANDOM_MAP_ID) : getMapPoolEntry(setup.mapId);
+    const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
     const totalStarts = isHandmade && Array.isArray(mapEntry.startingPositions)
         ? mapEntry.startingPositions.length
         : Math.max(2, active.length);
@@ -528,25 +621,34 @@ export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources 
     });
 
     const mapPlayerCount = mapPlayerCountForGenerator(players.length);
+    const effectiveMapSizes = getEffectiveMapSizes(setup, mapSizes, acrossTheWaterMapSizes);
     const mapSize = isHandmade
         ? { width: mapEntry.width, height: mapEntry.height }
-        : (Array.isArray(mapSizes) && mapSizes.length > 0
-            ? getMapSizeForPlayers(players.length, mapSizes)
+        : (Array.isArray(effectiveMapSizes) && effectiveMapSizes.length > 0
+            ? getMapSizeForPlayers(players.length, effectiveMapSizes)
             : null);
     const biome = isHandmade
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0]);
+    const waterMode = isAcrossWater
+        ? "islands"
+        : (isHandmade
+            ? DEFAULT_WATER_MODE
+            : (WATER_MODES.includes(setup.waterMode) ? setup.waterMode : DEFAULT_WATER_MODE));
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
     const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
 
-    return {
+    const params = {
         mode: "skirmish",
+        skirmishMode,
+        acrossWaterKind,
         christmas: Boolean(setup.christmas),
         mapId: mapEntry.id,
-        mapName: mapEntry.name,
+        mapName: isAcrossWater ? `Across the water — ${kindEntry.label}` : mapEntry.name,
         seed,
         biome,
+        waterMode,
         playerCount: players.length,
         mapPlayerCount,
         mapSize,
@@ -561,9 +663,14 @@ export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources 
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
+        extraWinConditions: normalizeExtraWinConditions(setup.extraWinConditions),
         timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
             ? setup.timeOfDay
             : DEFAULT_TIME_OF_DAY,
         superweapons: Boolean(setup.superweapons)
     };
+    if (isAcrossWater) {
+        params.alliances = buildAlliancesFromPlayers(players);
+    }
+    return params;
 }

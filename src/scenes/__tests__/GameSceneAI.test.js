@@ -88,8 +88,8 @@ test("live Skirmish AI deploys MCV, unpacks mobile mine, and builds a power plan
     const aiBuildings = [...scene.world.entities]
         .filter((e) => e.active && e.getComponent(BuildingComponent)?.faction === "factionB")
         .map((e) => e.getComponent(BuildingComponent).buildingType);
-    expect(aiBuildings).toContain("hq");
-    expect(aiBuildings).toContain("power");
+    expect(aiBuildings.some((id) => id === "hq" || id === "command-trailer")).toBe(true);
+    expect(aiBuildings.some((id) => id === "power" || id === "generator-pit")).toBe(true);
 
     // Check that AI mobile mine unpacked (or moved toward the seam).
     const aiMine = [...scene.world.entities].find((e) => {

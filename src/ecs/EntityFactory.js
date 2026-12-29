@@ -17,6 +17,7 @@ import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import {
     FACTION_IDS,
     RESOURCE_IDS,
+    definitionForFaction,
     dropoffTypesForFaction,
     economyComponentKind,
     findBuildingForFaction,
@@ -24,6 +25,7 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    resolveForFaction,
     standInTint,
     handlingOf,
     turretHandlingOf,
@@ -44,6 +46,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { TransportComponent } from "./transport/UnitTransportSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent } from "./emotion/EmotionComponent.js";
 import { doesUnitFeel } from "./emotion/emotionDefaults.js";
@@ -51,6 +54,7 @@ import { SPECIES, YOUNG_SIZE, animalSpriteId, grownShare } from "../game/livesto
 import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { guardPost } from "./combat/stances.js";
+import { resolveGecLightArmourStats } from "./combat/rangefinderFireControl.js";
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
@@ -274,12 +278,14 @@ export class EntityFactory {
      * Create a unit entity from its role id (e.g. `main-tank`).
      */
     createUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
-        const unitInfo = this.gameData.getUnitInfo(unitId);
-        if (!unitInfo) {
+        const rawUnitInfo = this.gameData.getUnitInfo(unitId);
+        if (!rawUnitInfo) {
             log.warn(`Unit type '${unitId}' not found`);
             return null;
         }
         const { playerId, faction, team, colorIndex, teamColor } = this.resolveOwner(sideOrFaction);
+        const unitInfo = definitionForFaction(rawUnitInfo, faction);
+        const { health: resolvedHealth, flankArmour: resolvedFlankArmour } = resolveGecLightArmourStats(unitId, faction, rawUnitInfo, unitInfo);
 
         const sprite = this.headless ? null : this.createDisplayObject("unit", unitId, faction, teamColor);
         const entity = this.world.createEntity();
@@ -293,14 +299,15 @@ export class EntityFactory {
         entity.addComponent(new VelocityComponent(0, 0, movement.speed));
         // Units render above terrain but below UI.
         if (sprite) entity.addComponent(this.spriteComponentOf(sprite, "units"));
-        entity.addComponent(new HealthComponent(unitInfo.health || 100, unitInfo.armour));
+        entity.addComponent(new HealthComponent(resolvedHealth, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0, playerId, team, colorIndex);
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         unitComp.unitClass = unitInfo.class;
         unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
         unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
         unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
-        unitComp.flankArmour = unitInfo.flankArmour ?? null;
+        unitComp.flankArmour = resolvedFlankArmour;
+        if (Number.isFinite(unitInfo.sight) && unitInfo.sight > 0) unitComp.sight = unitInfo.sight;
         if (unitInfo.deploysTo) unitComp.deploysTo = unitInfo.deploysTo;
         else if (unitComp.isBuilder) unitComp.deploysTo = headquartersIdForFaction(this.gameData.buildings, faction);
         entity.addComponent(unitComp);
@@ -340,6 +347,7 @@ export class EntityFactory {
             }));
         }
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
+        if (unitInfo.transport) entity.addComponent(new TransportComponent(unitInfo.transport));
         if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
             entity.addComponent(new VolatileComponent(unitInfo.volatility));
         }
@@ -414,6 +422,7 @@ export class EntityFactory {
         buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
         buildingComp.flat = Boolean(buildingInfo.flat);
         buildingComp.blocksGround = buildingInfo.blocksGround !== false;
+        if (Number.isFinite(buildingInfo.sight) && buildingInfo.sight > 0) buildingComp.sight = buildingInfo.sight;
         entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
@@ -562,10 +571,11 @@ export class EntityFactory {
     createBase(centerX, centerY, faction = FACTION_IDS[0]) {
         const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         const hqId = headquartersIdForFaction(this.gameData.buildings, faction);
+        const powerId = resolveForFaction("power", "buildings", faction, this.gameData.buildings) || "power";
         const barracksId = findBuildingForFaction(this.gameData.buildings, faction, "build-infantry")?.id ?? "barracks";
         const layout = [
             [hqId, 0, 0],
-            ["power", 4 * tile, 0],
+            [powerId, 4 * tile, 0],
             [barracksId, 0, 4 * tile]
         ];
         const buildings = [];

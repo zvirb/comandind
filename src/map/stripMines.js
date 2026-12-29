@@ -959,14 +959,17 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
         // One copper pit near every start where the ring above is a long way off: past the steel, towards the centre
         if (minDim >= 192) {
+            const nearCopperDist = Number.isFinite(options.nearCopperTiles) && options.nearCopperTiles > 0
+                ? options.nearCopperTiles
+                : NEAR_COPPER_TILES;
             startingPositions.forEach((pos, i) => {
                 const away = (site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y);
-                if (sites.some((site) => site.resourceType === "copper" && away(site) <= NEAR_COPPER_TILES * 1.25)) return;
+                if (sites.some((site) => site.resourceType === "copper" && away(site) <= nearCopperDist * 1.25)) return;
                 const outwards = Math.atan2(pos.y - centerY, pos.x - centerX);
                 const angle = outwards + NEAR_COPPER_TURN;
                 tryPlace(
-                    pos.x + symRound(Math.cos(angle) * NEAR_COPPER_TILES),
-                    pos.y + symRound(Math.sin(angle) * NEAR_COPPER_TILES),
+                    pos.x + symRound(Math.cos(angle) * nearCopperDist),
+                    pos.y + symRound(Math.sin(angle) * nearCopperDist),
                     "copper",
                     "copper-near",
                     { id: `copper-near-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }

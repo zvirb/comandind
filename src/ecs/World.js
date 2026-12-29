@@ -72,6 +72,10 @@ export class World {
     refreshEntity(entity) {
         for (const system of this.systems) {
             const has = system.entities.has(entity);
+            if (!entity.active) {
+                if (has) system.removeEntity(entity);
+                continue;
+            }
             if (!has) {
                 system.addEntity(entity);
             } else if (!system.matchesEntity(entity)) {
@@ -179,9 +183,9 @@ export class World {
             system.update(deltaTime);
         }
         
-        // Remove entities marked for destruction
+        // Remove entities marked for destruction (keep embarked transport passengers alive in world.entities)
         for (const entity of this.entities) {
-            if (!entity.active) {
+            if (!entity.active && !entity.components?.get?.("UnitComponent")?.embarkedInId) {
                 this.removeEntity(entity);
             }
         }

@@ -1,23 +1,35 @@
+import { tutorialLaunch } from "../game/Tutorial.js";
 import { MainMenu } from "../ui/MainMenu.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
-import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
+import {
+    FALLBACK_ACROSS_WATER_MAP_SIZES,
+    buildMatchLaunchParams,
+    createDefaultSkirmishSetup,
+    normalizeAcrossWaterKind,
+    normalizeSkirmishMode
+} from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
+    DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
     getMapSizeForPlayers,
     normalizeSeed,
+    normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
-import { getLatestSaveMeta, loadMatchSlot } from "../core/saveStore.js";
+import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
+import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
+import { HttpLobbyTransport, InMemoryLobbyTransport, LobbyClient } from "../net/LobbyClient.js";
+import { LobbyUI } from "../net/LobbyUI.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
 import { log } from "../utils/logger.js";
@@ -80,8 +92,11 @@ export class MainMenuScene extends ScreenScene {
     createScreen() {
         const app = this.services.application;
         this.settingsOverlay = null;
+        this.loadDialog = null;
+        this.lobbyOverlay = null;
         this.disposed = false;
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
             onContinue: async () => {
                 const record = await loadMatchSlot();
                 if (!record?.payload || this.disposed) return;
@@ -92,6 +107,8 @@ export class MainMenuScene extends ScreenScene {
                     mapName: record.mapName
                 });
             },
+            onLoad: (trigger) => this.openLoadDialog(menu, trigger),
+            onMultiplayer: () => this.openLobbyOverlay(menu),
             onMapEditor: () => this.go(SCENES.EDITOR),
             onReport: this.services.reportProblem,
             onSettings: () => {
@@ -109,14 +126,74 @@ export class MainMenuScene extends ScreenScene {
                 this.settingsOverlay.show();
             }
         });
-        getLatestSaveMeta().then((meta) => {
-            if (!this.disposed && meta) menu.setContinueSave(meta);
+        listSaveMetas().then((metas) => {
+            if (!this.disposed) menu.setSaves(metas);
         }).catch(() => {});
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        if (params?.get("debug") === "lobby") {
+            this.openLobbyOverlay(menu);
+        }
         return menu;
+    }
+
+    openLobbyOverlay() {
+        if (this.lobbyOverlay) return;
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        const serverUrl = params?.get("lobbyServer");
+        const transport = serverUrl ? new HttpLobbyTransport(serverUrl) : new InMemoryLobbyTransport();
+        const client = new LobbyClient({ transport });
+        this.lobbyOverlay = new LobbyUI(document.body, {
+            client,
+            onClose: () => {
+                if (this.lobbyOverlay) {
+                    this.lobbyOverlay.destroy();
+                    this.lobbyOverlay = null;
+                }
+            }
+        });
+    }
+
+    openLoadDialog(menu, trigger = null) {
+        if (this.loadDialog?.isOpen()) return;
+        this.loadDialog = new SaveLoadDialog({
+            mode: "load",
+            trigger,
+            listSlots: () => listSaveMetas(),
+            onLoadSlot: async (slotId) => {
+                const record = await loadMatchSlot({ slotId });
+                if (!record?.payload) throw new Error("Saved game could not be found.");
+                if (this.disposed) return;
+                this.loadDialog?.close();
+                this.loadDialog = null;
+                this.go(SCENES.LOADING, {
+                    savedMatch: record.payload,
+                    biome: record.biome,
+                    playerFaction: record.faction,
+                    mapName: record.mapName
+                });
+            },
+            onDeleteSlot: async (slotId) => {
+                await deleteMatchSlot({ slotId });
+                const metas = await listSaveMetas();
+                if (!this.disposed) menu.setSaves(metas);
+            },
+            onClose: () => {
+                this.loadDialog = null;
+            }
+        });
+        this.loadDialog.open();
     }
 
     exit() {
         this.disposed = true;
+        if (this.loadDialog) {
+            this.loadDialog.destroy();
+            this.loadDialog = null;
+        }
+        if (this.lobbyOverlay) {
+            this.lobbyOverlay.destroy();
+            this.lobbyOverlay = null;
+        }
         if (this.settingsOverlay) {
             this.settingsOverlay.destroy();
             this.settingsOverlay = null;
@@ -167,8 +244,11 @@ export class SkirmishSetupScene extends ScreenScene {
         }
         if (!this.services.skirmishSetup) {
             this.services.skirmishSetup = createDefaultSkirmishSetup({
+                skirmishMode: this.services.skirmishMode,
+                acrossWaterKind: this.services.acrossWaterKind,
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
+                waterMode: this.services.waterMode ?? DEFAULT_WATER_MODE,
                 speedId: this.services.speedId,
                 christmas: Boolean(this.services.christmas)
             });
@@ -177,8 +257,11 @@ export class SkirmishSetupScene extends ScreenScene {
 
     syncServiceFields(setup) {
         this.services.skirmishSetup = setup;
+        this.services.skirmishMode = normalizeSkirmishMode(setup.skirmishMode);
+        this.services.acrossWaterKind = normalizeAcrossWaterKind(setup.acrossWaterKind);
         this.services.mapSeed = setup.seed;
         this.services.mapBiome = setup.biome;
+        this.services.waterMode = normalizeWaterMode(setup.waterMode);
         this.services.speedId = setup.speedId;
         this.services.christmas = Boolean(setup.christmas);
         this.services.playerCount = setup.slots.filter((s) => s.type !== "open").length;
@@ -188,14 +271,18 @@ export class SkirmishSetupScene extends ScreenScene {
         this.ensureDefaults();
         const setup = this.services.skirmishSetup;
         const mapSizes = this.services.gameData?.rules?.mapSizes || [];
+        const acrossTheWaterMapSizes = this.services.gameData?.rules?.acrossTheWater?.mapSizes
+            || FALLBACK_ACROSS_WATER_MAP_SIZES;
         return new SkirmishSetupScreen(setup, {
             factions: this.services.gameData?.factions,
             mapSizes,
+            acrossTheWaterMapSizes,
             onChange: (next) => this.syncServiceFields(next),
             onStart: (next) => {
                 this.syncServiceFields(next);
                 const launch = buildMatchLaunchParams(next, {
                     mapSizes,
+                    acrossTheWaterMapSizes,
                     baseStartingResources: this.services.gameData?.rules?.startingResources
                 });
                 this.go(SCENES.LOADING, launch);
@@ -214,6 +301,8 @@ function mapHasSea({ mapData, savedMatch }) {
     return Boolean(map) && hasSea(mapDataToTileGrid(map));
 }
 
+let nextLoadGeneration = 0;
+
 /**
  * Loading: loads the art of the sides in the match and generates the skirmish
  * map from the chosen seed on a worker thread (M04, LM01), then enters the game.
@@ -225,20 +314,35 @@ export class LoadingScene extends ScreenScene {
         });
     }
 
+    isStale(token) {
+        return this.cancelled || !this.screen || token !== this.loadToken;
+    }
+
     enter(params = {}) {
         this.cancelled = false;
         this.started = false;
+        this.loadToken = ++nextLoadGeneration;
         super.enter(params);
     }
 
     cancelLoad() {
         if (this.cancelled) return;
         this.cancelled = true;
+        this.loadToken = ++nextLoadGeneration;
         this.go(this.params?.fromEditor ? SCENES.EDITOR : SCENES.SETUP);
+    }
+
+    retryLoad() {
+        if (!this.screen) return;
+        this.cancelled = false;
+        this.loadToken = ++nextLoadGeneration;
+        this.screen.clearError?.();
+        this.load();
     }
 
     exit() {
         this.cancelled = true;
+        this.loadToken = ++nextLoadGeneration;
         super.exit();
     }
 
@@ -249,7 +353,7 @@ export class LoadingScene extends ScreenScene {
     }
 
     /** Load the art this match can show, and free the last match's. */
-    loadArt(sea, params = this.params) {
+    async loadArt(sea, params = this.params) {
         const { textureAtlasManager, gameData } = this.services;
         return textureAtlasManager.loadOnlySprites(textureAtlasManager.getMatchSpriteIds({
             factions: matchFactions(this.params),
@@ -259,20 +363,36 @@ export class LoadingScene extends ScreenScene {
         }));
     }
 
+    failLoad(token, title, detail) {
+        if (this.isStale(token)) return;
+        this.screen.showError?.(title, detail, {
+            onRetry: () => this.retryLoad(),
+            onMainMenu: () => this.go(SCENES.MENU)
+        });
+    }
+
     async load() {
+        const token = this.loadToken;
         const progress = { art: 0, map: 0, extraArt: 1 };
         const report = (statusText) => {
-            if (!this.cancelled && this.screen) {
+            if (!this.isStale(token)) {
                 this.screen.setProgress(combineLoadProgress(progress), statusText);
             }
         };
         report("Loading battlefield art...");
 
+        let artFailed = null;
         // While the map is made, load what every map needs. Ships and docks follow if it has a sea.
-        const art = Promise.resolve(this.loadArt(false)).then(() => {
-            progress.art = 1;
-            report("Battlefield art loaded");
-        });
+        const art = this.loadArt(false)
+            .then(() => {
+                progress.art = 1;
+                report("Battlefield art loaded");
+            })
+            .catch((error) => {
+                artFailed = error;
+                log.error("Battlefield art load failed:", error);
+            });
+
         const nextParams = { ...this.params };
         if (nextParams.savedMatch) {
             try {
@@ -282,11 +402,16 @@ export class LoadingScene extends ScreenScene {
                 if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
                 if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
                 if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
-                if (this.screen && savedParams.mapName) {
+                if (!nextParams.skirmishMode && savedParams.skirmishMode) nextParams.skirmishMode = savedParams.skirmishMode;
+                if (!nextParams.acrossWaterKind && savedParams.acrossWaterKind) nextParams.acrossWaterKind = savedParams.acrossWaterKind;
+                if (!this.isStale(token) && savedParams.mapName) {
                     this.screen.setSubtitle(`Restoring ${savedParams.mapName}...`);
                 }
             } catch (error) {
                 log.error("Could not parse saved match metadata:", error);
+                await art;
+                this.failLoad(token, "Could not restore saved match", error?.message || "The save data appears corrupted.");
+                return;
             }
             progress.map = 1;
         } else if (!nextParams.christmas && !nextParams.mapData) {
@@ -296,7 +421,9 @@ export class LoadingScene extends ScreenScene {
                     nextParams.biome = nextParams.mapData.biome;
                 } catch (error) {
                     log.error("Hand-made map load failed:", error);
-                    nextParams.mapData = null;
+                    await art;
+                    this.failLoad(token, "Could not load map", `Failed to load "${nextParams.mapId}": ${error?.message || "unknown error"}.`);
+                    return;
                 }
                 progress.map = 1;
                 report("Map loaded");
@@ -305,20 +432,43 @@ export class LoadingScene extends ScreenScene {
                 const playerCount = nextParams.playerCount ?? 2;
                 const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
                 const biome = nextParams.biome ?? "temperate";
-                this.services.mapSeed = seed;
+                const waterMode = normalizeWaterMode(nextParams.waterMode ?? this.services.waterMode);
+                if (!nextParams.tutorial) {
+                    this.services.mapSeed = seed;
+                    this.services.waterMode = waterMode;
+                }
                 nextParams.seed = seed;
                 nextParams.biome = biome;
+                nextParams.waterMode = waterMode;
                 nextParams.playerCount = playerCount;
                 nextParams.mapPlayerCount = mapPlayerCount;
+                const isAcrossWater = normalizeSkirmishMode(nextParams.skirmishMode) === "across-the-water";
+                const acrossWaterKind = isAcrossWater
+                    ? normalizeAcrossWaterKind(nextParams.acrossWaterKind)
+                    : undefined;
+                nextParams.skirmishMode = isAcrossWater ? "across-the-water" : "normal";
+                nextParams.acrossWaterKind = acrossWaterKind ?? null;
                 try {
-                    const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
-                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
+                    const sizeTable = isAcrossWater
+                        ? (this.services.gameData?.rules?.acrossTheWater?.mapSizes || FALLBACK_ACROSS_WATER_MAP_SIZES)
+                        : this.services.gameData.rules.mapSizes;
+                    const size = getMapSizeForPlayers(mapPlayerCount, sizeTable);
+                    const genOptions = { ...size, seed, biome, waterMode };
+                    if (isAcrossWater) {
+                        genOptions.acrossWaterKind = acrossWaterKind;
+                        if (Array.isArray(nextParams.alliances)) {
+                            genOptions.alliances = nextParams.alliances;
+                        }
+                    }
+                    nextParams.mapData = await generateInBackground(mapPlayerCount, genOptions, (done) => {
                         progress.map = done;
                         report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });
                 } catch (error) {
                     log.error("Map generation failed:", error);
-                    nextParams.mapData = null;
+                    await art;
+                    this.failLoad(token, "Map generation failed", error?.message || "The battlefield generator encountered an error.");
+                    return;
                 }
                 progress.map = 1;
                 report("Battlefield ready");
@@ -328,16 +478,31 @@ export class LoadingScene extends ScreenScene {
         }
 
         await art;
-        if (this.cancelled || !this.screen) return;
+        if (this.isStale(token)) return;
+        if (artFailed) {
+            this.failLoad(token, "Could not load battlefield art", artFailed?.message || "Required sprite assets failed to load.");
+            return;
+        }
+        if (!nextParams.christmas && !nextParams.savedMatch && !nextParams.mapData) {
+            this.failLoad(token, "Map data unavailable", "No valid map data was produced for this match.");
+            return;
+        }
+
         // The player may have left in the meantime. The climate of a hand-made map is only known now.
         const sea = mapHasSea(nextParams);
         if (sea || matchClimate(nextParams) !== matchClimate(this.params)) {
             progress.extraArt = 0;
             report("Loading naval & climate art...");
-            await this.loadArt(sea, nextParams);
+            try {
+                await this.loadArt(sea, nextParams);
+            } catch (error) {
+                log.error("Naval & climate art load failed:", error);
+                this.failLoad(token, "Could not load naval & climate art", error?.message || "Additional sprite assets failed to load.");
+                return;
+            }
             progress.extraArt = 1;
         }
-        if (this.cancelled || !this.screen) return;
+        if (this.isStale(token)) return;
         report("Entering battlefield...");
         this.go(SCENES.GAME, nextParams);
     }

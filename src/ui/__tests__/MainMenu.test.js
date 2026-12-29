@@ -12,9 +12,10 @@ describe("MainMenu (UI06)", () => {
 
     test("renders required entries, hides Campaign until CM04, and focuses Skirmish", () => {
         const onStart = jest.fn();
+        const onTutorial = jest.fn();
         const onSettings = jest.fn();
         const onMapEditor = jest.fn();
-        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor });
+        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor, onTutorial });
         menu.show();
 
         const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
@@ -22,6 +23,7 @@ describe("MainMenu (UI06)", () => {
             "Skirmish",
             "Multiplayer",
             "Map editor",
+            "Tutorial",
             "Settings",
             "Credits and licences",
             "Report a problem"
@@ -31,6 +33,8 @@ describe("MainMenu (UI06)", () => {
 
         document.activeElement.click();
         expect(onStart).toHaveBeenCalledTimes(1);
+        document.querySelectorAll(".mainmenu-stack button")[3].click();
+        expect(onTutorial).toHaveBeenCalledTimes(1);
 
         [...document.querySelectorAll("button")].find((b) => b.textContent === "Settings").click();
         expect(onSettings).toHaveBeenCalledTimes(1);
@@ -90,6 +94,32 @@ describe("MainMenu (UI06)", () => {
         menu.show();
         const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
         expect(labels).toContain("Campaign");
+        menu.destroy();
+    });
+
+    test("wires Load game button and Continue metadata via setSaves (UI20)", () => {
+        const onLoad = jest.fn();
+        const onContinue = jest.fn();
+        const menu = new MainMenu(null, null, jest.fn(), { onLoad, onContinue });
+        menu.show();
+
+        const loadBtn = document.getElementById("mainmenu-load-btn");
+        expect(loadBtn).not.toBeNull();
+        expect(loadBtn.getAttribute("aria-disabled")).toBe("true");
+
+        menu.setSaves([
+            { id: "slot-1", name: "Evening Match", mapName: "Four Corners", playTimeMs: 120000, savedAt: new Date(2026, 11, 29, 12, 0).getTime() }
+        ]);
+        const enabledLoadBtn = document.getElementById("mainmenu-load-btn");
+        expect(enabledLoadBtn.getAttribute("aria-disabled")).toBeNull();
+        enabledLoadBtn.click();
+        expect(onLoad).toHaveBeenCalledTimes(1);
+
+        const cont = document.getElementById("mainmenu-continue-btn");
+        expect(cont.textContent).toContain("Evening Match");
+        expect(cont.textContent).toContain("Four Corners");
+        cont.click();
+        expect(onContinue).toHaveBeenCalledTimes(1);
         menu.destroy();
     });
 });

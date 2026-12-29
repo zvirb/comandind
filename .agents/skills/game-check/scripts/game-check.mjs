@@ -16,6 +16,7 @@ Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...
 
 Pages (default: menu game). Add a query string for options, quoted in the shell:
   boot, menu, credits, settings   add ?skin=factionB to simulate the last side played
+  tutorial              opens the training skirmish from the main menu
   setup, game           clicks through the real menus; game waits for the sprites to load
   roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
                         view: overview, facings, silhouette, buildings, animals; anim: idle, move, fire, death (animals: graze, idle, walk, run, death); team: 0-7
@@ -28,10 +29,15 @@ Options:
   --name <file>         PNG name without .png, once per page in order (default: from the page)
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
+  --select <unit>       select the player's first unit of this type in the game page, e.g. --select mobile-mine
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
+  --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
+  --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
+  --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
+  --map <id>            skirmish pool map id for setup and game, e.g. four-corners, red-canyon (default random)
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --climate <name>      temperate, desert or winter, for setup and game (default temperate)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
@@ -48,7 +54,7 @@ Options:
 
 Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
 
-const PAGES = ["boot", "credits", "settings", "menu", "setup", "game", "roster", "ui"];
+const PAGES = ["boot", "credits", "settings", "menu", "setup", "tutorial", "game", "roster", "ui"];
 const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
     ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
@@ -63,7 +69,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, advance: { type: "string", default: "0" }, look: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -73,9 +79,11 @@ function options() {
     const size = /^(\d+)x(\d+)$/.exec(o.size);
     if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
+    if (o.zoom !== undefined && !(Number(o.zoom) >= 0.25 && Number(o.zoom) <= 4)) throw new CannotRun(`--zoom must be a number from 0.25 to 4, got "${o.zoom}"`);
     if (!(Number(o.advance) >= 0)) throw new CannotRun(`--advance must be 0 or above, got "${o.advance}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
+    if (o.map !== undefined && !/^[a-z0-9-]+$/.test(o.map)) throw new CannotRun(`--map must be a map pool id like four-corners, got "${o.map}"`);
     if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
         const [page, query = ""] = raw.split(/\?(.*)/s);
@@ -88,7 +96,10 @@ function options() {
     });
     if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
+    if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
+    if (o.select && !pages.some((p) => p.page === "game")) throw new CannotRun("--select needs the game page");
+    if (o.click.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--click needs the game page");
     if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
     if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
     pages.forEach((p, i) => { p.file = `${(o.name[i] ?? p.raw).replace(/\.png$/, "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "")}.png`; });
@@ -195,7 +206,7 @@ async function runCheats(page, commands) {
     }
 }
 
-/** Move the match's camera at once to the middle of a tile. */
+/** Move the match's camera at once to the middle of a tile and refresh visible terrain chunks. */
 async function lookAt(page, tile) {
     await page.evaluate(([x, y]) => {
         const scene = window.game.sceneManager.current;
@@ -203,7 +214,27 @@ async function lookAt(page, tile) {
         const size = scene.tileMap.tileSize;
         camera.centerOn((x + 0.5) * size, (y + 0.5) * size);
         camera.setPosition(camera.targetX, camera.targetY);
+        scene.terrainRenderer?.updateViewport?.({
+            x: camera.x,
+            y: camera.y,
+            width: camera.screenWidth / camera.scale,
+            height: camera.screenHeight / camera.scale
+        });
     }, tile.split(",").map(Number));
+}
+
+async function setZoom(page, zoom) {
+    await page.evaluate((z) => {
+        const scene = window.game.sceneManager.current;
+        const { camera } = scene.services;
+        camera.zoom(z);
+        scene.terrainRenderer?.updateViewport?.({
+            x: camera.x,
+            y: camera.y,
+            width: camera.screenWidth / camera.scale,
+            height: camera.screenHeight / camera.scale
+        });
+    }, Number(zoom));
 }
 
 async function openPage(page, target, o) {
@@ -223,11 +254,23 @@ async function openPage(page, target, o) {
         await page.evaluate(() => Promise.all(document.body.getAnimations().map(a => a.finished)));
         if (target.page === "credits" || target.page === "settings") {
             await clickButton(page, target.page === "credits" ? "Credits and licences" : "Settings");
+        } else if (target.page === "tutorial") {
+            await clickButton(page, "Tutorial");
+            await waitForScene(page, "game", o.ms);
+            await page.locator(".field-training").waitFor();
         } else if (target.page !== "menu") {
             // The setup screen keeps a seed that is already chosen; without one it picks at random.
             await page.evaluate(([mapSeed, mapBiome]) => { Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome }); }, [Number(o.seed), o.climate]);
             await clickButton(page, "Skirmish");
             await waitForScene(page, "setup", o.ms);
+            if (o.map) {
+                const { MAP_POOL } = await import(new URL("../../../../src/map/mapPool.js", import.meta.url));
+                const entry = MAP_POOL.find((m) => m.id === o.map);
+                if (!entry) throw new Error(`Unknown --map "${o.map}". Known: ${MAP_POOL.map((m) => m.id).join(", ")}`);
+                const label = entry.kind === "random" ? entry.name : `${entry.name} (${entry.maxPlayers}P)`;
+                await page.locator('button[aria-label^="Map:"]').click();
+                await page.locator('ul[aria-label="Map"] li[role="option"]', { hasText: label }).click();
+            }
             if (Number(o.players) > 2) {
                 await page.evaluate((count) => {
                     const setupScene = window.game.sceneManager.current;
@@ -260,14 +303,38 @@ async function openPage(page, target, o) {
                 const { checkScroll } = await import("./check-scroll.mjs");
                 await checkScroll(page);
             }
+            if (o.zoom !== undefined) await setZoom(page, o.zoom);
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
+            if (o.select) {
+                await page.evaluate((unitType) => {
+                    const scene = window.game.sceneManager.current;
+                    const match = [...scene.world.entities].find((e) => {
+                        if (!e?.active || e.destroyed) return false;
+                        const u = [...(e.components?.values?.() || [])].find((c) => c && typeof c.unitType === "string");
+                        return u && u.unitType === unitType && (u.playerId ?? u.faction) === scene.playerId;
+                    });
+                    if (!match) throw new Error(`No player unit of type "${unitType}" found to select`);
+                    scene.selectionSystem.clearSelection();
+                    scene.selectionSystem.selectEntity(match);
+                    scene.baseControls?.refresh?.();
+                    scene.seepOverlay?.render?.(scene.world.simTimeMs ?? 0);
+                }, o.select);
+            }
             if (Number(o.advance) > 0) {
                 await page.evaluate((seconds) => {
                     const scene = window.game.sceneManager.current;
                     const steps = Math.round(seconds * 15);
                     for (let i = 0; i < steps; i++) scene.update(1 / 15);
+                    scene.render?.(0);
                 }, Number(o.advance));
+            }
+            if (o["clean-hud"]) {
+                await page.addStyleTag({ content: "#navigation-controls, #performance-monitor, #security-notice { display: none !important; }" });
+            }
+            for (const selector of o.click) {
+                await page.locator(selector).first().click()
+                    .catch((error) => { throw new Error(`Could not click "${selector}": ${error.message.split("\n")[0]}`); });
             }
         }
     }

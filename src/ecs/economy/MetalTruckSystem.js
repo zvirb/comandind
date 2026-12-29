@@ -653,7 +653,7 @@ export class MetalTruckSystem extends System {
             // A better kind of drop-off, such as the first refinery, takes over from the headquarters
             if (!truck.refineryChosen
                 || !this._isValidRefinery(entity, refinery)
-                || refinery.getComponent(BuildingComponent).buildingType !== truck.dropoffTypes[0]
+                || dropoffRank(refinery.getComponent(BuildingComponent), truck.dropoffTypes) !== 0
                 || !this._findDock(entity, refinery)) {
                 refinery = this.findBestRefinery(entity, now);
                 truck.homeRefineryId = refinery ? refinery.id : null;

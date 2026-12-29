@@ -104,7 +104,12 @@ export function dropoffRank(candidate, dropoffTypes = DEFAULT_DROPOFF_TYPES) {
     const direct = dropoffTypes.indexOf(type);
     if (direct >= 0) return direct;
     if (typeof candidate === "object" && candidate?.isDropoff) {
-        return dropoffTypes.indexOf(candidate.isHeadquarters ? "hq" : "refinery");
+        if (candidate.isHeadquarters) {
+            const hqIdx = dropoffTypes.indexOf("hq");
+            return hqIdx >= 0 ? hqIdx : Math.max(0, dropoffTypes.length - 1);
+        }
+        const refIdx = dropoffTypes.indexOf("refinery");
+        return refIdx >= 0 ? refIdx : 0;
     }
     return -1;
 }

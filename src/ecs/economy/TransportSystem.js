@@ -14,7 +14,7 @@
 
 import { FACTION_IDS } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot } from "../../game/baseStocks.js";
-import { lineKey, lineOrder, planFlow } from "../../game/lineOrders.js";
+import { lineKey, lineOrder, planFlowWithTargets } from "../../game/lineOrders.js";
 import { addFactionResource } from "../../game/matchState.js";
 import { factionOfSide, sidesOfMatch } from "../../game/players.js";
 import { upgradeEffects } from "../../game/upgrades.js";
@@ -28,6 +28,7 @@ import { FuelComponent, SupplySourceComponent } from "../supply/fuel.js";
 import { takeBaseFuel } from "../supply/SupplySystem.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { distanceToPath, isPumpingRig, linesOf } from "./NetworkLines.js";
+import { buildRailwayCenterline, pointsFromSamples } from "./lineGeometry.js";
 
 /** World steps between two looks at the lines and between two strokes of a pump. */
 const CHECK_STEPS = 5;
@@ -97,11 +98,16 @@ export class TransportSystem extends System {
             const ends = [line.from, line.to].map((id) => this.world.getEntityById(id));
             const points = [];
             if (rule.carries && ends.every((end) => end?.active)) {
-                const at = (end) => {
-                    const { x, y } = end.getComponent(TransformComponent);
-                    return { x, y };
-                };
-                points.push(at(ends[0]), ...line.tiles.map(([x, y]) => ({ x: (x + 0.5) * this.tileSize, y: (y + 0.5) * this.tileSize })), at(ends[1]));
+                const rawPosts = line.tiles.map(([x, y]) => ({ x: (x + 0.5) * this.tileSize, y: (y + 0.5) * this.tileSize }));
+                if (line.kind === "railway") {
+                    points.push(...pointsFromSamples(buildRailwayCenterline(ends[0], rawPosts, ends[1], this.tileSize, this.base?.buildingDefs)));
+                } else {
+                    const at = (end) => {
+                        const { x, y } = end.getComponent(TransformComponent);
+                        return { x, y };
+                    };
+                    points.push(at(ends[0]), ...rawPosts, at(ends[1]));
+                }
             }
             return { ...line, rule, effects, points };
         }).filter(({ rule }) => rule.carries);
@@ -115,15 +121,39 @@ export class TransportSystem extends System {
         return at ? baseAt(this.match, faction, at.x, at.y, BASE_REACH_TILES * this.tileSize) : null;
     }
 
+    /** Sum cargo currently carried by active trains belonging to `faction` on `line`. */
+    inTransitForLine(faction, line) {
+        const a = {};
+        const b = {};
+        const key = lineKey(line);
+        for (const entity of this.entities) {
+            if (!entity.active || sideOf(entity) !== faction) continue;
+            const train = entity.getComponent(TrainComponent);
+            if (!train || lineKey(train) !== key || !train.cargo) continue;
+            const bucket = train.heading > 0 ? b : a;
+            for (const [type, amount] of Object.entries(train.cargo)) {
+                if (amount > 0) bucket[type] = (bucket[type] || 0) + amount;
+            }
+        }
+        return { a, b };
+    }
+
     /** What a line should move now, for each material it carries. Above zero runs from its first end to its second. */
     flowsOf(faction, line) {
         const [a, b] = [this.baseOf(faction, line.from), this.baseOf(faction, line.to)];
         if (!a || !b || a === b) return { a, b, flows: [] };
-        const { mode, stopped } = lineOrder(this.match, faction, line);
+        const { mode, stopped, targets } = lineOrder(this.match, faction, line);
         const needs = [a, b].map((base) => this.base.needOf(faction, base));
+        const inTransit = this.inTransitForLine(faction, line);
         const flows = line.rule.carries.filter((type) => !stopped.includes(type)).map((type) => ({
             type,
-            ...planFlow({ a: a.goods[type], b: b.goods[type] }, { a: needs[0][type] ?? 0, b: needs[1][type] ?? 0 }, mode)
+            ...planFlowWithTargets({
+                stock: { a: a.goods[type], b: b.goods[type] },
+                need: { a: needs[0][type] ?? 0, b: needs[1][type] ?? 0 },
+                inTransit: { a: inTransit.a[type] || 0, b: inTransit.b[type] || 0 },
+                mode,
+                target: targets?.[type] ?? null
+            })
         }));
         return { a, b, flows };
     }

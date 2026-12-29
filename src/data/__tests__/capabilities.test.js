@@ -134,14 +134,22 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(errors).toEqual([]);
     });
 
-    test("current data has no replaced stand-ins and keeps default starting loadouts", () => {
-        for (const faction of ["factionA", "factionB", "factionC"]) {
+    test("current data replaces only shipped faction-specific stand-ins and keeps default starting loadouts", () => {
+        for (const faction of ["factionA", "factionB"]) {
             expect(replacedIdsForFaction(baseUnits, faction, "units").size).toBe(0);
-            expect(replacedIdsForFaction(baseBuildings, faction, "buildings").size).toBe(0);
-            expect(headquartersIdForFaction(baseBuildings, faction)).toBe("hq");
-            expect(dropoffTypesForFaction(baseBuildings, faction)).toEqual(["refinery", "hq"]);
             expect(startingLoadoutForFaction(baseUnits, faction)).toEqual(["builder", "mobile-mine", "mine-truck"]);
         }
+        expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
+        expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
+        expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
+        expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "supply-dump", "command-post"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site"]));
+        expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
+        expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall"]));
+        expect(headquartersIdForFaction(baseBuildings, "factionC")).toBe("assay-institute");
+        expect(dropoffTypesForFaction(baseBuildings, "factionC")).toEqual(["assay-smelter", "supply-dump", "assay-institute"]);
         expect(baseUnits.get("train").buildMenu).toBe(false);
     });
 
@@ -203,9 +211,12 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(aMenu).not.toContain("factory");
         expect(aMenu).not.toContain("barracks");
         expect(aMenu).not.toContain("command-post");
-        expect(bMenu).toContain("refinery");
-        expect(bMenu).toContain("factory");
-        expect(bMenu).toContain("barracks");
+        expect(bMenu).toContain("crushing-yard");
+        expect(bMenu).toContain("desert-workshop");
+        expect(bMenu).toContain("tent-camp");
+        expect(bMenu).not.toContain("factory");
+        expect(bMenu).not.toContain("refinery");
+        expect(bMenu).not.toContain("barracks");
         expect(bMenu).not.toContain("ore-works");
         expect(bMenu).not.toContain("tank-works");
         expect(bMenu).not.toContain("hut-camp");
@@ -299,10 +310,10 @@ describe("F19 capabilities and per-faction rosters", () => {
         });
 
         expect(executor.getNextStep({ ownedCounts: { "command-post": 1 }, completedBuildings: new Set(["command-post"]) }))
-            .toMatchObject({ itemId: "power", producer: "command-post" });
+            .toMatchObject({ itemId: "coal-power-station", producer: "command-post" });
         expect(executor.getNextStep({
-            ownedCounts: { "command-post": 1, power: 1 },
-            completedBuildings: new Set(["command-post", "power"])
+            ownedCounts: { "command-post": 1, "coal-power-station": 1 },
+            completedBuildings: new Set(["command-post", "coal-power-station"])
         })).toMatchObject({ itemId: "ore-works", producer: "command-post" });
 
         // Omit barracks for factionA -> executor skips rifle step instead of blocking forever
@@ -317,16 +328,16 @@ describe("F19 capabilities and per-faction rosters", () => {
             techTiers: rulesRaw.techTiers
         });
         expect(skipExecutor.getNextStep({
-            ownedCounts: { "command-post": 1, power: 1, "ore-works": 1 },
-            completedBuildings: new Set(["command-post", "power", "ore-works"])
+            ownedCounts: { "command-post": 1, "coal-power-station": 1, "ore-works": 1 },
+            completedBuildings: new Set(["command-post", "coal-power-station", "ore-works"])
         })).toMatchObject({ itemId: "tank-works", producer: "command-post" });
 
         // ArmyComposer chooses factionA's own units and producers
         expect(getProducerForUnit("line-tank", units, buildings, "factionA")).toBe("tank-works");
-        expect(getProducerForUnit("main-tank", units, buildings, "factionB")).toBe("factory");
+        expect(getProducerForUnit("main-tank", units, buildings, "factionB")).toBe("desert-workshop");
         const mixA = computeDesiredComposition({
             faction: "factionA",
-            completedBuildings: new Set(["command-post", "power", "ore-works", "hut-camp", "tank-works"]),
+            completedBuildings: new Set(["command-post", "coal-power-station", "ore-works", "hut-camp", "tank-works"]),
             unitDefs: units,
             buildingDefs: buildings,
             techTiers: rulesRaw.techTiers
@@ -406,7 +417,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(hasUnitCapability("builder", "builder")).toBe(true);
         expect(unitCapabilitiesOf({ id: "custom-harv", capabilities: ["harvester"] })).toEqual(["harvester"]);
         expect(economyComponentKind({ id: "custom-mine", capabilities: ["mobile-mine"] })).toBe("mobile-mine");
-        expect(findBuildingForFaction(baseBuildings, "factionC", "repair")?.id).toBe("repair");
+        expect(findBuildingForFaction(baseBuildings, "factionC", "repair")?.id).toBe("calibration-bay");
         expect(findUnitForFaction(baseUnits, "factionB", "builder")?.id).toBe("builder");
     });
 

@@ -157,7 +157,7 @@ export class Crowd {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) {
                 const wreck = entity.getComponent("WreckComponent");
-                if (!wreck || wreck.isAir) continue;
+                if (!wreck || wreck.isAir || wreck.isNaval || wreck.towedById) continue;
                 let wBody = this.bodies.get(entity.id);
                 if (!wBody || wBody.entity !== entity) {
                     wBody = {
@@ -876,7 +876,7 @@ export class Crowd {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) {
                 const wreck = entity.getComponent("WreckComponent");
-                if (!wreck || wreck.isAir) continue;
+                if (!wreck || wreck.isAir || wreck.isNaval || wreck.towedById) continue;
                 const navW = wreck.wreckClass === "heavy" ? 2 : 1;
                 const wx = Number.isFinite(entry.x) ? entry.x : transform.x;
                 const wy = Number.isFinite(entry.y) ? entry.y : transform.y;

@@ -30,6 +30,9 @@ import {
     isMarineSeepAmphibiouslyReachable,
     isTileReachableByGround
 } from '../map/mapFeatures.js';
+import { validateSeaConnectivity } from './SeaMapBuilder.js';
+import { validateAcrossTheWaterMap } from './AcrossTheWaterBuilder.js';
+import { validateGreatRiverMap } from './GreatRiverBuilder.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -98,7 +101,7 @@ class MapValidator {
         
         // Accessibility validation  
         if (this.options.validateAccessibility) {
-            this.validateAccessibility(terrain, startingPositions);
+            this.validateAccessibility(terrain, startingPositions, metadata);
         } else {
             this.results.accessibility.valid = true;
         }
@@ -108,6 +111,34 @@ class MapValidator {
             this.validateBalance(terrain, resources, startingPositions);
         } else {
             this.results.balance.valid = true;
+        }
+
+        // Sea & straight-shore validation (NV08 / M66 / M67)
+        if (metadata?.acrossWaterKind === 'great-river') {
+            const river = validateGreatRiverMap(mapData);
+            this.results.sea = {
+                valid: river.valid,
+                issues: river.issues
+            };
+        } else if (metadata?.acrossWaterKind === 'two-shores' || metadata?.acrossWaterKind === 'islands') {
+            const sea = validateAcrossTheWaterMap(mapData, { alliances: metadata.alliances ?? null });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                crossingSpread: sea.crossingSpread
+            };
+        } else if (metadata?.waterMode === 'coast' || metadata?.waterMode === 'islands') {
+            const sea = validateSeaConnectivity(terrain, startingPositions, {
+                waterMode: metadata.waterMode
+            });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                shores: sea.shores,
+                seaComponentSize: sea.seaComponentSize
+            };
+        } else {
+            this.results.sea = { valid: true, issues: [] };
         }
         
         // Performance validation
@@ -388,7 +419,7 @@ class MapValidator {
     /**
      * Validate map accessibility and connectivity
      */
-    validateAccessibility(terrain, startingPositions) {
+    validateAccessibility(terrain, startingPositions, metadata = null) {
         const issues = [];
         const accessibilityAnalysis = {
             connectedAreas: 0,
@@ -402,7 +433,8 @@ class MapValidator {
         accessibilityAnalysis.connectedAreas = connectedRegions.length;
         
         // Check if all starting positions are connected and have a buildable 5x5 HQ pad (AI34)
-        if (startingPositions.length > 1) {
+        // Islands / Two shores maps intentionally separate rivals by open sea (NV08 / M66).
+        if (startingPositions.length > 1 && metadata?.waterMode !== 'islands' && !metadata?.acrossWaterKind) {
             const connectivity = this.checkStartingPositionConnectivity(
                 terrain, startingPositions, connectedRegions
             );

@@ -115,7 +115,7 @@ function isArmedUnit(entity) {
 function describeBlocker(blocker, viewerSide, world) {
     if (!blocker) return { kind: "blocked", label: "a traffic jam" };
     const wreck = blocker.getComponent("WreckComponent");
-    if (wreck && !wreck.isAir) return { kind: "wreck", label: "a wreck" };
+    if (wreck && !wreck.isAir && !wreck.isNaval && !wreck.towedById) return { kind: "wreck", label: "a wreck" };
     if (blocker.getComponent(MobileMineComponent)?.unpacked) {
         return { kind: "unpacked-mine", label: "an unpacked mine" };
     }

@@ -228,3 +228,14 @@ export function extractFriendlyBuildingFootprints(
     }
     return out;
 }
+
+export {
+    COAST_FACINGS,
+    COAST_REASONS,
+    autoCoastFacing,
+    clearCoastalStructure,
+    evaluateCoastalPlacement,
+    isCoastalBuilding,
+    markPierDeck,
+    orientedFootprint
+} from "./coastalPlacement.js";

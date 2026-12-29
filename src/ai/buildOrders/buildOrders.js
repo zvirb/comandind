@@ -129,9 +129,13 @@ function hasCompleted(completedBuildings, id, buildingDefs = null, faction = nul
         return true;
     }
     if (!buildingDefs) return false;
+    const targetDef = lookupDef(buildingDefs, id);
+    const targetNorm = targetDef && !targetDef.id ? { ...targetDef, id } : targetDef;
+    const targetRole = roleOf(targetNorm ?? id, buildingDefs, faction, "buildings");
     return ownedBuildingIds(completedBuildings).some((ownedId) => {
-        const def = lookupDef(buildingDefs, ownedId);
-        return roleOf(def ?? ownedId, buildingDefs, faction, "buildings") === id
+        const rawDef = lookupDef(buildingDefs, ownedId);
+        const def = rawDef && !rawDef.id ? { ...rawDef, id: ownedId } : rawDef;
+        return roleOf(def ?? ownedId, buildingDefs, faction, "buildings") === targetRole
             || coveredIdOf(def ?? { id: ownedId }, faction, "buildings") === id;
     });
 }

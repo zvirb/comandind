@@ -89,7 +89,7 @@ describe("publish-shots command", () => {
             [["--job", "J05"], "at least one picture"],
             [["--job", "J05", path.join(base, "none.png")], "There is no picture"],
             [["--job", "J05", text], "does not contain"],
-            [["--job", "J05", path.join(base, "notes.txt")], "not a .png or .gif"],
+            [["--job", "J05", path.join(base, "notes.txt")], "not a .png, .gif or .webm"],
             [["--job", "J05", "--force", shot("a.png")], "--force"]
         ]) {
             const { status, out } = run(...args);

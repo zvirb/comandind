@@ -8,7 +8,7 @@ import {
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
 import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./economy/dockAccess.js";
-import { createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
+import { createDockQueue, distanceToEdge, driveTo, dropoffRank, isUnderOrders } from "./economy/haulage.js";
 import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
@@ -477,7 +477,7 @@ export class HarvesterAISystem extends System {
             : null;
         // A better kind of drop-off, such as the first refinery, takes over from the headquarters
         if (!this._isValidRefineryFor(entity, refinery)
-            || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+            || dropoffRank(refinery.getComponent(BuildingComponent), harvester.dropoffTypes) !== 0
             || !this.findDock(entity, refinery)) {
             refinery = this.findNearestRefinery(entity);
             harvester.homeRefineryId = refinery ? refinery.id : null;

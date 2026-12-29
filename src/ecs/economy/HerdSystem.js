@@ -22,6 +22,7 @@ import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { builtTiles } from "./builtTiles.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
+import { registerWildHerds, stepWildHerdRespawn } from "./herdRespawn.js";
 
 /** Ground that wheat and pasture grow on. */
 const FIELD_TERRAIN = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
@@ -87,6 +88,7 @@ export class HerdSystem extends System {
     populate(herds, biome) {
         const species = WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
         const { tileSize } = this.tileMap;
+        registerWildHerds(this.match, herds, biome, tileSize);
         herds.forEach((herd, h) => {
             const home = { x: (herd.x + herd.width / 2) * tileSize, y: (herd.y + herd.height / 2) * tileSize };
             for (let i = 0; i < herd.animalCount; i++) {
@@ -132,6 +134,7 @@ export class HerdSystem extends System {
             this.breedOnFarm(entity, farm, dt * farmMultiplier);
         }
         this.breedInTheWild(dt);
+        stepWildHerdRespawn(this, dt);
         const danger = this.dangers();
         for (const entity of [...this.entities].filter((e) => e.active && e.hasComponent(AnimalComponent)).sort(byId)) {
             this.live(entity, danger, dt);

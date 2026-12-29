@@ -30,8 +30,9 @@ import {
     rosterForFaction,
     startingLoadoutForFaction
 } from "../../data/gameData.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
+import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
@@ -48,6 +49,7 @@ import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
+import { StealthSystem } from "../../ecs/StealthSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
 import { MatchEconomy } from "../../ecs/economy/MatchEconomy.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
@@ -57,6 +59,7 @@ import { GroundSystem } from "../../ecs/GroundSystem.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
 import { WindSystem } from "../../ecs/WindSystem.js";
 import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
+import { ShortageTracker } from "../../game/shortageWarnings.js";
 import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winConditions.js";
 import { placeMapFeatures } from "../../map/mapFeatures.js";
 import { placeStripMineSites } from "../../map/stripMines.js";
@@ -326,6 +329,7 @@ function sumStock(match, faction) {
  */
 export function runHeadlessMatch({
     seed = 1,
+    mapData: providedMapData = null,
     factions = ["factionA", "factionB"],
     maxGameMinutes = 20,
     mapTiles = DEFAULT_MAP_TILES,
@@ -362,7 +366,7 @@ export function runHeadlessMatch({
         buildOrders
     });
     const tileSize = gameData.getTileSize();
-    const mapData = generateHeadlessSkirmishMap({
+    const mapData = providedMapData || generateHeadlessSkirmishMap({
         seed,
         factionCount: factions.length,
         width: tiles,
@@ -394,8 +398,13 @@ export function runHeadlessMatch({
         towns: [],
         factions
     }));
+    world.addSystem(new StealthSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        buildingDefs: gameData.buildings
+    }));
     world.addSystem(new WindSystem(world, {
-        getSeed: () => mapData.metadata.seed,
+        getSeed: () => mapData.metadata?.seed ?? seed,
         match,
         rules: gameData.rules?.wind
     }));
@@ -421,6 +430,12 @@ export function runHeadlessMatch({
         veterancyRules: gameData.rules.veterancy
     });
     world.addSystem(projectileSystem);
+    world.stealthSystem?.attachProjectileSystem(projectileSystem);
+    world.addSystem(new InfantrySuppressionSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        projectileSystem
+    }));
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));
@@ -447,7 +462,8 @@ export function runHeadlessMatch({
         buildingDefs: gameData.buildings
     });
     world.addSystem(progressSystem);
-    world.addSystem(new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize }));
+    const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
+    world.addSystem(repairSystem);
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,
@@ -478,11 +494,14 @@ export function runHeadlessMatch({
     });
     baseSystem.onFarmUpgraded = (farm) => economy.herds.stock(farm);
     economy.populate(mapData.resources, biome);
+    const shortageTracker = new ShortageTracker({ rules: gameData.rules });
+    const warningsByFaction = Object.fromEntries(factions.map((f) => [f, []]));
     const supplySystem = new SupplySystem(world, {
         match,
         rules: gameData.rules.supply,
         upgrades: gameData.rules.upgrades,
-        tileMap
+        tileMap,
+        onEvent: (event) => shortageTracker.notifySupplyEvent(event, match, world.simTimeMs)
     });
     world.addSystem(supplySystem);
 
@@ -525,7 +544,7 @@ export function runHeadlessMatch({
         startingPositions: mapData.startingPositions,
         players: playerEntries,
         humanPlayerFaction: null,
-        seed: mapData.metadata.seed,
+        seed: mapData.metadata?.seed ?? seed,
         buildOrders: gameData.buildOrders
     });
 
@@ -572,6 +591,15 @@ export function runHeadlessMatch({
                 const targetSide = sideOf(hit.target);
                 if (targetSide && targetSide !== attackerSide && targetSide !== NEUTRAL_FACTION) {
                     attackerStats.damageDealt += hit.damage;
+                    const at = hit.target.getComponent(TransformComponent);
+                    shortageTracker.notifyBaseAttack(
+                        targetSide,
+                        match,
+                        at?.x ?? impact.x,
+                        at?.y ?? impact.y,
+                        world.simTimeMs,
+                        tileSize
+                    );
                 }
             }
             if (!hit.killed) continue;
@@ -609,6 +637,31 @@ export function runHeadlessMatch({
             onEvent: (event) => baseSystem.handleCommand(event)
         });
         world.update(SIM_DT_SEC);
+        const shortageEvents = shortageTracker.step({
+            world,
+            match,
+            baseSystem,
+            powerSystem,
+            repairSystem,
+            supplySystem,
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            tileSize
+        });
+        for (const ev of shortageEvents) {
+            skirmishAI.onShortageWarning(ev);
+            warningsByFaction[ev.side]?.push({
+                timeSec: Math.round(ev.timeMs / 1000),
+                warningId: ev.warningId,
+                resource: ev.resource,
+                baseId: ev.baseId,
+                title: ev.title,
+                detail: ev.detail,
+                stoppedCount: ev.stoppedCount,
+                isReminder: ev.isReminder,
+                isPredictive: ev.isPredictive
+            });
+        }
 
         const completedByFaction = new Map();
         for (const entity of actorTracker.entities) {
@@ -667,8 +720,9 @@ export function runHeadlessMatch({
 
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
-            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
-            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
+            const completedRoles = new Set([...(completed || [])].map((id) => roleOf(id, gameData.buildings, f, "buildings")));
+            st.hasHeadquarters = Boolean(completed && (completedRoles.has("hq") || completed.has("headquarters")));
+            if (completed && (completedRoles.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }
@@ -740,7 +794,8 @@ export function runHeadlessMatch({
         durationSeconds: Number((durationMs / 1000).toFixed(1)),
         ticks,
         factions: [...factions],
-        stats
+        stats,
+        warningsByFaction
     };
 }
 

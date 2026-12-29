@@ -370,7 +370,7 @@ describe("B16: unit production in a match", () => {
             game.base.unitLineOf("factionA", "build-vehicles", factory.id)
         ];
         const press = ({ hq, barracks, factory }) => {
-            for (const [building, tile] of [[barracks, "[data-unit=rifle]"], [factory, "[data-unit=scout]"], [hq, "[data-building=power]"]]) {
+            for (const [building, tile] of [[barracks, "[data-unit=rifle]"], [factory, "[data-unit=scout]"], [hq, "[data-building=coal-power-station]"]]) {
                 game.controls.select(building);
                 document.querySelector(tile).click();
             }
@@ -383,7 +383,7 @@ describe("B16: unit production in a match", () => {
         expect(bases.map((base) => linesIn(base).map((line) => line.length))).toEqual([[0, 0, 0], [1, 1, 1]]);
         press(bases[0]);
         for (const base of bases) {
-            expect(linesIn(base).map((line) => line.map(({ itemId }) => itemId))).toEqual([["power"], ["rifle"], ["scout"]]);
+            expect(linesIn(base).map((line) => line.map(({ itemId }) => itemId))).toEqual([["coal-power-station"], ["rifle"], ["scout"]]);
             for (const [entry] of linesIn(base)) expect(entry.progressMs).toBeGreaterThan(0);
         }
         expect(document.querySelector("[data-unit]")).toBeNull(); // the headquarters makes no units
@@ -409,7 +409,7 @@ describe("B16: unit production in a match", () => {
         const number = (entity) => document.querySelector(`[data-producer="${entity.id}"]`);
 
         game.controls.select(hqs[1]);
-        document.querySelector("[data-building=power]").click();
+        document.querySelector("[data-building=coal-power-station]").click();
         game.run(0.5);
         expect(hqs.map(({ id }) => game.base.lineOf("factionA", id).length)).toEqual([0, 1]);
         expect(numbers()).toEqual(["1", "> 2 %"]);
@@ -434,13 +434,13 @@ describe("B16: unit production in a match", () => {
         const hq = game.put("hq", 2, 10);
         game.run(0.5);
         game.controls.select(hq);
-        document.querySelector("[data-building=power]").click();
+        document.querySelector("[data-building=coal-power-station]").click();
         game.run(6);
-        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
-        document.querySelector("[data-another=power]").click();
+        expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
+        document.querySelector("[data-another=coal-power-station]").click();
         game.run(0.2);
-        expect(game.base.lineOf("factionA", hq.id).map(({ itemId }) => itemId)).toEqual(["power"]);
-        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
+        expect(game.base.lineOf("factionA", hq.id).map(({ itemId }) => itemId)).toEqual(["coal-power-station"]);
+        expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     });
 
     test("unpowered factory pauses mid-build without losing progress or spending, and resumes when power returns", () => {

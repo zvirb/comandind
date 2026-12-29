@@ -8,10 +8,12 @@ import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
+import { countsAsArmyUnit } from "./economy/VehicleConversionSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
 import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
+import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { barAlpha } from "../theme/art.js";
@@ -515,6 +517,14 @@ export class SelectionSystem extends System {
                 return { kind: "capture", target, engineerIds };
             }
         }
+        if (target?.hasComponent?.(TransportComponent)) {
+            const passengerIds = [...this.selectedEntities]
+                .filter((entity) => canCarryUnit(target, entity))
+                .map((entity) => entity.id);
+            if (passengerIds.length > 0) {
+                return { kind: "load_transport", target, passengerIds };
+            }
+        }
         if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
             return { kind: "attack", target, hunt: false };
         }
@@ -569,6 +579,11 @@ export class SelectionSystem extends System {
         }
         if (order.kind === "capture") {
             this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+        if (order.kind === "load_transport") {
+            this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
@@ -914,9 +929,9 @@ export class SelectionSystem extends System {
         return this.selectOnly(again ? units : seen);
     }
 
-    /** Every own unit with a gun. */
+    /** Every own unit with a gun (excludes empty unmodified civilian-bodied vehicles). */
     selectArmy() {
-        return this.selectOnly(this.ownUnits().filter(isHunter));
+        return this.selectOnly(this.ownUnits().filter((entity) => isHunter(entity) && countsAsArmyUnit(entity)));
     }
 
     /**
@@ -1070,6 +1085,24 @@ export class SelectionSystem extends System {
                 if (captureIds.length > 0) {
                     this.commandSystem.enqueue(COMMAND_TYPES.CAPTURE, { entityIds: captureIds, targetId: target.targetId, queued }, { tick });
                 }
+                return;
+            }
+            if (command === "load_transport" && target?.targetId) {
+                const loadIds = Array.isArray(target.entityIds) && target.entityIds.length > 0
+                    ? target.entityIds
+                    : entityIds;
+                if (loadIds.length > 0) {
+                    this.commandSystem.enqueue(COMMAND_TYPES.LOAD_TRANSPORT, { entityIds: loadIds, targetId: target.targetId, queued }, { tick });
+                }
+                return;
+            }
+            if (command === "unload_transport") {
+                const payload = { entityIds, queued };
+                if (Number.isFinite(target?.x) && Number.isFinite(target?.y)) {
+                    payload.x = target.x;
+                    payload.y = target.y;
+                }
+                this.commandSystem.enqueue(COMMAND_TYPES.UNLOAD_TRANSPORT, payload, { tick });
                 return;
             }
             if (command === "move" && target) {

@@ -16,7 +16,10 @@ import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.j
 import { MainMenuScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
-import { openProblemReport } from "./ui/problemReport.js";
+import { CrashRecoveryController } from "./core/crashRecovery.js";
+import { listSaveMetas, loadMatchSlot } from "./core/saveStore.js";
+import { MatchCrashDialog } from "./ui/MatchCrashDialog.js";
+import { downloadCrashReport, openProblemReport } from "./ui/problemReport.js";
 import { isChristmasLink } from "./christmas/ChristmasMode.js";
 import { log, isDebugMode } from "./utils/logger.js";
 
@@ -38,6 +41,11 @@ class CommandAndIndependentThought {
         this.sceneManager = null;
         this.audio = null;
         this.cheatConsole = null; // ?debug=1 only
+        this.crashRecovery = new CrashRecoveryController({
+            listPersistedMetas: () => listSaveMetas(),
+            loadPersistedSlot: (slotId) => loadMatchSlot({ slotId })
+        });
+        this.crashDialog = null;
         this.isInitialized = false;
         
         // Create event listener manager for this game instance
@@ -74,7 +82,8 @@ class CommandAndIndependentThought {
             this.gameLoop = new GameLoop(
                 this.update.bind(this),
                 this.render.bind(this),
-                DEFAULT_SIM_TICK_HZ // Fixed 15 Hz sim ticks, 60 FPS interpolated render (E01)
+                DEFAULT_SIM_TICK_HZ, // Fixed 15 Hz sim ticks, 60 FPS interpolated render (E01)
+                { onError: (error, info) => this.handleLoopError(error, info) }
             );
             
             this.updateLoadingProgress(70, "Setting up input handlers...");
@@ -169,6 +178,7 @@ class CommandAndIndependentThought {
             performanceMonitor: this.performanceMonitor,
             uiUpdateManager: this.uiUpdateManager,
             audio: this.audio,
+            crashRecovery: this.crashRecovery,
             reportProblem: () => openProblemReport({
                 application: this.application,
                 getScene: () => ({ name: this.sceneManager.currentName, scene: this.sceneManager.current })
@@ -205,6 +215,61 @@ class CommandAndIndependentThought {
         if (loadingText && message) {
             loadingText.textContent = message;
         }
+    }
+
+    async handleLoopError(error, info = {}) {
+        logError(error, info?.phase === "render" ? "render_loop" : "step_loop");
+        const activeScene = this.sceneManager?.current;
+        if (activeScene?.match) activeScene.match.paused = true;
+        if (this.crashDialog?.isOpen()) return;
+
+        const crashState = await this.crashRecovery.prepareCrashState(error, info);
+        this.crashDialog = new MatchCrashDialog({
+            crashState,
+            onRecover: async () => {
+                const result = await this.crashRecovery.recoverNextWorkingSave(
+                    crashState,
+                    async (cand, payload, failedSoFar) => {
+                        this.crashDialog?.close();
+                        this.crashDialog = null;
+                        const failedNames = failedSoFar.map((f) => `"${f.label}"`).join(", ");
+                        const recoveryNotice = failedNames
+                            ? `Could not load ${failedNames}; resumed from "${cand.name || "saved game"}" instead.`
+                            : null;
+                        await this.sceneManager.forceExitCurrentSafely();
+                        await this.sceneManager.change(SCENES.LOADING, {
+                            savedMatch: payload,
+                            biome: cand.biome,
+                            playerFaction: cand.faction,
+                            mapName: cand.mapName,
+                            _isCrashRecovery: true,
+                            _recoveryNotice: recoveryNotice
+                        });
+                        this.gameLoop?.resetTiming();
+                        this.gameLoop?.start();
+                    }
+                );
+                return result;
+            },
+            onSaveReport: () => downloadCrashReport({
+                error,
+                info,
+                sentence: crashState.sentence,
+                application: this.application,
+                sceneName: this.sceneManager?.currentName || "game",
+                savePayload: crashState.reportSavePayload
+            }),
+            onMainMenu: async () => {
+                this.crashDialog?.close();
+                this.crashDialog = null;
+                this.crashRecovery.resetForNewMatch();
+                await this.sceneManager.forceExitCurrentSafely();
+                await this.sceneManager.change(SCENES.MENU);
+                this.gameLoop?.resetTiming();
+                this.gameLoop?.start();
+            }
+        });
+        this.crashDialog.open();
     }
 
     update(deltaTime) {

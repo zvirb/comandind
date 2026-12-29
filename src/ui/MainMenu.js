@@ -22,10 +22,10 @@ const MAIN_MENU_CSS = `
     inset: 0;
     z-index: 480;
     display: flex;
-    align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    overflow: hidden;
+    overflow-y: auto;
+    align-items: safe center;
     background: var(--color-void);
 }
 .mainmenu-overlay[hidden] { display: none; }
@@ -248,9 +248,11 @@ export class MainMenu {
         campaignEnabled = false,
         continueMeta = null,
         onContinue = null,
+        onLoad = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
+        onTutorial = null,
         onSettings = null,
         onReport = null,
         doc = document
@@ -259,16 +261,20 @@ export class MainMenu {
         this.onStartGame = onStartGame;
         this.continueMeta = continueMeta;
         this.onContinue = onContinue;
+        this.onLoad = onLoad;
+        this.hasSaves = Boolean(continueMeta);
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
+        this.onTutorial = onTutorial;
         this.onSettings = onSettings;
         this.onReport = onReport;
 
         this.root = null;
         this.stackEl = null;
         this.continueBtn = null;
+        this.loadBtn = null;
         this.primaryBtn = null;
         this.creditsOverlay = null;
         installTheme(this.doc);
@@ -303,6 +309,10 @@ export class MainMenu {
         });
 
         const stackChildren = [this.primaryBtn];
+        if (typeof this.onLoad === "function") {
+            this.loadBtn = this.buildLoadButton();
+            stackChildren.push(this.loadBtn);
+        }
         // Campaign remains hidden until CM04 lands.
         if (this.campaignEnabled) {
             stackChildren.push(button({
@@ -335,6 +345,7 @@ export class MainMenu {
                 disabled: typeof this.onMapEditor !== "function",
                 onClick: () => this.onMapEditor?.()
             }),
+            button({ label: "Tutorial", wide: true, onClick: () => this.onTutorial?.(), disabled: !this.onTutorial }),
             button({
                 label: "Settings",
                 wide: true,
@@ -380,12 +391,40 @@ export class MainMenu {
         this.doc.body.appendChild(this.root);
     }
 
+    buildLoadButton() {
+        const btn = button({
+            label: "Load game",
+            wide: true,
+            disabled: !this.hasSaves,
+            disabledReason: !this.hasSaves ? "No saved games yet." : undefined,
+            onClick: () => this.onLoad?.(this.loadBtn)
+        });
+        btn.id = "mainmenu-load-btn";
+        return btn;
+    }
+
+    setSaves(metas = []) {
+        const list = Array.isArray(metas) ? metas : [];
+        this.hasSaves = list.length > 0;
+        this.setContinueSave(list[0] || null);
+        this.updateLoadButton();
+    }
+
+    updateLoadButton() {
+        if (!this.loadBtn || !this.stackEl) return;
+        const next = this.buildLoadButton();
+        this.stackEl.replaceChild(next, this.loadBtn);
+        this.loadBtn = next;
+    }
+
     setContinueSave(meta) {
         this.continueMeta = meta || null;
+        this.hasSaves = Boolean(this.continueMeta);
         if (this.continueBtn?.parentNode) {
             this.continueBtn.parentNode.removeChild(this.continueBtn);
             this.continueBtn = null;
         }
+        this.updateLoadButton();
         if (!this.continueMeta || !this.stackEl || typeof this.onContinue !== "function") return;
         const metaText = formatContinueMeta(this.continueMeta);
         const btn = el(
@@ -418,6 +457,7 @@ export class MainMenu {
                 el("p", {}, el("strong", {}, "Command & Independent Thought"), " — Free and open-source desktop RTS released under the MIT Licence."),
                 el("p", {}, el("strong", {}, "Typography:"), " Barlow Condensed, IBM Plex Sans, and IBM Plex Mono (SIL Open Font Licence 1.1)."),
                 el("p", {}, el("strong", {}, "Voices & Radio:"), " Spoken unit lines, town chatter, and radio broadcasts are AI-generated offline with Google Gemini TTS and Kokoro-82M (no runtime AI calls)."),
+                el("p", {}, el("strong", {}, "Animal & Nature Audio:"), " Mastered from open-source CC0, Public Domain (including US NPS/NOAA), and CC-BY field recordings (full per-clip credits in public/assets/audio/animals/CREDITS.md)."),
                 el("p", {}, el("strong", {}, "Libraries:"), " PixiJS, Howler.js, Colyseus, Three.js (build-time sprite pipeline).")
             ),
             el("footer", { class: "mainmenu-credits-footer" }, doneBtn)

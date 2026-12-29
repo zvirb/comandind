@@ -831,7 +831,7 @@ export class FoodHarvesterSystem extends System {
         case "waiting_for_refinery": {
             let refinery = harvester.homeRefineryId ? this.world.getEntityById(harvester.homeRefineryId) : null;
             if (!this._isValidRefinery(entity, refinery)
-                || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+                || dropoffRank(refinery.getComponent(BuildingComponent), harvester.dropoffTypes) !== 0
                 || !this._findDock(entity, refinery)) {
                 refinery = this.findNearestRefinery(entity);
                 harvester.homeRefineryId = refinery ? refinery.id : null;

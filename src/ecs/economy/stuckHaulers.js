@@ -112,7 +112,7 @@ export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSiz
         if (dist < 1 || dot < dist * 0.65) continue; // must lie ahead inside a forward bumper cone
 
         const wreck = other.getComponent("WreckComponent");
-        const isWreck = Boolean(wreck && !wreck.isAir);
+        const isWreck = Boolean(wreck && !wreck.isAir && !wreck.isNaval && !wreck.towedById);
         const om = other.getComponent(MovementComponent);
         if (!isWreck && (!om || om.movementClass === "air")) continue;
         const otherSide = sideOf(other);

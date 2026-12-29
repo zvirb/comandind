@@ -462,6 +462,12 @@
       "range": 280,
       "shots": 120,
       "tank": 2
+    },
+    "transport": {
+      "capacity": 5,
+      "allowedClasses": [
+        "infantry"
+      ]
     }
   },
   "light-tank": {
@@ -576,7 +582,7 @@
         "factionC"
       ],
       "deathDamage": 40,
-      "deathRadius": 2.0,
+      "deathRadius": 2,
       "cookOffChance": 0,
       "misfireChance": 0
     }
@@ -802,7 +808,60 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 120,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 125,
+      "minRunwayLength": 4,
+      "canInterceptAir": true,
+      "interceptRange": 280,
+      "airWeaponDamage": 35,
+      "airWeaponCooldown": 0.9,
+      "carrierCapable": true
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Straight-Wing Jet Fighter",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 280,
+          "airWeaponDamage": 35,
+          "carrierCapable": true
+        }
+      },
+      "factionB": {
+        "name": "NALF Swept-Wing Jet",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 300,
+          "airWeaponDamage": 42,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Strike Plane",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 3,
+          "canInterceptAir": true,
+          "interceptRange": 240,
+          "airWeaponDamage": 28,
+          "carrierCapable": true
+        }
+      }
+    }
   },
   "heavy-tank": {
     "name": "Heavy assault tank",
@@ -890,7 +949,51 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 140,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 55,
+      "minRunwayLength": 6,
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Four-Engine Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionB": {
+        "name": "NALF Heavy Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Rigid Helium Airship Bomber",
+        "flightMode": "hover",
+        "aircraft": {
+          "flightMode": "hover",
+          "kind": "hover",
+          "altitude": 168,
+          "minRunwayLength": 0,
+          "turnRateDegPerSec": 35,
+          "carrierCapable": false
+        }
+      }
+    }
   },
   "train": {
     "name": "Goods train",
@@ -930,6 +1033,1996 @@
       "fillSeconds": 10
     }
   },
+  "gunboat": {
+    "name": "Patrol gunboat",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 540,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 300,
+    "speed": 28,
+    "size": {
+      "length": 3,
+      "width": 1
+    },
+    "armour": "naval",
+    "weapon": "gunboat-gun",
+    "hasTurret": true,
+    "description": "Fast, cheap coastal patrol boat for near-shore fights and convoy escort.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 480,
+      "shots": 120,
+      "tank": 14
+    }
+  },
+  "landing-craft": {
+    "name": "Landing craft",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 720,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 580,
+    "speed": 14,
+    "size": {
+      "length": 5,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "landing-craft-gun",
+    "hasTurret": true,
+    "sight": 6,
+    "voiceSet": "naval-transport",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "beachLanding": true,
+      "cargoSlots": {
+        "infantry": 6,
+        "lightVehicles": 3,
+        "heavyVehicles": 2,
+        "builders": 1,
+        "goods": 24
+      }
+    },
+    "tooltip": {
+      "role": "Amphibious beach-landing transport (5x3)",
+      "strongAgainst": "Unfortified beaches",
+      "weakAgainst": "Coastal guns and cruisers"
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry",
+        "vehicle"
+      ]
+    },
+    "description": "Carries soldiers, vehicles or a builder across open water and lands directly on shore beaches.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Tank Landing Ship",
+        "description": "Flat-bottomed grey landing ship with bow ramp and open vehicle deck. Carries UNCC squads, tanks or a Construction Crawler to shore.",
+        "health": 660,
+        "cost": 780,
+        "speed": 13,
+        "spriteId": "a-landing-craft",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious transport (5x3)",
+          "strongAgainst": "Landing operations without a pier",
+          "weakAgainst": "Shore batteries and aircraft"
+        }
+      }
+    },
+    "fuel": {
+      "range": 480,
+      "shots": 160,
+      "tank": 18
+    }
+  },
+  "frigate": {
+    "name": "Escort frigate",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 1180,
+    "costs": {
+      "food": 5,
+      "concrete": 0,
+      "steel": 28,
+      "diesel": 16,
+      "copper": 14,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 1
+    },
+    "buildTime": 15,
+    "health": 680,
+    "speed": 22,
+    "size": {
+      "length": 5,
+      "width": 2
+    },
+    "armour": "naval",
+    "weapon": "frigate-gun",
+    "hasTurret": true,
+    "sight": 9,
+    "voiceSet": "naval-escort",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fleetAntiAir": true
+    },
+    "tooltip": {
+      "role": "Fleet anti-air and escort warship (5x2)",
+      "strongAgainst": "Aircraft and gunboats",
+      "weakAgainst": "Cruisers and shore batteries"
+    },
+    "standIn": {
+      "unit": "gunboat",
+      "tint": "#8ea8c4"
+    },
+    "description": "Anti-air and anti-ship fleet escort protecting landing craft and convoys.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Flak Frigate",
+        "description": "Slim escort warship with twin gun turrets, flak tubs and lattice radar mast.",
+        "health": 760,
+        "cost": 1280,
+        "speed": 20,
+        "spriteId": "a-frigate",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC anti-air escort frigate (5x2)",
+          "strongAgainst": "Bombers and attack planes",
+          "weakAgainst": "Capital cruisers"
+        }
+      }
+    },
+    "fuel": {
+      "range": 520,
+      "shots": 140,
+      "tank": 22
+    }
+  },
+  "cruiser": {
+    "name": "Bombardment cruiser",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 4,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 2450,
+    "costs": {
+      "food": 8,
+      "concrete": 6,
+      "steel": 56,
+      "diesel": 32,
+      "copper": 26,
+      "crystal": 10,
+      "dirty-energy": 4,
+      "clean-energy": 2
+    },
+    "buildTime": 31,
+    "health": 1650,
+    "speed": 12,
+    "size": {
+      "length": 8,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "cruiser-gun",
+    "hasTurret": true,
+    "sight": 12,
+    "voiceSet": "naval-capital",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "shoreBombardment": true
+    },
+    "tooltip": {
+      "role": "Long-range capital gunship (8x3)",
+      "strongAgainst": "Shore defences and surface ships",
+      "weakAgainst": "Torpedoes and bombers"
+    },
+    "standIn": {
+      "unit": "gunboat",
+      "tint": "#7388a0"
+    },
+    "description": "Slow capital warship that shells shore defences and enemy fleets from long range.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Gun Cruiser",
+        "description": "Armoured cruiser mounting three triple-gun turrets, twin funnels and a tall bridge.",
+        "health": 1880,
+        "cost": 2680,
+        "speed": 11,
+        "spriteId": "a-cruiser",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC bombardment cruiser (8x3)",
+          "strongAgainst": "Fortifications and fleets",
+          "weakAgainst": "Bombers without frigate cover"
+        }
+      }
+    },
+    "fuel": {
+      "range": 480,
+      "shots": 80,
+      "tank": 32
+    }
+  },
+  "aircraft-carrier": {
+    "name": "Aircraft carrier",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 4,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 2900,
+    "costs": {
+      "food": 10,
+      "concrete": 8,
+      "steel": 64,
+      "diesel": 36,
+      "copper": 30,
+      "crystal": 12,
+      "dirty-energy": 4,
+      "clean-energy": 3
+    },
+    "buildTime": 35,
+    "health": 1500,
+    "speed": 11,
+    "size": {
+      "length": 10,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "carrier-defence-gun",
+    "hasTurret": true,
+    "sight": 10,
+    "voiceSet": "naval-capital",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "floatingAirfield": true,
+      "aircraftCapacity": 6,
+      "allowedAircraft": [
+        "jet-fighter",
+        "ground-attack-plane",
+        "spotter-plane",
+        "tandem-helicopter",
+        "air"
+      ]
+    },
+    "tooltip": {
+      "role": "Floating airfield carrying 4-6 planes (10x3)",
+      "strongAgainst": "Distant targets via embarked air wing",
+      "weakAgainst": "Cruisers and unescorted raids"
+    },
+    "standIn": {
+      "unit": "landing-craft",
+      "tint": "#92a4b8"
+    },
+    "description": "Slow floating airfield with light point-defence guns; relies on escort ships.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Fleet Carrier",
+        "description": "Long grey carrier with angled flight deck, steam catapult, radar island and flak tubs. Embarks jets, attack planes and a helicopter.",
+        "health": 1680,
+        "cost": 3150,
+        "speed": 10,
+        "spriteId": "a-aircraft-carrier",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC fleet carrier (10x3)",
+          "strongAgainst": "Long-range air projection",
+          "weakAgainst": "Cruisers and torpedo craft"
+        },
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 6,
+          "allowedAircraft": [
+            "jet-fighter",
+            "ground-attack-plane",
+            "spotter-plane",
+            "tandem-helicopter",
+            "air"
+          ]
+        }
+      },
+      "factionB": {
+        "name": "NALF Merchant Carrier",
+        "description": "Converted freighter hull with welded flight deck, jury-rigged arresting wires and twin flank AA guns. Cheaper and slower than purpose-built carriers; embarks raiders and trainers.",
+        "health": 1340,
+        "cost": 2650,
+        "speed": 10,
+        "spriteId": "b-aircraft-carrier",
+        "voiceSet": "nalf-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "armed-trainer"
+          ]
+        },
+        "tooltip": {
+          "role": "NALF converted merchant carrier (10x3)",
+          "strongAgainst": "Low-cost coastal air raids",
+          "weakAgainst": "Cruisers and flak frigates"
+        }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Carrier",
+        "description": "Precision-built steel hull with compact optical director island, hydraulic lifts and four turboprop bays. Faster and better instrumented than merchant conversions; relies on flak frigates for cover.",
+        "health": 1520,
+        "cost": 2950,
+        "speed": 12,
+        "spriteId": "c-aircraft-carrier",
+        "voiceSet": "gec-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "turboprop-strike",
+            "air"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC turboprop carrier (10x3)",
+          "strongAgainst": "Precision maritime air strikes",
+          "weakAgainst": "Cruisers and unescorted engagements"
+        }
+      }
+    },
+    "fuel": {
+      "range": 560,
+      "shots": 120,
+      "tank": 36
+    }
+  },
+  "container-ship": {
+    "name": "Container ship",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 6,
+      "concrete": 0,
+      "steel": 42,
+      "diesel": 22,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 20,
+    "health": 1300,
+    "speed": 11,
+    "size": {
+      "length": 12,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": null,
+    "sight": 7,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "seaCargoHaulage": true,
+      "containerLayers": 3
+    },
+    "tooltip": {
+      "role": "Unarmed bulk freighter between quays (12x3)",
+      "weakAgainst": "Any warship or aircraft"
+    },
+    "standIn": {
+      "unit": "landing-craft",
+      "tint": "#c49a6c"
+    },
+    "description": "Unarmed bulk cargo vessel hauling materials between container quays across the sea.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Converted Tanker",
+        "description": "Long grey wartime tanker with a container deck built over its pipes. Moves bulk goods between Army Ports.",
+        "health": 1480,
+        "cost": 1750,
+        "speed": 10,
+        "spriteId": "a-container-ship",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC bulk sea freighter (12x3)",
+          "weakAgainst": "Raiders, torpedoes and bombers"
+        }
+      }
+    },
+    "fuel": {
+      "range": 600,
+      "tank": 24
+    }
+  },
+  "cargo-truck": {
+    "name": "Goods truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 550,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 360,
+    "speed": 24,
+    "weight": "light",
+    "size": {
+      "length": 2.1,
+      "width": 1.3
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 5,
+    "fuel": {
+      "range": 520,
+      "tank": 2
+    },
+    "voiceSet": "logistics-truck",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "interBaseHaulage": true,
+      "capacity": 20,
+      "modularBodies": [
+        "flatbed",
+        "hopper",
+        "cooled",
+        "livestock",
+        "shielded",
+        "box",
+        "container"
+      ]
+    },
+    "standIn": {
+      "unit": "supply-truck",
+      "tint": "#8c9a6e"
+    },
+    "tooltip": {
+      "role": "Inter-base cargo truck with swappable bodies (1.5x)",
+      "weakAgainst": "Raiders and ambushes"
+    },
+    "description": "Hauls materials between bases and trade depots using swappable bodies matched to each cargo type.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Army Six-Wheeler",
+        "description": "Boxy six-wheeled army lorry with olive steel and canvas cargo bodies.",
+        "health": 440,
+        "speed": 20,
+        "cost": 620,
+        "spriteId": "a-cargo-truck",
+        "voiceSet": "uncc-logistics",
+        "tooltip": {
+          "role": "UNCC inter-base cargo hauler (1.5x)",
+          "weakAgainst": "Flank raiders"
+        }
+      }
+    }
+  },
+  "liaison-officer": {
+    "name": "UNCC Liaison Officer",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 250,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 75,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "a-1950-liaison-officer",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#7fb3e6"
+    },
+    "voiceSet": "uncc-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "townLiaison": {
+        "revealsTownShortages": true,
+        "calmsUnrest": true,
+        "deliveryTrustMultiplier": 1.25
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed town liaison; boosts trust and calms unrest",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Talks to towns to learn what they lack, calms unrest after combat, and increases trust gained from deliveries.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "wreck-cutter": {
+    "name": "UNCC Wreck Cutter",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 750,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 620,
+    "speed": 14,
+    "weight": "heavy",
+    "size": {
+      "length": 2.2,
+      "width": 1.6
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "sight": 5,
+    "fuel": {
+      "range": 380,
+      "tank": 3
+    },
+    "spriteId": "a-1950-wreck-cutter",
+    "standIn": {
+      "unit": "mobile-mine",
+      "tint": "#6f879c"
+    },
+    "voiceSet": "uncc-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wreckSalvage": {
+        "salvageRatio": 0.85,
+        "capacity": 30,
+        "resources": [
+          "steel",
+          "copper"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Slow armoured battlefield salvage crawler",
+      "weakAgainst": "Anti-tank weapons and artillery"
+    },
+    "description": "Cuts up tank wrecks on the battlefield and hauls reclaimed steel and copper back to base.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "crystal-burner": {
+    "name": "UNCC Crystal Burner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 6,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 120,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "flamethrower",
+    "sight": 5,
+    "spriteId": "a-1950-crystal-burner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#d98236"
+    },
+    "voiceSet": "uncc-flamer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "burnsCrystal": true,
+      "clearsBunkers": true,
+      "fireResistant": true
+    },
+    "tooltip": {
+      "role": "Short-range asbestos-suit flamethrower; burns Cherenkovite & bunkers",
+      "strongAgainst": "Crystal fields, infantry, garrisons and light timber",
+      "weakAgainst": "Snipers, tanks and long-range artillery"
+    },
+    "description": "Heavy asbestos-suit trooper carrying twin napalm tanks. Burns back live Cherenkovite crystal fields, wet seed residue and garrisoned bunkers.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "machine-gunner": {
+    "name": "UNCC Heavy Machine-Gun Crew",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 220,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 130,
+    "speed": 10,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "heavy-mg",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.6,
+      "movingDispersionTiles": 1.2
+    },
+    "spriteId": "a-1950-machine-gunner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#5c768d"
+    },
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "deployableHmg": {
+        "setupSeconds": 1.5,
+        "suppression": true
+      }
+    },
+    "tooltip": {
+      "role": "Tripod .30 MG team; suppresses squads and light cars",
+      "strongAgainst": "Infantry rushes and unarmoured vehicles",
+      "weakAgainst": "Mortars, tanks and flanking raiders"
+    },
+    "description": "Two-soldier crew with a belt-fed tripod heavy machine gun. Slow to reposition, deadly when braced behind walls or inside blockhouses.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "rifle-grenadier": {
+    "name": "UNCC Rifle Grenadier",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 210,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 90,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "rifle-grenade",
+    "sight": 5,
+    "spriteId": "a-1950-rifle-grenadier",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#6f8660"
+    },
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "smokeGrenade": true,
+      "clearsBunkers": true
+    },
+    "tooltip": {
+      "role": "Spigot frag & smoke rifle-grenadier; arcs over walls",
+      "strongAgainst": "Trenches, bunkers and clustered infantry",
+      "weakAgainst": "Fast raiders and heavy tanks"
+    },
+    "description": "Rifleman equipped with a cup-discharger for fragmentation and smoke rifle-grenades, clearing cover and walls at medium range.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "trench-mortar": {
+    "name": "UNCC Trench Mortar Soldier",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 4,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 95,
+    "speed": 11,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "trench-mortar-shell",
+    "sight": 5,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "movingCooldownMultiplier": 1.8,
+      "movingDispersionTiles": 1.5
+    },
+    "spriteId": "a-1950-trench-mortar",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#6d7c8d"
+    },
+    "voiceSet": "uncc-artillery",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "spotterRangeBonus": 1.5
+    },
+    "tooltip": {
+      "role": "Indirect 81 mm infantry mortar; extends range with spotters",
+      "strongAgainst": "Static defences, walls and massed infantry",
+      "weakAgainst": "Close-in raiders and counter-battery fire"
+    },
+    "description": "Carries a battalion 81 mm mortar tube. Reaches 9 tiles when guided by a Radio Spotter or Spotter Plane.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "radio-spotter": {
+    "name": "UNCC Radio Spotter",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 260,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 2,
+      "copper": 5,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 80,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "spotter-carbine",
+    "sight": 9,
+    "spriteId": "a-1950-radio-spotter",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#4a8ab5"
+    },
+    "voiceSet": "uncc-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "artillerySpotter": {
+        "radiusTiles": 9,
+        "tightensDispersion": 0.55
+      }
+    },
+    "tooltip": {
+      "role": "Forward observer; lifts fog & tightens artillery spread",
+      "strongAgainst": "Long-range scouting and fire direction",
+      "weakAgainst": "Direct combat"
+    },
+    "description": "Backpack valve radio operator with field glasses. Calls accurate fire for mortars, howitzers, rocket batteries and naval guns.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "flame-tank": {
+    "name": "UNCC Flame Tank",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "radar"
+    ],
+    "cost": 1150,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 30,
+      "diesel": 18,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 680,
+    "speed": 18,
+    "weight": "heavy",
+    "size": {
+      "length": 2,
+      "width": 1.4
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "tank-flamethrower",
+    "hasTurret": true,
+    "sight": 6,
+    "fuel": {
+      "range": 260,
+      "shots": 45,
+      "tank": 3
+    },
+    "spriteId": "a-1950-flame-tank",
+    "standIn": {
+      "unit": "main-tank",
+      "tint": "#c96f32"
+    },
+    "voiceSet": "uncc-tank",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "burnsCrystal": true,
+      "clearsBunkers": true,
+      "fireImmune": true
+    },
+    "tooltip": {
+      "role": "Heavy armoured flame tank; burns crystal, bunkers & vehicles",
+      "strongAgainst": "Crystal fields, infantry, buildings and light armour",
+      "weakAgainst": "Long-range anti-tank guns and bombers"
+    },
+    "description": "Cast-hull quarantine tank mounting a pressurized flame projector. Sterilises Cherenkovite fields and flushes fortified lines.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "smg-raider": {
+    "name": "NALF Submachine-Gun Raider",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 75,
+    "speed": 17,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "smg",
+    "sight": 5,
+    "spriteId": "b-1950-smg-raider",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#a86b3a"
+    },
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "closeAssaultBonus": true,
+      "fastEmbark": true
+    },
+    "tooltip": {
+      "role": "Fast short-range stormer; shreds crews and garrisons",
+      "strongAgainst": "Gun crews, sappers and infantry up close",
+      "weakAgainst": "Heavy machine guns, tanks and long range"
+    },
+    "description": "Sprints out of tunnels, alleys, cars and vans spraying rapid 9 mm bursts that tear through gun crews and building garrisons.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "petrol-bomber": {
+    "name": "NALF Petrol-Bomb Fighter",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 120,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 16,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "petrol-bomb",
+    "sight": 5,
+    "spriteId": "b-1950-petrol-bomber",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#c4622d"
+    },
+    "voiceSet": "nalf-militia",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "ignitesStructures": true,
+      "clearsBunkers": true
+    },
+    "tooltip": {
+      "role": "Cheap incendiary ambush fighter; lobs petrol bottles over walls",
+      "strongAgainst": "Engines, timber structures, bunkers and dry grass",
+      "weakAgainst": "Long-range riflemen and open ground"
+    },
+    "description": "Hurls lit glass petrol bottles over walls and from roofs or open vehicles, igniting engines, bunkers and scrub.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "wadi-runner": {
+    "name": "NALF Wadi Runner",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 150,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 18,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "scout-carbine",
+    "sight": 8,
+    "spriteId": "b-1950-wadi-runner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#b59d6b"
+    },
+    "voiceSet": "nalf-scout",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crouchStealth": true,
+      "silentToWildlife": true,
+      "fastCommandeer": true
+    },
+    "tooltip": {
+      "role": "Fast ridge scout; hidden when still, commandeers civilian vehicles",
+      "strongAgainst": "Scouting ridges and grabbing parked cars/vans",
+      "weakAgainst": "Direct firefights"
+    },
+    "description": "Fast desert runner with compass and field glasses. Stays hidden while crouching still, disturbs no wildlife, and commandeers civilian vehicles quickly.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "lmg-gunner": {
+    "name": "NALF Light Machine-Gunner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 220,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 3,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 95,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "light-mg",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.4,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "b-1950-lmg-gunner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#8f7a4d"
+    },
+    "voiceSet": "nalf-militia",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "suppression": true
+    },
+    "tooltip": {
+      "role": "Captured bipod LMG gunner; suppresses infantry while raiders flank",
+      "strongAgainst": "Rifle squads and roof defence",
+      "weakAgainst": "Mortars and armoured vehicles"
+    },
+    "description": "Pins down enemy riflemen with sustained bursts from a captured bipod light machine gun while raiders and technicals flank.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "wadi-sharpshooter": {
+    "name": "NALF Wadi Sharpshooter",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 270,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 70,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "sharpshooter-rifle",
+    "sight": 7,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.7,
+      "movingDispersionTiles": 1.4
+    },
+    "spriteId": "b-1950-wadi-sharpshooter",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#7c6b4f"
+    },
+    "voiceSet": "nalf-scout",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crouchStealth": true,
+      "targetsCrew": true
+    },
+    "tooltip": {
+      "role": "Regular scoped marksman; picks off crews and officers from cover",
+      "strongAgainst": "Infantry, gun crews and open-top gunners",
+      "weakAgainst": "Armour, flamethrowers and close raiders"
+    },
+    "description": "Patient surplus-rifle marksman who hides among rocks and flat roofs to pick off gun crews, officers and open-top vehicle gunners.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "aa-gunner": {
+    "name": "NALF Heavy Anti-Air Gunner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 290,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 6,
+      "diesel": 4,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 95,
+    "speed": 12,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "heavy-aa-mg",
+    "sight": 7,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "movingCooldownMultiplier": 1.5,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "b-1950-aa-gunner",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#786548"
+    },
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "infantryAntiAir": true
+    },
+    "tooltip": {
+      "role": "12.7 mm AA gunner; climbs ridges and roofs to shoot low aircraft",
+      "strongAgainst": "Spotter planes, helicopters and light cars",
+      "weakAgainst": "Tanks and indirect artillery"
+    },
+    "description": "Carries a shouldered 12.7 mm heavy machine gun onto ridges and flat roofs where quad-gun trucks cannot climb.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "road-car": {
+    "name": "NALF Road Car",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 210,
+    "speed": 32,
+    "weight": "light",
+    "size": {
+      "length": 1.5,
+      "width": 0.95
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 520,
+      "tank": 1.5
+    },
+    "transport": {
+      "capacity": 4,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-road-car",
+    "standIn": {
+      "unit": "scout",
+      "tint": "#8c7a5b"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "twin-gun-raider-car",
+        "recoilless-ambush-car",
+        "clockwork-charge-car"
+      ]
+    },
+    "tooltip": {
+      "role": "Fast civilian road car (4 seats); converts into 3 raider kits",
+      "weakAgainst": "Anti-tank weapons and close patrols spotting disguise"
+    },
+    "description": "Ordinary four-door saloon carrying 4 fighters quickly along roads under civilian cover. Converts at a workshop or by a Salvage Mechanic into a Twin-Gun Raider Car, Recoilless Ambush Car or driver-bailout Clockwork Charge Car.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "panel-van": {
+    "name": "NALF Panel Van",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 260,
+    "speed": 28,
+    "weight": "light",
+    "size": {
+      "length": 1.75,
+      "width": 1.05
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 500,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-panel-van",
+    "standIn": {
+      "unit": "apc",
+      "tint": "#7d8278"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "shutter-gun-ambush-van",
+        "mine-drum-trap-van",
+        "concealed-crate-rocket-van"
+      ]
+    },
+    "tooltip": {
+      "role": "Closed delivery van (6 seats); hides troops and converts into 3 ambush kits",
+      "weakAgainst": "Detectors, tanks and heavy machine guns"
+    },
+    "description": "Ordinary closed delivery van moving 6 fighters or saboteurs unseen along town roads. Converts into a disguised Shutter-Gun Ambush Van, Mine & Drum-Trap Van or Concealed Crate-Rocket Van.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "pickup-truck": {
+    "name": "NALF Flatbed Pickup",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4.5,
+    "health": 240,
+    "speed": 30,
+    "weight": "light",
+    "size": {
+      "length": 1.75,
+      "width": 1.05
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 520,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-pickup-truck",
+    "standIn": {
+      "unit": "apc",
+      "tint": "#9c7e54"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "heavy-mg-technical",
+        "recoilless-at-gun-truck",
+        "shoot-and-scoot-mortar-truck"
+      ]
+    },
+    "tooltip": {
+      "role": "Civilian flatbed pickup (6 seats); converts into 3 technical kits",
+      "weakAgainst": "Artillery and armoured vehicles"
+    },
+    "description": "Light civilian stake-bed pickup carrying 6 fighters fast and cheaply, built or commandeered in towns. Converts into a Heavy MG Technical, Recoilless AT Gun Truck or Shoot-and-Scoot Mortar Truck.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "street-speaker": {
+    "name": "NALF Street Speaker",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "b-1950-street-speaker",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e67f7f"
+    },
+    "voiceSet": "nalf-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "streetPropaganda": {
+        "gathersCrowd": true,
+        "postsPosters": true,
+        "erodesLeadingFactionTrust": true,
+        "effectDecays": true,
+        "radiusTiles": 5,
+        "trustDecayRate": 0.15,
+        "durationSeconds": 45
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed NALF agitator; gathers crowds, puts up posters and makes towns doubt their favoured side temporarily",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Makes propaganda on town squares: gathers a crowd, puts up posters and erodes trust in the side a town favours most. Quick, but the effect wears off.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "hazmat-trooper": {
+    "name": "GEC Alpine Hazmat Trooper",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 310,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 4,
+    "health": 110,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "chem-sprayer-lance",
+    "sight": 5,
+    "spriteId": "c-1950-hazmat-trooper",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#4cb8ff"
+    },
+    "voiceSet": "gec-hazmat",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "seedsCrystal": {
+        "organicBloomSeconds": 3,
+        "groundSeedSeconds": 36
+      }
+    },
+    "tooltip": {
+      "role": "Sealed crystal-immune specialist; sprays catalyst mist (0 vehicle damage)",
+      "strongAgainst": "Infantry, garrisons, organic targets and growing crystal",
+      "weakAgainst": "Closed tanks, armoured cars and flamethrowers"
+    },
+    "description": "Sealed rubberized hazard-suit trooper immune to Cherenkovite dust. Sprays pressurized catalyst mist that deals zero damage to closed vehicles, kills organics, blooms new crystal in 2-4 s on fallen organics and slowly seeds bare ground.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "chemical-projector": {
+    "name": "GEC Pressurized Chemical Projector",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "radar"
+    ],
+    "cost": 1080,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 24,
+      "diesel": 10,
+      "copper": 14,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 13,
+    "health": 520,
+    "speed": 21,
+    "weight": "medium",
+    "size": {
+      "length": 1.85,
+      "width": 1.3
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "chem-sprayer-jet",
+    "hasTurret": true,
+    "sight": 6,
+    "fuel": {
+      "range": 280,
+      "shots": 50,
+      "tank": 3
+    },
+    "volatility": {
+      "deathDamage": 75,
+      "deathRadius": 2.4,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.16
+    },
+    "spriteId": "c-1950-chemical-projector",
+    "covers": "special-2",
+    "standIn": {
+      "unit": "special-2",
+      "tint": "#38bdf8"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "seedsCrystal": {
+        "organicBloomSeconds": 2.5,
+        "groundSeedSeconds": 30
+      }
+    },
+    "tooltip": {
+      "role": "Tracked Cherenkovite sprayer; seeds crystal rapidly (0 vehicle damage)",
+      "strongAgainst": "Infantry formations, garrisons, woods and crystal farming",
+      "weakAgainst": "Tanks, AT weapons and cook-off explosions"
+    },
+    "description": "Nimble narrow-tracked sprayer with twin brass-and-cyan reagent drums. Deals zero damage to closed vehicles, kills organic targets, and rapidly seeds harvestable Cherenkovite; violently explosive if hit critically.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "automatic-guard": {
+    "name": "GEC Fortress Automatic Rifleman",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 200,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 100,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "auto-rifle",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.4,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "c-1950-automatic-guard",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#c7cfd9"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "suppression": true
+    },
+    "tooltip": {
+      "role": "Accurate bipod automatic rifleman; suppresses infantry in passes",
+      "strongAgainst": "Riflemen and tunnel raiders",
+      "weakAgainst": "Artillery and armoured vehicles"
+    },
+    "description": "Holds alpine passes, laboratories and cooling stations with steady, suppressing bursts from a bipod precision automatic rifle.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "rangefinder-spotter": {
+    "name": "GEC Optical Rangefinder Soldier",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 270,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 5,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 3.5,
+    "health": 80,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "rangefinder-pistol",
+    "sight": 10,
+    "spriteId": "c-1950-rangefinder-spotter",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#84b6d8"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderLink": {
+        "radiusTiles": 10,
+        "tightensDispersion": 0.45
+      }
+    },
+    "tooltip": {
+      "role": "Stereoscopic optics observer; feeds exact range to GEC guns & missiles",
+      "strongAgainst": "Long-range spotting and fire direction",
+      "weakAgainst": "Direct combat"
+    },
+    "description": "Carries portable coincidence optics and field wire up cliffs and roofs, spotting for Precision Rangefinder Tanks, Chemical Mortars and Upright Missile Batteries.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "wire-missile-operator": {
+    "name": "GEC Wire-Guided Anti-Tank Operator",
+    "class": "infantry",
+    "tier": 3,
+    "prerequisites": [
+      "barracks",
+      "radar"
+    ],
+    "cost": 430,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 2,
+      "copper": 8,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 5.5,
+    "health": 85,
+    "speed": 11,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "wire-atgm",
+    "sight": 7,
+    "stationaryFire": {
+      "movingCooldownMultiplier": 2.5,
+      "movingDispersionTiles": 2.5
+    },
+    "spriteId": "c-1950-wire-missile-operator",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#4c7299"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wireGuidedStationary": true
+    },
+    "tooltip": {
+      "role": "Long-range wire-guided AT operator; must kneel still until impact",
+      "strongAgainst": "Heavy tanks and armoured vehicles",
+      "weakAgainst": "Infantry rushes, snipers and artillery"
+    },
+    "description": "Sets a compact missile rail on rocks or a roof and steers one finned missile along a thin wire into a moving tank.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "facility-shock-guard": {
+    "name": "GEC Facility Shock Guard",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 230,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 1,
+      "copper": 3,
+      "crystal": 1,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 3,
+    "health": 95,
+    "speed": 16,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "shock-smg",
+    "sight": 6,
+    "spriteId": "c-1950-facility-shock-guard",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#8ea2b8"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "flashSmokeCanister": true,
+      "antiSaboteur": true
+    },
+    "tooltip": {
+      "role": "Close-in vault & tower guard; blinds and flushes saboteurs",
+      "strongAgainst": "Saboteurs, raiders and hijackers near buildings",
+      "weakAgainst": "Heavy tanks and long-range fire"
+    },
+    "description": "Security trooper guarding power towers, vaults and computing trucks with a Swiss SMG and magnesium flash-smoke canisters.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "volatile-sapper": {
+    "name": "GEC Volatile Charge Sapper",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 290,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 10,
+    "health": 75,
+    "speed": 14,
+    "turnRate": 8,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "hypergolic-flask",
+    "sight": 5,
+    "volatility": {
+      "deathDamage": 65,
+      "deathRadius": 1.9,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.14
+    },
+    "spriteId": "c-1950-volatile-sapper",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#d97706"
+    },
+    "voiceSet": "gec-sapper",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "tooltip": {
+      "role": "Throws unstable hypergolic glass flasks with heavy blast splash; explodes violently if killed",
+      "strongAgainst": "Bunkers, clustered infantry and light vehicles",
+      "weakAgainst": "Snipers, long-range rifle fire and tight friendly formations"
+    },
+    "description": "Carries cushioned brass racks of pressurized amber-and-cyan hypergolic flasks launched from a spigot carbine; bursts violently if hit critically or killed.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "sales-representative": {
+    "name": "GEC Sales Representative",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 70,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "c-1950-sales-representative",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e6d27f"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "powerExhibition": {
+        "demonstratesAppliances": [
+          "electric-light",
+          "cooker",
+          "radio"
+        ],
+        "promotesPowerContract": true,
+        "radiusTiles": 5,
+        "contractDemandBoost": 0.2
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed GEC demonstrator; showcases electric light, cookers and radio on town squares to win power contracts",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Advertises Geneva's power on town squares with a lit sample case of electric light, a cooker and a radio so towns ask for a power contract.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
@@ -957,5 +3050,87 @@
     "factions": [
       "neutral"
     ]
+  },
+  "offshore-oil-rig": {
+    "name": "Offshore oil rig",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 12,
+      "steel": 36,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 6,
+      "clean-energy": 0
+    },
+    "health": 750,
+    "speed": 12,
+    "size": {
+      "length": 2.8,
+      "width": 2
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 260,
+      "tank": 10
+    },
+    "standIn": {
+      "unit": "oil-rig",
+      "tint": "#4ea8de"
+    }
+  },
+  "tanker-barge": {
+    "name": "Tanker barge",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "health": 520,
+    "speed": 20,
+    "size": {
+      "length": 2.4,
+      "width": 1.6
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 320,
+      "tank": 12
+    },
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#4ea8de"
+    }
   }
 }

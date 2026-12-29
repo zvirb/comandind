@@ -26,6 +26,7 @@ import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
 import { getUnitCombatModifiers } from "./combat/veterancy.js";
+import { canArtillerySpotTarget } from "./combat/artillerySpotting.js";
 import {
     STANCES,
     canAutoTargetInStance,
@@ -37,6 +38,7 @@ import {
     stanceChaseLimitPx,
     stanceOf
 } from "./combat/stances.js";
+import { advancePatrolStep, updateEscortGuard } from "./orders/unitCommands.js";
 import {
     notifyOutOfReachHit,
     stepOutOfReachReaction,
@@ -48,13 +50,17 @@ import {
     directionalArmourMultiplier,
     effectiveCooldownMs,
     isAngleWithinArc,
-    stationaryRangeBonusPx,
     stepAngleTowards,
     turretScreenOffset,
     turretWorldMount,
     turnStationaryHullToward,
     wrapAngleRad
 } from "./combat/turretAndFlank.js";
+import {
+    maxPossibleRangefinderBonusPx,
+    rangefinderRangeBonusPx,
+    recordAutoloaderShot
+} from "./combat/rangefinderFireControl.js";
 import { stepBraking } from "../pathfinding/Handling.js";
 
 /**
@@ -448,10 +454,11 @@ export class UnitMovementSystem extends System {
             }
             
             // Move towards target
-            const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+            const hasSpeedFn = typeof this.world?.getSpeedMultiplier === "function";
+            const baseSpeed = hasSpeedFn
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed;
-            const speed = effectiveSpeed * deltaTime;
+            const speed = baseSpeed * deltaTime;
             velocity.vx = (dx / distance) * speed;
             velocity.vy = (dy / distance) * speed;
             
@@ -487,7 +494,7 @@ const ATTACK_MOVE_CROWD_PX = 192;
  * Combat System - Handles attacking and damage
  */
 export class CombatSystem extends System {
-    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1, combatRules = null } = {}) {
+    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1, combatRules = null, spottingEnabled = null } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
@@ -496,6 +503,7 @@ export class CombatSystem extends System {
         this.tileMap = tileMap;
         this.rimRangeBonusTiles = rimRangeBonusTiles;
         this.combatRules = combatRules;
+        this.spottingEnabled = spottingEnabled;
         this.wallLookup = null;
         this.obstacleLookup = null;
     }
@@ -518,6 +526,10 @@ export class CombatSystem extends System {
 
     canFireAt(attacker, target) {
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const enforceSpotting = this.spottingEnabled ?? Boolean(this.world?.dayNight || this.world?.spottingEnabled);
+        if (enforceSpotting && !canArtillerySpotTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
+            return false;
+        }
         return hasDirectLineOfFire(attacker, target, {
             tileMap: this.tileMap,
             world: this.world,
@@ -588,11 +600,16 @@ export class CombatSystem extends System {
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
         const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
-        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx);
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize,
+            target: combat.target
+        });
         const now = combat.simNow();
 
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
-            const tileSize = this.getProjectileSystem()?.tileSize ?? this.tileMap?.tileSize ?? 48;
             for (let i = 0; i < combat.turrets.length; i++) {
                 const mount = combat.turrets[i];
                 const mountPos = turretWorldMount(transform, mount, tileSize);
@@ -719,7 +736,13 @@ export class CombatSystem extends System {
             && this.canFireAt(entity, target);
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
         const threat = threatOf(entity, target);
-        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx))) return target;
+        const cooldownCtx = {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48,
+            target
+        };
+        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx, cooldownCtx))) return target;
         const other = this.findTarget(entity, speedThresholdPx);
         return other && threatOf(entity, other) > threat ? other : target;
     }
@@ -728,6 +751,9 @@ export class CombatSystem extends System {
     findTarget(entity, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const combat = entity.getComponent(CombatComponent);
         const now = combat.simNow();
+        if (stanceOf(entity) === STANCES.HOLD_FIRE && !isOrderedToAttack(entity)) {
+            return null;
+        }
         if (stanceOf(entity) === STANCES.RETURN_FIRE && !isOrderedToAttack(entity) && !(combat.provokedBy?.length > 0 || combat.lastAttackerId)) {
             return null;
         }
@@ -737,19 +763,19 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
         const tileSize = this.tileMap?.tileSize || 48;
-        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        const maxOptBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
         let elevMaxBonus = 0;
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
             if (elev > 0) elevMaxBonus = this.rimRangeBonusTiles * tileSize;
         }
-        const totalMaxBonus = elevMaxBonus + statBonus;
+        const totalMaxBonus = elevMaxBonus + maxOptBonus;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (!canAutoTargetInStance(entity, target, now)) return Infinity;
-            if (elevMaxBonus > 0 && distance > range + statBonus + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
-                return Infinity;
-            }
+            const exactBonus = (elevMaxBonus > 0 ? elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles) : 0)
+                + rangefinderRangeBonusPx(entity, target, { world: this.world, tileMap: this.tileMap, tileSize, speedThresholdPx });
+            if (distance > range + exactBonus) return Infinity;
             if (!this.canFireAt(entity, target)) return Infinity;
             return targetCost(entity, target, distance);
         });
@@ -781,7 +807,7 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const myTeamKey = teamKeyForSide(side, this.world);
         const canSee = typeof this.world?.canSeeEntity === "function";
-        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        const statBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
         const searchRadius = combat.range + statBonus + tileSize * 1.5;
 
         const blockedEnemy = this.targets.bestEnemy(side, transform.x, transform.y, searchRadius, (target, distance) => {
@@ -894,7 +920,9 @@ export class CombatSystem extends System {
     performAttack(attacker, target, options = {}) {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
+        recordAutoloaderShot(attacker, combat);
         attacker.getComponent(FuelComponent)?.burnShot();
+        this.world?.stealthSystem?.notifyEntityFired(attacker);
         const attackerUnit = attacker.getComponent(UnitComponent);
         if (attackerUnit) {
             attackerUnit.lastCombatMs = this.world?.simTimeMs ?? combat.simNow();
@@ -915,6 +943,7 @@ export class CombatSystem extends System {
             combat.damageType
         );
         if (damage > 0) {
+            this.world?.stealthSystem?.notifyEntityDamaged(target);
             const nowMs = this.world?.simTimeMs ?? combat.simNow();
             const aPos = attacker.getComponent(TransformComponent);
             const tPos = target.getComponent(TransformComponent);
@@ -1007,7 +1036,7 @@ export class AISystem extends System {
             ai.trailId = null;
             return true;
         }
-        if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving) return true;
+        if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving && !Array.isArray(ai.patrolLegs)) return true;
         if (ai.isOnOrders) ai.setPost(entity.getComponent(TransformComponent));
         if (ai.isOnOrders) ai.trailId = null;
         ai.isOnOrders = false;
@@ -1059,6 +1088,10 @@ export class AISystem extends System {
             const transform = entity.getComponent(TransformComponent);
             if (transform) ai.setPost(transform);
             return;
+        }
+
+        if (ai.escortTargetId) {
+            updateEscortGuard(this.world, entity, ai, entity.getComponent(CommandComponent), entity.getComponent(MovementComponent));
         }
 
         if (ai.behaviorType === "patrol") {
@@ -1189,7 +1222,27 @@ export class AISystem extends System {
     }
 
     handlePatrolBehavior(entity, stance = stanceOf(entity)) {
-        // TODO: Implement patrol behavior
+        const ai = entity.getComponent(AIComponent);
+        const orders = entity.getComponent(CommandComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const combat = entity.getComponent(CombatComponent);
+        if (Array.isArray(ai?.patrolLegs) && ai.patrolLegs.length >= 2) {
+            // Look for enemies within stance alert range while patrolling.
+            const alertRadius = stanceAlertRadiusPx(ai, stance);
+            const nearbyEnemy = alertRadius > 0
+                ? this.findStanceEnemy(entity, alertRadius, Infinity, stance)
+                : null;
+            if (nearbyEnemy) {
+                markTrail(ai, nearbyEnemy, ai.simNow());
+                if (movement && !combat?.target && !combat?.repositioning) {
+                    const ePos = nearbyEnemy.getComponent(TransformComponent);
+                    if (ePos) movement.setTarget(ePos.x, ePos.y);
+                }
+                return;
+            }
+            advancePatrolStep(entity, ai, orders, movement, combat);
+            return;
+        }
         if (stance === STANCES.AGGRESSIVE) {
             this.handleAggressiveBehavior(entity);
             return;

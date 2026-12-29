@@ -20,6 +20,10 @@ import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./Mob
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
+import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
+import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
+import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
+import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
 export const REFUSAL_MESSAGES = Object.freeze({
@@ -125,6 +129,53 @@ export class MatchEconomy {
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
+        this.crystalHazardSystem = new CrystalHazardSystem(world, {
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null
+        });
+        this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
+            tileMap,
+            tileSize,
+            match,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            sprayerRules: entityFactory?.gameData?.rules?.cherenkoviteSprayer ?? null,
+            onSpawnResidue: ({ tx, ty, amount, maxAmount }) => {
+                const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: 0 });
+                const node = entity?.getComponent?.(ResourceNodeComponent);
+                if (node) {
+                    node.currentAmount = amount;
+                    node.ephemeralResidue = true;
+                }
+                this.drawCrystal(tx, ty, false);
+                return entity;
+            },
+            onSpawnCrystal: ({ tx, ty, amount, maxAmount }) => {
+                const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: CRYSTAL_VARIANTS.green.regrowPerSecond });
+                this.drawCrystal(tx, ty, false);
+                return entity;
+            },
+            onDrawCrystal: (tx, ty, rich) => this.drawCrystal(tx, ty, rich),
+            onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
+            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
+        });
+        this.wreckSalvageSystem = new WreckSalvageSystem(world, {
+            match,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            onRebuildUnit: ({ unitType, x, y, faction, playerId }) => (
+                entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
+            )
+        });
+        this.vehicleConversionSystem = new VehicleConversionSystem(world, {
+            match,
+            tileMap,
+            tileSize,
+            weapons: entityFactory?.gameData?.weapons ?? null,
+            wreckSalvage: this.wreckSalvageSystem,
+            onSpawnBailout: ({ unitType, x, y, faction, playerId }) => (
+                entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
+            )
+        });
         for (const system of [
             this.deploySystem,
             this.mineSystem,
@@ -134,6 +185,10 @@ export class MatchEconomy {
             this.truckSystem,
             this.clearanceSystem,
             this.fieldSystem,
+            this.crystalHazardSystem,
+            this.chemicalResidueSystem,
+            this.wreckSalvageSystem,
+            this.vehicleConversionSystem,
             this.herds
         ]) world.addSystem(system);
     }

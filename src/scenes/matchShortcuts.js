@@ -6,7 +6,7 @@
 
 import { CommandComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { isBuildingEntity } from "../ecs/selectionMath.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -67,6 +67,9 @@ export class MatchShortcuts {
             stanceAggressive: () => this.orderStance("aggressive"),
             stanceGuard: () => this.orderStance("guard"),
             stanceReturnFire: () => this.orderStance("return_fire"),
+            holdFire: () => this.orderStance("hold_fire"),
+            patrol: () => this.orderPatrol(),
+            scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
@@ -158,11 +161,18 @@ export class MatchShortcuts {
     }
 
     /** Something happened that the player may want to look at. */
-    alert({ x, y }) {
+    alert({ x, y, entityIds = null }) {
         const time = this.scene.world.simTimeMs;
-        const same = this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS);
-        if (same) same.time = time;
-        else this.alerts = [{ x, y, time }, ...this.alerts].slice(0, MAX_ALERTS);
+        const ids = Array.isArray(entityIds) && entityIds.length > 0 ? [...entityIds] : null;
+        const same = Number.isFinite(x) && Number.isFinite(y)
+            ? this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS)
+            : null;
+        if (same) {
+            same.time = time;
+            if (ids) same.entityIds = ids;
+        } else {
+            this.alerts = [{ x, y, time, ...(ids ? { entityIds: ids } : {}) }, ...this.alerts].slice(0, MAX_ALERTS);
+        }
         if (!same && this.jump?.kind === "alert") this.jump = null; // the newest one comes first again
     }
 
@@ -180,7 +190,11 @@ export class MatchShortcuts {
             return;
         }
         const index = this.step("alert", this.alerts.length);
-        this.goTo(this.alerts[index], "alert", index);
+        const chosen = this.alerts[index];
+        if (Number.isFinite(chosen.x) && Number.isFinite(chosen.y)) this.goTo(chosen, "alert", index);
+        if (Array.isArray(chosen.entityIds) && chosen.entityIds.length > 0) {
+            this.scene.selectEntitiesByIds?.(chosen.entityIds);
+        }
     }
 
     savePlace(index) {
@@ -279,7 +293,31 @@ export class MatchShortcuts {
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
+        if (!entityIds) return;
+        this.choosePlace("Click a place to guard or a friendly unit to escort.", (place) => {
+            const hit = this.selection.getEntityAtPosition?.(place.x, place.y);
+            const mySide = this.scene.playerId;
+            const isFriendly = hit
+                && hit.active
+                && !isBuildingEntity(hit)
+                && !entityIds.includes(hit.id)
+                && !areSidesEnemies(mySide, sideOf(hit), this.scene.world);
+            if (isFriendly) {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, targetId: hit.id });
+            } else {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, ...place });
+            }
+        }, "guard");
+    }
+
+    orderPatrol() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to patrol first.");
+        if (entityIds) this.choosePlace("Click where to patrol to.", (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
+    }
+
+    orderScatter() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to scatter first.");
+        if (entityIds) this.send(COMMAND_TYPES.SCATTER, { entityIds });
     }
 
     orderStop() {

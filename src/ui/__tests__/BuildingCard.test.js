@@ -118,11 +118,11 @@ test("nothing stands open without a selection, and each building shows what it m
     expect(shown()).toEqual([]);
 
     game.controls.select(hq);
-    expect(shown()).toContain("refinery");
-    expect(shown()).not.toContain("turret");
+    expect(shown()).toContain("ore-works");
+    expect(shown()).not.toContain("pillbox");
     expect(find("#pipeline-btn").closest("[hidden]")).toBeNull();
     [...document.querySelectorAll("#card-pages [role=tab]")][1].click();
-    expect(shown()).toEqual(expect.arrayContaining(["turret", "wall"]));
+    expect(shown()).toEqual(expect.arrayContaining(["pillbox", "blast-wall"]));
     expect(shown()).not.toContain("refinery");
     expect(find("#pipeline-btn").closest("[hidden]")).not.toBeNull();
 
@@ -171,7 +171,7 @@ test("the strip counts what works, warns of what stands still, and says which bu
     game.run(0.7);
     expect(strip("vehicles").getAttribute("aria-disabled")).toBe("true");
     strip("vehicles").click();
-    expect(game.onNotice).toHaveBeenLastCalledWith("You have no vehicle factory yet.");
+    expect(game.onNotice).toHaveBeenLastCalledWith("You have no uncc tank works yet.");
     expect(title()).toBeNull();
 
     strip("infantry").click();
@@ -214,7 +214,7 @@ test("a finished building makes the Base icon blink, a click starts placing, and
     const [, second] = twoBases();
     for (const type of ["concrete", "steel"]) deliverAt(game.base.match, "factionA", 64 * T, 12 * T, type, 20);
     game.controls.select(second.hq);
-    find("[data-building=power]").click();
+    find("[data-building=coal-power-station]").click();
     game.run(6);
     game.selection.clearSelection();
     game.run(0.7);

@@ -103,7 +103,7 @@ export class EnemyFinder {
      * @param {(tx: number, ty: number) => boolean} isVisible
      * @param {(tx: number, ty: number) => boolean} canStand - whether the army can get there
      */
-    searchPlace(isVisible, canStand, simTimeMs) {
+    searchPlace(isVisible, canStand, simTimeMs, bounds = null) {
         const lead = this.leads[this.leads.length - 1];
         if (!this.search && lead) this.search = { x: lead.x, y: lead.y, step: 0, sinceMs: simTimeMs };
         const { search, tileSize } = this;
@@ -116,16 +116,21 @@ export class EnemyFinder {
             const places = Math.max(1, ring * 6);
             for (; search.step < first + places; search.step++, search.sinceMs = simTimeMs) {
                 const angle = ((search.step - first) / places) * 2 * Math.PI;
-                const tx = Math.floor(search.x / tileSize + Math.cos(angle) * ring * RING_TILES);
-                const ty = Math.floor(search.y / tileSize + Math.sin(angle) * ring * RING_TILES);
+                let tx = Math.floor(search.x / tileSize + Math.cos(angle) * ring * RING_TILES);
+                let ty = Math.floor(search.y / tileSize + Math.sin(angle) * ring * RING_TILES);
+                if (bounds) {
+                    tx = Math.max(1, Math.min(bounds.width - 2, tx));
+                    ty = Math.max(1, Math.min(bounds.height - 2, ty));
+                }
                 if (isVisible(tx, ty) || !canStand(tx, ty)) continue;
                 return { id: `search-${tx},${ty}`, type: "unit", x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize, health: 1, maxHealth: 1 };
             }
             first += places;
         }
+        const { x: sx, y: sy } = search;
         this.search = null;
-        this.leads = [];
-        return null;
+        this.leads = this.leads.filter((l) => Math.hypot(l.x - sx, l.y - sy) > RING_TILES * tileSize);
+        return this.leads.length > 0 ? this.searchPlace(isVisible, canStand, simTimeMs, bounds) : null;
     }
 
     /**
@@ -145,7 +150,7 @@ export class EnemyFinder {
         if (suspect && !isExplored(suspect.x, suspect.y) && !known.some(({ isBuilding }) => isBuilding)) {
             const x = (suspect.x + 0.5) * tileSize;
             const y = (suspect.y + 0.5) * tileSize;
-            known.push({ id: `start-${suspect.x},${suspect.y}`, type: "hq", x, y, health: 1, maxHealth: 1 });
+            known.push({ id: `start-${suspect.x},${suspect.y}`, type: "hq", x, y, health: 1, maxHealth: 1, isBuilding: true });
         }
         if (known.length === 0) return [...this.leads];
         this.search = null;

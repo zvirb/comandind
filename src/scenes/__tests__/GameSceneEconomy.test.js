@@ -13,6 +13,8 @@ import {
 } from "../../ecs/index.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../../ecs/ResourceComponents.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { loadHandmadeMapData } from "../../map/mapPool.js";
+import { seamsForSelection } from "../../ui/SeepOverlay.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { log } from "../../utils/logger.js";
 import { GameScene } from "../GameScene.js";
@@ -109,7 +111,9 @@ test("starting units come from the data, work wherever they are made, and don't 
 test("the mine unpacks on a seam and its truck brings the steel to the stockpile on the resource bar", () => {
     start();
     const mine = openForBusiness();
-    expect(find(BuildingComponent).getComponent(BuildingComponent).buildingType).toBe("hq");
+    const hqComp = find(BuildingComponent).getComponent(BuildingComponent);
+    expect(hqComp.isHeadquarters).toBe(true);
+    expect(hqComp.buildingType).toBe("command-post");
     expect(mine.unpacked).toBe(true);
     const before = steel();
     run(180);
@@ -304,8 +308,8 @@ test("free and bought trucks still reach a refinery with a building in front of 
         expect([id, valid]).toEqual([id, true]);
         return base.putUp(id, "factionA", footprint);
     };
-    place("power", hx + 2, hy - 4);
-    const refinery = place("refinery", hx + 4, hy - 4);
+    place("coal-power-station", hx + 2, hy - 4);
+    const refinery = place("ore-works", hx + 4, hy - 4);
     place("factory", hx + 4, hy);
     scene.match.instantBuild = true;
     run(1);
@@ -323,7 +327,7 @@ test("a new refinery brings a harvester that fetches crystal without an order", 
     const { base, tileMap: { tileSize } } = scene;
     const hq = find(BuildingComponent).getComponent(TransformComponent);
     const [hx, hy] = [Math.round(hq.x / tileSize), Math.round(hq.y / tileSize)];
-    for (const [id, tx] of [["power", hx + 2], ["refinery", hx + 4]]) {
+    for (const [id, tx] of [["coal-power-station", hx + 2], ["ore-works", hx + 4]]) {
         const { valid, footprint } = base.evaluate("factionA", id, tx, hy - 4);
         expect(valid).toBe(true);
         scene.progress.start(base.putUp(id, "factionA", footprint));
@@ -334,4 +338,38 @@ test("a new refinery brings a harvester that fetches crystal without an order", 
     harvesters[0].getComponent(HarvesterComponent).maxCapacity = 100; // a short trip
     run(180);
     expect(getFactionResources(scene.match, "factionA").crystal).toBeGreaterThan(0);
+});
+
+test("selecting a mobile mine on a pre-generated map highlights copper seams and one-click Copper button sends it to mine copper", () => {
+    start({ mapData: loadHandmadeMapData("four-corners") });
+    order(unit("builder"));
+    const mineEntity = unit("mobile-mine");
+    scene.selectionSystem.clearSelection();
+    scene.selectionSystem.selectEntity(mineEntity);
+    scene.baseControls.refresh();
+
+    const seams = seamsForSelection({
+        selected: scene.selectionSystem.selectedEntities,
+        stripMines: scene.terrainRenderer.grid.stripMines,
+        entities: scene.world.entities,
+        world: scene.world
+    });
+    expect(seams.some((s) => s.resourceType === "copper" && s.label === "COPPER SEAM")).toBe(true);
+
+    const copperBtn = document.querySelector("[data-mine-resource=copper]");
+    expect(copperBtn).not.toBeNull();
+    expect(copperBtn.textContent).toMatch(/Copper \(\d+t/);
+
+    copperBtn.click();
+    run(60);
+
+    const mine = mineEntity.getComponent(MobileMineComponent);
+    expect(mine.unpacked).toBe(true);
+    expect(mine.resourceType).toBe("copper");
+
+    scene.baseControls.refresh();
+    expect(document.getElementById("mobile-mine-status")?.textContent).toMatch(/Digging Copper/);
+
+    run(120);
+    expect(getFactionResources(scene.match, "factionA").copper).toBeGreaterThan(0);
 });

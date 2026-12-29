@@ -9,6 +9,9 @@
 
 import { MapShift } from "./MapShift.js";
 import { GroundState } from "./GroundState.js";
+import { WATER_DEPTH, computeWaterDepth, waterDepthAt } from "./waterDepth.js";
+
+export { WATER_DEPTH, computeWaterDepth, waterDepthAt };
 
 export const DEFAULT_TILE_SIZE = 48;
 
@@ -39,7 +42,8 @@ export const TILE_FLAGS = Object.freeze({
     RAMP: 1,
     IMPASSABLE: 2,
     UNBUILDABLE: 4,
-    RESOURCE_RICH: 8
+    RESOURCE_RICH: 8,
+    DECK: 16
 });
 
 /** Ways a map can grow, as [x, y]: 1 adds the new ground east or south, -1 west or north, 0 on both sides alike. */
@@ -117,6 +121,17 @@ export const TERRAIN_COST = Object.freeze({
         [TERRAIN.TREES]: Infinity,
         [TERRAIN.CRYSTAL]: Infinity,
         [TERRAIN.BRIDGE]: Infinity
+    }),
+    amphibious: Object.freeze({
+        [TERRAIN.WATER]: 1.1,
+        [TERRAIN.SHORE]: 1.05,
+        [TERRAIN.GROUND]: 1.0,
+        [TERRAIN.EARTH]: 1.05,
+        [TERRAIN.ROAD]: 0.9,
+        [TERRAIN.CLIFF]: Infinity,
+        [TERRAIN.TREES]: Infinity,
+        [TERRAIN.CRYSTAL]: 1.15,
+        [TERRAIN.BRIDGE]: 1.0
     })
 });
 
@@ -176,6 +191,7 @@ export class TileMap {
         this.terrain.fill(baseTerrain);
         this.elevation = new Uint8Array(total);
         this.flags = new Uint8Array(total);
+        this.waterDepth = new Uint8Array(total);
 
         this.buildingGrid = new Int32Array(total);
         this.buildingFootprints = new Map();
@@ -215,9 +231,37 @@ export class TileMap {
 
     setTerrain(tx, ty, terrainId) {
         if (!this.inBounds(tx, ty)) return false;
-        this.terrain[this.index(tx, ty)] = resolveTerrainId(terrainId);
+        const id = resolveTerrainId(terrainId);
+        const idx = this.index(tx, ty);
+        this.terrain[idx] = id;
+        if (id !== TERRAIN.WATER) {
+            this.waterDepth[idx] = WATER_DEPTH.NONE;
+        } else if (this.waterDepth[idx] === WATER_DEPTH.NONE) {
+            this.waterDepth[idx] = WATER_DEPTH.SHALLOW;
+        }
         this.ground?.sanitizeTile(tx, ty);
         return true;
+    }
+
+    getWaterDepth(tx, ty) {
+        return waterDepthAt(this, tx, ty);
+    }
+
+    setWaterDepth(tx, ty, depth) {
+        if (!this.inBounds(tx, ty)) return false;
+        const idx = this.index(tx, ty);
+        if (this.terrain[idx] !== TERRAIN.WATER) {
+            this.waterDepth[idx] = WATER_DEPTH.NONE;
+            return false;
+        }
+        const clamped = Math.max(WATER_DEPTH.SHALLOW, Math.min(WATER_DEPTH.DEEP, Math.trunc(depth)));
+        this.waterDepth[idx] = clamped;
+        return true;
+    }
+
+    recomputeWaterDepth(options = {}) {
+        this.waterDepth = computeWaterDepth(this.terrain, this.width, this.height, options);
+        return this.waterDepth;
     }
 
     getElevation(tx, ty) {
@@ -454,7 +498,7 @@ export class TileMap {
             height
         });
 
-        for (const name of ["terrain", "elevation", "flags"]) this[name] = shift.tiles(this[name], ground[name]);
+        for (const name of ["terrain", "elevation", "flags", "waterDepth"]) this[name] = shift.tiles(this[name], ground[name]);
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {
             for (const cell of cells) {
@@ -484,7 +528,8 @@ export class TileMap {
             biome: this.biome,
             terrain: Array.from(this.terrain),
             elevation: Array.from(this.elevation),
-            flags: Array.from(this.flags)
+            flags: Array.from(this.flags),
+            waterDepth: Array.from(this.waterDepth)
         };
     }
 
@@ -506,13 +551,23 @@ export class TileMap {
         if (Array.isArray(data.flags) && data.flags.length === total) {
             map.flags.set(data.flags);
         }
+        if (Array.isArray(data.waterDepth) && data.waterDepth.length === total) {
+            map.waterDepth.set(data.waterDepth);
+        } else {
+            map.recomputeWaterDepth({ addSandbanks: false });
+        }
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }) {
         const map = new TileMap({ width, height, tileSize, biome });
         map.terrain.set(tiles);
+        if (waterDepth instanceof Uint8Array && waterDepth.length === map.waterDepth.length) {
+            map.waterDepth.set(waterDepth);
+        } else {
+            map.recomputeWaterDepth({ addSandbanks: false });
+        }
         if (richMask) {
             for (let i = 0; i < richMask.length; i++) {
                 if (richMask[i]) map.flags[i] |= TILE_FLAGS.RESOURCE_RICH;
@@ -596,6 +651,7 @@ export class TileMap {
             mix(this.terrain[i]);
             mix(this.elevation[i]);
             mix(this.flags[i]);
+            mix(this.waterDepth[i]);
             mix(this.buildingGrid[i]);
         }
         if (this.ground && this.ground.blockCount > 0) {

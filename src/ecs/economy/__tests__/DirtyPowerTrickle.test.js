@@ -99,7 +99,7 @@ describe("EC39 dirty power plant steady trickle", () => {
         });
         world.addSystem(base);
         addBuilding(world, "hq", "factionA", 200, 200);
-        addBuilding(world, "power", "factionA", 400, 200);
+        addBuilding(world, "coal-power-station", "factionA", 400, 200);
 
         // At 0m: cannot afford Refinery (needs 4 dirty-energy)
         const pool = getFactionResources(match, "factionA");
@@ -121,7 +121,7 @@ describe("EC39 dirty power plant steady trickle", () => {
                 expect(match.pollution).toBeGreaterThan(0);
                 // Can now queue a Refinery using earned dirty-energy (escaping dead end!)
                 const res = executeCommand(
-                    { type: COMMAND_TYPES.BUILD, tick: world.tick + 1, playerId: "factionA", seq: 1, payload: { itemId: "refinery", category: "building" } },
+                    { type: COMMAND_TYPES.BUILD, tick: world.tick + 1, playerId: "factionA", seq: 1, payload: { itemId: "ore-works", category: "building" } },
                     { world, match, onEvent: (e) => { refineryQueued = Boolean(base.handleCommand(e)); } }
                 );
                 expect(res.ok).toBe(true);
@@ -133,7 +133,7 @@ describe("EC39 dirty power plant steady trickle", () => {
         expect(byMinute[225]).toBe(3);
         expect(byMinute[300]).toBe(4);
         // Refinery was paid for (4 dirty-energy) and finished, leaving 8 of the 12 earned over 15 minutes
-        expect(base.yardOf("factionA").ready).toContain("refinery");
+        expect(base.yardOf("factionA").ready).toContain("ore-works");
         expect(byMinute[900]).toBe(8);
     });
 

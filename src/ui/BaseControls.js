@@ -23,7 +23,7 @@ import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
-import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -35,6 +35,7 @@ import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
+import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
@@ -46,9 +47,13 @@ import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
-import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
+import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
+import { compassOf, nearestFreePit } from "./oreHint.js";
+import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
-import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
+import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
+import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
+import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawReach, markerProgress } from "./kit/worldOverlays.js";
 
 const YELLOW = 0xffd83d;
@@ -92,8 +97,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -136,6 +141,12 @@ export class BaseControls {
         this.tracks.eventMode = "none";
         this.tracks.zIndex = -1;
         application.addToLayer(this.tracks, "buildings");
+        this.overheadWires = new PIXI.Graphics(); // above ground/vehicles/low buildings, below aircraft/smoke/menus (B32)
+        this.overheadWires.eventMode = "none";
+        this.overheadWires.zIndex = FLYING - 20;
+        const wireLayer = application?.layers?.[STANDING_LAYER] ? STANDING_LAYER : "effects";
+        application.addToLayer(this.overheadWires, wireLayer);
+        this.lastLightSig = "";
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
         this.rallyGraphics = new PIXI.Graphics();
@@ -183,7 +194,7 @@ export class BaseControls {
             const tctx = thumb.getContext?.("2d");
             if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
             if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
-            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
+            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind, { preselect: true })) });
             node.id = `${kind}-btn`;
             node.classList.add("base-line__btn");
             node.prepend(thumb);
@@ -537,7 +548,9 @@ export class BaseControls {
             ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
             : pool;
         const otherStock = {};
+        const zeroOther = {};
         for (const rid of RESOURCE_IDS) {
+            zeroOther[rid] = 0;
             otherStock[rid] = !localGoods || rid === "dirty-energy" || rid === "clean-energy"
                 ? 0
                 : Math.max(0, Math.floor((pool[rid] ?? 0) - (localGoods[rid] ?? 0)));
@@ -586,11 +599,14 @@ export class BaseControls {
             const lowPower = Boolean(isActive && current.pausedMessage && /power/i.test(current.pausedMessage));
             const attr = category === "unit" ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
             const cameoId = this.cameos.resolve(this.faction, id, def);
+            const isConnector = category === "building" && Boolean(this.base.joinsBases?.(id));
+            const itemStock = isConnector ? pool : tileStock;
+            const itemOtherStock = isConnector ? zeroOther : otherStock;
             const node = cameo({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
                 needs: lockReason(missing, missingTier),
@@ -618,12 +634,12 @@ export class BaseControls {
                 : elsewhere
                     ? `${name(id)} — At another headquarters`
                     : `${name(id)}${desc ? `: ${desc}` : ""}`;
-            const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
+            const costTip = formatCostTooltip(tileCost, itemStock, itemOtherStock);
             const tipModel = buildTooltipModel({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 def,
                 category,
                 gameData: this.gameData,
@@ -986,21 +1002,62 @@ export class BaseControls {
     beginPlacing(buildingType, yardId = null) {
         this.endTool();
         this.placingFrom = yardId;
-        const { width, height, range } = this.base.buildingDefs.get(buildingType);
+        const def = this.base.buildingDefs.get(buildingType);
+        const { width, height, range } = def;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
+        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, coastalDef: def });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
     }
 
-    beginLine(kind) {
+    /** Line kinds that make sense to start from the currently selected card (B38). */
+    lineKindsForSelection(entity, units = []) {
+        const lines = this.base?.rules?.lines || {};
+        const hasSea = this.base?.hasMapSea ? this.base.hasMapSea() : true;
+        const mapAllowed = (kind) => hasSea || lines[kind]?.ground !== "water";
+
+        if (entity) {
+            const b = entity.getComponent(BuildingComponent);
+            if (!b || b.constructing) return [];
+            if (this.kindOf(entity)?.page && this.page === "buildings") {
+                return Object.keys(lines).filter(mapAllowed);
+            }
+            if (this.kindOf(entity)?.page) return [];
+            return Object.keys(lines).filter((kind) => mapAllowed(kind)
+                && canEndLine(b, lines[kind].ends, this.base.buildingDefs, b.faction));
+        }
+
+        if (Array.isArray(units) && units.length === 1 && units[0]?.hasComponent?.(MobileMineComponent)) {
+            return Object.keys(lines).filter((kind) => mapAllowed(kind) && isPumpingRig(units[0], lines[kind]));
+        }
+        return [];
+    }
+
+    beginLine(kind, { preselect: shouldPreselect = false } = {}) {
+        const { entity } = this.card();
+        const units = this.selectedUnits();
+        const rule = this.base.rules.lines[kind];
+        let preselect = null;
+        if (shouldPreselect && entity && rule && !this.kindOf(entity)?.page) {
+            const b = entity.getComponent(BuildingComponent);
+            if (b && !b.constructing && canEndLine(b, rule.ends, this.base.buildingDefs, b.faction)) {
+                preselect = entity;
+            }
+        } else if (shouldPreselect && units.length === 1 && rule && isPumpingRig(units[0], rule)) {
+            preselect = units[0];
+        }
         this.endTool();
         this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
         this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.playerId, order));
+        if (preselect) {
+            const tr = preselect.getComponent(TransformComponent);
+            const tileSize = this.tileMap?.tileSize || 48;
+            this.lineTool.press(preselect.id, tr ? { x: tr.x / tileSize, y: tr.y / tileSize } : { x: 0, y: 0 });
+        }
         this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
@@ -1203,7 +1260,7 @@ export class BaseControls {
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
-        const { costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
+        const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));
         const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
@@ -1211,17 +1268,18 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const canTrade = this.canTradeAt(entity);
+        const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
         const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
         const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
         const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
-            canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
+            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canRally;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -1271,6 +1329,12 @@ export class BaseControls {
                 clearBtn.id = "clear-rally-btn";
                 tools.push(clearBtn);
             }
+        }
+        if (canOpenBigMap) {
+            const bigMapBtn = button({ label: "Big map", onClick: () => this.onOpenBigMap() });
+            bigMapBtn.id = "building-big-map-btn";
+            bigMapBtn.title = this.keyMap.hint("Expand radar to full-screen map", "bigMap");
+            tools.push(bigMapBtn);
         }
         if (canTrade) {
             const trade = button({ label: "Trade goods", onClick: () => this.onTrade() });
@@ -1475,6 +1539,11 @@ export class BaseControls {
             this.endTool();
             return true;
         }
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && this.ghost.coastalDef) {
+            this.ghost.rotate();
+            if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
+            return true;
+        }
         if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {
             this.rallyPickTargets = null;
             if (this.selectionSystem?.pointPickMode === "rally") {
@@ -1544,7 +1613,15 @@ export class BaseControls {
     drawLines() {
         const g = this.lines.clear();
         const ground = this.tracks.clear();
+        const overhead = this.overheadWires.clear();
         const { tileSize } = this.tileMap;
+        const clock = this.dayNight?.lighting?.clock ?? this.dayNight?.getClock?.() ?? null;
+        const lighting = clock
+            ? (wx, wy) => ({
+                clock,
+                tileLight: this.dayNight.getTileLight(Math.floor(wx / tileSize), Math.floor(wy / tileSize))
+            })
+            : null;
         const at = (entity) => entity.getComponent(TransformComponent);
         for (const faction of (this.base?.sidesOfMatch?.() ?? FACTION_IDS)) {
             for (const line of linesOf(this.world, faction)) {
@@ -1555,15 +1632,43 @@ export class BaseControls {
                     ...line.tiles.map((_, index) => line.posts.get(index)),
                     this.world.getEntityById(line.to)
                 ];
-                let stretch = [];
-                for (const part of [...chain, null]) {
+                if (line.kind === "power-line" && !buried) {
+                    const highlighted = this.rangeShown || this.picked === lineKey(line);
+                    const stretches = resolvePowerWireStretches(chain, {
+                        textures: this.textures,
+                        buildingDefs: this.base?.buildingDefs,
+                        tileSize
+                    });
+                    for (const stretch of stretches) {
+                        drawPowerLine(overhead, stretch.anchors, {
+                            live: line.stands,
+                            highlighted,
+                            lighting,
+                            shadowGraphics: ground,
+                            tornBefore: stretch.tornBefore,
+                            tornAfter: stretch.tornAfter
+                        });
+                    }
+                    continue;
+                }
+                let stretchEntities = [];
+                for (let i = 0; i <= chain.length; i++) {
+                    const part = i < chain.length ? chain[i] : null;
                     if (part?.active) {
-                        stretch.push(at(part));
+                        stretchEntities.push(part);
                         continue;
                     }
-                    // Wires hang above everything, the rest lies on the ground
-                    drawLine(line.kind === "power-line" && !buried ? g : ground, line.kind, stretch, { live: line.stands, buried });
-                    stretch = [];
+                    if (stretchEntities.length >= 2) {
+                        let pts = stretchEntities.map(at);
+                        if (line.kind === "railway" && !buried) {
+                            const start = stretchEntities[0];
+                            const end = stretchEntities[stretchEntities.length - 1];
+                            const mid = stretchEntities.slice(1, -1).map(at);
+                            pts = buildRailwayCenterline(start, mid, end, tileSize, this.base?.buildingDefs);
+                        }
+                        drawLine(ground, line.kind, pts, { live: line.stands, buried, lighting, tileSize });
+                    }
+                    stretchEntities = [];
                 }
             }
         }
@@ -1574,7 +1679,7 @@ export class BaseControls {
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
         const { dark, airLinks } = this.power.powerOf(this.playerId);
-        for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
+        for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
@@ -1590,15 +1695,18 @@ export class BaseControls {
     }
 
     drawLineTool(g, tileSize) {
-        const { plan, fromId, toId, via } = this.lineTool;
+        const { kind, plan, fromId, toId, via } = this.lineTool;
         const tint = color(plan && !plan.ok ? "signal-place-bad" : "signal-place-ok");
         const scaled = (p) => ({ x: p.x * tileSize, y: p.y * tileSize });
         let points = plan?.points.map(scaled) ?? [];
         if (toId === null && fromId !== null) {
             points = [this.world.getEntityById(fromId)?.getComponent(TransformComponent), ...via.map(([x, y]) => scaled({ x: x + 0.5, y: y + 0.5 })), this.pointer].filter(Boolean);
         }
+        const preview = (kind === "railway" || kind === "pipeline" || kind === "sea-pipe") && points.length >= 2
+            ? smoothLinePath(points, { kind, tileSize, stepPx: 10 })
+            : points;
         for (const [width, c, alpha] of [[7, 0x0b0d10, 0.6], [3.5, tint, 1]]) {
-            points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+            preview.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
             g.stroke({ width, color: c, alpha });
         }
         for (const { entity, x, y, halfWidth, halfHeight } of this.lineEnds()) {
@@ -1661,10 +1769,31 @@ export class BaseControls {
             keyMap: this.keyMap
         });
         const stance = this.stanceOfUnits(mode.units);
+        const mineSummary = mode.units.map((u) => {
+            const m = u.getComponent(MobileMineComponent);
+            return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
+        });
+        const kitSummary = mode.units.map((u) => {
+            const unit = u.getComponent(UnitComponent);
+            if (!unit) return null;
+            return [
+                unit.attackKitId || "",
+                unit.ammoMode || "",
+                unit.conversionJob ? [unit.conversionJob.kitId, Math.ceil((unit.conversionJob.remainingMs || 0) / 1000)] : null
+            ];
+        });
+        const convSystem = this.world?.vehicleConversionSystem ?? null;
+        const kitConverterOk = Boolean(convSystem && mode.units.every((u) => {
+            const found = convSystem.findConverterForVehicle(u);
+            return Boolean(found.workshop || found.mechanic);
+        }));
         const key = JSON.stringify([
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
-            stance
+            stance,
+            mineSummary,
+            kitSummary,
+            kitConverterOk
         ]);
         if (key === this.unitCardKey) return;
         this.unitCardKey = key;
@@ -1756,9 +1885,199 @@ export class BaseControls {
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
+        const mineNodes = this._buildMineGuideNodes(mode.units);
+        const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...kitNodes, ...stanceNodes, ordersGrid);
         this.unitCard.hidden = false;
+    }
+
+    _buildVehicleKitNodes(units, convSystem, converterAvailable) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const scrapCredits = convSystem?.wreckSalvage?.getScrapCredits?.(this.playerId) ?? 0;
+        const hasTech = convSystem?.hasTech
+            ? (tech) => convSystem.hasTech(this.playerId, tech)
+            : () => true;
+        const model = evaluateVehicleKitOptions(units, { converterAvailable, hasTech, scrapCredits });
+        if (!model) return [];
+
+        const entityIds = units.map((u) => u.id);
+        const enqueueConvert = (payload) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.CONVERT_VEHICLE, { entityIds, ...payload }, {
+                tick: this.world?.tick ?? 0,
+                playerId: this.playerId
+            });
+            this.refresh();
+        };
+
+        if (model.mode === "converting") {
+            return [
+                el(
+                    "p",
+                    { id: "vehicle-kit-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                    `Fitting ${model.kitName}… ${model.remainingSec}s`
+                )
+            ];
+        }
+
+        if (model.mode === "converted") {
+            const extra = [];
+            if (model.ammoModes.length > 0) {
+                const pills = model.ammoModes.map((mode) => {
+                    const btn = button({
+                        label: mode.toUpperCase(),
+                        kind: mode === model.activeAmmoMode ? "primary" : "secondary",
+                        onClick: () => enqueueConvert({ ammoMode: mode })
+                    });
+                    btn.dataset.ammoMode = mode;
+                    return btn;
+                });
+                extra.push(el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;" }, ...pills));
+            }
+            return [
+                el(
+                    "div",
+                    { id: "vehicle-kit-options", style: "margin:4px 0;" },
+                    el("p", { style: "margin:0;font-size:12px;opacity:0.92;" }, `Kit: ${model.kitName}`),
+                    ...extra
+                )
+            ];
+        }
+
+        const buttons = model.kits.map((kit) => {
+            const costText = Object.entries(kit.cost).map(([r, v]) => `${v} ${r}`).join(", ");
+            const btn = button({
+                label: `${kit.name} (T${kit.tier})`,
+                kind: kit.tier === 1 ? "primary" : "secondary",
+                disabledReason: kit.disabled ? kit.disabledReason : undefined,
+                onClick: () => enqueueConvert({ kitId: kit.id })
+            });
+            btn.dataset.kitId = kit.id;
+            btn.title = `${kit.name} — ${costText}${kit.scrapUsed > 0 ? ` (saved ${kit.scrapUsed} scrap)` : ""}${kit.keepsSeats > 0 ? ` · Keeps ${kit.keepsSeats} seats` : ""}`;
+            return btn;
+        });
+
+        return [
+            el(
+                "div",
+                { id: "vehicle-kit-options", style: "margin:6px 0 4px;" },
+                el(
+                    "p",
+                    { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                    model.converterAvailable
+                        ? "Attack Kits (workshop 8s / mechanic 12s):"
+                        : "Attack Kits (move beside Desert Workshop or Salvage Mechanic):"
+                ),
+                el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+            )
+        ];
+    }
+
+    _buildMineGuideNodes(units) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
+        if (mines.length === 0) return [];
+
+        if (units.length === 1) {
+            const mine = units[0].getComponent(MobileMineComponent);
+            if (mine?.unpacked) {
+                const res = mine.resourceType || (isOilRigEntity(units[0]) ? "diesel" : "ore");
+                const label = res.charAt(0).toUpperCase() + res.slice(1);
+                const verb = isOilRigEntity(units[0]) ? "Pumping" : "Digging";
+                const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
+                return [
+                    el(
+                        "p",
+                        { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                        `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
+                    )
+                ];
+            }
+        }
+
+        const tileSize = this.tileMap?.tileSize || 48;
+        const packedSolid = mines.filter((u) => !isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+        const packedRigs = mines.filter((u) => isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+
+        if (packedSolid.length > 0 && this.onSendMine) {
+            const refPos = packedSolid[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const stripMines = this.getStripMines ? this.getStripMines() : [];
+            const SHORT_DIR = {
+                north: "N", "north-east": "NE", east: "E", "south-east": "SE",
+                south: "S", "south-west": "SW", west: "W", "north-west": "NW"
+            };
+            const buttons = ["copper", "steel", "concrete"].map((res) => {
+                const pit = nearestFreePit(this.world, stripMines, res, refTx, refTy);
+                const cap = res.charAt(0).toUpperCase() + res.slice(1);
+                const distTag = pit ? ` (${Math.max(1, Math.round(pit.distance))}t ${SHORT_DIR[compassOf(pit.dx, pit.dy)] || ""})` : "";
+                const btn = button({
+                    label: `${cap}${distTag}`,
+                    kind: res === "copper" ? "primary" : "secondary",
+                    disabledReason: pit ? undefined : `No free ${res} seam`,
+                    onClick: () => this.onSendMine(res, false)
+                });
+                btn.dataset.mineResource = res;
+                if (pit) {
+                    btn.title = `Click to send mobile mine to nearest free ${res} seam and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
+                    btn.addEventListener("contextmenu", (event) => {
+                        event.preventDefault();
+                        this.onSendMine(res, true);
+                    });
+                }
+                return btn;
+            });
+            return [
+                el(
+                    "div",
+                    { id: "mobile-mine-guide", style: "margin:6px 0 4px;" },
+                    el(
+                        "p",
+                        { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                    ),
+                    el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+                )
+            ];
+        }
+
+        if (packedRigs.length > 0 && this.onSendMine) {
+            const refPos = packedRigs[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const seeps = seepsForSelection({
+                selected: packedRigs,
+                seeps: this.getDieselSeeps ? this.getDieselSeeps() : [],
+                entities: this.world?.entities || [],
+                isSeen: () => true
+            });
+            let nearest = null;
+            for (const s of seeps) {
+                const st = s.seepTile ?? s;
+                const d = Math.hypot(st.x - refTx, st.y - refTy);
+                if (!nearest || d < nearest.d) nearest = { st, d };
+            }
+            const btn = button({
+                label: nearest ? `Pump Diesel (${Math.max(1, Math.round(nearest.d))}t)` : "Pump Diesel",
+                kind: "primary",
+                disabledReason: nearest ? undefined : "No free oil seep",
+                onClick: () => this.onSendMine("diesel", false)
+            });
+            btn.dataset.mineResource = "diesel";
+            if (nearest) {
+                btn.title = "Click to send oil rig to nearest free oil seep and unpack. Right-click to view seep.";
+                btn.addEventListener("contextmenu", (event) => {
+                    event.preventDefault();
+                    this.onSendMine("diesel", true);
+                });
+            }
+            return [
+                el("div", { id: "mobile-mine-guide", style: "margin:6px 0 4px;" }, btn)
+            ];
+        }
+
+        return [];
     }
 
     /** Which parts of the card show: the line being laid or clicked, else the units, else the building, else nothing at all. */
@@ -1786,7 +2105,11 @@ export class BaseControls {
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
         this.list.hidden = Boolean(line || hasUnits || unit);
-        this.lineList.hidden = !building || !onBuildings;
+        const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
+        for (const [kind, node] of Object.entries(this.lineButtons)) {
+            node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
+        }
+        this.lineList.hidden = allowedLines.length === 0;
         this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
         this.unitCard.hidden = !hasUnits || Boolean(line);
         if (hasUnits && !line) this.buildingBox.hidden = true;
@@ -1864,8 +2187,11 @@ export class BaseControls {
     update() {
         const queueKey = this.queueKey();
         const selKey = [...(this.selectionSystem?.selectedEntities || [])].map((e) => e.id).join(",");
-        if (selKey !== this._lastSelKey) {
+        const lightClock = this.dayNight?.lighting?.clock ?? null;
+        const lightSig = lightClock ? `${Math.round(lightClock.sunlight * 40)}:${this.dayNight?.lighting?.sources?.length ?? 0}` : "day";
+        if (selKey !== this._lastSelKey || lightSig !== this.lastLightSig) {
             this._lastSelKey = selKey;
+            this.lastLightSig = lightSig;
             this.refresh();
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
@@ -1898,7 +2224,7 @@ export class BaseControls {
         this.cameos?.destroy();
         if (this.panelManager) this.panelManager.unregister("build");
         this.frame?.destroy();
-        for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
+        for (const graphic of [...this.graphics, this.tracks, this.overheadWires]) graphic.destroy();
         this.dock.remove();
     }
 }

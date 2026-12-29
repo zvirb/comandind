@@ -133,11 +133,18 @@ export {
 } from "./economy/index.js";
 export {
     AIR_STATES,
+    FLIGHT_MODES,
     AIRCRAFT_SPECS,
+    resolveAircraftSpec,
+    getRunwayLength,
     HelipadComponent,
     AircraftComponent,
     canWeaponHitAircraft,
-    AirUnitSystem
+    AirUnitSystem,
+    resolveCarrierDeckSpec,
+    CarrierDeckComponent,
+    getCarrierDeckSummary,
+    CarrierSystem
 } from "./air/index.js";
 export {
     REFUEL_COMMAND,
@@ -180,6 +187,30 @@ export {
     RubbleComponent,
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
+export {
+    FLAMMABILITY,
+    DEFAULT_FIRE_RULES,
+    BuildingFireComponent,
+    BuildingFireSystem,
+    flammabilityOf,
+    igniteEntity,
+    extinguishEntity,
+    extinguishInRadius,
+    igniteFromGroundFire,
+    isSeparatedByRoad
+} from "./combat/BuildingFireSystem.js";
+export {
+    MAX_PIER_BERTHS,
+    PIER_MOOR_RADIUS_TILES,
+    PIER_BOARD_SPEED_MULTIPLIER,
+    BEACH_BOARD_SECONDS,
+    PIER_BOARD_SECONDS,
+    isPierBuilding,
+    canBuildOrRepairShips,
+    PierDockComponent,
+    getPierBerthSpots,
+    PierSystem
+} from "./building/pier.js";
 export {
     DEFAULT_WRECK_DURATION_MS,
     DEFAULT_MAX_WRECKS,
@@ -267,3 +298,103 @@ export {
     formatUnitPanicStatus,
     choosePanicDestination
 } from "./emotion/index.js";
+export {
+    NAVAL_REPAIR_RADIUS_TILES,
+    DEFAULT_NAVAL_REPAIR_SECONDS,
+    NavalRepairQueue,
+    findWaterExitSpot
+} from "./building/navalYard.js";
+export {
+    DEFAULT_LOAD_RADIUS_TILES,
+    DEFAULT_UNLOAD_RADIUS_TILES,
+    TransportComponent,
+    UnitTransportSystem,
+    canCarryUnit,
+    boardPassenger,
+    unloadPassengers,
+    killPassengers
+} from "./transport/UnitTransportSystem.js";
+export {
+    UNDER_FIRE_POLICIES,
+    WAVE_PHASES,
+    WAVE_MODES,
+    DEFAULT_BOMBARD_SECONDS,
+    MIN_BOMBARD_SECONDS,
+    MAX_BOMBARD_SECONDS,
+    TURN_BACK_LOSS_RATIO,
+    clampBombardSeconds,
+    proposeLandingWaves,
+    isStormActive,
+    computeFormationOffsets,
+    avoidWreckPosition,
+    beachKey,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation,
+    serializeWaveLandings,
+    restoreWaveLandings,
+    WaveLandingSystem
+} from "./transport/WaveLandingSystem.js";
+export {
+    DEFAULT_SINK_SECONDS,
+    ShipTurretComponent,
+    SinkingShipComponent,
+    isNavalEntity,
+    canShipEngageTarget,
+    aimShipTurrets,
+    NavalCombatSystem
+} from "./combat/navalCombat.js";
+export {
+    OFFSHORE_RIG_UNIT_ID,
+    TANKER_BARGE_UNIT_ID,
+    OFFSHORE_HAUL_RESOURCES,
+    OffshoreRigComponent,
+    TankerBargeComponent,
+    canUnpackOffshoreRig,
+    unpackOffshoreRig,
+    triggerOffshoreOilSlick,
+    OffshoreOilSystem
+} from "./economy/OffshoreOilSystem.js";
+export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./economy/SupplyDumpSystem.js";
+export {
+    UNLOAD_KINDS,
+    CRAFT_STATES,
+    DEFAULT_SEA_ROUTE_RULES,
+    resolveSeaRouteRules,
+    unloadDurationForKind,
+    createSeaRoute,
+    selectMixedSeaCargo,
+    computeRouteInTransit,
+    computeSafeSeaWaypoint,
+    estimateSeaRouteThroughput,
+    serializeSeaRoutes,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    restoreFloatingCrates,
+    SeaRouteSystem
+} from "./economy/SeaRouteSystem.js";
+export {
+    STEALTH_KINDS,
+    DEFAULT_STEALTH_RULES,
+    MIRAGE_IDS,
+    INFILTRATOR_IDS,
+    CROUCH_IDS,
+    CIVILIAN_DISGUISE_IDS,
+    DETECTOR_RADII_TILES,
+    getStealthKind,
+    StealthSystem
+} from "./StealthSystem.js";

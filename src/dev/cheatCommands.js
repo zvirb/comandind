@@ -2,6 +2,7 @@ import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/ga
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { FarmComponent } from "../ecs/ResourceComponents.js";
 import { isUnitProducerBuilding } from "../ecs/building/rallyPoints.js";
 import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
 import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
@@ -10,6 +11,8 @@ import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPE
 import { resolveSideId } from "../game/players.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { addUpgrade } from "../game/upgrades.js";
+import { isPumpingRig } from "../ecs/economy/NetworkLines.js";
+import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
@@ -536,6 +539,118 @@ export const COMMANDS = {
             return isLadder
                 ? `Set ${targets.length} unit(s) of ${side} across ranks 1-5`
                 : `Set ${targets.length} unit(s) of ${side} to rank ${fixedRank}`;
+        }
+    },
+
+    line: {
+        usage: "line <power-line|pipeline|railway|sea-cable|sea-pipe> [a|b|c] [viaDx,viaDy]",
+        help: "Connect the two nearest valid endpoints with a line (optional detour tile offset from midpoint)",
+        run(scene, [kind, faction, viaArg]) {
+            if (!scene.base) throw new CheatError("Base building system is not active.");
+            const rule = scene.base.rules?.lines?.[kind];
+            if (!rule) {
+                const kinds = Object.keys(scene.base.rules?.lines || {}).join(", ");
+                throw new CheatError(`Unknown line kind "${kind}". Use one of: ${kinds}`);
+            }
+            const side = parseFaction(faction, scene.match);
+            const tileSize = scene.tileMap?.tileSize ?? 48;
+            const candidates = [];
+            for (const entity of scene.world.entities) {
+                if (!entity?.active || entity.destroyed) continue;
+                const b = entity.getComponent(BuildingComponent);
+                const tr = entity.getComponent(TransformComponent);
+                if (!tr) continue;
+                if (b && !b.constructing && (b.playerId ?? b.faction) === side && canEndLine(b, rule.ends, scene.base.buildingDefs, b.faction)) {
+                    candidates.push({ entity, x: tr.x, y: tr.y, isRig: false });
+                } else if (isPumpingRig(entity, rule)) {
+                    const u = entity.getComponent(UnitComponent);
+                    if ((u?.playerId ?? u?.faction) === side) {
+                        candidates.push({ entity, x: tr.x, y: tr.y, isRig: true });
+                    }
+                }
+            }
+            if (candidates.length < 2) {
+                throw new CheatError(`Need at least 2 valid endpoints for ${kind} on ${side} (found ${candidates.length}).`);
+            }
+            const pair = [candidates[candidates.length - 2], candidates[candidates.length - 1]];
+            let via = [];
+            if (viaArg) {
+                const m = /^(-?\d+),(-?\d+)$/.exec(viaArg);
+                if (!m) throw new CheatError(`viaDx,viaDy must look like 0,-6, got "${viaArg}"`);
+                const midX = Math.floor((pair[0].x + pair[1].x) / (2 * tileSize)) + Number(m[1]);
+                const midY = Math.floor((pair[0].y + pair[1].y) / (2 * tileSize)) + Number(m[2]);
+                via = [[midX, midY]];
+            }
+            const ok = scene.base.buildLine(side, { kind, fromId: pair[0].entity.id, toId: pair[1].entity.id, via });
+            scene.power?.update?.();
+            scene.transport?.lines?.clear?.();
+            scene.baseControls?.refresh?.();
+            if (!ok) throw new CheatError(`Could not build ${kind} between entities ${pair[0].entity.id} and ${pair[1].entity.id}.`);
+            return `Built ${kind} for ${side} (${pair[0].entity.id} -> ${pair[1].entity.id})`;
+        }
+    },
+
+    farm: {
+        usage: "farm <1|2|3> [a|b|c] [dx,dy]",
+        help: "Place a finished farm upgraded to tier 1, 2, or 3 with stocked livestock (optional tile offset dx,dy)",
+        run(scene, [tierArg = "1", faction, offsetArg]) {
+            const tier = parseNumber(tierArg, { name: "tier", min: 1, max: 3, integer: true });
+            const side = parseFaction(faction, scene.match);
+            const { camera } = scene.services;
+            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+            let placeX = centre.x;
+            let placeY = centre.y;
+            if (offsetArg !== undefined && offsetArg !== "") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+                if (!match) throw new CheatError(`Offset must look like -5,0 or 4,2, got "${offsetArg}"`);
+                placeX = centre.x + Number(match[1]) * tileSize;
+                placeY = centre.y + Number(match[2]) * tileSize;
+            }
+            const entity = scene.entityFactory.createBuilding("farm", placeX, placeY, side);
+            if (!entity) throw new CheatError("Could not place farm.");
+            const b = entity.getComponent(BuildingComponent);
+            if (b) {
+                b.constructing = false;
+                b.constructionProgress = 1;
+                if (scene.tileMap && b.blocksGround !== false) {
+                    const width = Math.max(1, Math.round((b.footprintWidth || tileSize * 3) / tileSize));
+                    const height = Math.max(1, Math.round((b.footprintHeight || tileSize * 3) / tileSize));
+                    scene.tileMap.setBuildingOccupancy(entity.id, Math.round(placeX / tileSize - width / 2), Math.round(placeY / tileSize - height / 2), width, height);
+                }
+            }
+            const farmComp = entity.getComponent(FarmComponent);
+            if (farmComp && tier > 1) {
+                const freePool = { food: 999, concrete: 999, steel: 999, copper: 999, "clean-energy": 999 };
+                for (let t = 1; t < tier; t++) {
+                    farmComp.upgrade(freePool);
+                    scene.economy?.herds?.layFields?.();
+                    scene.economy?.herds?.stock?.(entity);
+                }
+            }
+            scene.economy?.herds?.layFields?.();
+            return `Built tier ${tier} farm for ${side}`;
+        }
+    },
+
+    fault: {
+        usage: "fault <step|draw> [once|always] [message...]",
+        help: "Throw a synthetic error inside a match step or draw frame (E12)",
+        run(scene, [phaseRaw = "step", modeRaw = "once", ...rest]) {
+            const phase = phaseRaw.toLowerCase();
+            if (phase !== "step" && phase !== "draw") {
+                throw new CheatError(`Fault phase must be "step" or "draw", got "${phaseRaw}"`);
+            }
+            const mode = modeRaw.toLowerCase();
+            if (mode !== "once" && mode !== "always") {
+                throw new CheatError(`Fault mode must be "once" or "always", got "${modeRaw}"`);
+            }
+            const message = rest.join(" ").trim() || `Synthetic ${phase} fault`;
+            if (typeof scene.injectFault !== "function") {
+                throw new CheatError("Active scene does not support fault injection.");
+            }
+            scene.injectFault({ phase: phase === "draw" ? "render" : "step", mode, message });
+            return `Scheduled ${mode} ${phase} fault: ${message}`;
         }
     }
 };

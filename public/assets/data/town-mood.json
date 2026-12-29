@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "troubleEscalationSec": 120,
+  "lastFamiliesFloor": 10,
+  "needWeights": {
+    "food": 18,
+    "water": 16,
+    "roof": 14,
+    "work": 12,
+    "warmth": 10,
+    "health": 10,
+    "safety": 8,
+    "school": 6,
+    "joy": 6
+  },
+  "troubles": {
+    "water-fever": {
+      "warningStage": "well-queue",
+      "activeStage": "fever",
+      "moodPenalty": 14,
+      "waysOut": ["dig-well", "pipe-water", "truck-water", "clinic-medicine"]
+    },
+    "waste-rats": {
+      "warningStage": "full-bins",
+      "activeStage": "rats",
+      "moodPenalty": 10,
+      "waysOut": ["build-drains", "dust-cart", "clean-up-day"]
+    },
+    "poverty-thieves": {
+      "warningStage": "empty-tills",
+      "activeStage": "thieves",
+      "moodPenalty": 10,
+      "waysOut": ["create-jobs", "police-patrol", "cut-taxes"]
+    },
+    "dry-fire": {
+      "warningStage": "dry-roofs",
+      "activeStage": "fire",
+      "moodPenalty": 12,
+      "waysOut": ["fire-engine", "water-buckets", "wet-roofs"]
+    }
+  }
+}
