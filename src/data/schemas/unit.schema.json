@@ -210,7 +210,8 @@
         "wheeled",
         "tracked",
         "air",
-        "naval"
+        "naval",
+        "amphibious"
       ],
       "description": "Which terrain the unit can cross. Left out: infantry and air by class, vehicles tracked."
     },
