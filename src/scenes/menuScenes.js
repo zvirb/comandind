@@ -1,3 +1,4 @@
+import { tutorialLaunch } from "../game/Tutorial.js";
 import { MainMenu } from "../ui/MainMenu.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { ResultsScreen } from "../ui/ResultsScreen.js";
@@ -92,6 +93,7 @@ export class MainMenuScene extends ScreenScene {
         this.loadDialog = null;
         this.disposed = false;
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
             onContinue: async () => {
                 const record = await loadMatchSlot();
                 if (!record?.payload || this.disposed) return;
@@ -402,8 +404,10 @@ export class LoadingScene extends ScreenScene {
                 const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
                 const biome = nextParams.biome ?? "temperate";
                 const waterMode = normalizeWaterMode(nextParams.waterMode ?? this.services.waterMode);
-                this.services.mapSeed = seed;
-                this.services.waterMode = waterMode;
+                if (!nextParams.tutorial) {
+                    this.services.mapSeed = seed;
+                    this.services.waterMode = waterMode;
+                }
                 nextParams.seed = seed;
                 nextParams.biome = biome;
                 nextParams.waterMode = waterMode;

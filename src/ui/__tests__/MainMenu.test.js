@@ -12,9 +12,10 @@ describe("MainMenu (UI06)", () => {
 
     test("renders required entries, hides Campaign until CM04, and focuses Skirmish", () => {
         const onStart = jest.fn();
+        const onTutorial = jest.fn();
         const onSettings = jest.fn();
         const onMapEditor = jest.fn();
-        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor });
+        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor, onTutorial });
         menu.show();
 
         const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
@@ -22,6 +23,7 @@ describe("MainMenu (UI06)", () => {
             "Skirmish",
             "Multiplayer",
             "Map editor",
+            "Tutorial",
             "Settings",
             "Credits and licences",
             "Report a problem"
@@ -31,6 +33,8 @@ describe("MainMenu (UI06)", () => {
 
         document.activeElement.click();
         expect(onStart).toHaveBeenCalledTimes(1);
+        document.querySelectorAll(".mainmenu-stack button")[3].click();
+        expect(onTutorial).toHaveBeenCalledTimes(1);
 
         [...document.querySelectorAll("button")].find((b) => b.textContent === "Settings").click();
         expect(onSettings).toHaveBeenCalledTimes(1);
