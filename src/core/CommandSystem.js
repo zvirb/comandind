@@ -46,6 +46,7 @@ import {
 import { resolveSideId } from "../game/players.js";
 import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
 import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
+import { applyTownRequestCommand } from "../game/townRequests.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { buildPatrolLegs, computeScatterTargets } from "../ecs/orders/unitCommands.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -60,6 +61,7 @@ import {
     setStance
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
+import { clearInfantryProne } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
     clearWorkVehiclePark,
@@ -123,6 +125,7 @@ export const COMMAND_TYPES = Object.freeze({
     WAVE_LANDING: "wave_landing",
     CIVILIAN_ORDER: "civilian_order",
     TOWN_RESEARCH: "town_research",
+    TOWN_REQUEST_ACTION: "town_request_action",
     CONVERT_VEHICLE: "convert_vehicle",
     SET_AUTO_WORK: "set_auto_work"
 });
@@ -436,6 +439,9 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.switchActive !== undefined) out.switchActive = Boolean(p.switchActive);
         return out;
     }
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
+        return { ...p };
+    }
     case COMMAND_TYPES.CONVERT_VEHICLE: {
         const out = { entityIds: normalizeEntityIds(p.entityIds) };
         if (isNonEmptyString(p.kitId)) out.kitId = p.kitId;
@@ -662,6 +668,10 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.TOWN_RESEARCH:
         if (!isNonEmptyString(p.townId)) errors.push("town_research requires non-empty townId");
         if (!isNonEmptyString(p.planId)) errors.push("town_research requires non-empty planId");
+        break;
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION:
+        if (!isNonEmptyString(p.townId)) errors.push("town_request_action requires non-empty townId");
+        if (!isNonEmptyString(p.action)) errors.push("town_request_action requires non-empty action");
         break;
     case COMMAND_TYPES.CONVERT_VEHICLE:
         validateEntityIds(p, errors);
@@ -1197,6 +1207,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(entity.id);
                 continue;
             }
+            clearInfantryProne(entity);
             const spot = targets.get(entity.id);
             if (!spot) continue;
             const movement = entity.getComponent(MovementComponent);
@@ -1825,6 +1836,15 @@ export function executeCommand(command, context = {}) {
             return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
         }
         emit({ type: COMMAND_TYPES.TOWN_RESEARCH, tick, playerId, townId: town.id, planId: payload.planId, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
+    }
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
+        const simSec = (world?.simTimeMs || 0) / 1000;
+        const res = applyTownRequestCommand(match, payload, { playerId, simSec });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
+        }
+        emit({ type: COMMAND_TYPES.TOWN_REQUEST_ACTION, tick, playerId, townId: payload.townId, ...res });
         return { ...base, ok: true, affectedIds: [], details: res };
     }
 

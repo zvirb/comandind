@@ -173,4 +173,42 @@ describe("InfantryLookSystem", () => {
         step(15 * 12);
         expect([looks.fallen.length, layer.children.length]).toEqual([0, 0]);
     });
+
+    test("prone infantry switches to prone animation and shifts gently while stationary (C30); sheets without prone fall back to idle", () => {
+        const withProne = { ...SHEET, prone: 2 };
+        const motion = start({ prone: false });
+        advanceMotion(motion, { x: 0, y: 0, course: 0, now: 1000, prone: true });
+        expect(motionPicture(motion, (name) => withProne[name] ?? 0).animation).toBe("prone");
+        const frames = new Set();
+        for (let t = 0; t < 1200; t += 150) {
+            advanceMotion(motion, { x: 0, y: 0, course: 0, now: 1000 + t, prone: true });
+            frames.add(motionPicture(motion, (name) => withProne[name] ?? 0).frame);
+        }
+        expect(frames.size).toBe(2);
+        expect(motionPicture(motion, count).animation).toBe("idle");
+
+        // InfantryLookSystem passes unit.isProne into AtlasSprite
+        const world = new World();
+        const layer = new PIXI.Container();
+        world.addSystem(new InfantryLookSystem(world, { application: { addToLayer: (child) => layer.addChild(child) }, isOnFoot: (type) => type === "rifle" }));
+        const animations = Object.fromEntries(Object.entries(withProne).map(([name, n]) => [name, { fps: 6, loop: true, frames: [Array.from({ length: n }, (_, i) => i)] }]));
+        const entity = world.createEntity();
+        const sprite = new AtlasSprite({ anchor: [0.5, 0.7], facings: 1, animations }, new Map(Array.from({ length: 12 }, (_, i) => [i, PIXI.Texture.EMPTY])), { animation: "idle" });
+        const pic = new SpriteComponent(sprite);
+        pic.sprite = sprite;
+        const unit = new UnitComponent("rifle", "factionA", 0);
+        unit.isProne = true;
+        entity.addComponent(new TransformComponent(100, 50));
+        entity.addComponent(pic);
+        entity.addComponent(new HealthComponent(10));
+        entity.addComponent(unit);
+        world.refreshEntity(entity);
+        world.update(1 / 15);
+        world.render(1);
+        expect(sprite.animation).toBe("prone");
+        unit.isProne = false;
+        world.update(1 / 15);
+        world.render(1);
+        expect(sprite.animation).toBe("idle");
+    });
 });

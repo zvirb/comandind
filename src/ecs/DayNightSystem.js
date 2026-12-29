@@ -171,8 +171,10 @@ export class DayNightSystem extends System {
         const tr = transform ?? entity?.getComponent(TransformComponent);
         if (!tr) return 1;
         const convMult = this.world?.vehicleConversionSystem?.getVehicleSpeedMultiplier?.(entity, this.tileMap) ?? 1;
+        const proneMult = this.world?.suppressionSystem?.getSpeedMultiplier?.(entity)
+            ?? (entity?.getComponent?.(UnitComponent)?.isProne === true ? 0.45 : 1);
         const clock = this.lighting?.clock;
-        if (!clock || clock.sunlight >= 1) return convMult;
+        if (!clock || clock.sunlight >= 1) return convMult * proneMult;
         const tx = Math.floor(tr.x / this.tileSize);
         const ty = Math.floor(tr.y / this.tileSize);
         const terrain = this.tileMap ? this.tileMap.getTerrain(tx, ty) : TERRAIN.GROUND;
@@ -183,7 +185,7 @@ export class DayNightSystem extends System {
             tileLight,
             clock,
             rules: this.rules
-        }) * convMult;
+        }) * convMult * proneMult;
     }
 
     rebuildObservers() {
