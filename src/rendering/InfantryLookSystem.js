@@ -69,10 +69,12 @@ export class InfantryLookSystem extends System {
         }
         const combat = entity.getComponent(CombatComponent);
         const target = combat?.target?.active ? combat.target.getComponent(TransformComponent) : null;
+        const unit = entity.getComponent(UnitComponent);
         advanceMotion(person.motion, {
             x, y, now, course,
             aimAt: target ? Math.atan2(target.y - y, target.x - x) : null,
-            shotAt: combat?.lastAttackTime || undefined
+            shotAt: combat?.lastAttackTime || undefined,
+            prone: Boolean(unit?.isProne)
         });
         const { animation, frame } = motionPicture(person.motion, (name) => sprite.frameCount(name));
         sprite.showFrame(animation, frame);
