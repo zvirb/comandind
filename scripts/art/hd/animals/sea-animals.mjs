@@ -115,7 +115,7 @@ export const SEA_ANIMAL_SPECS = Object.freeze([
     spec("n-sea-shark-shadow", [92, 92], SHADOW_ANIMS, { contourWidth: 0 }),
     spec("n-sea-dolphin", [88, 88], DOLPHIN_ANIMS),
     spec("n-sea-dolphin-pair", [108, 108], DOLPHIN_PAIR_ANIMS),
-    spec("n-sea-killer-whale", [120, 120], KILLER_WHALE_ANIMS),
+    spec("n-sea-killer-whale", [164, 164], KILLER_WHALE_ANIMS),
     spec("n-sea-seal", [80, 80], SEAL_ANIMS, {
         anchor: [0.5, 0.56],
         castShadow: true,
@@ -349,30 +349,47 @@ function makeFinShape(THREE, pts, depth, mat) {
     return new THREE.Mesh(geo, mat);
 }
 
+function perturbArc(geo, seedOffset = 0) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const r = Math.hypot(x, y);
+        if (r > 0.001) {
+            const a = Math.atan2(y, x) + seedOffset;
+            const k = 1 + 0.07 * Math.sin(a * 5) + 0.04 * Math.cos(a * 3);
+            pos.setXY(i, x * k, y * k);
+        }
+    }
+    pos.needsUpdate = true;
+    return geo;
+}
+
 function makeRippleGroup(THREE, radiusX, radiusZ, color = 0xdff2fa, opacity = 0.30) {
     const op = Math.min(opacity, 0.33);
     const grp = new THREE.Group();
     grp.userData.noShadow = true;
-    const outer = new THREE.Mesh(
-        new THREE.RingGeometry(0.76, 1.0, 28).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })
-    );
-    outer.scale.set(radiusX, 1, radiusZ);
-    outer.userData.noShadow = true;
-    grp.add(outer);
-
-    const inner = new THREE.Mesh(
-        new THREE.RingGeometry(0.46, 0.58, 24).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: op * 0.72, depthWrite: false, side: THREE.DoubleSide })
-    );
-    inner.scale.set(radiusX * 0.85, 1, radiusZ * 0.85);
-    inner.position.y = 0.01;
-    inner.userData.noShadow = true;
-    grp.add(inner);
+    const outerMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    const innerMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: op * 0.72, depthWrite: false, side: THREE.DoubleSide });
+    const arcs = [
+        { ir: 0.76, or: 0.96, start: 0.18, len: 1.38, mat: outerMat, sx: 1.0, sz: 1.0, y: 0.0 },
+        { ir: 0.78, or: 0.98, start: 1.92, len: 1.48, mat: outerMat, sx: 1.0, sz: 1.0, y: 0.0 },
+        { ir: 0.75, or: 0.95, start: 3.74, len: 1.24, mat: outerMat, sx: 1.0, sz: 1.0, y: 0.0 },
+        { ir: 0.46, or: 0.58, start: 5.20, len: 1.18, mat: innerMat, sx: 0.86, sz: 0.86, y: 0.01 }
+    ];
+    arcs.forEach((a, idx) => {
+        const geo = perturbArc(new THREE.RingGeometry(a.ir, a.or, 14, 1, a.start, a.len), idx * 1.3);
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, a.mat);
+        mesh.scale.set(radiusX * a.sx, 1, radiusZ * a.sz);
+        mesh.position.y = a.y;
+        mesh.userData.noShadow = true;
+        grp.add(mesh);
+    });
     return grp;
 }
 
-function makeVWake(THREE, length = 1.6, spread = 0.9, opacity = 0.32) {
+function makeVWake(THREE, length = 1.12, spread = 0.66, opacity = 0.32) {
     const grp = new THREE.Group();
     grp.userData.noShadow = true;
     const mat = makeFoamMat(THREE, Math.min(opacity, 0.33), 0xeef8fc);
@@ -380,11 +397,11 @@ function makeVWake(THREE, length = 1.6, spread = 0.9, opacity = 0.32) {
         const arm = makeTube(
             THREE,
             [
-                [0, 0.02, -0.1],
-                [side * spread * 0.38, 0.02, length * 0.42],
-                [side * spread * 0.95, 0.02, length]
+                [0, 0.02, -0.08],
+                [side * spread * 0.36, 0.02, length * 0.44],
+                [side * spread * 0.86, 0.02, length]
             ],
-            (t) => 0.11 * (1 - 0.55 * t) + 0.02,
+            (t) => 0.095 * (1 - 0.62 * t) + 0.02,
             mat,
             10,
             6
@@ -893,6 +910,7 @@ function buildKillerWhale(THREE) {
     beachWave.visible = false;
     root.add(beachWave);
 
+    root.scale.setScalar(1.34);
     return {
         kind: "killer-whale",
         root,
@@ -1193,6 +1211,7 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
     const t = totalFrames > 1 ? frame / totalFrames : 0;
     const p = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
     const phase = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(phase) : Math.sin(phase);
     rig.waterClipConstant = 50;
 
     if (rig.kind === "shark" || rig.kind === "shark-shadow") {
@@ -1221,14 +1240,14 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
         rig.waterClipConstant = isSubmerged ? 50 : 0.0;
 
         if (anim === "fin") {
-            bp.position.y = -0.34 + 0.03 * Math.sin(phase);
-            rig.tailPivot.rotation.y = Math.sin(phase) * 0.28;
+            bp.position.y = -0.34 + 0.03 * wave;
+            rig.tailPivot.rotation.y = wave * 0.28;
             rig.wake.visible = true;
-            rig.wake.scale.set(1, 1, 0.9 + 0.15 * Math.sin(phase));
+            rig.wake.scale.set(1, 1, 0.9 + 0.15 * wave);
         } else if (anim === "shadow" || anim === "water" || anim === "swim") {
-            bp.position.y = isShadow ? -0.30 : -0.22;
-            rig.tailPivot.rotation.y = Math.sin(phase) * 0.24;
-            rig.ripple.scale.setScalar(0.95 + 0.08 * Math.sin(phase));
+            bp.position.y = (isShadow ? -0.30 : -0.22) + 0.025 * wave;
+            rig.tailPivot.rotation.y = wave * 0.24;
+            rig.ripple.scale.setScalar(0.95 + 0.08 * wave);
         } else if (anim === "rush") {
             bp.position.y = isShadow ? -0.24 : -0.14;
             bp.position.z = -0.18 + 0.12 * Math.sin(phase);
@@ -1253,8 +1272,9 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
             bp.rotation.z = p * 1.35;
             rig.ripple.scale.setScalar(0.75 + 0.25 * p);
         } else {
-            bp.position.y = -0.34 + 0.03 * Math.sin(phase);
-            rig.tailPivot.rotation.y = Math.sin(phase) * 0.22;
+            bp.position.y = -0.34 + 0.03 * wave;
+            rig.tailPivot.rotation.y = wave * 0.22;
+            rig.ripple.scale.setScalar(0.96 + 0.06 * wave);
         }
         return;
     }
@@ -1276,10 +1296,10 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
             m.tailPivot.rotation.set(0, 0, 0);
 
             if (anim === "swim" || anim === "tow") {
-                const wave = Math.sin(lt * Math.PI * 2);
-                m.bodyPivot.position.y = 0.02 + 0.12 * wave;
+                const lw = Math.sin(lt * Math.PI * 2);
+                m.bodyPivot.position.y = 0.02 + 0.12 * lw;
                 m.bodyPivot.rotation.x = -0.16 * Math.cos(lt * Math.PI * 2);
-                m.tailPivot.rotation.x = 0.26 * wave;
+                m.tailPivot.rotation.x = 0.26 * lw;
                 rig.wake.visible = true;
             } else if (anim === "leap") {
                 const arc = Math.sin(((lp + off * 0.2) % 1) * Math.PI);
@@ -1302,8 +1322,10 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
                 m.bodyPivot.position.y = -0.24 * lp;
                 m.bodyPivot.rotation.x = -0.35 * lp;
             } else {
-                m.bodyPivot.position.y = 0.0 + 0.05 * Math.sin(lt * Math.PI * 2);
-                m.tailPivot.rotation.x = 0.14 * Math.sin(lt * Math.PI * 2);
+                const lw = totalFrames === 2 ? Math.cos(lt * Math.PI * 2) : Math.sin(lt * Math.PI * 2);
+                m.bodyPivot.position.y = 0.0 + 0.055 * lw;
+                m.tailPivot.rotation.x = 0.16 * lw;
+                rig.ripple.scale.setScalar(0.95 + 0.07 * wave);
             }
         });
         if (rig.buoy && anim === "tow") {
@@ -1328,8 +1350,8 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
         rig.waterClipConstant = 0.0;
 
         if (anim === "fin") {
-            bp.position.y = -0.44 + 0.04 * Math.sin(phase);
-            rig.tailPivot.rotation.x = 0.16 * Math.sin(phase);
+            bp.position.y = -0.44 + 0.04 * wave;
+            rig.tailPivot.rotation.x = 0.16 * wave;
             rig.wake.visible = true;
         } else if (anim === "breathe") {
             bp.position.y = -0.24 + 0.06 * Math.sin(p * Math.PI);
@@ -1363,14 +1385,16 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
             animateCrown(rig.splash, p);
             rig.ripple.visible = false;
         } else if (anim === "water") {
-            bp.position.y = -0.50;
-            rig.tailPivot.rotation.x = 0.12 * Math.sin(phase);
+            bp.position.y = -0.50 + 0.04 * wave;
+            rig.tailPivot.rotation.x = 0.14 * wave;
+            rig.ripple.scale.setScalar(0.95 + 0.07 * wave);
         } else if (anim === "fall") {
             bp.position.y = -0.28 - 0.24 * p;
             bp.rotation.z = p * 0.85;
         } else {
-            bp.position.y = -0.44 + 0.04 * Math.sin(phase);
-            rig.tailPivot.rotation.x = 0.12 * Math.sin(phase);
+            bp.position.y = -0.44 + 0.045 * wave;
+            rig.tailPivot.rotation.x = 0.14 * wave;
+            rig.ripple.scale.setScalar(0.95 + 0.07 * wave);
         }
         return;
     }
@@ -1393,9 +1417,11 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
             s.bodyPivot.rotation.set(0, 0, 0);
             s.headPivot.rotation.set(0, 0, 0);
             s.tailPivot.rotation.set(0, 0, 0);
+            const sw = totalFrames === 2 ? Math.cos(phase + idx * 0.7) : Math.sin(phase + idx * 0.7);
 
             if (anim === "rest") {
-                s.headPivot.rotation.set(-0.22, 0.32 * (idx % 2 === 0 ? 1 : -1), 0.12);
+                s.bodyPivot.position.y = 0.015 * sw;
+                s.headPivot.rotation.set(-0.22 + 0.06 * sw, 0.32 * (idx % 2 === 0 ? 1 : -1) + 0.08 * sw, 0.12);
                 s.bodyPivot.rotation.z = 0.12 * (idx % 2 === 0 ? 1 : -1);
             } else if (anim === "bark") {
                 s.bodyPivot.rotation.x = 0.22;
@@ -1412,14 +1438,16 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
                 animateCrown(rig.splash, p);
                 if (!isCluster) rig.splash.position.set(0, 0, -0.78 * p);
             } else if (anim === "water") {
-                s.grp.position.set(0, -0.20, 0.28);
+                s.grp.position.set(0, -0.20 + 0.025 * wave, 0.28);
                 s.bodyPivot.rotation.x = 0.26;
-                s.headPivot.rotation.set(0.28, Math.sin(phase) * 0.18, 0);
+                s.headPivot.rotation.set(0.28 + 0.06 * wave, wave * 0.20, 0);
+                if (rig.ripple) rig.ripple.scale.setScalar(0.95 + 0.08 * wave);
             } else if (anim === "fall") {
                 s.bodyPivot.rotation.z = p * 1.15;
                 s.headPivot.rotation.x = -0.25 * p;
             } else {
-                s.headPivot.rotation.set(0.12 + 0.06 * Math.sin(phase + idx), 0.18 * Math.sin(phase + idx), 0);
+                s.bodyPivot.position.y = 0.015 * sw;
+                s.headPivot.rotation.set(0.12 + 0.06 * sw, 0.20 * sw, 0);
             }
         });
         return;
@@ -1457,7 +1485,7 @@ export function applySeaPose(rig, id, anim, frame, totalFrames) {
             rig.wave.scale.set(0.95 + 0.14 * p, sy, 1);
         } else {
             rig.ring1.visible = true;
-            rig.ring1.scale.setScalar(0.8 + 0.16 * Math.sin(phase));
+            rig.ring1.scale.setScalar(0.8 + 0.18 * wave);
         }
     }
 }
