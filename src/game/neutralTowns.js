@@ -11,6 +11,7 @@
  */
 
 import { NEUTRAL_FACTION } from "../data/gameData.js";
+import { stepTownTraffic } from "./townTraffic.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
@@ -377,6 +378,8 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
             }
         }
     }
+
+    stepTownTraffic(match, dt);
 }
 
 export function formatTownDuration(seconds) {
