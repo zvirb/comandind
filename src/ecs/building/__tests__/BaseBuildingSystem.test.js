@@ -367,3 +367,28 @@ test("a headquarters builds in its own base only, except for what stands out in 
     place(57);
     expect(game.tileMap.getBuildingAt(57, 10)).toBeGreaterThan(0);
 });
+
+test("ships and naval yards are only offered on maps with a sea, and Tier 1 ships need no building above Tier 1 (NV01 / Q75)", () => {
+    const unitDefs = resolveWeapons(normalizeDefinitions(read("units")), normalizeDefinitions(read("weapons")));
+    const game = setUp();
+    game.base.unitDefs = unitDefs;
+    game.put("hq", 10, 10);
+
+    // Land-only map: neither naval-yard nor ships appear
+    expect(game.base.optionsOf("factionA").some((o) => o.id === "naval-yard")).toBe(false);
+    expect(game.base.unitOptionsOf("factionA").some((o) => o.id === "gunboat" || o.id === "landing-craft")).toBe(false);
+
+    // Carve a sea (>= 5% connected water: 6 columns x 40 rows = 240 / 3600 = 6.7%)
+    for (let y = 0; y < 40; y++) {
+        for (let x = 0; x < 6; x++) {
+            game.tileMap.setTerrain(x, y, TERRAIN.WATER);
+        }
+    }
+    const yardOpt = game.base.optionsOf("factionA").find((o) => o.id === "naval-yard");
+    expect(yardOpt).toMatchObject({ id: "naval-yard", tier: 1, unlocked: true, missing: [] });
+
+    game.put("naval-yard", 6, 10);
+    const units = game.base.unitOptionsOf("factionA");
+    expect(units.find((o) => o.id === "gunboat")).toMatchObject({ id: "gunboat", tier: 1, unlocked: true, missing: [] });
+    expect(units.find((o) => o.id === "landing-craft")).toMatchObject({ id: "landing-craft", tier: 1, unlocked: true, missing: [] });
+});

@@ -26,6 +26,7 @@ import {
     resolveForFaction,
     rosterForFaction
 } from "../../data/gameData.js";
+import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
@@ -268,12 +269,19 @@ export class BaseBuildingSystem extends System {
         return true;
     }
 
+    /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
+    hasMapSea() {
+        if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
+        return hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+    }
+
     /** What the side can build, with what is missing for the rest. */
     optionsOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
+        const sea = this.hasMapSea();
         const defs = rosterForFaction(this.buildingDefs, faction, "buildings")
-            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false);
+            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
@@ -281,8 +289,9 @@ export class BaseBuildingSystem extends System {
     unitOptionsOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
+        const sea = this.hasMapSea();
         const defs = rosterForFaction(this.unitDefs, faction, "units")
-            .filter((def) => def.buildMenu !== false);
+            .filter((def) => def.buildMenu !== false && (sea || !needsSea(def.id, def)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
