@@ -809,6 +809,7 @@ export class ProjectileSystem extends System {
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
             if (applied > 0) {
+                this.world?.buildingFireSystem?.handleWeaponHit?.(target, shot);
                 recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
                 notifyOutOfReachHit({
                     world: this.world,

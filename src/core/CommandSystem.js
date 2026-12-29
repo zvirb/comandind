@@ -68,6 +68,13 @@ import {
     canCarryUnit,
     unloadPassengers
 } from "../ecs/transport/UnitTransportSystem.js";
+import {
+    UNDER_FIRE_POLICIES,
+    WAVE_MODES,
+    clampBombardSeconds,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation
+} from "../ecs/transport/WaveLandingSystem.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -104,6 +111,7 @@ export const COMMAND_TYPES = Object.freeze({
     HAND_OVER_STORES: "hand_over_stores",
     LOAD_TRANSPORT: "load_transport",
     UNLOAD_TRANSPORT: "unload_transport",
+    WAVE_LANDING: "wave_landing",
     CIVILIAN_ORDER: "civilian_order",
     CONVERT_VEHICLE: "convert_vehicle"
 });
@@ -372,6 +380,25 @@ function sanitizePayload(type, rawPayload = {}) {
         }
         return out;
     }
+    case COMMAND_TYPES.WAVE_LANDING: {
+        const mode = Object.values(WAVE_MODES).includes(p.mode) ? p.mode : WAVE_MODES.LAND;
+        const out = { mode };
+        if (isNonEmptyString(p.operationId)) out.operationId = p.operationId;
+        if (mode !== WAVE_MODES.CANCEL) {
+            out.unitIds = normalizeEntityIds(p.unitIds);
+            out.craftIds = normalizeEntityIds(p.craftIds);
+            if (Array.isArray(p.escortIds)) out.escortIds = normalizeEntityIds(p.escortIds);
+            if (Array.isArray(p.helicopterIds)) out.helicopterIds = normalizeEntityIds(p.helicopterIds);
+            if (p.beach && isFiniteNum(p.beach.x) && isFiniteNum(p.beach.y)) out.beach = { x: p.beach.x, y: p.beach.y };
+            if (p.backupBeach && isFiniteNum(p.backupBeach.x) && isFiniteNum(p.backupBeach.y)) out.backupBeach = { x: p.backupBeach.x, y: p.backupBeach.y };
+            if (p.homeShore && isFiniteNum(p.homeShore.x) && isFiniteNum(p.homeShore.y)) out.homeShore = { x: p.homeShore.x, y: p.homeShore.y };
+            if (p.inlandRally && isFiniteNum(p.inlandRally.x) && isFiniteNum(p.inlandRally.y)) out.inlandRally = { x: p.inlandRally.x, y: p.inlandRally.y };
+            if (Array.isArray(p.waves)) out.waves = p.waves;
+            if (p.bombardSeconds !== undefined) out.bombardSeconds = clampBombardSeconds(p.bombardSeconds);
+            if (Object.values(UNDER_FIRE_POLICIES).includes(p.underFirePolicy)) out.underFirePolicy = p.underFirePolicy;
+        }
+        return out;
+    }
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         return { role: p.role };
     case COMMAND_TYPES.SET_MAP_MARK: {
@@ -565,6 +592,23 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("unload_transport coordinates must both be finite numbers when provided");
+        }
+        break;
+    case COMMAND_TYPES.WAVE_LANDING:
+        if (!Object.values(WAVE_MODES).includes(p.mode)) {
+            errors.push(`wave_landing mode must be one of: ${Object.values(WAVE_MODES).join(", ")}`);
+        } else if (p.mode === WAVE_MODES.CANCEL) {
+            if (!isNonEmptyString(p.operationId)) errors.push("wave_landing cancel requires non-empty operationId");
+        } else {
+            if (!p.beach || !isFiniteNum(p.beach.x) || !isFiniteNum(p.beach.y)) {
+                errors.push("wave_landing requires beach with finite numeric x and y");
+            }
+            if (!Array.isArray(p.craftIds) || p.craftIds.length === 0) {
+                errors.push("wave_landing requires a non-empty craftIds array");
+            }
+            if (!Array.isArray(p.unitIds) || p.unitIds.length === 0) {
+                errors.push("wave_landing requires a non-empty unitIds array");
+            }
         }
         break;
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
@@ -1584,6 +1628,35 @@ export function executeCommand(command, context = {}) {
         const details = { unloadedIds, ...(hasPoint ? { x: payload.x, y: payload.y } : {}) };
         emit({ type: COMMAND_TYPES.UNLOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
         return { ...base, ok: affectedIds.length > 0, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.WAVE_LANDING: {
+        const waveSystem = context.waveLandingSystem ?? null;
+        if (payload.mode === WAVE_MODES.CANCEL) {
+            if (waveSystem) {
+                const res = waveSystem.cancelOperation(payload.operationId);
+                return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
+            }
+            const op = Array.isArray(match?.waveLandings)
+                ? match.waveLandings.find((o) => o.id === payload.operationId)
+                : null;
+            const res = cancelWaveLandingOperation(op);
+            return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
+        }
+        const op = createWaveLandingOperation(payload, {
+            world,
+            unitDefs: context.unitDefs ?? null,
+            simTimeMs: world?.simTimeMs ?? 0,
+            side: commandSide,
+            id: payload.operationId || `wave_${commandSide}_${tick}_${seq}`
+        });
+        if (waveSystem) {
+            waveSystem.addOperation(op);
+        } else if (match) {
+            if (!Array.isArray(match.waveLandings)) match.waveLandings = [];
+            match.waveLandings.push(op);
+        }
+        return { ...base, ok: true, affectedIds: [...op.craftIds, ...op.unitIds], operationId: op.id };
     }
 
     case COMMAND_TYPES.POST_DEFEAT_CHOICE: {
