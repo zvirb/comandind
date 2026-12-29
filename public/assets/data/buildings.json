@@ -827,6 +827,77 @@
       "factionC"
     ]
   },
+  "naval-yard": {
+    "name": "Naval yard",
+    "description": "Coastal dockyard (6x4, half on shore and half in open water) that builds and repairs ships.",
+    "width": 6,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "health": 1150,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 25,
+    "energyType": "none",
+    "buildDistance": 45,
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "pier": {
+    "name": "Pier",
+    "description": "Coastal loading pier (2x6, 2 tiles on land and 4 over water) for fast ship loading and cargo drop-off.",
+    "width": 2,
+    "height": 6,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 750,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 750,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "buildDistance": 45,
+    "flat": true,
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
   "petrochem": {
     "name": "Petrochemical plant",
     "description": "Cracks diesel into plastics and researches the six oil rig technologies.",

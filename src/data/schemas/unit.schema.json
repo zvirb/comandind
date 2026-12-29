@@ -219,7 +219,7 @@
       "additionalProperties": false,
       "required": ["length", "width"],
       "properties": {
-        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 16 },
         "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
       },
       "description": "Tiles the vehicle covers as drawn. Its ring, click area, health bar and road width follow. Left out: an ordinary one-tile unit."
