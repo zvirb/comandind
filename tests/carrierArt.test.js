@@ -8,10 +8,11 @@ import { getSheetLayout } from "../scripts/art/unitCatalog.js";
 
 const CARRIERS = [
     { id: "a-aircraft-carrier", label: "UNCC Fleet Carrier (GA-U33)", capacity: 6 },
-    { id: "b-aircraft-carrier", label: "NALF Merchant Carrier (GB-U35)", capacity: 4 }
+    { id: "b-aircraft-carrier", label: "NALF Merchant Carrier (GB-U35)", capacity: 4 },
+    { id: "c-aircraft-carrier", label: "GEC Turboprop Carrier (GC-U33)", capacity: 4 }
 ];
 
-describe("1950s Aircraft Carrier HD PBR art (GA-U33, GB-U35)", () => {
+describe("1950s Aircraft Carrier HD PBR art (GA-U33, GB-U35, GC-U33)", () => {
     for (const ship of CARRIERS) {
         const UNIT_DIR = path.resolve(process.cwd(), "art/units", ship.id);
         const CAMEO_DIR = path.resolve(process.cwd(), "art/cameos", `cameo-${ship.id}`);
@@ -95,19 +96,23 @@ describe("1950s Aircraft Carrier HD PBR art (GA-U33, GB-U35)", () => {
         });
     }
 
-    test("Faction B carrier silhouette is distinct from Faction A (never a recolour)", async () => {
-        const imgA = await loadImage(path.resolve(process.cwd(), "art/units/a-aircraft-carrier/sheet.png"));
-        const imgB = await loadImage(path.resolve(process.cwd(), "art/units/b-aircraft-carrier/sheet.png"));
-        const cA = createCanvas(320, 320);
-        const cB = createCanvas(320, 320);
-        cA.getContext("2d").drawImage(imgA, 0, 320 * 4, 320, 320, 0, 0, 320, 320);
-        cB.getContext("2d").drawImage(imgB, 0, 320 * 4, 320, 320, 0, 0, 320, 320);
-        const dA = cA.getContext("2d").getImageData(0, 0, 320, 320).data;
-        const dB = cB.getContext("2d").getImageData(0, 0, 320, 320).data;
-        let alphaDiff = 0;
-        for (let i = 0; i < dA.length; i += 4) {
-            if ((dA[i + 3] > 60) !== (dB[i + 3] > 60)) alphaDiff++;
+    test("Faction A, B and C carrier silhouettes are all distinct (never recolours)", async () => {
+        const imgs = await Promise.all(
+            CARRIERS.map((s) => loadImage(path.resolve(process.cwd(), "art/units", s.id, "sheet.png")))
+        );
+        const datas = imgs.map((im) => {
+            const c = createCanvas(320, 320);
+            c.getContext("2d").drawImage(im, 0, 320 * 4, 320, 320, 0, 0, 320, 320);
+            return c.getContext("2d").getImageData(0, 0, 320, 320).data;
+        });
+        for (let a = 0; a < datas.length; a++) {
+            for (let b = a + 1; b < datas.length; b++) {
+                let alphaDiff = 0;
+                for (let i = 0; i < datas[a].length; i += 4) {
+                    if ((datas[a][i + 3] > 60) !== (datas[b][i + 3] > 60)) alphaDiff++;
+                }
+                expect(alphaDiff).toBeGreaterThan(400);
+            }
         }
-        expect(alphaDiff).toBeGreaterThan(400);
     });
 });

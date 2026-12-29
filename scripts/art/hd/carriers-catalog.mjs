@@ -83,6 +83,39 @@ export const CARRIER_SPECS = Object.freeze([
             landingPoint: Object.freeze({ x: 0.0, y: 1.0, z: 0.72 })
         }),
         animations: CARRIER_ANIMS
+    },
+    {
+        id: "c-aircraft-carrier",
+        faction: "factionC",
+        role: "aircraft-carrier",
+        name: "GEC Turboprop Carrier",
+        variant: "gec-turboprop",
+        pennantNumber: "03",
+        size: Object.freeze([320, 320]),
+        anchor: Object.freeze([0.5, 0.54]),
+        facings: 16,
+        ppm: 14.8,
+        hullLength: 13.6,
+        hullBeam: 3.3,
+        deckBeam: 4.1,
+        hullColor: "#5A6774",
+        bootColor: "#78312B",
+        deckColor: "#3A444E",
+        superColor: "#EDE9DD",
+        team: true,
+        cameo: true,
+        flightDeck: Object.freeze({
+            capacity: 4,
+            parkingSpots: Object.freeze([
+                { id: "spot-1", x: -0.18, y: 1.0, z: -0.30 },
+                { id: "spot-2", x: 0.12, y: 1.0, z: -0.08 },
+                { id: "spot-3", x: -0.18, y: 1.0, z: 0.16 },
+                { id: "spot-4", x: 0.06, y: 1.0, z: 0.40 }
+            ]),
+            launchPoint: Object.freeze({ x: -0.04, y: 1.0, z: -0.76 }),
+            landingPoint: Object.freeze({ x: 0.04, y: 1.0, z: 0.70 })
+        }),
+        animations: CARRIER_ANIMS
     }
 ]);
 
