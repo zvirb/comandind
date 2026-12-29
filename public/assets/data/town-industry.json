@@ -1,0 +1,159 @@
+{
+  "goods": {
+    "grain": { "exportPrice": 2, "localUse": true },
+    "bread": { "exportPrice": 0, "localUse": true },
+    "trunks": { "exportPrice": 2, "localUse": true },
+    "timber": { "exportPrice": 5, "localUse": true },
+    "milk": { "exportPrice": 2, "localUse": true },
+    "butter": { "exportPrice": 6, "localUse": true },
+    "steel": { "exportPrice": 4, "localUse": true },
+    "goods": { "exportPrice": 9, "localUse": true },
+    "food": { "exportPrice": 3, "localUse": true },
+    "tins": { "exportPrice": 7, "localUse": true },
+    "stone": { "exportPrice": 2, "localUse": true },
+    "bricks": { "exportPrice": 5, "localUse": true },
+    "cloth": { "exportPrice": 8, "localUse": true }
+  },
+  "chains": [
+    {
+      "id": "bakery",
+      "kind": "local",
+      "steps": 1,
+      "jobs": 2,
+      "ratePerMin": 2,
+      "inputs": { "grain": 2 },
+      "outputs": { "bread": 2 },
+      "taxPerUnit": 1,
+      "exportPrice": 0
+    },
+    {
+      "id": "sawmill",
+      "kind": "export",
+      "steps": 1,
+      "jobs": 3,
+      "ratePerMin": 2,
+      "inputs": { "trunks": 2 },
+      "outputs": { "timber": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 5
+    },
+    {
+      "id": "dairy",
+      "kind": "export",
+      "steps": 1,
+      "jobs": 2,
+      "ratePerMin": 1.5,
+      "inputs": { "milk": 2 },
+      "outputs": { "butter": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 6
+    },
+    {
+      "id": "workshop-row",
+      "kind": "export",
+      "steps": 2,
+      "jobs": 4,
+      "ratePerMin": 1.5,
+      "inputs": { "steel": 1, "timber": 1 },
+      "outputs": { "goods": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 9
+    },
+    {
+      "id": "cannery",
+      "kind": "export",
+      "steps": 1,
+      "jobs": 3,
+      "ratePerMin": 1.5,
+      "inputs": { "food": 2 },
+      "outputs": { "tins": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 7
+    },
+    {
+      "id": "brickworks",
+      "kind": "export",
+      "steps": 1,
+      "jobs": 3,
+      "ratePerMin": 1.5,
+      "inputs": { "stone": 2 },
+      "outputs": { "bricks": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 5
+    },
+    {
+      "id": "textile-mill",
+      "kind": "export",
+      "steps": 2,
+      "jobs": 4,
+      "ratePerMin": 1.2,
+      "inputs": { "grain": 1, "timber": 1 },
+      "outputs": { "cloth": 2 },
+      "taxPerUnit": 0,
+      "exportPrice": 8
+    }
+  ],
+  "shops": [
+    {
+      "id": "grocer",
+      "rare": false,
+      "customerThreshold": 12,
+      "reachTiles": 10,
+      "jobs": 2,
+      "taxPerCustomerPerMin": 0.15,
+      "sells": ["bread", "butter", "tins"]
+    },
+    {
+      "id": "butcher",
+      "rare": false,
+      "customerThreshold": 15,
+      "reachTiles": 12,
+      "jobs": 2,
+      "taxPerCustomerPerMin": 0.16,
+      "sells": ["food", "tins"]
+    },
+    {
+      "id": "barber",
+      "rare": false,
+      "customerThreshold": 20,
+      "reachTiles": 14,
+      "jobs": 1,
+      "taxPerCustomerPerMin": 0.12,
+      "sells": []
+    },
+    {
+      "id": "bookshop",
+      "rare": true,
+      "customerThreshold": 45,
+      "reachTiles": 24,
+      "jobs": 2,
+      "taxPerCustomerPerMin": 0.22,
+      "sells": ["goods"]
+    },
+    {
+      "id": "chemist",
+      "rare": true,
+      "customerThreshold": 40,
+      "reachTiles": 22,
+      "jobs": 2,
+      "taxPerCustomerPerMin": 0.2,
+      "sells": ["goods"]
+    },
+    {
+      "id": "department-store",
+      "rare": true,
+      "customerThreshold": 90,
+      "reachTiles": 36,
+      "jobs": 6,
+      "taxPerCustomerPerMin": 0.25,
+      "sells": ["goods", "cloth"]
+    }
+  ],
+  "upkeep": {
+    "serviceWagePerStaffPerMin": 1.2,
+    "fuelPerServiceBuildingPerMin": 0.8,
+    "streetRepairPerTilePerMin": 0.05,
+    "pipeRepairPerTilePerMin": 0.04
+  },
+  "armyTradeIncomeCapRatio": 0.1
+}

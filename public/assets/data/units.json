@@ -808,7 +808,60 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 120,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 125,
+      "minRunwayLength": 4,
+      "canInterceptAir": true,
+      "interceptRange": 280,
+      "airWeaponDamage": 35,
+      "airWeaponCooldown": 0.9,
+      "carrierCapable": true
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Straight-Wing Jet Fighter",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 280,
+          "airWeaponDamage": 35,
+          "carrierCapable": true
+        }
+      },
+      "factionB": {
+        "name": "NALF Swept-Wing Jet",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 300,
+          "airWeaponDamage": 42,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Strike Plane",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 3,
+          "canInterceptAir": true,
+          "interceptRange": 240,
+          "airWeaponDamage": 28,
+          "carrierCapable": true
+        }
+      }
+    }
   },
   "heavy-tank": {
     "name": "Heavy assault tank",
@@ -896,7 +949,51 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 140,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 55,
+      "minRunwayLength": 6,
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Four-Engine Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionB": {
+        "name": "NALF Heavy Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Rigid Helium Airship Bomber",
+        "flightMode": "hover",
+        "aircraft": {
+          "flightMode": "hover",
+          "kind": "hover",
+          "altitude": 168,
+          "minRunwayLength": 0,
+          "turnRateDegPerSec": 35,
+          "carrierCapable": false
+        }
+      }
+    }
   },
   "train": {
     "name": "Goods train",
@@ -1244,7 +1341,14 @@
     },
     "abilities": {
       "floatingAirfield": true,
-      "aircraftCapacity": 6
+      "aircraftCapacity": 6,
+      "allowedAircraft": [
+        "jet-fighter",
+        "ground-attack-plane",
+        "spotter-plane",
+        "tandem-helicopter",
+        "air"
+      ]
     },
     "tooltip": {
       "role": "Floating airfield carrying 4-6 planes (10x3)",
@@ -1274,6 +1378,17 @@
           "role": "UNCC fleet carrier (10x3)",
           "strongAgainst": "Long-range air projection",
           "weakAgainst": "Cruisers and torpedo craft"
+        },
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 6,
+          "allowedAircraft": [
+            "jet-fighter",
+            "ground-attack-plane",
+            "spotter-plane",
+            "tandem-helicopter",
+            "air"
+          ]
         }
       },
       "factionB": {
@@ -1286,7 +1401,10 @@
         "voiceSet": "nalf-naval",
         "abilities": {
           "floatingAirfield": true,
-          "aircraftCapacity": 4
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "armed-trainer"
+          ]
         },
         "tooltip": {
           "role": "NALF converted merchant carrier (10x3)",
@@ -1304,7 +1422,11 @@
         "voiceSet": "gec-naval",
         "abilities": {
           "floatingAirfield": true,
-          "aircraftCapacity": 4
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "turboprop-strike",
+            "air"
+          ]
         },
         "tooltip": {
           "role": "GEC turboprop carrier (10x3)",

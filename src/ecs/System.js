@@ -50,13 +50,17 @@ import {
     directionalArmourMultiplier,
     effectiveCooldownMs,
     isAngleWithinArc,
-    stationaryRangeBonusPx,
     stepAngleTowards,
     turretScreenOffset,
     turretWorldMount,
     turnStationaryHullToward,
     wrapAngleRad
 } from "./combat/turretAndFlank.js";
+import {
+    maxPossibleRangefinderBonusPx,
+    rangefinderRangeBonusPx,
+    recordAutoloaderShot
+} from "./combat/rangefinderFireControl.js";
 import { stepBraking } from "../pathfinding/Handling.js";
 
 /**
@@ -596,11 +600,16 @@ export class CombatSystem extends System {
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
         const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
-        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx);
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize,
+            target: combat.target
+        });
         const now = combat.simNow();
 
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
-            const tileSize = this.getProjectileSystem()?.tileSize ?? this.tileMap?.tileSize ?? 48;
             for (let i = 0; i < combat.turrets.length; i++) {
                 const mount = combat.turrets[i];
                 const mountPos = turretWorldMount(transform, mount, tileSize);
@@ -727,7 +736,13 @@ export class CombatSystem extends System {
             && this.canFireAt(entity, target);
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
         const threat = threatOf(entity, target);
-        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx))) return target;
+        const cooldownCtx = {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48,
+            target
+        };
+        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx, cooldownCtx))) return target;
         const other = this.findTarget(entity, speedThresholdPx);
         return other && threatOf(entity, other) > threat ? other : target;
     }
@@ -748,19 +763,19 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
         const tileSize = this.tileMap?.tileSize || 48;
-        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        const maxOptBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
         let elevMaxBonus = 0;
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
             if (elev > 0) elevMaxBonus = this.rimRangeBonusTiles * tileSize;
         }
-        const totalMaxBonus = elevMaxBonus + statBonus;
+        const totalMaxBonus = elevMaxBonus + maxOptBonus;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (!canAutoTargetInStance(entity, target, now)) return Infinity;
-            if (elevMaxBonus > 0 && distance > range + statBonus + elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles)) {
-                return Infinity;
-            }
+            const exactBonus = (elevMaxBonus > 0 ? elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles) : 0)
+                + rangefinderRangeBonusPx(entity, target, { world: this.world, tileMap: this.tileMap, tileSize, speedThresholdPx });
+            if (distance > range + exactBonus) return Infinity;
             if (!this.canFireAt(entity, target)) return Infinity;
             return targetCost(entity, target, distance);
         });
@@ -792,7 +807,7 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const myTeamKey = teamKeyForSide(side, this.world);
         const canSee = typeof this.world?.canSeeEntity === "function";
-        const statBonus = stationaryRangeBonusPx(entity, tileSize, speedThresholdPx);
+        const statBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
         const searchRadius = combat.range + statBonus + tileSize * 1.5;
 
         const blockedEnemy = this.targets.bestEnemy(side, transform.x, transform.y, searchRadius, (target, distance) => {
@@ -905,6 +920,7 @@ export class CombatSystem extends System {
     performAttack(attacker, target, options = {}) {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
+        recordAutoloaderShot(attacker, combat);
         attacker.getComponent(FuelComponent)?.burnShot();
         this.world?.stealthSystem?.notifyEntityFired(attacker);
         const attackerUnit = attacker.getComponent(UnitComponent);

@@ -1,0 +1,67 @@
+{
+  "size": [
+    320,
+    288
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 4,
+  "facingIds": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "team": true,
+  "nightMask": true,
+  "footprint": {
+    "width": 8,
+    "height": 5,
+    "landRows": 3,
+    "waterRows": 2
+  },
+  "cranes": [
+    {
+      "id": "crane-west",
+      "railX": -2.2,
+      "railZ": 0.25
+    },
+    {
+      "id": "crane-east",
+      "railX": 2.2,
+      "railZ": 0.25
+    }
+  ],
+  "animations": {
+    "build": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "idle": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "active": {
+      "frames": 3,
+      "fps": 4,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "ruined": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1
+}

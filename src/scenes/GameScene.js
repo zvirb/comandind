@@ -11,6 +11,8 @@ import {
     UnitTransportSystem,
     BuildingDamageSystem,
     NavalCombatSystem,
+    AirUnitSystem,
+    CarrierSystem,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -42,6 +44,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { Tutorial } from "../game/Tutorial.js";
@@ -57,9 +60,12 @@ import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.js";
+import { initTownRequests, stepAllTownRequests } from "../game/townRequests.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
+import { initTownIndustry, stepAllTownIndustry } from "../game/townIndustry.js";
 import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
+import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
@@ -182,6 +188,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
         this.commandSystem = null;
         this.mapData = null;
         this.mapSeed = null;
@@ -453,6 +460,12 @@ export class GameScene {
         });
         this.world.addSystem(this.projectileSystem);
         this.stealthSystem?.attachProjectileSystem(this.projectileSystem);
+        this.suppressionSystem = new InfantrySuppressionSystem(this.world, {
+            tileSize: gameData.getTileSize(),
+            unitDefs: gameData.units,
+            projectileSystem: this.projectileSystem
+        });
+        this.world.addSystem(this.suppressionSystem);
         this.transportSystem = new UnitTransportSystem(this.world, {
             unitDefs: gameData.units,
             getNav: () => this.pathfindingSystem?.nav,
@@ -461,6 +474,13 @@ export class GameScene {
         this.world.addSystem(this.transportSystem);
         this.navalCombatSystem = new NavalCombatSystem(this.world);
         this.world.addSystem(this.navalCombatSystem);
+        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
+        this.world.addSystem(this.airUnitSystem);
+        this.carrierSystem = new CarrierSystem(this.world, {
+            unitDefs: gameData.units,
+            airUnitSystem: this.airUnitSystem
+        });
+        this.world.addSystem(this.carrierSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -744,7 +764,10 @@ export class GameScene {
                 initTownServices(t, { climate });
                 initTownMood(t);
                 initTownInfluence(t);
+                initTownIndustry(t);
+                initTownRequests(t);
                 initTownGathering(t);
+                initTownMines(t);
                 initTownTech(t, { match: this.match, startingSize: t.size });
                 initTownResidents(t, { seed });
                 initTownReaction(t);
@@ -2928,9 +2951,12 @@ export class GameScene {
             stepAllTownServices(this.match, deltaTime);
             stepAllTownMoods(this.match, deltaTime);
             stepAllTownInfluence(this.match, deltaTime);
+            stepAllTownRequests(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
+            stepAllTownIndustry(this.match, deltaTime);
             stepAllTownBuilders(this.match, deltaTime);
             stepAllTownGathering(this.match, deltaTime);
+            stepAllTownMines(this.match, deltaTime);
             stepAllTownTech(this.match, deltaTime);
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
@@ -3414,6 +3440,8 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
+        this.airUnitSystem = null;
+        this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;
         this.stealthSystem = null;
@@ -3452,6 +3480,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
 
         this.removeResourceHud();
         this.unsubscribeSettings?.();

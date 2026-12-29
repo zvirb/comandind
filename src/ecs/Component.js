@@ -512,6 +512,7 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.autoloaderShotsFired = 0;
         this.repositioning = false;
         this.nextRepositionTime = 0;
         this.lastAttackerId = null;

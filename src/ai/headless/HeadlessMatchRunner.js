@@ -32,6 +32,7 @@ import {
 } from "../../data/gameData.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
+import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
@@ -430,6 +431,11 @@ export function runHeadlessMatch({
     });
     world.addSystem(projectileSystem);
     world.stealthSystem?.attachProjectileSystem(projectileSystem);
+    world.addSystem(new InfantrySuppressionSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        projectileSystem
+    }));
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));

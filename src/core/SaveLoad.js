@@ -38,7 +38,8 @@ import { PierDockComponent } from "../ecs/building/pier.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
-import { AircraftComponent } from "../ecs/air/AirUnits.js";
+import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
+import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
@@ -200,6 +201,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     FuelComponent,
     SupplySourceComponent,
     AircraftComponent,
+    HelipadComponent,
+    CarrierDeckComponent,
     VolatileComponent,
     OilFireComponent,
     EmotionComponent,

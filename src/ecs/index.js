@@ -113,11 +113,18 @@ export {
 } from "./economy/index.js";
 export {
     AIR_STATES,
+    FLIGHT_MODES,
     AIRCRAFT_SPECS,
+    resolveAircraftSpec,
+    getRunwayLength,
     HelipadComponent,
     AircraftComponent,
     canWeaponHitAircraft,
-    AirUnitSystem
+    AirUnitSystem,
+    resolveCarrierDeckSpec,
+    CarrierDeckComponent,
+    getCarrierDeckSummary,
+    CarrierSystem
 } from "./air/index.js";
 export {
     REFUEL_COMMAND,

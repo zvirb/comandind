@@ -432,7 +432,10 @@ export function serializeNeutralTowns(match) {
         ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
         ...(t.techState ? { techState: JSON.parse(JSON.stringify(t.techState)) } : {}),
         ...(t.influenceState ? { influenceState: JSON.parse(JSON.stringify(t.influenceState)) } : {}),
+        ...(t.industryState ? { industryState: JSON.parse(JSON.stringify(t.industryState)) } : {}),
+        ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
+        ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
         ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
     }));
 }
@@ -455,7 +458,10 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
             ...(t.techState ? { techState: JSON.parse(JSON.stringify(t.techState)) } : {}),
             ...(t.influenceState ? { influenceState: JSON.parse(JSON.stringify(t.influenceState)) } : {}),
+            ...(t.industryState ? { industryState: JSON.parse(JSON.stringify(t.industryState)) } : {}),
+            ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
+            ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
             ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
         }))
         : [];

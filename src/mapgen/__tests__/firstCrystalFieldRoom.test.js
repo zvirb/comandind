@@ -489,7 +489,11 @@ describe("M55 first crystal field base clearing", () => {
             factions: ["factionA", "factionB"],
             maxGameMinutes: 8,
             mapTiles: 72,
-            attackThreshold: 999
+            attackThreshold: 999,
+            stopWhen: ({ statsByFaction }) => ["factionA", "factionB"].every((f) => {
+                const st = statsByFaction.get(f);
+                return Boolean(st?.hasHeadquarters && st.refineryBuilt && st.crystalGathered > 0);
+            })
         });
         for (const f of ["factionA", "factionB"]) {
             expect(res.stats[f].hasHeadquarters).toBe(true);
