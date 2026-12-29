@@ -162,6 +162,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
             height: mapData.height,
             tileSize: mapData.tileSize || tileSize,
             biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
+            seed: mapData.metadata?.seed ?? mapData.seed ?? 1,
             tiles,
             waterDepth: mapData.waterDepth instanceof Uint8Array && mapData.waterDepth.length === size
                 ? mapData.waterDepth
@@ -226,6 +227,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         height,
         tileSize,
         biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
+        seed: mapData.metadata?.seed ?? mapData.seed ?? 1,
         tiles,
         waterDepth,
         richMask,
