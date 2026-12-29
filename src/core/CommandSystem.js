@@ -2190,6 +2190,9 @@ export class CommandSystem {
         for (const cmd of due) {
             const result = executeCommand(cmd, execContext);
             results.push(result);
+            if (result?.ok && typeof execContext.onCommandExecuted === "function") {
+                execContext.onCommandExecuted(cmd, result);
+            }
             if (this.recordHistory) {
                 this.history.push(cmd);
             }
