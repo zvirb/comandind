@@ -330,6 +330,8 @@ export class UnitComponent extends Component {
         this.outOfReachReaction = null; // active U63 reaction state
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
         this.embarkedInId = null; // transport entity id while carried (U09)
+        this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
+        this.crystalHazardCarryMilli = 0; // EC09: deterministic fractional toxin accumulator
     }
 
     shiftPosition(shift) {

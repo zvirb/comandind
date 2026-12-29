@@ -19,6 +19,7 @@ import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./Mob
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
+import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
 export const REFUSAL_MESSAGES = Object.freeze({
@@ -117,6 +118,10 @@ export class MatchEconomy {
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
+        this.crystalHazardSystem = new CrystalHazardSystem(world, {
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null
+        });
         for (const system of [
             this.deploySystem,
             this.mineSystem,
@@ -125,6 +130,7 @@ export class MatchEconomy {
             this.foodHarvesterSystem,
             this.truckSystem,
             this.fieldSystem,
+            this.crystalHazardSystem,
             this.herds
         ]) world.addSystem(system);
     }

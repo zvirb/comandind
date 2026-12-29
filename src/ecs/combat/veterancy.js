@@ -436,7 +436,7 @@ export class VeterancySystem {
 
             const rank = getEntityVeterancyRank(entity, this.rules);
             const mod = getRankModifiers(rank, this.rules);
-            if (mod.selfHealPerSecond <= 0 || health.currentHealth >= health.maxHealth) {
+            if (mod.selfHealPerSecond <= 0 || unit.inCrystalHazard || health.currentHealth >= health.maxHealth) {
                 if (unit.selfHealCarryMilli) unit.selfHealCarryMilli = 0;
                 continue;
             }
