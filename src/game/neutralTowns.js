@@ -428,6 +428,7 @@ export function serializeNeutralTowns(match) {
         ...(t.workState ? { workState: JSON.parse(JSON.stringify(t.workState)) } : {}),
         ...(t.serviceState ? { serviceState: JSON.parse(JSON.stringify(t.serviceState)) } : {}),
         ...(t.gatheringState ? { gatheringState: JSON.parse(JSON.stringify(t.gatheringState)) } : {}),
+        ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
         ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
     }));
@@ -447,6 +448,7 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.workState ? { workState: JSON.parse(JSON.stringify(t.workState)) } : {}),
             ...(t.serviceState ? { serviceState: JSON.parse(JSON.stringify(t.serviceState)) } : {}),
             ...(t.gatheringState ? { gatheringState: JSON.parse(JSON.stringify(t.gatheringState)) } : {}),
+            ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
             ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
         }))

@@ -31,6 +31,9 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 
 - A headquarters or refinery and everything within 20 tiles is one **base**. What trucks and harvesters bring goes into the stock of that base, and only that base can spend it.
 - A headquarters builds one thing at a time and pays from its own base. A second one has its own line, as long as you like, and builds at the same time.
+- **Lines and base-joining endpoints (`B38`):** laying a power line, pipeline or railway, and building a `substation` or `rail-station` (which already ignore single-base placement limits), draw from the starting base first and then waterfall across your other bases so an empty expansion base or split ore stocks never prevent connecting bases. Regular buildings still pay only from their own base.
+- **Direct endpoint controls (`B38`):** selecting a `substation`, `rail-station`, `refinery` or unpacked `oil-rig` shows its line buttons directly on its card with that building or rig pre-selected as the first end.
+- **Corridors (`B38`):** friendly pipelines and railways may span across friendly perimeter walls, and track/pipe posts may stand on ramps and bridges. A `rail-station` may be placed up to 12 tiles from friendly base buildings (and connectors up to 8 tiles from unpacked friendly mines or rigs).
 - **Global** is all bases added up. Goods on a train count in no stock.
 - Energy is one pool for all bases, since no line carries it.
 - When a base is destroyed, its goods are gone. The goods of the last base wait for the next one.
