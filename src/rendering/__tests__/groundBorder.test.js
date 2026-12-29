@@ -259,7 +259,8 @@ describe("M60 soft borders between kinds of ground", () => {
         const baseLuma = {
             temperate: { ground: 0.384, earth: 0.373 },
             desert: { ground: 0.533, earth: 0.447 },
-            winter: { ground: 0.651, earth: 0.561 }
+            winter: { ground: 0.651, earth: 0.561 },
+            wetland: { ground: 0.330, earth: 0.300 }
         };
         for (const biome of BIOMES) {
             const gInt = groundTileTintAt(biome, 5, 5, "ground", null, 0, 1).lumaFactor * baseLuma[biome].ground;

@@ -75,6 +75,15 @@ const BIOME_TONES = Object.freeze({
             shore: Object.freeze([0.427, 0.471, 0.510]),
             rock: Object.freeze([0.369, 0.404, 0.439])
         })
+    }),
+    wetland: Object.freeze({
+        luma: Object.freeze({ ground: 0.330, earth: 0.300, shore: 0.372, rock: 0.294 }),
+        rgb: Object.freeze({
+            ground: Object.freeze([0.298, 0.349, 0.235]),
+            earth: Object.freeze([0.349, 0.294, 0.220]),
+            shore: Object.freeze([0.416, 0.369, 0.275]),
+            rock: Object.freeze([0.310, 0.294, 0.243])
+        })
     })
 });
 

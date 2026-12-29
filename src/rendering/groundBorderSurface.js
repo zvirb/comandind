@@ -79,6 +79,18 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         burntTint: Object.freeze([58, 60, 64]),
         warmTint: Object.freeze([148, 146, 132]),
         screeMaxAlpha: 0.15
+    }),
+    wetland: Object.freeze({
+        ground: Object.freeze([76, 89, 60]),
+        earth: Object.freeze([89, 75, 56]),
+        shore: Object.freeze([106, 94, 70]),
+        rock: Object.freeze([79, 75, 62]),
+        sunLight: Object.freeze([122, 130, 86]),
+        coolShade: Object.freeze([38, 44, 30]),
+        wetTint: Object.freeze([48, 52, 42]),
+        burntTint: Object.freeze([40, 36, 32]),
+        warmTint: Object.freeze([120, 106, 72]),
+        screeMaxAlpha: 0.20
     })
 });
 
