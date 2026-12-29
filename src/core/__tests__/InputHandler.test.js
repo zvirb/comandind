@@ -1,0 +1,122 @@
+import { InputConfig } from "../InputConfig.js";
+import { InputHandler } from "../InputHandler.js";
+
+function makeWheelEvent(overrides = {}) {
+    return {
+        deltaX: 0,
+        deltaY: -100,
+        deltaMode: 0,
+        ctrlKey: false,
+        metaKey: false,
+        clientX: 400,
+        clientY: 300,
+        preventDefault: jest.fn(),
+        ...overrides
+    };
+}
+
+describe("InputHandler mouse wheel zoom and InputConfig trackpad detection", () => {
+    let canvas;
+    let handler;
+
+    beforeEach(() => {
+        canvas = document.createElement("canvas");
+        handler = new InputHandler(canvas);
+        handler.inputConfig.reset();
+    });
+
+    afterEach(() => {
+        handler.destroy();
+    });
+
+    afterAll(() => {
+        // Ensure singleton InputConfig timers/listeners don't keep Jest open
+        const cfg = new InputHandler(document.createElement("canvas")).inputConfig;
+        cfg.cleanup();
+    });
+
+    test("mouse wheel scroll prevents default and emits wheelzoom instead of trackpadpan", () => {
+        const wheelzoom = jest.fn();
+        const trackpadpan = jest.fn();
+        handler.on("wheelzoom", wheelzoom);
+        handler.on("trackpadpan", trackpadpan);
+
+        const up = makeWheelEvent({ deltaY: -100, deltaMode: 0, clientX: 320, clientY: 240 });
+        handler.handleWheel(up);
+
+        expect(up.preventDefault).toHaveBeenCalledTimes(1);
+        expect(wheelzoom).toHaveBeenCalledWith({
+            delta: 100 * handler.inputConfig.config.camera.wheelZoomSpeed,
+            clientX: 320,
+            clientY: 240
+        });
+        expect(trackpadpan).not.toHaveBeenCalled();
+
+        const down = makeWheelEvent({ deltaY: 120, deltaMode: 0, clientX: 320, clientY: 240 });
+        handler.handleWheel(down);
+
+        expect(down.preventDefault).toHaveBeenCalledTimes(1);
+        expect(wheelzoom).toHaveBeenLastCalledWith({
+            delta: -120 * handler.inputConfig.config.camera.wheelZoomSpeed,
+            clientX: 320,
+            clientY: 240
+        });
+        expect(trackpadpan).not.toHaveBeenCalled();
+    });
+
+    test("repeated pixel-mode mouse wheel events do not flip a Windows desktop into trackpad mode", () => {
+        const config = new InputConfig();
+        try {
+            config.detectionConfidence.trackpad = 0;
+            config.isTrackpad = false;
+
+            for (let i = 0; i < 10; i++) {
+                config.updateTrackpadDetection({ deltaX: 0, deltaY: i % 2 === 0 ? -100 : 100, deltaMode: 0 });
+            }
+
+            expect(config.isTrackpad).toBe(false);
+        } finally {
+            config.cleanup();
+        }
+    });
+
+    test("wheel still zooms when isTrackpad is true unless twoFingerPanEnabled is explicitly turned on", () => {
+        const wheelzoom = jest.fn();
+        const trackpadpan = jest.fn();
+        handler.on("wheelzoom", wheelzoom);
+        handler.on("trackpadpan", trackpadpan);
+
+        handler.inputConfig.isTrackpad = true;
+        handler.inputConfig.detectionConfidence.trackpad = 100;
+        handler.handleWheel(makeWheelEvent({ deltaY: -100 }));
+        expect(wheelzoom).toHaveBeenCalledTimes(1);
+        expect(trackpadpan).not.toHaveBeenCalled();
+
+        handler.inputConfig.config.camera.twoFingerPanEnabled = true;
+        handler.handleWheel(makeWheelEvent({ deltaX: 10, deltaY: 20 }));
+        expect(trackpadpan).toHaveBeenCalledTimes(1);
+        expect(wheelzoom).toHaveBeenCalledTimes(1);
+    });
+
+    test("ctrl+wheel emits pinchzoom and prevents default", () => {
+        const pinchzoom = jest.fn();
+        const wheelzoom = jest.fn();
+        handler.on("pinchzoom", pinchzoom);
+        handler.on("wheelzoom", wheelzoom);
+
+        const event = makeWheelEvent({ ctrlKey: true, deltaY: -50, clientX: 500, clientY: 350 });
+        handler.handleWheel(event);
+
+        expect(event.preventDefault).toHaveBeenCalledTimes(1);
+        expect(pinchzoom).toHaveBeenCalledTimes(1);
+        expect(wheelzoom).not.toHaveBeenCalled();
+    });
+
+    test("pure horizontal wheel without two-finger pan does not emit a zero-delta wheelzoom", () => {
+        const wheelzoom = jest.fn();
+        handler.on("wheelzoom", wheelzoom);
+
+        handler.handleWheel(makeWheelEvent({ deltaX: 40, deltaY: 0 }));
+        expect(wheelzoom).not.toHaveBeenCalled();
+    });
+});
