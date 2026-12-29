@@ -1,9 +1,10 @@
 /**
  * Headless Three.js WebGL HD PBR renderer for 1950s warships
- * (`a-frigate`, `a-cruiser`, `b-frigate`, `b-cruiser`, `c-frigate`, `c-cruiser`).
+ * (`a-frigate`, `b-frigate`, `c-frigate`, `a-cruiser`, `b-cruiser`, `c-cruiser`,
+ * plus independent `<id>-turret` sprite sheets for cruisers).
  *
  * Usage:
- *   node scripts/art/hd/render-hd-warships.mjs --only a-frigate --preview <path.png>
+ *   node scripts/art/hd/render-hd-warships.mjs --only a-cruiser --preview <path.png>
  */
 import fs from "fs";
 import path from "path";
@@ -12,7 +13,7 @@ import os from "os";
 import { spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import { chromium } from "playwright";
-import { WARSHIP_SPECS, spriteJsonForWarship } from "./warships-catalog.mjs";
+import { WARSHIP_SPECS, spriteJsonForWarship, spriteJsonForWarshipTurret } from "./warships-catalog.mjs";
 import { getSheetLayout, spriteJsonForCameo } from "../unitCatalog.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,7 +31,7 @@ function buildHarnessHtml() {
     return `<!DOCTYPE html><html><head><meta charset="utf-8" /></head><body style="margin:0;background:transparent;"><canvas id="gl"></canvas>
 <script type="module">
 import * as THREE from "/three.module.js";
-import { buildWarship } from "/hd/warships-models.mjs";
+import { buildWarship, buildWarshipTurret } from "/hd/warships-models.mjs";
 
 const glCanvas = document.getElementById("gl");
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -43,22 +44,20 @@ const shadowOnlyMat = new THREE.ShadowMaterial({ opacity: 0.42 });
 const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false });
 const whiteMaskMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-window.renderWarship = async (cfg) => {
+function makeScene(built) {
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xc8d8e8, 0x4b5c6e, 1.18));
     const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.35);
     dirLight.position.set(-16, 22, -12); dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
-    const d = 12;
+    const d = 14;
     dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
     const rim = new THREE.DirectionalLight(0x9bb8d8, 0.55);
     rim.position.set(14, 10, 12); scene.add(rim);
 
-    const built = buildWarship(THREE, cfg.spec);
     const pivot = new THREE.Group(); pivot.add(built.root); scene.add(pivot);
-
     const meshes = [];
     built.root.traverse((o) => {
         if (!o.isMesh) return;
@@ -66,10 +65,62 @@ window.renderWarship = async (cfg) => {
         o.receiveShadow = true;
         meshes.push({ mesh: o, orig: o.material, isTeam: Boolean(o.userData?.team) });
     });
-
-    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), shadowOnlyMat);
+    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), shadowOnlyMat);
     shadowPlane.rotation.x = -Math.PI / 2; shadowPlane.position.y = -0.01;
     shadowPlane.receiveShadow = true; scene.add(shadowPlane);
+    return { scene, pivot, meshes, shadowPlane };
+}
+
+window.renderTurret = async (cfg) => {
+    const built = buildWarshipTurret(THREE, cfg.spec);
+    const { scene, pivot, meshes, shadowPlane } = makeScene(built);
+    const fw = cfg.frameWidth, fh = cfg.frameHeight, ss = 2;
+    const ssW = fw * ss, ssH = fh * ss;
+    const viewW = fw / cfg.ppm, viewH = fh / cfg.ppm;
+    const shiftY = (cfg.anchorY - 0.5) * viewH;
+    const cam = new THREE.OrthographicCamera(-viewW / 2, viewW / 2, viewH / 2 + shiftY, -viewH / 2 + shiftY, 0.1, 140);
+    const pitch = (50 * Math.PI) / 180;
+    cam.position.set(0, Math.sin(pitch) * 32, Math.cos(pitch) * 32);
+    cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+
+    glCanvas.width = ssW; glCanvas.height = ssH; renderer.setSize(ssW, ssH, false);
+    const cols = cfg.columns.length, rows = cfg.rows;
+    const colorSheet = document.createElement("canvas"); colorSheet.width = cols * ssW; colorSheet.height = rows * ssH;
+    const shadowSheet = document.createElement("canvas"); shadowSheet.width = cols * ssW; shadowSheet.height = rows * ssH;
+    const teamSheet = document.createElement("canvas"); teamSheet.width = cols * ssW; teamSheet.height = rows * ssH;
+    const cCtx = colorSheet.getContext("2d"), sCtx = shadowSheet.getContext("2d"), tCtx = teamSheet.getContext("2d");
+
+    for (let r = 0; r < rows; r++) {
+        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        for (let c = 0; c < cols; c++) {
+            const slot = cfg.columns[c];
+            built.applyPose(slot.animation, slot.frame, slot.totalFrames);
+            shadowPlane.visible = false;
+            for (const x of meshes) x.mesh.material = x.orig;
+            renderer.clear(); renderer.render(scene, cam);
+            cCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            shadowPlane.visible = true;
+            for (const x of meshes) x.mesh.material = shadowOnlyMat;
+            renderer.clear(); renderer.render(scene, cam);
+            sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+
+            shadowPlane.visible = false;
+            for (const x of meshes) x.mesh.material = x.isTeam ? whiteMaskMat : occluderMat;
+            renderer.clear(); renderer.render(scene, cam);
+            tCtx.drawImage(glCanvas, c * ssW, r * ssH);
+        }
+    }
+    return {
+        colorSheet: colorSheet.toDataURL("image/png"),
+        shadowSheet: shadowSheet.toDataURL("image/png"),
+        teamSheet: teamSheet.toDataURL("image/png")
+    };
+};
+
+window.renderWarship = async (cfg) => {
+    const built = buildWarship(THREE, cfg.spec);
+    const { scene, pivot, meshes, shadowPlane } = makeScene(built);
 
     const fw = cfg.frameWidth, fh = cfg.frameHeight, ss = 2;
     const ssW = fw * ss, ssH = fh * ss;
@@ -81,6 +132,9 @@ window.renderWarship = async (cfg) => {
     cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
 
     glCanvas.width = ssW; glCanvas.height = ssH; renderer.setSize(ssW, ssH, false);
+
+    // Keep turrets hidden on hull sprite sheet so cruiser <id>-turret overlays cleanly
+    if (built.setTurretsVisible) built.setTurretsVisible(false);
 
     const cols = cfg.columns.length, rows = cfg.rows;
     const colorSheet = document.createElement("canvas"); colorSheet.width = cols * ssW; colorSheet.height = rows * ssH;
@@ -111,7 +165,8 @@ window.renderWarship = async (cfg) => {
         }
     }
 
-    // DS10 cameo (heroic 3/4 broadside)
+    // DS10 cameo (heroic 3/4 broadside — mount turrets on cruisers so cameo looks fully armed!)
+    if (built.setTurretsVisible) built.setTurretsVisible(true);
     const cw = 288, ch = 216;
     glCanvas.width = cw; glCanvas.height = ch; renderer.setSize(cw, ch, false);
     const span = (cfg.spec.hullLength || 7.4) * 0.72;
@@ -273,6 +328,39 @@ async function main() {
                 cameoWidth: 144, cameoHeight: 108
             });
             console.log(`Rendered ${spec.id} (${layout.cols}x${layout.rows}, ${spriteJson.size[0]}x${spriteJson.size[1]}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
+            if (spec.turret) {
+                const tt0 = Date.now();
+                const tJson = spriteJsonForWarshipTurret(spec.turret);
+                const tLayout = getSheetLayout(tJson);
+                const tres = await page.evaluate((cfg) => window.renderTurret(cfg), {
+                    spec, frameWidth: tJson.size[0], frameHeight: tJson.size[1],
+                    anchorY: tJson.anchor[1], ppm: spec.turret.ppm, columns: tLayout.columns, rows: tLayout.rows
+                });
+                const ttDir = path.join(tmpDir, spec.turret.id);
+                fs.mkdirSync(ttDir, { recursive: true });
+                const tc = path.join(ttDir, "color.png");
+                const ts = path.join(ttDir, "shadow.png");
+                const tt = path.join(ttDir, "team.png");
+                saveDataUrl(tres.colorSheet, tc);
+                saveDataUrl(tres.shadowSheet, ts);
+                saveDataUrl(tres.teamSheet, tt);
+                const outTurretDir = path.join(ROOT, "art/units", spec.turret.id);
+                fs.mkdirSync(outTurretDir, { recursive: true });
+                fs.writeFileSync(path.join(outTurretDir, "sprite.json"), JSON.stringify(tJson, null, 2) + "\n");
+                fs.writeFileSync(
+                    path.join(outTurretDir, "draw.js"),
+                    `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n\nexport const drawFrame = createSheetDrawer("${spec.turret.id}");\n`
+                );
+                manifest.push({
+                    id: spec.turret.id, faction: spec.faction,
+                    frameWidth: tJson.size[0], frameHeight: tJson.size[1],
+                    supersample: 2, density: 1, cols: tLayout.cols, rows: tLayout.rows,
+                    colorSheet: tc, shadowSheet: ts, teamSheet: tt, outUnitDir: outTurretDir,
+                    skipCameo: true
+                });
+                console.log(`Rendered ${spec.turret.id} (${tLayout.cols}x${tLayout.rows}, ${tJson.size[0]}x${tJson.size[1]}) in ${((Date.now() - tt0) / 1000).toFixed(1)}s`);
+            }
         }
     } finally {
         await browser.close();
