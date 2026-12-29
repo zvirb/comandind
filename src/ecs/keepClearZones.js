@@ -279,15 +279,16 @@ function pickDockInfoForZone(entity, building, queue, nav, tileSize) {
 /**
  * Collect all active keep-clear zones for the current simulation tick.
  */
-export function collectKeepClearZones({ world, tileMap = null, harvesterAISystem = null, nav = null } = {}) {
+export function collectKeepClearZones({ world, tileMap = null, harvesterAISystem = null, nav = null, entities = null } = {}) {
     const rects = [];
     const circles = [];
     const tileSize = tileMap?.tileSize ?? DEFAULT_TILE_SIZE;
     const tileWidth = tileMap?.width ?? 0;
     const tileHeight = tileMap?.height ?? 0;
+    const entityPool = entities ?? world?.entities;
 
-    if (world?.entities) {
-        for (const entity of world.entities) {
+    if (entityPool) {
+        for (const entity of entityPool) {
             if (!entity || !entity.active || entity.destroyed) continue;
             if (entity.getComponent(HealthComponent)?.isDead) continue;
             const tr = entity.getComponent(TransformComponent);

@@ -77,8 +77,9 @@ export function withoutAvoided(candidates, vehicle, now, isReachable) {
  * Find the nearest unmovable blocker directly ahead of `entity` along its route
  * (unpacked builder/mine, ground wreck, stranded unit, enemy, or stationary foreign unit).
  */
-export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSize = DEFAULT_TILE_SIZE, ignoreEntityId = null) {
-    if (!entity || !world?.entities) return null;
+export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSize = DEFAULT_TILE_SIZE, ignoreEntityId = null, candidates = null) {
+    const pool = candidates ?? world?.entities;
+    if (!entity || !pool) return null;
     const at = entity.getComponent(TransformComponent);
     const movement = entity.getComponent(MovementComponent);
     if (!at || !movement) return null;
@@ -98,7 +99,7 @@ export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSiz
 
     let best = null;
     let bestDistSq = Infinity;
-    for (const other of world.entities) {
+    for (const other of pool) {
         if (!other || other === entity || other.id === ignoreEntityId || !other.active || other.destroyed) continue;
         if (other.getComponent(HealthComponent)?.isDead) continue;
         const ot = other.getComponent(TransformComponent);

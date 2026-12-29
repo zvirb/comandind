@@ -208,6 +208,16 @@ describe("trade", () => {
     const yard = { id: 7 };
     const trade = (stock) => economist.trade(yard, { food: 8, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 0, ...stock });
 
+    test("puts surplus crystal toward a shortage even with building orders at the last tier", () => {
+        economist.baseSystem.currentTierOf = () => 4;
+        const stock = { food: 0, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 8, crystal: 40 };
+        jest.spyOn(economist, "stockOf").mockReturnValue(stock);
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "crystal", receiveType: "food", baseId: 7 }
+        });
+    });
+
     test("burns diesel when energy runs short, and buys diesel when there is none", () => {
         expect(trade({ "dirty-energy": 5, diesel: 2 })).toEqual({ type: "convert_energy", payload: { mode: "dirty", baseId: 7 } });
         expect(trade({ "dirty-energy": 5, steel: 40 })).toEqual({

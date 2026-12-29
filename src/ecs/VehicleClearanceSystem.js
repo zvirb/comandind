@@ -226,12 +226,20 @@ export class VehicleClearanceSystem extends System {
             world,
             tileMap: this.tileMap,
             harvesterAISystem: this.harvesterAISystem,
-            nav
+            nav,
+            entities: this.pathfinding?.entities ?? world.entities
         }));
 
         const vehicles = [...this.entities]
             .filter((entity) => entity && entity.active && !entity.destroyed && !entity.getComponent(HealthComponent)?.isDead)
             .sort((a, b) => a.id - b.id);
+        const blockerPool = [...vehicles];
+        for (const e of this.pathfinding?.entities ?? world.entities) {
+            if (!e || !e.active || e.destroyed) continue;
+            const w = e.getComponent("WreckComponent");
+            if (w && !w.isAir && !w.isNaval && !w.towedById) blockerPool.push(e);
+        }
+        this._blockerPool = blockerPool;
 
         for (const entity of vehicles) {
             const unit = entity.getComponent(UnitComponent);
@@ -487,7 +495,7 @@ export class VehicleClearanceSystem extends System {
         const ignoreId = (command?.currentCommand === "supply" || command?.currentCommand === "attack")
             ? (command.commandTarget?.targetId ?? null)
             : null;
-        const blocker = findUnmovableBlockerAhead(entity, this.world, tileSize, ignoreId);
+        const blocker = findUnmovableBlockerAhead(entity, this.world, tileSize, ignoreId, this._blockerPool);
         const blockerSide = blocker ? sideOf(blocker) : null;
         const enemyAhead = Boolean(
             blocker && mySide !== null && blockerSide !== null && areSidesEnemies(mySide, blockerSide, this.world)

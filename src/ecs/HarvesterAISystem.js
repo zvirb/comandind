@@ -776,11 +776,11 @@ export class HarvesterAISystem extends System {
         if (queue) {
             if (!queue.active || queue.active.entityId !== entity.id) {
                 const req = queue.requestDock(
-                entity.id,
-                typeKey,
-                Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
-                { durationMs: effectiveDuration }
-            );
+                    entity.id,
+                    typeKey,
+                    Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
+                    { durationMs: effectiveDuration }
+                );
                 if (req.status === "queued") {
                     harvester.state = "queued_for_dock";
                     harvester.dockQueueSlot = req.slot;

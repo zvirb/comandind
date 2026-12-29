@@ -335,6 +335,15 @@ export class BaseEconomist {
         }
         const research = this.researchOrder(yard, stock, simTimeMs);
         if (research) return research;
+        const crystalCap = this.currentTier() >= 4 ? 2 * HIGH_WATER.crystal : 3 * HIGH_WATER.crystal;
+        if (!activeResearch && this.currentTier() >= 3 && (stock.crystal || 0) > crystalCap) {
+            const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
+            if ((stock.crystal || 0) - ratio >= crystalCap) {
+                const [receiveType] = ["food", "concrete", "steel", "diesel", "copper"]
+                    .sort((a, b) => (stock[a] || 0) / (REBALANCE_TARGET[a] ?? 32) - (stock[b] || 0) / (REBALANCE_TARGET[b] ?? 32));
+                return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType: "crystal", receiveType, baseId: yard.id } };
+            }
+        }
         const canProduceVehicles = this.currentTier() >= 2
             && this.baseSystem.producersOf(this.playerId, "build-vehicles").length > 0
             && this.hasStandingVehicleFactory()
