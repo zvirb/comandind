@@ -5,6 +5,7 @@ import { World } from "../../World.js";
 import { HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../../Component.js";
 import { ResourceNodeComponent } from "../../ResourceComponents.js";
 import { VeterancySystem, awardEntityMilliXp } from "../../combat/veterancy.js";
+import { TERRAIN, TileMap } from "../../../map/TileMap.js";
 import {
     CrystalHazardSystem,
     DEFAULT_CRYSTAL_HAZARD_RULES,
@@ -47,7 +48,7 @@ function addUnit(world, unitType, tx, ty, {
 }
 
 describe("EC09 Cherenkovite infantry hazard", () => {
-    test("unprotected infantry take deterministic crystal toxin damage on green and rich blue crystal", () => {
+    test("unprotected infantry take toxin damage per crystal tile entered, and zero when stationary on spawn tile", () => {
         const world = new World();
         const events = [];
         world.addSystem(new CrystalHazardSystem(world, {
@@ -58,33 +59,54 @@ describe("EC09 Cherenkovite infantry hazard", () => {
         addCrystal(world, 2, 2, { variant: "green" });
         addCrystal(world, 5, 2, { variant: "blue" });
 
-        const greenSoldier = addUnit(world, "rifle", 2, 2);
-        const richSoldier = addUnit(world, "rifle", 5, 2);
+        const spawnedOnCrystal = addUnit(world, "rifle", 2, 2);
+        const greenWalker = addUnit(world, "rifle", 1, 2);
+        const richWalker = addUnit(world, "rifle", 4, 2);
 
-        world.update(1); // 1 second
-        expect(greenSoldier.hp.currentHealth).toBe(100 - DEFAULT_CRYSTAL_HAZARD_RULES.damagePerSecond);
-        expect(richSoldier.hp.currentHealth).toBe(100 - DEFAULT_CRYSTAL_HAZARD_RULES.richDamagePerSecond);
-        expect(greenSoldier.unit.inCrystalHazard).toBe(true);
-        expect(richSoldier.unit.inCrystalHazard).toBe(true);
+        // First tick initializes tile tracking: no spawn damage, heal-block active.
+        world.update(0.1);
+        expect(spawnedOnCrystal.hp.currentHealth).toBe(100);
+        expect(spawnedOnCrystal.unit.inCrystalHazard).toBe(true);
+        expect(greenWalker.unit.inCrystalHazard).toBe(false);
+
+        // Walk onto green and rich blue crystal tiles.
+        greenWalker.pos.x = 2.5 * TILE;
+        richWalker.pos.x = 5.5 * TILE;
+        world.update(0.5);
+
+        expect(spawnedOnCrystal.hp.currentHealth).toBe(100);
+        expect(greenWalker.hp.currentHealth).toBe(100 - DEFAULT_CRYSTAL_HAZARD_RULES.damagePerTile);
+        expect(richWalker.hp.currentHealth).toBe(100 - DEFAULT_CRYSTAL_HAZARD_RULES.richDamagePerTile);
+        expect(greenWalker.unit.inCrystalHazard).toBe(true);
+        expect(richWalker.unit.inCrystalHazard).toBe(true);
         expect(events).toHaveLength(2);
     });
 
-    test("damage accumulation is identical across step sizes", () => {
-        const run = (steps, dt) => {
+    test("crossing a 3-tile crystal strip deals identical damage regardless of step size", () => {
+        const run = (steps) => {
             const world = new World();
             world.addSystem(new CrystalHazardSystem(world, { tileSize: TILE }));
             addCrystal(world, 1, 1, { variant: "green" });
-            const soldier = addUnit(world, "rifle", 1, 1, { health: 100 });
-            for (let i = 0; i < steps; i++) world.update(dt);
+            addCrystal(world, 2, 1, { variant: "green" });
+            addCrystal(world, 3, 1, { variant: "green" });
+            const soldier = addUnit(world, "rifle", 0, 1, { health: 100 });
+            world.update(0.1);
+            const startX = 0.5 * TILE;
+            const endX = 4.5 * TILE;
+            for (let i = 1; i <= steps; i++) {
+                soldier.pos.x = startX + ((endX - startX) * i) / steps;
+                world.update(0.1);
+            }
             return soldier.hp.currentHealth;
         };
 
-        expect(run(20, 0.1)).toBe(88);
-        expect(run(4, 0.5)).toBe(88);
-        expect(run(1, 2.0)).toBe(88);
+        const expected = 100 - 3 * DEFAULT_CRYSTAL_HAZARD_RULES.damagePerTile;
+        expect(run(20)).toBe(expected);
+        expect(run(4)).toBe(expected);
+        expect(run(1)).toBe(expected);
     });
 
-    test("vehicles, embarked soldiers and sealed-suit infantry are immune", () => {
+    test("vehicles, embarked soldiers and sealed-suit infantry take zero damage crossing rich crystal", () => {
         const unitDefs = new Map([
             ["sealed-bio", { id: "sealed-bio", class: "infantry", abilities: { crystalImmune: true } }],
             ["rifle", { id: "rifle", class: "infantry" }]
@@ -93,10 +115,10 @@ describe("EC09 Cherenkovite infantry hazard", () => {
         world.addSystem(new CrystalHazardSystem(world, { tileSize: TILE, unitDefs }));
         addCrystal(world, 3, 3, { variant: "blue" });
 
-        const tank = addUnit(world, "main-tank", 3, 3, { unitClass: "vehicle", movementClass: "tracked", health: 400 });
-        const hazmat = addUnit(world, "hazmat-trooper", 3, 3, { faction: "factionC", health: 90 });
-        const dataImmune = addUnit(world, "sealed-bio", 3, 3, { faction: "factionC", health: 90 });
-        const embarked = addUnit(world, "rifle", 3, 3, { health: 80 });
+        const tank = addUnit(world, "main-tank", 2, 3, { unitClass: "vehicle", movementClass: "tracked", health: 400 });
+        const hazmat = addUnit(world, "hazmat-trooper", 2, 3, { faction: "factionC", health: 90 });
+        const dataImmune = addUnit(world, "sealed-bio", 2, 3, { faction: "factionC", health: 90 });
+        const embarked = addUnit(world, "rifle", 2, 3, { health: 80 });
         embarked.unit.embarkedInId = tank.entity.id;
 
         expect(isCrystalImmune(hazmat.entity, unitDefs)).toBe(true);
@@ -104,7 +126,10 @@ describe("EC09 Cherenkovite infantry hazard", () => {
         expect(isCrystalImmune(tank.entity, unitDefs)).toBe(true);
         expect(isCrystalImmune(embarked.entity, unitDefs)).toBe(false);
 
-        world.update(5);
+        world.update(0.1);
+        for (const u of [tank, hazmat, dataImmune, embarked]) u.pos.x = 3.5 * TILE;
+        world.update(0.5);
+
         expect(tank.hp.currentHealth).toBe(400);
         expect(hazmat.hp.currentHealth).toBe(90);
         expect(dataImmune.hp.currentHealth).toBe(90);
@@ -147,5 +172,14 @@ describe("EC09 Cherenkovite infantry hazard", () => {
         world.update(1);
         expect(hazmat.unit.inCrystalHazard).toBe(false);
         expect(hazmat.hp.currentHealth).toBeGreaterThanOrEqual(hpBeforeDepleted);
+    });
+
+    test("infantry movement cost prefers open ground over crystal while keeping crystal passable", () => {
+        const map = new TileMap({ width: 5, height: 1 });
+        map.setTerrain(1, 0, TERRAIN.GROUND);
+        map.setTerrain(2, 0, TERRAIN.CRYSTAL);
+        expect(map.isPassable(2, 0, "infantry")).toBe(true);
+        expect(map.getMovementCost(2, 0, "infantry")).toBeGreaterThan(map.getMovementCost(1, 0, "infantry"));
+        expect(map.getMovementCost(2, 0, "infantry")).toBe(4.5);
     });
 });
