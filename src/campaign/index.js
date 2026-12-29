@@ -61,6 +61,7 @@ export {
     createInitialCampaignProgress,
     loadCampaignProgress,
     saveCampaignProgress,
+    setCampaignDifficulty,
     putCampaignBlob,
     getCampaignBlob,
     deleteCampaignBlob,
@@ -73,4 +74,15 @@ export {
     recordCampaignDefeat,
     resetCampaignStore
 } from "./campaignStore.js";
+export {
+    CAMPAIGN_DIFFICULTY_IDS,
+    DEFAULT_CAMPAIGN_DIFFICULTY,
+    CAMPAIGN_DIFFICULTY_LABELS,
+    DEFAULT_CAMPAIGN_DIFFICULTY_TABLE,
+    normalizeCampaignDifficulty,
+    resolveCampaignDifficultyNumbers,
+    describeCampaignDifficulty,
+    resolveStartingResourcesForDifficulty,
+    resolveMissionForDifficulty
+} from "./campaignDifficulty.js";
 

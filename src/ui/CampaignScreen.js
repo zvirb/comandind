@@ -13,11 +13,18 @@ import {
     computeGrowingMapLayout,
     getCampaignById
 } from "../campaign/campaignCatalog.js";
+import {
+    CAMPAIGN_DIFFICULTY_IDS,
+    CAMPAIGN_DIFFICULTY_LABELS,
+    DEFAULT_CAMPAIGN_DIFFICULTY,
+    describeCampaignDifficulty,
+    normalizeCampaignDifficulty
+} from "../campaign/campaignDifficulty.js";
 import { createInitialCampaignProgress } from "../campaign/campaignStore.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { formatClock } from "../theme/typography.js";
-import { button, el, panel, stepIndex } from "./kit/controls.js";
+import { button, dropdown, el, panel, stepIndex } from "./kit/controls.js";
 import { loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "campaign-screen-styles";
@@ -317,6 +324,34 @@ const CAMPAIGN_CSS = `
     padding-top: 0.25rem;
     border-top: var(--border-hairline) solid rgba(255, 255, 255, 0.08);
 }
+.campaign-difficulty-card {
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: var(--border-hairline) solid var(--hud-border);
+    background: var(--hud-surface-sunken);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.campaign-difficulty-card__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+.campaign-difficulty-card__label {
+    font: 700 0.75rem/1.2 var(--font-display);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--hud-ink-secondary);
+}
+.campaign-difficulty-card__control {
+    min-width: 9.5rem;
+}
+.campaign-difficulty-card__note {
+    font: 400 0.72rem/1.3 var(--font-ui);
+    color: var(--hud-ink-secondary);
+}
 .campaign-footer {
     display: flex;
     align-items: center;
@@ -566,6 +601,8 @@ export class CampaignScreen {
         initialMissionNumber = null,
         onContinue = null,
         onStartMission = null,
+        onDifficultyChange = null,
+        rules = null,
         onBack = () => {},
         doc = document
     } = {}) {
@@ -573,6 +610,8 @@ export class CampaignScreen {
         this.progress = progress || createInitialCampaignProgress();
         this.onContinue = onContinue;
         this.onStartMission = onStartMission;
+        this.onDifficultyChange = onDifficultyChange;
+        this.rules = rules;
         this.onBack = onBack;
 
         this.initialLastFaction = this.doc.documentElement.dataset.lastFaction || "factionA";
@@ -652,6 +691,16 @@ export class CampaignScreen {
         this.root?.querySelector(`[data-mission="${num}"]`)?.focus();
     }
 
+    setDifficulty(difficulty) {
+        const level = normalizeCampaignDifficulty(difficulty);
+        const entry = this.progress.campaigns?.[this.selectedCampaignId];
+        if (!entry || !entry.unlocked) return;
+        entry.difficulty = level;
+        this.onDifficultyChange?.({ campaignId: this.selectedCampaignId, difficulty: level });
+        this.render();
+        this.root?.querySelector("#campaign-difficulty-control button")?.focus();
+    }
+
     build() {
         this.backdrop = el("canvas", { class: "campaign-backdrop", "aria-hidden": "true" });
         this.resize();
@@ -680,7 +729,9 @@ export class CampaignScreen {
             unlocked: campaign.id === "un",
             unlockedMission: campaign.id === "un" ? 1 : 0,
             currentMission: 1,
+            difficulty: DEFAULT_CAMPAIGN_DIFFICULTY,
             completedMissions: [],
+            wonDifficultyByMission: {},
             completed: false,
             hasActiveSave: false,
             activeMission: null,
@@ -688,6 +739,8 @@ export class CampaignScreen {
             activePlayTimeMs: 0,
             savedStarts: {}
         };
+        const currentDiff = normalizeCampaignDifficulty(entry.difficulty || DEFAULT_CAMPAIGN_DIFFICULTY);
+        const diffInfo = describeCampaignDifficulty(currentDiff, this.rules);
         const meta = campaign.missions.find((m) => m.missionNumber === this.selectedMission) || campaign.missions[0];
         const completedCampaigns = CAMPAIGN_ORDER.filter((id) => this.progress.campaigns?.[id]?.completed).length;
 
@@ -741,7 +794,8 @@ export class CampaignScreen {
             let statusText = "Locked";
             let statusMod = "";
             if (isDone) {
-                statusText = "Won";
+                const wonDiff = normalizeCampaignDifficulty(entry.wonDifficultyByMission?.[m.missionNumber] || DEFAULT_CAMPAIGN_DIFFICULTY);
+                statusText = `Won · ${CAMPAIGN_DIFFICULTY_LABELS[wonDiff]}`;
                 statusMod = "campaign-badge--won";
             } else if (isActive) {
                 statusText = "In progress";
@@ -815,6 +869,32 @@ export class CampaignScreen {
             ? `Doubles from ${meta.mapSize / 2}×${meta.mapSize / 2} toward ${meta.growDirection.toUpperCase()}. Existing base stays on the map.`
             : "Opening 128×128 sector. Each new mission doubles the battlefield around your base.";
 
+        const difficultyCard = el(
+            "div",
+            { class: "campaign-difficulty-card" },
+            el(
+                "div",
+                { class: "campaign-difficulty-card__row" },
+                el("span", { class: "campaign-difficulty-card__label" }, "Difficulty"),
+                el(
+                    "div",
+                    { class: "campaign-difficulty-card__control", id: "campaign-difficulty-control" },
+                    dropdown({
+                        label: "Difficulty",
+                        selected: currentDiff,
+                        disabled: !entry.unlocked,
+                        disabledReason: !entry.unlocked ? lockReasonFor(campaign) : undefined,
+                        options: CAMPAIGN_DIFFICULTY_IDS.map((id) => ({
+                            id,
+                            label: CAMPAIGN_DIFFICULTY_LABELS[id]
+                        })),
+                        onSelect: (next) => this.setDifficulty(next)
+                    })
+                )
+            ),
+            el("span", { class: "campaign-difficulty-card__note" }, diffInfo.summary)
+        );
+
         const rightCol = el(
             "div",
             { class: "campaign-col" },
@@ -830,6 +910,7 @@ export class CampaignScreen {
                     el("span", { class: "campaign-map-meta__note" }, growNote)
                 )
             ),
+            difficultyCard,
             el(
                 "div",
                 { class: "campaign-brief-card" },
@@ -863,7 +944,8 @@ export class CampaignScreen {
                     disabledReason: !missionUnlocked ? "Win the previous mission to unlock this start." : undefined,
                     onClick: () => this.onStartMission?.({
                         campaignId: campaign.id,
-                        missionNumber: meta.missionNumber
+                        missionNumber: meta.missionNumber,
+                        difficulty: currentDiff
                     })
                 });
                 secondaryBtn.id = "campaign-replay-btn";
@@ -882,7 +964,7 @@ export class CampaignScreen {
             this.primaryBtn = button({
                 label: `Continue (Mission ${activeNum})`,
                 kind: "primary",
-                onClick: () => this.onContinue?.({ campaignId: campaign.id })
+                onClick: () => this.onContinue?.({ campaignId: campaign.id, difficulty: currentDiff })
             });
         } else if (entry.completed) {
             this.primaryBtn = button({
@@ -890,7 +972,8 @@ export class CampaignScreen {
                 kind: "primary",
                 onClick: () => this.onStartMission?.({
                     campaignId: campaign.id,
-                    missionNumber: meta.missionNumber
+                    missionNumber: meta.missionNumber,
+                    difficulty: currentDiff
                 })
             });
         } else if (meta.missionNumber < entry.currentMission && meta.missionNumber <= entry.unlockedMission) {
@@ -899,7 +982,8 @@ export class CampaignScreen {
                 kind: "primary",
                 onClick: () => this.onStartMission?.({
                     campaignId: campaign.id,
-                    missionNumber: entry.currentMission
+                    missionNumber: entry.currentMission,
+                    difficulty: currentDiff
                 })
             });
         } else {
@@ -908,7 +992,8 @@ export class CampaignScreen {
                 kind: "primary",
                 onClick: () => this.onStartMission?.({
                     campaignId: campaign.id,
-                    missionNumber: entry.currentMission
+                    missionNumber: entry.currentMission,
+                    difficulty: currentDiff
                 })
             });
         }
