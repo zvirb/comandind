@@ -16,6 +16,7 @@ export {
     applyCombatModifierPermille,
     doesUnitFeel,
     canUnitPanic,
+    isCouncilTentBuildingType,
     exportUnitLoyaltyState,
     restoreUnitLoyaltyState
 } from "./emotionRules.js";

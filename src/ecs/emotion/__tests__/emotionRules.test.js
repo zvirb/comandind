@@ -10,6 +10,7 @@ import {
     createInitialEmotionState,
     doesUnitFeel,
     getCombatEmotionModifiers,
+    isCouncilTentBuildingType,
     restingPrideForRank,
     steadyNervePercent,
     stepEmotionState,
@@ -220,5 +221,34 @@ describe("EM01 emotion rules and numbers", () => {
         expect(doesUnitFeel({ id: "hq", isBuilding: true }, rules)).toBe(false);
         expect(doesUnitFeel({ id: "cow", isAnimal: true }, rules)).toBe(false);
         expect(doesUnitFeel({ id: "landmine", class: "vehicle" }, rules)).toBe(false);
+    });
+
+    test("councilTent block validates and grants non-stacking fear fade and panic line bonuses (AB21)", () => {
+        expect(validateEmotionData(rules)).toEqual([]);
+        expect(isCouncilTentBuildingType("council-tent", rules)).toBe(true);
+        expect(isCouncilTentBuildingType("hq", rules)).toBe(false);
+        expect(isCouncilTentBuildingType(null, rules)).toBe(false);
+
+        const badExtra = clone(rules);
+        badExtra.councilTent.extraField = true;
+        expect(validateEmotionData(badExtra).length).toBeGreaterThan(0);
+
+        const badRadius = clone(rules);
+        badRadius.councilTent.radiusTiles = 0;
+        expect(validateEmotionData(badRadius).length).toBeGreaterThan(0);
+
+        const start = { fear: 200, anger: 100, pride: 200, loyalty: 600, rank: 0, nervePercent: 100 };
+        const clearBase = stepEmotionState(start, { enemyHealth: 0, friendHealth: 100, calmFriends: 0, enemiesNear: false }, rules);
+        const clearNearTent = stepEmotionState(start, { enemyHealth: 0, friendHealth: 100, calmFriends: 0, enemiesNear: false, nearCouncilTent: true }, rules);
+        expect(clearBase.fear - clearNearTent.fear).toBe(rules.councilTent.fearFadeBonus);
+
+        const enemyBase = stepEmotionState(start, { enemyHealth: 100, friendHealth: 100, calmFriends: 0, enemiesNear: true }, rules);
+        const enemyNearTent = stepEmotionState(start, { enemyHealth: 100, friendHealth: 100, calmFriends: 0, enemiesNear: true, nearCouncilTent: true }, rules);
+        expect(enemyBase.fear - enemyNearTent.fear).toBe(rules.councilTent.fearFadeBonus);
+
+        expect(computePanicLine(600, rules, { nearCouncilTent: false })).toBe(830);
+        expect(computePanicLine(600, rules, { nearCouncilTent: true })).toBe(875);
+        expect(computePanicLine(1000, rules, { nearCouncilTent: true })).toBe(995);
+        expect(computePanicLine(1000, rules, { nearCouncilTent: true })).toBeLessThan(rules.bounds.max);
     });
 });
