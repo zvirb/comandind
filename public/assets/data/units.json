@@ -260,6 +260,39 @@
           "role": "UNCC Ration Farm crop and livestock harvester (1.4x1)",
           "weakAgainst": "Raider cars and aircraft"
         }
+      },
+      "factionB": {
+        "name": "NALF Farm Tractor and Cart",
+        "description": "Sun-faded open farm tractor towing a slatted wooden harvest cart for gathering wheat and Oasis Farm livestock.",
+        "cost": 570,
+        "costs": {
+          "food": 0,
+          "concrete": 5,
+          "steel": 12,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 8,
+        "health": 410,
+        "speed": 26,
+        "turnRate": 165,
+        "sight": 5,
+        "spriteId": "b-food-harvester",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "harvestsFood": true,
+          "gathers": [
+            "wheat",
+            "livestock"
+          ]
+        },
+        "tooltip": {
+          "role": "NALF Oasis Farm crop and livestock tractor-cart (1.4x1)",
+          "weakAgainst": "Patrol cars and aircraft"
+        }
       }
     }
   },
@@ -352,6 +385,40 @@
         "tooltip": {
           "role": "UNCC tracked quarry shovel that unpacks on metal/stone seams (2.7x1.7)",
           "weakAgainst": "Artillery, bombers and saboteurs"
+        }
+      },
+      "factionB": {
+        "name": "NALF Drill and Blast Truck",
+        "description": "Heavy desert truck carrying a folding percussion drill mast, compressor and blasting-powder chests under camouflage netting; unpacks permanently on stone or metal seams.",
+        "cost": 1060,
+        "costs": {
+          "food": 4,
+          "concrete": 7,
+          "steel": 17,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 3,
+          "clean-energy": 0
+        },
+        "buildTime": 12,
+        "health": 530,
+        "speed": 17,
+        "turnRate": 100,
+        "sight": 5,
+        "spriteId": "b-mobile-mine",
+        "voiceSet": "nalf-engineer-vehicle",
+        "abilities": {
+          "unpacksOnOreSeam": true,
+          "extracts": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "NALF drill-and-blast rig that unpacks on metal or stone seams (2.7x1.7)",
+          "weakAgainst": "Artillery and bombers once unpacked"
         }
       }
     }
@@ -447,6 +514,40 @@
           "role": "UNCC heavy quarry ore hauler (2.7x1.7)",
           "weakAgainst": "Flank raiders and road mines"
         }
+      },
+      "factionB": {
+        "name": "NALF Overloaded Lorry",
+        "description": "Patched long-bonnet surplus lorry with planked side extensions heaped high with iron, copper and quarry stone between seams and the Crushing Yard.",
+        "cost": 610,
+        "costs": {
+          "food": 3,
+          "concrete": 3,
+          "steel": 12,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 370,
+        "speed": 29,
+        "turnRate": 135,
+        "sight": 5,
+        "spriteId": "b-mine-truck",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "mineHaulage": true,
+          "hauls": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "Fast, lightly built NALF ore and stone lorry (2.7x1.7)",
+          "weakAgainst": "Ambush fire and aircraft"
+        }
       }
     }
   },
@@ -538,6 +639,38 @@
         },
         "tooltip": {
           "role": "UNCC tracked land oil-seep drilling rig (2.7x1.7)",
+          "weakAgainst": "Artillery, bombers and fire"
+        }
+      },
+      "factionB": {
+        "name": "NALF Wildcat Rig",
+        "description": "Improvised desert wildcat drilling lorry with guy-wired pipe derrick, belt-driven mud pump and drum manifold; unpacks permanently on a land oil seep.",
+        "cost": 1320,
+        "costs": {
+          "food": 4,
+          "concrete": 7,
+          "steel": 23,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 3,
+          "clean-energy": 0
+        },
+        "buildTime": 14,
+        "health": 530,
+        "speed": 17,
+        "turnRate": 100,
+        "sight": 5,
+        "spriteId": "b-oil-rig",
+        "voiceSet": "nalf-engineer-vehicle",
+        "abilities": {
+          "unpacksOnOilSeep": true,
+          "extracts": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "NALF wildcat drilling rig that unpacks on land oil seeps (2.7x1.7)",
           "weakAgainst": "Artillery, bombers and fire"
         }
       }
@@ -721,6 +854,35 @@
         "tooltip": {
           "role": "UNCC field refuelling bowser (1.5x1)",
           "weakAgainst": "Raider cars and aircraft"
+        }
+      },
+      "factionB": {
+        "name": "NALF Jerrycan Pickup",
+        "description": "Fast desert pickup stacked with lashed twenty-litre jerrycans, hand pump and hose reel for topping up raiders and trucks on the move.",
+        "cost": 430,
+        "costs": {
+          "food": 2,
+          "concrete": 3,
+          "steel": 10,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 6,
+        "health": 240,
+        "speed": 30,
+        "turnRate": 160,
+        "sight": 6,
+        "spriteId": "b-supply-truck",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "fieldRefuel": true
+        },
+        "tooltip": {
+          "role": "Fast NALF jerrycan fuel pickup (1.5x1)",
+          "weakAgainst": "Patrol cars, machine guns and aircraft"
         }
       }
     }
@@ -1525,6 +1687,43 @@
           "role": "UNCC heavy diesel-electric inter-base supply train (3x1)",
           "weakAgainst": "Track demolition and dive bombers"
         }
+      },
+      "factionB": {
+        "name": "NALF Patched Goods Train",
+        "description": "Repaired pre-war shunting locomotive with patched boiler plates and tarpaulin-draped wagons moving bulk materials along desert rail lines.",
+        "cost": 440,
+        "costs": {
+          "food": 0,
+          "concrete": 3,
+          "steel": 15,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 9,
+        "health": 430,
+        "speed": 64,
+        "turnRate": 95,
+        "sight": 5,
+        "spriteId": "b-train",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "railLineTransport": true,
+          "consist": {
+            "lengthTiles": 3,
+            "bogieSpacingTiles": 0.9,
+            "couplerGapTiles": 0.25,
+            "wagonCount": 2,
+            "engineSpriteId": "b-train-engine",
+            "wagonSpriteId": "b-train-wagon"
+          }
+        },
+        "tooltip": {
+          "role": "Fast patched NALF inter-base freight train (3x1)",
+          "weakAgainst": "Track demolition and strike aircraft"
+        }
       }
     }
   },
@@ -1698,6 +1897,33 @@
           "role": "UNCC amphibious transport (5x3)",
           "strongAgainst": "Landing operations without a pier",
           "weakAgainst": "Shore batteries and aircraft"
+        }
+      },
+      "factionB": {
+        "name": "NALF Coastal Lighter",
+        "description": "Shallow-draught converted harbour lighter with welded drop-bow ramp, sandbagged wheelhouse and camouflage tarpaulins; beaches fighters, raiders or a Workshop Truck directly on open sand.",
+        "cost": 660,
+        "costs": {
+          "food": 3,
+          "concrete": 0,
+          "steel": 19,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 8,
+        "health": 510,
+        "speed": 16,
+        "turnRate": 54,
+        "sight": 6,
+        "spriteId": "b-landing-craft",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "Fast NALF beach-landing coastal lighter (5x3)",
+          "strongAgainst": "Surprise landings on undefended beaches",
+          "weakAgainst": "Shore batteries, gunboats and cruisers"
         }
       }
     },
@@ -4999,5 +5225,71 @@
       "weakAgainst": "All armed units and crossfire (unarmed)"
     },
     "description": "Unarmed UN field physician in white coat with rolled sleeves, pale blue helmet and armband, stethoscope and canvas medical bag; heals soldiers and townspeople and treats Cherenkovite sickness."
+  },
+  "scrap-truck": {
+    "name": "NALF Scrap Truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 460,
+    "costs": {
+      "food": 2,
+      "concrete": 2,
+      "steel": 11,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 240,
+    "speed": 32,
+    "weight": "light",
+    "turnRate": 155,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 460,
+      "tank": 1.5
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-scrap-truck",
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#8a7652"
+    },
+    "voiceSet": "nalf-logistics",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wreckSalvage": {
+        "salvageRatio": 0.5,
+        "leavesRemainingHalf": true,
+        "fastStrip": true,
+        "capacity": 16,
+        "resources": [
+          "steel",
+          "copper"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Fast unarmed battlefield scrap lorry; strips half a wreck quickly and leaves half (1.8x1.1)",
+      "strongAgainst": "Reaching tank wrecks before slower recovery crawlers",
+      "weakAgainst": "Any armed combat unit"
+    },
+    "description": "Long low desert truck with tripod hoist, chains, hand winch, slatted wooden bed and salvaged tank road-wheels lashed along the sides; strips half a wreck fast and gets out."
   }
 }
