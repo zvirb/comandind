@@ -144,9 +144,9 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "command-post"]);
-        expect(replacedIdsForFaction(baseBuildings, "factionB", "buildings").size).toBe(0);
-        expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("hq");
-        expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["refinery", "hq"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
+        expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
+        expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "command-trailer"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionC")).toBe("assay-institute");
         expect(dropoffTypesForFaction(baseBuildings, "factionC")).toEqual(["assay-smelter", "assay-institute"]);
@@ -211,9 +211,11 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(aMenu).not.toContain("factory");
         expect(aMenu).not.toContain("barracks");
         expect(aMenu).not.toContain("command-post");
-        expect(bMenu).toContain("refinery");
+        expect(bMenu).toContain("crushing-yard");
         expect(bMenu).toContain("factory");
-        expect(bMenu).toContain("barracks");
+        expect(bMenu).toContain("tent-camp");
+        expect(bMenu).not.toContain("refinery");
+        expect(bMenu).not.toContain("barracks");
         expect(bMenu).not.toContain("ore-works");
         expect(bMenu).not.toContain("tank-works");
         expect(bMenu).not.toContain("hut-camp");

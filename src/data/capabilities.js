@@ -96,7 +96,7 @@ export const ROSTER_1950_BUILDING_ROLES = Object.freeze({
     }),
     b: Object.freeze({
         "generator-pit": "power",
-        "blueglass-boiler": "power-adv",
+        // blueglass-boiler (SB-W03) is dirty Tier-2 crystal-coal power, so power-adv remains clean-power stand-in until wind-charger/stream-turbine.
         "tent-camp": "barracks",
         "cave-arsenal": "tech",
         "smugglers-airstrip": "airfield",
