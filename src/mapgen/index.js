@@ -62,6 +62,10 @@ import {
     normalizeAcrossWaterKind,
     validateAcrossTheWaterMap
 } from './AcrossTheWaterBuilder.js';
+import {
+    buildGreatRiverMap,
+    validateGreatRiverMap
+} from './GreatRiverBuilder.js';
 
 /** Match sizes the skirmish setup offers. */
 export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
@@ -159,7 +163,9 @@ export {
     buildTwoShoresMap,
     computeSeaWidthTiles,
     normalizeAcrossWaterKind,
-    validateAcrossTheWaterMap
+    validateAcrossTheWaterMap,
+    buildGreatRiverMap,
+    validateGreatRiverMap
 };
 
 // Default export is the main generator
