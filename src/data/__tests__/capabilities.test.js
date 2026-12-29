@@ -147,7 +147,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
         expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
-        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks"]));
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall"]));
         expect(headquartersIdForFaction(baseBuildings, "factionC")).toBe("assay-institute");
         expect(dropoffTypesForFaction(baseBuildings, "factionC")).toEqual(["assay-smelter", "supply-dump", "assay-institute"]);
         expect(baseUnits.get("train").buildMenu).toBe(false);
@@ -416,7 +416,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(hasUnitCapability("builder", "builder")).toBe(true);
         expect(unitCapabilitiesOf({ id: "custom-harv", capabilities: ["harvester"] })).toEqual(["harvester"]);
         expect(economyComponentKind({ id: "custom-mine", capabilities: ["mobile-mine"] })).toBe("mobile-mine");
-        expect(findBuildingForFaction(baseBuildings, "factionC", "repair")?.id).toBe("repair");
+        expect(findBuildingForFaction(baseBuildings, "factionC", "repair")?.id).toBe("calibration-bay");
         expect(findUnitForFaction(baseUnits, "factionB", "builder")?.id).toBe("builder");
     });
 
