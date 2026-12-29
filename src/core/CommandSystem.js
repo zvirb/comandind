@@ -102,7 +102,8 @@ export const COMMAND_TYPES = Object.freeze({
     HAND_OVER_STORES: "hand_over_stores",
     LOAD_TRANSPORT: "load_transport",
     UNLOAD_TRANSPORT: "unload_transport",
-    CIVILIAN_ORDER: "civilian_order"
+    CIVILIAN_ORDER: "civilian_order",
+    CONVERT_VEHICLE: "convert_vehicle"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -380,6 +381,12 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.simSec !== undefined && p.simSec !== null) out.simSec = Number(p.simSec);
         return out;
     }
+    case COMMAND_TYPES.CONVERT_VEHICLE: {
+        const out = { entityIds: normalizeEntityIds(p.entityIds) };
+        if (isNonEmptyString(p.kitId)) out.kitId = p.kitId;
+        if (isNonEmptyString(p.ammoMode)) out.ammoMode = p.ammoMode;
+        return out;
+    }
     case COMMAND_TYPES.HAND_OVER_STORES: {
         const out = {};
         if (typeof p.toSide === "string" && p.toSide.length > 0) out.toSide = p.toSide;
@@ -568,6 +575,12 @@ export function validateCommand(cmd) {
         }
         if (typeof p.action !== "string" || p.action.length === 0) {
             errors.push("civilian_order requires non-empty action");
+        }
+        break;
+    case COMMAND_TYPES.CONVERT_VEHICLE:
+        validateEntityIds(p, errors);
+        if (!isNonEmptyString(p.kitId) && !isNonEmptyString(p.ammoMode)) {
+            errors.push("convert_vehicle requires kitId or ammoMode");
         }
         break;
     case COMMAND_TYPES.HAND_OVER_STORES:
@@ -1540,6 +1553,38 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.CIVILIAN_ORDER, tick, playerId: CIVILIAN_SIDE_ID, ...applied });
         return { ...base, ok: true, affectedIds: [], details: applied };
+    }
+
+    case COMMAND_TYPES.CONVERT_VEHICLE: {
+        const conv = world?.vehicleConversionSystem;
+        if (!conv) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_conversion_system" };
+        }
+        const affectedIds = [];
+        const details = [];
+        for (const id of payload.entityIds || []) {
+            const entity = world.getEntityById?.(id);
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (enforceOwnership && sideOf(entity) !== commandSide) continue;
+            if (payload.ammoMode) {
+                const ok = conv.setMortarAmmoMode(entity, payload.ammoMode);
+                if (ok) {
+                    affectedIds.push(id);
+                    details.push({ id, ammoMode: payload.ammoMode });
+                }
+            } else if (payload.kitId) {
+                const res = conv.startConversion(entity, payload.kitId);
+                if (res.ok) {
+                    affectedIds.push(id);
+                    details.push({ id, ...res });
+                }
+            }
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_vehicles" };
+        }
+        emit({ type: COMMAND_TYPES.CONVERT_VEHICLE, tick, playerId: commandSide, affectedIds, kitId: payload.kitId, ammoMode: payload.ammoMode });
+        return { ...base, ok: true, affectedIds, details };
     }
 
     case COMMAND_TYPES.HAND_OVER_STORES: {
