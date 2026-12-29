@@ -547,7 +547,8 @@
     "railway": {
       "name": "Railway",
       "ends": [
-        "rail-station"
+        "rail-station",
+        "container-quay"
       ],
       "post": "rail",
       "ground": "land",
@@ -1133,6 +1134,41 @@
       "loadMethod": "hands-crane",
       "unloadMethod": "hands-crane",
       "onHit": "crates"
+    }
+  },
+  "superweapons": {
+    "chargeSeconds": 300,
+    "warningDurationSeconds": 10,
+    "atomicBomber": {
+      "speedPxPerSec": 150,
+      "bomberHealth": 420,
+      "blastRadiusTiles": 6.5,
+      "centerDamage": 1600,
+      "edgeDamageShare": 0.25,
+      "burnRadiusTiles": 5.5
+    },
+    "crystalGasRocket": {
+      "raiseSeconds": 5,
+      "flightSeconds": 3,
+      "impactRadiusTiles": 2.0,
+      "impactDamage": 110,
+      "buildingDamageShare": 0.12,
+      "cloudRadiusTiles": 4.5,
+      "cloudDurationSeconds": 50,
+      "baseDamagePerSecond": 14,
+      "maskDelaySeconds": 2,
+      "maskedDamageShare": 0.34,
+      "rainWashMultiplier": 2.0
+    },
+    "splinterMissile": {
+      "flightSeconds": 3.5,
+      "dartFallSeconds": 0.45,
+      "dartStaggerSeconds": 0.015,
+      "circleRadiusTiles": 6.0,
+      "dartCount": 24,
+      "maxBuildingDarts": 6,
+      "buildingDamage": 650,
+      "splitHeightPx": 240
     }
   }
 }

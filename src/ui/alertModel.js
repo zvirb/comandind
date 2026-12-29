@@ -145,6 +145,28 @@ export const ALERT_RULES = Object.freeze({
         voiceId: null,
         ping: false
     }),
+    "superweapon-ready": Object.freeze({
+        title: "Superweapon ready",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 2000,
+        durationMs: 10000,
+        soundId: "ui-ready",
+        voiceId: "announcer-superweapon-ready",
+        ping: true
+    }),
+    "superweapon-launched": Object.freeze({
+        title: "Superweapon launched!",
+        severity: ALERT_SEVERITIES.CRITICAL,
+        priority: 0,
+        areaPx: Infinity,
+        cooldownMs: 1000,
+        durationMs: 12000,
+        soundId: "ui-alarm",
+        voiceId: "announcer-superweapon-launched",
+        ping: true
+    }),
     custom: Object.freeze({
         title: "Alert",
         severity: ALERT_SEVERITIES.INFO,

@@ -34,6 +34,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { SuperweaponSystem } from "../../ecs/combat/SuperweaponSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
@@ -46,6 +47,7 @@ import { BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
 import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
 import { resolveWarheads } from "../../ecs/combat/damage.js";
 import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../../ecs/combat/SpecialistAndHeroSystem.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
@@ -461,6 +463,14 @@ export function runHeadlessMatch({
     });
     world.addSystem(new BaseStockSystem(world, { match, tileSize, buildingDefs: gameData.buildings }));
     world.addSystem(powerSystem);
+    world.addSystem(new SuperweaponSystem(world, {
+        match,
+        tileMap,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
+        powerSystem,
+        rules: gameData.rules?.superweapons
+    }));
     world.addSystem(new PollutionSystem(world, { match, buildingDefs: gameData.buildings }));
     const progressSystem = new BuildingProgressSystem(world, {
         match,
@@ -470,6 +480,7 @@ export function runHeadlessMatch({
     world.addSystem(progressSystem);
     const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
     world.addSystem(repairSystem);
+    world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

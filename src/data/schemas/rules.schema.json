@@ -3073,6 +3073,96 @@
         "hqWearOffRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
         "hqWearOffPerSec": { "type": "number", "minimum": 0 }
       }
+    },
+    "superweapons": {
+      "type": "object",
+      "description": "1950s per-faction superweapon charge, blast, drifting crystal gas cloud and splinter dart rules (C10, Q14, Q77).",
+      "additionalProperties": false,
+      "required": [
+        "chargeSeconds",
+        "warningDurationSeconds",
+        "atomicBomber",
+        "crystalGasRocket",
+        "splinterMissile"
+      ],
+      "properties": {
+        "chargeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "warningDurationSeconds": { "type": "number", "minimum": 0 },
+        "atomicBomber": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "speedPxPerSec",
+            "bomberHealth",
+            "blastRadiusTiles",
+            "centerDamage",
+            "edgeDamageShare",
+            "burnRadiusTiles"
+          ],
+          "properties": {
+            "speedPxPerSec": { "type": "number", "exclusiveMinimum": 0 },
+            "bomberHealth": { "type": "number", "exclusiveMinimum": 0 },
+            "blastRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "centerDamage": { "type": "number", "exclusiveMinimum": 0 },
+            "edgeDamageShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "burnRadiusTiles": { "type": "number", "minimum": 0 }
+          }
+        },
+        "crystalGasRocket": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raiseSeconds",
+            "flightSeconds",
+            "impactRadiusTiles",
+            "impactDamage",
+            "buildingDamageShare",
+            "cloudRadiusTiles",
+            "cloudDurationSeconds",
+            "baseDamagePerSecond",
+            "maskDelaySeconds",
+            "maskedDamageShare",
+            "rainWashMultiplier"
+          ],
+          "properties": {
+            "raiseSeconds": { "type": "number", "minimum": 0 },
+            "flightSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "impactRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "impactDamage": { "type": "number", "minimum": 0 },
+            "buildingDamageShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "cloudRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "cloudDurationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "baseDamagePerSecond": { "type": "number", "minimum": 0 },
+            "maskDelaySeconds": { "type": "number", "minimum": 0 },
+            "maskedDamageShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "rainWashMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "splinterMissile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "flightSeconds",
+            "dartFallSeconds",
+            "dartStaggerSeconds",
+            "circleRadiusTiles",
+            "dartCount",
+            "maxBuildingDarts",
+            "buildingDamage",
+            "splitHeightPx"
+          ],
+          "properties": {
+            "flightSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "dartFallSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "dartStaggerSeconds": { "type": "number", "minimum": 0 },
+            "circleRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "dartCount": { "type": "integer", "minimum": 1 },
+            "maxBuildingDarts": { "type": "integer", "minimum": 0 },
+            "buildingDamage": { "type": "number", "exclusiveMinimum": 0 },
+            "splitHeightPx": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
     }
   }
 }

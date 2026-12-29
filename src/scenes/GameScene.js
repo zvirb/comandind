@@ -32,6 +32,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
@@ -48,6 +49,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
 import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -108,6 +110,8 @@ import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
+import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
+import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
@@ -356,6 +360,7 @@ export class GameScene {
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
+            superweapons: params.superweapons !== false,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -537,6 +542,37 @@ export class GameScene {
         this.world.addSystem(this.navalCombatSystem);
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
+        this.superweaponSystem = new SuperweaponSystem(this.world, {
+            match: this.match,
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            entityFactory: () => this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            rules: gameData.rules?.superweapons,
+            enabled: this.superweaponsEnabled,
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0,
+            onReady: ({ sideId, weaponName, x, y }) => {
+                if (sideId !== this.playerId) return;
+                this.emitAlert({ kind: "superweapon-ready", title: `${weaponName} ready`, x, y });
+                this.showNotice(`${weaponName} ready!`);
+                this.baseControls?.refresh?.();
+            },
+            onLaunch: ({ weaponName, targetX, targetY }) => {
+                this.emitAlert({ kind: "superweapon-launched", title: `Warning: ${weaponName} launched!`, x: targetX, y: targetY });
+                this.showNotice(`WARNING: ${weaponName} launched!`);
+                this.baseControls?.refresh?.();
+            },
+            onIntercepted: ({ weaponId }) => {
+                if (weaponId === "atomic-bomber") {
+                    this.showNotice("Atomic bomber shot down — payload lost!");
+                }
+            },
+            onAborted: ({ weaponName }) => {
+                this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
+            }
+        });
+        this.world.addSystem(this.superweaponSystem);
         this.carrierSystem = new CarrierSystem(this.world, {
             unitDefs: gameData.units,
             airUnitSystem: this.airUnitSystem
@@ -560,6 +596,13 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.pierSystem);
+        this.containerQuaySystem = new ContainerQuaySystem(this.world, {
+            match: this.match,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.containerQuaySystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
@@ -582,6 +625,7 @@ export class GameScene {
                 match: this.match,
                 rules
             });
+            if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -599,6 +643,13 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.repairs);
+            this.specialistsAndHeroes = new SpecialistAndHeroSystem(this.world, {
+                tileSize: this.tileMap.tileSize,
+                onVisualChange: (entity) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
+            this.world.addSystem(this.specialistsAndHeroes);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -1187,6 +1238,26 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.superweaponSystem) {
+            this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        }
+        this.superweaponLook = new SuperweaponLookSystem(this.world, {
+            application,
+            camera,
+            superweaponSystem: this.superweaponSystem,
+            selectionSystem: this.selectionSystem,
+            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getPointerWorld: () => {
+                const st = this.cursorController?.state;
+                return st?.hasPointer && camera?.screenToWorld
+                    ? camera.screenToWorld(st.clientX, st.clientY, application.view)
+                    : null;
+            },
+            getWind,
+            tileSize,
+            reducedMotion
+        });
+        this.world.addSystem(this.superweaponLook);
         this.projectileSystem.onFire = (shot) => {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
@@ -1367,6 +1438,7 @@ export class GameScene {
                 } : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -1415,6 +1487,7 @@ export class GameScene {
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
+        if (meta?.harvesterAI) this.economy?.harvesterSystem?.restoreFromJSON?.(meta.harvesterAI);
         this.economy?.restore();
         this.dayNight?.refreshNow();
         if (isSideOut(this.match, this.playerId)) {
@@ -3725,6 +3798,7 @@ export class GameScene {
                 weather: "sunny"
             });
             stepTownReactions(this.match, deltaTime, {
+                hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
                 simTimeMs: (this.world?.tick || 0) * 16
             });
             stepCivilianSide(this.match, {
@@ -4234,10 +4308,12 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.superweaponLook = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
+        this.superweaponSystem = null;
         this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;

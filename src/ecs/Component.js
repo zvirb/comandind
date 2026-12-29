@@ -361,6 +361,13 @@ export class UnitComponent extends Component {
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range
+        this.justBuiltAtMs = null; // ground vehicle freshly spawned from a producer (U45)
+        this.idleInKeepClearSinceMs = null;
+        this.assignedPost = null; // { x, y } explicit stand/guard post inside a keep-clear zone
+        this.yieldReturnPost = null; // { x, y } post to return to after making room
+        this.yieldClearAtMs = 0;
+        this.resumeMoveAfterClear = null; // { x, y } move destination paused to clear an enemy
+        this.jamCheck = null; // { x, y, sinceMs, targetX, targetY, rerouted, notified }
         this.outOfReachReaction = null; // active U63 reaction state
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
         this.embarkedInId = null; // transport entity id while carried (U09)
@@ -378,6 +385,16 @@ export class UnitComponent extends Component {
     }
 
     shiftPosition(shift) {
+        if (this.assignedPost) this.assignedPost = shift.point(this.assignedPost);
+        if (this.yieldReturnPost) this.yieldReturnPost = shift.point(this.yieldReturnPost);
+        if (this.resumeMoveAfterClear) this.resumeMoveAfterClear = shift.point(this.resumeMoveAfterClear);
+        if (this.jamCheck) {
+            const p = shift.point({ x: this.jamCheck.x, y: this.jamCheck.y });
+            const t = this.jamCheck.targetX !== null && this.jamCheck.targetY !== null
+                ? shift.point({ x: this.jamCheck.targetX, y: this.jamCheck.targetY })
+                : { x: null, y: null };
+            this.jamCheck = { ...this.jamCheck, x: p.x, y: p.y, targetX: t.x, targetY: t.y };
+        }
         const r = this.outOfReachReaction;
         if (!r) return;
         if (Number.isFinite(r.goalX)) r.goalX += shift.x;
@@ -409,6 +426,7 @@ export class BuildingComponent extends Component {
         this.sellable = true;
         this.powered = true;
         this.flat = false; // true for landing pads / repair bays that shots clear
+        this.coastalFacing = null; // 0=N, 1=E, 2=S, 3=W toward water for coastal buildings (NV03/NV17)
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem

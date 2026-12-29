@@ -16,6 +16,7 @@ import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placeme
 import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** From a point to the nearest place between two others. */
 export const distanceToSegment = (p, a, b) => {
@@ -76,7 +77,7 @@ export const isPumpingRig = (entity, rule) => {
  */
 export function linesOf(world, faction) {
     const lines = new Map();
-    for (const entity of world.entities) {
+    for (const entity of getWorldEntityPools(world)?.linePosts ?? world.entities) {
         if (!isAlive(entity)) continue;
         const post = entity.getComponent(LinePostComponent);
         const owner = entity.getComponent(BuildingComponent);
@@ -330,6 +331,26 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
         const { x, y } = end.getComponent(TransformComponent);
         return { x: x / tileSize, y: y / tileSize };
     };
+    const anchorOf = (end, toward = null) => {
+        const m = middle(end);
+        const bldg = end.getComponent(BuildingComponent);
+        if (kind === "railway" && bldg?.buildingType === "container-quay") {
+            const fw = (bldg.footprintWidth || 8 * tileSize) / tileSize;
+            const fh = (bldg.footprintHeight || 5 * tileSize) / tileSize;
+            const f = Number.isInteger(bldg.coastalFacing) ? bldg.coastalFacing : 2;
+            if (f === 0 || f === 2) {
+                const landDirY = f === 2 ? -1 : 1;
+                const spurY = m.y + landDirY * (fh / 2 - 0.8);
+                const dirX = toward && toward.x < m.x ? -1 : 1;
+                return { x: m.x + dirX * (fw / 2 - 0.5), y: spurY };
+            }
+            const landDirX = f === 1 ? -1 : 1;
+            const spurX = m.x + landDirX * (fw / 2 - 0.8);
+            const dirY = toward && toward.y < m.y ? -1 : 1;
+            return { x: spurX, y: m.y + dirY * (fh / 2 - 0.5) };
+        }
+        return m;
+    };
     const fail = (reason, points = []) => ({ ok: false, reason, points });
     if (!a || !b || a.id === b.id) return fail(LINE_REASONS.SAME_END);
     if ([a, b].every((end) => isPumpingRig(end, rule))) return fail(LINE_REASONS.TWO_RIGS);
@@ -385,7 +406,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
         }
     } else {
         const pins = via.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5, pinned: true }));
-        const anchors = [middle(a), ...pins, middle(b)];
+        const anchors = [anchorOf(a, pins[0] ?? middle(b)), ...pins, anchorOf(b, pins[pins.length - 1] ?? middle(a))];
         tiles = [];
         for (let i = 1; i < anchors.length; i++) {
             const [p, q] = [anchors[i - 1], anchors[i]];
@@ -422,7 +443,9 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     }
 
     const [first, last] = a.id < b.id ? [a, b] : [b, a];
-    const points = [middle(first), ...tiles.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5 })), middle(last)];
+    const firstHint = tiles.length > 0 ? { x: tiles[0][0] + 0.5, y: tiles[0][1] + 0.5 } : middle(last);
+    const lastHint = tiles.length > 0 ? { x: tiles[tiles.length - 1][0] + 0.5, y: tiles[tiles.length - 1][1] + 0.5 } : middle(first);
+    const points = [anchorOf(first, firstHint), ...tiles.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5 })), anchorOf(last, lastHint)];
     const spans = points.slice(1).map((point, i) => Math.hypot(point.x - points[i].x, point.y - points[i].y));
     if (spans.reduce((sum, span) => sum + span, 0) > maxTiles) return fail(LINE_REASONS.TOO_LONG, points);
     if (tiles.length === 0) return fail(LINE_REASONS.BLOCKED, points);

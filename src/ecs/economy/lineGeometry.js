@@ -44,15 +44,16 @@ function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-/** True if `entity` represents a railway station (shared `rail-station` or faction variant). */
+/** True if `entity` represents a railway station (shared `rail-station`, faction variant, or `container-quay`). */
 export function isRailStationEntity(entity, buildingDefs = null) {
     const b = entity?.getComponent?.(BuildingComponent);
     if (!b) return false;
-    if (b.buildingType === "rail-station") return true;
+    if (b.buildingType === "rail-station" || b.buildingType === "container-quay") return true;
     const role = roleOf(b.buildingType, buildingDefs, b.faction, "buildings");
-    if (role === "rail-station") return true;
+    if (role === "rail-station" || role === "container-quay") return true;
     const def = buildingDefs instanceof Map ? buildingDefs.get(b.buildingType) : buildingDefs?.[b.buildingType];
-    return coveredIdOf(def ?? { id: b.buildingType }, b.faction, "buildings") === "rail-station";
+    const covered = coveredIdOf(def ?? { id: b.buildingType }, b.faction, "buildings");
+    return covered === "rail-station" || covered === "container-quay";
 }
 
 /**
@@ -71,6 +72,25 @@ export function stationPortalFor(stationEntity, neighborPoint, tileSize = DEFAUL
     const fw = b.footprintWidth || 3 * tileSize;
     const fh = b.footprintHeight || 2 * tileSize;
     const target = neighborPoint || { x: tr.x + tileSize, y: tr.y };
+
+    // Container quay (NV17): enter cleanly from the landward rail spur.
+    if (b.buildingType === "container-quay") {
+        const facing = Number.isInteger(b.coastalFacing) ? b.coastalFacing : 2;
+        if (facing === 0 || facing === 2) {
+            const landDirY = facing === 2 ? -1 : 1;
+            const spurY = tr.y + landDirY * (fh / 2 - 0.8 * tileSize);
+            const dirX = target.x >= tr.x ? 1 : -1;
+            const portal = { x: tr.x + dirX * (fw / 2), y: spurY, tx: dirX, ty: 0 };
+            const berth = { x: tr.x, y: spurY };
+            return { berth, portal, approach: null, axis: "horizontal" };
+        }
+        const landDirX = facing === 1 ? -1 : 1;
+        const spurX = tr.x + landDirX * (fw / 2 - 0.8 * tileSize);
+        const dirY = target.y >= tr.y ? 1 : -1;
+        const portal = { x: spurX, y: tr.y + dirY * (fh / 2), tx: 0, ty: dirY };
+        const berth = { x: spurX, y: tr.y };
+        return { berth, portal, approach: null, axis: "vertical" };
+    }
 
     if (fh > fw) {
         // Vertical 2x3 station: track runs N-S along the centerline
