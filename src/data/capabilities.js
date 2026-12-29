@@ -121,7 +121,10 @@ function lookup(defs, idOrDef) {
     if (!idOrDef) return { id: null, def: null };
     if (typeof idOrDef === "object") return { id: idOrDef.id ?? null, def: idOrDef };
     if (defs instanceof Map) return { id: idOrDef, def: defs.get(idOrDef) ?? null };
-    if (defs && typeof defs === "object") return { id: idOrDef, def: defs[idOrDef] ?? null };
+    if (defs && typeof defs === "object") {
+        const raw = defs[idOrDef] ?? null;
+        return { id: idOrDef, def: raw && !raw.id ? { ...raw, id: idOrDef } : raw };
+    }
     return { id: idOrDef, def: null };
 }
 
