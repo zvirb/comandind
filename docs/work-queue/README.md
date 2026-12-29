@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2169 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2173 rows.
 
 | File | What it is |
 |---|---|
@@ -103,6 +103,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Playing as the civilians (TW33-TW44, GM39, GM40, UI64-UI66, AI55, CV38-CV40, GV104, AU40, QA29, and an edit to GM18):** a mode without an army, in peace or between armies: people who arrive, are born, work and leave, gathering by hand and cart, a technology tree of 38 plans with all civilian buildings, streets that people build along, own roads, railways and mines (docs/gameplay/play-as-civilians.md). Asked for by Markus, 29 December 2026.
 - **Lines over and under (EC71, EC72, AI54, GV103):** stretches of railway, pipeline and power line go up on a bridge or underground, so that vehicles and soldiers can pass (docs/gameplay/power-and-transport.md). Asked for by Markus, 29 December 2026.
 - **Across the water (M66-M68, NV18-NV20, EC73, EC74, GM41, GM42, AI56, AI57, UI67, CM15, CM16, GV107, AU41, QA30, and edits to NV08, NV10, CM02, CM05-CM07 and EX15-EX17):** a skirmish mode on large maps parted by seas or a great river: rich islands in the middle, landings in waves, a supply dump on the beach, sea routes, a towed harbour, computer players that invade and defend, and four campaign missions that cross the sea (docs/gameplay/across-the-water.md). Asked for by Markus, 29 December 2026.
+- **Auto-joined walls, corners, gun placements and gates (B35, B36, GV108, GV109, and edits to B06, AB01, AB30, RA08, UI61, GM08, AI46 and wall/defence stats rows):** wall sections automatically join between placed segments (corners, gun placements or 3-tile vehicle gates) up to a maximum span length via non-click drag chaining or unique-closest auto-join, with true 3D directional in-between spans (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corners, gates and gun-placement joins carefully reviewed across all built directions (docs/gameplay/walls-and-gates.md). Asked for by Markus, 29 December 2026.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
 - **Units that block each other (U64, B34, QA27, and an edit to UI05):** groups that wait for each other in a pass or a base, buildings that go up over units, a count of stuck units in real matches, and alerts that no longer wait for the voices. Seen in real matches; asked for by Markus, 28 December 2026.
 - **Lessons from badly reviewed games (E12, E13, U63, UI58, UI59, AI52, GM38, CM14, QA22-QA26):** what reviews of 26 similar games complain about, the likely cause of each, and the fixes, tests and checks that nothing covered yet (docs/gameplay/lessons-from-reviews.md). Asked for by Markus, 28 December 2026.
