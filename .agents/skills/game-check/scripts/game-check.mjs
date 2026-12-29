@@ -26,8 +26,9 @@ Options:
   --out <folder>        save one PNG per page here (without it, nothing is written)
   --overwrite           allow replacing PNGs that already exist
   --name <file>         PNG name without .png, once per page in order (default: from the page)
-  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>" or "herd <species> [count]"
+  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
+  --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
@@ -62,7 +63,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, look: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, advance: { type: "string", default: "0" }, look: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -72,6 +73,7 @@ function options() {
     const size = /^(\d+)x(\d+)$/.exec(o.size);
     if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
+    if (!(Number(o.advance) >= 0)) throw new CannotRun(`--advance must be 0 or above, got "${o.advance}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
@@ -260,6 +262,13 @@ async function openPage(page, target, o) {
             }
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
+            if (Number(o.advance) > 0) {
+                await page.evaluate((seconds) => {
+                    const scene = window.game.sceneManager.current;
+                    const steps = Math.round(seconds * 15);
+                    for (let i = 0; i < steps; i++) scene.update(1 / 15);
+                }, Number(o.advance));
+            }
         }
     }
     if (o["wait-text"]) {

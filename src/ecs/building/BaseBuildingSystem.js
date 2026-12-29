@@ -40,6 +40,7 @@ import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./t
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
 
 export const BUILDER_TYPE = "hq";
 /** DS20: about one second of building for every 80 credits, never under 3 seconds. */
@@ -793,7 +794,7 @@ export class BaseBuildingSystem extends System {
         for (const entity of this.entities) {
             const building = entity.getComponent(BuildingComponent);
             if (!building.unitToBring || building.constructing || !entity.active || entity.getComponent(HealthComponent)?.isDead) continue;
-            if (this.trySpawnProducedUnit(building.playerId ?? building.faction, building.unitToBring, entity)) building.unitToBring = null;
+            if (this.trySpawnProducedUnit(building.playerId ?? building.faction, building.unitToBring, entity, { applyRally: false })) building.unitToBring = null;
         }
     }
 
@@ -833,7 +834,7 @@ export class BaseBuildingSystem extends System {
     }
 
     /** Try to spawn a finished unit beside its producer (or parked on its airfield). Returns null when blocked. */
-    trySpawnProducedUnit(faction, itemId, producer) {
+    trySpawnProducedUnit(faction, itemId, producer, { applyRally = true } = {}) {
         const def = this.unitDefs.get(itemId);
         const tileSize = this.tileMap?.tileSize || 48;
         let spot = null;
@@ -871,11 +872,18 @@ export class BaseBuildingSystem extends System {
             const unitComp = unit.getComponent("UnitComponent");
             if (unitComp) unitComp.parkedAirfieldId = producer.id;
         }
+        if (unit && applyRally && producer) {
+            applyRallyOrderToSpawnedUnit(unit, producer, {
+                nav: this.pathfinding?.nav ?? null,
+                entities: this.world.entities,
+                tileSize
+            });
+        }
         return unit;
     }
 
-    spawnProducedUnit(faction, itemId, producer) {
-        return this.trySpawnProducedUnit(faction, itemId, producer);
+    spawnProducedUnit(faction, itemId, producer, options) {
+        return this.trySpawnProducedUnit(faction, itemId, producer, options);
     }
 
     buildLine(sideOrFaction, order) {

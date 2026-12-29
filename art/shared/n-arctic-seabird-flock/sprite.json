@@ -1,0 +1,41 @@
+{
+  "size": [
+    112,
+    112
+  ],
+  "anchor": [
+    0.5,
+    0.54
+  ],
+  "facings": 8,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 1.8,
+      "loop": true
+    },
+    "rest": {
+      "frames": 2,
+      "fps": 1.1,
+      "loop": true
+    },
+    "alarm": {
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "fly": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "cloud": {
+      "frames": 4,
+      "fps": 11,
+      "loop": true
+    }
+  }
+}

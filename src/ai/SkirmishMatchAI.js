@@ -1307,13 +1307,13 @@ export class SkirmishMatchAI {
                 }
             }
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
-                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer }))
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
                 || (isDefence && findDefencePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, homePos, {
                     threatPoint: ctrl.lastAttackPoint,
                     taste: ctrl.economist.growthPlan,
                     yardId: payer
                 }))
-                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer })
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps })
                 || findExpandedBasePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                     yardId: payer,
                     towardPoint: ctrl.lastAttackPoint

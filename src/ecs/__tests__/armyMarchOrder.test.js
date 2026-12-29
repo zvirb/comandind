@@ -217,6 +217,8 @@ describe("U36 army march simulation gate", () => {
                 if (moving.length === 0) break;
             }
 
+            for (let t = 0; t < 45; t++) world.update(DT); // the last one to arrive still turns
+
             // Nobody left behind behind the gap or river
             for (const u of units) {
                 const tr = u.getComponent(TransformComponent);

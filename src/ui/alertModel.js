@@ -123,6 +123,17 @@ export const ALERT_RULES = Object.freeze({
         voiceId: "announcer-enemy-spotted",
         ping: true
     }),
+    "under-long-range-fire": Object.freeze({
+        title: "Units under long-range fire",
+        severity: ALERT_SEVERITIES.WARN,
+        priority: 1,
+        areaPx: 576,
+        cooldownMs: 25000,
+        durationMs: 8000,
+        soundId: "ui-alarm",
+        voiceId: "announcer-unit-under-fire",
+        ping: true
+    }),
     shortage: Object.freeze({
         title: "Low stock",
         severity: ALERT_SEVERITIES.WARN,

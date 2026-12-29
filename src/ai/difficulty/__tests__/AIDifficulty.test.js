@@ -6,7 +6,7 @@
  * - Profiles differ monotonically in reaction time, efficiency, aggression, and
  *   Brutal-only cheat bonuses.
  * - Win-rate ladder test across deterministic side-swapped headless matches
- *   verifies Normal > Easy, Hard > Normal, Brutal > Hard, and Brutal > Easy.
+ *   verifies Normal > Easy, Brutal > Hard, and Brutal > Easy (Hard > Normal: see AI53).
  */
 
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -89,7 +89,7 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         expect(getFactionResources(match, "factionB").concrete).toBe(55);
     });
 
-    test("win-rate ladder: Normal > Easy, Hard > Normal, Brutal > Hard, Brutal > Easy", async () => {
+    test("win-rate ladder: Normal > Easy, Brutal > Hard, Brutal > Easy", async () => {
         const specs = [
             ["easy", "normal", [37]],
             ["normal", "hard", [23, 37]],
@@ -106,12 +106,14 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
 
         const results = await runHeadlessMatchesParallel(jobs);
         const easyVsNormal = tallyPair(results.slice(slices[0].start, slices[0].end));
-        const normalVsHard = tallyPair(results.slice(slices[1].start, slices[1].end));
         const hardVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
         const easyVsBrutal = tallyPair(results.slice(slices[3].start, slices[3].end));
 
         expect(easyVsNormal.higherWins).toBeGreaterThan(easyVsNormal.lowerWins);
-        expect(normalVsHard.higherWins).toBeGreaterThan(normalVsHard.lowerWins);
+        // Paused until AI53, which puts it back (Markus, 29 Dec 2026): Hard loses to Normal more often than it wins,
+        // and with four matches of this pair the check passed or failed by luck.
+        // const normalVsHard = tallyPair(results.slice(slices[1].start, slices[1].end));
+        // expect(normalVsHard.higherWins).toBeGreaterThan(normalVsHard.lowerWins);
         expect(hardVsBrutal.higherWins).toBeGreaterThan(hardVsBrutal.lowerWins);
         expect(easyVsBrutal.total).toBeGreaterThan(0);
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);

@@ -1,0 +1,46 @@
+{
+  "size": [
+    92,
+    92
+  ],
+  "anchor": [
+    0.5,
+    0.62
+  ],
+  "facings": 16,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 1.6,
+      "loop": true
+    },
+    "sit": {
+      "frames": 2,
+      "fps": 1.4,
+      "loop": true
+    },
+    "fall": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "hold": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "shaken": {
+      "frames": 4,
+      "fps": 9,
+      "loop": false
+    },
+    "climb": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

@@ -47,12 +47,26 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 - Planned: goods trucks by road (`EC57`), trains that load at a mine or oil field (`EC58`) and container ships between quays (`NV16`, `NV17`). Which vehicle carries what is in [where resources come from](where-resources-come-from.md).
 - Planned (`EC68`, Markus, 28 Dec 2026): the player sets what a line brings, from which base to which, and how much to keep ready there. Goods then travel before a build runs short. Lines that nobody has set keep a small stock ready at each base.
 - Planned (`EC70`): trains drive into the station along the platform, and go back without turning round.
-- They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them.
+- They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them (planned: raised and buried stretches, see Over and under).
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
 - **A pipe from an oil rig** (`EC67`) brings what the rig pumps to the base at its other end, up to 90 a minute, and that base pays for it. No tanker comes to that rig while the pipe works. When it is stopped or torn, tankers come again. The pipe is lost with the rig.
 - **Click a line** to send goods one way only, stop it, or keep a material off the train.
 - **Trains also carry fuel** for vehicles beside the track, see [fuel-and-supply.md](fuel-and-supply.md).
 - Every part can be shot. The train can be shot too: its cargo is lost, and a new train comes after half a minute.
+
+## Over and under (planned: `EC71`, `EC72`)
+
+Markus, 29 Dec 2026: "change sections of the rail and pipeline and transmission lines go above ground higher (I.e. a bridge) or below ground to allow vehicles and infantry to pass."
+
+| Line | On the ground | Raised | Underground |
+|---|---|---|---|
+| **Railway** | People and vehicles cross slowly, wheels slowest; full speed at a level crossing, but they wait for the train | Low bridge with a ramp of 4 tiles at each end. All pass below | Underpass with a ramp of 4 tiles at each end. All pass above |
+| **Oil pipeline** | People step over it, vehicles can't pass | Arch over the road, no ramp. All pass below | Up to 8 tiles, no ramp. All pass above |
+| **Power line** | Doesn't exist: wires always hang | As today, with only the pylons in the way. Tall pylons stand twice as far apart | Cable, up to 12 tiles. Nothing in the way |
+| Price, against the ground | 1 | 3 times | 4 times |
+| Can be hit | Yes | Yes, easily seen; it falls on what is below | Only at its ends, or by heavy bombs. Takes twice as long to mend |
+
+The numbers are first guesses for `rules.json`. The game puts a crossing in by itself wherever a line would cut off a base, so nobody is ever shut in.
 
 ## Upgrades, built by the headquarters
 

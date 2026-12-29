@@ -167,6 +167,10 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const orderTag = em.savedOrder ? (em.savedOrder.type ?? String(em.savedOrder)) : "n";
             mixStr(`E:${Math.trunc(em.fear)},${Math.trunc(em.anger)},${Math.trunc(em.pride)},${Math.trunc(em.loyalty)},${Math.trunc(em.panickingUntilMs || 0)},${Math.trunc(em.panicCooldownUntilMs || 0)},${em.cornered ? 1 : 0},${orderTag}|`);
         }
+        const u = entity.getComponent?.("UnitComponent");
+        if (u && (u.rank > 0 || u.xpMilli > 0 || u.selfHealCarryMilli > 0)) {
+            mixStr(`R:${Math.trunc(u.rank || 0)},${Math.trunc(u.xpMilli || 0)},${Math.trunc(u.selfHealCarryMilli || 0)}|`);
+        }
         mixStr(";");
     }
 

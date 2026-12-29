@@ -17,6 +17,7 @@ import {
     MovementComponent,
     EmotionComponent,
     EmotionSystem,
+    VeterancySystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
@@ -32,6 +33,7 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
+import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -378,7 +380,8 @@ export class GameScene {
             tileMap: this.tileMap,
             getCraters: () => this.terrainRenderer?.grid?.bolideCraters || this.tileMap?.bolideCraters || [],
             anomalyRules: gameData.rules.bolideAnomaly,
-            combatRules: gameData.rules.combat
+            combatRules: gameData.rules.combat,
+            veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
@@ -386,6 +389,8 @@ export class GameScene {
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.world.addSystem(new AISystem(this.world));
+        this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
+        this.world.addSystem(this.veterancySystem);
         this.emotionSystem = new EmotionSystem(this.world, {
             rules: gameData.emotions,
             tileSize: gameData.getTileSize(),
@@ -783,6 +788,11 @@ export class GameScene {
                         break;
                     }
                 }
+            }
+        };
+        this.world.onOutOfReachFire = (ev) => {
+            if (ev.side === this.playerId) {
+                this.emitAlert({ kind: "under-long-range-fire", x: ev.x, y: ev.y });
             }
         };
         if (this.unitDeathSystem) {
@@ -1256,9 +1266,13 @@ export class GameScene {
         const selection = this.selectionSystem;
         if (!selection || !worldPos) return resolveMatchCursor({});
 
-        const hasSelectedUnits = selection.selectedEntities.size > 0;
+        const selectedActive = [...selection.selectedEntities].filter((e) => e?.active);
+        const hasUnits = selectedActive.some((e) => e.hasComponent?.(UnitComponent));
+        const hasRallyProducers = !hasUnits
+            && selectedRallyProducers(selectedActive, this.playerId, this.services?.gameData?.buildings).length > 0;
+        const hasRightClickActors = hasUnits || hasRallyProducers;
         const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
-        if (hasSelectedUnits) {
+        if (hasRightClickActors) {
             const isPassable = this.tileMap
                 ? (pos) => {
                     const tile = this.tileMap.worldToTile(pos.x, pos.y);
@@ -1517,17 +1531,20 @@ export class GameScene {
         this.noticeTimer = null;
     }
 
-    /** Place player-controlled units in a block at the centre of the view. */
-    spawnUnits(unitId, count, faction) {
+    /** Place player-controlled units in a block at the centre of the view (optional tile offset). */
+    spawnUnits(unitId, count, faction, offsetTiles = null) {
         const { camera } = this.services;
+        const tileSize = this.services.gameData.getTileSize();
         const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-        const spacing = 2 * this.services.gameData.getTileSize();
+        const baseX = centre.x + (Number(offsetTiles?.x) || 0) * tileSize;
+        const baseY = centre.y + (Number(offsetTiles?.y) || 0) * tileSize;
+        const spacing = 2 * tileSize;
         const columns = Math.ceil(Math.sqrt(count));
         const rows = Math.ceil(count / columns);
         const units = [];
         for (let i = 0; i < count; i++) {
-            const x = centre.x + ((i % columns) - (columns - 1) / 2) * spacing;
-            const y = centre.y + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
+            const x = baseX + ((i % columns) - (columns - 1) / 2) * spacing;
+            const y = baseY + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
             const unit = this.entityFactory.createPlayerUnit(unitId, x, y, faction);
             if (unit) units.push(unit);
         }
