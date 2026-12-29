@@ -1621,14 +1621,23 @@ J("B35", "Wall placement UI: non-click drag between segments and closest-segment
       "Auto-orient `3x1` / `1x3` gates perpendicular to the active wall span or road under the cursor, with `R` / **Turn** on the card to flip orientation."],
   gate="Unit + JSDOM/browser tests: non-click pointermove chaining across multiple corners, gates and gun placements, `maxWallSpanTiles` limit feedback, right-click detach vs cancel, unique-closest preview vs equidistant-tie suppression, `Alt` / `Stand alone` isolated turret placement, and gate auto-orientation; GIF in PR.")
 J("B36", "Multi-direction wall visual review, match wiring and seam audit", "Base building",
-  "src/rendering, src/ui, src/dev, tests", "M", ["B06", "B35", "GV108", "RA08"],
+  "src/rendering, src/ui, src/dev, tests", "M", ["B06", "B35", "GV111", "RA08"],
   read=[WALLS, "src/rendering/BuildingLookSystem.js", "src/dev/gallery/buildingsSection.js", ".agents/skills/game-check/SKILL.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
   goal="Wire the directional 3D wall sections, corners, gates and gun-placement joins into matches and placement ghosts, and carefully review and fix how walls look across every built direction, junction, gate, gun post and breach.",
   do=["Wire `BuildingLookSystem` and `B35`'s placement ghost to select the exact directional sprite frame (`E-W`, `N-S`, `NE-SW`, `NW-SE` straight spans, end post, 90° corners, 135° cardinal-to-diagonal bends, T-junctions, 4-way crosses, `3x1` / `1x3` gates and gun-placement abutment collars) from `B06` socket state so both built walls and live ghosts look like real wall segments rather than boxes or 2D lines.",
       "Add `?debug=roster&view=walls` multi-direction compound inspection board and automated seam/clipping tests (`tests/`) rendering complete closed compounds for UNCC (`blast-wall`, `wire-fence`, `dragons-teeth`), NALF (`rubble-barricade`) and GEC (`perimeter-fence`) across temperate grass, desert sand and winter snow.",
-      "Review and fix every direction and join at `100%`, `50%` and `4x` zoom: zero gaps or horizontal ladder-rung stepping on `N-S` and `NE-SW` / `NW-SE` diagonal runs, consistent upper-left sun shadows, clean joins into `1x1` pillboxes/bunkers and `2x2` gun batteries/casemates without covering barrels, slits or doors, open `3x1` and `1x3` gates passing a `2x` truck and `3x` builder cleanly, and single-tile rubble breaches between standing directional neighbours.",
+      "Review and fix every direction and join at `100%`, `50%` and `4x` zoom: zero gaps or horizontal ladder-rung stepping on `N-S` and `NE-SW` / `NW-SE` diagonal runs, consistent upper-left sun shadows, clean joins into `1x1` pillboxes/bunkers and `2x2` gun batteries/casemates without covering barrels, slits or doors, open `3x1` and `1x3` gates passing a `2x` truck and `3x` builder cleanly, and single-tile rubble breaches (plus `B37` flattened chain-link spans) between standing directional neighbours.",
       "Verify `M28` depth sorting along `E-W` and diagonal wall spans so units behind (north of) a wall show their occluded owner silhouette while units in front (south) render cleanly in front of the wall face."],
   gate="Automated seam, 0-clipped-cell and depth-sort tests pass; `game-check` screenshots at `1x`, `0.5x` and `4x` on grass, sand and snow showing closed octagonal compounds (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corners, T-junctions, gates with a vehicle driving through, embedded `1x1` & `2x2` gun placements, and a blown-open breach for all three factions.")
+J("B37", "Chain-link fences: vehicles drive over and flatten sections, and nearby idle soldiers mend them for steel", "Base building",
+  "src/ecs/building, src/pathfinding, src/ecs/combat, public/assets/data", "S", ["B06", "U03", "EC04"],
+  read=[WALLS, "src/ecs/building/BaseBuildingSystem.js", "src/pathfinding/NavMap.js", "src/ecs/combat/RepairSystem.js", "public/assets/data/buildings.json"],
+  goal="Markus, 29 Dec 2026: chain-link fences operate with the same segment-and-span auto-joining, vehicles drive directly over them, and nearby idle soldiers repair flattened or damaged sections for steel.",
+  do=["Give `wire-fence` (and any chain-link fence family with `crushableByVehicles: true`) the same `B06`/`B35` segment-and-span placement (corners, `3x1`/`1x3` chain-link gate, gun-placement anchors, `maxWallSpanTiles`), blocking infantry while intact and letting sight and direct gunfire pass through.",
+      "Allow all ground vehicles (wheeled and tracked) to pathfind and drive directly over chain-link fence sections (`10%` crossing speed dip): driving over an intact section transitions that `1x1` tile into a persistent `flattened` (crushed) state (`RA08` flat mesh-and-posts frame) instead of deleting the entity from the wall span, opening the tile to infantry until mended.",
+      "Add deterministic idle-soldier fence mending: friendly infantry standing idle within `2` tiles of a `flattened` or `damaged` friendly chain-link section (no active order, not under fire or panicking, no enemy in weapon range, and no unit currently occupying the fence tile) automatically walk up and mend it back to intact (`4 s` for soldiers, `2 s` for engineers), spending `idleRepairCost` (`{ steel: 1 }` per section in `rules.json` / `buildings.json`) from the base stock (`EC22`).",
+      "Abort mending immediately if the soldier receives an order or spots an enemy, never raise a fence tile under a unit on top of it, and wait quietly without shortage-alert spam when base `steel` is `0`."],
+  gate="Deterministic tests: infantry blocked while intact and pass when flattened; vehicles path and drive straight over flattening only the crossed tile; nearby idle soldier mends flattened/damaged fence and deducts `1 steel` (engineer 2x faster); pauses at `0 steel`, waits while a vehicle sits on the tile, and cancels immediately on player order or enemy contact; save/load and replay.")
 CLIFFS = "docs/gameplay/cliffs-and-slopes.md"
 DISTRICTS = "docs/gameplay/where-ore-lies.md"
 # Markus, 28 Dec 2026: slopes, cliffs like the original games built them, ores that lie near one another, and deep.
@@ -1855,7 +1864,7 @@ J("AB29", "Guns, torpedoes and mines that guard a coast", "Unit behaviour", "src
 J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/pathfinding, src/ui, public/assets/data", "M", ["B06", "B07", "U14", "EC10", "EC05"],
   read=[DEFENCES, B50_DEFENCES, WALLS],
   goal="The second new defence of each side, for the land (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\").",
-  do=["UNCC Dragon's Teeth, tier 1: uses `B06`/`B35` non-click drag chaining and unique-closest segment auto-join up to `maxWallSpanTiles` between corner piers, gates and gun placements, with directional belt sections (`GV108`). Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
+  do=["UNCC Dragon's Teeth, tier 1: uses `B06`/`B35` non-click drag chaining and unique-closest segment auto-join up to `maxWallSpanTiles` between corner piers, gates and gun placements, with directional belt sections (`GV111`). Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
       "NALF Buried Tank, tier 2: build it for its price, or cheaper by ordering a Salvage Mechanic to a tank wreck (EC10): he digs it in where it lies, or within 6 tiles of it. It keeps the gun and range of the tank it was, turns all round, takes half damage from the front and full from behind and above. Hidden until it fires (U14). It can't be dug out again. A Front tank that is badly damaged can be dug in as well.",
       "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
       "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
@@ -5830,18 +5839,18 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV108"]
-J("GV108", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins", "Graphics: shared",
+GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV111"]
+J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins", "Graphics: shared",
   "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["DS-OK", "F09", "GA-W14", "GA-W33", "GB-W14", "GC-W12"],
   read=[WALLS, "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
   goal="Draw real 3D directional in-between wall sections (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars for the 1950s walls of all three factions (`B06`, `B36`).",
   do=["Render pure in-between wall sections (removing the per-tile embedded gate leaves and lifting booms from middle spans) in all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun `(-10, 14, -8)` — never by 2D mirroring or rotating PNGs — with skirted diagonal miter overlap so 45° spans join corner-to-corner without step-gaps or ladder-rung bars: UNCC Concrete Blast Wall, UNCC Dragon's Teeth belt, NALF Rubble Barricade and GEC Reinforced Perimeter dragon-tooth & I-beam wall.",
       "Render dedicated `1x1` corner and junction posts (end post, four 90° L-corners, 135° cardinal-to-diagonal bends, T-junctions and 4-way crosses): UNCC bolted concrete bastion pier, NALF stone-timber-and-drum barricade bastion, and GEC chamfered Alpine granite-and-ivory pylon.",
-      "Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate, NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.",
+      "Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate and chain-link perimeter gate (`RA08`), NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.",
       "Render short directional abutment collars so wall spans meet `1x1` and `2x2` gun placements flush with their slab or earth berm without covering firing slits, turret rings or doors. Keep existing `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files intact."],
   gate="`?debug=roster` shows all directional spans, corners, junctions, gates and gun-placement collars with 0 clipped cells, consistent upper-left sun shadows and seamless joins; `npm run atlas` stays within texture budget; screenshots in PR.")
-J("GV109", "Directional 2050 wall sections, corner posts, gates and gun-placement joins", "Graphics: shared",
-  "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["GV108", "QA11", "GA-B12", "GA-B16", "GB-B12", "GC-B12", "GC-Y12"],
+J("GV112", "Directional 2050 wall sections, corner posts, gates and gun-placement joins", "Graphics: shared",
+  "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["GV111", "QA11", "GA-B12", "GA-B16", "GB-B12", "GC-B12", "GC-Y12"],
   read=[WALLS, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/design-system/building-art-spec.md"],
   goal="Bring the same 3D multi-direction in-between wall sections, corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars to the 2050 walls of NCZM, ERF and GOS.",
   do=["Render pure directional in-between spans (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without per-tile gate shutters, plus corner/junction posts, `3x1`/`1x3` gates and gun-placement collars for NCZM Sandbag & Composite Concrete Walls (`RA09`), ERF Chain-Link & Composite Wall (`RA09`), and GOS matte-white ceramic/titanium Composite Barrier Wall (`SY01`, zero coils/domes/green crystal).",
@@ -6894,7 +6903,7 @@ BUILDINGS_2050 = {
         ("silo", "NCZM Cherenkovite Silo", 2, 2, 1, "a-2050-silo", "draw",
          "2x2 armoured silo apron based on `a-silo`. " + _BLUE_CRYSTAL,
          "2x2 extra storage; spills value if destroyed.", [], []),
-        ("concrete-wall", "NCZM Composite Concrete Wall & Gate", 1, 1, 1, "a-concrete-wall", "reuse", "", "Heavy wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 creep (`B06`, `GV109`, `docs/gameplay/walls-and-gates.md`).", [], []),
+        ("concrete-wall", "NCZM Composite Concrete Wall & Gate", 1, 1, 1, "a-concrete-wall", "reuse", "", "Heavy wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("obelisk", "NCZM Vulcan-Rail Bastion", 2, 2, 3, "a-2050-obelisk", "draw",
          "2x2 heavy olive-slate armoured bunker tower mounting twin elevating rail-assisted rotary cannons and capacitor fins.",
          "T3-4 high-power `etc-railgun` base defence (`Q16`).", [], ["Q16"]),
@@ -6941,7 +6950,7 @@ BUILDINGS_2050 = {
         ("tech", "ERF Bio-Acoustic Reclamation Lab", 2, 2, 3, "b-tech", "reuse", "", "Unlocks T3/T4 & superweapon (assay vat from Panel 1.2).", [], []),
         ("turret", "ERF Gun Turret", 1, 1, 1, "b-turret", "reuse", "", "T1 perimeter turret.", [], []),
         ("aa-site", "ERF SAM Site", 1, 1, 2, "b-aa-site", "reuse", "", "T2 pop-up AA/C-UAS missile bunker.", [], ["Q12"]),
-        ("wall", "ERF Chain-Link & Composite Wall", 1, 1, 1, "b-wall", "reuse", "", "Wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 crystal creep (`B06`, `GV109`, `docs/gameplay/walls-and-gates.md`).", [], []),
+        ("wall", "ERF Chain-Link & Composite Wall", 1, 1, 1, "b-wall", "reuse", "", "Wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 crystal creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("airfield", "ERF Helipad", 3, 2, 3, "b-airfield", "reuse", "", "Produces, re-arms & shelters Goliath quads/aircraft (`EX02`).", ["EX02"], ["Q12"]),
         ("superweapon", "ERF Missile Bunker", 3, 3, 4, "b-superweapon", "reuse", "", "T4 *Catalytic Dead-Lattice Pulse* (`Q14`, `EX11`).", ["EX11"], ["Q14"]),
         ("silo", "ERF Cherenkovite Silo", 2, 2, 1, "b-2050-silo", "draw",
@@ -7013,7 +7022,7 @@ BUILDINGS_2050 = {
          "T2 `hpm-cuas` / `aa-missile` battery (`2.0x` vs `drone`).", [], ["Q12"]),
         ("wall", "GOS Composite Barrier Wall", 1, 1, 1, "c-2050-wall", "draw",
          "1x1 smooth white beveled composite blast-wall segment with dark base curb. " + _GOS_CLEAN,
-         "Wall family + separate `3x1`/`1x3` gate entry blocking movement and Tier 1 crystal creep (`B06`, `GV109`, `docs/gameplay/walls-and-gates.md`).", [], []),
+         "Wall family + separate `3x1`/`1x3` gate entry blocking movement and Tier 1 crystal creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("airfield", "GOS Automated Drone-Jet VTOL Deck", 3, 2, 3, "c-2050-airfield", "draw",
          "3x2 clean white deck with flush lift-fan blast circle, robotic re-arm arm & low telemetry cabin. " + _GOS_CLEAN,
          "Produces, re-arms & shelters Strike Drone Jets / Solar Wing Bombers (`EX02`).", ["EX02"], ["Q12"]),
@@ -7750,7 +7759,7 @@ RUN_CHOICES = [
         "why": "Markus asked for segments to be corners, gun placements or gates while in-between segments look like real continuous walls; 3-tile gates fit real vehicle widths (Q55, U03) and base avenues (B19).",
     },
     {
-        "date": "2026-12-29", "job": "GV108", "question": "Which built directions are rendered for in-between wall sections and corners?",
+        "date": "2026-12-29", "job": "GV111", "question": "Which built directions are rendered for in-between wall sections and corners?",
         "chose": "Four true 3D straight span axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) rendered under the fixed upper-left sun without 2D sprite mirroring, with skirted diagonal miter joins, dedicated 3D corner/135-degree/T/cross/end posts, 2-orientation gates and gun-placement abutment collars",
         "instead_of": ["Cardinal E-W and N-S only, forcing staircase zigzags on angled walls", "Rotating or mirroring one 2D East-West PNG, which flips upper-left sun shadows and breaks 45-degree oblique foreshortening"],
         "why": "Markus asked for careful review of what in-between wall segments look like with different directions built in; rendering all 4 axes and junctions in Three.js prevents ladder-rung gaps and flipped shadows.",
@@ -10634,7 +10643,20 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+_HOLD_UNTIL_ROSTER = {
+    "reason": "Markus, 29 Dec 2026: complete all units, vehicles, buildings and resources before in-game balance testing",
+    "until": "ST-ALL",
+}
+HOLDS = {
+    "AI42": _HOLD_UNTIL_ROSTER,
+    "B18": _HOLD_UNTIL_ROSTER,
+    "QA06": _HOLD_UNTIL_ROSTER,
+    "QA03": _HOLD_UNTIL_ROSTER,
+    "QA19": _HOLD_UNTIL_ROSTER,
+    "QA20": _HOLD_UNTIL_ROSTER,
+    "QA21": _HOLD_UNTIL_ROSTER,
+    "EM08": _HOLD_UNTIL_ROSTER,
+}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
