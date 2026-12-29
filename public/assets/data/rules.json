@@ -447,7 +447,12 @@
     "baseLightMarginTiles": 3,
     "townLightMarginTiles": 4,
     "fireLightTiles": 4,
-    "searchlightTiles": 9
+    "searchlightTiles": 9,
+    "goingDarkSeconds": 5,
+    "darkWorkSpeedShare": 0.75,
+    "darkPowerShare": 0.85,
+    "autoThreatTiles": 30,
+    "autoAllClearSeconds": 3
   },
   "lines": {
     "power-line": {

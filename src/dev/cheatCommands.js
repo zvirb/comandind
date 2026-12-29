@@ -242,6 +242,29 @@ export const COMMANDS = {
             return `Time: ${clock.hudText}`;
         }
     },
+    lights: {
+        usage: "lights <on|off|auto> [all|<baseNumber>] [a|b|c]",
+        help: "Set base lighting mode (on, off, or auto) for all or one base",
+        run(scene, [modeArg, baseArg = "all", faction]) {
+            const mode = String(modeArg || "").toLowerCase();
+            if (!["on", "off", "auto"].includes(mode)) {
+                throw new CheatError(`Expected "on", "off", or "auto", got "${modeArg ?? ""}"`);
+            }
+            const side = parseFaction(faction, scene.match);
+            let baseId = "all";
+            if (baseArg && baseArg.toLowerCase() !== "all") {
+                const idx = parseNumber(baseArg, { name: "baseNumber", min: 1, max: 99, integer: true }) - 1;
+                const list = scene.match?.bases?.[side] ?? [];
+                if (!list[idx]) throw new CheatError(`Base ${idx + 1} not found for ${side}`);
+                baseId = list[idx].id;
+            }
+            scene.commandSystem.enqueue(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId, mode }, {
+                tick: (scene.world?.tick ?? 0) + 1,
+                playerId: side
+            });
+            return `Queued lights=${mode} for ${side} (${baseId})`;
+        }
+    },
     wind: {
         usage: "wind [forecast|auto|<E|SE|S|SW|W|NW|N|NE> [calm|breeze|strong]]",
         help: "Inspect or change the map wind, or jump to a forecast turn",

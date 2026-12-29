@@ -18,7 +18,7 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
-import { drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor } from "./minimapMarks.js";
+import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 const EXPAND_LABEL = "Expand radar to full-screen map";
@@ -370,6 +370,15 @@ export class Minimap {
         }
 
         const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+        if (this.world?.dayNight?.lighting) {
+            const viewerSides = this.contacts?._activeViewerSides?.() ?? [this.contacts?.faction].filter(Boolean);
+            const mapWorldW = Math.max(1, this.grid.width * this.grid.tileSize);
+            const pxPerWorld = this.fit.drawWidth / mapWorldW;
+            for (const glow of rivalLitGlowsFor(this.world, { viewerSides })) {
+                const at = place(glow.x, glow.y);
+                drawLitGlow(ctx, glow, at.x, at.y, Math.max(7, glow.radiusPx * pxPerWorld));
+            }
+        }
         if (this.world?.entities) {
             const locate = this.contacts
                 ? (entity, at) => this.contacts.blipPosition(entity, at)

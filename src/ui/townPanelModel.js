@@ -280,6 +280,12 @@ export function buildTownPanelViewModel(town, { viewerSide = "factionA", allTown
         buildPlan: resolveBuildPlan(town),
         openRequest,
         playerRequests,
-        askingTowns
+        askingTowns,
+        lights: {
+            mode: town.lightsMode || "on",
+            lit: town.lit !== false && town.lightsOn !== false,
+            goingDarkMs: Math.max(0, Math.round(Number(town.goingDarkMs) || 0)),
+            canControl: Boolean(town.owner === viewerSide || town.faction === viewerSide || town.poweredBy === viewerSide)
+        }
     };
 }

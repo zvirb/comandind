@@ -24,6 +24,7 @@ export class TownPanel {
         onRefuse = null,
         onPlayerRequest = null,
         onSelectTown = null,
+        onSetLights = null,
         onClose = null
     } = {}) {
         this.faction = faction;
@@ -35,6 +36,7 @@ export class TownPanel {
         this.onRefuse = onRefuse;
         this.onPlayerRequest = onPlayerRequest;
         this.onSelectTown = onSelectTown;
+        this.onSetLights = onSetLights;
         this.onClose = onClose;
 
         // UI39 guarantee: no town panel or question ever pauses the match.
@@ -259,6 +261,35 @@ export class TownPanel {
             el("div", { class: "town-panel__build-reason" }, vm.buildPlan.reason)
         );
         this.root.appendChild(buildBox);
+
+        // Controlled town lights switch (B12)
+        if (vm.lights?.canControl) {
+            const modeBtns = [
+                { id: "on", label: "On" },
+                { id: "auto", label: "Auto" },
+                { id: "off", label: "Off" }
+            ].map(({ id, label }) => {
+                const btn = button({
+                    label,
+                    pressed: vm.lights.mode === id,
+                    onClick: () => this.onSetLights?.(this.currentTown, id)
+                });
+                btn.dataset.townLightMode = id;
+                return btn;
+            });
+            const noteText = vm.lights.goingDarkMs > 0
+                ? `Going dark (${Math.ceil(vm.lights.goingDarkMs / 1000)}s)…`
+                : null;
+            this.root.appendChild(
+                el(
+                    "section",
+                    { class: "town-panel__lights", role: "group", "aria-label": "Town lights" },
+                    el("span", { class: "town-panel__lights-label" }, "Lights:"),
+                    ...modeBtns,
+                    noteText ? el("span", { class: "town-panel__lights-note", role: "status" }, noteText) : null
+                )
+            );
+        }
 
         // Open request from the town (Accept / Refuse)
         if (vm.openRequest) {

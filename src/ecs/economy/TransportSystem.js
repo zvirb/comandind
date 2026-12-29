@@ -16,6 +16,7 @@
 
 import { FACTION_IDS } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot } from "../../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { lineKey, lineOrder, planFlowWithTargets } from "../../game/lineOrders.js";
 import { canWagonCarryMaterial, onHitBehaviorFor, wagonKindForMaterial } from "../../game/materialTransport.js";
 import { addFactionResource } from "../../game/matchState.js";
@@ -1019,8 +1020,13 @@ export class TransportSystem extends System {
 
         const { tilesPerSecond, loadSeconds } = line.rule.train;
         if (!train.moving) {
-            this.fillTank(faction, entity, line, seconds);
-            train.wait -= seconds;
+            const station = this.world.getEntityById(train.heading > 0 ? line.from : line.to);
+            const loadMult = workLightSpeedMultiplier(this.world, this.match, station, {
+                rules: this.rules?.dayNight,
+                tileSize: this.tileSize
+            });
+            this.fillTank(faction, entity, line, seconds * loadMult);
+            train.wait -= seconds * loadMult;
             if (train.wait > 0) {
                 const poses = computeConsistPoses(line.points, train.distance, specs, {
                     tileSize: this.tileSize,

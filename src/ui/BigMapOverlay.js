@@ -16,7 +16,7 @@ import { BuildingComponent, TransformComponent } from "../ecs/Component.js";
 import { linesOf } from "../ecs/economy/NetworkLines.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { button, el } from "./kit/controls.js";
-import { drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor } from "./minimapMarks.js";
+import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { rasterizeTerrainToRGBA } from "./minimapMath.js";
 import {
     BIG_MAP_DRAG_THRESHOLD_PX,
@@ -405,6 +405,17 @@ export class BigMapOverlay {
                 const { x: tx, y: ty } = seep.seepTile ?? seep;
                 const at = place((tx + 0.5) * this.grid.tileSize, (ty + 0.5) * this.grid.tileSize);
                 drawSeep(ctx, at.x, at.y);
+            }
+        }
+
+        // Rival lit-base and town glow at night (B12), visible even outside direct ground sight
+        if (this.world?.dayNight?.lighting) {
+            const viewerSides = this.contacts?._activeViewerSides?.() ?? [this.contacts?.faction ?? this.faction].filter(Boolean);
+            const mapWorldW = Math.max(1, this.grid.width * this.grid.tileSize);
+            const pxPerWorld = (w * v.zoom) / mapWorldW;
+            for (const glow of rivalLitGlowsFor(this.world, { viewerSides })) {
+                const at = place(glow.x, glow.y);
+                drawLitGlow(ctx, glow, at.x, at.y, Math.max(10, glow.radiusPx * pxPerWorld));
             }
         }
 
