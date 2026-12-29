@@ -17,11 +17,36 @@ export function weaponLook(weapon) {
 /** Shells and flashes are drawn larger than they are shown, so they stay sharp when a player zooms in. */
 const SHOT = Object.freeze({ id: "fx-projectiles", scale: 0.5 });
 
+/** True if `weapon` is a Geneva Cherenkovite catalyst sprayer (GV113 / Q87). */
+export function isCherenkoviteSprayer(weapon) {
+    return weapon?.id === "chem-sprayer-lance"
+        || weapon?.id === "chem-sprayer-jet"
+        || weapon?.seedsCrystal === true;
+}
+
+/** Organic-to-crystal bloom picture descriptor (GV113 / AB33, 4 non-gory variants). */
+export function bloomPicture(variant = 1) {
+    return { id: "fx-cherenkovite-bloom", animation: `organic-bloom-${version(variant, 4)}`, scale: 1, clear: 2000 };
+}
+
+/** Ground-seeding stage overlay descriptor (0..3, GV113 / AB33). */
+export function groundSeedPicture(stage = 0) {
+    return { id: "fx-cherenkovite-bloom", animation: "ground-seed", frame: Math.max(0, Math.min(3, Math.trunc(stage))), scale: 1 };
+}
+
+/** UN flamethrower steam-and-ash burn-off sequence descriptor (GV113 / AB33). */
+export function flameBurnoffPicture() {
+    return { id: "fx-cherenkovite-bloom", animation: "flame-burnoff", scale: 1, clear: 750 };
+}
+
 /**
  * `{ id, animation, frame }` of a shot under way. `frame` is null when it flickers by itself; bullets go from light to heavy.
  * `arc` is how much of the engine's height is shown: tank guns shoot almost flat.
  */
 export function shotPicture(weapon) {
+    if (isCherenkoviteSprayer(weapon)) {
+        return { id: "fx-cherenkovite-spray", animation: weapon?.id === "chem-sprayer-jet" ? "spray-jet" : "spray-lance", scale: 0.5, frame: null, arc: 0 };
+    }
     const look = weaponLook(weapon);
     switch (look.projectile) {
     case "shell": return { ...SHOT, animation: look.width > 5 ? "shell-heavy" : look.width > 4 ? "shell-main" : "shell-light", frame: null, arc: 0.2 };
@@ -47,6 +72,9 @@ const FLAME_MS = 80;
 
 /** The flash at a gun's muzzle and its smoke, or null for bombs. `burst` is the light it throws on the ground. */
 export function muzzlePicture(weapon, pick = 0) {
+    if (isCherenkoviteSprayer(weapon)) {
+        return { id: "fx-cherenkovite-spray", animation: weapon?.id === "chem-sprayer-jet" ? "spray-jet" : "spray-lance", scale: 1, ms: 460 };
+    }
     const { family, flash } = weaponLook(weapon);
     if (flash <= 0) return null;
     const name = family === "explosive" ? (flash >= 24 ? "explosive-heavy" : "explosive-small") : family;
@@ -87,6 +115,9 @@ export function explosionPicture(size, { kind = "ground", pick = 0 } = {}) {
 
 /** What a hit looks like: shells and rockets burst on what they hit, lobbed shells and bombs in the soil. Bullets kick up a little dust. */
 export function impactPicture(weapon, pick = 0) {
+    if (isCherenkoviteSprayer(weapon)) {
+        return { id: "fx-cherenkovite-bloom", animation: "ground-seed", scale: 0.9, clear: 520, minor: true };
+    }
     const { impact, projectile } = weaponLook(weapon);
     if (impact === "burst") return explosionPicture("small", { kind: "air", pick });
     const kind = projectile === "lob" || projectile === "drop" ? "ground" : "fire";
