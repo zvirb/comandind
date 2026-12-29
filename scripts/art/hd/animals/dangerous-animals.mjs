@@ -79,23 +79,23 @@ export const DANGEROUS_ANIMAL_SPECS = Object.freeze([
     // Remaining regional species
     spec("n-beast-wild-boar", [76, 76], "temperate"),
     spec("n-beast-lynx", [72, 72], "temperate"),
-    spec("n-beast-adder", [56, 56], "temperate", { anchor: [0.5, 0.56] }),
+    spec("n-beast-adder", [64, 64], "temperate", { anchor: [0.5, 0.56] }),
     spec("n-beast-hyena", [76, 76], "desert"),
     spec("n-beast-leopard", [84, 84], "desert"),
-    spec("n-beast-cobra", [56, 56], "desert", { anchor: [0.5, 0.58] }),
-    spec("n-beast-scorpion", [52, 52], "desert", { anchor: [0.5, 0.56] }),
+    spec("n-beast-cobra", [64, 64], "desert", { anchor: [0.5, 0.58] }),
+    spec("n-beast-scorpion", [48, 48], "desert", { anchor: [0.5, 0.56] }),
     spec("n-beast-wolverine", [72, 72], "winter"),
     spec("n-beast-walrus", [104, 104], "winter", { anchor: [0.5, 0.60], aquatic: true }),
     spec("n-beast-hippo", [108, 108], "wetland", { anchor: [0.5, 0.60], aquatic: true }),
     spec("n-beast-tiger", [88, 88], "wetland"),
-    spec("n-beast-elephant", [124, 124], "wetland", { anchor: [0.5, 0.62] }),
-    spec("n-beast-giant-snake", [108, 108], "wetland", { anchor: [0.5, 0.52], aquatic: true }),
-    spec("n-beast-mosquito-swarm", [56, 56], "wetland", { anchor: [0.5, 0.58], facings: 8, castShadow: false }),
+    spec("n-beast-elephant", [168, 168], "wetland", { anchor: [0.5, 0.62] }),
+    spec("n-beast-giant-snake", [116, 116], "wetland", { anchor: [0.5, 0.52], aquatic: true }),
+    spec("n-beast-mosquito-swarm", [56, 56], "wetland", { anchor: [0.5, 0.58], facings: 8, castShadow: false, contourWidth: 0 }),
     spec("n-beast-cougar", [84, 84], "mountain"),
     spec("n-beast-snow-leopard", [84, 84], "mountain"),
     spec("n-beast-eagle", [84, 84], "mountain"),
     spec("n-beast-dingo", [72, 72], "australia"),
-    spec("n-beast-brown-snake", [56, 56], "australia", { anchor: [0.5, 0.56] }),
+    spec("n-beast-brown-snake", [64, 64], "australia", { anchor: [0.5, 0.56] }),
     spec("n-beast-cassowary", [76, 76], "australia"),
     // Young ones
     spec("n-beast-wolf-pup", [56, 56], "temperate"),
@@ -323,28 +323,29 @@ function createSolidMat(THREE, hex, roughness = 0.62, metalness = 0.04) {
     return new THREE.MeshStandardMaterial({ color: hex, roughness, metalness });
 }
 
-function createWaterRippleMat(THREE, tintHex = "#2E5B6B") {
+function createWaterRippleMat(THREE, tintHex = "#D8EFF5") {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext("2d");
     const [r, g, b] = hexToRgb(tintHex);
-    const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 120);
-    grad.addColorStop(0, `rgba(${r},${g},${b},0.88)`);
-    grad.addColorStop(0.62, `rgba(${r + 18},${g + 26},${b + 28},0.64)`);
-    grad.addColorStop(1, `rgba(${r + 36},${g + 46},${b + 48},0.0)`);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(218,236,242,0.58)";
-    ctx.lineWidth = 4;
-    for (const rad of [64, 88, 108]) {
+    ctx.lineCap = "round";
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.75)`;
+    ctx.lineWidth = 6;
+    for (const [rx, ry, a0, a1] of [
+        [62, 86, 0.25, 1.75],
+        [66, 90, 2.25, 3.65],
+        [60, 84, 4.15, 5.7],
+        [88, 110, 0.85, 2.15],
+        [86, 108, 3.75, 5.15]
+    ]) {
         ctx.beginPath();
-        ctx.arc(128, 128, rad, 0, Math.PI * 2);
+        ctx.ellipse(128, 128, rx, ry, 0, a0, a1);
         ctx.stroke();
     }
     const map = new THREE.CanvasTexture(c);
     if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.92 });
+    return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.30, side: THREE.DoubleSide });
 }
 
 // ---------------------------------------------------------------------------
@@ -385,11 +386,11 @@ function addEyes(THREE, parent, x, y, z, radius = 0.036, hex = "#141418") {
     }
 }
 
-function addWaterDisc(THREE, root, rx, rz, tintHex = "#2E5B6B") {
+function addWaterDisc(THREE, root, rx, rz, tintHex = "#D8EFF5") {
     const geo = new THREE.PlaneGeometry(rx * 2, rz * 2);
     geo.rotateX(-Math.PI / 2);
     const disc = new THREE.Mesh(geo, createWaterRippleMat(THREE, tintHex));
-    disc.position.y = 0.03;
+    disc.position.y = 0.025;
     disc.visible = false;
     disc.userData.noShadow = true;
     root.add(disc);
@@ -815,12 +816,13 @@ function buildScorpion(THREE) {
     stinger.rotation.x = -Math.PI * 0.62;
     tailPivot.add(stinger);
 
+    root.scale.setScalar(0.68);
     return { kind: "scorpion", root, bodyPivot, pincers, legs, tailPivot, restHipY: 0.22 };
 }
 
 function buildMosquitoSwarm(THREE) {
     const bodyMat = createSolidMat(THREE, "#2B2D2A", 0.65);
-    const wingMat = new THREE.MeshBasicMaterial({ color: "#D4DFDC", transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const wingMat = new THREE.MeshBasicMaterial({ color: "#D4DFDC", transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
     const root = new THREE.Group();
     const bodyPivot = new THREE.Group();
     bodyPivot.position.y = 0.72;
@@ -835,12 +837,14 @@ function buildMosquitoSwarm(THREE) {
         g.position.set(bx, by, bz);
         g.userData.base = [bx, by, bz];
         g.userData.phase = rng() * Math.PI * 2;
-        const core = makeEllipsoid(THREE, 0.036, 0.032, 0.09, bodyMat, 6, 5);
+        const core = makeEllipsoid(THREE, 0.030, 0.026, 0.075, bodyMat, 6, 5);
+        core.userData.noShadow = true;
         g.add(core);
         for (const side of [-1, 1]) {
-            const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.05), wingMat);
-            wing.position.set(side * 0.05, 0.03, 0);
+            const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.055), wingMat);
+            wing.position.set(side * 0.055, 0.028, 0);
             wing.rotation.x = -Math.PI / 2;
+            wing.userData.noShadow = true;
             g.add(wing);
         }
         bodyPivot.add(g);
@@ -1061,13 +1065,30 @@ function buildSignProp(THREE, id) {
     const boneMat = createSolidMat(THREE, "#E6DEC8", 0.72, 0.02);
     const pebbleMat = createRockMat(THREE, "#8B8478", 1301);
     const ribGroup = new THREE.Group();
-    ribGroup.add(makeTube(THREE, [[0, 0.14, -0.58], [0, 0.16, 0.58]], () => 0.065, boneMat, 8, 6));
+    ribGroup.add(makeTube(THREE, [[0, 0.14, -0.58], [0.06, 0.17, 0.0], [-0.04, 0.11, 0.58]], (t) => 0.065 * (1 - 0.18 * t), boneMat, 8, 6));
+    const ribLens = [0.34, 0.44, 0.40, 0.29];
     for (let i = 0; i < 4; i++) {
         const z = -0.36 + i * 0.24;
+        const w = ribLens[i];
         for (const side of [-1, 1]) {
-            ribGroup.add(makeTube(THREE, [[0, 0.15, z], [side * 0.34, 0.26, z], [side * 0.42, 0.06, z]], () => 0.036, boneMat, 6, 5));
+            const asym = side === 1 ? 1.0 : 0.86;
+            const zJ = (i % 2 === 0 ? 1 : -1) * side * 0.03;
+            ribGroup.add(makeTube(THREE, [
+                [0, 0.14, z],
+                [side * w * 0.78 * asym, 0.28 + (i % 2) * 0.03, z + zJ],
+                [side * w * asym, 0.05, z + zJ * 1.6]
+            ], (t) => 0.038 * (1 - 0.35 * t), boneMat, 6, 5));
         }
     }
+    const jawFrag = makeTube(THREE, [[0.38, 0.05, -0.44], [0.56, 0.08, -0.22], [0.52, 0.05, 0.06]], (t) => 0.042 * (1 - 0.3 * t), boneMat, 6, 5);
+    ribGroup.add(jawFrag);
+    for (const [px, pz, pr] of [[-0.48, 0.22, 0.12], [0.48, -0.46, 0.09], [0.22, 0.48, 0.10]]) {
+        const peb = makeEllipsoid(THREE, pr, pr * 0.52, pr * 0.86, pebbleMat, 6, 5);
+        peb.position.set(px, 0.04, pz);
+        ribGroup.add(peb);
+    }
+    ribGroup.rotation.set(0.14, 0.36, 0.52);
+    ribGroup.position.set(0, 0.08, 0);
     root.add(ribGroup);
 
     const skullGroup = new THREE.Group();
@@ -1359,7 +1380,7 @@ export function buildBeast(THREE, id) {
         case "n-beast-elephant": {
             const hide = createHideMat(THREE, "#7D7B78", { seed: 451, streakColor: "#5C5A56", roughness: 0.92, bumpScale: 0.06, variation: 22 });
             const ivory = createSolidMat(THREE, "#F0EBDD", 0.34);
-            return buildQuad(THREE, {
+            const rig = buildQuad(THREE, {
                 hipY: 1.48,
                 chestR: [0.68, 0.66, 0.62], chestPos: [0.08, -0.50],
                 barrelR: [0.70, 0.64, 0.72], barrelPos: [0.04, 0.02],
@@ -1386,6 +1407,8 @@ export function buildBeast(THREE, id) {
                 rearLeg: { x: 0.34, y: 1.16, z: 0.52, upperLen: 0.58, lowerLen: 0.58, upperR: 0.23, lowerR: 0.19, upperMat: hide, lowerMat: hide, pawMat: ivory, pawScale: [1.0, 0.35, 1.0] },
                 fallSideY: 0.52, fallCenterZ: 0.18
             });
+            rig.root.scale.setScalar(1.36);
+            return rig;
         }
         case "n-beast-walrus":
             return buildWalrus(THREE);
@@ -1452,13 +1475,23 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
     resetRig(rig);
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
 
     if (rig.kind === "den") {
         rig.eyes.visible = anim === "occupied" && frameIdx === 1;
         return;
     }
     if (rig.kind === "tracks") {
-        for (const [k, m] of Object.entries(rig.groups)) m.visible = k === (anim === "idle" ? "paw" : anim);
+        for (const [k, m] of Object.entries(rig.groups)) {
+            const on = k === (anim === "idle" ? "paw" : anim);
+            m.visible = on;
+            if (on) {
+                const s = totalFrames > 1 && frameIdx === 1 ? 1.04 : 1.0;
+                m.scale.set(s, 1, s);
+                m.rotation.y = totalFrames > 1 && frameIdx === 1 ? 0.08 : 0;
+                m.material.opacity = totalFrames > 1 && frameIdx === 1 ? 0.78 : 1.0;
+            }
+        }
         return;
     }
     if (rig.kind === "bones") {
@@ -1470,7 +1503,7 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
     if (rig.kind === "swarm") {
         const tight = anim === "threaten" || anim === "attack";
         const low = anim === "sleep" || anim === "fall";
-        rig.bodyPivot.position.y = low ? 0.25 : anim === "eat" ? 0.45 : 0.78 + Math.sin(angle) * 0.08;
+        rig.bodyPivot.position.y = low ? 0.25 + wave * 0.03 : anim === "eat" ? 0.45 + wave * 0.04 : 0.78 + wave * 0.08;
         for (const b of rig.bugs) {
             const [bx, by, bz] = b.userData.base;
             const p = b.userData.phase + angle;
@@ -1486,56 +1519,72 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
         rig.tailSegs.forEach((s) => s.rotation.set(0, 0, 0));
         if (anim === "water") {
             setSubmerged(rig, true);
-            rig.bodyPivot.position.y = -0.05 + Math.sin(angle) * 0.015;
-            rig.tailSegs[0].rotation.y = Math.sin(angle) * 0.16;
-            rig.tailSegs[1].rotation.y = -Math.sin(angle) * 0.16;
+            rig.bodyPivot.position.y = -0.14 + wave * 0.02;
+            rig.tailSegs[0].rotation.y = wave * 0.18;
+            rig.tailSegs[1].rotation.y = -wave * 0.18;
+            if (rig.waterDisc) rig.waterDisc.scale.setScalar(0.95 + wave * 0.07);
         } else if (anim === "walk" || anim === "creep" || anim === "run" || anim === "flee") {
             const amp = anim === "run" || anim === "flee" ? 0.32 : anim === "creep" ? 0.14 : 0.22;
             rig.legs.forEach((l, i) => { l.rotation.y = Math.sin(angle + (i % 2) * Math.PI) * amp; });
             rig.tailSegs.forEach((s, i) => { s.rotation.y = Math.sin(angle - i * 0.8) * amp * 0.85; });
             rig.bodyPivot.position.y = rig.restHipY - (anim === "creep" ? 0.08 : 0);
         } else if (anim === "threaten" || anim === "attack") {
-            const open = anim === "attack" ? 0.48 : 0.38;
+            const pulse = frameIdx === 1 ? 0.14 : frameIdx === 2 ? -0.04 : 0;
+            const open = (anim === "attack" ? 0.48 : 0.38) + pulse;
             rig.upperJaw.rotation.x = open;
             rig.lowerJaw.rotation.x = -open * 0.55;
-            rig.bodyPivot.position.y = rig.restHipY + (anim === "attack" ? 0.06 : 0.02);
+            rig.tailSegs[0].rotation.y = (frameIdx % 2 === 0 ? -1 : 1) * 0.20;
+            rig.tailSegs[1].rotation.y = (frameIdx % 2 === 0 ? 1 : -1) * 0.24;
+            rig.bodyPivot.position.y = rig.restHipY + (anim === "attack" ? 0.06 : 0.02 + pulse * 0.2);
             rig.bodyPivot.position.z = anim === "attack" ? -0.18 * (frameIdx / Math.max(1, totalFrames - 1)) : 0;
         } else if (anim === "eat") {
             rig.headPivot.rotation.x = -0.16;
-            rig.lowerJaw.rotation.x = frameIdx === 1 ? -0.20 : -0.05;
+            rig.lowerJaw.rotation.x = frameIdx === 1 ? -0.22 : -0.04;
         } else if (anim === "sleep") {
-            rig.bodyPivot.position.y = 0.20;
-            rig.tailSegs[0].rotation.y = 0.25;
-            rig.tailSegs[1].rotation.y = 0.22;
+            rig.bodyPivot.position.y = 0.20 + wave * 0.018;
+            rig.tailSegs[0].rotation.y = 0.25 + wave * 0.06;
+            rig.tailSegs[1].rotation.y = 0.22 + wave * 0.05;
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.root.rotation.z = k * (Math.PI * 0.88);
             rig.root.position.y = k * 0.36;
+        } else {
+            rig.headPivot.rotation.y = wave * 0.10;
+            rig.lowerJaw.rotation.x = wave > 0 ? -0.06 : 0;
+            rig.tailSegs[0].rotation.y = wave * 0.12;
         }
         return;
     }
     if (rig.kind === "walrus") {
         if (anim === "water") {
             setSubmerged(rig, true);
-            rig.bodyPivot.position.y = 0.02 + Math.sin(angle) * 0.02;
-            rig.headPivot.rotation.x = 0.14;
+            rig.bodyPivot.position.y = -0.10 + wave * 0.03;
+            rig.headPivot.rotation.set(0.16 + wave * 0.08, wave * 0.14, 0);
+            if (rig.waterDisc) rig.waterDisc.scale.setScalar(0.95 + wave * 0.07);
         } else if (anim === "walk" || anim === "run" || anim === "creep" || anim === "flee") {
             const amp = anim === "run" || anim === "flee" ? 0.34 : 0.22;
             rig.flippers[0].rotation.y = Math.sin(angle) * amp;
             rig.flippers[1].rotation.y = -Math.sin(angle) * amp;
             rig.bodyPivot.position.y = rig.restHipY + Math.abs(Math.sin(angle)) * 0.06;
         } else if (anim === "threaten" || anim === "attack") {
-            rig.headPivot.rotation.x = anim === "threaten" ? 0.32 : -0.28;
-            rig.bodyPivot.rotation.x = anim === "threaten" ? 0.18 : -0.14;
+            const l = frameIdx / Math.max(1, totalFrames - 1);
+            rig.headPivot.rotation.x = anim === "threaten" ? 0.28 + (frameIdx === 1 ? 0.18 : -0.06) : -0.16 - l * 0.26;
+            rig.bodyPivot.rotation.x = anim === "threaten" ? 0.16 + (frameIdx === 1 ? 0.08 : 0) : -0.10 - l * 0.14;
+            rig.bodyPivot.position.z = anim === "attack" ? -0.22 * l : 0;
+            rig.flippers[0].rotation.y = (frameIdx % 2 === 0 ? -1 : 1) * 0.18;
         } else if (anim === "eat") {
-            rig.headPivot.rotation.x = -0.28;
+            rig.headPivot.rotation.x = -0.28 + wave * 0.14;
+            rig.bodyPivot.position.y = rig.restHipY + wave * 0.02;
         } else if (anim === "sleep") {
-            rig.bodyPivot.position.y = 0.42;
-            rig.headPivot.rotation.y = 0.35;
+            rig.bodyPivot.position.y = 0.42 + wave * 0.026;
+            rig.headPivot.rotation.y = 0.35 + wave * 0.08;
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.root.rotation.z = k * (Math.PI * 0.5);
             rig.root.position.set(k * 0.32, k * 0.44, 0);
+        } else {
+            rig.bodyPivot.position.y = rig.restHipY + wave * 0.025;
+            rig.headPivot.rotation.y = wave * 0.18;
         }
         return;
     }
@@ -1544,25 +1593,31 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
         const coiled = anim === "idle" || anim === "sleep";
         if (anim === "water") {
             setSubmerged(rig, true);
-            rig.bodyPivot.position.set(0, -0.06, -0.75);
+            rig.bodyPivot.position.set(0, -0.08, -0.75);
             rig.segs.forEach((s, i) => {
-                s.rotation.set(i === 0 ? 0.28 : 0, Math.sin(angle + i * 1.1) * 0.48, 0);
+                s.rotation.set(i === 0 ? 0.28 : 0, (totalFrames === 2 ? Math.cos(angle + i * 1.1) : Math.sin(angle + i * 1.1)) * 0.48, 0);
             });
             return;
         }
         if (coiled) {
-            rig.bodyPivot.position.y = anim === "sleep" ? -0.02 : 0;
+            // Broader alert S-curve coil (readable silhouette at 1x zoom)
+            const sYaws = [0.45, -0.78, 0.85, -0.72, 0.58, -0.45, 0.38];
+            rig.bodyPivot.position.set(0, anim === "sleep" ? -0.02 + wave * 0.015 : wave * 0.012, -0.36);
             rig.segs.forEach((s, i) => {
-                s.rotation.set(0, i === 0 ? 0.35 : 0.88, 0);
+                const baseYaw = sYaws[i] ?? (i % 2 === 0 ? 0.45 : -0.45);
+                const sway = i === 0 ? wave * 0.22 : (i === 1 ? -wave * 0.10 : (anim === "sleep" ? wave * 0.05 : 0));
+                const pitch = i === 0 && anim === "idle" ? 0.24 + wave * 0.06 : 0;
+                s.rotation.set(pitch, baseYaw + sway, 0);
             });
         } else if (anim === "threaten" || anim === "attack") {
-            rig.segs[0].rotation.set(anim === "attack" ? -0.35 : 0.85, 0, 0);
-            rig.segs[1].rotation.set(anim === "attack" ? -0.22 : -0.42, 0.45, 0);
-            rig.segs[2].rotation.set(0, -0.55, 0);
-            rig.bodyPivot.position.set(0, anim === "attack" ? 0.14 : 0.32, anim === "attack" ? -0.22 * (frameIdx / Math.max(1, totalFrames - 1)) : -0.55);
+            const sway = frameIdx === 1 ? 0.24 : frameIdx === 2 ? -0.22 : 0;
+            rig.segs[0].rotation.set(anim === "attack" ? -0.35 : 0.85, sway, 0);
+            rig.segs[1].rotation.set(anim === "attack" ? -0.22 : -0.42, 0.45 - sway * 0.6, 0);
+            rig.segs[2].rotation.set(0, -0.55 + sway * 0.5, 0);
+            rig.bodyPivot.position.set(0, anim === "attack" ? 0.14 : 0.32 + (frameIdx === 1 ? 0.04 : 0), anim === "attack" ? -0.22 * (frameIdx / Math.max(1, totalFrames - 1)) : -0.55);
         } else if (anim === "eat") {
             rig.bodyPivot.position.z = -0.45;
-            rig.segs.forEach((s, i) => s.rotation.set(i === 0 ? -0.18 : 0, i === 1 ? 0.55 : -0.42, 0));
+            rig.segs.forEach((s, i) => s.rotation.set(i === 0 ? -0.18 + wave * 0.14 : 0, (i === 1 ? 0.55 : -0.42) + wave * 0.08, 0));
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.bodyPivot.position.z = -0.78;
@@ -1576,37 +1631,60 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
     }
     if (rig.kind === "scorpion") {
         if (anim === "threaten" || anim === "attack") {
-            rig.pincers[0].rotation.y = -0.38;
-            rig.pincers[1].rotation.y = 0.38;
-            rig.tailPivot.rotation.x = anim === "attack" ? -0.55 : -0.18;
+            const p = frameIdx / Math.max(1, totalFrames - 1);
+            rig.pincers[0].rotation.y = -0.38 - (frameIdx === 1 ? 0.22 : 0);
+            rig.pincers[1].rotation.y = 0.38 + (frameIdx === 1 ? 0.22 : 0);
+            rig.tailPivot.rotation.x = anim === "attack" ? -0.10 - p * 0.68 : -0.18 - (frameIdx === 1 ? 0.24 : 0);
         } else if (anim === "walk" || anim === "run" || anim === "creep" || anim === "flee") {
             const amp = anim === "run" || anim === "flee" ? 0.35 : 0.22;
             rig.legs.forEach((l, i) => { l.rotation.y = Math.sin(angle + i * 1.1) * amp; });
-        } else if (anim === "sleep" || anim === "fall") {
-            rig.bodyPivot.position.y = 0.12;
-            rig.tailPivot.rotation.x = 0.48;
+        } else if (anim === "sleep") {
+            rig.bodyPivot.position.y = 0.12 + wave * 0.022;
+            rig.tailPivot.rotation.x = 0.48 + wave * 0.10;
+        } else if (anim === "fall") {
+            const k = (frameIdx + 1) / totalFrames;
+            rig.bodyPivot.position.y = 0.22 - k * 0.10;
+            rig.root.rotation.z = k * (Math.PI * 0.72);
+            rig.tailPivot.rotation.x = 0.48 * k;
         } else if (anim === "eat") {
-            rig.pincers[0].rotation.y = 0.22;
-            rig.pincers[1].rotation.y = -0.22;
+            rig.pincers[0].rotation.y = 0.22 + wave * 0.22;
+            rig.pincers[1].rotation.y = -0.22 - wave * 0.22;
+        } else {
+            rig.tailPivot.rotation.x = wave * 0.16;
+            rig.pincers[0].rotation.y = wave * 0.16;
+            rig.pincers[1].rotation.y = -wave * 0.16;
         }
         return;
     }
     if (rig.kind === "eagle") {
         const airborne = anim === "run" || anim === "flee" || anim === "attack";
-        rig.wings[0].rotation.z = airborne ? 0.18 + Math.sin(angle) * 0.48 : anim === "threaten" ? -0.45 : 1.05;
-        rig.wings[1].rotation.z = airborne ? -(0.18 + Math.sin(angle) * 0.48) : anim === "threaten" ? 0.45 : -1.05;
+        const mantle = anim === "threaten" ? -0.45 - (frameIdx === 1 ? 0.24 : frameIdx === 2 ? -0.12 : 0) : 1.05;
+        rig.wings[0].rotation.z = airborne ? 0.18 + Math.sin(angle) * 0.48 : mantle;
+        rig.wings[1].rotation.z = airborne ? -(0.18 + Math.sin(angle) * 0.48) : -mantle;
         if (airborne) {
             rig.bodyPivot.position.y = 1.05 + Math.sin(angle) * 0.12;
             rig.bodyPivot.rotation.x = anim === "attack" ? -0.48 : -0.18;
+        } else if (anim === "walk" || anim === "creep") {
+            const hop = Math.abs(Math.sin(angle));
+            rig.bodyPivot.position.y = 0.62 + hop * (anim === "creep" ? 0.06 : 0.14);
+            rig.bodyPivot.rotation.x = anim === "creep" ? -0.20 : 0.08 * Math.cos(angle);
+            rig.headPivot.rotation.y = Math.sin(angle) * 0.24;
         } else if (anim === "eat") {
-            rig.headPivot.rotation.x = -0.45;
+            rig.headPivot.rotation.x = -0.45 + wave * 0.20;
+            rig.bodyPivot.position.y = 0.62 + wave * 0.02;
+        } else if (anim === "threaten") {
+            rig.bodyPivot.position.y = 0.62 + (frameIdx === 1 ? 0.08 : 0);
+            rig.headPivot.rotation.x = 0.16 + (frameIdx === 1 ? 0.14 : 0);
         } else if (anim === "sleep") {
-            rig.headPivot.rotation.y = 0.9;
-            rig.bodyPivot.position.y = 0.50;
+            rig.headPivot.rotation.y = 0.9 + wave * 0.10;
+            rig.bodyPivot.position.y = 0.50 + wave * 0.024;
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.root.rotation.z = k * (Math.PI / 2);
             rig.root.position.set(k * 0.42, k * 0.22, 0);
+        } else {
+            rig.headPivot.rotation.y = wave * 0.26;
+            rig.bodyPivot.position.y = 0.62 + wave * 0.02;
         }
         return;
     }
@@ -1617,20 +1695,27 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
             rig.legs[1].hip.rotation.x = -Math.sin(angle) * amp;
             rig.bodyPivot.position.y = rig.restHipY + Math.abs(Math.cos(angle)) * 0.05;
         } else if (anim === "attack") {
-            rig.legs[0].hip.rotation.x = 0.85;
-            rig.bodyPivot.position.y = rig.restHipY + 0.18;
-            rig.bodyPivot.rotation.x = 0.18;
+            const k = frameIdx === 1 ? 1.0 : frameIdx === 2 ? 0.45 : 0.2;
+            rig.legs[0].hip.rotation.x = 0.95 * k;
+            rig.bodyPivot.position.y = rig.restHipY + 0.24 * k;
+            rig.bodyPivot.rotation.x = 0.22 * k;
         } else if (anim === "threaten") {
-            rig.neckPivot.rotation.x = -0.35;
+            const dip = frameIdx === 1 ? -0.58 : frameIdx === 2 ? -0.22 : -0.35;
+            rig.neckPivot.rotation.x = dip;
+            rig.bodyPivot.position.y = rig.restHipY + (frameIdx === 1 ? 0.06 : 0);
         } else if (anim === "eat") {
-            rig.neckPivot.rotation.x = -0.95;
+            rig.neckPivot.rotation.x = -0.85 + wave * 0.24;
+            rig.bodyPivot.position.y = rig.restHipY + wave * 0.02;
         } else if (anim === "sleep") {
-            rig.bodyPivot.position.y = 0.48;
-            rig.neckPivot.rotation.x = -0.55;
+            rig.bodyPivot.position.y = 0.48 + wave * 0.024;
+            rig.neckPivot.rotation.x = -0.55 + wave * 0.08;
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.root.rotation.z = k * (Math.PI / 2);
             rig.root.position.set(k * 0.65, k * 0.28, 0);
+        } else {
+            rig.bodyPivot.position.y = rig.restHipY + wave * 0.022;
+            rig.neckPivot.rotation.y = wave * 0.16;
         }
         return;
     }
@@ -1638,8 +1723,9 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
     // Standard articulated quadruped animations (wolves, bears, cats, boar, hyena, wolverine, hippo, elephant)
     if (anim === "water") {
         setSubmerged(rig, true);
-        rig.bodyPivot.position.y = rig.waterY + Math.sin(angle) * 0.02;
-        rig.neckPivot.rotation.x = rig.waterNeckRotX;
+        rig.bodyPivot.position.y = rig.waterY + wave * 0.03;
+        rig.neckPivot.rotation.set(rig.waterNeckRotX + wave * 0.06, wave * 0.10, 0);
+        if (rig.waterDisc) rig.waterDisc.scale.setScalar(0.95 + wave * 0.07);
     } else if (anim === "idle") {
         rig.bodyPivot.position.y = rig.restHipY + (frameIdx === 1 ? 0.018 : 0);
         rig.headPivot.rotation.y = frameIdx === 0 ? -0.14 : 0.14;
@@ -1658,28 +1744,31 @@ export function applyBeastPose(rig, id, anim, frameIdx, totalFrames) {
         rig.headPivot.rotation.x = 0.28;
         rig.jawPivot.rotation.x = frameIdx === 1 ? -0.22 : -0.04;
     } else if (anim === "sleep") {
-        rig.bodyPivot.position.y = rig.restHipY * 0.42;
-        rig.neckPivot.rotation.x = -0.35;
-        rig.headPivot.rotation.y = 0.42;
+        rig.bodyPivot.position.y = rig.restHipY * 0.42 + wave * 0.03;
+        rig.neckPivot.rotation.x = -0.35 + wave * 0.04;
+        rig.headPivot.rotation.y = 0.42 + wave * 0.06;
+        rig.tailPivot.rotation.z = wave * 0.08;
         for (const leg of rig.legs) {
             leg.hip.rotation.x = -0.65;
             leg.knee.rotation.x = 0.95;
         }
     } else if (anim === "threaten") {
+        const pulse = frameIdx === 1 ? 1.0 : frameIdx === 2 ? 0.35 : 0.0;
         if (rig.rearUpOnThreaten) {
-            rig.bodyPivot.rotation.x = 0.68;
-            rig.bodyPivot.position.y = rig.restHipY + 0.30;
-            rig.legs[0].hip.rotation.x = 0.85;
-            rig.legs[1].hip.rotation.x = 0.85;
+            rig.bodyPivot.rotation.x = 0.62 + pulse * 0.16;
+            rig.bodyPivot.position.y = rig.restHipY + 0.26 + pulse * 0.10;
+            rig.legs[0].hip.rotation.x = 0.78 + pulse * 0.22;
+            rig.legs[1].hip.rotation.x = 0.92 - pulse * 0.20;
             rig.legs[0].knee.rotation.x = -0.55;
             rig.legs[1].knee.rotation.x = -0.55;
-            rig.jawPivot.rotation.x = -0.45;
+            rig.jawPivot.rotation.x = -0.36 - pulse * 0.18;
         } else {
-            rig.neckPivot.rotation.x = -0.28;
-            rig.headPivot.rotation.x = 0.18;
-            rig.jawPivot.rotation.x = -0.42;
-            if (rig.trunkPivot) rig.trunkPivot.rotation.x = 1.05;
-            if (rig.ears) for (const e of rig.ears) e.rotation.z = e === rig.ears[0] ? -0.35 : 0.35;
+            rig.neckPivot.rotation.x = -0.24 - pulse * 0.12;
+            rig.headPivot.rotation.set(0.18, (frameIdx % 2 === 0 ? -1 : 1) * 0.10, 0);
+            rig.jawPivot.rotation.x = -0.34 - pulse * 0.18;
+            rig.bodyPivot.position.z = -0.06 * pulse;
+            if (rig.trunkPivot) rig.trunkPivot.rotation.x = 0.95 + pulse * 0.35;
+            if (rig.ears) for (const e of rig.ears) e.rotation.z = e === rig.ears[0] ? -0.35 - pulse * 0.18 : 0.35 + pulse * 0.18;
         }
     } else if (anim === "attack") {
         const l = frameIdx / Math.max(1, totalFrames - 1);

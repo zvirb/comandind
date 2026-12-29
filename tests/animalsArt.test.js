@@ -53,14 +53,15 @@ describe("RA12 3D HD PBR animal sprites (12 species, 16 facings)", () => {
                 for (let x = 0; x < w; x++) {
                     const a = data[(y * w + x) * 4 + 3];
                     if (a > 20) opaque++;
-                    // Outer 1px border must never be clipped by the animal body (shadow or exterior #141418 contour allowed)
+                    // Outer 1px border must never clip body or shadow (3px shadow rim taper guarantees alpha <= 2)
                     if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
+                        expect(a).toBeLessThanOrEqual(2);
+                    }
+                    if (species !== "hen" && a > 140) {
                         const r = data[(y * w + x) * 4];
                         const g = data[(y * w + x) * 4 + 1];
                         const b = data[(y * w + x) * 4 + 2];
-                        const isShadowOnly = r < 40 && g < 40 && b < 40 && a <= 120;
-                        const isExteriorContour = r >= 16 && r <= 24 && g >= 16 && g <= 24 && b >= 20 && b <= 28 && a <= 215;
-                        expect(isShadowOnly || isExteriorContour || a <= 64).toBe(true);
+                        expect(r > 165 && g < 55 && b < 55).toBe(false);
                     }
                 }
             }
@@ -71,6 +72,18 @@ describe("RA12 3D HD PBR animal sprites (12 species, 16 facings)", () => {
             }
             if (facing === 3 && frame === 0) {
                 animDigests.add(Buffer.from(data).toString("base64"));
+            }
+        }
+        // Every multi-frame animation must advance visually between consecutive frames
+        for (const [animName, animCfg] of Object.entries(config.animations)) {
+            if (animCfg.frames < 2) continue;
+            let prev = null;
+            for (let f = 0; f < animCfg.frames; f++) {
+                ctx.clearRect(0, 0, w, h);
+                drawFrame(ctx, { animation: animName, facing: 3, frame: f, layer: "base", width: w, height: h });
+                const buf = Buffer.from(ctx.getImageData(0, 0, w, h).data);
+                if (prev) expect(Buffer.compare(prev, buf)).not.toBe(0);
+                prev = buf;
             }
         }
         // Distinct 3D silhouettes across all 16 facings and across animations
