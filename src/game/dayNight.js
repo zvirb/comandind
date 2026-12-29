@@ -285,6 +285,7 @@ function isTownBuildingType(buildingType) {
 function isSearchlightEntity(entity, building, unit) {
     if (entity.searchlight === true) return true;
     const type = building?.buildingType ?? unit?.unitType ?? "";
+    if (type === "guard-tower" || type === "alpine-guard-tower") return true;
     return typeof type === "string" && type.includes("searchlight");
 }
 
@@ -334,6 +335,21 @@ export function collectLightSources(entities = [], {
             if (building.lightsOn === false) continue;
 
             const isTown = building.faction === NEUTRAL_FACTION || building.isTown === true || isTownBuildingType(bType);
+            if (bType === "scaffold-guard-tower") {
+                sources.push({
+                    key: `flare:${entity.id}`,
+                    entityId: entity.id,
+                    kind: "flare",
+                    faction: side,
+                    x: transform.x,
+                    y: transform.y,
+                    tx,
+                    ty,
+                    radius: cfg.searchlightTiles,
+                    intensity: 1.0
+                });
+                continue;
+            }
             if (!isTown && building.powered === false) continue;
 
             if (isSearchlightEntity(entity, building, unit)) {
