@@ -130,8 +130,14 @@ export class Crowd {
         this.onReroute = onReroute;
         this.collect(entities, rankOf, speedOf, capOf, groupIdOf);
         const movers = this.list.filter((body) => body.moving && body.free)
-            .sort(goesFirst);
-        for (const body of movers) this.drive(body);
+            .sort(marchOrder);
+        // Keep the marching order of combat units intact. Only haulers exchange
+        // places in the processing order when one is carrying more cargo.
+        const haulers = movers.filter((body) => body.isHauler && !body.priorityBias).sort(goesFirst);
+        let next = 0;
+        for (const body of movers) {
+            this.drive(body.isHauler && !body.priorityBias ? haulers[next++] : body);
+        }
         for (const body of this.list) {
             if (!body.moving && body.free) this.stand(body);
         }
@@ -1004,13 +1010,16 @@ export class Crowd {
     }
 }
 
-/** Order of going: KnotResolver priority first, then loaded haulers, then earlier order, then nearer to goal. */
 function goesFirst(a, b) {
-    return ((a.priorityBias || 0) - (b.priorityBias || 0))
-        || ((b.cargoLoad ?? 0) - (a.cargoLoad ?? 0))
-        || (a.rank - b.rank)
-        || (a.left - b.left)
-        || (a.id - b.id);
+    if (a.isHauler && b.isHauler && !a.priorityBias && !b.priorityBias) {
+        const load = b.cargoLoad - a.cargoLoad;
+        if (load) return load;
+    }
+    return marchOrder(a, b);
+}
+
+function marchOrder(a, b) {
+    return a.rank - b.rank || a.left - b.left || a.id - b.id;
 }
 
 /** Was the unit told to stay where it is? */
