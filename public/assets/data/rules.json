@@ -530,7 +530,22 @@
         "capacity": 12,
         "tilesPerSecond": 2.5,
         "loadSeconds": 3,
-        "replaceSeconds": 30
+        "replaceSeconds": 30,
+        "consist": {
+          "engine": {
+            "lengthTiles": 1.45,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.12
+          },
+          "carriage": {
+            "lengthTiles": 1.4,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.12
+          },
+          "defaultCarriages": [
+            "freight"
+          ]
+        }
       }
     }
   },

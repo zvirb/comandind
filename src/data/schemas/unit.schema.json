@@ -279,6 +279,35 @@
       },
       "description": "Refuels the vehicles of its side near it."
     },
+    "consist": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Two-bogie articulated train consist dimensions in tiles (EC77).",
+      "properties": {
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "couplerGapTiles": { "type": "number", "minimum": 0 }
+          }
+        },
+        "carriage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "couplerGapTiles": { "type": "number", "minimum": 0 }
+          }
+        },
+        "defaultCarriages": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "transport": {
       "type": "object",
       "additionalProperties": false,

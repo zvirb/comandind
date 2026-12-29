@@ -41,7 +41,7 @@ import {
 } from "../ecs/ResourceComponents.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import {
     BUILDING_DAMAGE_STATES,
@@ -561,7 +561,7 @@ export function captureCampaignCarryOver({
             continue;
         }
 
-        if (unit && !entity.hasComponent(TrainComponent)) {
+        if (unit && !entity.hasComponent(TrainComponent) && !entity.hasComponent(TrainCarComponent)) {
             const ownerSide = unit.playerId ?? unit.faction;
             if (ownerSide !== resolvedPlayerSide) continue;
             const rank = getEntityVeterancyRank(entity, rules?.veterancy);

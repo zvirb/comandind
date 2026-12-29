@@ -3,9 +3,11 @@
  * how much is decided in lineOrders.js.
  *
  * A pipe moves its diesel bit by bit. One that starts at an oil rig takes from
- * the rig's own store, so that rig needs no tanker. A railway has one train, which can be
- * shot: its cargo is lost then, and a new train comes after a while. Goods on
- * a train belong to no base and count in no stock.
+ * the rig's own store, so that rig needs no tanker. A railway has one train
+ * consist (locomotive + 1..N coupled carriages following two-bogie chords on
+ * `buildRailwayCenterline`, EC77), which can be shot: its cargo is lost then,
+ * and a new train comes after a while. Goods on a train belong to no base and
+ * count in no stock.
  *
  * A train also has a tank wagon of fuel. It fills up at stations and refuels
  * vehicles beside its track (SupplySystem), stops for an empty one, and goes
@@ -29,6 +31,16 @@ import { takeBaseFuel } from "../supply/SupplySystem.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { distanceToPath, isPumpingRig, linesOf } from "./NetworkLines.js";
 import { buildRailwayCenterline, pointsFromSamples } from "./lineGeometry.js";
+import { isTrainUnderStationRoof } from "./stationTrack.js";
+import {
+    buildArcLengthTable,
+    computeConsistPoses,
+    consistTravelBounds,
+    createConsistSpecs,
+    extractWagonKinds,
+    sampleCenterlineAt,
+    stepConsistDistance
+} from "./trainConsist.js";
 
 /** World steps between two looks at the lines and between two strokes of a pump. */
 const CHECK_STEPS = 5;
@@ -41,11 +53,51 @@ export class TrainComponent extends Component {
         this.kind = kind;
         this.from = from;
         this.to = to;
-        this.distance = 0; // tiles along the track from the older station
+        this.distance = 0; // tiles along the track from the older station (consist center)
         this.heading = 1; // 1 to the younger station, -1 back
         this.moving = false;
         this.wait = 0; // seconds until it is loaded
         this.cargo = {};
+        // EC77 articulated consist metadata (car 0 = locomotive)
+        this.carIndex = 0;
+        this.carRole = "engine";
+        this.wagonKind = "engine";
+        this.consist = null; // serializable wagon-kind list (e.g. ["freight"])
+        this.carriageIds = []; // entity IDs of linked TrainCarComponent entities
+        this.travelAngle = 0;
+        this.isLeading = true;
+        this.isTrailing = false;
+        this.frontCoupler = null;
+        this.rearCoupler = null;
+        this.underRoof = false;
+        this.roofStationFootY = null;
+        this.stoppedForTornTrack = false;
+        this.syncedHealth = null;
+    }
+}
+
+/** Trailing carriage linked to a `TrainComponent` locomotive (EC77). */
+export class TrainCarComponent extends Component {
+    constructor(trainEntityId = 0, carIndex = 1, wagonKind = "freight", kind = "railway", from = 0, to = 0) {
+        super();
+        this.trainEntityId = trainEntityId;
+        this.carIndex = carIndex;
+        this.carRole = "carriage";
+        this.wagonKind = wagonKind;
+        this.kind = kind;
+        this.from = from;
+        this.to = to;
+        this.moving = false;
+        this.heading = 1;
+        this.travelAngle = 0;
+        this.isLeading = false;
+        this.isTrailing = false;
+        this.frontCoupler = null;
+        this.rearCoupler = null;
+        this.lengthTiles = 1.4;
+        this.underRoof = false;
+        this.roofStationFootY = null;
+        this.syncedHealth = null;
     }
 }
 
@@ -69,6 +121,77 @@ export function pointAlong(points, distance) {
 }
 
 export const pathLength = (points) => points.slice(1).reduce((sum, { x, y }, i) => sum + Math.hypot(x - points[i].x, y - points[i].y), 0);
+
+/** Compute station roof overlap and roof sort depth (`footY`) for a single rail car pose. */
+function evaluateCarRoof(carPose, stationEntities, tileSize) {
+    let underRoof = false;
+    let roofStationFootY = null;
+    for (const station of stationEntities) {
+        if (!station?.active) continue;
+        const tr = station.getComponent(TransformComponent);
+        const b = station.getComponent(BuildingComponent);
+        if (!tr || !b) continue;
+        const fw = b.footprintWidth || 3 * tileSize;
+        const fh = b.footprintHeight || 2 * tileSize;
+        const axis = fh > fw ? "vertical" : "horizontal";
+        const longTiles = Math.max(fw, fh) / tileSize;
+        const shortTiles = Math.min(fw, fh) / tileSize;
+        if (isTrainUnderStationRoof(carPose, { x: tr.x, y: tr.y, axis, longTiles, shortTiles }, tileSize)) {
+            underRoof = true;
+            const footY = tr.y + fh / 2;
+            if (roofStationFootY === null || footY > roofStationFootY) {
+                roofStationFootY = footY;
+            }
+        }
+    }
+    return { underRoof, roofStationFootY };
+}
+
+/** Find the nearest torn-track break arc distance (in tiles) ahead of the leading car, if any. */
+function findBrokenTrackDistanceTiles(line, currentCenterTiles, heading, halfConsistTiles, tileSize) {
+    if (!line || line.stands || !Array.isArray(line.tiles) || !line.points?.length) return null;
+    const totalPosts = line.tiles.length;
+    if (totalPosts === 0) return null;
+    const missing = [];
+    for (let i = 0; i < totalPosts; i++) {
+        const post = line.posts?.get?.(i);
+        if (!post || !post.active) {
+            const [tx, ty] = line.tiles[i];
+            missing.push({ x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize });
+        }
+    }
+    if (missing.length === 0) return null;
+
+    // Project each missing post onto the centerline by closest point
+    let bestAhead = null;
+    const table = buildArcLengthTable(line.points);
+    const totalTiles = table.totalLength / tileSize;
+    const steps = Math.max(2, Math.ceil(totalTiles * 2));
+    const leadNose = heading >= 0 ? currentCenterTiles + halfConsistTiles : currentCenterTiles - halfConsistTiles;
+
+    for (const m of missing) {
+        let bestD2 = Infinity;
+        let bestArcTiles = null;
+        for (let s = 0; s <= steps; s++) {
+            const arcTiles = (s / steps) * totalTiles;
+            const p = sampleCenterlineAt(table, arcTiles * tileSize);
+            const dx = p.x - m.x;
+            const dy = p.y - m.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) {
+                bestD2 = d2;
+                bestArcTiles = arcTiles;
+            }
+        }
+        if (bestArcTiles === null) continue;
+        if (heading >= 0 && bestArcTiles >= leadNose - 0.5) {
+            if (bestAhead === null || bestArcTiles < bestAhead) bestAhead = bestArcTiles;
+        } else if (heading < 0 && bestArcTiles <= leadNose + 0.5) {
+            if (bestAhead === null || bestArcTiles > bestAhead) bestAhead = bestArcTiles;
+        }
+    }
+    return bestAhead;
+}
 
 export class TransportSystem extends System {
     /** @param {BaseBuildingSystem} options.base - knows what each base still has to pay */
@@ -209,16 +332,307 @@ export class TransportSystem extends System {
 
     // ---- trains ------------------------------------------------------------
 
+    /** Resolve the ordered car specs for a locomotive and line rule. */
+    consistSpecsFor(train, line) {
+        const ruleConsist = line?.rule?.train?.consist ?? null;
+        if (Array.isArray(train?.consist) && train.consist.length > 0) {
+            return createConsistSpecs(train.consist, ruleConsist || {});
+        }
+        return createConsistSpecs(ruleConsist);
+    }
+
+    /** Return active linked carriage entities for a locomotive, sorted by `carIndex`. */
+    carriagesOf(entity) {
+        const train = entity?.getComponent?.(TrainComponent);
+        if (!train || !Array.isArray(train.carriageIds) || train.carriageIds.length === 0) return [];
+        const cars = [];
+        for (const id of train.carriageIds) {
+            const car = this.world.getEntityById(id);
+            if (car?.active && car.hasComponent(TrainCarComponent)) {
+                cars.push(car);
+            }
+        }
+        cars.sort((a, b) => (a.getComponent(TrainCarComponent)?.carIndex ?? 0) - (b.getComponent(TrainCarComponent)?.carIndex ?? 0));
+        return cars;
+    }
+
+    /** Spawn a single linked carriage entity attached to `engineEntity`. */
+    createCarEntity(faction, line, engineEntity, carSpec, pose) {
+        const x = pose?.x ?? engineEntity.getComponent(TransformComponent).x;
+        const y = pose?.y ?? engineEntity.getComponent(TransformComponent).y;
+        const car = typeof this.entityFactory.createTrainCar === "function"
+            ? this.entityFactory.createTrainCar(line.rule.train.unit, x, y, faction, {
+                carRole: carSpec.role || "carriage",
+                wagonKind: carSpec.wagonKind || "freight"
+            })
+            : this.entityFactory.createUnit(line.rule.train.unit, x, y, faction);
+
+        for (const part of [VelocityComponent, MovementComponent, SelectableComponent, CommandComponent, AIComponent, SupplySourceComponent]) {
+            if (car.hasComponent(part)) car.removeComponent(part);
+        }
+        const carComp = new TrainCarComponent(
+            engineEntity.id,
+            carSpec.index,
+            carSpec.wagonKind || "freight",
+            line.kind,
+            line.from,
+            line.to
+        );
+        carComp.lengthTiles = carSpec.lengthTiles;
+        if (pose) {
+            carComp.travelAngle = pose.travelAngle;
+            carComp.isLeading = pose.isLeading;
+            carComp.isTrailing = pose.isTrailing;
+            carComp.frontCoupler = { ...pose.frontCoupler };
+            carComp.rearCoupler = { ...pose.rearCoupler };
+        }
+        car.addComponent(carComp);
+
+        // Mirror locomotive health (and upgrade scaling) onto each carriage
+        const engHealth = engineEntity.getComponent(HealthComponent);
+        const carHealth = car.getComponent(HealthComponent);
+        if (engHealth && carHealth) {
+            carHealth.maxHealth = engHealth.maxHealth;
+            carHealth.currentHealth = engHealth.currentHealth;
+            carComp.syncedHealth = engHealth.currentHealth;
+        }
+
+        const carTr = car.getComponent(TransformComponent);
+        if (carTr && pose) {
+            Object.assign(carTr, { x: pose.x, y: pose.y, rotation: pose.chordAngle });
+            carTr.storePrevious();
+        }
+
+        this.world.refreshEntity(car);
+        return car;
+    }
+
+    /** Ensure a locomotive has all linked carriage entities matching its consist spec (handles spawn & legacy save migration). */
+    ensureConsistCars(faction, entity, line) {
+        const train = entity.getComponent(TrainComponent);
+        if (!train || !line?.rule?.train) return [];
+
+        const specs = this.consistSpecsFor(train, line);
+        const carriageSpecs = specs.slice(1);
+        if (!Array.isArray(train.consist) || train.consist.length === 0) {
+            train.consist = extractWagonKinds(specs);
+        }
+
+        // Map existing active carriage entities by carIndex
+        const existingByIndex = new Map();
+        const currentIds = Array.isArray(train.carriageIds) ? train.carriageIds : [];
+        for (const id of currentIds) {
+            const car = this.world.getEntityById(id);
+            const comp = car?.active ? car.getComponent(TrainCarComponent) : null;
+            if (comp && comp.trainEntityId === entity.id && !existingByIndex.has(comp.carIndex)) {
+                existingByIndex.set(comp.carIndex, car);
+            } else if (car?.active && car.hasComponent(TrainCarComponent)) {
+                car.active = false;
+            }
+        }
+        // Recover any orphaned TrainCarComponent pointing at this locomotive (e.g. partial save restore)
+        for (const candidate of this.world.getEntitiesWith(TrainCarComponent)) {
+            if (!candidate.active) continue;
+            const comp = candidate.getComponent(TrainCarComponent);
+            if (comp.trainEntityId === entity.id && !existingByIndex.has(comp.carIndex)) {
+                existingByIndex.set(comp.carIndex, candidate);
+            }
+        }
+
+        let poses = null;
+        if (line.points?.length >= 2) {
+            const length = pathLength(line.points) / this.tileSize;
+            const bounds = consistTravelBounds(length, specs);
+            train.distance = Math.min(bounds.maxCenter, Math.max(bounds.minCenter, train.distance));
+            poses = computeConsistPoses(line.points, train.distance, specs, {
+                tileSize: this.tileSize,
+                heading: train.heading
+            });
+        }
+
+        const nextIds = [];
+        const activeCars = [];
+        let spawnedAny = false;
+        for (let i = 0; i < carriageSpecs.length; i++) {
+            const spec = carriageSpecs[i];
+            let car = existingByIndex.get(spec.index);
+            if (!car) {
+                car = this.createCarEntity(faction, line, entity, spec, poses?.cars?.[i + 1] ?? null);
+                spawnedAny = true;
+            }
+            nextIds.push(car.id);
+            activeCars.push(car);
+        }
+        // Deactivate any surplus cars beyond the spec
+        for (const [idx, car] of existingByIndex) {
+            if (idx > carriageSpecs.length) {
+                car.active = false;
+            }
+        }
+        train.carriageIds = nextIds;
+
+        if (spawnedAny && poses) {
+            this.applyConsistPoses(entity, activeCars, poses, line, { snapPrevious: true });
+        }
+        return activeCars;
+    }
+
+    /** Deactivate all linked carriage entities belonging to `entity`. */
+    deactivateCars(entity) {
+        const train = entity?.getComponent?.(TrainComponent);
+        if (train && Array.isArray(train.carriageIds)) {
+            for (const id of train.carriageIds) {
+                const car = this.world.getEntityById(id);
+                if (car?.active && car.hasComponent(TrainCarComponent)) car.active = false;
+            }
+            train.carriageIds = [];
+        }
+        for (const candidate of this.world.getEntitiesWith(TrainCarComponent)) {
+            if (candidate.active && candidate.getComponent(TrainCarComponent).trainEntityId === entity.id) {
+                candidate.active = false;
+            }
+        }
+    }
+
+    /** Apply computed two-bogie poses, roof status, couplers, and lead/trail flags to engine and carriages. */
+    applyConsistPoses(entity, carEntities, poses, line, { snapPrevious = false } = {}) {
+        const train = entity.getComponent(TrainComponent);
+        const engTr = entity.getComponent(TransformComponent);
+        const stationEntities = line
+            ? [this.world.getEntityById(line.from), this.world.getEntityById(line.to)].filter(Boolean)
+            : [];
+
+        const engPose = poses.cars[0];
+        if (engPose && engTr) {
+            Object.assign(engTr, { x: engPose.x, y: engPose.y, rotation: engPose.chordAngle });
+            if (snapPrevious) engTr.storePrevious();
+            train.travelAngle = engPose.travelAngle;
+            train.isLeading = engPose.isLeading;
+            train.isTrailing = engPose.isTrailing;
+            train.frontCoupler = { ...engPose.frontCoupler };
+            train.rearCoupler = { ...engPose.rearCoupler };
+            const roof = evaluateCarRoof(engPose, stationEntities, this.tileSize);
+            train.underRoof = roof.underRoof;
+            train.roofStationFootY = roof.roofStationFootY;
+        }
+
+        for (let i = 0; i < carEntities.length; i++) {
+            const car = carEntities[i];
+            const pose = poses.cars[i + 1];
+            if (!car?.active || !pose) continue;
+            const carTr = car.getComponent(TransformComponent);
+            const carComp = car.getComponent(TrainCarComponent);
+            if (carTr) {
+                Object.assign(carTr, { x: pose.x, y: pose.y, rotation: pose.chordAngle });
+                if (snapPrevious) carTr.storePrevious();
+            }
+            if (carComp) {
+                carComp.moving = train.moving;
+                carComp.heading = train.heading;
+                carComp.travelAngle = pose.travelAngle;
+                carComp.isLeading = pose.isLeading;
+                carComp.isTrailing = pose.isTrailing;
+                carComp.frontCoupler = { ...pose.frontCoupler };
+                carComp.rearCoupler = { ...pose.rearCoupler };
+                carComp.lengthTiles = pose.lengthTiles;
+                const roof = evaluateCarRoof(pose, stationEntities, this.tileSize);
+                carComp.underRoof = roof.underRoof;
+                carComp.roofStationFootY = roof.roofStationFootY;
+            }
+        }
+    }
+
+    /** Sync health damage and max-health upgrades across locomotive and all linked carriages. */
+    syncConsistHealth(entity, line) {
+        const train = entity.getComponent(TrainComponent);
+        const engHealth = entity.getComponent(HealthComponent);
+        const cars = this.carriagesOf(entity);
+        if (!engHealth) return;
+
+        // Collect any damage applied to linked carriages since last sync
+        let carDamage = 0;
+        for (const car of cars) {
+            const ch = car.getComponent(HealthComponent);
+            const cc = car.getComponent(TrainCarComponent);
+            if (!ch || !cc) continue;
+            if (ch.isDead) {
+                engHealth.currentHealth = 0;
+                engHealth.isDead = true;
+                break;
+            }
+            if (Number.isFinite(cc.syncedHealth) && ch.currentHealth < cc.syncedHealth) {
+                carDamage += cc.syncedHealth - ch.currentHealth;
+            }
+        }
+        if (carDamage > 0 && !engHealth.isDead) {
+            engHealth.takeDamage(carDamage);
+        }
+
+        // Apply armour upgrades (e.g. armoured-trains 3x health) uniformly
+        const full = Math.round(this.base.unitHealth(line.rule.train.unit) * line.effects.trainHealth);
+        if (full !== engHealth.maxHealth && engHealth.maxHealth > 0) {
+            engHealth.currentHealth = engHealth.currentHealth * full / engHealth.maxHealth;
+            engHealth.maxHealth = full;
+        }
+        train.syncedHealth = engHealth.currentHealth;
+
+        if (engHealth.isDead) {
+            entity.active = false;
+            this.deactivateCars(entity);
+            return;
+        }
+
+        for (const car of cars) {
+            const ch = car.getComponent(HealthComponent);
+            const cc = car.getComponent(TrainCarComponent);
+            if (!ch || !cc) continue;
+            ch.maxHealth = engHealth.maxHealth;
+            ch.currentHealth = engHealth.currentHealth;
+            ch.isDead = false;
+            cc.syncedHealth = engHealth.currentHealth;
+        }
+    }
+
     addTrain(faction, line) {
         const [start] = line.points;
-        const entity = this.entityFactory.createUnit(line.rule.train.unit, start.x, start.y, faction);
+        const consistRule = line.rule.train.consist ?? null;
+        const specs = createConsistSpecs(consistRule);
+        const length = pathLength(line.points) / this.tileSize;
+        const bounds = consistTravelBounds(length, specs);
+        const poses = computeConsistPoses(line.points, bounds.minCenter, specs, {
+            tileSize: this.tileSize,
+            heading: 1
+        });
+        const engPose = poses.cars[0];
+        const spawnX = engPose?.x ?? start.x;
+        const spawnY = engPose?.y ?? start.y;
+
+        const entity = typeof this.entityFactory.createTrainCar === "function"
+            ? this.entityFactory.createTrainCar(line.rule.train.unit, spawnX, spawnY, faction, {
+                carRole: "engine",
+                wagonKind: "engine"
+            })
+            : this.entityFactory.createUnit(line.rule.train.unit, spawnX, spawnY, faction);
+
         // It runs on its track and takes no orders
         for (const part of [VelocityComponent, MovementComponent, SelectableComponent, CommandComponent, AIComponent]) {
             if (entity.hasComponent(part)) entity.removeComponent(part);
         }
-        entity.addComponent(new TrainComponent(line.kind, line.from, line.to));
+        const train = new TrainComponent(line.kind, line.from, line.to);
+        train.distance = bounds.minCenter;
+        train.consist = extractWagonKinds(specs);
+        train.syncedHealth = entity.getComponent(HealthComponent)?.currentHealth ?? null;
+        entity.addComponent(train);
         entity.getComponent(SupplySourceComponent).stock = 0; // the station fills it, so a new train is no free fuel
         this.world.refreshEntity(entity);
+
+        const carEntities = [];
+        for (let i = 1; i < specs.length; i++) {
+            const car = this.createCarEntity(faction, line, entity, specs[i], poses.cars[i]);
+            carEntities.push(car);
+        }
+        train.carriageIds = carEntities.map((c) => c.id);
+        this.applyConsistPoses(entity, carEntities, poses, line, { snapPrevious: true });
         return entity;
     }
 
@@ -232,21 +646,35 @@ export class TransportSystem extends System {
         }
         const tracks = new Map(lines.filter(({ rule }) => rule.train).map((line) => [lineKey(line), line]));
         for (const [key, entity] of running) {
+            const line = tracks.get(key);
             if (entity.getComponent(HealthComponent).isDead) {
                 entity.active = false;
+                this.deactivateCars(entity);
+                running.delete(key);
                 continue;
             }
-            const line = tracks.get(key);
             if (!line || line.points.length === 0) {
                 entity.active = false; // the World removes it at the end of this step
+                this.deactivateCars(entity);
+                running.delete(key);
                 continue;
             }
-            // Armour bought later goes on trains that run already
-            const health = entity.getComponent(HealthComponent);
-            const full = Math.round(this.base.unitHealth(line.rule.train.unit) * line.effects.trainHealth);
-            if (full !== health.maxHealth) {
-                health.currentHealth = health.currentHealth * full / health.maxHealth;
-                health.maxHealth = full;
+            this.ensureConsistCars(faction, entity, line);
+            this.syncConsistHealth(entity, line);
+            if (!entity.active) {
+                running.delete(key);
+            }
+        }
+        // Clean up any orphaned carriages whose locomotive no longer exists
+        const liveEngineIds = new Set(Array.from(running.values()).map((e) => e.id));
+        for (const car of this.world.getEntitiesWith(TrainCarComponent)) {
+            if (!car.active || sideOf(car) !== faction) continue;
+            const comp = car.getComponent(TrainCarComponent);
+            if (!liveEngineIds.has(comp.trainEntityId)) {
+                const eng = this.world.getEntityById(comp.trainEntityId);
+                if (!eng || !eng.active || !eng.hasComponent(TrainComponent)) {
+                    car.active = false;
+                }
             }
         }
         const { trainDue } = this.match;
@@ -318,14 +746,19 @@ export class TransportSystem extends System {
             && distanceToPath(entity.getComponent(TransformComponent), line.points) <= (radius - 0.5) * this.tileSize);
     }
 
-    /** Whether an empty vehicle beside the train is being filled up. */
+    /** Whether an empty vehicle beside the locomotive or any linked carriage is being filled up. */
     isServing(entity, line) {
         const { stock, radius } = entity.getComponent(SupplySourceComponent);
         if (stock <= 0) return false;
-        const { x, y } = entity.getComponent(TransformComponent);
+        const reach = radius * this.tileSize;
+        const sources = [entity.getComponent(TransformComponent)];
+        for (const car of this.carriagesOf(entity)) {
+            const tr = car.getComponent(TransformComponent);
+            if (tr) sources.push(tr);
+        }
         return line.stranded.some((other) => {
             const at = other.getComponent(TransformComponent);
-            return isStranded(other) && Math.hypot(at.x - x, at.y - y) <= radius * this.tileSize;
+            return isStranded(other) && sources.some((src) => Math.hypot(at.x - src.x, at.y - src.y) <= reach);
         });
     }
 
@@ -333,30 +766,93 @@ export class TransportSystem extends System {
         const train = entity.getComponent(TrainComponent);
         const transform = entity.getComponent(TransformComponent);
         const faction = sideOf(entity) ?? entity.getComponent(UnitComponent).faction;
+        const cars = this.carriagesOf(entity);
         transform.storePrevious();
-        if (!line?.stands) return; // a torn track stops it until it is mended
-        const { tilesPerSecond, loadSeconds } = line.rule.train;
+        for (const car of cars) {
+            car.getComponent(TransformComponent)?.storePrevious();
+        }
+        if (!line?.points?.length || line.points.length < 2) return;
+
+        const specs = this.consistSpecsFor(train, line);
         const length = pathLength(line.points) / this.tileSize;
+        const bounds = consistTravelBounds(length, specs);
+        train.distance = Math.min(bounds.maxCenter, Math.max(bounds.minCenter, train.distance));
+
+        if (!line?.stands) {
+            // Torn track: hold cleanly before the leading car reaches the gap
+            const brokenAt = findBrokenTrackDistanceTiles(line, train.distance, train.heading, bounds.halfLengthTiles, this.tileSize);
+            if (brokenAt !== null) {
+                const check = stepConsistDistance(train.distance, train.heading, 0, bounds, brokenAt, 0.25);
+                train.distance = check.distance;
+            }
+            train.stoppedForTornTrack = true;
+            const poses = computeConsistPoses(line.points, train.distance, specs, {
+                tileSize: this.tileSize,
+                heading: train.heading
+            });
+            this.applyConsistPoses(entity, cars, poses, line);
+            return;
+        }
+        train.stoppedForTornTrack = false;
+
+        const { tilesPerSecond, loadSeconds } = line.rule.train;
         if (!train.moving) {
             this.fillTank(faction, entity, line, seconds);
             train.wait -= seconds;
-            if (train.wait > 0) return;
+            if (train.wait > 0) {
+                const poses = computeConsistPoses(line.points, train.distance, specs, {
+                    tileSize: this.tileSize,
+                    heading: train.heading
+                });
+                this.applyConsistPoses(entity, cars, poses, line);
+                return;
+            }
             const isNeeded = line.stranded.length > 0 && entity.getComponent(SupplySourceComponent).stock > 0;
             if (!this.load(faction, train, line) && !isNeeded) {
                 train.wait = 1;
+                const poses = computeConsistPoses(line.points, train.distance, specs, {
+                    tileSize: this.tileSize,
+                    heading: train.heading
+                });
+                this.applyConsistPoses(entity, cars, poses, line);
                 return;
             }
             train.moving = true;
         }
-        if (this.isServing(entity, line)) return;
-        train.distance = Math.min(length, Math.max(0, train.distance + train.heading * tilesPerSecond * line.effects.speed * seconds));
-        const { x, y, angle } = pointAlong(line.points, train.distance * this.tileSize);
-        Object.assign(transform, { x, y, rotation: train.heading > 0 ? angle : angle + Math.PI });
-        if (train.distance !== (train.heading > 0 ? length : 0)) return;
+        if (this.isServing(entity, line)) {
+            const poses = computeConsistPoses(line.points, train.distance, specs, {
+                tileSize: this.tileSize,
+                heading: train.heading
+            });
+            this.applyConsistPoses(entity, cars, poses, line);
+            return;
+        }
+
+        const step = stepConsistDistance(
+            train.distance,
+            train.heading,
+            tilesPerSecond * line.effects.speed * seconds,
+            bounds,
+            null
+        );
+        train.distance = step.distance;
+        const poses = computeConsistPoses(line.points, train.distance, specs, {
+            tileSize: this.tileSize,
+            heading: train.heading
+        });
+        this.applyConsistPoses(entity, cars, poses, line);
+
+        if (!step.reachedEnd) return;
         this.unload(faction, train, this.baseOf(faction, train.heading > 0 ? train.to : train.from));
         train.heading = -train.heading;
         train.moving = false;
         train.wait = loadSeconds;
+        // Refresh leading/trailing flags immediately on reversal so night lamps swap without moving
+        const reversedPoses = computeConsistPoses(line.points, train.distance, specs, {
+            tileSize: this.tileSize,
+            heading: train.heading
+        });
+        this.applyConsistPoses(entity, cars, reversedPoses, line);
     }
 
     update(deltaTime) {

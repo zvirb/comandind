@@ -26,7 +26,7 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -185,6 +185,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CommandComponent,
     LinePostComponent,
     TrainComponent,
+    TrainCarComponent,
     MobileMineComponent,
     MetalTruckComponent,
     FoodHarvesterComponent,
