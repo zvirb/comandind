@@ -616,6 +616,45 @@
       "stockpileCap": 200
     }
   },
+  "fire": {
+    "burnDamagePerSecondShare": 0.01,
+    "surfaceBurnoutSeconds": 12,
+    "fuelAlarmSeconds": 10,
+    "fuelExplosionDamage": 180,
+    "fuelExplosionRadiusTiles": 2.5,
+    "spreadRadiusTiles": 1.0,
+    "downwindSpreadRadiusTiles": 2.0,
+    "gapStopTiles": 3.0,
+    "roadBlocksSpread": true,
+    "spreadExposurePerSecond": {
+      "none": 0,
+      "low": 0.2,
+      "high": 0.5,
+      "fuel": 0.75
+    },
+    "windSpreadBoost": {
+      "calm": 0.75,
+      "breeze": 1.0,
+      "strong": 1.45
+    },
+    "extinguishPerSecond": {
+      "repair": 0.35,
+      "rain": 0.18,
+      "foam": 0.9,
+      "fireBrigade": 0.55
+    },
+    "objectFlammability": {
+      "crate": "high",
+      "haystack": "high",
+      "timber-yard": "high",
+      "wooden-bridge": "high",
+      "wreck": "low",
+      "parked-vehicle": "low",
+      "fuel-depot": "fuel",
+      "petrol-station": "fuel",
+      "ammunition": "fuel"
+    }
+  },
   "acrossTheWater": {
     "mapSizes": [
       { "maxPlayers": 2, "tiles": 384 },

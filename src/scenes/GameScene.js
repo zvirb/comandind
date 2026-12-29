@@ -10,6 +10,7 @@ import {
     UnitDeathSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
+    BuildingFireSystem,
     AISystem,
     SelectionSystem,
     TransformComponent,
@@ -449,6 +450,15 @@ export class GameScene {
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
+        this.buildingFireSystem = new BuildingFireSystem(this.world, {
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules?.fire,
+            tileSize: gameData.getTileSize(),
+            getWind: () => (this.windSystem ? this.windSystem.refresh() : null),
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0
+        });
+        this.world.addSystem(this.buildingFireSystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
@@ -3335,6 +3345,7 @@ export class GameScene {
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;
+        this.buildingFireSystem = null;
         this.windSystem = null;
         this.groundDebug?.destroy();
         this.groundDebug = null;
