@@ -108,6 +108,7 @@ export function createMatchState({
         mapMarks: [],
         nextMapMarkId: 1,
         neutralTowns: [],
+        townCarts: [],
         civilianMode: "rebuild-and-grow",
         civilianSide: null,
         online: Boolean(online),

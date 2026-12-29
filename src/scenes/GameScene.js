@@ -44,8 +44,10 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
+import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -692,6 +694,7 @@ export class GameScene {
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 initTownPopulation(t);
+                initTownResidents(t, { seed });
             });
             this.match.neutralTowns = towns;
             this.match.civilianSide = createCivilianSide({
@@ -2832,12 +2835,17 @@ export class GameScene {
                 powerSystem: this.power,
                 tileSize: this.tileSize || this.tileMap?.tileSize || 48
             });
+            stepTownspeople(this.match, deltaTime, {
+                hourOfDay: this.dayNight?.hour ?? 12,
+                weather: "sunny"
+            });
             stepCivilianSide(this.match, {
                 simSec: (this.world.simTimeMs || 0) / 1000,
                 tick: this.world.tick || 0,
                 commandSystem: this.commandSystem
             });
             stepAllTownPopulations(this.match, deltaTime);
+            stepTownEconomy(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
