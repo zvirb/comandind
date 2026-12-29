@@ -21,8 +21,25 @@ import {
 import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
+const EXPAND_LABEL = "Expand radar to full-screen map";
+
+function createExpandIcon(doc = document) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = doc.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 12 12");
+    svg.setAttribute("aria-hidden", "true");
+    const path = doc.createElementNS(ns, "path");
+    path.setAttribute("d", "M1.5 4.5V1.5h3M10.5 4.5V1.5h-3M1.5 7.5v3h3M10.5 7.5v3h-3");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.5");
+    path.setAttribute("stroke-linecap", "square");
+    svg.appendChild(path);
+    return svg;
+}
+
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA" } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -36,11 +53,11 @@ export class Minimap {
         this.onOpenBigMap = onOpenBigMap;
         this.panelManager = panelManager;
         this.faction = faction;
+        this.keyMap = keyMap;
         this.alertPings = [];
         this.destroyed = false;
         this.dragging = false;
-        this.dragStart = null;
-        this.dragMoved = false;
+        this.expandBtn = null;
 
         this.canvas = document.createElement("canvas");
         this.canvas.id = "game-minimap";
@@ -75,6 +92,16 @@ export class Minimap {
         this.canvas.addEventListener("contextmenu", this._onContextMenu);
 
         if (this.panelManager) {
+            const extraActions = this.onOpenBigMap
+                ? [{
+                    id: "radar-expand-btn",
+                    action: "expand",
+                    label: EXPAND_LABEL,
+                    title: this._expandTitle(),
+                    content: createExpandIcon(),
+                    onClick: () => this.onOpenBigMap?.()
+                }]
+                : [];
             this.frame = createPanelFrame({
                 id: "map",
                 elementId: "radar-panel",
@@ -84,6 +111,7 @@ export class Minimap {
                 closable: true,
                 resizable: true,
                 content: this.canvas,
+                extraActions,
                 onDragStart: () => this.panelManager.beginDrag("map"),
                 onDragMove: (dx, dy) => this.panelManager.moveDrag("map", dx, dy),
                 onDragEnd: () => this.panelManager.endDrag("map"),
@@ -96,6 +124,7 @@ export class Minimap {
                 onPinToggle: (next) => this.panelManager.setPinned("map", next),
                 onClose: () => this.panelManager.closePanel("map")
             });
+            this.expandBtn = this.frame.actionButtons?.[0] ?? null;
             if (this.parent) this.parent.appendChild(this.frame.root);
             this.panelManager.register({
                 id: "map",
@@ -112,11 +141,44 @@ export class Minimap {
         } else {
             this.frame = null;
             if (this.parent) this.parent.appendChild(this.canvas);
+            if (this.onOpenBigMap) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.id = "radar-expand-btn";
+                btn.className = "ui minimap-expand-btn";
+                btn.dataset.frameAction = "expand";
+                btn.dataset.faction = this.faction;
+                btn.setAttribute("aria-label", EXPAND_LABEL);
+                btn.title = this._expandTitle();
+                btn.appendChild(createExpandIcon());
+                for (const evt of ["mousedown", "pointerdown", "contextmenu"]) {
+                    btn.addEventListener(evt, (e) => e.stopPropagation());
+                }
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    this.onOpenBigMap?.();
+                });
+                this.expandBtn = btn;
+                if (this.parent) this.parent.appendChild(btn);
+            }
         }
 
         this.resize();
         this.rebuildTerrainCache();
         this.update();
+    }
+
+    _expandTitle() {
+        return this.keyMap?.hint
+            ? this.keyMap.hint(EXPAND_LABEL, "bigMap")
+            : `${EXPAND_LABEL} (M)`;
+    }
+
+    showKeys(keyMap = this.keyMap) {
+        this.keyMap = keyMap;
+        if (this.expandBtn) {
+            this.expandBtn.title = this._expandTitle();
+        }
     }
 
     setReducedMotion(reduced) {
@@ -175,6 +237,10 @@ export class Minimap {
         this.canvas.style.top = `${rect.y}px`;
         this.canvas.style.width = `${rect.width}px`;
         this.canvas.style.height = `${rect.height}px`;
+        if (this.expandBtn && !this.panelManager) {
+            this.expandBtn.style.right = `${Math.max(4, window.innerWidth - (rect.x + rect.width) + 6)}px`;
+            this.expandBtn.style.top = `${rect.y + 6}px`;
+        }
         this.rebuildTerrainCache();
     }
 
@@ -218,33 +284,17 @@ export class Minimap {
         }
         if (event.button === 0) {
             this.dragging = true;
-            this.dragStart = { x: event.clientX, y: event.clientY };
-            this.dragMoved = false;
-            if (!this.onOpenBigMap) {
-                this._moveCameraToPoint(pt);
-            }
+            this._moveCameraToPoint(pt);
         }
     }
 
     _handlePointerMove(event) {
         if (!this.dragging) return;
-        if (this.dragStart && !this.dragMoved) {
-            const dist = Math.hypot(event.clientX - this.dragStart.x, event.clientY - this.dragStart.y);
-            if (dist >= 5) this.dragMoved = true;
-        }
-        if (this.dragMoved || !this.onOpenBigMap) {
-            this._moveCameraToPoint(this._localPoint(event));
-        }
+        this._moveCameraToPoint(this._localPoint(event));
     }
 
     _handlePointerUp() {
-        const wasClick = this.dragging && !this.dragMoved;
         this.dragging = false;
-        this.dragStart = null;
-        this.dragMoved = false;
-        if (wasClick && this.onOpenBigMap) {
-            this.onOpenBigMap();
-        }
     }
 
     _handleContextMenu(event) {
@@ -266,6 +316,7 @@ export class Minimap {
         } else {
             const visible = available;
             this.canvas.style.display = visible ? "block" : "none"; // hidden, it lets clicks through to the battlefield
+            if (this.expandBtn) this.expandBtn.style.display = visible ? "inline-flex" : "none";
             if (!visible) {
                 this.dragging = false;
                 return;
@@ -386,9 +437,11 @@ export class Minimap {
         this.frame?.destroy();
         if (this.frame?.root?.parentNode) {
             this.frame.root.parentNode.removeChild(this.frame.root);
-        } else if (this.canvas.parentNode) {
-            this.canvas.parentNode.removeChild(this.canvas);
+        } else {
+            if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
+            if (this.expandBtn?.parentNode) this.expandBtn.parentNode.removeChild(this.expandBtn);
         }
+        this.expandBtn = null;
         this.grid = null;
         this.world = null;
         this.camera = null;
