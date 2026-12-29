@@ -4,7 +4,13 @@ import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
-import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
+import {
+    FALLBACK_ACROSS_WATER_MAP_SIZES,
+    buildMatchLaunchParams,
+    createDefaultSkirmishSetup,
+    normalizeAcrossWaterKind,
+    normalizeSkirmishMode
+} from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
@@ -207,6 +213,8 @@ export class SkirmishSetupScene extends ScreenScene {
         }
         if (!this.services.skirmishSetup) {
             this.services.skirmishSetup = createDefaultSkirmishSetup({
+                skirmishMode: this.services.skirmishMode,
+                acrossWaterKind: this.services.acrossWaterKind,
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
                 waterMode: this.services.waterMode ?? DEFAULT_WATER_MODE,
@@ -218,6 +226,8 @@ export class SkirmishSetupScene extends ScreenScene {
 
     syncServiceFields(setup) {
         this.services.skirmishSetup = setup;
+        this.services.skirmishMode = normalizeSkirmishMode(setup.skirmishMode);
+        this.services.acrossWaterKind = normalizeAcrossWaterKind(setup.acrossWaterKind);
         this.services.mapSeed = setup.seed;
         this.services.mapBiome = setup.biome;
         this.services.waterMode = normalizeWaterMode(setup.waterMode);
@@ -230,14 +240,18 @@ export class SkirmishSetupScene extends ScreenScene {
         this.ensureDefaults();
         const setup = this.services.skirmishSetup;
         const mapSizes = this.services.gameData?.rules?.mapSizes || [];
+        const acrossTheWaterMapSizes = this.services.gameData?.rules?.acrossTheWater?.mapSizes
+            || FALLBACK_ACROSS_WATER_MAP_SIZES;
         return new SkirmishSetupScreen(setup, {
             factions: this.services.gameData?.factions,
             mapSizes,
+            acrossTheWaterMapSizes,
             onChange: (next) => this.syncServiceFields(next),
             onStart: (next) => {
                 this.syncServiceFields(next);
                 const launch = buildMatchLaunchParams(next, {
                     mapSizes,
+                    acrossTheWaterMapSizes,
                     baseStartingResources: this.services.gameData?.rules?.startingResources
                 });
                 this.go(SCENES.LOADING, launch);
@@ -357,6 +371,8 @@ export class LoadingScene extends ScreenScene {
                 if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
                 if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
                 if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
+                if (!nextParams.skirmishMode && savedParams.skirmishMode) nextParams.skirmishMode = savedParams.skirmishMode;
+                if (!nextParams.acrossWaterKind && savedParams.acrossWaterKind) nextParams.acrossWaterKind = savedParams.acrossWaterKind;
                 if (!this.isStale(token) && savedParams.mapName) {
                     this.screen.setSubtitle(`Restoring ${savedParams.mapName}...`);
                 }
@@ -393,9 +409,25 @@ export class LoadingScene extends ScreenScene {
                 nextParams.waterMode = waterMode;
                 nextParams.playerCount = playerCount;
                 nextParams.mapPlayerCount = mapPlayerCount;
+                const isAcrossWater = normalizeSkirmishMode(nextParams.skirmishMode) === "across-the-water";
+                const acrossWaterKind = isAcrossWater
+                    ? normalizeAcrossWaterKind(nextParams.acrossWaterKind)
+                    : undefined;
+                nextParams.skirmishMode = isAcrossWater ? "across-the-water" : "normal";
+                nextParams.acrossWaterKind = acrossWaterKind ?? null;
                 try {
-                    const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
-                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome, waterMode }, (done) => {
+                    const sizeTable = isAcrossWater
+                        ? (this.services.gameData?.rules?.acrossTheWater?.mapSizes || FALLBACK_ACROSS_WATER_MAP_SIZES)
+                        : this.services.gameData.rules.mapSizes;
+                    const size = getMapSizeForPlayers(mapPlayerCount, sizeTable);
+                    const genOptions = { ...size, seed, biome, waterMode };
+                    if (isAcrossWater) {
+                        genOptions.acrossWaterKind = acrossWaterKind;
+                        if (Array.isArray(nextParams.alliances)) {
+                            genOptions.alliances = nextParams.alliances;
+                        }
+                    }
+                    nextParams.mapData = await generateInBackground(mapPlayerCount, genOptions, (done) => {
                         progress.map = done;
                         report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });
