@@ -23,6 +23,8 @@ import { TERRAIN } from "../map/TileMap.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
 import { setLineFixedWagons } from "../game/lineOrders.js";
+import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
+import { WATER_DEPTH } from "../map/TileMap.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -922,6 +924,130 @@ export const COMMANDS = {
             }
             scene.baseControls?.refresh?.();
             return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
+        }
+    },
+    quaydemo: {
+        usage: "quaydemo [n|e|s|w] [a|b|c]",
+        help: "Sculpt a deep-water coastline and place a container quay with stacks and cranes facing n, e, s or w (NV17)",
+        run(scene, [dirRaw = "s", faction = "a"]) {
+            const dirMap = { n: 0, north: 0, e: 1, east: 1, s: 2, south: 2, w: 3, west: 3 };
+            const dirKey = String(dirRaw).toLowerCase();
+            if (!(dirKey in dirMap)) {
+                throw new CheatError(`Direction must be n, e, s, or w, got "${dirRaw}"`);
+            }
+            const facing = dirMap[dirKey];
+            const side = parseFaction(faction, scene.match);
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const tileSize = map.tileSize || 48;
+            const cx = Math.max(24, Math.floor(map.width / 2) - 24);
+            const cy = Math.max(24, Math.floor(map.height / 2) - 24);
+
+            // Clear a generous coastal region with 3 land rows & deep water in front.
+            const w = facing === 0 || facing === 2 ? 8 : 5;
+            const h = facing === 0 || facing === 2 ? 5 : 8;
+            const tx = cx - Math.floor(w / 2);
+            const ty = cy - Math.floor(h / 2);
+            const shoreX = facing === 1 ? tx + 3 : (facing === 3 ? tx + 2 : cx);
+            const shoreY = facing === 2 ? ty + 3 : (facing === 0 ? ty + 2 : cy);
+
+            const grid = scene.terrainRenderer?.grid;
+            for (let y = Math.max(0, cy - 22); y <= Math.min(map.height - 1, cy + 22); y++) {
+                for (let x = Math.max(0, cx - 22); x <= Math.min(map.width - 1, cx + 22); x++) {
+                    const isWater = (facing === 2 && y >= shoreY)
+                        || (facing === 0 && y < shoreY)
+                        || (facing === 1 && x >= shoreX)
+                        || (facing === 3 && x < shoreX);
+                    const isShore = !isWater && (
+                        (facing === 2 && y === shoreY - 1)
+                        || (facing === 0 && y === shoreY)
+                        || (facing === 1 && x === shoreX - 1)
+                        || (facing === 3 && x === shoreX)
+                    );
+                    const tId = isWater ? TERRAIN.WATER : (isShore ? TERRAIN.SHORE : TERRAIN.GROUND);
+                    map.setTerrain(x, y, tId);
+                    const dist = facing === 2 ? y - shoreY
+                        : facing === 0 ? shoreY - 1 - y
+                            : facing === 1 ? x - shoreX
+                                : shoreX - 1 - x;
+                    const depth = isWater
+                        ? (dist <= 2 ? WATER_DEPTH.SHALLOW : (dist <= 5 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP))
+                        : WATER_DEPTH.NONE;
+                    if (isWater) map.setWaterDepth?.(x, y, depth);
+                    if (grid?.tiles) {
+                        const idx = y * grid.width + x;
+                        grid.tiles[idx] = tId;
+                        if (grid.waterDepth) grid.waterDepth[idx] = depth;
+                    }
+                }
+            }
+            if (scene.terrainRenderer) {
+                scene.terrainRenderer.autotileGrid = null;
+                scene.terrainRenderer.redrawAll?.(grid ?? scene.terrainRenderer.grid);
+                scene.terrainRenderer.invalidateAll?.();
+            }
+
+            const placeX = (tx + w / 2) * tileSize;
+            const placeY = (ty + h / 2) * tileSize;
+            // Spawn a power plant 7 tiles inland (within powerRange, near/off frame edge) so the quay runs powered.
+            const landX = placeX + (facing === 1 ? -7 : (facing === 3 ? 7 : 0)) * tileSize;
+            const landY = placeY + (facing === 2 ? -7 : (facing === 0 ? 7 : 0)) * tileSize;
+            const powerPlant = scene.entityFactory.createBuilding("power", landX, landY, side);
+            if (powerPlant) {
+                const pb = powerPlant.getComponent(BuildingComponent);
+                if (pb) {
+                    pb.constructing = false;
+                    pb.constructionProgress = 1;
+                    pb.powered = true;
+                }
+            }
+            const entity = scene.entityFactory.createBuilding("container-quay", placeX, placeY, side, { facing });
+            if (!entity) throw new CheatError("Could not spawn container-quay.");
+            const b = entity.getComponent(BuildingComponent);
+            if (b) {
+                b.constructing = false;
+                b.constructionProgress = 1;
+                b.powered = true;
+                b.working = true;
+            }
+            if (scene.power) {
+                scene.power.dirty = true;
+                scene.power.update?.(0);
+            }
+            map.setBuildingOccupancy(entity.id, tx, ty, w, h);
+            const quay = entity.getComponent(ContainerQuayComponent);
+            if (quay) {
+                const sample = [
+                    { material: "steel", amount: 2, boxKind: "open-box" },
+                    { material: "diesel", amount: 2, boxKind: "tank-frame" },
+                    { material: "crystal", amount: 2, boxKind: "shielded-box" },
+                    { material: "food", amount: 2, boxKind: "cooled-box" },
+                    { material: "helium", amount: 2, boxKind: "bottle-frame" },
+                    { material: "animals", amount: 2, boxKind: "slatted-box" },
+                    { material: "concrete", amount: 2, boxKind: "closed-box" },
+                    { material: "steel", amount: 2, boxKind: "open-box" },
+                    { material: "diesel", amount: 2, boxKind: "tank-frame" },
+                    { material: "crystal", amount: 2, boxKind: "shielded-box" },
+                    { material: "food", amount: 2, boxKind: "cooled-box" },
+                    { material: "plastics", amount: 2, boxKind: "closed-box" }
+                ];
+                quay.stacks = sample.map((s) => ({ ...s, creditedBaseId: null }));
+                for (const c of quay.cranes) c.busy = true;
+            }
+            const cam = scene.services?.camera;
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.9);
+                if (typeof cam.centerOn === "function") cam.centerOn(placeX, placeY);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            scene.baseControls?.refresh?.();
+            return `Container quay demo (${dirKey}, facing=${facing}, ${side}) at (${tx},${ty})`;
         }
     }
 };

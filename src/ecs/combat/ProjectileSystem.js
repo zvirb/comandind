@@ -1045,6 +1045,9 @@ export class ProjectileSystem extends System {
                     health.chemSprayCoatedUntilMs = (this.world?.simTimeMs ?? 0) + 6000;
                 }
                 this.world?.buildingFireSystem?.handleWeaponHit?.(target, shot);
+                if (targetBuilding?.buildingType === "container-quay") {
+                    this.world?.containerQuaySystem?.handleQuayHit?.(this.world, target, applied, { rules: this.rules, tileSize: this.tileSize });
+                }
                 recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
                 notifyOutOfReachHit({
                     world: this.world,

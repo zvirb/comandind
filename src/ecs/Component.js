@@ -373,6 +373,7 @@ export class BuildingComponent extends Component {
         this.sellable = true;
         this.powered = true;
         this.flat = false; // true for landing pads / repair bays that shots clear
+        this.coastalFacing = null; // 0=N, 1=E, 2=S, 3=W toward water for coastal buildings (NV03/NV17)
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem

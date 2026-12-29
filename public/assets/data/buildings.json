@@ -1179,7 +1179,15 @@
     "buildDistance": 45,
     "effects": {
       "containerCranes": 2,
-      "containerBerth": true
+      "containerBerth": true,
+      "landRows": 3,
+      "requiresDeepWater": true,
+      "craneBoxSeconds": 3,
+      "unpoweredSpeedMultiplier": 0.3333333333333333,
+      "stackCapacity": 120,
+      "boxUnits": 2,
+      "craneStyle1950s": "turning-rail-crane",
+      "craneStyle2050": "tall-gantry"
     },
     "terrain": [
       "coast"
