@@ -14,6 +14,7 @@ import { System } from "../System.js";
 import { atBase, baseAt } from "../../game/baseStocks.js";
 import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
 import { isEmptyCapturableBuilding, isEngineerEntity } from "../../game/winConditions.js";
+import { BuildingFireComponent, DEFAULT_FIRE_RULES, extinguishEntity } from "./BuildingFireSystem.js";
 import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 /** What a bay can lift. Soldiers, planes and ships are mended elsewhere. */
@@ -54,7 +55,8 @@ export class RepairSystem extends System {
     /** Whether something can be mended now. A building that goes up or is being sold can't. */
     isDamaged(entity) {
         const health = entity.getComponent(HealthComponent);
-        return entity.active && !health.isDead && health.currentHealth < health.maxHealth && !entity.getComponent(BuildingComponent)?.constructing;
+        const onFire = Boolean(entity.getComponent?.(BuildingFireComponent)?.onFire);
+        return entity.active && !health.isDead && (health.currentHealth < health.maxHealth || onFire) && !entity.getComponent(BuildingComponent)?.constructing;
     }
 
     update(deltaTime) {
@@ -63,11 +65,21 @@ export class RepairSystem extends System {
         const inOrder = [...this.entities].filter(({ active }) => active).sort((a, b) => a.id - b.id);
         const damaged = inOrder.filter((entity) => this.isDamaged(entity));
         const { bays, engineers, buildingSeconds } = this.rules;
+        const extinguishRate = this.world?.buildingFireSystem?.rules?.extinguishPerSecond?.repair
+            ?? DEFAULT_FIRE_RULES.extinguishPerSecond.repair;
         for (const entity of inOrder) {
             const building = entity.getComponent(BuildingComponent);
             if (building?.repairing) {
-                if (this.isDamaged(entity)) this.mend(entity, deltaTime / buildingSeconds, true);
-                else if (!building.constructing) building.repairing = false;
+                const fire = entity.getComponent?.(BuildingFireComponent);
+                if (fire?.onFire) {
+                    // C20: repair button puts the fire out FIRST, then repairs structural health.
+                    extinguishEntity(entity, extinguishRate * deltaTime, { source: "repair" });
+                    this.states.set(entity, REPAIR_STATES.WORKING);
+                } else if (this.isDamaged(entity)) {
+                    this.mend(entity, deltaTime / buildingSeconds, true);
+                } else if (!building.constructing) {
+                    building.repairing = false;
+                }
             }
             const unit = entity.getComponent(UnitComponent);
             if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {

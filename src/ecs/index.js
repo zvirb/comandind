@@ -161,6 +161,18 @@ export {
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
 export {
+    FLAMMABILITY,
+    DEFAULT_FIRE_RULES,
+    BuildingFireComponent,
+    BuildingFireSystem,
+    flammabilityOf,
+    igniteEntity,
+    extinguishEntity,
+    extinguishInRadius,
+    igniteFromGroundFire,
+    isSeparatedByRoad
+} from "./combat/BuildingFireSystem.js";
+export {
     MAX_PIER_BERTHS,
     PIER_MOOR_RADIUS_TILES,
     PIER_BOARD_SPEED_MULTIPLIER,
