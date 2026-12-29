@@ -172,6 +172,10 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (u && (u.rank > 0 || u.xpMilli > 0 || u.selfHealCarryMilli > 0)) {
             mixStr(`R:${Math.trunc(u.rank || 0)},${Math.trunc(u.xpMilli || 0)},${Math.trunc(u.selfHealCarryMilli || 0)}|`);
         }
+        if (u && (u.parked || u.autoWorkEnabled === false || u.workOrder != null)) {
+            const wo = u.workOrder ? `${u.workOrder.mode ?? "w"}:${u.workOrder.targetId ?? 0}` : "n";
+            mixStr(`WV:${u.parked ? 1 : 0},${u.autoWorkEnabled === false ? 0 : 1},${u.waitReason ?? "n"},${wo}|`);
+        }
         const tr = entity.getComponent?.("TransportComponent");
         if (tr) {
             const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
