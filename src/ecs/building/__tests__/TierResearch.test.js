@@ -498,10 +498,10 @@ describe("B10: tier research rules", () => {
     });
 
     test("a computer player researches and reaches Tier 2 under shipped rules.json numbers", () => {
-        // On a compact 72x72 test map, early rushes end the match in ~9m before Tier 2's 13m research finishes.
+        // On a 96x96 test map, bases sit far enough apart that idle defenders don't end the match before Tier 2 finishes.
         const res = runHeadlessMatch({
             seed: 101,
-            mapTiles: 72,
+            mapTiles: 96,
             maxGameMinutes: 35,
             attackThreshold: 999,
             difficulties: { factionA: "normal", factionB: "normal" },
