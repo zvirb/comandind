@@ -7,11 +7,15 @@ import fs from "node:fs";
 import path from "node:path";
 import * as PIXI from "pixi.js";
 import { validateGameData, formatDataError } from "../dataValidation.js";
-import { DATA_FILES, normalizeDefinitions } from "../gameData.js";
+import { DATA_FILES, definitionForFaction, normalizeDefinitions } from "../gameData.js";
 import { rosterForFaction } from "../capabilities.js";
 import { World } from "../../ecs/World.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { UnitComponent } from "../../ecs/Component.js";
+import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
+import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
+import { SupplySourceComponent } from "../../ecs/supply/fuel.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
@@ -108,5 +112,69 @@ describe("Stats: Faction A units and ships (SA-V23, SA-U28, SA-U29, SA-U30, SA-U
             for (const r of TIER_1_LOCKED_RESOURCES) expect(ship.costs[r] ?? 0).toBe(0);
         }
         expect(ship.factionOverrides?.factionA?.name).toBe(expectedName);
+    });
+});
+
+describe("Stats: UNCC builder and economy vehicles (SA-V01, SA-U21..24, SA-U31..32, SA-U34)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test("all game data passes JSON schema validation", () => {
+        expect(validateGameData(raw).map(formatDataError)).toEqual([]);
+    });
+
+    test.each([
+        ["builder", "UNCC Construction Crawler", 1, 4, 2.5, "a-1950-builder", "uncc-builder"],
+        ["food-harvester", "UNCC Combine Harvester", 1, 1.4, 1, "a-food-harvester", "uncc-logistics"],
+        ["mine-truck", "UNCC Quarry Dump Truck", 1, 2.7, 1.7, "a-mine-truck", "uncc-logistics"],
+        ["mobile-mine", "UNCC Steam Shovel", 1, 2.7, 1.7, "a-mobile-mine", "uncc-engineer-vehicle"],
+        ["oil-rig", "UNCC Crawler Drilling Rig", 2, 2.7, 1.7, "a-oil-rig", "uncc-engineer-vehicle"],
+        ["supply-truck", "UNCC Fuel Bowser", 1, 1.5, 1, "a-supply-truck", "uncc-logistics"],
+        ["train", "UNCC Supply Train", 1, 3, 1, "a-train", "uncc-logistics"],
+        ["oil-tanker", "UNCC Fuel Semi-Trailer", 2, 2.7, 1.7, "a-oil-tanker", "uncc-logistics"]
+    ])("shared unit %s resolves Faction A override (%s) with size, voice, tooltip and tier cost locks", (id, name, tier, length, width, spriteId, voiceSet) => {
+        const base = units.get(id);
+        expect(base).toBeDefined();
+        expect(base.factions).toEqual(["factionA", "factionB", "factionC"]);
+        const aDef = definitionForFaction(base, "factionA");
+        expect(aDef).toMatchObject({ name, tier, size: { length, width }, spriteId, voiceSet });
+        expect(aDef.buildTime).toBeGreaterThan(0);
+        expect(aDef.turnRate).toBeGreaterThan(0);
+        expect(aDef.sight).toBeGreaterThan(0);
+        expect(aDef.tooltip?.role).toBeTruthy();
+        expect(aDef.costs.plastics ?? 0).toBe(0);
+        expect(aDef.costs.helium ?? 0).toBe(0);
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(aDef.costs[r] ?? 0).toBe(0);
+        }
+
+        // Non-Faction-A spawns keep shared base name unaffected.
+        expect(definitionForFaction(base, "factionB").name).not.toBe(name);
+        expect(definitionForFaction(base, "factionC").name).not.toBe(name);
+    });
+
+    test("all 8 UNCC economy vehicles spawn with their expected role components and EC77 train consist", () => {
+        const { factory } = makeFactory(units, buildings);
+        expect(factory.createUnit("builder", 240, 240, "factionA").getComponent(UnitComponent).isBuilder).toBe(true);
+        expect(factory.createUnit("food-harvester", 240, 240, "factionA").hasComponent(FoodHarvesterComponent)).toBe(true);
+        expect(factory.createUnit("mine-truck", 240, 240, "factionA").hasComponent(MetalTruckComponent)).toBe(true);
+        expect(factory.createUnit("mobile-mine", 240, 240, "factionA").hasComponent(MobileMineComponent)).toBe(true);
+        expect(factory.createUnit("oil-rig", 240, 240, "factionA").hasComponent(MobileMineComponent)).toBe(true);
+        expect(factory.createUnit("supply-truck", 240, 240, "factionA").hasComponent(SupplySourceComponent)).toBe(true);
+        expect(factory.createUnit("train", 240, 240, "factionA").hasComponent(SupplySourceComponent)).toBe(true);
+        expect(factory.createUnit("oil-tanker", 240, 240, "factionA").hasComponent(MetalTruckComponent)).toBe(true);
+
+        const trainBase = units.get("train");
+        expect(trainBase.buildMenu).toBe(false);
+        const trainA = definitionForFaction(trainBase, "factionA");
+        expect(trainA.abilities?.consist).toMatchObject({
+            lengthTiles: 3,
+            bogieSpacingTiles: 0.95,
+            couplerGapTiles: 0.25,
+            wagonCount: 2,
+            engineSpriteId: "a-train-engine",
+            wagonSpriteId: "a-train-wagon"
+        });
     });
 });

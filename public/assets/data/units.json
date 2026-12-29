@@ -35,6 +35,55 @@
     "fuel": {
       "range": 400,
       "tank": 3
+    },
+    "movementClass": "tracked",
+    "turnRate": 75,
+    "buildTime": 20,
+    "sight": 6,
+    "voiceSet": "builder-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "unpacksToHeadquarters": true
+    },
+    "tooltip": {
+      "role": "Unpacks into a headquarters (4x2.5)",
+      "weakAgainst": "Anti-tank weapons and bombers"
+    },
+    "description": "Heavy construction vehicle that unpacks into a headquarters to found a new base.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Construction Crawler",
+        "description": "Heavy steel engineering crawler on twin broad tracks with folded crane boom, boiler-plate cab, twin diesel stacks and concrete forms strapped to its flanks; unpacks into the Sector Command Post.",
+        "cost": 1550,
+        "costs": {
+          "food": 6,
+          "concrete": 18,
+          "steel": 28,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 21,
+        "health": 680,
+        "speed": 18,
+        "turnRate": 70,
+        "sight": 6,
+        "spriteId": "a-1950-builder",
+        "voiceSet": "uncc-builder",
+        "abilities": {
+          "unpacksToHeadquarters": true,
+          "deploysTo": "command-post"
+        },
+        "tooltip": {
+          "role": "UNCC heavy crawler that unpacks into Sector Command Post (4x2.5)",
+          "strongAgainst": "Small-arms raids en route to a second base",
+          "weakAgainst": "Anti-tank guns, bombers and saboteurs"
+        }
+      }
     }
   },
   "harvester": {
@@ -108,6 +157,60 @@
     "fuel": {
       "range": 450,
       "tank": 2
+    },
+    "turnRate": 140,
+    "buildTime": 9,
+    "sight": 5,
+    "voiceSet": "harvester-food",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "harvestsFood": true,
+      "gathers": [
+        "wheat",
+        "livestock"
+      ]
+    },
+    "tooltip": {
+      "role": "Gathers farm crops and livestock for food stock (1.4x1)",
+      "weakAgainst": "Fast raiders and aircraft"
+    },
+    "description": "Gathers wheat and farm livestock from farms and delivers food to base storage.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Combine Harvester",
+        "description": "Olive-drab military-requisitioned combine harvester with broad header reel, grain auger and livestock hitch working Ration Farms.",
+        "cost": 680,
+        "costs": {
+          "food": 0,
+          "concrete": 6,
+          "steel": 15,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 9,
+        "health": 540,
+        "speed": 22,
+        "turnRate": 126,
+        "sight": 5,
+        "spriteId": "a-food-harvester",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "harvestsFood": true,
+          "gathers": [
+            "wheat",
+            "livestock"
+          ]
+        },
+        "tooltip": {
+          "role": "UNCC Ration Farm crop and livestock harvester (1.4x1)",
+          "weakAgainst": "Raider cars and aircraft"
+        }
+      }
     }
   },
   "mobile-mine": {
@@ -145,6 +248,62 @@
     "fuel": {
       "range": 400,
       "tank": 2
+    },
+    "turnRate": 80,
+    "buildTime": 14,
+    "sight": 5,
+    "voiceSet": "engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "unpacksOnOreSeam": true,
+      "extracts": [
+        "concrete",
+        "steel",
+        "copper"
+      ]
+    },
+    "tooltip": {
+      "role": "Unpacks permanently on a quarry or metal seam (2.7x1.7)",
+      "weakAgainst": "Artillery and bombers once unpacked"
+    },
+    "description": "Tracked excavator that drives onto a concrete, steel or copper seam and unpacks into a working pit served by mine trucks.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Steam Shovel",
+        "description": "Broad tracked diesel-electric quarry shovel with riveted machinery house, cable-hoist boom and toothed dipper bucket; unpacks permanently on stone, iron or copper seams.",
+        "cost": 1260,
+        "costs": {
+          "food": 4,
+          "concrete": 8,
+          "steel": 22,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 15,
+        "health": 720,
+        "speed": 13,
+        "turnRate": 75,
+        "sight": 5,
+        "spriteId": "a-mobile-mine",
+        "voiceSet": "uncc-engineer-vehicle",
+        "abilities": {
+          "unpacksOnOreSeam": true,
+          "extracts": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "UNCC tracked quarry shovel that unpacks on metal/stone seams (2.7x1.7)",
+          "weakAgainst": "Artillery, bombers and saboteurs"
+        }
+      }
     }
   },
   "mine-truck": {
@@ -183,6 +342,62 @@
     "fuel": {
       "range": 500,
       "tank": 2
+    },
+    "turnRate": 110,
+    "buildTime": 8,
+    "sight": 5,
+    "voiceSet": "logistics-truck",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "mineHaulage": true,
+      "hauls": [
+        "concrete",
+        "steel",
+        "copper"
+      ]
+    },
+    "tooltip": {
+      "role": "Hauls ore and stone from unpacked mobile mines to base (2.7x1.7)",
+      "weakAgainst": "Convoy raiders and road mines"
+    },
+    "description": "Heavy dump truck hauling stone, iron and copper ore from unpacked mobile mines back to base refineries.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Quarry Dump Truck",
+        "description": "Heavy twin-axle quarry tipper in olive drab with reinforced cab canopy shield and ribbed steel dump bed hauling ore from Steam Shovels to Cherenkovite Works.",
+        "cost": 740,
+        "costs": {
+          "food": 3,
+          "concrete": 4,
+          "steel": 16,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 9,
+        "health": 500,
+        "speed": 23,
+        "turnRate": 105,
+        "sight": 5,
+        "spriteId": "a-mine-truck",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "mineHaulage": true,
+          "hauls": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "UNCC heavy quarry ore hauler (2.7x1.7)",
+          "weakAgainst": "Flank raiders and road mines"
+        }
+      }
     }
   },
   "oil-rig": {
@@ -224,6 +439,58 @@
     "standIn": {
       "unit": "mobile-mine",
       "tint": "#d08a5c"
+    },
+    "turnRate": 80,
+    "buildTime": 16,
+    "sight": 5,
+    "voiceSet": "engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "unpacksOnOilSeep": true,
+      "extracts": [
+        "diesel"
+      ]
+    },
+    "tooltip": {
+      "role": "Unpacks permanently on a land oil seep (2.7x1.7)",
+      "weakAgainst": "Incendiary weapons and bombers"
+    },
+    "description": "Tracked drilling rig that drives onto a land oil seep and unpacks permanently to pump crude oil for tankers or pipelines.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Crawler Drilling Rig",
+        "description": "Heavy tracked oilfield crawler carrying a folding lattice derrick, mud pumps and diesel winch; unpacks permanently over land oil seeps for Fuel Semi-Trailers or pipelines.",
+        "cost": 1560,
+        "costs": {
+          "food": 5,
+          "concrete": 10,
+          "steel": 26,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 17,
+        "health": 720,
+        "speed": 13,
+        "turnRate": 75,
+        "sight": 5,
+        "spriteId": "a-oil-rig",
+        "voiceSet": "uncc-engineer-vehicle",
+        "abilities": {
+          "unpacksOnOilSeep": true,
+          "extracts": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "UNCC tracked land oil-seep drilling rig (2.7x1.7)",
+          "weakAgainst": "Artillery, bombers and fire"
+        }
+      }
     }
   },
   "oil-tanker": {
@@ -266,6 +533,58 @@
     "standIn": {
       "unit": "mine-truck",
       "tint": "#c9774a"
+    },
+    "turnRate": 105,
+    "buildTime": 10,
+    "sight": 5,
+    "voiceSet": "logistics-truck",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crudeOilHaulage": true,
+      "hauls": [
+        "diesel"
+      ]
+    },
+    "tooltip": {
+      "role": "Hauls crude oil from unpacked land oil rigs to refineries (2.7x1.7)",
+      "weakAgainst": "Raiders and incendiary fire"
+    },
+    "description": "Road tanker hauling crude oil from unpacked land drilling rigs to oil refineries when no pipeline is laid.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Fuel Semi-Trailer",
+        "description": "Articulated military tractor-trailer hauling a long cylindrical olive steel tank semi-trailer from unpacked Crawler Drilling Rigs to Oil Refineries.",
+        "cost": 840,
+        "costs": {
+          "food": 3,
+          "concrete": 5,
+          "steel": 18,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 10,
+        "health": 460,
+        "speed": 23,
+        "turnRate": 100,
+        "sight": 5,
+        "spriteId": "a-oil-tanker",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "crudeOilHaulage": true,
+          "hauls": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "UNCC articulated crude-oil tanker from land rigs to refineries (2.7x1.7)",
+          "weakAgainst": "Raider ambushes and petrol bombs"
+        }
+      }
     }
   },
   "supply-truck": {
@@ -304,6 +623,56 @@
       "capacity": 12,
       "radius": 3,
       "fillSeconds": 10
+    },
+    "size": {
+      "length": 1.5,
+      "width": 1
+    },
+    "turnRate": 130,
+    "buildTime": 7,
+    "sight": 5,
+    "voiceSet": "logistics-truck",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fieldRefuel": true
+    },
+    "tooltip": {
+      "role": "Refuels friendly vehicles in the field (1.5x1)",
+      "weakAgainst": "Raiders and aircraft"
+    },
+    "description": "Mobile fuel tender that automatically refuels nearby friendly tanks and vehicles in the field.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Fuel Bowser",
+        "description": "Six-wheeled olive army fuel bowser with oval riveted tank drum, hose reels and stencilled white UN fuel markings; keeps tank columns supplied at the cordon.",
+        "cost": 530,
+        "costs": {
+          "food": 3,
+          "concrete": 4,
+          "steel": 13,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 340,
+        "speed": 23,
+        "turnRate": 125,
+        "sight": 5,
+        "spriteId": "a-supply-truck",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "fieldRefuel": true
+        },
+        "tooltip": {
+          "role": "UNCC field refuelling bowser (1.5x1)",
+          "weakAgainst": "Raider cars and aircraft"
+        }
+      }
     }
   },
   "rifle": {
@@ -1031,6 +1400,67 @@
       "capacity": 8,
       "radius": 3,
       "fillSeconds": 10
+    },
+    "movementClass": "tracked",
+    "turnRate": 90,
+    "buildTime": 10,
+    "sight": 5,
+    "voiceSet": "rail-train",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "railLineTransport": true,
+      "consist": {
+        "lengthTiles": 3,
+        "bogieSpacingTiles": 0.9,
+        "couplerGapTiles": 0.25,
+        "wagonCount": 2
+      }
+    },
+    "tooltip": {
+      "role": "Automated inter-base railway freight train (3x1)",
+      "weakAgainst": "Track sabotage and bombers"
+    },
+    "description": "Runs automatically along finished railway lines between stations to move bulk materials between bases.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Supply Train",
+        "description": "Heavy olive-drab diesel-electric switcher locomotive hauling steel boxcars and flatcars along UNCC military rail sidings.",
+        "cost": 540,
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 20,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 10,
+        "health": 580,
+        "speed": 58,
+        "turnRate": 90,
+        "sight": 5,
+        "spriteId": "a-train",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "railLineTransport": true,
+          "consist": {
+            "lengthTiles": 3,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.25,
+            "wagonCount": 2,
+            "engineSpriteId": "a-train-engine",
+            "wagonSpriteId": "a-train-wagon"
+          }
+        },
+        "tooltip": {
+          "role": "UNCC heavy diesel-electric inter-base supply train (3x1)",
+          "weakAgainst": "Track demolition and dive bombers"
+        }
+      }
     }
   },
   "gunboat": {
