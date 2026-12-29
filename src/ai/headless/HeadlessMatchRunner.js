@@ -48,6 +48,7 @@ import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
+import { StealthSystem } from "../../ecs/StealthSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
 import { MatchEconomy } from "../../ecs/economy/MatchEconomy.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
@@ -396,6 +397,11 @@ export function runHeadlessMatch({
         towns: [],
         factions
     }));
+    world.addSystem(new StealthSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        buildingDefs: gameData.buildings
+    }));
     world.addSystem(new WindSystem(world, {
         getSeed: () => mapData.metadata?.seed ?? seed,
         match,
@@ -423,6 +429,7 @@ export function runHeadlessMatch({
         veterancyRules: gameData.rules.veterancy
     });
     world.addSystem(projectileSystem);
+    world.stealthSystem?.attachProjectileSystem(projectileSystem);
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));

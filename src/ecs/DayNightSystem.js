@@ -202,6 +202,9 @@ export class DayNightSystem extends System {
     }
 
     canSeeEntity(faction, target) {
+        if (this.world?.stealthSystem && !this.world.stealthSystem.canSideSeeTarget(faction, target)) {
+            return false;
+        }
         if (!this.visibilityGrid) return true;
         return canFactionSeeEntity({
             faction,

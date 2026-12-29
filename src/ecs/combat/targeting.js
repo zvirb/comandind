@@ -181,6 +181,7 @@ export function targetCost(attacker, target, distance) {
     // Walls are only shot on orders
     const targetBuilding = target.getComponent(BuildingComponent);
     if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
+    if (attacker?.world?.stealthSystem?.shouldSkipAutoTarget?.(attacker, target)) return Infinity;
     const hit = hitOn(combat, target);
     if (hit <= 0) return Infinity;
     // The second part is at most 2, as a hit takes at least 1 health
