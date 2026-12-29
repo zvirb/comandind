@@ -6,7 +6,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
-import { teamOfSide } from "../../game/players.js";
+import { getDiplomacyRelation, teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
@@ -86,17 +86,37 @@ export function teamKeyOf(entity) {
     return teamKeyForSide(side, entity?.world, owner?.team);
 }
 
-/** True iff two sides belong to opposing teams (or distinct FFA slots). */
+/** True iff two sides are hostile under pair-wise diplomacy overrides or opposing teams. */
 export function areSidesEnemies(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "hostile") return true;
+    if (rel === "allied" || rel === "neutral") return false;
     const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
     const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
     return keyA !== null && keyB !== null && keyA !== keyB;
 }
 
+/** True iff two sides are allied under pair-wise diplomacy overrides or shared team membership. */
+export function areSidesAllied(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    if (sideA === sideB) return true;
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "allied") return true;
+    if (rel === "neutral" || rel === "hostile") return false;
+    const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
+    const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
+    return keyA !== null && keyA === keyB;
+}
+
 export function areEnemies(a, b) {
-    const keyA = teamKeyOf(a);
-    const keyB = teamKeyOf(b);
-    return keyA !== null && keyB !== null && keyA !== keyB;
+    const ownerA = a?.getComponent?.(UnitComponent) ?? a?.getComponent?.(BuildingComponent);
+    const ownerB = b?.getComponent?.(UnitComponent) ?? b?.getComponent?.(BuildingComponent);
+    return areSidesEnemies(sideOf(a), sideOf(b), a?.world ?? b?.world ?? null, ownerA?.team, ownerB?.team);
 }
 
 /**

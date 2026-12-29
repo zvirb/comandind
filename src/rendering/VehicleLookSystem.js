@@ -29,6 +29,7 @@ import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { isOnAirfield, liftOf } from "../ecs/air/flightHeight.js";
 import { System } from "../ecs/System.js";
 import { AtlasSprite } from "./AtlasSprite.js";
+import { resolveAnimation } from "./atlasManifest.js";
 import { STANDING_LAYER, footOf } from "./StandingLayerSystem.js";
 import {
     VEHICLE_DEATH_FADE_MS,
@@ -386,7 +387,15 @@ export class VehicleLookSystem extends System {
                 (name) => sprite.frameCount(name),
                 (name) => sprite.spriteDef?.animations?.[name]?.fps ?? 8
             );
-            sprite.showFrame(animation, frame);
+            const resolvedAnim = sprite.frameCount(animation) > 0
+                ? animation
+                : (animation === "move" && sprite.frameCount("moving") > 0
+                    ? "moving"
+                    : (animation === "idle" && sprite.frameCount("parked") > 0
+                        ? "parked"
+                        : resolveAnimation(sprite.spriteDef, animation)));
+            const safeFrame = sprite.frameCount(resolvedAnim) > 0 ? frame % sprite.frameCount(resolvedAnim) : 0;
+            sprite.showFrame(resolvedAnim, safeFrame);
             sprite._lookTimeMs = now;
             if (sprite.workLayers) {
                 syncWorkLayers(sprite, entry.motion);
