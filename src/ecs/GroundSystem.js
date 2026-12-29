@@ -19,6 +19,10 @@ import {
     getSoftGroundSpeedMultiplier,
     stepWeatherMoisture
 } from "../map/wetGround.js";
+import {
+    DEFAULT_BATTLE_GROUND_RULES,
+    stepShelledAndBurntGround
+} from "../map/shelledAndBurntGround.js";
 
 export class GroundSystem extends System {
     constructor(world, ground = null, options = {}) {
@@ -29,9 +33,11 @@ export class GroundSystem extends System {
         this.tileMap = options.tileMap ?? ground?.tileMap ?? null;
         this.nav = options.nav ?? null;
         this.rules = options.rules ?? DEFAULT_WET_GROUND_RULES;
+        this.battleGroundRules = options.battleGroundRules ?? DEFAULT_BATTLE_GROUND_RULES;
         this.rainAmount = options.rainAmount ?? null; // null = no weather hook driving drying yet
         this.onAmbientStepChange = options.onAmbientStepChange ?? null;
         this._prevGetSpeedMultiplier = null;
+        this._stepSeq = 0;
 
         if (world) {
             world.ground = ground;
@@ -66,6 +72,14 @@ export class GroundSystem extends System {
     applyRain(rainAmount, deltaSeconds) {
         if (!this.tileMap) return { ambient: 85, step: 1, changedStep: false };
         const result = stepWeatherMoisture(this.tileMap, rainAmount, deltaSeconds, this.rules);
+        if (this.rainAmount === null && deltaSeconds > 0) {
+            stepShelledAndBurntGround(this.tileMap, deltaSeconds, {
+                rainAmount,
+                stepSeq: ++this._stepSeq,
+                world: this.world,
+                rules: this.battleGroundRules
+            });
+        }
         if (result.changedStep) {
             this.nav?.refreshCosts(0, 0, this.tileMap.width - 1, this.tileMap.height - 1);
             this.onAmbientStepChange?.(result);
@@ -82,6 +96,14 @@ export class GroundSystem extends System {
 
         if (this.rainAmount !== null && deltaTime > 0) {
             this.applyRain(this.rainAmount, deltaTime);
+        }
+        if (deltaTime > 0) {
+            stepShelledAndBurntGround(map, deltaTime, {
+                rainAmount: this.rainAmount ?? 0,
+                stepSeq: ++this._stepSeq,
+                world: this.world,
+                rules: this.battleGroundRules
+            });
         }
 
         if (this.entities.size === 0 || !deltaTime || deltaTime <= 0) return;

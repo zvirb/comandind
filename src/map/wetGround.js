@@ -183,7 +183,14 @@ export function getSoftGroundSpeedMultiplier(tileMap, tx, ty, movementClass, rul
     // A road or bridge is always the safe way
     if (terrain === TERRAIN.ROAD || terrain === TERRAIN.BRIDGE) return 1;
     const cfg = mergeRules(rules);
-    const step = getWetStepAt(tileMap, tx, ty);
+    let step = getWetStepAt(tileMap, tx, ty);
+    if (tileMap.ground && typeof tileMap.ground.getShelled === "function" && tileMap.ground.getShelled(tx, ty) >= 80) {
+        const tileWet = tileMap.ground.getWet(tx, ty);
+        if (tileWet > 0 && tileWet <= MOISTURE_RAIN_CAP) {
+            // Crater rainwater is visual only (M21): ignore tile-local standing water for speed
+            step = getWetStepAt({ ...tileMap, ground: null }, tx, ty, tileMap.wetState);
+        }
+    }
     if (isWetlandBiome(tileMap.biome) && step >= WET_STEPS.DAMP && (terrain === TERRAIN.GROUND || terrain === TERRAIN.EARTH || terrain === TERRAIN.SHORE)) {
         return getWetlandSwampMultiplier(movementClass);
     }
@@ -240,12 +247,28 @@ export function stepWeatherMoisture(tileMap, rainAmount, deltaSeconds, rules = D
             if (wholeDecay >= 1) {
                 ws.mudDryCarry -= wholeDecay;
                 tileMap.ground.step({
-                    wetDecay: wholeDecay,
+                    wetDecay: 0,
                     burntDecay: 0,
                     shelledDecay: 0,
                     crystalDecay: 0,
                     wornDecay: 0,
-                    maxBlocks: tileMap.ground.blockCount
+                    maxBlocks: tileMap.ground.blockCount,
+                    visitor: (block) => {
+                        if (block.channelCounts[0] === 0) return;
+                        const data = block.data;
+                        const hasCraters = block.channelCounts[2] > 0;
+                        const baseTx = block.bx << 5;
+                        const baseTy = block.by << 5;
+                        for (let i = 0; i < 1024; i++) {
+                            const val = data[i];
+                            if (val === 0) continue;
+                            if (hasCraters && data[2048 | i] >= 80 && val <= MOISTURE_RAIN_CAP) continue;
+                            const tx = baseTx + (i & 31);
+                            const ty = baseTy + (i >> 5);
+                            tileMap.ground.setWet(tx, ty, val > wholeDecay ? val - wholeDecay : 0);
+                            if (block.nonZero === 0) return;
+                        }
+                    }
                 });
             }
         } else {
