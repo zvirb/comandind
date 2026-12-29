@@ -45,6 +45,7 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
+import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -688,7 +689,10 @@ export class GameScene {
                 climate
             });
             const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
-            towns.forEach((t, i) => { t.layout = layouts[i]; });
+            towns.forEach((t, i) => {
+                t.layout = layouts[i];
+                initTownPopulation(t);
+            });
             this.match.neutralTowns = towns;
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
@@ -2833,6 +2837,7 @@ export class GameScene {
                 tick: this.world.tick || 0,
                 commandSystem: this.commandSystem
             });
+            stepAllTownPopulations(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
