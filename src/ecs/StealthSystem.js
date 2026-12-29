@@ -70,7 +70,8 @@ export const DETECTOR_RADII_TILES = Object.freeze({
     "wadi-runner": 5,
     "survey-engineer": 4,
     "facility-shock-guard": 4,
-    "field-engineer": 3
+    "field-engineer": 3,
+    "breaching-tank": 3
 });
 
 function lookupDef(defs, id) {
@@ -255,7 +256,7 @@ export class StealthSystem extends System {
                     x: pos.x,
                     y: pos.y,
                     radiusPx: radiusTiles * this.tileSize,
-                    minesOnly: info.id === "field-engineer"
+                    minesOnly: info.id === "field-engineer" || info.id === "breaching-tank"
                 });
             }
             if (info.isUnit && (info.comp.unitClass === "infantry" || entity.getComponent?.(MovementComponent)?.movementClass === "infantry")) {
@@ -399,7 +400,13 @@ export class StealthSystem extends System {
 
         if (this._isDetectedByEnemy(target, entityTypeId(target)?.id, pos, viewerSide)) return true;
 
-        // Adjacent enemy infantry reveal any hidden unit or building.
+        // Buried mines are revealed only by mine detectors, never ordinary infantry.
+        const targetId = entityTypeId(target)?.id;
+        if (targetId === "minefield" || target.hasComponent?.("MinefieldComponent")) {
+            return false;
+        }
+
+        // Adjacent enemy infantry reveal any other hidden unit or building.
         const viewerTeamKey = teamKeyForSide(viewerSide, this.world);
         const adjPx = this.rules.adjacentInfantryTiles * this.tileSize;
         for (const inf of this._infantry) {
