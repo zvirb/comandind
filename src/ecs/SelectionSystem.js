@@ -3,6 +3,7 @@ import { System } from "./System.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { hasHoldSign } from "./combat/outOfReachReaction.js";
 import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { drawRankPips } from "../ui/kit/worldOverlays.js";
@@ -90,6 +91,7 @@ export class SelectionSystem extends System {
         this.healthBarMode = options.healthBarMode || "smart";
         this.shapeCues = options.shapeCues !== false;
         this.trackedHealthBars = new Set();
+        this.holdSigns = new Map();
         this.rankBadges = new Map();
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
@@ -223,6 +225,56 @@ export class SelectionSystem extends System {
             selectable.healthBar = null;
         }
         this.trackedHealthBars.delete(entity);
+    }
+
+    _ensureHoldSign(entity, transform, spec) {
+        let sign = this.holdSigns.get(entity);
+        if (!sign) {
+            sign = new PIXI.Container();
+            const bg = new PIXI.Graphics();
+            const w = 34;
+            const h = 12;
+            const x0 = -w / 2;
+            const y0 = -h;
+            bg.roundRect(x0, y0, w, h, 3)
+                .fill({ color: 0x0f172a, alpha: 0.92 })
+                .stroke({ width: 1.5, color: 0xf59e0b, alpha: 0.98 });
+            // Vector "HOLD" glyph strokes so it renders cleanly without font/canvas metrics.
+            const g = 0xfef3c7;
+            // H
+            bg.rect(-12, -9.5, 1.4, 7).fill(g);
+            bg.rect(-8.2, -9.5, 1.4, 7).fill(g);
+            bg.rect(-12, -6.7, 5.2, 1.3).fill(g);
+            // O
+            bg.rect(-4.8, -9.5, 4.8, 1.3).fill(g);
+            bg.rect(-4.8, -3.8, 4.8, 1.3).fill(g);
+            bg.rect(-4.8, -9.5, 1.3, 7).fill(g);
+            bg.rect(-1.3, -9.5, 1.3, 7).fill(g);
+            // L
+            bg.rect(2.2, -9.5, 1.4, 7).fill(g);
+            bg.rect(2.2, -3.8, 4.4, 1.3).fill(g);
+            // D
+            bg.rect(8.6, -9.5, 1.4, 7).fill(g);
+            bg.rect(8.6, -9.5, 3.6, 1.3).fill(g);
+            bg.rect(8.6, -3.8, 3.6, 1.3).fill(g);
+            bg.rect(11.6, -8.5, 1.3, 5).fill(g);
+            // Small downward pointer
+            bg.poly([-3, 0, 3, 0, 0, 3.5]).fill(0xf59e0b);
+            sign.addChild(bg);
+            this.holdSigns.set(entity, sign);
+            this.selectionGraphics.addChild(sign);
+        }
+        const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
+        sign.position.set(transform.x, transform.y - liftOf(entity) + offsetY);
+        sign.visible = true;
+    }
+
+    _removeHoldSign(entity) {
+        const sign = this.holdSigns.get(entity);
+        if (!sign) return;
+        if (sign.parent) sign.parent.removeChild(sign);
+        sign.destroy?.({ children: true });
+        this.holdSigns.delete(entity);
     }
 
     _ensureRankBadge(entity, transform, spec, rank) {
@@ -1123,6 +1175,7 @@ export class SelectionSystem extends System {
         } else {
             this._removeHealthBar(entity);
         }
+        this._removeHoldSign(entity);
         this._removeRankBadge(entity);
     }
 
@@ -1149,9 +1202,11 @@ export class SelectionSystem extends System {
             }
         }
 
-        // Show/hide/update health bars and DS11 veterancy rank pips across world entities
+        // Show/hide/update health bars, Hold signs, and DS11 veterancy rank pips across world entities
         const entities = this.world?.entities || [];
+        const simTimeMs = this.world?.simTimeMs ?? 0;
         const seen = new Set();
+        const seenHold = new Set();
         const seenRanks = new Set();
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
@@ -1172,6 +1227,10 @@ export class SelectionSystem extends System {
             } else if (selectable.healthBar) {
                 this._removeHealthBar(entity);
             }
+            if (hasHoldSign(entity, simTimeMs)) {
+                seenHold.add(entity);
+                this._ensureHoldSign(entity, transform, spec);
+            }
 
             if (!health.isDead && entity.hasComponent?.(UnitComponent)) {
                 const rank = getEntityVeterancyRank(entity);
@@ -1188,6 +1247,9 @@ export class SelectionSystem extends System {
         }
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.holdSigns.keys()]) {
+            if (!seenHold.has(entity)) this._removeHoldSign(entity);
         }
         for (const entity of [...this.rankBadges.keys()]) {
             if (!seenRanks.has(entity)) this._removeRankBadge(entity);
@@ -1225,6 +1287,9 @@ export class SelectionSystem extends System {
         this.clearSelection();
         for (const entity of [...this.trackedHealthBars]) {
             this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.holdSigns.keys()]) {
+            this._removeHoldSign(entity);
         }
         for (const entity of [...this.rankBadges.keys()]) {
             this._removeRankBadge(entity);

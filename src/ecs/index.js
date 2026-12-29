@@ -201,6 +201,17 @@ export {
     stanceChaseLimitPx
 } from "./combat/stances.js";
 export {
+    OUT_OF_REACH_ALLY_TILES,
+    GUARD_CLOSE_IN_TILES,
+    HOLD_SIGN_DURATION_MS,
+    hasHoldSign,
+    hasReachableFiringPosition,
+    clearOutOfReachReaction,
+    notifyOutOfReachHit,
+    stepOutOfReachReaction,
+    stepUnarmedOutOfReachReactions
+} from "./combat/outOfReachReaction.js";
+export {
     EmotionComponent,
     EmotionSystem,
     DEFAULT_EMOTION_RULES,
