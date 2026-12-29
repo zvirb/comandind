@@ -71,7 +71,7 @@ export function isUnmovableBlockerFor(other, viewerSide, world = null) {
     if (!other || !other.active || other.destroyed) return false;
     if (other.getComponent(HealthComponent)?.isDead) return false;
     const wreck = other.getComponent("WreckComponent");
-    if (wreck && !wreck.isAir) return true;
+    if (wreck && !wreck.isAir && !wreck.isNaval && !wreck.towedById) return true;
     const movement = other.getComponent(MovementComponent);
     if (!movement || movement.movementClass === "air") return false;
     if (other.deployed || other.getComponent(MobileMineComponent)?.unpacked) return true;
@@ -226,17 +226,20 @@ function isBadIdleParkTile(tileMap, x, y, navWidth, tileSize, { forbidRoad = tru
     if (!tileMap) return false;
     const isBlocked = (gx, gy) => !tileMap.inBounds(gx, gy)
         || (!tileMap.isPassable(gx, gy, "wheeled") && !tileMap.isPassable(gx, gy, "tracked"));
+    const isTerrainBlocked = (gx, gy) => !tileMap.inBounds(gx, gy)
+        || (!tileMap.isPassable(gx, gy, "wheeled", { ignoreOccupancy: true })
+            && !tileMap.isPassable(gx, gy, "tracked", { ignoreOccupancy: true }));
     const findGapAlong = (tx, ty, dx, dy) => {
         let neg = 0;
         let pos = 0;
         for (let step = 1; step <= 2; step++) {
-            if (isBlocked(tx - dx * step, ty - dy * step)) {
+            if (isTerrainBlocked(tx - dx * step, ty - dy * step)) {
                 neg = step;
                 break;
             }
         }
         for (let step = 1; step <= 2; step++) {
-            if (isBlocked(tx + dx * step, ty + dy * step)) {
+            if (isTerrainBlocked(tx + dx * step, ty + dy * step)) {
                 pos = step;
                 break;
             }
@@ -269,8 +272,8 @@ function isBadIdleParkTile(tileMap, x, y, navWidth, tileSize, { forbidRoad = tru
                 }
             }
             // Reject narrow 1..3 tile gateways so idle haulers never cork a gate.
-            const ewOpen = !isBlocked(tx - 1, ty) && !isBlocked(tx + 1, ty);
-            const nsOpen = !isBlocked(tx, ty - 1) && !isBlocked(tx, ty + 1);
+            const ewOpen = !isTerrainBlocked(tx - 1, ty) && !isTerrainBlocked(tx + 1, ty);
+            const nsOpen = !isTerrainBlocked(tx, ty - 1) && !isTerrainBlocked(tx, ty + 1);
             if ((ewOpen && findGapAlong(tx, ty, 0, 1)) || (nsOpen && findGapAlong(tx, ty, 1, 0))) {
                 return true;
             }

@@ -5,6 +5,7 @@
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
+import { hasBuildingCapability } from "../data/capabilities.js";
 import { DEFAULT_TILE_SIZE, TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { bodyRadius } from "../pathfinding/Crowd.js";
 import {
@@ -45,11 +46,13 @@ const WAIT_LINE_HALF_WIDTH_TILES = 1.6;
 
 /** True for dedicated dock drop-off buildings (refineries and non-HQ drop-offs). */
 export function isDedicatedDockBuilding(building) {
+    if (!building || building.selling) return false;
+    const isHq = Boolean(building.isHeadquarters || building.buildingType === "hq" || hasBuildingCapability(building.buildingType, "headquarters"));
+    if (isHq) return false;
     return Boolean(
-        building
-        && !building.selling
-        && (building.buildingType === "refinery"
-            || (building.isDropoff && !building.isHeadquarters && building.buildingType !== "hq"))
+        building.buildingType === "refinery"
+        || building.isDropoff
+        || hasBuildingCapability(building.buildingType, "dropoff")
     );
 }
 
@@ -59,7 +62,9 @@ function isVehicleProducerBuilding(building) {
         building
         && !building.selling
         && !building.constructing
-        && (building.buildingType === "factory" || building.isVehicleFactory)
+        && (building.buildingType === "factory"
+            || building.isVehicleFactory
+            || hasBuildingCapability(building.buildingType, "build-vehicles"))
     );
 }
 
@@ -68,7 +73,9 @@ function isRepairBayBuilding(building) {
         building
         && !building.selling
         && !building.constructing
-        && (building.buildingType === "repair" || building.isRepairBay)
+        && (building.buildingType === "repair"
+            || building.isRepairBay
+            || hasBuildingCapability(building.buildingType, "repair"))
     );
 }
 
