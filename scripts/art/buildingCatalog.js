@@ -617,7 +617,22 @@ export const BUILDING_SPECS = Object.freeze({
     pier: Object.freeze({ name: "Pier", width: 2, height: 6, headroomTiles: 1.6, facings: 4 }),
     "rail-station": Object.freeze({ name: "Freight siding", width: 3, height: 2, headroomTiles: 1.8 }),
     pylon: Object.freeze({ name: "High-voltage pylon", width: 1, height: 1, headroomTiles: 1.8 }),
-    substation: Object.freeze({ name: "Power substation", width: 2, height: 2, headroomTiles: 1.8 })
+    substation: Object.freeze({ name: "Power substation", width: 2, height: 2, headroomTiles: 1.8 }),
+    // B20 modular expansion parts (airfields/runways, train stations, naval-yard/pier ports)
+    "runway-piece": Object.freeze({ name: "Runway piece", width: 3, height: 3, headroomTiles: 1.0 }),
+    "airfield-hangar": Object.freeze({ name: "Aircraft hangar", width: 4, height: 3, headroomTiles: 2.0 }),
+    "open-stand": Object.freeze({ name: "Open aircraft stand", width: 2, height: 2, headroomTiles: 1.2 }),
+    "bomb-store": Object.freeze({ name: "Fuel & bomb store", width: 2, height: 2, headroomTiles: 1.4 }),
+    "control-tower": Object.freeze({ name: "Control tower", width: 1, height: 1, headroomTiles: 2.6 }),
+    helipad: Object.freeze({ name: "Helipad", width: 2, height: 2, headroomTiles: 1.4 }),
+    "platform-piece": Object.freeze({ name: "Platform extension", width: 3, height: 2, headroomTiles: 1.8 }),
+    "rail-siding": Object.freeze({ name: "Passing siding", width: 3, height: 1, headroomTiles: 1.4 }),
+    "rail-ramp": Object.freeze({ name: "Loading ramp", width: 2, height: 2, headroomTiles: 1.8 }),
+    "slipway-piece": Object.freeze({ name: "Slipway extension", width: 2, height: 2, headroomTiles: 1.2, facings: 4 }),
+    "dry-dock": Object.freeze({ name: "Dry dock", width: 3, height: 3, headroomTiles: 1.8, facings: 4 }),
+    "harbour-crane": Object.freeze({ name: "Harbour crane", width: 2, height: 2, headroomTiles: 2.8 }),
+    "torpedo-store": Object.freeze({ name: "Torpedo & shell store", width: 2, height: 2, headroomTiles: 1.4 }),
+    "pier-berth": Object.freeze({ name: "Pier berth extension", width: 2, height: 3, headroomTiles: 1.4, facings: 4 })
 });
 
 export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));

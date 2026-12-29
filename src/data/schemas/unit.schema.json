@@ -43,16 +43,46 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "food": { "type": "integer", "minimum": 0 },
-        "concrete": { "type": "integer", "minimum": 0 },
-        "steel": { "type": "integer", "minimum": 0 },
-        "diesel": { "type": "integer", "minimum": 0 },
-        "copper": { "type": "integer", "minimum": 0 },
-        "crystal": { "type": "integer", "minimum": 0 },
-        "plastics": { "type": "integer", "minimum": 0 },
-        "helium": { "type": "integer", "minimum": 0 },
-        "dirty-energy": { "type": "integer", "minimum": 0 },
-        "clean-energy": { "type": "integer", "minimum": 0 }
+        "food": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "concrete": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "diesel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copper": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crystal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plastics": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "helium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dirty-energy": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clean-energy": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "health": {
@@ -64,7 +94,11 @@
       "minimum": 0
     },
     "weight": {
-      "enum": ["light", "medium", "heavy"],
+      "enum": [
+        "light",
+        "medium",
+        "heavy"
+      ],
       "description": "How heavy a vehicle feels when it turns, starts and brakes (`vehicleHandling` in rules.json). Left out: from its speed."
     },
     "turnRate": {
@@ -131,11 +165,31 @@
     "airship": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["factions", "length", "width"],
+      "required": [
+        "factions",
+        "length",
+        "width"
+      ],
       "properties": {
-        "factions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "factions" } },
-        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 }
+        "factions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "x-ref": "factions"
+          }
+        },
+        "length": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        }
       },
       "description": "Factions whose version of this unit is an airship, and its length and width in tiles. It is clicked and kept apart at that size, flies highest and never touches the ground."
     },
@@ -158,13 +212,32 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "traverseRate": { "type": "number", "exclusiveMinimum": 0 },
-          "fireArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-          "restAngleDeg": { "type": "number" },
-          "offsetX": { "type": "number" },
-          "offsetY": { "type": "number" },
-          "spriteId": { "type": "string", "minLength": 1 }
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "traverseRate": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fireArcDeg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 360
+          },
+          "restAngleDeg": {
+            "type": "number"
+          },
+          "offsetX": {
+            "type": "number"
+          },
+          "offsetY": {
+            "type": "number"
+          },
+          "spriteId": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -173,20 +246,44 @@
       "additionalProperties": false,
       "description": "Modifiers rewarding stationary firing vs firing on the move.",
       "properties": {
-        "reloadMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "rangeBonusTiles": { "type": "number", "minimum": 0 },
-        "movingCooldownMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "movingDispersionTiles": { "type": "number", "minimum": 0 },
+        "reloadMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rangeBonusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "movingCooldownMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "movingDispersionTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "factionOverrides": {
           "type": "object",
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "reloadMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-              "rangeBonusTiles": { "type": "number", "minimum": 0 },
-              "movingCooldownMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-              "movingDispersionTiles": { "type": "number", "minimum": 0 }
+              "reloadMultiplier": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rangeBonusTiles": {
+                "type": "number",
+                "minimum": 0
+              },
+              "movingCooldownMultiplier": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "movingDispersionTiles": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         }
@@ -197,11 +294,28 @@
       "additionalProperties": false,
       "description": "Per-unit override for directional front/side/rear damage multipliers.",
       "properties": {
-        "frontArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-        "sideArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-        "frontMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "sideMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "rearMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+        "frontArcDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 360
+        },
+        "sideArcDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 360
+        },
+        "frontMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sideMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rearMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       }
     },
     "movementClass": {
@@ -218,10 +332,21 @@
     "size": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["length", "width"],
+      "required": [
+        "length",
+        "width"
+      ],
       "properties": {
-        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 16 },
-        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+        "length": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        }
       },
       "description": "Tiles the vehicle covers as drawn. Its ring, click area, health bar and road width follow. Left out: an ordinary one-tile unit."
     },
@@ -234,54 +359,138 @@
     "fuel": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["range", "tank"],
+      "required": [
+        "range",
+        "tank"
+      ],
       "properties": {
-        "range": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles on a full tank." },
-        "shots": { "type": "integer", "minimum": 1, "description": "Shots on a full tank without driving. Left out: unarmed." },
-        "tank": { "type": "number", "exclusiveMinimum": 0, "description": "Diesel, or energy for faction C, that fills it." }
+        "range": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiles on a full tank."
+        },
+        "shots": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Shots on a full tank without driving. Left out: unarmed."
+        },
+        "tank": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Diesel, or energy for faction C, that fills it."
+        }
       },
       "description": "Without fuel the unit neither drives nor shoots. Left out: it needs none."
     },
     "supply": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["capacity", "radius", "fillSeconds"],
+      "required": [
+        "capacity",
+        "radius",
+        "fillSeconds"
+      ],
       "properties": {
-        "capacity": { "type": "number", "exclusiveMinimum": 0, "description": "Diesel, or energy, it carries for others." },
-        "radius": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from it in which vehicles refuel." },
-        "fillSeconds": { "type": "number", "exclusiveMinimum": 0 }
+        "capacity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Diesel, or energy, it carries for others."
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiles from it in which vehicles refuel."
+        },
+        "fillSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       },
       "description": "Refuels the vehicles of its side near it."
     },
     "transport": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["capacity"],
+      "required": [
+        "capacity"
+      ],
       "properties": {
-        "capacity": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
         "allowedClasses": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["infantry", "vehicle", "air"] }
+          "items": {
+            "enum": [
+              "infantry",
+              "vehicle",
+              "air"
+            ]
+          }
         },
-        "loadRadiusTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
-        "unloadRadiusTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+        "loadRadiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        },
+        "unloadRadiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        }
       },
       "description": "Carries embarked units up to capacity. Left out: not a transport."
     },
     "volatility": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["deathDamage", "deathRadius"],
+      "required": [
+        "deathDamage",
+        "deathRadius"
+      ],
       "properties": {
-        "factions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "factions" }, "description": "If set, only these factions carry the unstable compound." },
-        "deathDamage": { "type": "number", "exclusiveMinimum": 0 },
-        "deathRadius": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
-        "cookOffThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "cookOffChance": { "type": "number", "minimum": 0, "maximum": 1 },
-        "misfireChance": { "type": "number", "minimum": 0, "maximum": 1 },
-        "misfireDamage": { "type": "number", "minimum": 0 }
+        "factions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "x-ref": "factions"
+          },
+          "description": "If set, only these factions carry the unstable compound."
+        },
+        "deathDamage": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "deathRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        },
+        "cookOffThreshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "cookOffChance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "misfireChance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "misfireDamage": {
+          "type": "number",
+          "minimum": 0
+        }
       },
       "description": "Unstable chemical compound cook-off, breech misfire and volatile death blast."
     },
@@ -297,12 +506,21 @@
     },
     "standIn": {
       "type": "object",
-      "required": ["unit", "tint"],
+      "required": [
+        "unit",
+        "tint"
+      ],
       "additionalProperties": false,
       "description": "The unit whose drawing this one borrows, in another tint, until it has its own.",
       "properties": {
-        "unit": { "type": "string", "x-ref": "units" },
-        "tint": { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+        "unit": {
+          "type": "string",
+          "x-ref": "units"
+        },
+        "tint": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        }
       }
     },
     "capabilities": {
@@ -353,7 +571,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "maxRank": { "type": "integer", "minimum": 0, "maximum": 5 }
+        "maxRank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
       }
     },
     "abilities": {
@@ -364,9 +586,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "role": { "type": "string", "minLength": 1 },
-        "strongAgainst": { "type": "string" },
-        "weakAgainst": { "type": "string" }
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strongAgainst": {
+          "type": "string"
+        },
+        "weakAgainst": {
+          "type": "string"
+        }
       }
     },
     "factionOverrides": {
@@ -378,41 +607,117 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "description": { "type": "string" },
-            "cost": { "type": "integer", "minimum": 0 },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 0
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             },
-            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
-            "health": { "type": "integer", "minimum": 1 },
-            "speed": { "type": "number", "minimum": 0 },
-            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
-            "sight": { "type": "number", "minimum": 0 },
-            "spriteId": { "type": "string", "minLength": 1 },
-            "voiceSet": { "type": "string", "minLength": 1 },
-            "abilities": { "type": "object" },
+            "buildTime": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "health": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "turnRate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spriteId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "voiceSet": {
+              "type": "string",
+              "minLength": 1
+            },
+            "abilities": {
+              "type": "object"
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "role": { "type": "string", "minLength": 1 },
-                "strongAgainst": { "type": "string" },
-                "weakAgainst": { "type": "string" }
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "strongAgainst": {
+                  "type": "string"
+                },
+                "weakAgainst": {
+                  "type": "string"
+                }
               }
+            },
+            "runwayLength": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "slipwayLength": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
@@ -420,41 +725,117 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "description": { "type": "string" },
-            "cost": { "type": "integer", "minimum": 0 },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 0
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             },
-            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
-            "health": { "type": "integer", "minimum": 1 },
-            "speed": { "type": "number", "minimum": 0 },
-            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
-            "sight": { "type": "number", "minimum": 0 },
-            "spriteId": { "type": "string", "minLength": 1 },
-            "voiceSet": { "type": "string", "minLength": 1 },
-            "abilities": { "type": "object" },
+            "buildTime": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "health": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "turnRate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spriteId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "voiceSet": {
+              "type": "string",
+              "minLength": 1
+            },
+            "abilities": {
+              "type": "object"
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "role": { "type": "string", "minLength": 1 },
-                "strongAgainst": { "type": "string" },
-                "weakAgainst": { "type": "string" }
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "strongAgainst": {
+                  "type": "string"
+                },
+                "weakAgainst": {
+                  "type": "string"
+                }
               }
+            },
+            "runwayLength": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "slipwayLength": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
@@ -462,41 +843,117 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "description": { "type": "string" },
-            "cost": { "type": "integer", "minimum": 0 },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 0
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             },
-            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
-            "health": { "type": "integer", "minimum": 1 },
-            "speed": { "type": "number", "minimum": 0 },
-            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
-            "sight": { "type": "number", "minimum": 0 },
-            "spriteId": { "type": "string", "minLength": 1 },
-            "voiceSet": { "type": "string", "minLength": 1 },
-            "abilities": { "type": "object" },
+            "buildTime": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "health": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "turnRate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spriteId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "voiceSet": {
+              "type": "string",
+              "minLength": 1
+            },
+            "abilities": {
+              "type": "object"
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "role": { "type": "string", "minLength": 1 },
-                "strongAgainst": { "type": "string" },
-                "weakAgainst": { "type": "string" }
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "strongAgainst": {
+                  "type": "string"
+                },
+                "weakAgainst": {
+                  "type": "string"
+                }
               }
+            },
+            "runwayLength": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "slipwayLength": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }
@@ -504,6 +961,16 @@
     },
     "description": {
       "type": "string"
+    },
+    "runwayLength": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum contiguous operational runway length in tiles required to build or operate this aircraft (0 for helicopters/VTOL/airships)."
+    },
+    "slipwayLength": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minimum contiguous operational slipway length in tiles required to build this vessel at a naval yard."
     }
   }
 }

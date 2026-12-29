@@ -808,7 +808,19 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "runwayLength": 18,
+    "factionOverrides": {
+      "factionA": {
+        "runwayLength": 12
+      },
+      "factionB": {
+        "runwayLength": 18
+      },
+      "factionC": {
+        "runwayLength": 12
+      }
+    }
   },
   "heavy-tank": {
     "name": "Heavy assault tank",
@@ -896,7 +908,19 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "runwayLength": 24,
+    "factionOverrides": {
+      "factionA": {
+        "runwayLength": 24
+      },
+      "factionB": {
+        "runwayLength": 12
+      },
+      "factionC": {
+        "runwayLength": 0
+      }
+    }
   },
   "train": {
     "name": "Goods train",
@@ -974,7 +998,8 @@
       "range": 480,
       "shots": 120,
       "tank": 14
-    }
+    },
+    "slipwayLength": 4
   },
   "landing-craft": {
     "name": "Landing craft",
@@ -1058,7 +1083,8 @@
       "range": 480,
       "shots": 160,
       "tank": 18
-    }
+    },
+    "slipwayLength": 4
   },
   "frigate": {
     "name": "Escort frigate",
@@ -1132,7 +1158,8 @@
       "range": 520,
       "shots": 140,
       "tank": 22
-    }
+    },
+    "slipwayLength": 6
   },
   "cruiser": {
     "name": "Bombardment cruiser",
@@ -1206,7 +1233,8 @@
       "range": 480,
       "shots": 80,
       "tank": 32
-    }
+    },
+    "slipwayLength": 8
   },
   "aircraft-carrier": {
     "name": "Aircraft carrier",
@@ -1317,7 +1345,8 @@
       "range": 560,
       "shots": 120,
       "tank": 36
-    }
+    },
+    "slipwayLength": 10
   },
   "container-ship": {
     "name": "Container ship",
@@ -1388,7 +1417,8 @@
     "fuel": {
       "range": 600,
       "tank": 24
-    }
+    },
+    "slipwayLength": 8
   },
   "cargo-truck": {
     "name": "Goods truck",

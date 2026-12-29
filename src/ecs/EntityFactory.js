@@ -434,6 +434,9 @@ export class EntityFactory {
             const { width, height } = buildingInfo;
             entity.addComponent(new FarmComponent(Math.round(x / tileSize - width / 2), Math.round(y / tileSize - height / 2), width, height));
         }
+        if (buildingInfo.volatility) {
+            entity.addComponent(new VolatileComponent(buildingInfo.volatility));
+        }
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
             const combat = this.createCombat(buildingInfo);

@@ -20,6 +20,7 @@ import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { coveredIdOf, matchSpriteIds } from "../data/gameData.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { AtlasSprite } from "./AtlasSprite.js";
+import { headingOfFacing } from "./atlasManifest.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
 import { SteppedValue } from "./steppedValue.js";
 import { cameraViewBounds, isPointInView } from "./vehicleMotion.js";
@@ -27,6 +28,8 @@ import { windFlagPoints, windSmokeLean } from "../map/wind.js";
 
 /** Rubble fades over the end of its time. */
 const RUBBLE_FADE_MS = 3000;
+/** Map `coastalPlacement.js` water facing (0=N, 1=E, 2=S, 3=W) to 3D sprite facing index (0=S, 1=E, 2=N, 3=W). */
+const SPRITE_FACING_FOR_COAST = [2, 1, 0, 3];
 /** Over the lines on the ground (-1), under everything that stands (0). */
 const RUBBLE_Z = -0.5;
 /** How wide the drawn heap of the shared rubble picture is, in px. */
@@ -271,6 +274,11 @@ export class BuildingLookSystem extends System {
         const spriteComponent = entity.getComponent(SpriteComponent);
         const { sprite } = spriteComponent;
         if (!sprite) return;
+        if (sprite instanceof AtlasSprite && Number.isInteger(building.coastFacing)) {
+            const spriteFacing = SPRITE_FACING_FOR_COAST[building.coastFacing] ?? 0;
+            sprite.setFacingIndex(spriteFacing);
+            spriteComponent.heading = headingOfFacing(spriteFacing, sprite.spriteDef?.facings || 4);
+        }
         const stages = sprite.spriteDef?.animations.build?.frames[0].length ?? 0;
         const constructionProgress = this.progressOf(entity, building, interpolation);
         const { animation, frame, blend } = buildingPicture({
@@ -327,6 +335,10 @@ export class BuildingLookSystem extends System {
             Object.assign(shown, { sprite, next, before });
         }
         const { next, before } = shown;
+        if (Number.isInteger(sprite.facing)) {
+            next.setFacingIndex(sprite.facing);
+            before.setFacingIndex(sprite.facing);
+        }
         next.visible = frame + 1 < stages;
         if (next.visible) next.showFrame("build", frame + 1);
         next.alpha = blend;

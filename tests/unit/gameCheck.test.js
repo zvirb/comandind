@@ -21,6 +21,7 @@ describe("game-check command", () => {
         [["--size", "big", "menu"], "--size must look like"],
         [["--timeout", "0"], "--timeout must be a number above 0"],
         [["--seed", "abc"], "--seed must be a whole number"],
+        [["--water", "pond", "game"], "--water"],
         [["--shoot"], "--shoot"],
         [["--name", "a"], "--name needs --out"],
         [["--cheat", "credits 5", "menu"], "--cheat needs the game page"],

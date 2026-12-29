@@ -29,6 +29,7 @@ import { takeBaseFuel } from "../supply/SupplySystem.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { distanceToPath, isPumpingRig, linesOf } from "./NetworkLines.js";
 import { buildRailwayCenterline, pointsFromSamples } from "./lineGeometry.js";
+import { getStationExpansionSummary } from "../building/BuildingParts.js";
 
 /** World steps between two looks at the lines and between two strokes of a pump. */
 const CHECK_STEPS = 5;
@@ -209,56 +210,93 @@ export class TransportSystem extends System {
 
     // ---- trains ------------------------------------------------------------
 
-    addTrain(faction, line) {
-        const [start] = line.points;
+    addTrain(faction, line, { startAtEnd = false } = {}) {
+        const start = startAtEnd ? line.points[line.points.length - 1] : line.points[0];
         const entity = this.entityFactory.createUnit(line.rule.train.unit, start.x, start.y, faction);
         // It runs on its track and takes no orders
         for (const part of [VelocityComponent, MovementComponent, SelectableComponent, CommandComponent, AIComponent]) {
             if (entity.hasComponent(part)) entity.removeComponent(part);
         }
-        entity.addComponent(new TrainComponent(line.kind, line.from, line.to));
+        const tc = new TrainComponent(line.kind, line.from, line.to);
+        if (startAtEnd) {
+            tc.distance = pathLength(line.points) / this.tileSize;
+            tc.heading = -1;
+        }
+        entity.addComponent(tc);
         entity.getComponent(SupplySourceComponent).stock = 0; // the station fills it, so a new train is no free fuel
         this.world.refreshEntity(entity);
         return entity;
     }
 
-    /** One train on every standing railway. A lost one is replaced after `replaceSeconds`. */
+    /** Station expansion summary for both endpoints of a railway line (B20/EC42). */
+    stationMetricsFor(line) {
+        const defs = this.base?.buildingDefs ?? null;
+        const fromE = this.world.getEntityById(line.from);
+        const toE = this.world.getEntityById(line.to);
+        const from = getStationExpansionSummary(this.world, fromE, defs, this.tileSize);
+        const to = getStationExpansionSummary(this.world, toE, defs, this.tileSize);
+        const wagonSlots = Math.max(1, Math.min(from.wagonSlots, to.wagonSlots));
+        const maxTrains = 1 + Math.min(2, (from.extraTrains || 0) + (to.extraTrains || 0));
+        return { from, to, wagonSlots, maxTrains };
+    }
+
+    /** Up to `maxTrains` on a standing railway (1 base + passing sidings). */
     keepTrains(faction, lines) {
-        const running = new Map();
+        const running = new Map(); // lineKey -> entity[]
         for (const entity of this.entities) {
             if (entity.active && sideOf(entity) === faction) {
-                running.set(lineKey(entity.getComponent(TrainComponent)), entity);
+                const key = lineKey(entity.getComponent(TrainComponent));
+                const list = running.get(key) ?? [];
+                list.push(entity);
+                running.set(key, list);
             }
         }
         const tracks = new Map(lines.filter(({ rule }) => rule.train).map((line) => [lineKey(line), line]));
-        for (const [key, entity] of running) {
-            if (entity.getComponent(HealthComponent).isDead) {
-                entity.active = false;
-                continue;
-            }
+        for (const [key, list] of running) {
             const line = tracks.get(key);
-            if (!line || line.points.length === 0) {
-                entity.active = false; // the World removes it at the end of this step
-                continue;
+            for (const entity of list) {
+                if (entity.getComponent(HealthComponent).isDead) {
+                    entity.active = false;
+                    continue;
+                }
+                if (!line || line.points.length === 0) {
+                    entity.active = false; // the World removes it at the end of this step
+                    continue;
+                }
+                // Armour bought later goes on trains that run already
+                const health = entity.getComponent(HealthComponent);
+                const full = Math.round(this.base.unitHealth(line.rule.train.unit) * line.effects.trainHealth);
+                if (full !== health.maxHealth) {
+                    health.currentHealth = health.currentHealth * full / health.maxHealth;
+                    health.maxHealth = full;
+                }
             }
-            // Armour bought later goes on trains that run already
-            const health = entity.getComponent(HealthComponent);
-            const full = Math.round(this.base.unitHealth(line.rule.train.unit) * line.effects.trainHealth);
-            if (full !== health.maxHealth) {
-                health.currentHealth = health.currentHealth * full / health.maxHealth;
-                health.maxHealth = full;
-            }
+            running.set(key, list.filter((e) => e.active));
         }
         const { trainDue } = this.match;
         const now = this.world.simTimeMs / 1000;
         for (const [key, line] of tracks) {
             const dueKey = `${faction}:${key}`;
-            if (running.has(key)) {
+            const live = running.get(key) ?? [];
+            const { maxTrains } = this.stationMetricsFor(line);
+            if (live.length >= 1) {
                 trainDue[dueKey] = null;
+                // Spawn extra trains unlocked by passing sidings (staggered at opposite end).
+                if (line.stands && live.length < maxTrains && line.points.length > 0) {
+                    for (let i = live.length; i < maxTrains; i++) {
+                        this.addTrain(faction, line, { startAtEnd: i % 2 === 1 });
+                    }
+                }
             } else if (line.stands) {
                 // Null: there was a train and it is gone. Missing: a new track, which comes with its train
                 if (trainDue[dueKey] === null) trainDue[dueKey] = now + line.rule.train.replaceSeconds;
-                if ((trainDue[dueKey] ?? 0) <= now) this.addTrain(faction, line);
+                if ((trainDue[dueKey] ?? 0) <= now) {
+                    const first = this.addTrain(faction, line);
+                    for (let i = 1; i < maxTrains; i++) {
+                        this.addTrain(faction, line, { startAtEnd: i % 2 === 1 });
+                    }
+                    void first;
+                }
             }
         }
         for (const dueKey of Object.keys(trainDue)) {
@@ -274,13 +312,15 @@ export class TransportSystem extends System {
         train.cargo = {};
     }
 
-    /** Fill the train with whole units, the most urgent first. Returns whether it should leave. */
+    /** Fill the train with whole units, scaled by `min(fromWagons, toWagons)`. Returns whether it should leave. */
     load(faction, train, line) {
         const { a, b, flows } = this.flowsOf(faction, line);
         const atFirst = train.heading > 0;
         const base = atFirst ? a : b;
+        const { wagonSlots } = this.stationMetricsFor(line);
+        const capacity = line.rule.train.capacity * wagonSlots;
         const ahead = flows.map(({ amount, ...flow }) => ({ ...flow, amount: Math.floor(atFirst ? amount : -amount) }));
-        let room = line.rule.train.capacity;
+        let room = capacity;
         const wanted = ahead.filter(({ amount }) => amount >= 1).sort((p, q) => q.urgent - p.urgent || q.amount - p.amount);
         for (const { type, amount } of wanted) {
             const size = Math.min(room, amount, Math.floor(base.goods[type]));
@@ -290,18 +330,20 @@ export class TransportSystem extends System {
             room -= size;
         }
         // Nothing to take, but the other side has something for us: fetch it
-        return room < line.rule.train.capacity || ahead.some(({ amount }) => amount <= -1);
+        return room < capacity || ahead.some(({ amount }) => amount <= -1);
     }
 
-    /** Fill the tank wagon at a station, unit by unit, from the base there. */
+    /** Fill the tank wagon at a station, unit by unit, from the base there (scaled by `rail-ramp`). */
     fillTank(faction, entity, line, seconds) {
         const train = entity.getComponent(TrainComponent);
         const tank = entity.getComponent(SupplySourceComponent);
         const station = this.world.getEntityById(train.heading > 0 ? line.from : line.to);
         if (!station || !this.baseOf(faction, station.id)) return;
+        const metrics = this.stationMetricsFor(line);
+        const refuelMult = (train.heading > 0 ? metrics.from.refuelRateMultiplier : metrics.to.refuelRateMultiplier) || 1;
         const { fuel } = this.rules.supply;
         const fuelResource = fuel[factionOfSide(this.match, faction)] ?? "diesel";
-        tank.buffer = Math.min(tank.buffer + tank.capacity * seconds / line.rule.train.loadSeconds, tank.capacity - tank.stock);
+        tank.buffer = Math.min(tank.buffer + (tank.capacity * refuelMult * seconds) / line.rule.train.loadSeconds, tank.capacity - tank.stock);
         while (tank.buffer >= 1 && takeBaseFuel(this.match, faction, fuelResource, 1, station)) {
             tank.stock += 1;
             tank.buffer -= 1;
@@ -338,8 +380,18 @@ export class TransportSystem extends System {
         const { tilesPerSecond, loadSeconds } = line.rule.train;
         const length = pathLength(line.points) / this.tileSize;
         if (!train.moving) {
+            const metrics = this.stationMetricsFor(line);
+            const activeStation = train.heading > 0 ? metrics.from : metrics.to;
+            // Extra trains hold safely at the station if a passing siding was destroyed.
+            const key = lineKey(train);
+            const mySiblings = [...this.entities].filter((e) => e.active && sideOf(e) === faction && lineKey(e.getComponent(TrainComponent)) === key).sort((a, b) => a.id - b.id);
+            const slotIndex = mySiblings.indexOf(entity);
+            if (slotIndex >= metrics.maxTrains) {
+                train.wait = 1;
+                return;
+            }
             this.fillTank(faction, entity, line, seconds);
-            train.wait -= seconds;
+            train.wait -= seconds * (activeStation.loadSpeedMultiplier || 1);
             if (train.wait > 0) return;
             const isNeeded = line.stranded.length > 0 && entity.getComponent(SupplySourceComponent).stock > 0;
             if (!this.load(faction, train, line) && !isNeeded) {

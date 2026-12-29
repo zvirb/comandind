@@ -70,14 +70,17 @@ export function stationPortalFor(stationEntity, neighborPoint, tileSize = DEFAUL
     const scale = tileSize / DEFAULT_TILE_SIZE;
     const fw = b.footprintWidth || 3 * tileSize;
     const fh = b.footprintHeight || 2 * tileSize;
+    const span = stationEntity._partSpan || null;
     const target = neighborPoint || { x: tr.x + tileSize, y: tr.y };
 
-    if (fh > fw) {
-        // Vertical 2x3 station: track runs N-S along the centerline
+    if ((span?.axis === "vertical") || (!span && fh > fw)) {
+        // Vertical 2x3 station (or extended vertical platform chain): track runs N-S along the centerline
         const dirY = target.y >= tr.y ? 1 : -1;
         const bedX = tr.x;
-        const portal = { x: bedX, y: tr.y + dirY * (fh / 2), tx: 0, ty: dirY };
-        const berth = { x: bedX, y: tr.y - dirY * 0.35 * tileSize };
+        const minY = span ? span.minY : tr.y - fh / 2;
+        const maxY = span ? span.maxY : tr.y + fh / 2;
+        const portal = { x: bedX, y: dirY > 0 ? maxY : minY, tx: 0, ty: dirY };
+        const berth = { x: bedX, y: (dirY > 0 ? minY : maxY) + dirY * 1.15 * tileSize };
         const offAxis = Math.abs(target.x - bedX) > 0.65 * tileSize;
         const behind = (target.y - portal.y) * dirY < tileSize;
         const approach = offAxis && behind
@@ -89,11 +92,13 @@ export function stationPortalFor(stationEntity, neighborPoint, tileSize = DEFAUL
         return { berth, portal, approach, axis: "vertical" };
     }
 
-    // Standard horizontal 3x2 station (`trackZ = 0.54` -> +14 px screen Y)
+    // Standard horizontal 3x2 station (`trackZ = 0.54` -> +14 px screen Y), extended by `platform-piece`s
     const dirX = target.x >= tr.x ? 1 : -1;
     const bedY = tr.y + 14 * scale;
-    const portal = { x: tr.x + dirX * (fw / 2), y: bedY, tx: dirX, ty: 0 };
-    const berth = { x: tr.x - dirX * 0.35 * tileSize, y: bedY };
+    const minX = span ? span.minX : tr.x - fw / 2;
+    const maxX = span ? span.maxX : tr.x + fw / 2;
+    const portal = { x: dirX > 0 ? maxX : minX, y: bedY, tx: dirX, ty: 0 };
+    const berth = { x: (dirX > 0 ? minX : maxX) + dirX * 1.15 * tileSize, y: bedY };
     const offAxis = Math.abs(target.y - bedY) > 0.65 * tileSize;
     const behind = (target.x - portal.x) * dirX < tileSize;
     const approach = offAxis && behind
