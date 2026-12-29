@@ -848,17 +848,17 @@ U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it. Repairing their own works since C08: an engineer who stands beside a damaged building mends it. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
 U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mooring mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, turboprop strike planes, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Rigid Helium Airship Bomber). Read the flight type from data, so that the 2050 quadcopters and VTOLs can use the same code. List: docs/gameplay/units-1950.md.", "Tests.", ["Q12"])
-U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.", "Tests.")
+U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Wadi Runner (while crouching still), unmodified Road Car / Panel Van / Flatbed Pickup and closed Shutter-Gun Ambush Van passing as civilian traffic (AB31), Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank and Thermal-Cloak Marksman in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car, Chemical Survey Engineer and Facility Shock Guard flash-smoke, NALF Radio Listening Post and Wadi Runner.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive; commandeering neutral civilian cars, vans and pickups and modifying them is AB31). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars, raiders and modified attack cars/vans/pickups (AB31) nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 J("U25", "Building garrisoning, bunker clearing and APC firing slits", "Unit behaviour", "src/ecs", "M", ["U09", "C03", "M13"],
   goal="Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.",
   read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Allow own infantry to enter neutral civilian buildings (`M13`) and garrisonable bunkers up to capacity, firing their weapons from inside while the structure absorbs standard kinetic hits; auto-eject survivors with damage if the building collapses (`C07`).",
-      "Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `2050 NCZM/ERF APC` and `GOS Eight-Wheel Security Carrier`, SY06) so embarked infantry fire while moving.",
-      "Give flamethrowers (`Crystal Burner`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing."],
+      "Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `NALF/ERF Road Car, Panel Van & Flatbed Pickup` when not on Hold Fire `AB31`, `2050 NCZM/ERF APC` and `GOS Eight-Wheel Security Carrier`, SY06) so embarked infantry fire while moving.",
+      "Give flamethrowers (`Crystal Burner`), petrol bombs (`Petrol-Bomb Fighter`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing."],
   gate="Tests for garrison entry/fire/exit, building collapse ejection, APC firing ports and anti-garrison clearing weapons; GIF.")
 J("U22", "Run 1950s runway, loitering and hovering aircraft in matches, with air-to-air interception", "Unit behaviour",
   "src/ecs/air, src/scenes/GameScene.js", "M", ["U13", "C09", "F19"], decisions=["Q12"],
@@ -992,7 +992,7 @@ E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks
 
 AB = lambda id, title, size, deps, goal, gate: J(id, title, "Unit behaviour", "src/ecs", size, deps, read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"], goal=goal, gate=gate)
 AB("AB01", "Wall Layer: concrete walls laid while driving", "S", ["B06", "U03"], "The UNCC Wall Layer carries six wall pieces and lowers them behind it along a line the player drags. It reloads at a Tank Works or from a supply truck.", "Tests; GIF.")
-AB("AB02", "Spotting for artillery", "S", ["FW01", "C03"], "Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane, a GEC Rangefinder Recon Car or Tethered Rangefinder Balloon lengthens its reach, and shooting the spotter down blinds it.", "Tests with and without a spotter.")
+AB("AB02", "Spotting for artillery", "S", ["FW01", "C03"], "Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane or Radio Spotter, a GEC Rangefinder Recon Car, Optical Rangefinder Soldier or Tethered Rangefinder Balloon, or a NALF Wadi Runner lengthens its reach, and losing the spotter blinds it.", "Tests with and without a spotter.")
 AB("AB03", "Decoys: canvas tanks and factories", "M", ["FW01", "B02", "C03"], "The NALF Decoy Truck sets up canvas Salvaged Tanks, and the Decoy Site looks like a Desert Workshop. The enemy, computer players included, sees and targets them as real until they are hit once or a detector is near. The owner always sees that they are canvas.", "Tests for what each side is told, also in saves; GIF.")
 AB("AB04", "Smoke screens", "S", ["FW01", "C03"], "The NALF Smoke Truck lays smoke for about 10 seconds. Units can't aim into, out of or through it; shells already in the air still land.", "Tests; GIF.")
 AB("AB05", "Mines: lay, find and clear", "M", ["C05", "U14"], "The NALF Saboteur lays single mines and the Minefield is built like a building. They go off under enemy vehicles, stay hidden from the enemy, and the UNCC Field Engineer and Breaching Tank and the GEC Chemical Survey Engineer and Rangefinder Recon Car find or clear them. Own units drive around them.", "Tests.")
@@ -1003,7 +1003,7 @@ AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile b
 AB("AB10", "Rocket-Assisted Chemical Mortar residue and Crystal Burner", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
 AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.", "Tests; GIF.")
 AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
-AB("AB13", "Squash-head shells and the wire-guided missile", "S", ["C04", "AB08"], "Two GEC weapons of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Wire-Guided Missile Carrier steers one slow missile at a time along a wire: it follows a moving vehicle and hits hard, but the carrier must stand still and keep the target in sight until it lands. If the carrier moves, is destroyed or loses sight, the missile falls short. It can't shoot at aircraft.", "Tests per weapon, including a missile that loses its carrier, and deterministic replay; GIF.")
+AB("AB13", "Squash-head shells and the wire-guided missile", "S", ["C04", "AB08"], "Two GEC weapons of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Wire-Guided Missile Carrier and foot Wire-Guided Anti-Tank Operator steer one slow missile at a time along a wire: it follows a moving vehicle and hits hard, but the shooter must stay still and keep the target in sight until it lands. If the shooter moves, is killed/destroyed or loses sight, the missile falls short. It can't shoot at aircraft.", "Tests per weapon, including a missile that loses its shooter, and deterministic replay; GIF.")
 AB("AB14", "Foam Tender: fires, cook-offs and slowed vehicles", "S", ["C04", "AB09"], "The GEC Foam Tender (tier 3) sprays foam on the ground and on vehicles. Foam puts out burning oil and burning vehicles, stops a badly damaged friend from cooking off (AB09) while it lasts, and slows every vehicle that drives through it, friend or foe. It fades after a while and does nothing to soldiers. The tender has no gun.", "Tests; GIF.")
 AB("AB19", "Geneva's small computers and batteries", "M", ["AB08", "C04"], "What the crystal gives GEC on the battlefield (docs/gameplay/units-1950.md). Geneva's guns and tanks near a Computing Truck (tier 3) reach further and spread less; several trucks don't add up, and the bonus ends when the truck is destroyed. The Alpine Half-Track Carrier can switch to its crystal battery: for a while it makes no engine noise and uses no diesel, then the engine charges it again. Numbers go in as data.", "Tests: bonus inside and outside the circle, two trucks, a lost truck, battery empty and charged, saves; GIF.")
 AB("AB20", "Crystal sickness, UN Doctors and the Field Hospital", "M", ["EC09", "C08", "EM05"], "Soldiers hurt by Cherenkovite (EC09) stay sick when they leave it: part of their health can't come back by itself. A UNCC UN Doctor heals soldiers near him one at a time and cures the sickness, and the Field Hospital does both for every soldier beside it. The doctor is unarmed. In a town he raises its trust in the UN a little (GM05, where that is built). On the other two sides the sickness wears off slowly near the headquarters. Vehicles and crews in sealed suits don't get sick.", "Tests: getting sick, healing, curing, wearing off, saves; GIF.")
@@ -1868,6 +1868,49 @@ J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio
       "Captions for the missile and the barrage with their direction. The missile's start is heard further than its hit."],
   gate="All on one page to listen to; each is told from the others with eyes closed; loudness and number of voices by AU07.")
 
+# Markus, 29 Dec 2026: "there are not enough soldier like units in all factions but espetially the liberian front, which also requires regular
+# cars and vans and trucks to get around and modify as attack vehicles (as per the storyboard)"
+SOLDIERS_VEH = "docs/gameplay/soldiers-and-converted-vehicles.md"
+J("AB31", "Front regular cars, vans and pickups: road travel, civilian cover, commandeering in towns and modifying into attack vehicles",
+  "Unit behaviour", "src/ecs, src/ecs/combat, src/ui, public/assets/data", "M",
+  ["U09", "U14", "EC10", "C03", "M30", "SB-V31", "SB-V32", "SB-V33"],
+  read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
+  goal="Give NALF cheap Tier 1 civilian-bodied cars, panel vans and flatbed pickups to move fighters quickly under civilian cover, commandeer parked town vehicles, and refit any of them into nine asymmetric attack vehicles.",
+  do=["Unmodified `road-car` (`4` seats), `panel-van` (`6` seats) and `pickup-truck` (`6` seats) gain `+35%` speed on paved/dirt roads (`M30`), have no mounted weapon (`F8` leaves empty/unmodified ones out), let embarked fighters shoot from windows/beds (`U25`) unless on `hold_fire` (`U24`), and pass as civilian traffic (`U14`) while unmodified and holding fire — revealed if passengers shoot, within `3` tiles of an enemy detector/patrol, or inside an enemy base perimeter.",
+      "Commandeering on the map (`TW05`, `GV46`, `GV105`): ordering a NALF soldier into an unoccupied parked or abandoned civilian saloon/taxi, delivery van or farm/flatbed truck converts it into a NALF `road-car`, `panel-van` or `pickup-truck` with that soldier aboard (free in abandoned towns and friendly/protected towns `GM05`/`GM11`; small town-trust loss in neutral/distrustful towns; never ambulances or fire engines).",
+      "Workshop & field Attack Kits (`click-for-options` card): refit in `8 s` beside a friendly `Desert Workshop` or `Breaker's Yard`, or in `12 s` in the field by ordering a `Salvage Mechanic` onto the vehicle, with a `50%` steel/copper discount when consuming stripped wreck salvage (`EC10`).",
+      "Implement all nine data-driven 1950s Attack Kits from `soldiers-and-converted-vehicles.md`: Car -> `Twin-Gun Raider Car` (T1, keeps 2 seats), `Recoilless Ambush Car` (T2), `Clockwork Charge Car` (T2, requires `Saboteur` tech; driver leaps out on foot as `militia-fighter` `2` tiles before impact while locked wheel detonates the car — zero suicide crews); Van -> `Shutter-Gun Ambush Van` (T1, retains `U14` closed-van disguise out of combat after `15 s` unseen), `Mine & Drum-Trap Van` (T2, rear chute lays `AB05` mines or `AB25` drum traps), `Concealed Crate-Rocket Van` (T2, `4`-rocket salvo, reloads at workshop/supply truck); Pickup -> `Heavy MG Technical` (T1, 360-deg ground + low-AA `C09`, keeps 2 seats), `Recoilless AT Gun Truck` (T2), `Shoot-and-Scoot Mortar Truck` (T2, HE/smoke/flare).",
+      "Modified vehicles count as armed combat vehicles (`F8`) and receive the `Raid Leader` (`GB-V22`, `U17`) speed and reload aura."],
+  gate="Deterministic tests for road speed bonus, civilian disguise & break conditions, town commandeering trust rules, workshop vs mechanic refit timers, 50% wreck-scrap discount, all 9 kits (including Clockwork Charge Car driver bailout & Shutter-Gun Van re-disguise), Raid Leader aura and save/load; GIF.")
+J("AB32", "New 1950s soldier tactical roles: braced MG suppression, petrol bombs, rifle grenades, foot spotters and regular marksmen",
+  "Unit behaviour", "src/ecs, src/ecs/combat, public/assets/data", "M",
+  ["C03", "C09", "C14", "C20", "C29", "U14", "AB02", "AB13",
+   "SA-V25", "SA-V26", "SA-V27", "SA-V28",
+   "SB-V25", "SB-V26", "SB-V27", "SB-V28", "SB-V29", "SB-V30",
+   "SC-V28", "SC-V29", "SC-V30", "SC-V31"],
+  read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md"],
+  goal="Wire data-driven combat and scouting abilities for all 14 new 1950s soldiers across UNCC, NALF and GEC.",
+  do=["Braced automatic fire & `C14` suppression: `UNCC Heavy Machine-Gun Crew` (`1.5 s` tripod brace bonus; fires unbraced inside `Garrison Blockhouse`), `NALF Light Machine-Gunner` and `GEC Fortress Automatic Rifleman` deal elevated suppression pinning enemy squads.",
+      "Arcing infantry ordnance over walls (`C29`): `UNCC Rifle Grenadier` (frag + short smoke toggle), `NALF Petrol-Bomb Fighter` (ignites vehicles, bunkers and dry grass via `C20`), `UNCC Trench Mortar Soldier` (reaches `9.0` tiles when spotted via `AB02`) and `GEC Facility Shock Guard` (magnesium flash-smoke canisters briefly cutting raider/saboteur accuracy and revealing nearby hidden infantry).",
+      "Foot reconnaissance & artillery/missile guidance: `UNCC Radio Spotter` (tightens spread for `Siege Howitzer`, `Rocket Barrage Battery`, `Battleship Turret` and `Stratospheric Railway Gun`), `GEC Optical Rangefinder Soldier` (feeds `AB08` rangefinder tanks, `Chemical Mortars` and `AB23` `Upright Missile Batteries`), and `NALF Wadi Runner` (`U14` crouch-still concealment, zero `M34` bird flush while creeping, fast vehicle commandeering).",
+      "Specialists on foot: trainable `NALF Wadi Sharpshooter` (bonus vs infantry, gun crews and open-top vehicle crews, strictly shorter range/slower cadence than GEC's unique Tier 4 `Alpine Marksman` hero), `NALF Heavy Anti-Air Gunner` (`C09` low-altitude AA + light-vehicle fire from ridges and `U39` roofs), and `GEC Wire-Guided Anti-Tank Operator` (`AB13` stationary wire guidance on foot)."],
+  gate="Deterministic unit tests covering tripod brace/suppression, petrol-bomb fire ignition, rifle-grenade/mortar wall clearance, flash-smoke reveal/debuff, foot spotter accuracy bonuses, Wadi Runner concealment, Wadi Sharpshooter vs hero bounds, foot AA and foot wire-missile loss on move; GIF.")
+J("AI58", "Computer players field mixed soldier squads, commandeer town vehicles and refit Front cars, vans and pickups",
+  "AI opponent", "src/ai", "M", ["AB31", "AB32", "AI18"],
+  read=[SOLDIERS_VEH, "docs/gameplay/computer-player-styles.md"],
+  goal="Computer players of all three sides mix the new soldiers into combined-arms squads, and Front AI players travel in regular cars/vans/pickups and refit them to counter what they scout.",
+  do=["Replace rifle-only barracks queues with faction-true mixed squads: UNCC pairs `Containment Riflemen` with `Heavy Machine-Gun Crews`, `Rifle Grenadiers`, `Trench Mortar Soldiers` and `Radio Spotters` (garrisoning `Garrison Blockhouses`); GEC screens tanks and towers with `Fortress Automatic Riflemen`, `Optical Rangefinder Soldiers`, `Facility Shock Guards` and `Wire-Guided Anti-Tank Operators`; NALF swarms with `Submachine-Gun Raiders`, `Petrol-Bomb Fighters`, `Wadi Runners`, `Light Machine-Gunners`, `Wadi Sharpshooters` and `Heavy Anti-Air Gunners`.",
+      "NALF (and 2050 ERF once `EX23` lands) AI builds or commandeers abandoned/friendly-town `Road Cars`, `Panel Vans` and `Flatbed Pickups` (Easy skips disguise tricks; Normal+ slips `Shutter-Gun` / `Crate-Rocket` vans down roads; Hard/Brutal refits pickups and cars with `Salvage Mechanics` using wreck scrap to counter spotted enemy aircraft with `Heavy MG Technicals`, armour with `Recoilless` kits, and walls with `Mortar` trucks)."],
+  gate="Headless match tests on 3 seeds verify all 3 AI factions train mixed soldier types, NALF AI commandeers and modifies cars/vans/pickups into counter-matched kits without Tank-Works cheats, and never steals ambulances or fire engines.")
+J("AU42", "Sounds and callouts of the new soldiers, civilian horns and workshop vehicle conversions",
+  "Audio", "src/audio, public/assets/audio", "S", ["AU03", "AB31", "AB32"],
+  read=[SOLDIERS_VEH, "docs/design-system/audio-language.md"],
+  goal="Distinctive weapon foley, civilian engine/door cues and workshop conversion sounds for the new soldiers and Front vehicles.",
+  do=["Weapons: heavy belt-fed MG burst, stamped submachine-gun chatter, spigot rifle-grenade pop, glass petrol-bomb clink-and-whoosh, magnesium flash-smoke hiss, portable DShK bark and wire-spool hum.",
+      "Front cars, vans & pickups: 1950s civilian starter cough, short double horn tap, panel-van sliding/rear shutters slamming open on ambush, welding torch crackle & spanner clatter during workshop/mechanic Attack Kit conversion, and driver bailout roll before a Clockwork Charge Car blast.",
+      "Short voice hooks routed through the existing `VO05` Kokoro/Gemini cast (`AU07` voice limits & subtitles)."],
+  gate="Audio debug page previews every cue cleanly; tests verify voice-cap compliance, fog-of-war silence and loudness within `VO06`.")
+
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
 FW("FW02", "Shroud and fog rendering", "M", ["FW01", "DS15"], "Unexplored/out-of-sight rendering per Q41, smoothed.", "Screenshot; 60 FPS with 200 units.", ["Q41"])
@@ -2434,7 +2477,7 @@ GM("GM11", "Towns you protect send free soldiers", "M", ["GM05", "U15", "EM05"],
     "Every 4 minutes a protected town sends a squad of three volunteers, as long as it has young people to send: a village runs short after two squads, a big town after many, and it takes longer the more of them have fallen. They gather at the town, and the player commands them like any soldier.",
     "Volunteers are weaker than trained soldiers. Near home they are steadier (more loyalty, EM05) and see better in the dark; far from home they panic sooner. They earn ranks like everyone else.",
     "It is a deal: enemies that reach the houses cost trust, and a town that loses many volunteers waits longer before it sends more. If the guards leave, the volunteers stay but no new ones come.",
-    "A protected town is harder for a hidden cell to enter (GM09). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
+    "A protected town is harder for a hidden cell to enter (GM09), and willingly lends unoccupied parked civilian cars, vans or pickups to a protecting Front force without trust loss (AB31). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
    "Tests: each part of protection missing in turn, the pace, a village that runs short, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
 
 # Four more gifts of friendly towns, shown to Markus on the page; he answered "Perfect" (27 Dec 2026). A town is friendly to the
@@ -2502,7 +2545,7 @@ J("TW05", "Cars, buses and carts in towns, and accidents", "Map", "src/game, src
       "They keep to the right side of the road, give way at crossings, stop for people, and pull over for military vehicles, so that they never block an army. Tanks can drive over parked cars, which costs a little trust.",
       "Accidents: now and then, at most one per town in about 10 minutes, and more often at night, in rain, on ice and with a drunk in the road (TW06). Tyres squeal, two cars stand crooked with steam and a broken lamp, drivers get out and argue with their hands, a small crowd looks on, and a tow truck clears the road after a minute. Rarely one catches fire, which calls the fire brigade (TW04). Nobody dies in it.",
       "Traffic only slows near an accident. Military vehicles push past. A player's own vehicles never have such accidents by chance.",
-      "When shots fall, drivers stop and run, or turn round and leave town."],
+      "When shots fall, drivers stop and run, or turn round and leave town. Unoccupied parked or abandoned town cars, delivery vans and farm/flatbed trucks expose stable deterministic vehicle kind hooks (`car`, `van`, `pickup`) so Front soldiers can commandeer them (`AB31`), never ambulances or fire engines."],
   gate="Tests: rules of the road, giving way to an army, numbers by hour, frequency of accidents by weather and night, clearing up, no accident of player vehicles, same seed giving the same traffic, saves; 60 FPS over a city. GIF of an accident from the squeal to the tow truck.")
 J("TW06", "Weddings, drunks at night and other small events", "Map", "src/game, src/rendering", "S", ["TW02", "TW07"], read=[TOWN],
   goal="Small stories that happen by themselves, make a town feel alive, and sometimes matter for the match.",
@@ -5778,6 +5821,14 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
+GFX_IDS.append("GV110")
+J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
+  "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
+  read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
+  goal="Render modular 16-facing weapon, scrap-armour, shutter-door and welding conversion layers for the Front's Road Car, Panel Van and Flatbed Pickup (plus commandeered town cars/vans/trucks).",
+  do=["Follow `docs/gameplay/working-animations.md`: render the 9 Attack Kits of `AB31` as separate aligned 16-facing upper/turret layers (`C15`) over `b-1950-road-car`, `b-1950-panel-van` and `b-1950-pickup-truck` (cut-roof twin-LMG ring + radiator slats, rear recoilless rifle + desert net, boot clockwork satchel rig, van sliding/rear firing shutters closed -> snapping open, van rear mine/drum roller chute, van 4-rail crate-rocket rack, pickup 360-deg 12.7 mm DShK pedestal + boiler-plate cab shutters, pickup 106 mm recoilless pintle + sandbags, pickup 82 mm mortar bed) plus DS10 kit cameos.",
+      "Add an `8`-frame workshop/mechanic refit overlay (jack stands, oxy-acetylene torch sparks, bolted steel plate going on) and keep base civilian sprites untouched. 2050 ERF kit overlays (`EX23`) follow after `QA11`."],
+  gate="All 9 modified combinations and refit frames preview cleanly in `?debug=roster` at 16 facings with 0 clipped cells and clear silhouettes at 100% and 50% zoom; screenshots in PR.")
 GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31"]
 J("GV30", "Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks", "Graphics: shared",
   "scripts/art/hd, art/shared", "L", ["DS-OK", "F09", "TW07", "M37"],
@@ -6602,6 +6653,15 @@ UNITS_2050 = {
         ("container-ship", "NCZM Armoured Container Ship", "ship", 3, "a-2050-container-ship", "draw",
          "16x4 ice-strengthened container ship with a citadel bridge, five empty rows for boxes and slim stack guides.",
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("heavy-weapons-squad", "NCZM Exo-Braced Autocannon Gunner", "infantry", 1, "a-2050-heavy-weapons-squad", "draw",
+         "Heavy NBC exo-harness soldier bracing a belt-fed 20 mm squad support autocannon with compact drum pack.",
+         "T1 suppressing heavy infantryman (`autocannon`), pins squads and clips incoming FPVs (`EX23`).", [], []),
+        ("field-medic", "NCZM NBC Trauma Medic", "infantry", 2, "a-2050-field-medic", "draw",
+         "Sealed NBC medic with pale-blue medical shoulder/armband stripe (zero red cross), trauma kit and spore-wash sprayer.",
+         "T2 unarmed combat medic healing infantry and clearing crystal corrosion (`EX23`).", [], []),
+        ("spotter-team", "NCZM Laser-Target & C-UAS Spotter", "infantry", 2, "a-2050-spotter-team", "draw",
+         "Armoured forward observer carrying panoramic thermal/laser designator binoculars, whip uplink pack and compact carbine.",
+         "T2 long-sight infantry spotter guiding `MRSI` rail-howitzers and `Orca` strikes while detecting drones (`EX23`).", [], []),
     ],
     "B": [
         ("builder", "ERF Stealth Crawler MCV", "vehicle", 1, "b-builder", "reuse", "", "3x builder, deploys into ERF HQ.", [], []),
@@ -6705,6 +6765,30 @@ UNITS_2050 = {
         ("container-ship", "ERF Reflagged Box Ship", "ship", 3, "b-2050-container-ship", "draw",
          "16x4 old rusty giant container ship under new colours, with ship-mounted cranes and uneven empty rows for boxes.",
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("smg-raider", "ERF Breacher & Submachine Raider", "infantry", 1, "b-2050-smg-raider", "draw",
+         "Agile coastal/platform boarding trooper in light slate vest, respirator scarf and suppressed compact SMG with stun-breach charges.",
+         "T1 fast close-assault boarding & urban breacher (`kinetic-rifle`, Storyboard II panel 3.4, `EX23`).", [], []),
+        ("fpv-operator", "ERF Foot FPV & Recon Drone Operator", "infantry", 1, "b-2050-fpv-operator", "draw",
+         "Guerrilla drone operator with flip-down VR visor, wrist controller and two-tube backpack fiber-optic micro-FPV pack.",
+         "T1 `linkType: 'fiber-optic'` foot operator launching jam-proof micro-FPV strikes (`EX09`, `EX23`).", ["EX09"], []),
+        ("mortar-team", "ERF Portable Acoustic- & Smoke-Mortar Gunner", "infantry", 2, "b-2050-mortar-team", "draw",
+         "Kneeling basin fighter carrying a composite 81 mm mortar tube, folding baseplate and cyan-banded catalyst/smoke canisters.",
+         "T2 indirect infantry mortar firing HE, multispectral smoke and Dead-Lattice catalyst shells (`EX23`).", [], []),
+        ("sharpshooter", "ERF Thermal-Cloak Marksman", "infantry", 2, "b-2050-sharpshooter", "draw",
+         "Prone/kneeling marksman draped in matte faceted thermal-stealth mesh carrying a long suppressed anti-sensor rifle.",
+         "T2 camouflaged regular marksman picking off spotters, override specialists and exposed crews (`EX23`).", [], []),
+        ("manpads-gunner", "ERF Heavy C-UAS & MANPADS Gunner", "infantry", 2, "b-2050-manpads-gunner", "draw",
+         "Littoral air-defence trooper with twin-optics shoulder MANPADS / counter-quadcopter launcher and spare tube.",
+         "T2 foot `aa-missile` & heavy counter-drone gunner (`EX23`).", [], ["Q12"]),
+        ("road-car", "ERF Basin Utility Car", "vehicle", 1, "b-2050-road-car", "draw",
+         "Ordinary 2050 dusty civilian electric/hybrid four-door hatchback/saloon with roof rack; supports bolted ATGM/recon and remote-breach kits.",
+         "T1 4-seat fast road car under civilian cover; modifies into ATGM Recon Car or uncrewed Remote Breach-Charge Car (`EX23`).", [], []),
+        ("panel-van", "ERF Coastal Commercial Van", "vehicle", 1, "b-2050-panel-van", "draw",
+         "Ordinary 2050 harbour delivery/service van in weathered civilian white-slate with sliding side and split rear doors for concealed kits.",
+         "T1 6-seat disguised commercial van; modifies into Pop-Door Fiber-Optic FPV Van, Concealed Sonic-Mortar Van or Mobile Bypass-Rig & Jammer Van (`EX23`).", [], []),
+        ("pickup-truck", "ERF 4x4 Utility Pickup", "vehicle", 1, "b-2050-pickup-truck", "draw",
+         "Rugged 2050 civilian 4x4 stake-bed utility pickup in sun-faded tan/slate; supports welded 30mm C-UAS, Smart-ATGM and rocket-pod technical kits.",
+         "T1 6-seat utility pickup built or commandeered in towns; modifies into 30mm C-UAS Technical, Smart-ATGM Technical or Multi-Tube Catalyst Rocket Pickup (`EX23`).", [], []),
     ],
     "C": [
         ("builder", "GOS Crawler Factory", "vehicle", 1, "c-2050-builder", SY_BY_ROLE["builder"], "", "3x uncrewed four-track builder (`SY12`), deploys into GOS HQ.", [], ["Q54"]),
@@ -6800,6 +6884,15 @@ UNITS_2050 = {
         ("container-ship", "GOS Autonomous Container Ship", "ship", 3, "c-2050-container-ship", "draw",
          "16x4 long white crewless container ship without a bridge, flush deck with marked rows for boxes. " + _GOS_CLEAN,
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("heavy-contractor", "GOS Smart-LMG Security Contractor", "infantry", 1, "c-2050-heavy-contractor", "draw",
+         "Corporate security gunner in clean matte-white/slate composite rig with bipod stabilised flechette LMG and optic visor. " + _GOS_CLEAN,
+         "T1 suppressing corporate perimeter heavy gunner (`kinetic-rifle`, `EX23`).", [], []),
+        ("spotter-operator", "GOS Laser-Uplink & Target Designator", "infantry", 2, "c-2050-spotter-operator", "draw",
+         "White-and-copper telemetry specialist carrying tripod laser designator head and flat relay backpack panel. " + _GOS_CLEAN,
+         "T2 extends UGV relay links on foot and paints precision targets for rail artillery and Strike Drone Jets (`EX09`, `EX23`).", ["EX09"], []),
+        ("cuas-specialist", "GOS Portable HPM Rifle Specialist", "infantry", 2, "c-2050-cuas-specialist", "draw",
+         "Corporate specialist in white composite vest aiming a flat-dish shoulder-mounted directional microwave counter-drone rifle with copper heat-fins. " + _GOS_CLEAN,
+         "T2 infantry `hpm-cuas` counter-drone specialist (`2.0x` vs unhardened drones, Storyboard II panel 2.4, `EX23`).", ["EX09"], []),
     ],
 }
 
@@ -7133,18 +7226,26 @@ EX("EX05", "2050 NCZM Orca Air Wing integration & Ion Storm pad-shelter verifica
 EX("EX06", "2050 NCZM (factionA) complete roster integration, build-tree & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX05"] + GA_X_IDS + GA_Y_IDS + SA_X_IDS + SA_Y_IDS,
    goal="Sign off the complete 2050 NCZM (`factionA`) roster once all individual `GA-X*`/`GA-Y*`/`SA-X*`/`SA-Y*` rows land.",
-   do=["Verify all 38 units and 25 buildings load cleanly in `era: '2050'`, every build menu prerequisite resolves, zero green `#39FF14` crystal sprites appear, preserved `a-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 44 units and 29 buildings load cleanly in `era: '2050'`, every build menu prerequisite resolves, zero green `#39FF14` crystal sprites appear, preserved `a-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 NCZM) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.")
 EX("EX07", "2050 ERF (factionB) complete roster integration, build-tree & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX04"] + GB_X_IDS + GB_Y_IDS + SB_X_IDS + SB_Y_IDS,
    goal="Sign off the complete 2050 ERF (`factionB`) roster once all individual `GB-X*`/`GB-Y*`/`SB-X*`/`SB-Y*` rows land.",
-   do=["Verify all 38 units and all buildings load cleanly in `era: '2050'`, T1 ranged infantry (`b-2050-rifle`, `b-2050-rocket`) and T2-3 Catalyst Purger (`b-2050-grenadier-chem`) work, zero green `#39FF14` crystal sprites appear, preserved `b-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 49 units (including the 10 ERF soldier roles and the convertible Basin Utility Car, Coastal Commercial Van and 4x4 Utility Pickup) and 28 buildings load cleanly in `era: '2050'`, T1 ranged infantry (`b-2050-rifle`, `b-2050-rocket`) and T2-3 Catalyst Purger (`b-2050-grenadier-chem`) work, zero green `#39FF14` crystal sprites appear, preserved `b-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 ERF) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.")
 EX("EX08", "2050 GOS (factionC) complete wheeled/tracked/winged roster integration, zero-coil audit & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 19)] + GC_X_IDS + GC_Y_IDS + SC_X_IDS + SC_Y_IDS,
    goal="Sign off the complete 2050 GOS (`factionC`) roster once `SY01`-`SY18` and all individual `GC-X*`/`GC-Y*`/`SC-X*`/`SC-Y*` rows land.",
-   do=["Verify all 39 units and all buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 45 units and 28 buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 GOS) shows every unit/building with 0 clipped cells; schema, zero-coil/zero-pod audit & VRAM report in PR.", decisions=["Q54", "Q80"])
+J("EX23", "2050 tactical soldier abilities and ERF converted utility cars, vans and technicals", "2050 expansion",
+  "src/ecs, src/ecs/combat, public/assets/data, art/units", "M",
+  ["QA11", "EX01", "EX09", "EX10", "AB31", "AB32", "GV110"],
+  read=[SOLDIERS_VEH, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md"],
+  goal="Extend AB31 and AB32 into the 2050 Reclamation War (after QA11): 11 new 2050 soldier abilities across NCZM, ERF and GOS plus ERF's convertible Basin Utility Car, Coastal Commercial Van and 4x4 Utility Pickup.",
+  do=["Wire 2050 infantry mechanics: `NCZM Exo-Braced Autocannon Gunner` (suppression + anti-FPV airburst), `NCZM NBC Trauma Medic` (pale-blue stripe, zero red cross; heals & clears Yellow/Amber corrosion), `NCZM/GOS` laser & relay spotters (extending `EX09` UGV relay radius on foot), `ERF Foot FPV Operator` (2-spool `fiber-optic` jam-proof micro-FPV strikes), `ERF Portable Acoustic- & Smoke-Mortar Gunner`, `ERF Thermal-Cloak Marksman`, `ERF Heavy C-UAS & MANPADS Gunner`, `GOS Smart-LMG Contractor` and `GOS Portable HPM Rifle Specialist` (`2.0x` vs unhardened drones).",
+      "Extend `AB31` commandeering (2050 town cars/vans/pickups from `TW07`/`EX22`) and workshop/engineer Attack Kits to `ERF`: `Basin Utility Car` -> `ATGM Recon Car` or uncrewed `Remote Breach-Charge Car`; `Coastal Commercial Van` -> `Pop-Door Fiber-Optic FPV Van` (3 spools under civilian cover), `Concealed Sonic-Mortar Van` or `Mobile Bypass-Rig & RF-Spoof Van` (`CU01`); `4x4 Utility Pickup` -> `30mm Airburst C-UAS Technical`, `Smart-ATGM Technical` or `Multi-Tube Catalyst Rocket Pickup`, with 16-facing 2050 kit overlay layers."],
+  gate="Deterministic `era: '2050'` tests verify every new 2050 soldier ability, ERF town commandeering and all 8 2050 Attack Kits with 0 red-cross emblems and 0 clipped cells; screenshots in PR.")
 J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened", "2050 expansion",
   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"], decisions=["Q64"],
   goal="Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.",
@@ -10140,6 +10241,24 @@ RUN_CHOICES = [
         "chose": "200 units per resource (reached at 800 banked), stored at campaign.carryOver.stockpileCap alongside stockpileShare: 0.25 in rules.json",
         "instead_of": ["100 units per resource", "500 units per resource"],
         "why": "200 units matches one full resource field (180-250 in rules.json), rewarding players who finish a mission with healthy reserves while keeping the next mission's opening economy meaningful.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB32", "question": "How many new soldiers should each side get, and how does the Front's Wadi Sharpshooter stay distinct from Geneva's lone Alpine Marksman hero?",
+        "chose": "Add 6 new 1950s soldiers for NALF (13 infantry total) vs 4 each for UNCC and GEC (11 each), and 5 new 2050 soldiers for ERF (10 total) vs 3 each for NCZM and GOS; make the Wadi Sharpshooter a trainable Tier 2 rifle marksman with shorter range (6.5) and slower cadence than Geneva's unique Tier 4 Alpine Marksman hero",
+        "instead_of": ["Give all three factions an identical mirrored set of four soldiers", "Keep sniping exclusive to Geneva's one-at-a-time hero"],
+        "why": "Markus asked for more soldier-like units in all factions and especially the Liberation Front; a popular guerrilla force relies most on diverse foot fighters while keeping Geneva's Tier 4 hero the longest-ranged one-shot sniper.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB31", "question": "Where do the Front's regular cars, vans and trucks come from before they are modified?",
+        "chose": "Both built cheaply at Tier 1 in the Desert Workshop (Airstrip in 2050) and commandeered on the map from unoccupied parked or abandoned town cars, delivery vans and farm/flatbed trucks (free in abandoned or friendly/protected towns, small trust cost in neutral/hostile towns, never ambulances or fire engines)",
+        "instead_of": ["Workshop-built only, ignoring parked civilian vehicles in towns", "Town theft only, leaving maps with few towns short of transports"],
+        "why": "Both ways match Storyboard I panels 1.4, 3.1-3.3 and ensure the Front always has regular road vehicles on every map while tying directly into town life and trust.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB31", "question": "How are regular cars, vans and pickups modified into attack vehicles, and how does the demolition charge car work?",
+        "chose": "One permanent Attack Kit chosen from three per chassis (9 kits in 1950s, 8 in 2050), fitted in 8 s at a Desert Workshop / Breaker's Yard or 12 s in the field by a Salvage Mechanic (50% cheaper with stripped wreck scrap), rendered as modular 16-facing overlay layers (GV110); on the Clockwork Charge Car the driver locks the wheel and leaps clear on foot 2 tiles before impact",
+        "instead_of": ["Separate standalone factory units for every technical variant without conversion", "Keep the driver inside the demolition car on impact"],
+        "why": "Markus asked for regular cars, vans and trucks both to get around and to modify as attack vehicles; modular overlay layers stay well inside the 256 MB texture ceiling, and driver bailout keeps the grounded 1950s clockwork-sabotage tone with zero suicide crews.",
     },
 ]
 

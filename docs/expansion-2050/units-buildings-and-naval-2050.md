@@ -110,9 +110,9 @@ Ensures **100% of original Command & Conquer (Tiberian Dawn) units** have a play
 | N04 | `naval-capital` | Capital Cruiser | T4 | `naval` / `naval` | `2,200–2,700` | `1,400–1,900` | `15–21` | `10.5–13.0` | `1.9–2.7` *(siege)* | Long-range offshore bombardment ship / mobile sea-control fortress. |
 | N05 | `aircraft-carrier` | Aircraft Carrier | T4 | `naval` / `naval` | `2,600–3,200` | `1,300–1,700` | `15–21` | `4.0` *(PD)* | — | Airfield that sails: carries `4–6` of its side's own aircraft, which start, land, refuel and rearm aboard. Little to defend itself, so it needs escorts. |
 
-### 3.5 2050 Economy, Mining, Oil, Fuel & Railway Vehicles (8 roles per faction + campaign/neutral)
+### 3.5 2050 Economy, Mining, Oil, Fuel, Railway, Tactical Infantry & ERF Utility Vehicles
 
-The 1950s `GA/B/C-U21..33` drawings are strictly 1947–1956 equipment (steam shovels, wooden carts, drum rafts, timber halts). In 2050 matches, each side fields modernised `*-2050-*` counterparts sized to `SZ01` / `unitCatalog.js` (`1x`–`3x`), reusing the proven `EC11`–`EC22` economy and railway rules:
+The 1950s `GA/B/C-U21..33` drawings are strictly 1947–1956 equipment (steam shovels, wooden carts, drum rafts, timber halts). In 2050 matches, each side fields modernised `*-2050-*` counterparts sized to `SZ01` / `unitCatalog.js` (`1x`–`3x`), reusing the proven `EC11`–`EC22` economy and railway rules, plus expanded specialist infantry across all three factions and **ERF's regular/convertible utility cars, commercial vans and 4×4 pickups** (`EX23`, [soldiers-and-converted-vehicles.md](../gameplay/soldiers-and-converted-vehicles.md)):
 
 | Role ID | Size | Tier | `NCZM` (`factionA`) | `ERF` (`factionB`) | `GOS` (`factionC`, uncrewed) |
 |---|---|---|---|---|---|
@@ -124,6 +124,9 @@ The 1950s `GA/B/C-U21..33` drawings are strictly 1947–1956 equipment (steam sh
 | `tanker-barge` | `2x` | T3 | Armoured Amphibious Crude/Helium Tanker | Amphibious Fuel & Helium Barge | Autonomous Twin-Hull Tanker |
 | `supply-truck` | `1x` | T1 | Armoured Field Fuel Bowser | Rapid-Refuel Pick-Up Rig | Mobile Battery & Coolant Truck |
 | `train` | `3×1` | T1 | Composite Electro-Diesel & Armoured Railgun Consist | Heavy Diesel-Electric Basin Consist | Autonomous White Mag-Traction Railcar |
+| `heavy-infantry` | `1x` | T1 | **Exo-Braced Autocannon Gunner** (`a-2050-heavy-weapons-squad`) | **Breacher & Submachine Raider** (`b-2050-smg-raider`) & **Foot FPV Operator** (`b-2050-fpv-operator`) | **Smart-LMG Security Contractor** (`c-2050-heavy-contractor`) |
+| `tactical-infantry` | `1x` | T2 | **NBC Trauma Medic** *(pale-blue stripe, zero red cross)* & **Laser-Target Spotter** | **Acoustic/Smoke Mortar Gunner**, **Thermal-Cloak Marksman** & **Heavy C-UAS / MANPADS Gunner** | **Laser-Uplink & Target Designator** & **Portable HPM Rifle Specialist** (`2.0×` vs drones) |
+| `road-car` / `panel-van` / `pickup-truck` | `1x` | T1 | — | **Basin Utility Car**, **Coastal Commercial Van** & **4×4 Utility Pickup** *(civilian cover + 8 workshop/engineer Attack Kits, `EX23`)* | — |
 | `sabotage-team` | `1x` | T2 | — | — | **GOS Sabotage Team** (`CU01`/`CU02`, plain clothes, switches off buildings for `60 s`) |
 | `vitrified-fauna` | `1x` | Neutral | *Wild Red Hyper-Core pack creature (`GN-X01`, `EX12`, `Q66`)* | *Wild hazard* | *Wild hazard* |
 
