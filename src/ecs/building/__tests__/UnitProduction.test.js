@@ -281,8 +281,9 @@ describe("B16: unit production in a match", () => {
             game.order(COMMAND_TYPES.BUILD, { itemId: id, category: "unit" });
         }
         const airId = unitFor("air");
+        const bomberId = unitFor("bomber");
         game.order(COMMAND_TYPES.BUILD, { itemId: airId, category: "unit" });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "bomber", category: "unit" });
+        game.order(COMMAND_TYPES.BUILD, { itemId: bomberId, category: "unit" });
 
         game.run(70);
 
@@ -294,7 +295,7 @@ describe("B16: unit production in a match", () => {
         expect(game.unitsOf(faction, "mine-truck")[0].hasComponent(MetalTruckComponent)).toBe(true);
         expect(game.unitsOf(faction, "mobile-mine")[0].hasComponent(MobileMineComponent)).toBe(true);
 
-        const planes = [...game.unitsOf(faction, airId), ...game.unitsOf(faction, "bomber")];
+        const planes = [...game.unitsOf(faction, airId), ...game.unitsOf(faction, bomberId)];
         expect(planes).toHaveLength(2);
         const positions = planes.map((p) => p.getComponent(TransformComponent));
         for (const plane of planes) {
