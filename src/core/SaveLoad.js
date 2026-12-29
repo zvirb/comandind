@@ -42,6 +42,7 @@ import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
+import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -330,7 +331,7 @@ export function serializeMatch({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
-        match: match ? clonePlain(match) : null,
+        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match) } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
@@ -465,6 +466,9 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
 
     // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
+    if (match) {
+        restoreNeutralTowns(match, data.match?.neutralTowns);
+    }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
     let restoredGround = null;
     if (data.groundState) {
@@ -566,7 +570,7 @@ export function captureFastCheckpoint({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
-        match: match ? clonePlain(match) : null,
+        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match) } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMapSnapshot: tileMap && tileMap.terrain && tileMap.elevation && tileMap.flags ? {
             version: 1,
