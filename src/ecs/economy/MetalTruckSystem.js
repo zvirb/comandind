@@ -810,7 +810,7 @@ export class MetalTruckSystem extends System {
             } else if (pos === null) {
                 if (distanceToEdge(tr, refinery) <= truck.dropoffRadius) {
                     const req = queue.requestDock(entity.id, truck.carriedResourceType || "steel", now, {
-                        durationMs: truck.unloadTime
+                        durationMs: scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity)
                     });
                     if (req.status === "docked") {
                         move.stop();

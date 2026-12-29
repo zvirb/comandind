@@ -428,19 +428,19 @@ export class HarvesterAISystem extends System {
                 reversing: false
             });
             harvester.startHarvesting(harvester.targetResourceNode);
-        } else if (distance <= reachOf(harvester.targetResourceNode, movement) + this.tileSize * 1.2) {
-            transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.BACKING_UP, {
-                cargoType: harvester.targetResourceNode.resourceType || harvester.resourceTypes[0] || "crystal",
-                fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
-                reversing: true
-            });
-            driveTo(harvester, movement, resTransform.x, resTransform.y, now);
         } else if (watch(entity, harvester, now)) {
             giveUp(entity, harvester, resTransform, now, SAME_FIELD);
             harvester.targetResourceNode.release(entity.id);
             harvester.targetResourceNode = null;
             harvester.state = "seeking";
         } else {
+            if (distance <= reachOf(harvester.targetResourceNode, movement) + this.tileSize * 1.2) {
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.BACKING_UP, {
+                    cargoType: harvester.targetResourceNode.resourceType || harvester.resourceTypes[0] || "crystal",
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: true
+                });
+            }
             driveTo(harvester, movement, resTransform.x, resTransform.y, now);
         }
     }
@@ -663,7 +663,7 @@ export class HarvesterAISystem extends System {
         if (position === null) {
             const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
             const request = queue.requestDock(entity.id, resourceType, now, {
-                durationMs: harvester.unloadTime
+                durationMs: scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity)
             });
             if (request.status === "docked") {
                 movement.stop();
@@ -771,9 +771,12 @@ export class HarvesterAISystem extends System {
         let completed = false;
         if (queue) {
             if (!queue.active || queue.active.entityId !== entity.id) {
-                const req = queue.requestDock(entity.id, typeKey, now, {
-                    durationMs: effectiveDuration
-                });
+                const req = queue.requestDock(
+                entity.id,
+                typeKey,
+                Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
+                { durationMs: effectiveDuration }
+            );
                 if (req.status === "queued") {
                     harvester.state = "queued_for_dock";
                     harvester.dockQueueSlot = req.slot;
