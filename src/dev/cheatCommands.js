@@ -16,6 +16,7 @@ import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
 import { TERRAIN } from "../map/TileMap.js";
@@ -697,6 +698,50 @@ export const COMMANDS = {
             scene.pathfindingSystem?.nav?.refreshCosts?.(0, 0, map.width - 1, map.height - 1);
             scene.terrainRenderer?.invalidateAll?.();
             return `Ground moisture set to ${mode} (ambient=${map.wetState.ambient})`;
+        }
+    },
+
+    battleground: {
+        usage: "battleground <clear|shell|burn|battle|rain>",
+        help: "Apply deterministic shelling, burning, combined battle scars, or rain near camera center (M21)",
+        run(scene, [modeRaw = "battle"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["clear", "shell", "burn", "battle", "rain"].includes(mode)) {
+                throw new CheatError(`Expected clear, shell, burn, battle, or rain, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            const wx = (dx) => (cx + dx + 0.5) * ts;
+            const wy = (dy) => (cy + dy + 0.5) * ts;
+            if (mode === "clear") {
+                map.ground.clearAll();
+                scene.groundSystem?.setRain?.(null);
+            } else if (mode === "rain") {
+                scene.groundSystem?.setRain?.(1);
+                scene.groundSystem?.applyRain?.(1, 35);
+            } else if (mode === "shell") {
+                applyExplosionGroundMark(map, wx(-2), wy(-1), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(2.5), wy(1.2), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(0.2), wy(2.8), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+            } else if (mode === "burn") {
+                applyFireGroundMark(map, wx(-1.5), wy(0.5), { radiusTiles: 2.3, intensity: 220, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.0), wy(-1.0), { radiusTiles: 1.8, intensity: 190, tileSize: ts, world: scene.world });
+            } else {
+                // Combined battle scars: spaced bomb/artillery craters, tank churn, and napalm/flamethrower burns
+                applyExplosionGroundMark(map, wx(-4.2), wy(-1.3), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(1.1), wy(1.9), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(3.8), wy(-1.1), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(-1.2), wy(-2.3), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(-2.4), wy(0.7), { radiusTiles: 2.5, intensity: 235, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.1), wy(-0.4), { radiusTiles: 2.1, intensity: 215, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(0.0), wy(0.3), { radiusTiles: 1.8, intensity: 245, tileSize: ts, world: scene.world });
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Battleground mode "${mode}" applied around (${cx},${cy})`;
         }
     },
 

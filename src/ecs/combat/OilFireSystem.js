@@ -13,6 +13,7 @@ import { TargetGrid } from "./TargetGrid.js";
 import { splashShare } from "./splash.js";
 import { distanceToEdge, hitOn } from "./targeting.js";
 import { detonateVolatile } from "./volatility.js";
+import { applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 const DEFAULT_OIL_FIRE = Object.freeze({ seconds: 10, radius: 2.5, damagePerSecond: 25, edgeDamage: 0.25 });
 /** How often the fire hurts, in ms. */
@@ -73,6 +74,14 @@ export class OilFireSystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const fireMult = getClimateFireSpreadMultiplier(this.biome ?? this.world?.tileMap?.biome);
         const area = { radius: radius * this.tileSize * (fireMult < 1 ? Math.max(0.5, fireMult) : 1), edgeDamage };
+        if (this.world?.tileMap?.ground) {
+            applyFireGroundMark(this.world.tileMap, x, y, {
+                radiusTiles: radius,
+                intensity: 48,
+                tileSize: this.tileSize,
+                world: this.world
+            });
+        }
         const damage = damagePerSecond * (BURN_EVERY_MS / 1000) * fireMult;
         const flames = {
             damage,

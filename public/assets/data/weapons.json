@@ -1270,5 +1270,58 @@
       "naval": 1.15
     },
     "trajectory": "direct"
+  },
+  "super-bazooka": {
+    "name": "3.5-inch Super Bazooka",
+    "damage": 26,
+    "range": 3.5,
+    "accurateRange": 2.5,
+    "minRange": 0,
+    "reload": 1.65,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 15
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.3,
+      "wood": 0.85,
+      "light": 1.15,
+      "heavy": 1.35,
+      "concrete": 0.7
+    },
+    "trajectory": "direct"
+  },
+  "demolition-petard": {
+    "name": "290 mm Demolition Mortar",
+    "damage": 88,
+    "range": 3.8,
+    "accurateRange": 3,
+    "minRange": 0,
+    "reload": 2.8,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 12
+    },
+    "splash": {
+      "radius": 1.1,
+      "edgeDamage": 0.45
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 0.75,
+      "wood": 1.85,
+      "light": 0.95,
+      "heavy": 0.85,
+      "concrete": 2.1
+    },
+    "trajectory": "direct"
   }
 }

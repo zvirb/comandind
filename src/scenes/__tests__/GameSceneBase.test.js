@@ -72,7 +72,7 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     emit("mouseup", at(base.x + 7, base.y + 1));
     expect(find("#base-panel h2").textContent).toBe("Barracks");
     expect(find("#card-status").textContent).toBe("No power");
-    expect(find("[data-unit=rifle]")).not.toBeNull();
+    expect(find("[data-unit=containment-rifleman]")).not.toBeNull();
     expect(find("[data-building=coal-power-station]")).toBeNull();
     emit("mousedown", at(base.x + 2.5, base.y + 2.5));
     emit("mouseup", at(base.x + 2.5, base.y + 2.5));
