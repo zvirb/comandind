@@ -54,6 +54,7 @@ import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
 import { UnitDeathSystem } from "../../ecs/combat/UnitDeathSystem.js";
+import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { resolveWarheads } from "../../ecs/combat/damage.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
@@ -96,7 +97,7 @@ export const CANONICAL_TRAFFIC_MATCHES = Object.freeze([
     Object.freeze({ seed: 9, players: 2, minutes: 15 })
 ]);
 
-// Short real-match regression gate spec and ratchet limits (28 Dec 2026 baseline post-B34/U07 on 2p seed 3, 6 min).
+// Short real-match regression gate spec and ratchet limits (28 Dec 2026 baseline with U64 on 2p seed 3, 6 min).
 export const TRAFFIC_SHORT_MATCH_SPEC = Object.freeze({
     seed: 3,
     players: 2,
@@ -107,11 +108,11 @@ export const TRAFFIC_SHORT_MATCH_SPEC = Object.freeze({
 
 // Measured baseline for TRAFFIC_SHORT_MATCH_SPEC (~13s locally, safely < 60s on CI).
 // Lower these limits in the same PR when traffic improves; never raise without explaining why.
-// Target after U64: maxStuckOver30s: 0 (B34 already brought maxInsideBuildingEvents to 0).
+// With U64 nothing is stuck in it. One short wait is allowed, because any change to the game plays another match.
 export const TRAFFIC_SHORT_MATCH_LIMITS = Object.freeze({
     maxStuckEvents: 1,
-    maxStuckOver30s: 1,
-    maxLostUnitSec: 34,
+    maxStuckOver30s: 0,
+    maxLostUnitSec: 20,
     maxInsideBuildingEvents: 0,
     maxMovingNoWayEvents: 0
 });
@@ -848,11 +849,13 @@ export async function runTrafficMatch({
         friendlyFire: gameData.rules.friendlyFire,
         tileMap,
         getCraters: () => tileGrid.bolideCraters || tileMap.bolideCraters || [],
-        anomalyRules: gameData.rules.bolideAnomaly
+        anomalyRules: gameData.rules.bolideAnomaly,
+        veterancyRules: gameData.rules.veterancy
     }));
     world.addSystem(new UnitDeathSystem(world, { unitDefs: gameData.units }));
     world.addSystem(new BuildingDamageSystem(world));
     world.addSystem(new AISystem(world));
+    world.addSystem(new VeterancySystem(world, { rules: gameData.rules.veterancy }));
     world.addSystem(new EmotionSystem(world, {
         rules: gameData.emotions,
         tileSize,

@@ -56,6 +56,7 @@ import {
     normalizeStance,
     setStance
 } from "../ecs/combat/stances.js";
+import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -376,7 +377,6 @@ export function validateCommand(cmd) {
     switch (cmd.type) {
     case COMMAND_TYPES.MOVE:
     case COMMAND_TYPES.PATROL:
-    case COMMAND_TYPES.SET_RALLY:
         validateEntityIds(p, errors);
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push(`${cmd.type} requires finite numeric x and y`);
@@ -388,6 +388,12 @@ export function validateCommand(cmd) {
         }
         if (cmd.type === COMMAND_TYPES.MOVE && p.fast !== undefined && typeof p.fast !== "boolean") {
             errors.push("move fast must be a boolean");
+        }
+        break;
+    case COMMAND_TYPES.SET_RALLY:
+        validateEntityIds(p, errors);
+        if (!(p.x === null && p.y === null) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push(`${cmd.type} requires finite numeric x and y, or null x and y to clear`);
         }
         break;
     case COMMAND_TYPES.ATTACK:
@@ -731,6 +737,12 @@ export function executeCommand(command, context = {}) {
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
             endHold(entity.getComponent(CommandComponent));
+            clearOutOfReachReaction(entity, { clearHoldSign: true });
+        }
+    }
+    if (type === COMMAND_TYPES.DEPLOY || type === COMMAND_TYPES.REFUEL || type === COMMAND_TYPES.HARVEST) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            clearOutOfReachReaction(entity, { clearHoldSign: true });
         }
     }
 
@@ -934,6 +946,7 @@ export function executeCommand(command, context = {}) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
             setStance(cmdComp, payload.stance);
+            clearOutOfReachReaction(entity, { clearHoldSign: payload.stance !== STANCES.HOLD });
             const combat = entity.getComponent(CombatComponent);
             if (payload.stance === STANCES.RETURN_FIRE && combat?.target && !canAutoTargetInStance(entity, combat.target, world?.simTimeMs ?? 0)) {
                 combat.target = null;
@@ -1105,12 +1118,16 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.SET_RALLY: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const clearing = payload.x === null && payload.y === null;
         const affectedIds = [];
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
-            cmdComp.rallyPoint = { x: payload.x, y: payload.y };
+            cmdComp.rallyPoint = clearing ? null : { x: payload.x, y: payload.y };
             affectedIds.push(entity.id);
+        }
+        if (affectedIds.length > 0) {
+            emit({ type: COMMAND_TYPES.SET_RALLY, tick, playerId, entityIds: [...affectedIds], x: payload.x, y: payload.y });
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }

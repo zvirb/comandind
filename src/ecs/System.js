@@ -10,7 +10,8 @@ import {
     CombatComponent,
     CommandComponent,
     AIComponent,
-    BuildingComponent
+    BuildingComponent,
+    UnitComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
@@ -24,6 +25,7 @@ import { TargetGrid } from "./combat/TargetGrid.js";
 import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
+import { getUnitCombatModifiers } from "./combat/veterancy.js";
 import {
     STANCES,
     canAutoTargetInStance,
@@ -35,6 +37,11 @@ import {
     stanceChaseLimitPx,
     stanceOf
 } from "./combat/stances.js";
+import {
+    notifyOutOfReachHit,
+    stepOutOfReachReaction,
+    stepUnarmedOutOfReachReactions
+} from "./combat/outOfReachReaction.js";
 import { isUnitFleeingInPanic, isUnitPanicking } from "./emotion/panic.js";
 import {
     clampAngleToArc,
@@ -415,6 +422,9 @@ export class UnitMovementSystem extends System {
                 continue;
             }
             
+            // The end of this path is not where its order ends (see Knots)
+            if (movement.makingWay) continue;
+
             // Get current path target
             const target = movement.path[movement.pathIndex];
             if (!target) continue;
@@ -885,6 +895,10 @@ export class CombatSystem extends System {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
         attacker.getComponent(FuelComponent)?.burnShot();
+        const attackerUnit = attacker.getComponent(UnitComponent);
+        if (attackerUnit) {
+            attackerUnit.lastCombatMs = this.world?.simTimeMs ?? combat.simNow();
+        }
         const projectiles = this.getProjectileSystem();
         const tileSize = projectiles?.tileSize ?? 48;
         checkVolatileMisfire(this.world, attacker, tileSize);
@@ -895,13 +909,41 @@ export class CombatSystem extends System {
         }
         const health = target.getComponent(HealthComponent);
         const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
-        const damage = health.takeDamage(hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier), combat.damageType);
+        const { damagePermille } = getUnitCombatModifiers(attacker, this.combatRules?.veterancy);
+        const damage = health.takeDamage(
+            hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier * (damagePermille / 1000)),
+            combat.damageType
+        );
         if (damage > 0) {
-            recordIncomingFire(target, attacker.id, sideOf(attacker), this.world?.simTimeMs ?? combat.simNow());
+            const nowMs = this.world?.simTimeMs ?? combat.simNow();
+            const aPos = attacker.getComponent(TransformComponent);
+            const tPos = target.getComponent(TransformComponent);
+            recordIncomingFire(target, attacker.id, sideOf(attacker), nowMs);
+            notifyOutOfReachHit({
+                world: this.world,
+                tileMap: this.tileMap,
+                target,
+                attacker,
+                attackerId: attacker.id,
+                attackerSide: sideOf(attacker),
+                hitX: tPos?.x ?? null,
+                hitY: tPos?.y ?? null,
+                shotVx: aPos && tPos ? tPos.x - aPos.x : null,
+                shotVy: aPos && tPos ? tPos.y - aPos.y : null,
+                simTimeMs: nowMs
+            });
         }
         log.debug(`Entity ${attacker.id} attacked Entity ${target.id} for ${damage} damage`);
 
         this.world?.emotionSystem?.recordDamage({
+            attackerId: attacker.id,
+            attackerSide: sideOf(attacker),
+            target,
+            damage,
+            maxHealth: health.maxHealth,
+            killed: health.isDead
+        });
+        this.world?.veterancySystem?.recordDamage({
             attackerId: attacker.id,
             attackerSide: sideOf(attacker),
             target,
@@ -933,6 +975,7 @@ export class AISystem extends System {
     
     update() {
         this.targets = null; // positions changed since the last step
+        stepUnarmedOutOfReachReactions(this.world);
         for (const entity of this.entities) {
             if (!entity.active) continue;
             
@@ -946,6 +989,7 @@ export class AISystem extends System {
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
             if (this.attackMoves(entity, ai)) continue;
+            if (stepOutOfReachReaction(entity, this.world)) continue;
             this.updateBehavior(entity);
         }
     }

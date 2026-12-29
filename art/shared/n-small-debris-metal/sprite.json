@@ -1,0 +1,19 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "fly": {
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    }
+  }
+}

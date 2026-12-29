@@ -181,6 +181,13 @@ describe("FuelSupplyController (AI30)", () => {
             type: COMMAND_TYPES.BUILD,
             payload: { itemId: "supply-truck", category: "unit" }
         });
+
+        // Two trucks are enough for 14 vehicles, and not for 15
+        for (let i = 0; i < 2; i++) makeVehicle(world, "factionA", "supply-truck", 16, 14 + i, { range: 500, supply: { capacity: 12, stock: 12 } });
+        for (let i = 0; i < 12; i++) makeVehicle(world, "factionA", "main-tank", 20 + i, 14);
+        expect(economist.nextCommand(yard, 4000, { seen: null, hasSeam: false }).payload.itemId).not.toBe("supply-truck");
+        makeVehicle(world, "factionA", "main-tank", 32, 14);
+        expect(economist.nextCommand(yard, 5000, { seen: null, hasSeam: false }).payload.itemId).toBe("supply-truck");
     });
 
     test("returns low-fuel combat vehicle to headquarters before running empty and marks it unavailable", () => {
@@ -271,5 +278,37 @@ describe("FuelSupplyController (AI30)", () => {
         expect(byAir.commands).toHaveLength(1);
         expect(byAir.commands[0].type).toBe(COMMAND_TYPES.AIR_DROP);
         expect(byAir.commands[0].payload.x).toBeCloseTo(90.5 * TILE, 1);
+    });
+
+    test("assigns the closest available supply truck to the nearest stranded vehicle regardless of entity id order", () => {
+        const world = new World();
+        const match = createMatchState({ startingResources: { steel: 20, diesel: 20 } });
+        const tileMap = new TileMap({ width: 280, height: 80, tileSize: TILE });
+        const ctrl = new FuelSupplyController({ faction: "factionA" });
+
+        makeBaseBuilding(world, "factionA", 10, 40);
+        // Lower-id scout is stranded 24 tiles from the field truck; higher-id scout is only 6 tiles away.
+        const farLowerId = makeVehicle(world, "factionA", "scout", 220, 40, { range: 320, amount: 0 });
+        const nearHigherId = makeVehicle(world, "factionA", "scout", 250, 40, { range: 320, amount: 0 });
+        expect(farLowerId.id).toBeLessThan(nearHigherId.id);
+
+        const fieldTruck = makeVehicle(world, "factionA", "supply-truck", 244, 40, { range: 500, supply: { capacity: 12, stock: 2 } });
+        const baseTruck = makeVehicle(world, "factionA", "supply-truck", 80, 40, { range: 500, supply: { capacity: 12, stock: 12 } });
+
+        const res = ctrl.update({
+            world,
+            match,
+            tileMap,
+            simTimeMs: 5000,
+            enemyUnits: []
+        });
+
+        const moveByTruck = new Map(
+            res.commands
+                .filter((c) => c.type === COMMAND_TYPES.MOVE)
+                .map((c) => [c.payload.entityIds[0], Math.round(c.payload.x / TILE)])
+        );
+        expect(moveByTruck.get(fieldTruck.id)).toBe(251);
+        expect(moveByTruck.get(baseTruck.id)).toBe(221);
     });
 });
