@@ -16,6 +16,7 @@ import {
     VelocityComponent
 } from "../Component.js";
 import { getUnitCombatModifiers } from "./veterancy.js";
+import { rangefinderCooldownMultiplier, rangefinderDispersionMultiplier } from "./rangefinderFireControl.js";
 
 /** Vertical projection factor matching the 50° oblique HD render camera. */
 export const ISO_TURRET_Z_SCALE = Math.sin((50 * Math.PI) / 180);
@@ -183,18 +184,29 @@ export function isEntityMoving(entity, speedThresholdPx = DEFAULT_COMBAT_RULES.m
     return false;
 }
 
-/** Effective weapon cooldown in ms accounting for stationary bonus / moving penalty. */
-export function effectiveCooldownMs(entity, combat, speedThresholdPx = DEFAULT_COMBAT_RULES.movingSpeedThresholdPx) {
+/** Effective weapon cooldown in ms accounting for stationary bonus / moving penalty and rangefinder/autoloader rules. */
+export function effectiveCooldownMs(
+    entity,
+    combat,
+    speedThresholdPx = DEFAULT_COMBAT_RULES.movingSpeedThresholdPx,
+    context = null
+) {
     const baseMs = 1000 / Math.max(0.001, combat?.attackSpeed || 1);
     const sf = combat?.stationaryFire;
     const { rofPermille } = getUnitCombatModifiers(entity, null);
-    if (!sf && rofPermille === 1000) return baseMs;
+    const rfMult = rangefinderCooldownMultiplier(
+        entity,
+        combat,
+        context?.target ?? combat?.target ?? null,
+        context || { world: entity?.world }
+    );
+    if (!sf && rofPermille === 1000 && rfMult === 1) return baseMs;
     const sfMult = !sf
         ? 1
         : (isEntityMoving(entity, speedThresholdPx)
             ? (sf.movingCooldownMultiplier ?? 1)
             : (sf.reloadMultiplier ?? 1));
-    return Math.max(1, Math.round((baseMs * sfMult * 1000) / Math.max(100, rofPermille)));
+    return Math.max(1, Math.round((baseMs * sfMult * rfMult * 1000) / Math.max(100, rofPermille)));
 }
 
 /** Extra weapon range in pixels granted to a stationary unit with rangefinder optics. */
@@ -230,9 +242,11 @@ function hash32(a, b = 0, c = 0, d = 0) {
  */
 export function computeMovementDispersion({
     attacker = null,
+    target = null,
     targetX = 0,
     targetY = 0,
     combat = null,
+    tileMap = null,
     tileSize = 48,
     shotSeq = 0,
     speedThresholdPx = DEFAULT_COMBAT_RULES.movingSpeedThresholdPx
@@ -245,7 +259,12 @@ export function computeMovementDispersion({
     const rx = Math.round(targetX);
     const ry = Math.round(targetY);
     const angle = hash32(attackerId, shotSeq, rx, ry) * TWO_PI;
-    const mag = (0.35 + 0.65 * hash32(attackerId, shotSeq + 6151, ry, rx)) * maxTiles * tileSize;
+    const dispScale = rangefinderDispersionMultiplier(attacker, target, {
+        world: attacker?.world,
+        tileMap,
+        tileSize
+    });
+    const mag = (0.35 + 0.65 * hash32(attackerId, shotSeq + 6151, ry, rx)) * maxTiles * tileSize * dispScale;
     return {
         dx: Math.cos(angle) * mag,
         dy: Math.sin(angle) * mag,

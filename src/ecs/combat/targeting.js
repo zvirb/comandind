@@ -2,7 +2,6 @@ import {
     BuildingComponent,
     CombatComponent,
     HealthComponent,
-    MovementComponent,
     TransformComponent,
     UnitComponent
 } from "../Component.js";
@@ -11,7 +10,7 @@ import { teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
-import { stationaryRangeBonusPx } from "./turretAndFlank.js";
+import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -242,7 +241,12 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
     const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
     const tileSize = tileMap?.tileSize || 48;
     const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles)
-        + stationaryRangeBonusPx(attacker, tileSize, speedThresholdPx);
+        + rangefinderRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize,
+            speedThresholdPx
+        });
     return distance <= range + bonus && distance >= minRange;
 }
 

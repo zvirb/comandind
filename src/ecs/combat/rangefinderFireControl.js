@@ -1,0 +1,466 @@
+/**
+ * Geneva precision rangefinders, oscillating autoloader fire-control and
+ * lighter hull armour offsets (AB08).
+ *
+ * Pure deterministic simulation module: zero PIXI, DOM, wall-clock timers,
+ * or Math.random. Imports ONLY from `Component.js`, `lineOfFire.js`,
+ * `gameData.js`, and `players.js` so there are zero circular imports with
+ * `targeting.js`, `turretAndFlank.js`, or `artillerySpotting.js`.
+ */
+
+import {
+    BuildingComponent,
+    CombatComponent,
+    HealthComponent,
+    MovementComponent,
+    TransformComponent,
+    UnitComponent,
+    VelocityComponent
+} from "../Component.js";
+import { NEUTRAL_FACTION } from "../../data/gameData.js";
+import { teamOfSide } from "../../game/players.js";
+import {
+    hasElevationData,
+    hasSightLineToTile,
+    isAerialSpotter,
+    tileElevationOf
+} from "./lineOfFire.js";
+
+export const DEFAULT_RANGEFINDER_RULES = Object.freeze({
+    stationaryVelocityMultiplier: 1.20,
+    spottedVelocityMultiplier: 1.18,
+    stationaryAndSpottedVelocityMultiplier: 1.32,
+    spottedRangeBonusTiles: 0.75,
+    fireControlStationRangeBonusTiles: 0.5,
+    defaultStationaryRangeBonusTiles: 0.6,
+    maxRangeBonusTiles: 1.5,
+    spottedReloadMultiplier: 0.85,
+    spottedDispersionMultiplier: 0.5,
+    spottedAccuracyBonus: 0.15,
+    autoloaderIntraClipMultiplier: 0.62,
+    autoloaderDrumReloadMultiplier: 1.45,
+    defaultSingleDrumSize: 6,
+    defaultTwinDrumSize: 8,
+    computingTruckLinkRadiusTiles: 8,
+    gecSharedTankHealthScale: 0.84,
+    gecFlankArmour: Object.freeze({
+        frontArcDeg: 120,
+        sideArcDeg: 270,
+        frontMultiplier: 1.0,
+        sideMultiplier: 1.35,
+        rearMultiplier: 1.65
+    })
+});
+
+export const RANGEFINDER_GUN_TYPES = Object.freeze(new Set([
+    "precision-tank",
+    "oscillating-light-tank",
+    "casemate-td",
+    "chemical-mortar",
+    "twin-drum-tank",
+    "squash-head-tank",
+    "hypergolic-casemate"
+]));
+
+export const SHARED_GEC_RANGEFINDER_ROLES = Object.freeze(new Set([
+    "main-tank",
+    "light-tank",
+    "heavy-tank",
+    "special-1",
+    "artillery"
+]));
+
+export const AUTOLOADER_GUN_TYPES = Object.freeze(new Set([
+    "oscillating-light-tank",
+    "twin-drum-tank"
+]));
+
+export const SHARED_GEC_AUTOLOADER_ROLES = Object.freeze(new Set([
+    "light-tank",
+    "heavy-tank"
+]));
+
+export const SHARED_GEC_LIGHT_ARMOUR_ROLES = Object.freeze(new Set([
+    "light-tank",
+    "main-tank",
+    "heavy-tank",
+    "special-1"
+]));
+
+export const RANGEFINDER_SPOTTER_UNITS = Object.freeze(new Set([
+    "rangefinder-car",
+    "rangefinder-spotter",
+    "computing-truck"
+]));
+
+export const RANGEFINDER_SPOTTER_BUILDINGS = Object.freeze(new Set([
+    "rangefinder-balloon",
+    "tethered-rangefinder-balloon",
+    "telephone-observation-post",
+    "observation-post"
+]));
+
+const DEFAULT_SPOTTER_SIGHT = Object.freeze({
+    "rangefinder-balloon": 14,
+    "tethered-rangefinder-balloon": 14,
+    "telephone-observation-post": 12,
+    "observation-post": 12,
+    "rangefinder-car": 10,
+    "rangefinder-spotter": 10,
+    scout: 10
+});
+
+function ownerSideOf(entity) {
+    if (!entity) return null;
+    const owner = entity.getComponent?.(UnitComponent) ?? entity.getComponent?.(BuildingComponent);
+    const side = owner?.playerId ?? owner?.faction ?? null;
+    return side && side !== NEUTRAL_FACTION ? side : null;
+}
+
+function ownerTeamKeyOf(entity) {
+    const side = ownerSideOf(entity);
+    if (!side) return null;
+    const owner = entity.getComponent?.(UnitComponent) ?? entity.getComponent?.(BuildingComponent);
+    const team = owner?.team !== undefined && owner?.team !== null && owner?.team !== ""
+        ? String(owner.team)
+        : teamOfSide(entity?.world, side);
+    if (team && team !== "none") return `team:${team}`;
+    return `side:${side}`;
+}
+
+function isMoving(entity, speedThresholdPx = 2) {
+    if (!entity?.getComponent) return false;
+    const movement = entity.getComponent(MovementComponent);
+    const velocity = entity.getComponent(VelocityComponent);
+    if (movement?.isMoving) return true;
+    if (Math.abs(movement?.pace || 0) > speedThresholdPx) return true;
+    if (velocity && (velocity.vx * velocity.vx + velocity.vy * velocity.vy) > speedThresholdPx * speedThresholdPx) {
+        return true;
+    }
+    return false;
+}
+
+function isFriendlyObserver(attacker, obs) {
+    if (!obs || !obs.active || obs.destroyed) return false;
+    if (obs.getComponent?.(HealthComponent)?.isDead) return false;
+    const obsUnit = obs.getComponent?.(UnitComponent);
+    if (obsUnit?.embarkedInId != null) return false;
+    const obsBuilding = obs.getComponent?.(BuildingComponent);
+    if (obsBuilding?.constructing === true) return false;
+    const obsSide = ownerSideOf(obs);
+    if (!obsSide) return false;
+    const attackerTeam = ownerTeamKeyOf(attacker);
+    const obsTeam = ownerTeamKeyOf(obs);
+    return attackerTeam !== null && obsTeam !== null && attackerTeam === obsTeam;
+}
+
+function edgeDistToEntity(fromX, fromY, target) {
+    const tPos = target.getComponent?.(TransformComponent);
+    if (!tPos) return Infinity;
+    const b = target.getComponent?.(BuildingComponent);
+    const halfW = (b?.footprintWidth ?? 0) / 2;
+    const halfH = (b?.footprintHeight ?? 0) / 2;
+    const dx = Math.max(0, Math.abs(tPos.x - fromX) - halfW);
+    const dy = Math.max(0, Math.abs(tPos.y - fromY) - halfH);
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** True iff `entity` carries Geneva optical/computer rangefinder fire-control. */
+export function isRangefinderGunner(entity) {
+    if (!entity) return false;
+    const unit = entity.getComponent?.(UnitComponent);
+    const combat = entity.getComponent?.(CombatComponent);
+    if (unit?.rangefinderOptics === true || combat?.rangefinderFireControl === true) return true;
+    const building = entity.getComponent?.(BuildingComponent);
+    const typeId = unit?.unitType ?? building?.buildingType ?? null;
+    if (!typeId) return false;
+    if (RANGEFINDER_GUN_TYPES.has(typeId)) return true;
+    return unit?.faction === "factionC" && SHARED_GEC_RANGEFINDER_ROLES.has(typeId);
+}
+
+/** True iff `entity` uses an oscillating autoloader drum. */
+export function isAutoloaderGunner(entity) {
+    if (!entity) return false;
+    const unit = entity.getComponent?.(UnitComponent);
+    const combat = entity.getComponent?.(CombatComponent);
+    if (unit?.autoloaderDrum || combat?.autoloader) return true;
+    const typeId = unit?.unitType ?? null;
+    if (!typeId) return false;
+    if (AUTOLOADER_GUN_TYPES.has(typeId)) return true;
+    return unit?.faction === "factionC" && SHARED_GEC_AUTOLOADER_ROLES.has(typeId);
+}
+
+/** Drum capacity in rounds for an autoloader gunner (`0` when not autoloading). */
+export function autoloaderDrumSize(entity, combat = entity?.getComponent?.(CombatComponent), rules = DEFAULT_RANGEFINDER_RULES) {
+    if (!isAutoloaderGunner(entity)) return 0;
+    const explicit = combat?.autoloader?.clipSize;
+    if (Number.isFinite(explicit) && explicit > 0) return Math.trunc(explicit);
+    const unit = entity?.getComponent?.(UnitComponent);
+    const unitType = unit?.unitType ?? null;
+    if (unitType === "twin-drum-tank" || unitType === "heavy-tank") {
+        return rules.defaultTwinDrumSize;
+    }
+    return rules.defaultSingleDrumSize;
+}
+
+/** True iff `entity` can feed pinpoint rangefinder data to friendly GEC guns. */
+export function isRangefinderSpotter(entity) {
+    if (!entity) return false;
+    const unit = entity.getComponent?.(UnitComponent);
+    if (unit) {
+        if (unit.isRangefinderSpotter === true) return true;
+        if (RANGEFINDER_SPOTTER_UNITS.has(unit.unitType)) return true;
+        if (unit.unitType === "scout" && unit.faction === "factionC") return true;
+    }
+    const building = entity.getComponent?.(BuildingComponent);
+    if (building) {
+        if (building.isRangefinderSpotter === true) return true;
+        if (RANGEFINDER_SPOTTER_BUILDINGS.has(building.buildingType)) return true;
+    }
+    return false;
+}
+
+/**
+ * True iff a friendly Rangefinder Recon Car, Optical Rangefinder Soldier,
+ * Tethered Rangefinder Balloon, Observation Post, or nearby Computing Truck
+ * currently feeds rangefinder data for `attacker` firing on `target`.
+ */
+export function hasRangefinderSpotOnTarget(attacker, target, {
+    world = attacker?.world,
+    tileMap = null,
+    tileSize = 48,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return false;
+    const entities = world?.entities;
+    if (!entities) return false;
+    const ts = tileSize > 0 ? tileSize : 48;
+    const checkElev = Boolean(tileMap && hasElevationData(tileMap));
+    const aPos = attacker.getComponent?.(TransformComponent);
+    const tPos = target?.active && !target.destroyed ? target.getComponent?.(TransformComponent) : null;
+    const tTx = tPos ? Math.floor(tPos.x / ts) : 0;
+    const tTy = tPos ? Math.floor(tPos.y / ts) : 0;
+
+    for (const obs of entities) {
+        if (obs === attacker || !isFriendlyObserver(attacker, obs) || !isRangefinderSpotter(obs)) continue;
+        const obsPos = obs.getComponent?.(TransformComponent);
+        if (!obsPos) continue;
+        const obsUnit = obs.getComponent?.(UnitComponent);
+        const obsBuilding = obs.getComponent?.(BuildingComponent);
+
+        if (obsUnit?.unitType === "computing-truck") {
+            if (aPos) {
+                const dist = Math.hypot(obsPos.x - aPos.x, obsPos.y - aPos.y);
+                if (dist <= rules.computingTruckLinkRadiusTiles * ts) return true;
+            }
+            continue;
+        }
+
+        if (!tPos) continue;
+        const typeId = obsUnit?.unitType ?? obsBuilding?.buildingType ?? null;
+        let sightTiles = Math.max(
+            Number(obsUnit?.sight) || 0,
+            Number(obsBuilding?.sight) || 0,
+            DEFAULT_SPOTTER_SIGHT[typeId] ?? 10
+        );
+        const aerial = isAerialSpotter(obs) || obsBuilding?.buildingType === "tethered-rangefinder-balloon";
+        const ox = Math.floor(obsPos.x / ts);
+        const oy = Math.floor(obsPos.y / ts);
+        const oElev = checkElev ? tileElevationOf(tileMap, ox, oy) : 0;
+        if (checkElev && oElev > 0 && !aerial) sightTiles += 1;
+
+        if (edgeDistToEntity(obsPos.x, obsPos.y, target) > sightTiles * ts) continue;
+        if (checkElev && !aerial && !hasSightLineToTile(tileMap, ox, oy, oElev, tTx, tTy)) continue;
+        return true;
+    }
+    return false;
+}
+
+/** True iff `attacker` benefits from a friendly powered Fire-Control Station. */
+export function hasPoweredFireControlStation(attacker, world = attacker?.world) {
+    if (!attacker || !isRangefinderGunner(attacker)) return false;
+    const entities = world?.entities;
+    if (!entities) return false;
+    for (const ent of entities) {
+        if (!isFriendlyObserver(attacker, ent)) continue;
+        const b = ent.getComponent?.(BuildingComponent);
+        if (!b || b.powered === false || b.constructing) continue;
+        if (b.buildingType === "fire-control-station" || b.hasFireControlDirector === true) return true;
+    }
+    return false;
+}
+
+/** Extra weapon range in pixels for stationary rangefinder, spotter link and Fire-Control Station. */
+export function rangefinderRangeBonusPx(attacker, target, {
+    world = attacker?.world,
+    tileMap = null,
+    tileSize = 48,
+    speedThresholdPx = 2,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    if (!attacker) return 0;
+    const ts = tileSize > 0 ? tileSize : 48;
+    const combat = attacker.getComponent?.(CombatComponent);
+    const unit = attacker.getComponent?.(UnitComponent);
+    const building = attacker.getComponent?.(BuildingComponent);
+    const typeId = unit?.unitType ?? building?.buildingType ?? null;
+
+    let statTiles = 0;
+    if (!isMoving(attacker, speedThresholdPx)) {
+        const explicit = combat?.stationaryFire?.rangeBonusTiles;
+        if (Number.isFinite(explicit)) {
+            statTiles = explicit;
+        } else if (RANGEFINDER_GUN_TYPES.has(typeId)) {
+            statTiles = rules.defaultStationaryRangeBonusTiles;
+        }
+    }
+
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) {
+        return Math.max(0, statTiles) * ts;
+    }
+
+    let totalTiles = Math.max(0, statTiles);
+    if (target && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize: ts, rules })) {
+        totalTiles += rules.spottedRangeBonusTiles;
+    }
+    if (hasPoweredFireControlStation(attacker, world)) {
+        totalTiles += rules.fireControlStationRangeBonusTiles;
+    }
+    return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
+}
+
+/** Upper-bound range bonus in pixels used to size `TargetGrid` queries. */
+export function maxPossibleRangefinderBonusPx(attacker, {
+    world = attacker?.world,
+    tileSize = 48,
+    speedThresholdPx = 2,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    if (!attacker) return 0;
+    const ts = tileSize > 0 ? tileSize : 48;
+    const combat = attacker.getComponent?.(CombatComponent);
+    const unit = attacker.getComponent?.(UnitComponent);
+    const building = attacker.getComponent?.(BuildingComponent);
+    const typeId = unit?.unitType ?? building?.buildingType ?? null;
+
+    let statTiles = 0;
+    if (!isMoving(attacker, speedThresholdPx)) {
+        const explicit = combat?.stationaryFire?.rangeBonusTiles;
+        if (Number.isFinite(explicit)) {
+            statTiles = explicit;
+        } else if (RANGEFINDER_GUN_TYPES.has(typeId)) {
+            statTiles = rules.defaultStationaryRangeBonusTiles;
+        }
+    }
+
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) {
+        return Math.max(0, statTiles) * ts;
+    }
+
+    let totalTiles = Math.max(0, statTiles);
+    const entities = world?.entities;
+    if (entities) {
+        for (const obs of entities) {
+            if (obs !== attacker && isFriendlyObserver(attacker, obs) && isRangefinderSpotter(obs)) {
+                totalTiles += rules.spottedRangeBonusTiles;
+                break;
+            }
+        }
+    }
+    if (hasPoweredFireControlStation(attacker, world)) {
+        totalTiles += rules.fireControlStationRangeBonusTiles;
+    }
+    return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
+}
+
+/** Effective projectile speed in tiles/s (boosted when stationary and/or spotted). */
+export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
+    world = attacker?.world,
+    tileMap = null,
+    tileSize = 48,
+    speedThresholdPx = 2,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    const base = weapon?.projectile?.speed ?? 12;
+    if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return base;
+    const stationary = !isMoving(attacker, speedThresholdPx);
+    const spotted = Boolean(target) && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules });
+    if (stationary && spotted) return base * rules.stationaryAndSpottedVelocityMultiplier;
+    if (stationary) return base * rules.stationaryVelocityMultiplier;
+    if (spotted) return base * rules.spottedVelocityMultiplier;
+    return base;
+}
+
+/** Reload cooldown multiplier for rangefinder spotting and oscillating autoloader drums. */
+export function rangefinderCooldownMultiplier(attacker, combat, target = combat?.target, {
+    world = attacker?.world,
+    tileMap = null,
+    tileSize = 48,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    if (!attacker) return 1;
+    let mult = 1;
+    const isRf = isRangefinderGunner(attacker);
+    const clip = autoloaderDrumSize(attacker, combat, rules);
+    if ((isRf || clip > 0) && target && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules })) {
+        mult *= rules.spottedReloadMultiplier;
+    }
+    if (clip > 0) {
+        const fired = combat?.autoloaderShotsFired || 0;
+        if (fired > 0 && (fired % clip) === 0) {
+            mult *= rules.autoloaderDrumReloadMultiplier;
+        } else {
+            mult *= rules.autoloaderIntraClipMultiplier;
+        }
+    }
+    return mult;
+}
+
+/** Increment the autoloader drum shot counter when an autoloader fires. */
+export function recordAutoloaderShot(attacker, combat = attacker?.getComponent?.(CombatComponent)) {
+    if (!combat || autoloaderDrumSize(attacker, combat) <= 0) return;
+    combat.autoloaderShotsFired = (combat.autoloaderShotsFired || 0) + 1;
+}
+
+/** Moving-dispersion multiplier (`0.5` when rangefinder-spotted, else `1.0`). */
+export function rangefinderDispersionMultiplier(attacker, target, opts = {}) {
+    const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
+    if (!attacker || !target) return 1;
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 1;
+    return hasRangefinderSpotOnTarget(attacker, target, {
+        world: opts.world ?? attacker.world,
+        tileMap: opts.tileMap ?? null,
+        tileSize: opts.tileSize ?? 48,
+        rules
+    }) ? rules.spottedDispersionMultiplier : 1;
+}
+
+/** Additive hit-chance bonus (`+0.15` when rangefinder-spotted, else `0`). */
+export function rangefinderAccuracyBonus(attacker, target, opts = {}) {
+    const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
+    if (!attacker || !target) return 0;
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 0;
+    return hasRangefinderSpotOnTarget(attacker, target, {
+        world: opts.world ?? attacker.world,
+        tileMap: opts.tileMap ?? null,
+        tileSize: opts.tileSize ?? 48,
+        rules
+    }) ? rules.spottedAccuracyBonus : 0;
+}
+
+/** Resolve lighter hull HP and thinner side/rear flank armour for Geneva armoured gunners. */
+export function resolveGecLightArmourStats(unitId, faction, rawUnitInfo, resolvedUnitInfo, rules = DEFAULT_RANGEFINDER_RULES) {
+    const isSharedGecTank = faction === "factionC" && SHARED_GEC_LIGHT_ARMOUR_ROLES.has(unitId);
+    const hasExplicitGecHealth = Number.isFinite(rawUnitInfo?.factionOverrides?.factionC?.health);
+    const baseHp = resolvedUnitInfo?.health || 100;
+    const health = (isSharedGecTank && !hasExplicitGecHealth)
+        ? Math.max(1, Math.round(baseHp * rules.gecSharedTankHealthScale))
+        : baseHp;
+    const isGecArmouredGunner = isSharedGecTank || (
+        resolvedUnitInfo?.class !== "infantry"
+        && resolvedUnitInfo?.class !== "air"
+        && (RANGEFINDER_GUN_TYPES.has(unitId) || AUTOLOADER_GUN_TYPES.has(unitId))
+    );
+    const flankArmour = resolvedUnitInfo?.flankArmour ?? (isGecArmouredGunner ? { ...rules.gecFlankArmour } : null);
+    return { health, flankArmour };
+}

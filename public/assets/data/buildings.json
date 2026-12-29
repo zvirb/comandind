@@ -450,19 +450,16 @@
     "baseAirPads": 2,
     "factionOverrides": {
       "factionA": {
-        "name": "UNCC Concrete Airbase",
         "baseRunwayTiles": 6,
         "baseAirPads": 2,
         "runwaySurface": "concrete"
       },
       "factionB": {
-        "name": "NALF Smugglers' Airstrip",
         "baseRunwayTiles": 6,
         "baseAirPads": 2,
         "runwaySurface": "earth"
       },
       "factionC": {
-        "name": "GEC Alpine Airfield & Mooring Mast",
         "baseRunwayTiles": 0,
         "baseAirPads": 2,
         "runwaySurface": "alloy-mat"
@@ -3360,6 +3357,425 @@
       "factionC"
     ],
     "flammability": "high"
+  },
+  "desert-workshop": {
+    "name": "NALF Desert Workshop",
+    "description": "Canvas-roofed field garage with pit ramps and salvaged tooling. Builds cars, trucks and raiders fast.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 1850,
+    "costs": {
+      "food": 5,
+      "concrete": 15,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 920,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-desert-workshop",
+    "tooltip": {
+      "role": "Produces NALF cars, trucks & raiders (5x5)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "scrapyard": {
+    "name": "NALF Breaker's Yard",
+    "description": "Corrugated yard with block-and-tackle hoists. Repairs damaged vehicles and strips captured ones and wrecks for spare parts.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1080,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 10,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 760,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-scrapyard",
+    "effects": {
+      "wreckSalvage": {
+        "refundsParts": true,
+        "capturesWrecks": true
+      }
+    },
+    "tooltip": {
+      "role": "Repairs vehicles & salvages wrecks (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "listening-post": {
+    "name": "NALF Radio Listening Post",
+    "description": "Timber hut rigged with dipole wires. Has no active radar, but intercepts enemy radio to reveal where they give orders and enables the minimap.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 880,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 560,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "b-1950-listening-post",
+    "effects": {
+      "radioIntercept": {
+        "showsEnemyOrders": true,
+        "hasActiveRadar": false
+      }
+    },
+    "tooltip": {
+      "role": "Enables minimap & intercepts enemy radio orders (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "cave-arsenal": {
+    "name": "NALF Cave Arsenal",
+    "description": "Sandbagged bunker mouth cut into rock. Unlocks bought and secret NALF weapons while shrugging off heavy bombing.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1360,
+    "costs": {
+      "food": 5,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 16,
+      "crystal": 10,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 17,
+    "health": 950,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 80,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-cave-arsenal",
+    "unlocks": [
+      "mirage-raider",
+      "rocket-truck",
+      "decoy-truck"
+    ],
+    "effects": {
+      "bombResistance": 0.5
+    },
+    "tooltip": {
+      "role": "Bomb-resistant NALF Tier 3 tech hub (3x3)",
+      "weakAgainst": "Engineers and close-range assaults"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "dug-in-gun": {
+    "name": "NALF Dug-in Gun",
+    "description": "Camouflaged anti-tank pit hidden under scrub netting until it opens fire. Keeps working without power and anchors perimeter walls.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 520,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "turret-gun",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-dug-in-gun",
+    "effects": {
+      "stealthUntilFiring": true,
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Hidden unpowered anti-tank ambush gun (1x1)",
+      "strongAgainst": "Light and heavy armour",
+      "weakAgainst": "Infantry, mortars and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "quad-gun-pit": {
+    "name": "NALF Quad Gun Pit",
+    "description": "Sandbagged mount of four heavy machine guns that shreds low-flying aircraft and infantry alike.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 360,
+    "armour": "concrete",
+    "weapon": "heavy-aa-mg",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-quad-gun-pit",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "dualPurposeTargets": [
+        "air",
+        "ground"
+      ]
+    },
+    "tooltip": {
+      "role": "Anti-air & anti-infantry quad gun pit (1x1)",
+      "strongAgainst": "Aircraft and infantry",
+      "weakAgainst": "Tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "tunnel-entrance": {
+    "name": "NALF Tunnel Entrance",
+    "description": "Concealed timber-braced shaft linking all NALF tunnel entrances so infantry can slip across the map underground.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 420,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-tunnel-entrance",
+    "effects": {
+      "infantryTunnelNetwork": {
+        "linksOwnedEntrances": true,
+        "allowedClasses": [
+          "infantry"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Links infantry between owned tunnel entrances (1x1)",
+      "weakAgainst": "Heavy tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "minefield": {
+    "name": "NALF Minefield",
+    "description": "Buried anti-vehicle mine patch laid instead of heavy walls. Invisible to enemies without a mine detector.",
+    "flat": true,
+    "blocksGround": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 160,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 4,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 90,
+    "armour": "none",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
+    "spriteId": "b-1950-minefield",
+    "effects": {
+      "hiddenMinefield": {
+        "revealedBy": [
+          "mine-detector"
+        ],
+        "blastDamage": 140,
+        "radiusTiles": 1
+      }
+    },
+    "tooltip": {
+      "role": "Hidden buried minefield; deters vehicle rushes (1x1)",
+      "strongAgainst": "Tanks and trucks",
+      "weakAgainst": "Mine detectors and artillery splash"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
   },
   "runway-piece": {
     "name": "Runway piece",

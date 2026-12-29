@@ -25,6 +25,7 @@ import {
     traceDirectFireObstacle
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
+import { effectiveProjectileSpeedTiles, rangefinderAccuracyBonus } from "./rangefinderFireControl.js";
 import {
     DEFAULT_ACCURACY_RULES,
     computeHitChance,
@@ -293,15 +294,17 @@ export class ProjectileSystem extends System {
         const projectileId = this.nextProjectileId++;
         const moveScatter = computeMovementDispersion({
             attacker,
+            target,
             targetX: tx,
             targetY: ty,
             combat,
+            tileMap: this.tileMap,
             tileSize: this.tileSize,
             shotSeq: projectileId,
             speedThresholdPx: this.combatRules?.movingSpeedThresholdPx ?? 2
         });
         const distancePx = distanceToEdge(sx, sy, { x: tx, y: ty, ...halfSize(target) });
-        const hitChance = computeHitChance({
+        const hitChance = Math.min(1, computeHitChance({
             attacker,
             target,
             combat,
@@ -309,7 +312,11 @@ export class ProjectileSystem extends System {
             distancePx,
             tileSize: this.tileSize,
             combatRules: this.combatRules
-        });
+        }) + rangefinderAccuracyBonus(attacker, target, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileSize
+        }));
         const accTiles = weaponAccurateRange(weapon, combat, this.tileSize);
         const missScatter = rollShotScatter({
             hitChance,
@@ -450,7 +457,12 @@ export class ProjectileSystem extends System {
         const aimX = tx + scatterX;
         const aimY = ty + scatterY;
 
-        const speedTiles = weapon?.projectile?.speed ?? 12;
+        const speedTiles = effectiveProjectileSpeedTiles(attacker, target, weapon, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileSize,
+            speedThresholdPx: this.combatRules?.movingSpeedThresholdPx ?? 2
+        });
         const speedPx = Math.max(1, speedTiles * this.tileSize);
         const dx = aimX - sx;
         const dy = aimY - sy;

@@ -152,7 +152,8 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const multi = Array.isArray(c.turrets) && c.turrets.length > 0
                 ? `,${c.turrets.map((tr) => tr.fRotation ?? 0).join(",")}`
                 : "";
-            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0},${c.lastAttackerId ?? 0}${multi}|`);
+            const auto = (c.autoloaderShotsFired || 0) > 0 ? `:a${Math.trunc(c.autoloaderShotsFired)}` : "";
+            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0},${c.lastAttackerId ?? 0}${multi}${auto}|`);
         }
         const a = entity.getComponent?.("AIComponent");
         if (a) {
@@ -193,6 +194,24 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         const sk = entity.getComponent?.("SinkingShipComponent");
         if (sk) {
             mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
+        }
+        const ac = entity.getComponent?.("AircraftComponent");
+        if (ac) {
+            const carrierTag = ac.homeCarrierId !== null && ac.homeCarrierId !== undefined ? `,c${ac.homeCarrierId}` : "";
+            const fuelTag = ac.fuel !== null && ac.fuel !== undefined ? `,f${toFixed(ac.fuel)}` : "";
+            mixStr(`AC:${ac.aircraftId},${ac.flightMode ?? "r"},${ac.state},${Math.trunc(ac.ammo || 0)},${toFixed(ac.ammoProgress || 0)},${toFixed(ac.heading || 0)},${toFixed(ac.loiterAngle || 0)},${ac.homePadId ?? 0},${ac.interceptTargetId ?? 0},${ac.escortTargetId ?? 0}${carrierTag}${fuelTag}|`);
+        }
+        const hp = entity.getComponent?.("HelipadComponent");
+        if (hp) {
+            const docked = Array.isArray(hp.dockedAircraftIds) ? hp.dockedAircraftIds.join(",") : "";
+            mixStr(`HP:${hp.faction},${hp.capacity},${toFixed(hp.runwayLength || 0)},${docked}|`);
+        }
+        const cd = entity.getComponent?.("CarrierDeckComponent");
+        if (cd) {
+            const emb = Array.isArray(cd.embarkedAircraftIds) ? cd.embarkedAircraftIds.join(",") : "";
+            const asg = Array.isArray(cd.assignedAircraftIds) ? cd.assignedAircraftIds.join(",") : "";
+            const op = cd.activeOp ? `${cd.activeOp.kind}:${cd.activeOp.aircraftId}:${toFixed(cd.activeOp.remainingSec || 0)}` : "n";
+            mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
         }
         mixStr(";");
     }
