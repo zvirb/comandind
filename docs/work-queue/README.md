@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2278 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2285 rows.
 
 | File | What it is |
 |---|---|
@@ -36,7 +36,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 
 - **Player unit art review (UR01–UR104)** covers five reference units, 42 other 1950s designs, 48 original 2050 designs and their active successors, four shared visual passes, four logistics roles and a final comparison. Search by reviewed sprite ID. Existing drawing jobs own first renders.
 
-- **Questions (Q01-Q87):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
+- **Questions (Q01-Q90):** one decision each, multiple choice with a recommendation. Jobs list the questions they follow; copied prompts include your answers.
 - **Design system (DS01-DS27, DS-OK):** small steps covering look, UI/UX, gameplay feel, unit and building art specs, effects, audio language and balance framework. `DS-OK` is the sign-off: every graphics row and interface row waits on it.
 - **Graphics rows (GA-*, GB-*, GC-*, GN-*, GT*, GV*, GU-*):** art only, one row per unit and per building per faction (`GA-*` UN Containment Command, `GB-*` Non-Aligned Liberation Front, `GC-*` Geneva Energetics Commission, `GN-*` Neutral), plus terrain, effects and UI art.
 - **No walking machines (NW01-NW14):** rebuild Faction C's 11 legged vehicles on tracks (Q54), one row per unit.
@@ -78,7 +78,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Australian surprises and animal noises (M49, GV65, AU24):** drop bears, boxing kangaroos and kookaburras, and a voice for every bird and animal. Asked for by Markus, 28 December 2026.
 - **Mines that grow and resources that last (EC23, EC46-EC51, M50, GV66, GV67, AU25):** no seam or oil seep runs out; an oil rig on land pumps diesel; mines and oil fields go deeper by upgrades; fields rest, crystal keeps its root, and a new pair of animals comes out of the forest when a herd is gone (docs/gameplay/where-resources-come-from.md). Asked for by Markus, 28 December 2026.
 - **Warnings when something runs low (EC52, AU27):** one line, one tone and one voice for each shortage, naming what is short and who stopped. Asked for by Markus, 28 December 2026.
-- **Slopes, cliffs and deep ore (M51-M54, U44, GV68, GV69):** pit walls stop vehicles, vehicles tilt on ramps, cliffs are built from large pieces as in the original games (docs/gameplay/cliffs-and-slopes.md), ores lie together as in real mining areas and deep under signs on the ground (docs/gameplay/where-ore-lies.md). Asked for by Markus, 28 December 2026.
+- **Slopes, cliffs, height levels and deep ore (Q89, Q90, M51-M54, M69-M71, B39, U44, U67, GV68, GV69):** signed `terrainHeight` levels (up to 10 land levels, capped by map size) with screen lift like aircraft height, pit walls that stop vehicles, planes that climb to clear taller terrain, uniform-height plateau building (negative pits reserved for mines), stepped height-field mapgen and editor brushes, vehicles that tilt on ramps, cliffs built from large stackable pieces as in the original games (docs/gameplay/cliffs-and-slopes.md), and ores lying together deep under signs on the ground (docs/gameplay/where-ore-lies.md). Asked for by Markus, 28 and 30 Dec 2026.
 - **Room for the base and fields further out (M55, M56):** the first crystal field moves away from the headquarters, and every start gets second and third fields. Asked for by Markus, 28 December 2026.
 - **Traffic in the base (U45, U46, AU28):** trucks clear the dock, idle vehicles make room, and waiting ones honk. Asked for by Markus, 28 December 2026.
 - **Light poles (B29, GV70):** cheap light for bases of all sides, with the lamps of TW25 and the switch of B12. Asked for by Markus, 28 December 2026.
