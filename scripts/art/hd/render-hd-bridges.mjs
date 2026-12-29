@@ -172,7 +172,7 @@ async function main() {
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             fs.writeFileSync(
                 path.join(outUnitDir, "draw.js"),
-                `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n\nexport const drawFrame = createSheetDrawer("${spec.id}");\n`
+                `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n\nexport const drawFrame = createSheetDrawer("${spec.id}", undefined, "shared");\n`
             );
 
             const res = await page.evaluate((cfg) => window.renderBridge(cfg), {
