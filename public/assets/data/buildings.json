@@ -486,12 +486,23 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 20,
     "health": 500,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
     "buildDistance": 40,
     "maxUpgradeTier": 3,
+    "trains": [
+      "food-harvester"
+    ],
+    "unlocks": [
+      "livestock-tier-2",
+      "livestock-tier-3"
+    ],
     "terrain": [
       "clear"
     ],
@@ -499,7 +510,26 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Ration Farm",
+        "description": "Dutch barn, grain elevator and ploughed ration rows. Supplies wheat and upgrades into livestock to feed UNCC armies.",
+        "cost": 480,
+        "costs": {
+          "concrete": 14,
+          "steel": 10
+        },
+        "buildTime": 22,
+        "health": 580,
+        "sight": 5,
+        "spriteId": "a-1950-ration-farm",
+        "tooltip": {
+          "role": "Food producer (wheat, then livestock)",
+          "weakAgainst": "Raiders and fire"
+        }
+      }
+    }
   },
   "substation": {
     "name": "Substation",
@@ -520,12 +550,19 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 16,
     "health": 350,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
     "powerRange": 8,
+    "unlocks": [
+      "pylon",
+      "sea-cable"
+    ],
     "terrain": [
       "clear"
     ],
@@ -533,7 +570,19 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Transformer Yard",
+        "description": "Grey ribbed transformers behind a wire fence under a steel gantry. Extends UNCC power lines to outposts.",
+        "health": 420,
+        "spriteId": "a-substation",
+        "tooltip": {
+          "role": "Power relay extending grid range",
+          "weakAgainst": "Artillery and sabotage"
+        }
+      }
+    }
   },
   "pylon": {
     "name": "High voltage pylon",
@@ -554,11 +603,14 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 4,
     "health": 120,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
     "buildMenu": false,
     "terrain": [
       "clear"
@@ -567,7 +619,19 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Steel Pylon",
+        "description": "Galvanised lattice mast carrying high-voltage power cables between transformer yards.",
+        "health": 150,
+        "spriteId": "a-pylon",
+        "tooltip": {
+          "role": "Power line support pylon",
+          "weakAgainst": "Light fire and demolition"
+        }
+      }
+    }
   },
   "rail-station": {
     "name": "Railway station",
@@ -588,11 +652,20 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 24,
     "health": 500,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 5,
+    "trains": [
+      "train"
+    ],
+    "unlocks": [
+      "rail"
+    ],
     "terrain": [
       "clear"
     ],
@@ -600,7 +673,19 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Freight Siding",
+        "description": "Concrete platform with a steel gantry crane and goods shed. Dispatches supply trains between connected sidings.",
+        "health": 600,
+        "spriteId": "a-rail-station",
+        "tooltip": {
+          "role": "Rail logistics depot (no power needed)",
+          "weakAgainst": "Bombers and sabotage"
+        }
+      }
+    }
   },
   "rail": {
     "name": "Railway track",
@@ -740,6 +825,236 @@
       "factionA",
       "factionB",
       "factionC"
+    ]
+  },
+  "petrochem": {
+    "name": "Petrochemical plant",
+    "description": "Cracks diesel into plastics and researches the six oil rig technologies.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "refinery",
+      "radar"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 16,
+      "copper": 14,
+      "crystal": 0,
+      "plastics": 0,
+      "helium": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 40,
+    "health": 750,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 50,
+    "energyType": "dirty",
+    "pollutionRate": 2.5,
+    "sight": 5,
+    "unlocks": [
+      "plastics-cracking",
+      "helium-separator",
+      "deep-drilling",
+      "pipeline-pumps",
+      "offshore-drilling",
+      "high-octane-refining"
+    ],
+    "effects": {
+      "cracksDieselToPlastics": true,
+      "oilTechCount": 6
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Oil Refinery",
+        "description": "Riveted distillation columns, pipe racks and flare stack. Cracks diesel into plastics and unlocks the six UNCC oil rig technologies.",
+        "health": 850,
+        "spriteId": "a-1950-oil-refinery",
+        "tooltip": {
+          "role": "Tier 3 plastics cracking & oil research",
+          "weakAgainst": "Bombers and explosions"
+        }
+      }
+    }
+  },
+  "trade-depot": {
+    "name": "Trade depot",
+    "description": "Automatically executes resource trade orders with markets and allies.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 900,
+    "costs": {
+      "food": 8,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 28,
+    "health": 650,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "effects": {
+      "autoTrade": true
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Relief Supply Exchange",
+        "description": "Twin half-round steel huts, weighbridge and chalked price board. Trades surplus goods automatically using rules.json rates.",
+        "health": 750,
+        "spriteId": "a-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated resource trading yard",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      }
+    }
+  },
+  "command-post": {
+    "name": "UNCC Sector Command Post",
+    "description": "Stepped concrete blockhouse with steel shutters and radio mast. Headquarters for UN Containment Command; everything else is built around it.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 32,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 35,
+    "health": 1300,
+    "armour": "concrete",
+    "power": 10,
+    "powerRequired": 0,
+    "powerRange": 6,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-command-post",
+    "unlocks": [
+      "coal-power-station",
+      "power",
+      "ration-farm",
+      "farm",
+      "civil-affairs-office",
+      "blast-wall",
+      "wall",
+      "wire-fence",
+      "dragons-teeth"
+    ],
+    "tooltip": {
+      "role": "UNCC Headquarters & build hub (5x5)",
+      "strongAgainst": "Small arms and raids",
+      "weakAgainst": "Siege artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "civil-affairs-office": {
+    "name": "UNCC Civil Affairs Office",
+    "description": "Whitewashed corrugated hut with multilingual notice board and stacked relief parcels. Trains Liaison Officers and welcomes visiting civilians.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 350,
+    "costs": {
+      "food": 6,
+      "concrete": 10,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 18,
+    "health": 480,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-civil-affairs-office",
+    "trains": [
+      "liaison-officer"
+    ],
+    "effects": {
+      "reliefParcels": {
+        "trustBonus": 10,
+        "radiusTiles": 24,
+        "cooldownSeconds": 90
+      },
+      "civilianVisitors": true
+    },
+    "tooltip": {
+      "role": "Trains Liaison Officers; sends relief parcels to towns",
+      "weakAgainst": "Artillery and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
     ]
   }
 }

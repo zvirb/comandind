@@ -128,7 +128,7 @@ function nearestDropoffTile(world, side, fallbackTx, fallbackTy, tileSize) {
         if (b.buildingType === "refinery" && d < bestRefDist) {
             bestRefDist = d;
             bestRefinery = { tx, ty };
-        } else if (b.buildingType === "hq" && d < bestHqDist) {
+        } else if ((b.isHeadquarters || b.buildingType === "hq") && d < bestHqDist) {
             bestHqDist = d;
             bestHq = { tx, ty };
         }

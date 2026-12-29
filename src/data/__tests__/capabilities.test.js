@@ -134,13 +134,18 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(errors).toEqual([]);
     });
 
-    test("current data has no replaced stand-ins and keeps default starting loadouts", () => {
+    test("current data replaces only shipped faction-specific stand-ins and keeps default starting loadouts", () => {
         for (const faction of ["factionA", "factionB", "factionC"]) {
             expect(replacedIdsForFaction(baseUnits, faction, "units").size).toBe(0);
+            expect(startingLoadoutForFaction(baseUnits, faction)).toEqual(["builder", "mobile-mine", "mine-truck"]);
+        }
+        expect([...replacedIdsForFaction(baseBuildings, "factionA", "buildings")]).toEqual(["hq"]);
+        expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
+        expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["refinery", "command-post"]);
+        for (const faction of ["factionB", "factionC"]) {
             expect(replacedIdsForFaction(baseBuildings, faction, "buildings").size).toBe(0);
             expect(headquartersIdForFaction(baseBuildings, faction)).toBe("hq");
             expect(dropoffTypesForFaction(baseBuildings, faction)).toEqual(["refinery", "hq"]);
-            expect(startingLoadoutForFaction(baseUnits, faction)).toEqual(["builder", "mobile-mine", "mine-truck"]);
         }
         expect(baseUnits.get("train").buildMenu).toBe(false);
     });
