@@ -52,6 +52,7 @@ import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulati
 import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
+import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -709,6 +710,7 @@ export class GameScene {
                 initTownPopulation(t);
                 initTownWork(t);
                 initTownServices(t, { climate });
+                initTownGathering(t);
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -2878,6 +2880,7 @@ export class GameScene {
             stepAllTownWork(this.match, deltaTime);
             stepAllTownServices(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
+            stepAllTownGathering(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
