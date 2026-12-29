@@ -225,6 +225,9 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .base-panel__line, .base-panel__building { display: grid; gap: var(--space-2); font-size: 0.75rem; }
 .base-panel__line[hidden], .base-panel__building[hidden], .base-panel__list[hidden] { display: none; }
 .base-panel__line .is-refused, .base-panel__building .is-refused { color: var(--status-power-warn); }
+.base-line__ends { font-size: 0.6875rem; color: var(--hud-ink-secondary); }
+.base-line__reasons { display: grid; gap: 2px; padding: 4px 6px; border: 1px solid var(--hud-border); background: var(--hud-surface-sunken); border-radius: var(--radius-sm); }
+.base-line__reason { font-size: 0.6875rem; line-height: 1.25; color: var(--hud-ink-primary); }
 .base-panel__lines { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .base-panel__lines .ui-button, .base-panel__line .base-panel__row .ui-button { min-height: 1.75rem; padding: 0.2rem 0.3rem; font-size: 0.6875rem; line-height: 1.15; }
 .base-line__btn { display: inline-flex; align-items: center; justify-content: flex-start !important; gap: 4px !important; text-align: left; }
