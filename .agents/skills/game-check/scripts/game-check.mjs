@@ -39,7 +39,7 @@ Options:
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
   --map <id>            skirmish pool map id for setup and game, e.g. four-corners, red-canyon (default random)
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
-  --climate <name>      temperate, desert or winter, for setup and game (default temperate)
+  --climate <name>      temperate, desert, winter or wetland, for setup and game (default temperate)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
   --allow-error <text>  ignore errors containing this text, repeatable (favicon 404 always ignored)
   --full-page           capture the whole scrolling page
@@ -84,7 +84,7 @@ function options() {
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (o.map !== undefined && !/^[a-z0-9-]+$/.test(o.map)) throw new CannotRun(`--map must be a map pool id like four-corners, got "${o.map}"`);
-    if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
+    if (!["temperate", "desert", "winter", "wetland"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert, winter or wetland, got "${o.climate}"`);
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
         const [page, query = ""] = raw.split(/\?(.*)/s);
         if (!PAGES.includes(page)) throw new CannotRun(`Unknown page "${page}". Pages: ${PAGES.join(", ")}`);

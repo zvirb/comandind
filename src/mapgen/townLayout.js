@@ -33,13 +33,21 @@ const CLIMATE_SETS = Object.freeze({
         homes: Object.freeze(["n-1950-chalet-snow", "n-1950-alpine-terrace-1-snow", "n-1950-alpine-terrace-2-snow"]),
         helpers: Object.freeze(["n-1950-doctors-house-green", "n-1950-bakery-green", "n-1950-repair-yard-green"]),
         edge: Object.freeze(["n-1950-cemetery-wall", "n-1950-windmill"])
+    }),
+    wetland: Object.freeze({
+        kit: "coastal-stone",
+        hall: "n-1950-village-hall",
+        homes: Object.freeze(["n-1950-alpine-terrace-1", "n-1950-alpine-terrace-2", "n-1950-chalet"]),
+        helpers: Object.freeze(["n-1950-doctors-house-green", "n-1950-bakery-green", "n-1950-repair-yard-green"]),
+        edge: Object.freeze(["n-1950-quay", "n-1950-boat-shed", "n-1950-lighthouse"])
     })
 });
 
 const HARBOUR_IDS = Object.freeze(["n-1950-quay", "n-1950-boat-shed", "n-1950-lighthouse"]);
 
 function normalizeClimate(climate) {
-    if (climate === "desert" || climate === "winter" || climate === "temperate") return climate;
+    if (climate === "desert" || climate === "winter" || climate === "temperate" || climate === "wetland") return climate;
+    if (climate === "jungle") return "wetland";
     return "temperate";
 }
 
