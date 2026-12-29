@@ -44,6 +44,7 @@ import {
     surrenderSide
 } from "../game/winConditions.js";
 import { resolveSideId } from "../game/players.js";
+import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import {
@@ -100,7 +101,8 @@ export const COMMAND_TYPES = Object.freeze({
     SET_MAP_MARK: "set_map_mark",
     HAND_OVER_STORES: "hand_over_stores",
     LOAD_TRANSPORT: "load_transport",
-    UNLOAD_TRANSPORT: "unload_transport"
+    UNLOAD_TRANSPORT: "unload_transport",
+    CIVILIAN_ORDER: "civilian_order"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -372,6 +374,12 @@ function sanitizePayload(type, rawPayload = {}) {
         if (typeof p.label === "string" && p.label.length > 0) out.label = p.label.slice(0, 32);
         return out;
     }
+    case COMMAND_TYPES.CIVILIAN_ORDER: {
+        const out = { townId: p.townId, action: p.action };
+        if (typeof p.reason === "string" && p.reason.length > 0) out.reason = p.reason.slice(0, 96);
+        if (p.simSec !== undefined && p.simSec !== null) out.simSec = Number(p.simSec);
+        return out;
+    }
     case COMMAND_TYPES.HAND_OVER_STORES: {
         const out = {};
         if (typeof p.toSide === "string" && p.toSide.length > 0) out.toSide = p.toSide;
@@ -552,6 +560,14 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.SET_MAP_MARK:
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push("set_map_mark requires finite numeric x and y");
+        }
+        break;
+    case COMMAND_TYPES.CIVILIAN_ORDER:
+        if (typeof p.townId !== "string" || p.townId.length === 0) {
+            errors.push("civilian_order requires non-empty townId");
+        }
+        if (typeof p.action !== "string" || p.action.length === 0) {
+            errors.push("civilian_order requires non-empty action");
         }
         break;
     case COMMAND_TYPES.HAND_OVER_STORES:
@@ -772,6 +788,7 @@ export function executeCommand(command, context = {}) {
         const role = match.postDefeatRoles?.[commandSide] ?? null;
         const canHelp = role === "helping" && getLivingAllies(match, world, commandSide, { buildingDefs: context.buildingDefs, unitDefs: context.unitDefs }).length > 0;
         const allowed = type === COMMAND_TYPES.POST_DEFEAT_CHOICE
+            || type === COMMAND_TYPES.CIVILIAN_ORDER
             || (canHelp && (type === COMMAND_TYPES.SET_MAP_MARK || type === COMMAND_TYPES.HAND_OVER_STORES));
         if (!allowed) {
             return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
@@ -1509,6 +1526,20 @@ export function executeCommand(command, context = {}) {
         if (typeof context.onMapMark === "function") context.onMapMark(mark);
         emit({ type: COMMAND_TYPES.SET_MAP_MARK, tick, playerId: commandSide, mark });
         return { ...base, ok: true, affectedIds: [], details: { mark } };
+    }
+    case COMMAND_TYPES.CIVILIAN_ORDER: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const simSec = Number.isFinite(Number(payload.simSec))
+            ? Number(payload.simSec)
+            : (world?.simTimeMs || 0) / 1000;
+        const applied = applyCivilianOrder(match, payload, { simSec });
+        if (!applied.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: applied.reason };
+        }
+        emit({ type: COMMAND_TYPES.CIVILIAN_ORDER, tick, playerId: CIVILIAN_SIDE_ID, ...applied });
+        return { ...base, ok: true, affectedIds: [], details: applied };
     }
 
     case COMMAND_TYPES.HAND_OVER_STORES: {
