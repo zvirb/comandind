@@ -3,7 +3,7 @@
  * (`a-tanker-barge`, `b-offshore-oil-rig`, `b-tanker-barge`, `c-offshore-oil-rig`, `c-tanker-barge`).
  *
  * Usage:
- *   node scripts/art/hd/render-hd-offshore-craft.mjs --only a-tanker-barge --preview <path.png>
+ *   node scripts/art/hd/render-hd-offshore-craft.mjs --only b-offshore-oil-rig --preview <path.png>
  */
 import fs from "fs";
 import path from "path";
@@ -44,12 +44,13 @@ const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false });
 const whiteMaskMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
 window.renderOffshoreCraft = async (cfg) => {
+    const isRig = cfg.spec.role === "offshore-oil-rig";
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xc8d8e8, 0x4e5246, 1.18));
     const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.35);
     dirLight.position.set(-14, 22, -12); dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
-    const d = 10;
+    const d = 11;
     dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
@@ -111,13 +112,15 @@ window.renderOffshoreCraft = async (cfg) => {
         }
     }
 
-    // DS10 cameo (heroic 3/4 broadside showing 4 wheels, twin oil tanks & helium spheres)
+    // DS10 cameo (heroic 3/4 broadside — rigs shown deployed & pumping with glowing flare)
     const cw = 288, ch = 216;
     glCanvas.width = cw; glCanvas.height = ch; renderer.setSize(cw, ch, false);
-    const cv = new THREE.OrthographicCamera(-4.6, 4.6, 3.45, -3.45, 0.1, 100);
-    cv.position.set(14, 10, 9); cv.lookAt(0, 1.35, 0);
+    const span = isRig ? 5.2 : 4.6;
+    const cv = new THREE.OrthographicCamera(-span, span, span * 0.75, -span * 0.75, 0.1, 100);
+    cv.position.set(14, isRig ? 11 : 10, 9); cv.lookAt(0, isRig ? 1.85 : 1.35, 0);
     pivot.rotation.y = 0.22;
-    built.applyPose("idle", 1, 2);
+    if (isRig) built.applyPose("pump", 1, 3);
+    else built.applyPose("idle", 1, 2);
 
     shadowPlane.visible = false;
     for (const x of meshes) x.mesh.material = x.orig;
@@ -142,7 +145,7 @@ window.renderOffshoreCraft = async (cfg) => {
     pCtx.fillStyle = "#EBF2F7"; pCtx.font = "bold 20px sans-serif";
     pCtx.fillText(cfg.spec.name + " (" + cfg.spec.id + ") - Amphibious HD PBR Craft", 24, 34);
     pCtx.font = "13px sans-serif"; pCtx.fillStyle = "#ACC4D6";
-    pCtx.fillText("16 facings, 5 animations (idle empty/full, move, load, unload, death), 4 wheels, riveted oil tanks, helium spheres, DS10 cameo", 24, 56);
+    pCtx.fillText(isRig ? "16 facings, 7 animations (idle/move/fire/death/deploy/pump/harvest), wheeled/pontoon (NO hover skirt), DS10 cameo" : "16 facings, 5 animations (idle/move/load/unload/death), wheeled/pontoon (NO hover skirt), DS10 cameo", 24, 56);
 
     const drawCell = (src, colIdx, rowIdx, dx, dy, dw, dh, label) => {
         pCtx.fillStyle = "#204664"; pCtx.fillRect(dx, dy, dw, dh);
@@ -152,21 +155,24 @@ window.renderOffshoreCraft = async (cfg) => {
     };
 
     const firstColOf = (anim) => cfg.columns.findIndex((x) => x.animation === anim);
-    [["idle", 0, "idle (empty)"], ["idle", 1, "idle (full)"], ["move", 1, "move (f1)"], ["load", 0, "load (f0)"], ["unload", 1, "unload (f1)"], ["death", 2, "death (f2)"]].forEach(([a, f, lbl], i) => {
+    const topStrip = isRig
+        ? [["idle", 0, "idle (folded)"], ["move", 1, "move (f1)"], ["deploy", 1, "deploy (f1)"], ["deploy", 2, "deploy (f2)"], ["pump", 1, "pump (flare)"], ["death", 2, "death (f2)"]]
+        : [["idle", 0, "idle (empty)"], ["idle", 1, "idle (full)"], ["move", 1, "move (f1)"], ["load", 0, "load (f0)"], ["unload", 1, "unload (f1)"], ["death", 2, "death (f2)"]];
+    topStrip.forEach(([a, f, lbl], i) => {
         drawCell(colorSheet, Math.max(0, firstColOf(a) + f), 2, 24 + i * 238, 78, 224, 196, lbl);
     });
-    const fullCol = Math.max(0, firstColOf("idle") + 1);
+    const refCol = isRig ? Math.max(0, firstColOf("pump") + 1) : Math.max(0, firstColOf("idle") + 1);
     [[0, "N"], [2, "NE"], [4, "E"], [6, "SE"], [8, "S"], [12, "W"]].forEach(([r, lbl], i) => {
-        drawCell(colorSheet, fullCol, r, 24 + i * 238, 294, 224, 196, "facing " + lbl);
+        drawCell(colorSheet, refCol, r, 24 + i * 238, 294, 224, 196, "facing " + lbl);
     });
-    drawCell(teamSheet, fullCol, 2, 24, 514, 224, 196, "team mask (NE)");
+    drawCell(teamSheet, refCol, 2, 24, 514, 224, 196, "team mask (NE)");
     const cameoImg = new Image(); cameoImg.src = cameoColor;
     await new Promise((r) => { cameoImg.onload = r; });
     pCtx.fillStyle = "#204664"; pCtx.fillRect(268, 514, 288, 216);
     pCtx.drawImage(cameoImg, 268, 514, 288, 216);
     pCtx.fillStyle = "#E2EDF6"; pCtx.fillText("DS10 cameo (2x)", 276, 720);
-    drawCell(colorSheet, fullCol, 4, 580, 514, 96, 84, "100%");
-    drawCell(colorSheet, fullCol, 4, 696, 514, 48, 42, "50%");
+    drawCell(colorSheet, refCol, 4, 580, 514, 96, 84, "100%");
+    drawCell(colorSheet, refCol, 4, 696, 514, 48, 42, "50%");
 
     return {
         colorSheet: colorSheet.toDataURL("image/png"),
