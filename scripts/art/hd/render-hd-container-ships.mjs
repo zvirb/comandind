@@ -124,13 +124,13 @@ window.renderContainerShip = async (cfg) => {
         }
     }
 
-    // DS10 build-menu cameo (heroic 3/4 broadside showing full 12x3 tanker silhouette)
+    // DS10 build-menu cameo (heroic 3/4 broadside showing full 12x3 hull silhouette)
     const cw = 288, ch = 216;
     glCanvas.width = cw; glCanvas.height = ch;
     renderer.setSize(cw, ch, false);
     const cv = new THREE.OrthographicCamera(-10.8, 10.8, 8.1, -8.1, 0.1, 120);
-    cv.position.set(18, 12, 12); cv.lookAt(0, 1.2, -0.2);
-    pivot.rotation.y = 1.05;
+    cv.position.set(16, 11, 8); cv.lookAt(0, 1.3, 0);
+    pivot.rotation.y = 0.25;
     built.applyPose("move", 0, 2);
 
     shadowPlane.visible = false;
@@ -156,7 +156,7 @@ window.renderContainerShip = async (cfg) => {
     pCtx.fillRect(0, 0, pw, ph);
     pCtx.fillStyle = "#E8EEF4";
     pCtx.font = "bold 20px sans-serif";
-    pCtx.fillText(cfg.spec.name + " (" + cfg.spec.id + ") - 12x3 HD PBR Container Ship (GA-U36)", 24, 34);
+    pCtx.fillText(cfg.spec.name + " (" + cfg.spec.id + ") - 12x3 HD PBR Container Ship", 24, 34);
     pCtx.font = "13px sans-serif";
     pCtx.fillStyle = "#A8C0D6";
     pCtx.fillText("16 facings, 6 animations (idle/move/load/deep/drift/death), empty marked spar deck (3 layers / 54 slots), team mask, DS10 cameo", 24, 56);
