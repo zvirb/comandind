@@ -44,6 +44,7 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -687,7 +688,10 @@ export class GameScene {
                 climate
             });
             const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
-            towns.forEach((t, i) => { t.layout = layouts[i]; });
+            towns.forEach((t, i) => {
+                t.layout = layouts[i];
+                initTownResidents(t, { seed });
+            });
             this.match.neutralTowns = towns;
         }
         if (!params.christmas && !isSpriteTest()) {
@@ -2821,6 +2825,10 @@ export class GameScene {
                 world: this.world,
                 powerSystem: this.power,
                 tileSize: this.tileSize || this.tileMap?.tileSize || 48
+            });
+            stepTownspeople(this.match, deltaTime, {
+                hourOfDay: this.dayNight?.hour ?? 12,
+                weather: "sunny"
             });
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();

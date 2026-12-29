@@ -423,7 +423,8 @@ export function serializeNeutralTowns(match) {
         stationPad: { ...t.stationPad },
         substationPad: { ...t.substationPad },
         buildingIds: [...(t.buildingIds || [])],
-        ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {})
+        ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {}),
+        ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {})
     }));
 }
 
@@ -436,7 +437,8 @@ export function restoreNeutralTowns(match, saved) {
             stationPad: { ...t.stationPad },
             substationPad: { ...t.substationPad },
             buildingIds: [...(t.buildingIds || [])],
-            ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {})
+            ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {}),
+            ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {})
         }))
         : [];
     match.neutralTowns = list;
