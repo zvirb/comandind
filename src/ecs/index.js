@@ -247,3 +247,13 @@ export {
     formatUnitPanicStatus,
     choosePanicDestination
 } from "./emotion/index.js";
+export {
+    DEFAULT_LOAD_RADIUS_TILES,
+    DEFAULT_UNLOAD_RADIUS_TILES,
+    TransportComponent,
+    UnitTransportSystem,
+    canCarryUnit,
+    boardPassenger,
+    unloadPassengers,
+    killPassengers
+} from "./transport/UnitTransportSystem.js";
