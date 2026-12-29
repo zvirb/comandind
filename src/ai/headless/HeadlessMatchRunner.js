@@ -34,6 +34,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { SuperweaponSystem } from "../../ecs/combat/SuperweaponSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
@@ -460,6 +461,14 @@ export function runHeadlessMatch({
     });
     world.addSystem(new BaseStockSystem(world, { match, tileSize, buildingDefs: gameData.buildings }));
     world.addSystem(powerSystem);
+    world.addSystem(new SuperweaponSystem(world, {
+        match,
+        tileMap,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
+        powerSystem,
+        rules: gameData.rules?.superweapons
+    }));
     world.addSystem(new PollutionSystem(world, { match, buildingDefs: gameData.buildings }));
     const progressSystem = new BuildingProgressSystem(world, {
         match,

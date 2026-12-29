@@ -366,6 +366,7 @@ export function serializeMatch({
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
+            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
             entities
         },
         match: match ? {
@@ -556,6 +557,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         world.chemicalResidueSystem.loadFromJSON(data.world?.chemicalResidue ?? null);
     }
 
+    // Restore 1950s superweapon charge slots, flights, darts, and drifting gas clouds (C10)
+    if (world.superweaponSystem && typeof world.superweaponSystem.loadFromJSON === "function") {
+        world.superweaponSystem.loadFromJSON(data.world?.superweapons ?? null);
+    }
+
     return {
         version: data.version,
         envelope: data.envelope ? clonePlain(data.envelope) : null,
@@ -640,6 +646,7 @@ export function captureFastCheckpoint({
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
+            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
             entities
         },
         match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,
