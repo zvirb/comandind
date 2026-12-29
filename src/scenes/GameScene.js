@@ -8,6 +8,7 @@ import {
     CombatSystem,
     ProjectileSystem,
     UnitDeathSystem,
+    UnitTransportSystem,
     BuildingDamageSystem,
     AISystem,
     SelectionSystem,
@@ -41,7 +42,9 @@ import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.j
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
-import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
     captureCampaignCarryOver,
@@ -185,6 +188,7 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerId = FACTION_IDS[0];
@@ -420,6 +424,12 @@ export class GameScene {
             veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
+        this.transportSystem = new UnitTransportSystem(this.world, {
+            unitDefs: gameData.units,
+            getNav: () => this.pathfindingSystem?.nav,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.transportSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -585,7 +595,8 @@ export class GameScene {
                 reducedMotion,
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
-                faction: this.playerFaction
+                faction: this.playerFaction,
+                keyMap: this.keyMap
             });
             if (typeof document !== "undefined" && document.body) {
                 this.bigMap = new BigMapOverlay({
@@ -661,6 +672,15 @@ export class GameScene {
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
         }
+        if (!params.christmas && !isSpriteTest() && this.match && (!Array.isArray(this.match.neutralTowns) || this.match.neutralTowns.length === 0)) {
+            this.match.neutralTowns = placeNeutralTowns({
+                width: this.tileMap?.width || this.mapData?.width || 128,
+                height: this.tileMap?.height || this.mapData?.height || 128,
+                startPositions: this.mapData?.startingPositions || [],
+                seed: this.matchSeed ?? this.mapData?.seed ?? 1,
+                climate: this.tileMap?.biome || this.mapData?.biome || "temperate"
+            });
+        }
         if (!params.christmas && !isSpriteTest()) {
             const initialAssets = collectSideAssets(this.world, {
                 buildingDefs: gameData?.buildings,
@@ -705,6 +725,7 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOpenBigMap: () => this.openBigMap(),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -734,8 +755,8 @@ export class GameScene {
                 dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
-                humanPlayerId: this.playerId,
-                humanPlayerFaction: this.playerFaction,
+                humanPlayerId: this.localPlayer?.isHuman === false ? null : this.playerId,
+                humanPlayerFaction: this.localPlayer?.isHuman === false ? null : this.playerFaction,
                 seed: this.mapSeed ?? 1,
                 buildOrders: gameData.buildOrders || null,
                 applyStartingBonus: !saved
@@ -766,10 +787,18 @@ export class GameScene {
         this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
         this.nextAutosaveSimMs = (this.world?.simTimeMs ?? 0) + AUTOSAVE_INTERVAL_MS;
+        this.nextMemoryCheckpointSimMs = (this.world?.simTimeMs ?? 0) + MEMORY_CHECKPOINT_INTERVAL_MS;
         this.autosaveInFlight = false;
         this.autosaveQuotaWarned = false;
         this._closeAutosaveDone = false;
+        this._injectedFault = null;
         this.saveLoadDialog = null;
+        if (!saved && !params._isCrashRecovery) {
+            this.services.crashRecovery?.resetForNewMatch?.();
+        } else if (params._isCrashRecovery) {
+            this.services.crashRecovery?.notifyResumedOnMatch?.();
+            if (params._recoveryNotice) this.showNotice(params._recoveryNotice);
+        }
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
@@ -883,6 +912,7 @@ export class GameScene {
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
+                this.transportSystem?.handleTransportDeath(death.entity);
                 effects.unitDied(death);
                 this.vehicleLooks?.notifyUnitDeath(death);
                 if (!death.isInfantry) {
@@ -1471,6 +1501,7 @@ export class GameScene {
     /** Write the player's keys on the buttons, also after they were changed in the settings. */
     showKeys() {
         this.resourceBar?.showKeys(this.keyMap);
+        this.minimap?.showKeys?.(this.keyMap);
         this.baseControls?.showKeys();
         this.refreshPostDefeatUi();
         this.christmas?.showKeys(this.keyMap);
@@ -2586,7 +2617,57 @@ export class GameScene {
         }
     }
 
+    captureMemoryCheckpoint() {
+        if (!this.world || !this.match || !this.services.crashRecovery) return null;
+        const { camera } = this.services;
+        const grid = this.terrainRenderer?.grid;
+        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        const checkpoint = captureFastCheckpoint({
+            world: this.world,
+            match: this.match,
+            commandSystem: this.commandSystem,
+            seed: this.mapSeed,
+            tileMap: this.tileMap,
+            stripMines: grid?.stripMines,
+            dieselSeeps: grid?.dieselSeeps,
+            marineOilSeeps: grid?.marineOilSeeps,
+            bolideCraters: grid?.bolideCraters,
+            meta: {
+                params: {
+                    playerId,
+                    playerFaction,
+                    biome: this.mapBiome,
+                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+                    mapId: this.params?.mapId || null,
+                    winCondition,
+                    superweapons: superweaponsEnabled,
+                    players: matchPlayers,
+                    timeOfDay: this.match?.timeOfDay || "cycle"
+                },
+                features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                view: {
+                    x: camera.x + camera.screenWidth / camera.scale / 2,
+                    y: camera.y + camera.screenHeight / camera.scale / 2
+                }
+            }
+        });
+        return this.services.crashRecovery.recordMemoryCheckpoint({
+            checkpoint,
+            ...this.getSaveMetadata()
+        });
+    }
+
+    injectFault({ phase = "step", mode = "once", message = "Synthetic test fault" } = {}) {
+        this._injectedFault = { phase, mode, message };
+    }
+
     update(deltaTime) {
+        if (this._injectedFault?.phase === "step") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         const { camera, performanceMonitor } = this.services;
         camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
@@ -2603,6 +2684,7 @@ export class GameScene {
                     unitDefs: this.services.gameData?.units,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
+                    tileSize: this.tileMap?.tileSize,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
                     onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
                     onPostDefeatChoice: ({ side, role }) => {
@@ -2637,6 +2719,11 @@ export class GameScene {
                 }
             }
             this.world.update(deltaTime);
+            stepNeutralTowns(this.match, deltaTime, {
+                world: this.world,
+                powerSystem: this.power,
+                tileSize: this.tileSize || this.tileMap?.tileSize || 48
+            });
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
@@ -2663,6 +2750,24 @@ export class GameScene {
             this.nextAutosaveSimMs = this.world.simTimeMs + AUTOSAVE_INTERVAL_MS;
             this.triggerAutosave("periodic");
         }
+        if (
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && this.isSinglePlayerMatch()
+            && !this.match.paused
+            && !isSideOut(this.match, this.playerId)
+            && this.services.crashRecovery
+            && this.world.simTimeMs >= this.nextMemoryCheckpointSimMs
+        ) {
+            this.nextMemoryCheckpointSimMs = this.world.simTimeMs + MEMORY_CHECKPOINT_INTERVAL_MS;
+            try {
+                this.captureMemoryCheckpoint();
+            } catch (err) {
+                log.warn("In-memory recovery checkpoint failed:", err);
+            }
+        }
         if (this.world && !this.ending && this.matchStats) {
             this.matchStats.sample({
                 simTimeMs: this.world.simTimeMs,
@@ -2687,6 +2792,11 @@ export class GameScene {
     }
 
     render(interpolation) {
+        if (this._injectedFault?.phase === "render") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
@@ -3090,6 +3200,7 @@ export class GameScene {
         this.repairs = null;
         this.battleEffects = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
         this.dayNight = null;
         this.nightLook = null;
         this.windSystem = null;

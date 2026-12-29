@@ -24,8 +24,12 @@ import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerr
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
+import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
+import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
+import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
+import { buildGreatRiverMap } from './GreatRiverBuilder.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -41,6 +45,7 @@ class AdvancedMapGenerator {
             
             // Environment parameters (Genesis Project inspired)
             climate: 'temperate', // 'desert', 'temperate', 'arctic', 'volcanic'
+            waterMode: 'land', // 'land', 'coast', 'islands' (NV08)
             mountainDensity: 0.1, // 0.0 - 1.0
             waterCoverage: 0.15, // 0.0 - 0.5
             forestDensity: 0.2, // 0.0 - 0.5
@@ -224,6 +229,47 @@ class AdvancedMapGenerator {
         
         // Step 3: Generate starting positions
         const startingPositions = this.generateStartingPositions(config, processedTerrain);
+
+        // Step 3b: Carve shared sea / separate islands / ocean-crossing maps (NV08 / M66)
+        const acrossWaterKind = normalizeAcrossWaterKind(config.acrossWaterKind);
+        const waterMode = normalizeWaterMode(config.waterMode);
+        let beaches = [];
+        let middleIslands = [];
+        let coastOf = null;
+        let bridges = [];
+        let narrows = [];
+        if (acrossWaterKind === 'two-shores') {
+            const res = buildTwoShoresMap(processedTerrain, startingPositions, config.width, config.height, {
+                alliances: config.alliances ?? null,
+                seed: (config.seed ?? 1) + attempt * 997,
+                seaWidthTiles: config.seaWidthTiles ?? null
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+            coastOf = res.coastOf;
+        } else if (acrossWaterKind === 'islands') {
+            const res = buildOceanIslandsMap(processedTerrain, startingPositions, config.width, config.height, {
+                seed: (config.seed ?? 1) + attempt * 997,
+                seaWidthTiles: config.seaWidthTiles ?? null
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+        } else if (acrossWaterKind === 'great-river') {
+            const res = buildGreatRiverMap(processedTerrain, startingPositions, config.width, config.height, {
+                seed: (config.seed ?? 1) + attempt * 997
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+            bridges = res.bridges;
+            narrows = res.narrows;
+        } else if (waterMode === 'coast' || waterMode === 'islands') {
+            const seaRng = createRngFn((config.seed ?? 1) + attempt * 997 + 17);
+            if (waterMode === 'coast') {
+                carveCoastSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            } else {
+                carveIslandsSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            }
+        }
         
         // Step 4: Place resources
         const resources = this.generateResources(config, processedTerrain, startingPositions);
@@ -252,7 +298,7 @@ class AdvancedMapGenerator {
                 stripMines
             })
             : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
-        if (config.algorithm === 'skirmish') {
+        if (config.algorithm === 'skirmish' && waterMode === 'land' && !acrossWaterKind) {
             connectMapRoads(finalizedMap, {
                 startingPositions,
                 stripMines,
@@ -267,12 +313,31 @@ class AdvancedMapGenerator {
             });
         }
         this.onProgress(0.8);
+
+        // Compute deterministic per-tile water depth including open-water sandbanks (M46)
+        const flatTerrain = new Uint8Array(config.width * config.height);
+        for (let y = 0; y < config.height; y++) {
+            const row = finalizedMap[y] || [];
+            for (let x = 0; x < config.width; x++) {
+                flatTerrain[y * config.width + x] = tileKind(row[x]) === 'water' ? 0 : 2;
+            }
+        }
+        const waterDepth = computeWaterDepth(flatTerrain, config.width, config.height, {
+            seed: config.seed ?? 1,
+            addSandbanks: true
+        });
         
         // Step 6: Create complete result
         return {
             terrain: finalizedMap,
+            waterDepth: waterDepth,
             resources: resources,
             startingPositions: startingPositions,
+            beaches: beaches,
+            middleIslands: middleIslands,
+            bridges: bridges,
+            narrows: narrows,
+            coastOf: coastOf,
             stripMines: stripMines,
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
@@ -284,6 +349,8 @@ class AdvancedMapGenerator {
                 height: config.height,
                 algorithm: config.algorithm,
                 climate: config.climate,
+                waterMode,
+                acrossWaterKind,
                 playerCount: config.playerCount,
                 seed: config.seed,
                 generationAttempt: attempt,

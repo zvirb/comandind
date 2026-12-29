@@ -22,11 +22,11 @@ const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${nam
 // Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
 const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber",
-    "train", "oil-rig", "oil-tanker"];
+    "train", "oil-rig", "oil-tanker", "cargo-truck", "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier", "container-ship"];
 const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
-    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe"];
+    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier", "petrochem", "trade-depot"];
 
 describe("sizes on the map", () => {
     test("the data and the map agree on the size of a tile", () => {
@@ -127,9 +127,9 @@ describe("placeholderLayout", () => {
 });
 
 describe("public/assets/data placeholder files", () => {
-    test("units are keyed by roster role id", () => {
+    test("units include all shared roster role ids", () => {
         const units = normalizeDefinitions(readData("units"));
-        expect([...units.keys()].sort()).toEqual([...UNIT_ROLES, ...NEUTRAL_UNIT_ROLES].sort());
+        expect([...units.keys()]).toEqual(expect.arrayContaining([...UNIT_ROLES, ...NEUTRAL_UNIT_ROLES]));
         for (const unit of units.values()) {
             expect(typeof unit.name).toBe("string");
             if (NEUTRAL_UNIT_ROLES.includes(unit.id)) {
@@ -143,25 +143,33 @@ describe("public/assets/data placeholder files", () => {
         }
     });
 
-    test("buildings are keyed by roster role id with footprints", () => {
+    test("buildings include all shared roster role ids with valid footprints", () => {
         const buildings = normalizeDefinitions(readData("buildings"));
-        expect([...buildings.keys()].sort()).toEqual([...BUILDING_ROLES].sort());
+        expect([...buildings.keys()]).toEqual(expect.arrayContaining(BUILDING_ROLES));
         for (const b of buildings.values()) {
             expect(b.width).toBeGreaterThanOrEqual(1);
             expect(b.height).toBeGreaterThanOrEqual(1);
         }
     });
 
-    test("every unit and building is available to all three factions", () => {
+    test("shared roles are available to all three factions and faction entries use valid faction ids", () => {
         for (const def of normalizeDefinitions(readData("units")).values()) {
             if (NEUTRAL_UNIT_ROLES.includes(def.id)) {
                 expect(def.factions).toEqual(["neutral"]);
-            } else {
+            } else if (UNIT_ROLES.includes(def.id)) {
                 expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            } else {
+                expect(def.factions.length).toBeGreaterThanOrEqual(1);
+                for (const f of def.factions) expect(FACTION_IDS).toContain(f);
             }
         }
         for (const def of normalizeDefinitions(readData("buildings")).values()) {
-            expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            if (BUILDING_ROLES.includes(def.id)) {
+                expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            } else {
+                expect(def.factions.length).toBeGreaterThanOrEqual(1);
+                for (const f of def.factions) expect(FACTION_IDS).toContain(f);
+            }
         }
     });
 
@@ -170,6 +178,43 @@ describe("public/assets/data placeholder files", () => {
         expect(FACTION_IDS).toEqual(["factionA", "factionB", "factionC"]);
         for (const id of FACTION_IDS) expect(factions.has(id)).toBe(true);
         expect(readData("rules")[RESOURCE_ID].id).toBe(RESOURCE_ID);
+    });
+
+    test("NV01 ships and docks match their real water sizes, tiers and naval armour", () => {
+        const units = normalizeDefinitions(readData("units"));
+        const buildings = normalizeDefinitions(readData("buildings"));
+        const expectedShips = [
+            ["gunboat", 1, 3, 1, "gunboat-gun"],
+            ["landing-craft", 1, 5, 3, "landing-craft-gun"],
+            ["frigate", 3, 5, 2, "frigate-gun"],
+            ["cruiser", 4, 8, 3, "cruiser-gun"],
+            ["aircraft-carrier", 4, 10, 3, "carrier-defence-gun"],
+            ["container-ship", 3, 12, 3, null]
+        ];
+        for (const [id, tier, length, width, weapon] of expectedShips) {
+            const ship = units.get(id);
+            expect(ship).toBeDefined();
+            expect(ship).toMatchObject({
+                tier,
+                movementClass: "naval",
+                armour: "naval",
+                prerequisites: ["naval-yard"],
+                size: { length, width },
+                weapon
+            });
+        }
+        expect(buildings.get("naval-yard")).toMatchObject({
+            tier: 1,
+            width: 6,
+            height: 4,
+            prerequisites: ["hq"]
+        });
+        expect(buildings.get("pier")).toMatchObject({
+            tier: 2,
+            width: 2,
+            height: 6,
+            prerequisites: ["naval-yard"]
+        });
     });
 });
 
@@ -185,8 +230,12 @@ describe("GameDataLoader", () => {
         expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
         expect(loader.getBuildingInfo("hq").width).toBe(5);
         expect(loader.getUnitInfo("nope")).toBeNull();
+        const allUnits = [...normalizeDefinitions(readData("units")).values()];
         for (const faction of FACTION_IDS) {
-            expect(loader.getUnitsByFaction(faction)).toHaveLength(UNIT_ROLES.length);
+            const expectedIds = allUnits.filter((u) => u.factions?.includes(faction)).map((u) => u.id);
+            const loadedIds = loader.getUnitsByFaction(faction).map((u) => u.id);
+            expect(loadedIds).toHaveLength(expectedIds.length);
+            expect(loadedIds).toEqual(expect.arrayContaining(UNIT_ROLES));
         }
         const colors = FACTION_IDS.map((faction) => loader.getFactionColor(faction));
         expect(new Set(colors).size).toBe(FACTION_IDS.length);

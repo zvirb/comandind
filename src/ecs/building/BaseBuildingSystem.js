@@ -26,6 +26,7 @@ import {
     resolveForFaction,
     rosterForFaction
 } from "../../data/gameData.js";
+import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf } from "../../game/baseStocks.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { canFactionAfford, getFactionResources, spendFactionResources } from "../../game/matchState.js";
@@ -40,6 +41,7 @@ import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./t
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
 
 export const BUILDER_TYPE = "hq";
@@ -120,6 +122,7 @@ export class BaseBuildingSystem extends System {
         if (!match.construction) match.construction = {};
         if (!match.researchedTiers) match.researchedTiers = {};
         if (!match.tierResearch) match.tierResearch = {};
+        this.navalRepairs = new NavalRepairQueue();
         if (match.players) {
             attachUniqueFactionAliases(match.construction, match.players);
             attachUniqueFactionAliases(match.researchedTiers, match.players);
@@ -268,12 +271,19 @@ export class BaseBuildingSystem extends System {
         return true;
     }
 
+    /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
+    hasMapSea() {
+        if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
+        return hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+    }
+
     /** What the side can build, with what is missing for the rest. */
     optionsOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
+        const sea = this.hasMapSea();
         const defs = rosterForFaction(this.buildingDefs, faction, "buildings")
-            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false);
+            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
@@ -281,8 +291,9 @@ export class BaseBuildingSystem extends System {
     unitOptionsOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
+        const sea = this.hasMapSea();
         const defs = rosterForFaction(this.unitDefs, faction, "units")
-            .filter((def) => def.buildMenu !== false);
+            .filter((def) => def.buildMenu !== false && (sea || !needsSea(def.id, def)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 
@@ -841,6 +852,7 @@ export class BaseBuildingSystem extends System {
         const at = producer?.getComponent(TransformComponent);
         const building = producer?.getComponent(BuildingComponent);
         const isAir = def && movementClassOf(def) === "air";
+        const isNaval = def && movementClassOf(def) === "naval";
         if (at && building) {
             const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
             const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));
@@ -848,6 +860,15 @@ export class BaseBuildingSystem extends System {
             const ty = Math.round(at.y / tileSize - height / 2);
             if (isAir) {
                 spot = findAirfieldSpot({ building: { tx, ty, width, height }, tileSize, entities: this.world.entities });
+                if (!spot) return null;
+            } else if (isNaval && this.tileMap && def) {
+                spot = findWaterExitSpot({
+                    tileMap: this.tileMap,
+                    nav: this.pathfinding?.nav ?? null,
+                    yardFootprint: { tx, ty, width, height },
+                    movement: { movementClass: "naval", navWidth: navWidthOf(def) },
+                    entities: this.world.entities
+                });
                 if (!spot) return null;
             } else if (this.pathfinding?.nav && def) {
                 spot = findUnitExit({
@@ -1071,6 +1092,13 @@ export class BaseBuildingSystem extends System {
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
+        this.navalRepairs?.step(this.world, {
+            tileMap: this.tileMap,
+            match: this.match,
+            rules: this.rules,
+            unitDefs: this.unitDefs,
+            dt: deltaTime
+        });
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
             this.updateTierResearch(faction, deltaTime * 1000);

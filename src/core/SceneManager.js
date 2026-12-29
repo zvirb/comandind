@@ -132,6 +132,20 @@ export class SceneManager {
         }
     }
 
+    /** Exit the active scene safely even if its internal state threw an error (E12). */
+    async forceExitCurrentSafely() {
+        const scene = this.current;
+        this.current = null;
+        this.currentName = null;
+        if (scene && typeof scene.exit === "function") {
+            try {
+                await scene.exit();
+            } catch {
+                // Swallow teardown errors so crash recovery can always transition out.
+            }
+        }
+    }
+
     update(deltaTime) {
         if (this.transitioning || !this.current) return;
         if (typeof this.current.update === "function") this.current.update(deltaTime);

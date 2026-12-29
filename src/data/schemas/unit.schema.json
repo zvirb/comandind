@@ -219,7 +219,7 @@
       "additionalProperties": false,
       "required": ["length", "width"],
       "properties": {
-        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 16 },
         "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
       },
       "description": "Tiles the vehicle covers as drawn. Its ring, click area, health bar and road width follow. Left out: an ordinary one-tile unit."
@@ -251,6 +251,23 @@
         "fillSeconds": { "type": "number", "exclusiveMinimum": 0 }
       },
       "description": "Refuels the vehicles of its side near it."
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capacity"],
+      "properties": {
+        "capacity": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "allowedClasses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["infantry", "vehicle", "air"] }
+        },
+        "loadRadiusTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+        "unloadRadiusTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+      },
+      "description": "Carries embarked units up to capacity. Left out: not a transport."
     },
     "volatility": {
       "type": "object",
@@ -320,6 +337,169 @@
     },
     "canHunt": {
       "type": "boolean"
+    },
+    "sight": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Sight radius in tiles."
+    },
+    "voiceSet": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Voice acknowledgement set id."
+    },
+    "veterancy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxRank": { "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "abilities": {
+      "type": "object",
+      "description": "Structured special-ability data for systems not yet wired or AB rows."
+    },
+    "tooltip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "strongAgainst": { "type": "string" },
+        "weakAgainst": { "type": "string" }
+      }
+    },
+    "factionOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-faction stats/display overrides on shared unit role entries.",
+      "properties": {
+        "factionA": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "cost": { "type": "integer", "minimum": 0 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
+            "health": { "type": "integer", "minimum": 1 },
+            "speed": { "type": "number", "minimum": 0 },
+            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
+            "sight": { "type": "number", "minimum": 0 },
+            "spriteId": { "type": "string", "minLength": 1 },
+            "voiceSet": { "type": "string", "minLength": 1 },
+            "abilities": { "type": "object" },
+            "tooltip": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "role": { "type": "string", "minLength": 1 },
+                "strongAgainst": { "type": "string" },
+                "weakAgainst": { "type": "string" }
+              }
+            }
+          }
+        },
+        "factionB": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "cost": { "type": "integer", "minimum": 0 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
+            "health": { "type": "integer", "minimum": 1 },
+            "speed": { "type": "number", "minimum": 0 },
+            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
+            "sight": { "type": "number", "minimum": 0 },
+            "spriteId": { "type": "string", "minLength": 1 },
+            "voiceSet": { "type": "string", "minLength": 1 },
+            "abilities": { "type": "object" },
+            "tooltip": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "role": { "type": "string", "minLength": 1 },
+                "strongAgainst": { "type": "string" },
+                "weakAgainst": { "type": "string" }
+              }
+            }
+          }
+        },
+        "factionC": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "cost": { "type": "integer", "minimum": 0 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "buildTime": { "type": "number", "exclusiveMinimum": 0 },
+            "health": { "type": "integer", "minimum": 1 },
+            "speed": { "type": "number", "minimum": 0 },
+            "turnRate": { "type": "number", "exclusiveMinimum": 0 },
+            "sight": { "type": "number", "minimum": 0 },
+            "spriteId": { "type": "string", "minLength": 1 },
+            "voiceSet": { "type": "string", "minLength": 1 },
+            "abilities": { "type": "object" },
+            "tooltip": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "role": { "type": "string", "minLength": 1 },
+                "strongAgainst": { "type": "string" },
+                "weakAgainst": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
     },
     "description": {
       "type": "string"

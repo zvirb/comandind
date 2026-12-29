@@ -9,7 +9,7 @@
 import { applyTheme, installTheme } from "../theme/index.js";
 import { getTeamColors } from "../theme/colors.js";
 import { loadSettings, subscribeSettings } from "../ui/settingsStore.js";
-import { TERRAIN } from "../map/TileMap.js";
+import { TERRAIN, WATER_DEPTH } from "../map/TileMap.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { ATLAS_BASE_PATH } from "../rendering/atlasManifest.js";
 import { button, el } from "../ui/kit/controls.js";
@@ -419,8 +419,10 @@ export class MapEditorScreen {
                 el("div", { class: "maped-tool-grid" },
                     mkToolBtn("ground"), mkToolBtn("earth"),
                     mkToolBtn("road"), mkToolBtn("water"),
-                    mkToolBtn("shore"), mkToolBtn("cliff"),
-                    mkToolBtn("trees"), mkToolBtn("bridge")
+                    mkToolBtn("water-shallow"), mkToolBtn("water-middle"),
+                    mkToolBtn("water-deep"), mkToolBtn("shore"),
+                    mkToolBtn("cliff"), mkToolBtn("trees"),
+                    mkToolBtn("bridge")
                 )
             ),
             el("div", {},
@@ -758,7 +760,16 @@ export class MapEditorScreen {
                     const entry = palette[t] || palette[TERRAIN.GROUND];
                     ctx.fillStyle = hexCss(entry.base);
                     ctx.fillRect(px, py, s, s);
-                    if (t === TERRAIN.TREES) {
+                    if (t === TERRAIN.WATER) {
+                        const depth = this.model.tileMap.waterDepth[idx];
+                        if (depth === WATER_DEPTH.SHALLOW) {
+                            ctx.fillStyle = "rgba(170, 224, 228, 0.32)";
+                            ctx.fillRect(px, py, s, s);
+                        } else if (depth === WATER_DEPTH.DEEP) {
+                            ctx.fillStyle = "rgba(8, 22, 30, 0.42)";
+                            ctx.fillRect(px, py, s, s);
+                        }
+                    } else if (t === TERRAIN.TREES) {
                         ctx.fillStyle = hexCss(entry.accent);
                         ctx.beginPath();
                         ctx.arc(px + s * 0.5, py + s * 0.5, s * 0.34, 0, Math.PI * 2);

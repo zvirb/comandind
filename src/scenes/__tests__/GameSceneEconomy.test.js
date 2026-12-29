@@ -111,7 +111,9 @@ test("starting units come from the data, work wherever they are made, and don't 
 test("the mine unpacks on a seam and its truck brings the steel to the stockpile on the resource bar", () => {
     start();
     const mine = openForBusiness();
-    expect(find(BuildingComponent).getComponent(BuildingComponent).buildingType).toBe("hq");
+    const hqComp = find(BuildingComponent).getComponent(BuildingComponent);
+    expect(hqComp.isHeadquarters).toBe(true);
+    expect(hqComp.buildingType).toBe("command-post");
     expect(mine.unpacked).toBe(true);
     const before = steel();
     run(180);

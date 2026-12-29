@@ -406,5 +406,261 @@
       "edgeDamage": 0.35
     },
     "warhead": "high-explosive"
+  },
+  "gunboat-gun": {
+    "name": "Rapid deck cannon",
+    "damage": 18,
+    "range": 6,
+    "accurateRange": 4.5,
+    "minRange": 0,
+    "reload": 1.1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.9,
+      "light": 1.1,
+      "naval": 1.15
+    },
+    "trajectory": "direct"
+  },
+  "landing-craft-gun": {
+    "name": "Ramp machine gun",
+    "damage": 8,
+    "range": 3.5,
+    "accurateRange": 2.5,
+    "minRange": 0,
+    "reload": 1.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "frigate-gun": {
+    "name": "Dual-purpose frigate gun",
+    "damage": 30,
+    "range": 8,
+    "accurateRange": 6.5,
+    "minRange": 0,
+    "reload": 1.1,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 22
+    },
+    "splash": {
+      "radius": 0.8,
+      "edgeDamage": 0.4
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "aircraft": 1.35,
+      "naval": 1.2
+    },
+    "trajectory": "direct"
+  },
+  "cruiser-gun": {
+    "name": "Naval bombardment battery",
+    "damage": 72,
+    "range": 11.5,
+    "accurateRange": 8.5,
+    "minRange": 3,
+    "reload": 3,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 10
+    },
+    "splash": {
+      "radius": 1.8,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "wood": 1.25,
+      "concrete": 1.3,
+      "naval": 1.25
+    },
+    "trajectory": "ballistic"
+  },
+  "carrier-defence-gun": {
+    "name": "Carrier point-defence flak",
+    "damage": 14,
+    "range": 4,
+    "accurateRange": 3,
+    "minRange": 0,
+    "reload": 1,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "aircraft": 1.1
+    },
+    "trajectory": "direct"
+  },
+  "flamethrower": {
+    "name": "Asbestos-suit flamethrower",
+    "damage": 16,
+    "range": 2.8,
+    "accurateRange": 2.2,
+    "minRange": 0,
+    "reload": 0.7,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 10
+    },
+    "splash": {
+      "radius": 0.9,
+      "edgeDamage": 0.5
+    },
+    "warhead": "fire",
+    "versus": {
+      "none": 1.4,
+      "wood": 1.5,
+      "light": 0.7,
+      "heavy": 0.35,
+      "concrete": 0.45,
+      "aircraft": 0,
+      "naval": 0.5
+    },
+    "trajectory": "direct"
+  },
+  "heavy-mg": {
+    "name": "Tripod .30 heavy machine gun",
+    "damage": 11,
+    "range": 5.5,
+    "accurateRange": 4,
+    "minRange": 0,
+    "reload": 0.55,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "rifle-grenade": {
+    "name": "Spigot rifle grenade",
+    "damage": 28,
+    "range": 4.5,
+    "accurateRange": 3.5,
+    "minRange": 0.8,
+    "reload": 2.1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 8.5
+    },
+    "splash": {
+      "radius": 1,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 1.25,
+      "wood": 1.3,
+      "light": 0.9,
+      "heavy": 0.5,
+      "concrete": 0.9
+    },
+    "trajectory": "ballistic"
+  },
+  "trench-mortar-shell": {
+    "name": "81 mm infantry mortar shell",
+    "damage": 34,
+    "range": 7.5,
+    "accurateRange": 5.5,
+    "minRange": 2,
+    "reload": 2.8,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 7
+    },
+    "splash": {
+      "radius": 1.3,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
+  },
+  "spotter-carbine": {
+    "name": "Observer carbine",
+    "damage": 7,
+    "range": 3.5,
+    "accurateRange": 2.5,
+    "minRange": 0,
+    "reload": 1.1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "tank-flamethrower": {
+    "name": "Armoured flame projector",
+    "damage": 32,
+    "range": 3.8,
+    "accurateRange": 3,
+    "minRange": 0,
+    "reload": 0.9,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 11
+    },
+    "splash": {
+      "radius": 1.4,
+      "edgeDamage": 0.55
+    },
+    "warhead": "fire",
+    "versus": {
+      "none": 1.45,
+      "wood": 1.65,
+      "light": 0.9,
+      "heavy": 0.5,
+      "concrete": 0.6,
+      "aircraft": 0,
+      "naval": 0.7
+    },
+    "trajectory": "direct"
   }
 }

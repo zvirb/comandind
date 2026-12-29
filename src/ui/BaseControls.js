@@ -35,6 +35,7 @@ import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
+import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
@@ -94,8 +95,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -988,10 +989,11 @@ export class BaseControls {
     beginPlacing(buildingType, yardId = null) {
         this.endTool();
         this.placingFrom = yardId;
-        const { width, height, range } = this.base.buildingDefs.get(buildingType);
+        const def = this.base.buildingDefs.get(buildingType);
+        const { width, height, range } = def;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
+        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, coastalDef: def });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
@@ -1205,7 +1207,7 @@ export class BaseControls {
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
-        const { costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
+        const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));
         const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
@@ -1213,17 +1215,18 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const canTrade = this.canTradeAt(entity);
+        const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
         const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
         const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
         const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
-            canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
+            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canRally;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -1273,6 +1276,12 @@ export class BaseControls {
                 clearBtn.id = "clear-rally-btn";
                 tools.push(clearBtn);
             }
+        }
+        if (canOpenBigMap) {
+            const bigMapBtn = button({ label: "Big map", onClick: () => this.onOpenBigMap() });
+            bigMapBtn.id = "building-big-map-btn";
+            bigMapBtn.title = this.keyMap.hint("Expand radar to full-screen map", "bigMap");
+            tools.push(bigMapBtn);
         }
         if (canTrade) {
             const trade = button({ label: "Trade goods", onClick: () => this.onTrade() });
@@ -1475,6 +1484,11 @@ export class BaseControls {
         if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
             this.endTool();
+            return true;
+        }
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && this.ghost.coastalDef) {
+            this.ghost.rotate();
+            if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
             return true;
         }
         if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {

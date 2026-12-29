@@ -39,8 +39,10 @@ import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
+import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -184,7 +186,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     AircraftComponent,
     VolatileComponent,
     OilFireComponent,
-    EmotionComponent
+    EmotionComponent,
+    TransportComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
@@ -328,7 +331,7 @@ export function serializeMatch({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
-        match: match ? clonePlain(match) : null,
+        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match) } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
@@ -463,6 +466,9 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
 
     // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
+    if (match) {
+        restoreNeutralTowns(match, data.match?.neutralTowns);
+    }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
     let restoredGround = null;
     if (data.groundState) {
@@ -507,4 +513,150 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         bolideCraters: Array.isArray(data.bolideCraters) ? clonePlain(data.bolideCraters) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
+}
+
+/**
+ * Capture a fast, atomic tick-boundary in-memory checkpoint (E12).
+ * Copies TileMap TypedArrays via `.slice()` instead of `Array.from` + JSON
+ * serialization so a 1-minute copy on a 512x512 map completes well under one step.
+ */
+export function captureFastCheckpoint({
+    world,
+    match = null,
+    commandSystem = null,
+    commandQueue = null,
+    seed = null,
+    tileMap = null,
+    groundState = null,
+    stripMines = null,
+    dieselSeeps = null,
+    marineOilSeeps = null,
+    bolideCraters = null,
+    meta = null,
+    gameVersion = DEFAULT_GAME_VERSION,
+    era = DEFAULT_ERA,
+    campaign = null,
+    rulesHash = null,
+    customRulesPatch = null,
+    stateHash = null
+} = {}) {
+    if (!world) {
+        throw new Error("captureFastCheckpoint requires an ECS world");
+    }
+    const entities = Array.from(world.entities)
+        .filter((e) => e && !e.destroyed)
+        .sort((a, b) => a.id - b.id)
+        .map(serializeEntity);
+
+    const projectileSystem = Array.from(world.systems ?? []).find(
+        (s) => s && typeof s.fire === "function" && Number.isInteger(s.nextProjectileId)
+    );
+    const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
+    const queue = commandQueue || commandSystem?.queue || null;
+    const pfSystem = Array.isArray(world.systems)
+        ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
+        : null;
+
+    return {
+        version: SAVE_FORMAT_VERSION,
+        seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
+        world: {
+            tick: Math.trunc(world.tick ?? 0),
+            simTimeMs: Math.trunc(world.simTimeMs ?? 0),
+            creationTime: Math.trunc(world.creationTime ?? 0),
+            nextEntityId: Math.trunc(Entity.nextId),
+            rngSeed: world.seed ?? null,
+            rngState: world.rng ? world.rng.getState() : null,
+            nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
+            entities
+        },
+        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match) } : null,
+        commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
+        tileMapSnapshot: tileMap && tileMap.terrain && tileMap.elevation && tileMap.flags ? {
+            version: 1,
+            width: tileMap.width,
+            height: tileMap.height,
+            tileSize: tileMap.tileSize,
+            biome: tileMap.biome,
+            terrainBytes: tileMap.terrain.slice(),
+            elevationBytes: tileMap.elevation.slice(),
+            flagsBytes: tileMap.flags.slice()
+        } : null,
+        groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
+        pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
+        stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
+        dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
+        marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
+        bolideCraters: Array.isArray(bolideCraters) ? clonePlain(bolideCraters) : [],
+        meta: meta ? clonePlain(meta) : null,
+        gameVersion,
+        era,
+        campaign,
+        rulesHash,
+        customRulesPatch,
+        stateHash
+    };
+}
+
+/**
+ * Convert an in-memory checkpoint captured by `captureFastCheckpoint` into the
+ * standard versioned save JSON string produced by `serializeMatch`.
+ */
+export function materializeCheckpoint(checkpoint) {
+    if (!checkpoint || !checkpoint.world) {
+        throw new Error("materializeCheckpoint requires a valid checkpoint");
+    }
+    const snap = checkpoint.tileMapSnapshot;
+    const payload = {
+        version: SAVE_FORMAT_VERSION,
+        seed: checkpoint.seed ?? null,
+        world: checkpoint.world,
+        match: checkpoint.match ?? null,
+        commandQueue: checkpoint.commandQueue ?? [],
+        tileMap: snap ? {
+            version: snap.version ?? 1,
+            width: snap.width,
+            height: snap.height,
+            tileSize: snap.tileSize,
+            biome: snap.biome,
+            terrain: Array.from(snap.terrainBytes),
+            elevation: Array.from(snap.elevationBytes),
+            flags: Array.from(snap.flagsBytes)
+        } : null,
+        groundState: checkpoint.groundState ?? null,
+        pathfinding: checkpoint.pathfinding ?? null,
+        stripMines: checkpoint.stripMines ?? [],
+        dieselSeeps: checkpoint.dieselSeeps ?? [],
+        marineOilSeeps: checkpoint.marineOilSeeps ?? [],
+        bolideCraters: checkpoint.bolideCraters ?? [],
+        meta: checkpoint.meta ?? null
+    };
+    payload.envelope = buildEnvelope({
+        kind: "save",
+        formatVersion: SAVE_FORMAT_VERSION,
+        gameVersion: checkpoint.gameVersion ?? DEFAULT_GAME_VERSION,
+        era: checkpoint.era ?? DEFAULT_ERA,
+        campaign: checkpoint.campaign ?? null,
+        rulesHash: checkpoint.rulesHash ?? null,
+        customRulesPatch: checkpoint.customRulesPatch ?? null,
+        stateHash: checkpoint.stateHash ?? null,
+        payload: extractSavePayload(payload)
+    });
+    return JSON.stringify(payload);
+}
+
+/**
+ * Dry-run migration, envelope checksum, and TileMap checks without mutating a
+ * live ECS world (E12). Throws a descriptive error if the save cannot load.
+ */
+export function validateSavePayload(json, { verifyChecksum = true } = {}) {
+    if (typeof json !== "string" || json.length === 0) {
+        throw new Error("Save data is empty or unreadable.");
+    }
+    const data = migrateSave(json);
+    verifyEnvelopeChecksum(data.envelope, extractSavePayload(data), { kind: "save", verifyChecksum });
+    if (data.tileMap) {
+        TileMap.fromJSON(data.tileMap);
+    }
+    return data;
 }

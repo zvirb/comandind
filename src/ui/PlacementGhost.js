@@ -10,7 +10,9 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { drawPlacementGrid, drawRangeCircle, outlineArcs } from "./kit/worldOverlays.js";
 import {
     DEFAULT_BUILD_RADIUS_TILES,
-    evaluateBuildingPlacement
+    evaluateBuildingPlacement,
+    evaluateCoastalPlacement,
+    isCoastalBuilding
 } from "../ecs/building/placementRules.js";
 
 /** DS12 section 3: building ghost renders at 72% opacity. */
@@ -41,23 +43,37 @@ export class PlacementGhost {
         this.width = 1;
         this.height = 1;
         this.weaponRangeTiles = 0;
+        this.coastalDef = null;
+        this.facing = null;
         this.lastEvaluation = null;
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0 } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, coastalDef = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
         this.height = Math.max(1, Math.trunc(Number(height) || 1));
         this.weaponRangeTiles = Math.max(0, Number(weaponRangeTiles) || 0);
+        this.coastalDef = isCoastalBuilding(coastalDef) ? coastalDef : null;
+        this.facing = null;
         this.lastEvaluation = null;
+    }
+
+    /** Rotate a coastal building ghost manually (R key, NV03). */
+    rotate() {
+        if (!this.coastalDef) return null;
+        const current = this.facing ?? this.lastEvaluation?.facing ?? 2;
+        this.facing = (current + 1) % 4;
+        return this.facing;
     }
 
     /** Exit placement mode and clear ghost/range graphics. */
     cancel() {
         this.active = false;
         this.buildingType = null;
+        this.coastalDef = null;
+        this.facing = null;
         this.lastEvaluation = null;
         this.graphics?.clear?.();
         this.rangeGraphics?.clear?.();
@@ -75,16 +91,27 @@ export class PlacementGhost {
     /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
     updateAtTile(tx, ty, friendlyBuildings = []) {
         if (!this.active || !this.tileMap) return null;
-        const ground = evaluateBuildingPlacement({
-            tileMap: this.tileMap,
-            tx,
-            ty,
-            width: this.width,
-            height: this.height,
-            friendlyBuildings,
-            buildRadiusTiles: this.buildRadiusTiles,
-            allowInitialBase: this.allowInitialBase
-        });
+        const ground = this.coastalDef
+            ? evaluateCoastalPlacement({
+                tileMap: this.tileMap,
+                tx,
+                ty,
+                def: this.coastalDef,
+                facing: this.facing,
+                friendlyBuildings,
+                buildRadiusTiles: this.buildRadiusTiles,
+                allowInitialBase: this.allowInitialBase
+            })
+            : evaluateBuildingPlacement({
+                tileMap: this.tileMap,
+                tx,
+                ty,
+                width: this.width,
+                height: this.height,
+                friendlyBuildings,
+                buildRadiusTiles: this.buildRadiusTiles,
+                allowInitialBase: this.allowInitialBase
+            });
         const evaluation = this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground;
         this.lastEvaluation = evaluation;
         this.draw(evaluation, friendlyBuildings);

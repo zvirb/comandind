@@ -241,6 +241,17 @@ Q("Q85", "How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX
    "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0"], 3,
   "Friends get a version that was chosen and played first (Markus, 28 Dec 2026), can try 2050 early with a clear Preview badge, and semver tags mark releases and allow a way back.",
   deps=["Q40"], blocks=["EX01", "R01", "R06", "R10", "R12"])
+Q("Q86", "How should inter-base supply depots and multi-modal routing work?",
+  ["Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
+   "One shared neutral depot building with no upgrades and road-only trucks"], 0,
+  "Markus, 29 Dec 2026: factions need named supply depots with travel-mode upgrades; depots automatically work out the route to other bases (including trucks onto ships across seas/rivers), prefer faster trains over trucks, and let trucks haul goods to a train station so trains move them faster.",
+  blocks=["EC75", "EC76", "GA-B27", "GB-B27", "GC-B27", "SA-B27", "SB-B27", "SC-B27"])
+Q("Q87", "Which sides field flamethrowers and crystal-seeding chemical sprayers?",
+  ["UN (UNCC / NCZM) gets Flamethrowers (burns crystal & bunkers); Geneva (GEC / GOS) gets Chemical Sprayers (seeds crystal fast on dead organic things, slowly on ground, 0 vehicle damage)",
+   "UN gets Flamethrowers; Front (NALF / ERF) gets Chemical Sprayers; Geneva stays precision/chemical-mortar only",
+   "UN gets Flamethrowers; both Geneva and Front get their own Chemical Sprayer variants"], 0,
+  "Matches quarantine-fire UN doctrine vs Geneva's Cherenkovite cultivation while keeping the Front focused on petrol bombs, converted civilian vehicles and acoustic reclamation.",
+  blocks=["AB10", "AB11", "AB33", "GV113", "SA-V06", "GA-V29", "SA-V29", "SC-V13", "GC-V15", "SC-V15", "GA-X35", "SA-X45", "GC-X06", "SC-X21", "GC-X29", "SC-X46", "EX23"])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
@@ -616,7 +627,7 @@ J("C18", "Poison gas that drifts with the wind", "Combat", "src/ecs/combat, src/
   goal="Gas gets soldiers out of places where bullets can't reach them, and turns against whoever forgets the wind.",
   do=["A cloud is a set of tiles with a strength. Each second it thins out, spreads a little and moves with the wind. It is heavy: it sinks into craters, strip mines and hollows and stays there longer, and walls and buildings stop it for a while. A light cloud lasts about 20 seconds, a heavy one about 60. Rain washes it out twice as fast.",
       "It hurts soldiers, animals, and the crews of open vehicles, more the longer they stay. Closed vehicles, tanks and buildings take nothing, but soldiers inside a building or a trench are driven out. Hurt soldiers cough, see less far and shoot slower. It is one kind of gas made from Cherenkovite, so AB20 (sickness and doctors) and M22 (touched ground) apply.",
-      "Where it comes from: the Front's Crystal Gas Rocket (C10, a heavy cloud); Geneva's Rocket-Assisted Chemical Mortar and Alpine Hazmat Trooper (light clouds); and accidents for all sides: a full Cherenkovite harvester that is destroyed lets out a light cloud, and damaged buildings leak (C19). The UN has no gas weapon. C10 uses this same cloud: whichever of the two rows comes first builds it.",
+      "Where it comes from: the Front's Crystal Gas Rocket (C10, a heavy cloud); Geneva's Rocket-Assisted Chemical Mortar, Alpine Hazmat Trooper and Pressurized Chemical Projector (light Cherenkovite clouds alongside AB33 crystal seeding, doing 0 damage to closed vehicles); and accidents for all sides: a full Cherenkovite harvester that is destroyed lets out a light cloud, and damaged buildings leak (C19). The UN has no gas weapon. C10 uses this same cloud: whichever of the two rows comes first builds it.",
       "Against it: soldiers in gas put on masks after 2 seconds and then take a third, but walk and see worse until they are out; hazmat troopers take nothing; units without orders walk out across the wind by themselves; and the Foam Tender and rain clear it.",
       "It works on everyone, also on the side that made it. The target cursor shows where the cloud will drift in the next 20 seconds. Gas in a town costs its trust at once and for long (GM05).",
       "Its colour is pale blue-grey like the story's dust, never green, with a drawn edge so that players see where it ends."],
@@ -729,7 +740,7 @@ J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas"
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
   goal="The wide river crossing of the 1950s: the way across for whole armies, and the first thing both sides want to hold.",
-  do=["The generator puts truss bridges over rivers too wide for a plain bridge, on main roads only, 2 vehicle lanes wide so that builders (3x) fit. Small stone bridges carry nothing larger than a tank.",
+  do=["The generator puts truss bridges over rivers too wide for a plain bridge (including M67 Great river crossings), on main roads only, 2 vehicle lanes wide so that builders (3x) fit. Small stone bridges carry nothing larger than a tank.",
       "It has several spans of steel girders between stone piers. Each span has its own health and falls alone, with whatever stands on it; the piers stay.",
       "Engineers mend it from either bank, one span after the other (M18). It has more health than a plain bridge: a few shells don't cut it, a bomb or a saboteur's charge under a span does.",
       "Every start is as far from a bridge as the next, and there is always a second way across somewhere, a ford or another bridge."],
@@ -848,17 +859,17 @@ U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it. Repairing their own works since C08: an engineer who stands beside a damaged building mends it. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
 U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mooring mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, turboprop strike planes, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Rigid Helium Airship Bomber). Read the flight type from data, so that the 2050 quadcopters and VTOLs can use the same code. List: docs/gameplay/units-1950.md.", "Tests.", ["Q12"])
-U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car and Chemical Survey Engineer, NALF Radio Listening Post.", "Tests.")
+U("U14", "Hidden units and detection", "M", ["FW01"], "Hidden units and buildings: the NALF Mirage Ambush Car (uses glare slats, disruptive nets and oil-smoke baffles; revealed when it fires or is hit), Saboteur, Wadi Runner (while crouching still), unmodified Road Car / Panel Van / Flatbed Pickup and closed Shutter-Gun Ambush Van passing as civilian traffic (AB31), Dug-in Gun, Tunnel Entrance and minefields, and the Stealth Tank and Thermal-Cloak Marksman in 2050. They show when they fire, when an enemy soldier stands next to them, or inside a detector's radius. Detectors: UNCC Searchlight Tower and Field Engineer (mines), GEC Rangefinder Recon Car, Chemical Survey Engineer and Facility Shock Guard flash-smoke, NALF Radio Listening Post and Wadi Runner.", "Tests.")
 U("U15", "Veterancy", "S", ["C03"], "XP from damage and kills; ranks boost stats.", "Threshold tests.", ["Q27"])
 U("U16", "Unit acknowledgement hooks", "S", ["U01", "AU01"], "Select/move/attack trigger the unit's response sound with a cooldown.", "Test.")
-U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars and raiders nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
+U("U17", "Saboteur, vehicle theft and the three heroes", "M", ["U03", "C03"], "The NALF Saboteur plants a satchel charge that wrecks a building after a few seconds. The NALF Salvage Mechanic climbs into a badly damaged enemy vehicle and drives off with it (vehicle theft stays NALF-exclusive; commandeering neutral civilian cars, vans and pickups and modifying them is AB31). The GEC Alpine Marksman (Q67) takes out soldiers from the longest range in the game, one at a time, and there is only one. The UNCC Wall Commander steadies soldiers and crews nearby (they panic later and calm down sooner, EM04), and the NALF Raid Leader makes cars, raiders and modified attack cars/vans/pickups (AB31) nearby drive and reload faster. Each side can have one living hero at a time.", "Tests per ability.")
 U("U18", "Wild Visceroids: spawning, merging and roaming near Cherenkovite", "S", ["EC09"], "Unprotected infantry killed in Cherenkovite can spawn wild small Visceroids; two small Visceroids merge into a large Visceroid; Visceroids roam near Cherenkovite and attack every faction; nobody can tame or command them (Q66).", "Tests.")
 J("U25", "Building garrisoning, bunker clearing and APC firing slits", "Unit behaviour", "src/ecs", "M", ["U09", "C03", "M13"],
   goal="Allow infantry to garrison civilian structures/bunkers and shoot from firing-port transports, while flame, chemical, breaching and squash-head weapons clear garrisons as described across units-1950.md and units-buildings-and-naval-2050.md.",
   read=["docs/gameplay/units-1950.md", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
   do=["Allow own infantry to enter neutral civilian buildings (`M13`) and garrisonable bunkers up to capacity, firing their weapons from inside while the structure absorbs standard kinetic hits; auto-eject survivors with damage if the building collapses (`C07`).",
-      "Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `2050 NCZM/ERF APC` and `GOS Eight-Wheel Security Carrier`, SY06) so embarked infantry fire while moving.",
-      "Give flamethrowers (`Crystal Burner`), chemical projectors/neutralisers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing."],
+      "Support `firingPorts: true` on designated transports (`UNCC Tracked Troop Carrier`, `NALF/ERF Road Car, Panel Van & Flatbed Pickup` when not on Hold Fire `AB31`, `2050 NCZM/ERF APC` and `GOS Eight-Wheel Security Carrier`, SY06) so embarked infantry fire while moving.",
+      "Give flamethrowers (`Crystal Burner`, `Flame Tank`, `2050 NCZM Purge Flamethrower Trooper`), petrol bombs (`Petrol-Bomb Fighter`), Cherenkovite chemical sprayers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`, `2050 GOS Bio-Crystal Seeder`, `Autonomous Chemical Sprayer` — clearing organic garrisons while dealing `0` damage to closed vehicles per `AB33`), `Breaching Tank`, `Squash-Head Tank` (`AB13`) and `thermobaric` warheads bonus anti-garrison damage/clearing."],
   gate="Tests for garrison entry/fire/exit, building collapse ejection, APC firing ports and anti-garrison clearing weapons; GIF.")
 J("U22", "Run 1950s runway, loitering and hovering aircraft in matches, with air-to-air interception", "Unit behaviour",
   "src/ecs/air, src/scenes/GameScene.js", "M", ["U13", "C09", "F19"], decisions=["Q12"],
@@ -991,8 +1002,13 @@ E("EC09", "Cherenkovite infantry hazard", "S", ["EC01"], "Unprotected infantry t
 E("EC10", "Wrecks: salvage, towing and recycling", "S", ["EC02", "C06"], "Wrecks are worth something, to each side in its own way. The NALF Salvage Mechanic strips them on the spot for steel and copper, and the Breaker's Yard recycles captured vehicles into part of their recipe. The UNCC Recovery Tank tows its own wrecks to a Field Workshop, where they are rebuilt for part of the price. The GEC Chemical Survey Engineer samples wrecks for assay recovery at the Ordnance Calibration Bay, speeding up research. Vehicles that take whole wrecks apart are EC33.", "Tests.")
 
 AB = lambda id, title, size, deps, goal, gate: J(id, title, "Unit behaviour", "src/ecs", size, deps, read=["docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"], goal=goal, gate=gate)
-AB("AB01", "Wall Layer: concrete walls laid while driving", "S", ["B06", "U03"], "The UNCC Wall Layer carries six wall pieces and lowers them behind it along a line the player drags. It reloads at a Tank Works or from a supply truck.", "Tests; GIF.")
-AB("AB02", "Spotting for artillery", "S", ["FW01", "C03"], "Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane, a GEC Rangefinder Recon Car or Tethered Rangefinder Balloon lengthens its reach, and shooting the spotter down blinds it.", "Tests with and without a spotter.")
+J("AB01", "Wall Layer: concrete walls laid while driving", "Unit behaviour", "src/ecs", "S", ["B06", "U03"],
+  read=["docs/gameplay/walls-and-gates.md", "docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md"],
+  goal="The UNCC Wall Layer carries six wall pieces and lowers them behind it along a line the player drags. It reloads at a Tank Works or from a supply truck.",
+  do=["Lay up to 6 directional `blast-wall` in-between sections per load along an 8-way line (`E-W`, `N-S`, `NE-SW`, `NW-SE`), snapping cleanly onto or ending with corner posts, gates or gun placements (`B06`).",
+      "Reloads slabs at a Tank Works or from a supply truck; persists remaining slab count in saves and replays."],
+  gate="Tests; GIF.")
+AB("AB02", "Spotting for artillery", "S", ["FW01", "C03"], "Artillery reaches further than it sees. It may fire at anything its own side sees within range, so a UNCC Spotter Plane or Radio Spotter, a GEC Rangefinder Recon Car, Optical Rangefinder Soldier or Tethered Rangefinder Balloon, or a NALF Wadi Runner lengthens its reach, and losing the spotter blinds it.", "Tests with and without a spotter.")
 AB("AB03", "Decoys: canvas tanks and factories", "M", ["FW01", "B02", "C03"], "The NALF Decoy Truck sets up canvas Salvaged Tanks, and the Decoy Site looks like a Desert Workshop. The enemy, computer players included, sees and targets them as real until they are hit once or a detector is near. The owner always sees that they are canvas.", "Tests for what each side is told, also in saves; GIF.")
 AB("AB04", "Smoke screens", "S", ["FW01", "C03"], "The NALF Smoke Truck lays smoke for about 10 seconds. Units can't aim into, out of or through it; shells already in the air still land.", "Tests; GIF.")
 AB("AB05", "Mines: lay, find and clear", "M", ["C05", "U14"], "The NALF Saboteur lays single mines and the Minefield is built like a building. They go off under enemy vehicles, stay hidden from the enemy, and the UNCC Field Engineer and Breaching Tank and the GEC Chemical Survey Engineer and Rangefinder Recon Car find or clear them. Own units drive around them.", "Tests.")
@@ -1000,15 +1016,15 @@ AB("AB06", "Tunnels for soldiers", "M", ["B02", "U09"], "Soldiers who enter one 
 AB("AB07", "Field repair vehicle", "S", ["C08"], "The UNCC Recovery Tank repairs damaged vehicles near it, one at a time, for part of the price, and goes to the next by itself.", "Tests.")
 AB("AB08", "Geneva precision rangefinders and autoloader fire-control", "M", ["C03", "AB02"], "GEC stereoscopic rangefinder tanks and oscillating autoloaders gain longer range, faster projectile velocity and rapid cadence when stationary or spotted by a Rangefinder Recon Car or Tethered Rangefinder Balloon, offset by lighter armour than UNCC.", "Tests stationary vs moving and spotted vs unspotted; GIF.")
 AB("AB09", "Unstable chemical compounds: cook-off, breech misfire and volatile blast", "S", ["C04", "C05"], "Expand the deterministic VolatileComponent rules across GEC's per-faction 1950s unit defs once F19 splits them: Tier 1 zero volatility, Tier 2 mild destruction blast only, Tier 3–4 critical cook-off below 35% HP, rare breech misfire splash and violent chemical blast damaging friend and foe alike. The Twin-Drum Experimental Tank has the highest misfire chance.", "Tests per tier and deterministic replay.")
-AB("AB10", "Rocket-Assisted Chemical Mortar residue and Crystal Burner", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner destroys patches and holds back growing fields.", "Tests.")
-AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized neutraliser.", "Tests; GIF.")
+AB("AB10", "Rocket-Assisted Chemical Mortar residue and UN flamethrower crystal burning", "S", ["C05", "EC02"], "A shell of the GEC Rocket-Assisted Chemical Mortar leaves a small reactive patch of Cherenkovite residue that hurts soldiers and can be harvested. The UNCC Crystal Burner (and Tier 3 Flame Tank once SA-V29/AB33 land) burns back mortar patches, wet Cherenkovite seed residue and growing crystal fields.", "Tests.")
+AB("AB11", "Volatile Charge Sapper and Alpine Hazmat Trooper", "S", ["C04", "EC09"], "The GEC Volatile Charge Sapper launches unstable hypergolic glass flasks that splash heavily and burst if he is killed. The Alpine Hazmat Trooper resists Cherenkovite dust and sprays pressurized Cherenkovite catalyst mist that deals 0 damage to closed vehicles, kills infantry and garrisons, and triggers AB33 crystal seeding.", "Tests; GIF.")
 AB("AB12", "Stratospheric Railway Gun", "S", ["C04", "C07", "AB02"], "The UNCC's tier 4 gun shells buildings up to half a map away. Each shot takes long to load, warns the target with a whistle, and needs a unit or spotter of its own side that sees the target. It turns slowly and has a wide dead zone around it. It is a building, not a superweapon: that is the atom bomb (C10).", "Tests for range, dead zone and sight; GIF.")
-AB("AB13", "Squash-head shells and the wire-guided missile", "S", ["C04", "AB08"], "Two GEC weapons of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Wire-Guided Missile Carrier steers one slow missile at a time along a wire: it follows a moving vehicle and hits hard, but the carrier must stand still and keep the target in sight until it lands. If the carrier moves, is destroyed or loses sight, the missile falls short. It can't shoot at aircraft.", "Tests per weapon, including a missile that loses its carrier, and deterministic replay; GIF.")
+AB("AB13", "Squash-head shells and the wire-guided missile", "S", ["C04", "AB08"], "Two GEC weapons of tier 3 (docs/gameplay/units-1950.md). The Squash-Head Tank's shells do good damage to armour and more to bunkers, walls and buildings, and little to soldiers beside the target. The Wire-Guided Missile Carrier and foot Wire-Guided Anti-Tank Operator steer one slow missile at a time along a wire: it follows a moving vehicle and hits hard, but the shooter must stay still and keep the target in sight until it lands. If the shooter moves, is killed/destroyed or loses sight, the missile falls short. It can't shoot at aircraft.", "Tests per weapon, including a missile that loses its shooter, and deterministic replay; GIF.")
 AB("AB14", "Foam Tender: fires, cook-offs and slowed vehicles", "S", ["C04", "AB09"], "The GEC Foam Tender (tier 3) sprays foam on the ground and on vehicles. Foam puts out burning oil and burning vehicles, stops a badly damaged friend from cooking off (AB09) while it lasts, and slows every vehicle that drives through it, friend or foe. It fades after a while and does nothing to soldiers. The tender has no gun.", "Tests; GIF.")
 AB("AB19", "Geneva's small computers and batteries", "M", ["AB08", "C04"], "What the crystal gives GEC on the battlefield (docs/gameplay/units-1950.md). Geneva's guns and tanks near a Computing Truck (tier 3) reach further and spread less; several trucks don't add up, and the bonus ends when the truck is destroyed. The Alpine Half-Track Carrier can switch to its crystal battery: for a while it makes no engine noise and uses no diesel, then the engine charges it again. Numbers go in as data.", "Tests: bonus inside and outside the circle, two trucks, a lost truck, battery empty and charged, saves; GIF.")
 AB("AB20", "Crystal sickness, UN Doctors and the Field Hospital", "M", ["EC09", "C08", "EM05"], "Soldiers hurt by Cherenkovite (EC09) stay sick when they leave it: part of their health can't come back by itself. A UNCC UN Doctor heals soldiers near him one at a time and cures the sickness, and the Field Hospital does both for every soldier beside it. The doctor is unarmed. In a town he raises its trust in the UN a little (GM05, where that is built). On the other two sides the sickness wears off slowly near the headquarters. Vehicles and crews in sealed suits don't get sick.", "Tests: getting sick, healing, curing, wearing off, saves; GIF.")
 AB("AB21", "Council Tent: courage comes back sooner", "S", ["EM04", "B02"], "NALF soldiers and crews near a Council Tent calm down sooner and panic later, by a small amount set in `emotions.json`. Several tents don't add up. It names no faith and shows no symbol of one.", "Tests: inside and outside the circle, two tents, a destroyed tent.")
-AB("AB22", "Crystal left behind by the Splinter Missile", "S", ["C10", "AB10", "EC29"], "Where a dart of the GEC Splinter Missile lands, a small patch of Cherenkovite grows (Markus, 27 Dec 2026: it hurts infrastructure and needs to be cleaned up by harvesters). It slowly damages buildings, walls, power lines, pipes and tracks beside it, whoever owns them, and hurts soldiers like any crystal (EC09). It does not spread and never goes away by itself. A crystal harvester of any side can be sent to clear it and keeps the crystal; a UNCC Crystal Burner destroys it. The owner of a damaged building is told once where the patches are, and idle harvesters nearby take them first. Repairs hold only once the patch is gone.", "Tests: damage beside a patch and none further away, clearing by harvester and burner, the notice, computer players clearing it, saves and replays; GIF.")
+AB("AB22", "Crystal left behind by the Splinter Missile", "S", ["C10", "AB10", "EC29"], "Where a dart of the GEC Splinter Missile lands, a small patch of Cherenkovite grows (Markus, 27 Dec 2026: it hurts infrastructure and needs to be cleaned up by harvesters). It slowly damages buildings, walls, power lines, pipes and tracks beside it, whoever owns them, and hurts soldiers like any crystal (EC09). It does not spread and never goes away by itself. A crystal harvester of any side can be sent to clear it and keeps the crystal; a UNCC Crystal Burner or Flame Tank destroys it. The owner of a damaged building is told once where the patches are, and idle harvesters nearby take them first. Repairs hold only once the patch is gone.", "Tests: damage beside a patch and none further away, clearing by harvester and burner, the notice, computer players clearing it, saves and replays; GIF.")
 E("EC11", "Pollution and smog", "M", ["EC05", "DS27"], "Match-wide smog from 0 to 100, raised by dirty energy and lowered by clean energy, with the four tiers in src/game/resources.js: Clean Skies, Industrial Haze, Acid Smog, Blackout Crisis. Higher tiers cut farm yield, crystal regrowth, building health and dirty plant output.", "Deterministic sim tests for all four tiers.")
 E("EC12", "Trading between resources", "S", ["EC04", "EC15"], "Exchange command for all eight commodities (`food`, `concrete`, `steel`, `diesel`, `copper`, `crystal`, `plastics`, `helium`): 4:1 at first, 3:1 with a working refinery, 2:1 with a captured trade depot (M13). The trade, hunt and energy buttons on the resource bar change match state directly: send them through the command system (E03) instead.", "Tests for each rate, for refused trades and for replay of a trade.")
 E("EC13", "Mobile mine: unpack on a seam and dig", "M", ["EC01", "U10", "HM05", "HM06", "HM07"], "The mine is a vehicle, a type of harvester, not a building that is placed (Markus, 26 Dec 2026). Unit id `mobile-mine`, 2x size, made in the vehicle factory from tier 1. It drives down a ramp into a strip mine (HM07), unpacks on a free solid seam tile (`steel`, `concrete`, or `copper` — never oil/diesel seeps, which use `oil-rig` in EC16), and digs into its own store until full. It runs off-grid (0 base power). Once unpacked it stays (Q63): the seam lasts the whole match (EC23), and the mine grows deeper with upgrades (EC46). EC20 takes out the packing up that was built first. Several mobile mines (including rivals) can work separate seam pockets in one pit. Unpacked it replaces the old `mine` building entry: remove `mine` from the build menu and replace the 3-tile linking rule (`miningRadius`, `isDepositWithinMineRange`, MineComponent.linkNearbyNodes) with the seam pocket it occupies.", "Tests: refused off a solid seam, on a taken seam, and on an oil seep; unpacks, digs, fills and stops; refuses to pack up; digging ends when destroyed; saved and loaded while unpacked; GIF.", ["Q63"])
@@ -1130,7 +1146,17 @@ J("B16", "Barracks train infantry and vehicle factories build vehicles in a matc
       "Until the tabs of UI02 exist, list the units under the headings Infantry and Vehicles in the present build panel, for the barracks or factory nearest the middle of the screen, with the same cancel button (B15)."],
   gate="Tests: train and build for all three sides, two factories, no power, missing materials, a blocked exit, a lost factory, cancel, saves and replays. Played in the real game: build a barracks and a factory, train a soldier, build a tank and a truck, and give them orders; GIF.")
 B("B05", "Rally points", "S", ["B04", "B16"], "Produced units go to the factory's rally point.", "Test.")
-B("B06", "Walls, wire and barricades", "S", ["B02", "EC05"], "Barriers that join their neighbours: UNCC Concrete Blast Wall with a gate (blocks movement and ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade (cheap, weak), GEC Reinforced Perimeter Wall with a gate (precast Alpine dragon-tooth barrier, blocks without needing electricity). Gates open for their owner's units.", "Tests.")
+WALLS = "docs/gameplay/walls-and-gates.md"
+J("B06", "Wall segments, gates, gun-placement anchors and auto-joined wall sections", "Base building",
+  "src/ecs/building, src/core, public/assets/data", "M", ["B02", "EC05"],
+  read=[WALLS, "src/ecs/building/BaseBuildingSystem.js", "src/ecs/building/placementRules.js", "src/ecs/economy/NetworkLines.js", "src/core/CommandSystem.js"],
+  goal="Markus, 29 Dec 2026: wall sections automatically join between placed segments (corners, gun placements or gates) up to a maximum span length, either along a non-click drag chain or automatically to the closest segment when only one segment is closest.",
+  do=["Separate **segments** (anchor nodes: `1x1` wall corners/posts, dedicated `3x1` / `1x3` vehicle gates clearing a 3-tile pass for `Q55`/`U03` trucks, tanks and `3x` builders, and `1x1` / `2x2` perimeter gun placements tagged `wallAnchor: true`) from **in-between wall sections** (`1x1` continuous barrier spans with no embedded per-tile gate shutter).",
+      "Add pure deterministic span planning in `src/ecs/building/wallSpans.js` and `PLACE_WALL_SPAN` in `CommandSystem.js`: connect two segments along straight 8-way runs (`E-W`, `N-S`, `NE-SW`, `NW-SE`) up to `maxWallSpanTiles` (default `8` in `rules.json`, configurable per barrier family), reusing intact overlapping wall sections for free, paying per new section from base stock (`EC22`), and clearing movable friendly units via `B34` `siteClearing.js`.",
+      "Implement automatic closest-segment joining: when a corner, gate or `wallAnchor` gun placement is placed without an explicit `fromSegmentId` chain (and without `standalone: true`), automatically build the in-between wall sections if and only if **one single** eligible friendly segment within `maxWallSpanTiles` has an unobstructed straight span and is strictly closer than any other (never guess on an equidistant tie, and never auto-seal an active HQ, factory or refinery exit).",
+      "Make every in-between wall section a real simulated entity with its own HP, armour, directional cover (`C13`), crystal containment (`EC29`), damage state and rubble breach (losing 1–2 hit tiles opens a passable gap without collapsing the rest of the span), and recompute directional/junction socket state (`E-W`, `N-S`, `NE-SW`, `NW-SE`, 90° corner, 135° bend, T, cross, end, gate abutment, gun-placement abutment) when neighbours are built, sold or destroyed.",
+      "Implement faction barrier rules: UNCC Concrete Blast Wall + Blast Gate (blocks movement and direct ground fire) and Barbed Wire (stops soldiers, tanks crush it), NALF Rubble Barricade + Barricade Gate (cheap, weak), GEC Reinforced Perimeter Wall + Perimeter Gate (precast Alpine dragon-tooth barrier, blocks without needing electricity), plus 2050 wall families. Gates open automatically for own and allied units, block enemies and ground fire when shut, and support lock-open / lock-shut orders."],
+  gate="Pure + ECS tests: non-click chain span command, unique-closest auto-join, equidistant tie skipped, `maxWallSpanTiles` cap, `standalone` gun placement, 3-tile vehicle gate open/shut/lock for friends vs enemies and `3x` builder passage, single-section breach and repair, socket recomputation across all 8 directions, save/load and deterministic replay.")
 B("B07", "Base defences", "S", ["C03", "EC05"], "Base defences target per weapon data. UNCC Pillbox, Twin Gun Battery and 40 mm Flak Pit, NALF Dug-in Gun and Quad Gun Pit, and GEC Autocannon Pillbox need no crystal power. GEC Oerlikon Radar Flak Post and Heavy Hypergolic Casemate are stronger and rely on base power for radar prediction. The Dug-in Gun is hidden until it fires (U14).", "Tests.")
 B("B08", "What each side's radar building does besides the minimap", "S", ["M07", "EC05"], "Built already: the minimap is only on the screen while the player has a finished radar building with power (`hasWorkingRadar` in src/ecs/building/radar.js; Markus, 27 Dec 2026: radar is only visible when the building exists). Still to build is what each side's own building adds. UNCC Radar Station: also warns of aircraft early. NALF Radio Listening Post: also shows for a moment where enemies give orders. GEC Optical & Radar Fire-Control Station: also boosts precision rangefinding around itself. Losing power switches these off too.", "Test per faction.")
 B("B09", "Smugglers' Airstrip: vehicles delivered by cargo plane", "S", ["B04", "U13"], "The Front builds its own cars and trucks in the Desert Workshop, but buys tanks, tank hunters and jets abroad: a Propeller Cargo Plane flies them in and drops them off on the Smugglers' Airstrip. Shoot the plane down and the order is lost.", "Test and GIF.")
@@ -1592,6 +1618,37 @@ J("B33", "Buildings stand in the same sun as trees and tanks", "Base building", 
       "Dark contact where the slab meets the ground, with a worn edge of trodden earth instead of a clean cut line.",
       "Large areas in team colour keep light and shade. The ring round the dome of Geneva's headquarters is one flat blue, which makes it look like paper."],
   gate="Test that direction and length follow the rule for every building, tree and vehicle. Atlas size before and after. The same base before and after at normal and half size, on grass, sand and snow, with a tree and a tank beside each building.")
+# Markus, 29 Dec 2026: "wall sections automatically join walls between segments by dragging from previous segment to next
+# (non click drag) or automatically to closest if only one segment is closest. with maximum length... the in between segments
+# need to actually look like wall segments, this needs careful review of what the wall segments look like when built with
+# different directions built in... segments should actually be corners or gun placements or gates."
+J("B35", "Wall placement UI: non-click drag between segments and closest-segment auto-join preview", "Base building",
+  "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui", "M", ["B06", "UI02"],
+  read=[WALLS, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js", "docs/design-system/gameplay-feel.md"],
+  goal="Let players lay connected perimeters quickly by non-click dragging from one segment (corner, gun placement or gate) to the next up to maximum span length, or by seeing and confirming automatic closest-segment joins before clicking.",
+  do=["Add a pure `WallTool` controller wired into `BaseControls` and `PlacementGhost`: after placing a corner, gate or `wallAnchor` gun placement — or clicking an existing friendly corner, gate or gun placement while placing walls, gates or perimeter defences — moving the pointer **without holding the mouse button down** (non-click drag) previews the next segment ghost plus every directional in-between wall section along the straight 8-way span up to `maxWallSpanTiles`.",
+      "Show live span tile count against `maxWallSpanTiles`, combined resource recipe cost, green/red per-tile buildability, and clear feedback when over maximum length (`Too far for one wall span — place a corner, gate or gun post in between`) or blocked. Left-click issues `PLACE_WALL_SPAN` and keeps chaining from the newly placed segment; first right-click detaches chaining back to single-segment placement, and a second right-click or `Escape` exits placement without losing a ready item.",
+      "When not actively chaining, preview `B06`'s automatic closest-segment wall span whenever **only one** eligible friendly segment within `maxWallSpanTiles` is strictly closest; draw no auto-span on equidistant ties or when holding `Alt` / toggling **Stand alone** on the build card.",
+      "Auto-orient `3x1` / `1x3` gates perpendicular to the active wall span or road under the cursor, with `R` / **Turn** on the card to flip orientation."],
+  gate="Unit + JSDOM/browser tests: non-click pointermove chaining across multiple corners, gates and gun placements, `maxWallSpanTiles` limit feedback, right-click detach vs cancel, unique-closest preview vs equidistant-tie suppression, `Alt` / `Stand alone` isolated turret placement, and gate auto-orientation; GIF in PR.")
+J("B36", "Multi-direction wall visual review, match wiring and seam audit", "Base building",
+  "src/rendering, src/ui, src/dev, tests", "M", ["B06", "B35", "GV111", "RA08"],
+  read=[WALLS, "src/rendering/BuildingLookSystem.js", "src/dev/gallery/buildingsSection.js", ".agents/skills/game-check/SKILL.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="Wire the directional 3D wall sections, corners, gates and gun-placement joins into matches and placement ghosts, and carefully review and fix how walls look across every built direction, junction, gate, gun post and breach.",
+  do=["Wire `BuildingLookSystem` and `B35`'s placement ghost to select the exact directional sprite frame (`E-W`, `N-S`, `NE-SW`, `NW-SE` straight spans, end post, 90° corners, 135° cardinal-to-diagonal bends, T-junctions, 4-way crosses, `3x1` / `1x3` gates and gun-placement abutment collars) from `B06` socket state so both built walls and live ghosts look like real wall segments rather than boxes or 2D lines.",
+      "Add `?debug=roster&view=walls` multi-direction compound inspection board and automated seam/clipping tests (`tests/`) rendering complete closed compounds for UNCC (`blast-wall`, `wire-fence`, `dragons-teeth`), NALF (`rubble-barricade`) and GEC (`perimeter-fence`) across temperate grass, desert sand and winter snow.",
+      "Review and fix every direction and join at `100%`, `50%` and `4x` zoom: zero gaps or horizontal ladder-rung stepping on `N-S` and `NE-SW` / `NW-SE` diagonal runs, consistent upper-left sun shadows, clean joins into `1x1` pillboxes/bunkers and `2x2` gun batteries/casemates without covering barrels, slits or doors, open `3x1` and `1x3` gates passing a `2x` truck and `3x` builder cleanly, and single-tile rubble breaches (plus `B37` flattened chain-link spans) between standing directional neighbours.",
+      "Verify `M28` depth sorting along `E-W` and diagonal wall spans so units behind (north of) a wall show their occluded owner silhouette while units in front (south) render cleanly in front of the wall face."],
+  gate="Automated seam, 0-clipped-cell and depth-sort tests pass; `game-check` screenshots at `1x`, `0.5x` and `4x` on grass, sand and snow showing closed octagonal compounds (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corners, T-junctions, gates with a vehicle driving through, embedded `1x1` & `2x2` gun placements, and a blown-open breach for all three factions.")
+J("B37", "Chain-link fences: vehicles drive over and flatten sections, and nearby idle soldiers mend them for steel", "Base building",
+  "src/ecs/building, src/pathfinding, src/ecs/combat, public/assets/data", "S", ["B06", "U03", "EC04"],
+  read=[WALLS, "src/ecs/building/BaseBuildingSystem.js", "src/pathfinding/NavMap.js", "src/ecs/combat/RepairSystem.js", "public/assets/data/buildings.json"],
+  goal="Markus, 29 Dec 2026: chain-link fences operate with the same segment-and-span auto-joining, vehicles drive directly over them, and nearby idle soldiers repair flattened or damaged sections for steel.",
+  do=["Give `wire-fence` (and any chain-link fence family with `crushableByVehicles: true`) the same `B06`/`B35` segment-and-span placement (corners, `3x1`/`1x3` chain-link gate, gun-placement anchors, `maxWallSpanTiles`), blocking infantry while intact and letting sight and direct gunfire pass through.",
+      "Allow all ground vehicles (wheeled and tracked) to pathfind and drive directly over chain-link fence sections (`10%` crossing speed dip): driving over an intact section transitions that `1x1` tile into a persistent `flattened` (crushed) state (`RA08` flat mesh-and-posts frame) instead of deleting the entity from the wall span, opening the tile to infantry until mended.",
+      "Add deterministic idle-soldier fence mending: friendly infantry standing idle within `2` tiles of a `flattened` or `damaged` friendly chain-link section (no active order, not under fire or panicking, no enemy in weapon range, and no unit currently occupying the fence tile) automatically walk up and mend it back to intact (`4 s` for soldiers, `2 s` for engineers), spending `idleRepairCost` (`{ steel: 1 }` per section in `rules.json` / `buildings.json`) from the base stock (`EC22`).",
+      "Abort mending immediately if the soldier receives an order or spots an enemy, never raise a fence tile under a unit on top of it, and wait quietly without shortage-alert spam when base `steel` is `0`."],
+  gate="Deterministic tests: infantry blocked while intact and pass when flattened; vehicles path and drive straight over flattening only the crossed tile; nearby idle soldier mends flattened/damaged fence and deducts `1 steel` (engineer 2x faster); pauses at `0 steel`, waits while a vehicle sits on the tile, and cancels immediately on player order or enemy contact; save/load and replay.")
 CLIFFS = "docs/gameplay/cliffs-and-slopes.md"
 DISTRICTS = "docs/gameplay/where-ore-lies.md"
 # Markus, 28 Dec 2026: slopes, cliffs like the original games built them, ores that lie near one another, and deep.
@@ -1732,9 +1789,9 @@ J("EC29", "Cherenkovite field encroachment, spore wind-drift and concrete wall c
   goal="Over long matches, active Blossom Trees slowly seed Cherenkovite outward along wind vectors and crack unmaintained concrete wall footings unless burned back or repaired, as in Storyboard I panels 2.1, 4.2 and 2.3.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "src/ecs/economy/ResourceFieldSystem.js", "docs/gameplay/units-1950.md"],
   do=["Add a slow deterministic encroachment tick to `ResourceFieldSystem`: regrowing Cherenkovite fields fed by a Blossom Tree attempt to seed adjacent unpaved land tiles along a match-seeded wind bias, respecting paved roads, water and intact walls (accelerating during `M15` rain, as in Panel 2.3's rainy-season wall breach).",
-      "When creeping crystal abuts a wall/barricade tile (`B06`) for sustained intervals, apply slow crystalline footing stress damage (`rules.json`) that visibly cracks and eventually breaches neglected walls unless repaired (`C08`) or cleared/slowed by `UNCC Crystal Burner` flame (`AB10`) and `GEC Alpine Hazmat Trooper` inhibitor spray (`AB11`, slowing local field encroachment like the Geneva chemist's powder in Panel 4.2).",
+      "When creeping crystal abuts a wall/barricade tile (`B06`) for sustained intervals, apply slow crystalline footing stress damage (`rules.json`) that visibly cracks and eventually breaches neglected walls unless repaired (`C08`), burned back by `UNCC Crystal Burner` / `Flame Tank` flame (`AB10`, `AB33`), or washed clear while still wet residue by a `GEC Foam Tender` (`AB14`); Geneva's chemical sprayers (`AB33`) conversely seed new crystal fields up to the map cap.",
       "Cap total map crystal coverage in `rules.json` so 2-hour matches (`Q72`) never choke passable lanes or tank FPS."],
-  gate="Deterministic sim tests for windward seeding, wall containment and gradual cracking, flame/neutraliser pushback and coverage cap; screenshot of encroaching Blueglass held by a wall.")
+  gate="Deterministic sim tests for windward seeding, wall containment and gradual cracking, flame pushback and coverage cap; screenshot of encroaching Blueglass held by a wall.")
 
 # ---------------------------------------------------------------- Fog
 # ---------------------------------------------------------------- More defences for each side (Markus, 28 Dec 2026)
@@ -1815,10 +1872,10 @@ J("AB29", "Guns, torpedoes and mines that guard a coast", "Unit behaviour", "src
       "Against them: aircraft and landings from the side for the turret, scouts and coming in from an angle for the boathouse, a power cut, or a saboteur on the cable for the mines.",
       "The boathouse and the mine station can only be placed where a sea or lake is open to ships, and are greyed out with the reason on maps without one. The turret can stand anywhere."],
   gate="Tests: each at each ship size, spotter and none, slow turning, power cut, lane and dodging, disguise found out in three ways, own and civilian ship over a mine, cable cut, refilling, land map, saves and replays. A cruiser with an escort can still win against one of each. GIF of each.")
-J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/pathfinding, src/ui, public/assets/data", "M", ["B07", "U14", "EC10", "EC05"],
-  read=[DEFENCES, B50_DEFENCES],
+J("AB30", "Dragon's Teeth, Buried Tank and Rising Turret", "Unit behaviour", "src/ecs/building, src/ecs/combat, src/pathfinding, src/ui, public/assets/data", "M", ["B06", "B07", "U14", "EC10", "EC05"],
+  read=[DEFENCES, B50_DEFENCES, WALLS],
   goal="The second new defence of each side, for the land (Markus, 28 Dec 2026: \"ok, but what about 2 more for each faction?\").",
-  do=["UNCC Dragon's Teeth, tier 1: placed by dragging like a wall. Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
+  do=["UNCC Dragon's Teeth, tier 1: uses `B06`/`B35` non-click drag chaining and unique-closest segment auto-join up to `maxWallSpanTiles` between corner piers, gates and gun placements, with directional belt sections (`GV111`). Stops all vehicles, own ones too; soldiers cross at three quarters of their speed; shots pass over. Tanks look for a way round, and drive at a gap if there is one. Engineers of any side clear a tile in 10 seconds, breaching tanks and heavy shells break it. No upkeep, no power. A row that would shut in the player's own vehicles gets a warning.",
       "NALF Buried Tank, tier 2: build it for its price, or cheaper by ordering a Salvage Mechanic to a tank wreck (EC10): he digs it in where it lies, or within 6 tiles of it. It keeps the gun and range of the tank it was, turns all round, takes half damage from the front and full from behind and above. Hidden until it fires (U14). It can't be dug out again. A Front tank that is badly damaged can be dug in as well.",
       "GEC Rising Turret, tier 3, needs power: down by itself while there is no enemy, so that it looks like a round slab. Up in 1.5 seconds, two exact shots, 9 tiles, down again for 6. Down it takes a tenth of the damage, up the full amount. Vehicles can drive over it while it is down. Cut the power and it stays down; hit hard while it is up, it jams there until it is mended.",
       "Orders for the turret: rise by itself (standard), stay up and fire faster, stay down until told. So a player can let the first tanks pass and fire at them from behind."],
@@ -1867,6 +1924,61 @@ J("AU36", "Sounds of the new defences", "Audio", "src/audio, public/assets/audio
       "Chalet shutters, field telephone ringing in the observation post, dead line when the wire is cut.",
       "Captions for the missile and the barrage with their direction. The missile's start is heard further than its hit."],
   gate="All on one page to listen to; each is told from the others with eyes closed; loudness and number of voices by AU07.")
+
+# Markus, 29 Dec 2026: "there are not enough soldier like units in all factions but espetially the liberian front, which also requires regular
+# cars and vans and trucks to get around and modify as attack vehicles (as per the storyboard)"
+SOLDIERS_VEH = "docs/gameplay/soldiers-and-converted-vehicles.md"
+J("AB31", "Front regular cars, vans and pickups: road travel, civilian cover, commandeering in towns and modifying into attack vehicles",
+  "Unit behaviour", "src/ecs, src/ecs/combat, src/ui, public/assets/data", "M",
+  ["U09", "U14", "EC10", "C03", "M30", "SB-V31", "SB-V32", "SB-V33"],
+  read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
+  goal="Give NALF cheap Tier 1 civilian-bodied cars, panel vans and flatbed pickups to move fighters quickly under civilian cover, commandeer parked town vehicles, and refit any of them into nine asymmetric attack vehicles.",
+  do=["Unmodified `road-car` (`4` seats), `panel-van` (`6` seats) and `pickup-truck` (`6` seats) gain `+35%` speed on paved/dirt roads (`M30`), have no mounted weapon (`F8` leaves empty/unmodified ones out), let embarked fighters shoot from windows/beds (`U25`) unless on `hold_fire` (`U24`), and pass as civilian traffic (`U14`) while unmodified and holding fire — revealed if passengers shoot, within `3` tiles of an enemy detector/patrol, or inside an enemy base perimeter.",
+      "Commandeering on the map (`TW05`, `GV46`, `GV105`): ordering a NALF soldier into an unoccupied parked or abandoned civilian saloon/taxi, delivery van or farm/flatbed truck converts it into a NALF `road-car`, `panel-van` or `pickup-truck` with that soldier aboard (free in abandoned towns and friendly/protected towns `GM05`/`GM11`; small town-trust loss in neutral/distrustful towns; never ambulances or fire engines).",
+      "Workshop & field Attack Kits (`click-for-options` card): refit in `8 s` beside a friendly `Desert Workshop` or `Breaker's Yard`, or in `12 s` in the field by ordering a `Salvage Mechanic` onto the vehicle, with a `50%` steel/copper discount when consuming stripped wreck salvage (`EC10`).",
+      "Implement all nine data-driven 1950s Attack Kits from `soldiers-and-converted-vehicles.md`: Car -> `Twin-Gun Raider Car` (T1, keeps 2 seats), `Recoilless Ambush Car` (T2), `Clockwork Charge Car` (T2, requires `Saboteur` tech; driver leaps out on foot as `militia-fighter` `2` tiles before impact while locked wheel detonates the car — zero suicide crews); Van -> `Shutter-Gun Ambush Van` (T1, retains `U14` closed-van disguise out of combat after `15 s` unseen), `Mine & Drum-Trap Van` (T2, rear chute lays `AB05` mines or `AB25` drum traps), `Concealed Crate-Rocket Van` (T2, `4`-rocket salvo, reloads at workshop/supply truck); Pickup -> `Heavy MG Technical` (T1, 360-deg ground + low-AA `C09`, keeps 2 seats), `Recoilless AT Gun Truck` (T2), `Shoot-and-Scoot Mortar Truck` (T2, HE/smoke/flare).",
+      "Modified vehicles count as armed combat vehicles (`F8`) and receive the `Raid Leader` (`GB-V22`, `U17`) speed and reload aura."],
+  gate="Deterministic tests for road speed bonus, civilian disguise & break conditions, town commandeering trust rules, workshop vs mechanic refit timers, 50% wreck-scrap discount, all 9 kits (including Clockwork Charge Car driver bailout & Shutter-Gun Van re-disguise), Raid Leader aura and save/load; GIF.")
+J("AB32", "New 1950s soldier tactical roles: braced MG suppression, petrol bombs, rifle grenades, foot spotters and regular marksmen",
+  "Unit behaviour", "src/ecs, src/ecs/combat, public/assets/data", "M",
+  ["C03", "C09", "C14", "C20", "C29", "U14", "AB02", "AB13",
+   "SA-V25", "SA-V26", "SA-V27", "SA-V28",
+   "SB-V25", "SB-V26", "SB-V27", "SB-V28", "SB-V29", "SB-V30",
+   "SC-V28", "SC-V29", "SC-V30", "SC-V31"],
+  read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md"],
+  goal="Wire data-driven combat and scouting abilities for all 14 new 1950s soldiers across UNCC, NALF and GEC.",
+  do=["Braced automatic fire & `C14` suppression: `UNCC Heavy Machine-Gun Crew` (`1.5 s` tripod brace bonus; fires unbraced inside `Garrison Blockhouse`), `NALF Light Machine-Gunner` and `GEC Fortress Automatic Rifleman` deal elevated suppression pinning enemy squads.",
+      "Arcing infantry ordnance over walls (`C29`): `UNCC Rifle Grenadier` (frag + short smoke toggle), `NALF Petrol-Bomb Fighter` (ignites vehicles, bunkers and dry grass via `C20`), `UNCC Trench Mortar Soldier` (reaches `9.0` tiles when spotted via `AB02`) and `GEC Facility Shock Guard` (magnesium flash-smoke canisters briefly cutting raider/saboteur accuracy and revealing nearby hidden infantry).",
+      "Foot reconnaissance & artillery/missile guidance: `UNCC Radio Spotter` (tightens spread for `Siege Howitzer`, `Rocket Barrage Battery`, `Battleship Turret` and `Stratospheric Railway Gun`), `GEC Optical Rangefinder Soldier` (feeds `AB08` rangefinder tanks, `Chemical Mortars` and `AB23` `Upright Missile Batteries`), and `NALF Wadi Runner` (`U14` crouch-still concealment, zero `M34` bird flush while creeping, fast vehicle commandeering).",
+      "Specialists on foot: trainable `NALF Wadi Sharpshooter` (bonus vs infantry, gun crews and open-top vehicle crews, strictly shorter range/slower cadence than GEC's unique Tier 4 `Alpine Marksman` hero), `NALF Heavy Anti-Air Gunner` (`C09` low-altitude AA + light-vehicle fire from ridges and `U39` roofs), and `GEC Wire-Guided Anti-Tank Operator` (`AB13` stationary wire guidance on foot)."],
+  gate="Deterministic unit tests covering tripod brace/suppression, petrol-bomb fire ignition, rifle-grenade/mortar wall clearance, flash-smoke reveal/debuff, foot spotter accuracy bonuses, Wadi Runner concealment, Wadi Sharpshooter vs hero bounds, foot AA and foot wire-missile loss on move; GIF.")
+J("AB33", "UN flamethrowers and Geneva Cherenkovite chemical sprayers: fast crystal bloom on organic deaths, slow ground seeding and zero vehicle damage",
+  "Unit behaviour", "src/ecs, src/ecs/combat, src/ecs/economy, public/assets/data", "M",
+  ["C02", "C05", "C20", "EC01", "EC09", "AB10", "AB11", "SA-V06", "SA-V29", "SC-V13", "SC-V15", "GV113"],
+  read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
+  goal="Implement Markus's Q87 flamethrower vs Cherenkovite chemical-sprayer rules: UN flamethrowers burn crystal, bunkers and vehicles, while Geneva's chemical sprayers deal 0 damage to vehicles, rapidly spawn new Cherenkovite crystal fields wherever organic things die, and slowly seed crystal on sprayed ground.",
+  do=["UN flamethrowers (`UNCC Crystal Burner` `SA-V06` and Tier 3 `Flame Tank` `SA-V29`, extended to 2050 `NCZM Purge Flamethrower Trooper` `SA-X45` in `EX23`): stream flame warhead bypassing `C13` wall cover and `C14` prone reduction, clearing garrisons (`U25`), damaging vehicles and flammable structures (`C20`), igniting dry grass/woods (`M32`, `M33`), and burning back live Cherenkovite tiles plus wet ground-seeding residue into temporary scorched earth (`90 s` nucleation lock).",
+      "Geneva Cherenkovite chemical sprayers (`GEC Alpine Hazmat Trooper` `SC-V13` and Tier 3 `Pressurized Chemical Projector` `SC-V15`, extended to 2050 `GOS Bio-Crystal Seeder` `SC-X21` and `Autonomous Chemical Sprayer` `SC-X46` in `EX23`): add `chem-sprayer` damage rules dealing **`0` damage** to closed vehicles, tanks, hovercraft, drones, aircraft and ships (`light`, `heavy`, `hover`, `drone`, `aircraft`, `naval`), while dealing full chemical damage to unprotected soldiers, open-top emplacement crews, building/bunker garrisons (`U25`), farm/wild animals, crops and trees (sealed hazmat units take `0`; spraying in towns causes `GM05` trust loss).",
+      "Fast organic-death crystal bloom (`~2-4 s`, `rules.json`): whenever any organic entity (soldier, townsperson, animal, tree, bush or crop tile) dies from `chem-sprayer` damage or while coated in active Cherenkovite spray, nucleate its tile within `2-4 s` into a live, regrowing, harvestable cyan-blue Cherenkovite crystal field tile (`EC01`, `GV113`).",
+      "Slow ground crystal seeding (`~30-45 s`, `rules.json`): spraying unpaved passable earth, grass, mud or sand accumulates wet cyan Cherenkovite seed residue (`GV113`) that matures after `30-45 s` into a new regrowing Cherenkovite crystal tile (blocked on water, paved roads, intact building footprints and scorched firebreaks, and respecting the `EC29` map crystal-coverage cap; `UN` flamethrowers burn wet residue off and `GEC Foam Tender` `AB14` washes unhardened residue clear).",
+      "Persist wet seed-residue timers and organic-bloom queues in `SaveLoad.js` and `hashSimState` for lockstep/replay determinism."],
+  gate="Deterministic tests verify 0 damage from chemical sprayers against every closed vehicle class, lethal damage to soldiers/garrisons/animals/trees, fast 2-4 s harvestable Cherenkovite crystal bloom on organic deaths, slow 30-45 s ground crystal seeding, UN flamethrower sterilisation of both live crystal and wet residue, coverage-cap compliance and save/load/replay parity; GIF.")
+J("AI58", "Computer players field mixed soldier squads, commandeer town vehicles, refit Front cars/vans/pickups and play flamethrowers vs chemical sprayers",
+  "AI opponent", "src/ai", "M", ["AB31", "AB32", "AB33", "AI18"],
+  read=[SOLDIERS_VEH, "docs/gameplay/computer-player-styles.md"],
+  goal="Computer players of all three sides mix the new soldiers into combined-arms squads, Front AI travels in and refits regular cars/vans/pickups, UN AI burns crystal and bunkers with flamethrowers, and Geneva AI cultivates new Cherenkovite fields with chemical sprayers without wasting spray on tanks.",
+  do=["Replace rifle-only barracks queues with faction-true mixed squads: UNCC pairs `Containment Riflemen` with `Heavy Machine-Gun Crews`, `Rifle Grenadiers`, `Trench Mortar Soldiers`, `Radio Spotters`, `Crystal Burners` and `Flame Tanks` (garrisoning `Garrison Blockhouses` and burning back encroaching or Geneva-seeded crystal); GEC screens tanks and towers with `Fortress Automatic Riflemen`, `Optical Rangefinder Soldiers`, `Facility Shock Guards`, `Wire-Guided Anti-Tank Operators`, `Alpine Hazmat Troopers` and `Pressurized Chemical Projectors`; NALF swarms with `Submachine-Gun Raiders`, `Petrol-Bomb Fighters`, `Wadi Runners`, `Light Machine-Gunners`, `Wadi Sharpshooters` and `Heavy Anti-Air Gunners`.",
+      "Geneva (`GEC`, and 2050 `GOS` once `EX23` lands) AI targets infantry, garrisons, woods or wild brush near its refineries with chemical sprayers to grow new harvestable Cherenkovite patches (`AB33`), never orders chemical sprayers to attack closed vehicles (`0` damage), and retreats unescorted sprayers behind anti-tank units when enemy armour approaches.",
+      "NALF (and 2050 ERF once `EX23` lands) AI builds or commandeers abandoned/friendly-town `Road Cars`, `Panel Vans` and `Flatbed Pickups` (Easy skips disguise tricks; Normal+ slips `Shutter-Gun` / `Crate-Rocket` vans down roads; Hard/Brutal refits pickups and cars with `Salvage Mechanics` using wreck scrap to counter spotted enemy aircraft with `Heavy MG Technicals`, armour with `Recoilless` kits, and walls with `Mortar` trucks)."],
+  gate="Headless match tests on 3 seeds verify all 3 AI factions train mixed soldier types, UNCC burns crystal/bunkers with Crystal Burners & Flame Tanks, GEC grows harvestable crystal with chemical sprayers and never targets closed vehicles with them, and NALF AI commandeers and modifies cars/vans/pickups without stealing ambulances or fire engines.")
+J("AU42", "Sounds and callouts of the new soldiers, flamethrowers, chemical sprayers, civilian horns and workshop vehicle conversions",
+  "Audio", "src/audio, public/assets/audio", "S", ["AU03", "AB31", "AB32", "AB33"],
+  read=[SOLDIERS_VEH, "docs/design-system/audio-language.md"],
+  goal="Distinctive weapon foley, flamethrower/chemical-sprayer cues, civilian engine/door cues and workshop conversion sounds for the new units and Front vehicles.",
+  do=["Weapons, flame & crystal spray: heavy belt-fed MG burst, stamped submachine-gun chatter, spigot rifle-grenade pop, glass petrol-bomb clink-and-whoosh, magnesium flash-smoke hiss, portable DShK bark, wire-spool hum, heavy `Flame Tank` ignition roar, pressurized Cherenkovite sprayer mist hiss and crystalline organic-bloom chime/crackle (`AB33`).",
+      "Front cars, vans & pickups: 1950s civilian starter cough, short double horn tap, panel-van sliding/rear shutters slamming open on ambush, welding torch crackle & spanner clatter during workshop/mechanic Attack Kit conversion, and driver bailout roll before a Clockwork Charge Car blast.",
+      "Short voice hooks routed through the existing `VO05` Kokoro/Gemini cast (`AU07` voice limits & subtitles)."],
+  gate="Audio debug page previews every cue cleanly; tests verify voice-cap compliance, fog-of-war silence and loudness within `VO06`.")
 
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
@@ -2016,12 +2128,12 @@ J("UI16", "Fingers: look around, pick units and give orders", "Interface", "src/
       "A second finger, a call, or leaving the page in the middle of a touch ends it without an order. The small map takes a tap and a drag."],
   gate="Tests of the recogniser with recorded touches: shaky taps, slow taps, flicks, a second finger halfway, a cancelled touch. Browser test with real touch events on a phone screen: scroll, zoom, pick one, pick ten, move, attack, harvest, attack-move, stop. The same orders by mouse and by touch give the same match. GIF.")
 J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui/lineTool.js, src/ui/BuildingPlacementUI.js", "M", ["UI16", "UI02"],
-  read=[PHONE, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js"],
+  read=[PHONE, WALLS, "src/ui/BaseControls.js", "src/ui/PlacementGhost.js", "src/ui/lineTool.js"],
   goal="Markus, 28 Dec 2026: \"give them different ways to ... place buildings\". A finger can't point without pressing and hides what is below it.",
   do=["By section 4 of the page: the building appears at the nearest free place to the middle of the screen; drag it, or tap another place; **Build here**, **Turn** where it can be turned, **Cancel** on the card. Letting go never builds.",
       "It keeps its distance to the finger; one a tile wide floats above it. Near the edge of the screen the view moves along. Dragging the ground still moves the view, two fingers still zoom.",
       "Red carries a cross as well as the colour, and the card says why in words, from the same reasons as with a mouse. If no place is free near by, it says that and shows how far the base reaches.",
-      "Walls, power lines, cables, pipes and railways: tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
+      "Walls, power lines, cables, pipes and railways: for walls (`B06`, `B35`), tap a corner, gate or gun placement (or place within `maxWallSpanTiles` of a single closest segment to preview the auto-join), tap or drag the next segment up to `maxWallSpanTiles`, see the directional wall sections and total price, then **Build here**; for lines, tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
       "The mouse way stays as it is. Both use the same check and the same command."],
   gate="Tests: nearest free place, distance kept, refused places with their reason, lines with both ends moved, not enough material. Browser test with touch on a phone screen: a power plant, a gun turret, a wall of ten tiles, a power line, a sale. GIF.")
 J("UI62", "The match on a phone screen", "Interface", "src/ui, src/ui/kit, src/ui/panelLayout.js, src/scenes, public/locales", "M", ["UI60", "UI03"],
@@ -2207,6 +2319,15 @@ J("UI27", "Radar that opens into a big map", "Interface", "src/ui", "M", ["DS-OK
       "Shows bases, own units, enemies in sight, alerts and the camera's view as the radar does, by the same rules (RadarContacts, and fog once FW04 is in). With more room it adds resource sites with their icons and what is left, power and transport lines, and names of towns and bases. Each kind can be switched off, and the choice is stored.",
       "Draw the ground again for the size of the big map, once, and only the marks each time. It must open within 100 ms on a map of 1024 x 1024."],
   gate="Tests: click against drag, going to a place at the corners of square and long maps, orders, losing the radar building, no enemy that the radar would hide. Opening time and FPS on 1024 x 1024. Screenshots at 1280 x 720 and 2560 x 1080.")
+# Markus, 29 Dec 2026: "the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly"
+J("UI68", "Fault: expand radar to full-screen map via a button, not by clicking the map itself", "Interface",
+  "src/ui/Minimap.js, src/ui/kit/panelFrame.js, src/ui/__tests__/BigMap.test.js", "S", ["UI27"],
+  read=[MENUS, KEYS, "src/ui/Minimap.js", "src/ui/BigMapOverlay.js", "src/ui/kit/panelFrame.js", "src/ui/__tests__/BigMap.test.js"],
+  goal="Markus, 29 Dec 2026: \"the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly\". Since UI27, left-clicking the small radar opens BigMapOverlay instead of jumping the camera.",
+  do=["In `src/ui/Minimap.js`, make every left-click, tap and drag on the minimap canvas move the camera immediately on `pointerdown` and `pointermove` (`_moveCameraToPoint`), never calling `onOpenBigMap` from canvas clicks or `pointerup`; right-click unit move orders stay as they are.",
+      "Add a dedicated **Expand** button on the Radar panel frame header beside Pin and Close (`createPanelFrame` extra header action, plus a compact corner button fallback when `Minimap` renders without `panelManager`) with `aria-label=\"Expand radar to full-screen map\"`, tooltip hint showing the `M` shortcut, and touch-safe target sizing on phone layouts (`UI62`). Clicking that button (or pressing `M`, or clicking the Radar building card button) opens `BigMapOverlay`.",
+      "Update `src/ui/__tests__/BigMap.test.js` so left-clicking and dragging the minimap canvas both move the camera immediately and never open `BigMapOverlay`, while clicking the Radar panel's Expand button and pressing `M` open `BigMapOverlay`."],
+  gate="`npx jest --runInBand src/ui/__tests__/BigMap.test.js src/scenes/__tests__/GameSceneRadar.test.js` passes; `game-check` confirms clicking around the radar snaps the camera at once without opening the big map, and the Radar header Expand button opens and closes the big map; screenshot of the Radar panel's Expand button in PR.")
 J("UI25", "Auto-hide and three ready-made layouts", "Interface", "src/ui", "S", ["UI24", "UI02", "UI03"],
   read=[MENUS],
   goal="More battlefield for those who want it, without arranging every panel by hand.",
@@ -2222,7 +2343,7 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
   do=["There is one match and one simulation, in the first window. Each extra window is a view: its own camera, zoom and size, the same units, fog, selection and orders. Orders given there go through the same command system (E03).",
       "First try two ways for a day and measure them: (a) the first window draws a second camera into the extra window, (b) the extra window draws by itself from the state it is sent. Take the one that keeps 60 FPS with 500 units and two extra windows, and write the numbers in the PR.",
       "Browsers slow down a window that is covered. The simulation must go on at full speed while any of the windows is visible, and in an online match always.",
-      "Open one from the Menu, or by a click with Ctrl held on the radar or the big map (UI27), which opens it at that place. A plain click there opens the big map or goes to the place. At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
+      "Open one from the Menu, or by a click with Ctrl held on the radar or the big map (UI27), which opens it at that place. A plain click on the radar moves the camera there at once (UI68), and on the big map moves the camera there and closes it (UI27). At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
       "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. The keys work in every window, pausing stops all of them, and leaving the match by the menu (UI10) closes the extra ones. Closing the first one asks first and closes the others; after a reload they can be opened again.",
       "Extra windows show only what the player may see. Nothing is sent over the network for them."],
   gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
@@ -2303,7 +2424,7 @@ GM("GM07", "Hold the junctions", "M", ["GM04", "U12", "EC22", "M13"],
    "Tests: a captured but unlinked prize doesn't count; a cut link stops it counting in the same step; the score; five prizes placed fairly on 5 seeds. Screenshot.", [TRANSPORT])
 GM("GM08", "UN Command's own win: close the ring", "M", ["GM04", "B06", "AB01", "EC01", "B10"],
    "UN Command wins by closing an unbroken wall round the map's richest crystal fields and holding it for 15 minutes: the quarantine it was sent to build.",
-   ["Mark the fields to be walled in at the start, for every side to see. Cliffs and water count as part of the ring, and so do closed gates.",
+   ["Mark the fields to be walled in at the start, for every side to see. Cliffs and water count as part of the ring, and so do intact wall sections, corners, closed gates and wall-joined gun placements (`B06`).",
     "Check the ring with a flood fill from the fields whenever a wall, gate or the ground changes, not in every step.",
     "A breach pauses the clock and shows on the map. Crystal that grows against a wall wears it down, so the ring needs upkeep.",
     "Open to a UN side from tier 3."],
@@ -2434,7 +2555,7 @@ GM("GM11", "Towns you protect send free soldiers", "M", ["GM05", "U15", "EM05"],
     "Every 4 minutes a protected town sends a squad of three volunteers, as long as it has young people to send: a village runs short after two squads, a big town after many, and it takes longer the more of them have fallen. They gather at the town, and the player commands them like any soldier.",
     "Volunteers are weaker than trained soldiers. Near home they are steadier (more loyalty, EM05) and see better in the dark; far from home they panic sooner. They earn ranks like everyone else.",
     "It is a deal: enemies that reach the houses cost trust, and a town that loses many volunteers waits longer before it sends more. If the guards leave, the volunteers stay but no new ones come.",
-    "A protected town is harder for a hidden cell to enter (GM09). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
+    "A protected town is harder for a hidden cell to enter (GM09), and willingly lends unoccupied parked civilian cars, vans or pickups to a protecting Front force without trust loss (AB31). All this works whether or not Win the towns is ticked. Until they have a drawing of their own, volunteers are the side's rifle soldiers with an armband."],
    "Tests: each part of protection missing in turn, the pace, a village that runs short, trust after a raid, loyalty near and far from home, saves; a headless match where a computer player earns a squad. Screenshot.")
 
 # Four more gifts of friendly towns, shown to Markus on the page; he answered "Perfect" (27 Dec 2026). A town is friendly to the
@@ -2502,7 +2623,7 @@ J("TW05", "Cars, buses and carts in towns, and accidents", "Map", "src/game, src
       "They keep to the right side of the road, give way at crossings, stop for people, and pull over for military vehicles, so that they never block an army. Tanks can drive over parked cars, which costs a little trust.",
       "Accidents: now and then, at most one per town in about 10 minutes, and more often at night, in rain, on ice and with a drunk in the road (TW06). Tyres squeal, two cars stand crooked with steam and a broken lamp, drivers get out and argue with their hands, a small crowd looks on, and a tow truck clears the road after a minute. Rarely one catches fire, which calls the fire brigade (TW04). Nobody dies in it.",
       "Traffic only slows near an accident. Military vehicles push past. A player's own vehicles never have such accidents by chance.",
-      "When shots fall, drivers stop and run, or turn round and leave town."],
+      "When shots fall, drivers stop and run, or turn round and leave town. Unoccupied parked or abandoned town cars, delivery vans and farm/flatbed trucks expose stable deterministic vehicle kind hooks (`car`, `van`, `pickup`) so Front soldiers can commandeer them (`AB31`), never ambulances or fire engines."],
   gate="Tests: rules of the road, giving way to an army, numbers by hour, frequency of accidents by weather and night, clearing up, no accident of player vehicles, same seed giving the same traffic, saves; 60 FPS over a city. GIF of an accident from the squeal to the tow truck.")
 J("TW06", "Weddings, drunks at night and other small events", "Map", "src/game, src/rendering", "S", ["TW02", "TW07"], read=[TOWN],
   goal="Small stories that happen by themselves, make a town feel alive, and sometimes matter for the match.",
@@ -2947,7 +3068,7 @@ J("PL08", "A warming world: four steps within one long skirmish", "Map", "src/ga
 J("PL09", "Clean up: filters, tall chimneys, trees and a day's work", "Base building", "src/ecs/building, src/ecs", "S", ["PL01", "WL05"], read=[DIRT],
   goal="A player who sees the damage can do something about it.",
   do=["Upgrades for dirty buildings: a filter (dear, half the smoke, needs changing by a truck now and then) and a tall chimney (cheap, clean at home, and the smoke comes down 30 tiles further on somebody else).",
-      "Sewage works at a refinery, trees that catch dust (WL05), engineers and Hazmat Troopers who take poisoned earth away, and Crystal Burners that must not be used near homes.",
+      "Sewage works at a refinery, trees that catch dust (WL05), engineers and Foam Tenders who take poisoned earth away, and Crystal Burners / Flame Tanks that must not be used near homes.",
       "A button on the smog icon lists the three dirtiest buildings and what each step would cost and bring.",
       "Clean plants of today's rules stay the best answer, but come later and cost more."],
   gate="Tests: each measure, the tall chimney's new victims, cost against effect, list, computer players, saves. Screenshot of the list.")
@@ -4615,7 +4736,7 @@ J("AI46", "Base layouts for each style, with a grid that lines up with the land"
   do=["**Messy:** the nearest free spot that brings most, for example the refinery next to the crystals and the factory next to the refinery. No streets, no order, no walls. Vehicles can always leave: a spot that would shut in a building, a mine or a field is refused.",
       "**Defender:** finds the narrow ways into its land from the walking data and closes the nearest ones first with a wall, a gate, guns behind it and light. Later a second line. Guns cover each other, some look to the back and some to the sky. Power stands in the middle.",
       "**Architect:** looks at the land before the first building. It finds the long straight edges within about 40 tiles (cliff, water, thick wood, road, rail) and takes the direction and starting line of its grid from the longest. Buildings stand on whole tiles, so along a diagonal edge the rows and the wall go in steps. Blocks of the same size, streets of two tiles, an avenue of three from headquarters to the main gate, buildings of a kind in rows with their fronts in line.",
-      "The Architect's wall runs along the grid from one obstacle to the next, so that cliffs and water do half of the work: it ends flush against them, corners are right angles, gates stand at the end of a street. Where the land bends, the wall takes a step and never leaves a gap.",
+      "The Architect's wall runs along the grid from one obstacle to the next, so that cliffs and water do half of the work: it places corner posts, `3x1`/`1x3` gates at street ends and gun placements as wall segments joined by `B06` spans up to `maxWallSpanTiles`, ending flush against obstacles without leaving a gap.",
       "The Architect adds what is cheap and pretty once the base can pay for it: light poles at equal distances (B29), trees along the avenue and flower beds at headquarters if those exist (TW28). It rebuilds what was destroyed on the same spot, and clears rubble first.",
       "If a grid leaves too little room, the Architect uses smaller blocks, then a second grid behind the next obstacle, and at last single free spots. No style ever stops growing because of its layout.",
       "**Raider:** small and close together, near a way out, cheap to lose. **Tycoon:** stores, stations and trade in the middle, a small base at every good field or mine. **Schemer:** tidy enough with streets as in B19, and small posts close to towns and allies.",
@@ -4730,15 +4851,15 @@ J("AI14", "AI mastery of the 1950s story arsenal: doctors, decoys, Computing Tru
   "src/ai", "M", ["AI11", "AI13", "C10", "AB13", "AB14", "AB19", "AB20", "AB21", "AB22", "EC24", "EC30"], decisions=["Q14", "Q25"],
   goal="Teach computer players in skirmish and the 12-mission campaign to play each faction's updated 1950s story doctrine, specialists, superweapons and crystal clean-up.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/gameplay/units-1950.md", "docs/gameplay/buildings-1950.md", "src/ai/systems/AISystem.js"],
-  do=["UNCC AI: field `UN Doctor` and `Field Hospital` (`AB20`) to cure crystal sickness and raise town trust, send `Crystal Burner` (`AB10`) to clear wall-stressing crystal (`EC29`) and `AB22` Splinter shards, spot for `Stratospheric Railway Gun` (`AB12`), escort `Atomic Bomber` runs (`C10`) and toggle `EC30` crystal-doped diesel when reserves permit.",
+  do=["UNCC AI: field `UN Doctor` and `Field Hospital` (`AB20`) to cure crystal sickness and raise town trust, send `Crystal Burner` and `Flame Tank` (`AB10`, `AB33`) to clear wall-stressing crystal (`EC29`), Geneva-seeded residue and `AB22` Splinter shards, spot for `Stratospheric Railway Gun` (`AB12`), escort `Atomic Bomber` runs (`C10`) and toggle `EC30` crystal-doped diesel when reserves permit.",
       "NALF AI: place `Council Tent` (`AB21`) at staging bases, mix `Canvas Decoys` (`AB03`) into tank/base clusters to absorb Geneva `Splinter Missile` darts (`C10`), pop `Mirage Ambush Car` smoke (`AB04`), lay `Saboteur` road mines and pipeline taps (`AB05`, `AB16`), fire `Crystal Gas Rocket` (`C10`) on troop massings and use `EC30` crystal fuel.",
-      "GEC AI: screen unarmed `Computing Truck` behind `Precision Rangefinder Tanks` and stationary `Wire-Guided Missile Carriers` (`AB13`, `AB19`), flank on silent `Alpine Half-Track` crystal batteries (`AB19`), pair `Foam Tender` (`AB14`) with damaged Tier 3-4 hulls to prevent `AB09` cook-offs, fire `Splinter Missile` (`C10`) at scouted clusters while dispatching harvesters to clear `AB22` crystal off its own lines, and manage `EC24` free-to-billed town power switches."],
+      "GEC AI: screen unarmed `Computing Truck` and `0`-vehicle-damage chemical sprayers (`Alpine Hazmat Trooper`, `Pressurized Chemical Projector`, `AB33`) behind `Precision Rangefinder Tanks` and stationary `Wire-Guided Missile Carriers` (`AB13`, `AB19`), spray infantry/woods to cultivate new harvestable Cherenkovite patches near refineries, flank on silent `Alpine Half-Track` crystal batteries (`AB19`), pair `Foam Tender` (`AB14`) with damaged Tier 3-4 hulls to prevent `AB09` cook-offs, fire `Splinter Missile` (`C10`) at scouted clusters while dispatching harvesters to clear `AB22` crystal off its own lines, and manage `EC24` free-to-billed town power switches."],
   gate="Headless sim tests per faction prove AI deploys its 1950s story specialists, fires and counters superweapons (decoys soaking darts, harvesters/burners clearing AB22 crystal, Foam Tender preventing cook-offs) and manages EC24 town contracts without fog cheating.")
 J("AI15", "2050 AI opponent doctrine: Reclamation Rigs, razor-vein routing, Ion Storm grounding, cargo-jet drops and sea-platforms", "AI opponent",
   "src/ai", "M", ["AI13", "AI14", "NV11", "EX02", "EX03", "EX04", "EX09", "EX10", "EX11", "EX12", "CU01", "CU03", "EX18"], decisions=["Q14", "Q25", "Q64", "Q80"],
   goal="Teach computer players in 2050 skirmish matches and all 4 Storyboard II scenario presets (EX13) to play NCZM, ERF and the wheeled/tracked/winged GOS roster by their updated 2050 rules.",
   read=["docs/expansion-2050/storyboard-2050-reclamation-war.md", "docs/expansion-2050/factions-and-xeno-ecology-2050.md", "docs/expansion-2050/units-buildings-and-naval-2050.md", "src/ai/systems/AISystem.js"],
-  do=["Task `U17` Reclamation Rigs by 2050 faction (`NCZM` thermobaric firebreaks ahead of heavy pushes, `ERF` Dead-Lattice soil reclamation for bounty and clear lanes, `GOS` seam overcharging and spore-vent capping), keep harvest/attack routes >= 6 tiles clear of neutral `vitrified-fauna` nests (`EX12`) unless clearing them, and follow up field reclamation near `EX18` `crystalDependent` towns with clean power or captured `CU03` desalination/food supply.",
+  do=["Task `U17` Reclamation Rigs and flame/chemical specialists by 2050 faction (`NCZM` `Purge Flamethrower Trooper` & `Slag-Burner` thermobaric firebreaks ahead of heavy pushes, `ERF` Dead-Lattice soil reclamation for bounty and clear lanes, `GOS` `Bio-Crystal Seeder` / `Autonomous Chemical Sprayer` cultivating new crystal patches from organic targets with `0` vehicle damage alongside `Crystal Resonance Seeder UGV` seam overcharging and spore-vent capping), keep harvest/attack routes >= 6 tiles clear of neutral `vitrified-fauna` nests (`EX12`) unless clearing them, and follow up field reclamation near `EX18` `crystalDependent` towns with clean power or captured `CU03` desalination/food supply.",
       "Route wheeled `GOS` trucks (`LiDAR Recon Car`, `Eight-Wheel Security Carrier`, `Automatic Gun Truck`, `Microwave Air-Defence Truck`, `Particle-Beam Carrier`, `Relay and Battery Truck`, `Drone Launch Truck`, `Rocket Truck`) around `Amber` razor-vein thickets while sending steel-tracked `GOS` armour and `ERF` hovercraft straight through (`SY06`, `EX02`, `EX03`).",
       "React to `Ion Storm` forecasts (`EX02`): recall/ground `Orca` VTOLs, `Strike Drone Jets` and `Solar Wing Bombers`, embark `Orcas` (`NCZM`), `Goliath` heavy quadcopters (`ERF`) and `Strike Drone Jets` (`GOS`) onto 2050 `N05` aircraft carriers (`NV11`/`EX03`) to launch offshore strikes clear of inland storm cells, keep `rf`-linked winged/quad drones inside `ew-rig` or `Relay and Battery Truck` (`SY10`) relay radii (`EX09`), and pivot `ERF` attacks to jam-proof `fiber-optic` FPVs and `USV` sea-drones.",
       "Use 2050 support calls, sabotage, superweapons, coastal blockades and naval boarding: `GOS` `Sabotage Teams` infiltrating enemy power/radar/superweapons while `NCZM`/`ERF` fits `CU01` `bypass rigs` and contests coastal `CU03` `desalination plants`; `GOS` `White Cargo Jet` 3-vehicle parachute drops onto unguarded flanks (`EX11`, `SY17`) and *Orbital Asteroid Drop* (`Q80`) aimed at high-value enemy clusters (clear of `ERF` EW scatter domes) where `GOS` follows up with a `Mobile Mine` and `Metal Truck` escort to mine the newly created asteroid ore seam; `ERF` *Catalytic Dead-Lattice Pulse*, amphibious *Helios-4* sea-platform boarding (`EX12`) and breaking/enforcing `EX18` sea-lane blockades; and `NCZM` *Thermobaric Quarantine Barrage* + `MRSI` shoot-and-scoot (`EX10`)."],
@@ -5369,12 +5490,21 @@ TRADE_ART = {
 }
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("trade-depot", f"{_name} trading building (works by orders)", [])]
+# Faction-named supply depots with travel-mode upgrades & automatic multi-modal routing (Markus, 29 Dec 2026). Appended last, so no id moves.
+SUPPLY_DEPOT_ART = {
+    "supply-depot": [
+        "3x3 tiles: a concrete or netted loading apron wide enough for two goods trucks, faction-specific transit bays/pens/dispatch hall, a dispatch office and marked staging lanes where the game draws queued crates, drums and pallets.",
+        "Visual states: dispatching (lamps, animated gantry/loader/clerk, moving dispatch board), idle (quiet yard), unpowered. Leave clear edge room on two sides for modular travel-mode upgrade parts of EC75 (rail spur pad, ferry ramp marker, air-freight pad)."
+    ],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_BUILDINGS[_fk] += [("supply-depot", f"{_name} supply depot (routes goods between bases)", ["Q86"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
              "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
              "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
              "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest gun ship", "aircraft-carrier": "an airfield that sails",
-             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself",
+             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself", "supply-depot": "routes and upgrades inter-base supply",
              "train": "carries goods between bases", "rail-station": "trains load here", "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
              "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
 BARGES = ["offshore-oil-rig", "tanker-barge"]
@@ -5482,7 +5612,7 @@ for fk, fname in FACTIONS:
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, [])
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, []) + SUPPLY_DEPOT_ART.get(bid, [])
              + ([f"1950s look: {look} See docs/gameplay/buildings-1950.md.", ERA_1950] if look else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         if bid not in SHARED_BUILDINGS and bid not in SHARED_1950:
@@ -5496,7 +5626,8 @@ for fk, fname in FACTIONS:
              + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea."] if bid in DOCK_ART else [])
              + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else [])
              + (["First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json."] if bid in RAIL_ART else [])
-             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else []),
+             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else [])
+             + (["First numbers come with EC75: 3x3 tiles, tier 1, unlocks road convoys and faction travel-mode upgrades (rail transfer spur, ferry/sea-link dispatch, air-freight dispatch)."] if bid in SUPPLY_DEPOT_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
     # The 1950s base game, from roster_1950.py
@@ -5507,8 +5638,10 @@ for fk, fname in FACTIONS:
         uid, name, big = u["id"], f"{now} {u['name']}", u["like"] in ("builder", "harvester")
         gid, sid = f"G{fk}-V{i:02d}", f"S{fk}-V{i:02d}"
         GFX_IDS.append(gid); STAT_IDS.append(sid)
+        _done_gjob = ("Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers."
+                      if gid == "GC-V13" else u["job"])
         J(gid, f"{fname} 1950s graphics: {name}", f"Graphics: {fname} units", f"art/units/{pre}-1950-{uid}", "M", ["DS-OK", "F09", "F18"] + fdeps,
-          goal=f"The {name} of the 1950s base game ({u['cls']}, tier {u['tier']}), graphics only. {u['job']} Look: {u['look']} Real model: {u['basis']}.",
+          goal=f"The {name} of the 1950s base game ({u['cls']}, tier {u['tier']}), graphics only. {_done_gjob} Look: {u['look']} Real model: {u['basis']}.",
           read=["docs/gameplay/units-1950.md", "docs/design-system/faction-identity-sheets.md", "docs/design-system/unit-art-spec.md",
                 "docs/expansion-2050/storyboard-1950-first-war.md"],
           do=[f"A new model and new sprites under the id `{pre}-1950-{uid}`, with `node scripts/art/hd/render-hd-units.mjs {pre}-1950-{uid}`. Facings, frames, team mask, shadow, size and pixel density come from the drawing spec `{u['like']}` (`src/data/roster1950.js` says which); a cameo per DS10.",
@@ -5548,12 +5681,18 @@ for fk, fname in FACTIONS:
         if shared:
             continue  # stats: the B row of the same building
         STAT_IDS.append(sid)
+        _is_wall_1950 = bid in ("blast-wall", "wire-fence", "dragons-teeth", "rubble-barricade", "perimeter-fence")
+        _is_gun_anchor_1950 = bid in ("pillbox", "twin-gun-battery", "flak-pit", "searchlight-tower", "garrison-blockhouse",
+                                      "dug-in-gun", "quad-gun-pit", "mortar-nest", "log-bunker", "buried-tank",
+                                      "autocannon-pillbox", "oerlikon-flak-post", "hypergolic-casemate", "wire-guided-post", "rising-turret")
         J(sid, f"{fname} stats and config: {name}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["F19", "DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"],
           goal=f"Data entry for the {name} (`{bid}`, {b['w']}x{b['h']} tiles, tier {b['tier']}): no art. {b['job']}",
-          read=["docs/gameplay/buildings-1950.md"],
+          read=["docs/gameplay/buildings-1950.md"] + ([WALLS] if (_is_wall_1950 or _is_gun_anchor_1950) else []),
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
-              "What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.", "Tooltip text."],
+              "What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.", "Tooltip text."]
+             + (["Configure `wallFamily`, `maxWallSpanTiles` (`8`), corner-post vs per-section costs, and separate dedicated `3x1`/`1x3` gate entry (`blast-gate`, `barricade-gate` or `perimeter-gate` where applicable) per `docs/gameplay/walls-and-gates.md` (`B06`)."] if _is_wall_1950 else [])
+             + (["Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors."] if _is_gun_anchor_1950 else []),
           gate="Schema valid; tests check prerequisites, production lists and that only its own faction can build it.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
@@ -5778,7 +5917,38 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31"]
+GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
+  "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
+  read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
+  goal="Render modular 16-facing weapon, scrap-armour, shutter-door and welding conversion layers for the Front's Road Car, Panel Van and Flatbed Pickup (plus commandeered town cars/vans/trucks).",
+  do=["Follow `docs/gameplay/working-animations.md`: render the 9 Attack Kits of `AB31` as separate aligned 16-facing upper/turret layers (`C15`) over `b-1950-road-car`, `b-1950-panel-van` and `b-1950-pickup-truck` (cut-roof twin-LMG ring + radiator slats, rear recoilless rifle + desert net, boot clockwork satchel rig, van sliding/rear firing shutters closed -> snapping open, van rear mine/drum roller chute, van 4-rail crate-rocket rack, pickup 360-deg 12.7 mm DShK pedestal + boiler-plate cab shutters, pickup 106 mm recoilless pintle + sandbags, pickup 82 mm mortar bed) plus DS10 kit cameos.",
+      "Add an `8`-frame workshop/mechanic refit overlay (jack stands, oxy-acetylene torch sparks, bolted steel plate going on) and keep base civilian sprites untouched. 2050 ERF kit overlays (`EX23`) follow after `QA11`."],
+  gate="All 9 modified combinations and refit frames preview cleanly in `?debug=roster` at 16 facings with 0 clipped cells and clear silhouettes at 100% and 50% zoom; screenshots in PR.")
+J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins", "Graphics: shared",
+  "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["DS-OK", "F09", "GA-W14", "GA-W33", "GB-W14", "GC-W12"],
+  read=[WALLS, "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="Draw real 3D directional in-between wall sections (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars for the 1950s walls of all three factions (`B06`, `B36`).",
+  do=["Render pure in-between wall sections (removing the per-tile embedded gate leaves and lifting booms from middle spans) in all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun `(-10, 14, -8)` — never by 2D mirroring or rotating PNGs — with skirted diagonal miter overlap so 45° spans join corner-to-corner without step-gaps or ladder-rung bars: UNCC Concrete Blast Wall, UNCC Dragon's Teeth belt, NALF Rubble Barricade and GEC Reinforced Perimeter dragon-tooth & I-beam wall.",
+      "Render dedicated `1x1` corner and junction posts (end post, four 90° L-corners, 135° cardinal-to-diagonal bends, T-junctions and 4-way crosses): UNCC bolted concrete bastion pier, NALF stone-timber-and-drum barricade bastion, and GEC chamfered Alpine granite-and-ivory pylon.",
+      "Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate and chain-link perimeter gate (`RA08`), NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.",
+      "Render short directional abutment collars so wall spans meet `1x1` and `2x2` gun placements flush with their slab or earth berm without covering firing slits, turret rings or doors. Keep existing `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files intact."],
+  gate="`?debug=roster` shows all directional spans, corners, junctions, gates and gun-placement collars with 0 clipped cells, consistent upper-left sun shadows and seamless joins; `npm run atlas` stays within texture budget; screenshots in PR.")
+J("GV112", "Directional 2050 wall sections, corner posts, gates and gun-placement joins", "Graphics: shared",
+  "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["GV111", "QA11", "GA-B12", "GA-B16", "GB-B12", "GC-B12", "GC-Y12"],
+  read=[WALLS, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/design-system/building-art-spec.md"],
+  goal="Bring the same 3D multi-direction in-between wall sections, corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars to the 2050 walls of NCZM, ERF and GOS.",
+  do=["Render pure directional in-between spans (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without per-tile gate shutters, plus corner/junction posts, `3x1`/`1x3` gates and gun-placement collars for NCZM Sandbag & Composite Concrete Walls (`RA09`), ERF Chain-Link & Composite Wall (`RA09`), and GOS matte-white ceramic/titanium Composite Barrier Wall (`SY01`, zero coils/domes/green crystal).",
+      "Keep all existing `a-wall`, `a-concrete-wall`, `b-wall`, `c-wall` and `c-2050-wall` files untouched in the repository."],
+  gate="`?debug=roster` (2050 mode) shows all directional spans, corners, gates and gun joins for NCZM, ERF and GOS with 0 clipped cells and seamless joins; `npm run atlas` stays within budget; screenshots in PR.")
+J("GV113", "Effects: Cherenkovite sprayer mist, rapid organic-to-crystal bloom and slow ground seeding", "Graphics: shared",
+  "art/shared, scripts/art/hd/fx", "M", ["DS-OK", "F09", "GT09", "GV04"],
+  read=[SOLDIERS_VEH, "docs/design-system/effects.md", "docs/design-system/terrain-art-spec.md"],
+  goal="Render pressurized cyan-blue Cherenkovite sprayer streams, rapid organic-death crystal bloom sequences and slow ground-nucleation overlays for AB33 (never neon green).",
+  do=["Render directional pressurized Cherenkovite aerosol cone streams (hand lance for `Alpine Hazmat Trooper` / `Bio-Crystal Seeder` and wide high-pressure turret jet for `Pressurized Chemical Projector` / `Autonomous Chemical Sprayer`) in pale cyan-blue mist (`#4CB8FF` / `#38BDF8`, <= 60% opacity so units stay readable, zero legacy green).",
+      "Render an `8`-frame rapid organic-to-crystal bloom sequence (`2-4 s` in `AB33`, 4 variations, non-gory/zero blood) where fallen soldiers, animals, trees or crops coated in spray crust over and sprout harvestable `GT09` cyan-blue Cherenkovite shards.",
+      "Render 4 soft-edged ground-seeding overlay stages (`wet cyan sheen -> fine frost needles -> budding splinters -> live stage-1 crystal field` over `30-45 s`) plus steam-and-ash burn-off frames when sterilised by UN flamethrowers (`Crystal Burner`, `Flame Tank`, `Purge Flamethrower Trooper`)."],
+  gate="All spray cones, 4 organic-bloom variants, 4 ground-seeding stages and flame burn-off frames preview cleanly in `?debug=roster` / effects viewer within `DS16` particle/VRAM budgets and zero `#39FF14` green pixels; GIF and screenshots in PR.")
 J("GV30", "Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks", "Graphics: shared",
   "scripts/art/hd, art/shared", "L", ["DS-OK", "F09", "TW07", "M37"],
   read=[PEOPLE, TOWN, "docs/design-system/unit-art-spec.md"],
@@ -6075,7 +6245,7 @@ RA("RA08", "Barbed Wire as a chain-link fence", "S", ["F09"],
    ["Redraw `a-1950-wire-fence`: a grey galvanised chain-link fence, a mesh of diamonds you can see through, stretched tight between thin round steel posts with a rail or tension wire at top and bottom. Three thin strands of barbed wire run along the top on short angled arms.",
     "Make the mesh a cut-out texture with see-through holes, coarse enough that the diamonds still read at game size and don't flicker when you zoom. Its shadow shows the mesh too.",
     "Take away the hoops, the thick slab and the striped bollards. The posts stand in small concrete feet on the bare ground. The owner's colour is a small sign on the mesh.",
-    "Keep the id, the 1x1 tile and the height of 0.6 tiles. Neighbours join into one unbroken fence: straight, corner, T, cross, end and single post.",
+    "Keep the id, the 1x1 tile and the height of 0.6 tiles. Render all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without 2D mirroring, plus corner, 135° bend, T, cross, end and single post pieces so neighbours join into one unbroken fence (`docs/gameplay/walls-and-gates.md`).",
     "Damaged: mesh torn and sagging, a post bent. Crushed by a tank: mesh and posts flat on the ground. Draw a new build menu picture.",
     "Keep the old model file, renamed, as with the other redraws."],
    area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
@@ -6379,17 +6549,17 @@ EX("EX04", "2050 edition: Drone Carriers, Reclamation Rigs, Sonic Inhibitors and
 EX("EX19", "2050 art & roster pipeline: <prefix>-2050-<id> renderers, catalog specs, blue-crystal materials and matchSpriteIds era routing",
    "scripts/art, scripts/atlas, src/data, src/dev/rosterViewer.js, tests/unit", "M", ["F09", "F18", "SZ01"],
    goal="Make the HD renderers, catalogs, atlas packer, roster viewer and era sprite lookup handle `<prefix>-2050-<id>` models cleanly so every 2050 unit and building row (SY02-SY18, CU02-CU04, GA/B/C/N-X*, GA/B/C/N-Y*) can be rendered and loaded without altering any preserved `<prefix>-*` or `<prefix>-1950-*` drawing.",
-   do=["Add all 2050 unit role specs (`reclamation-rig`, `drone-carrier`, `drone`, `ew-rig`, `hover-assault`, `grenadier-chem`, `commando`, `ssm-launcher`, `chinook-carryall`, `para-drop`, `airstrike-support`, `sabotage-team`, `hired-guard`, `food-harvester` 1x, `mine-truck` 2x, `mobile-mine` 2x, `oil-rig` 2x, `offshore-oil-rig` 2x, `tanker-barge` 2x, `supply-truck` 1x, `train` 3x1, `gunboat` 3x1, `landing-craft` 5x3, `frigate` 5x2, `cruiser` 8x3, `aircraft-carrier` 10x3, `vitrified-fauna`) to `scripts/art/unitCatalog.js` and 2050 building role specs (`reclamation-post` 2x2, `substation` 2x2, `pylon` 1x1, `desalination-plant` 3x2, `trauma-clinic` 2x2, `bio-reclamation-lab` 2x2, `automated-derrick` 2x2) to `scripts/art/buildingCatalog.js`.",
+   do=["Add all 2050 unit role specs (`reclamation-rig`, `drone-carrier`, `drone`, `ew-rig`, `hover-assault`, `grenadier-chem`, `flamethrower`, `chem-sprayer`, `commando`, `ssm-launcher`, `chinook-carryall`, `para-drop`, `airstrike-support`, `sabotage-team`, `hired-guard`, `heavy-weapons-squad`, `field-medic`, `spotter-team`, `smg-raider`, `fpv-operator`, `mortar-team`, `sharpshooter`, `manpads-gunner`, `road-car`, `panel-van`, `pickup-truck`, `heavy-contractor`, `spotter-operator`, `cuas-specialist`, `food-harvester` 1x, `mine-truck` 2x, `mobile-mine` 2x, `oil-rig` 2x, `offshore-oil-rig` 2x, `tanker-barge` 2x, `supply-truck` 1x, `train` 3x1, `gunboat` 3x1, `landing-craft` 5x3, `frigate` 5x2, `cruiser` 8x3, `aircraft-carrier` 10x3, `vitrified-fauna`) to `scripts/art/unitCatalog.js` and 2050 building role specs (`reclamation-post` 2x2, `substation` 2x2, `pylon` 1x1, `desalination-plant` 3x2, `trauma-clinic` 2x2, `bio-reclamation-lab` 2x2, `automated-derrick` 2x2) to `scripts/art/buildingCatalog.js`.",
        "Add cyan-blue Cherenkovite material helpers (`#38BDF8` / `#00D4FF`) to `scripts/art/hd/materials.mjs` without altering legacy `#39FF14` used by preserved models.",
        "Extend `scripts/art/hd/render-hd-units.mjs`, `scripts/art/hd/render-hd-buildings.mjs`, `scripts/atlas`, and `tests/unit/unitSizes1950.test.js` to render, pack, and role-size-check `<prefix>-2050-<id>` (`a-`, `b-`, `c-`, `n-`) into `art/units/<prefix>-2050-<id>/` or `art/buildings/<prefix>-2050-<id>/` + `art/cameos/cameo-<prefix>-2050-<id>/`, leaving every existing `<prefix>-<id>` and `<prefix>-1950-<id>` untouched.",
        "Update `matchSpriteIds(factionId, entityId, era)` (`src/data/gameData.js`), `matchArtIds` (`src/data/matchArt.js`), and `?debug=roster` (`src/dev/rosterViewer.js`) so `era === '2050'` resolves explicit `def.sprite` -> `<prefix>-2050-<id>` -> preserved 2050 `<prefix>-<id>` and never loads `*-1950-*` sprites or superseded `c-*` Voltaic pod/coil atlases in 2050 matches (`P02`)."],
    gate="Unit and building renderer smoke tests render a `<prefix>-2050-*` sample without touching `<prefix>-*`; `matchSpriteIds`/`matchArtIds` unit tests verify 1950 vs 2050 isolation; `?debug=roster` toggles `1950` and `2050` views cleanly; `npm run build` and `npx jest` pass.")
 EX("EX20", "2050 armour, weapon & data tables: units-2050.json, buildings-2050.json and 2050 damage matrix",
    "public/assets/data, src/data", "S", ["EX01", "EX19", "F19", "C02", "B01", "DS20", "DS27"],
-   goal="Provide standalone schema-validated `units-2050.json` and `buildings-2050.json` tables plus the 2050 8-armour x 13-weapon damage matrix so per-unit/per-building 2050 stats rows (`SA/B/C/N-X*`, `SA/B/C/N-Y*`) never collide with 1950s `units.json`/`buildings.json`.",
-   do=["Add the 8 2050 armour classes (`infantry`, `light`, `heavy`, `hover`, `drone`, `aircraft`, `naval`, `structure`) and 13 2050 weapon archetypes (`kinetic-rifle`, `autocannon`, `atgm`, `composite-main-gun`, `etc-railgun`, `thermobaric`, `hpm-cuas`, `fpv-loitering`, `sonic-catalyst`, `linac-particle-beam`, `aa-missile`, `naval-gun`, `anti-ship-missile`) with the `versus` multiplier matrix from Sections 1-2 of `docs/expansion-2050/units-buildings-and-naval-2050.md`.",
+   goal="Provide standalone schema-validated `units-2050.json` and `buildings-2050.json` tables plus the 2050 8-armour x 14-weapon damage matrix so per-unit/per-building 2050 stats rows (`SA/B/C/N-X*`, `SA/B/C/N-Y*`) never collide with 1950s `units.json`/`buildings.json`.",
+   do=["Add the 8 2050 armour classes (`infantry`, `light`, `heavy`, `hover`, `drone`, `aircraft`, `naval`, `structure`) and 14 2050 weapon archetypes (`kinetic-rifle`, `autocannon`, `atgm`, `composite-main-gun`, `etc-railgun`, `thermobaric`, `chem-sprayer`, `hpm-cuas`, `fpv-loitering`, `sonic-catalyst`, `linac-particle-beam`, `aa-missile`, `naval-gun`, `anti-ship-missile` — with `chem-sprayer` dealing `0` damage to all vehicle/drone/air/naval classes per `Q87`) with the `versus` multiplier matrix from Sections 1-2 of `docs/expansion-2050/units-buildings-and-naval-2050.md`.",
        "Create schema-validated `public/assets/data/units-2050.json` and `public/assets/data/buildings-2050.json` loaded by `EX01` when `era === '2050'`, supporting 2050 fields (`crewed`, `linkType`, `aps`, `mrsi`, `reclamationMode`, `droneSubUnit`, `stormBoost`, `sprite`) and falling back cleanly until each `S*-X*` / `S*-Y*` row populates its entry."],
-   gate="JSON schema validation and Jest tests verify `era: '2050'` loads `units-2050.json`, `buildings-2050.json`, and all 13 weapon x 8 armour multipliers without affecting `classic` 1950s matches.",
+   gate="JSON schema validation and Jest tests verify `era: '2050'` loads `units-2050.json`, `buildings-2050.json`, and all 14 weapon x 8 armour multipliers without affecting `classic` 1950s matches.",
    decisions=["Q49", "Q59"])
 # The Syndicate on wheels, tracks and wings (Markus, 27 Dec 2026: "I don't like the pods as units for the syndicate. That is not
 # realistic. Wheels, tracks, wings are still the standard to keep. The syndicate just has a lot more money to play with").
@@ -6602,6 +6772,18 @@ UNITS_2050 = {
         ("container-ship", "NCZM Armoured Container Ship", "ship", 3, "a-2050-container-ship", "draw",
          "16x4 ice-strengthened container ship with a citadel bridge, five empty rows for boxes and slim stack guides.",
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("heavy-weapons-squad", "NCZM Exo-Braced Autocannon Gunner", "infantry", 1, "a-2050-heavy-weapons-squad", "draw",
+         "Heavy NBC exo-harness soldier bracing a belt-fed 20 mm squad support autocannon with compact drum pack.",
+         "T1 suppressing heavy infantryman (`autocannon`), pins squads and clips incoming FPVs (`EX23`).", [], []),
+        ("field-medic", "NCZM NBC Trauma Medic", "infantry", 2, "a-2050-field-medic", "draw",
+         "Sealed NBC medic with pale-blue medical shoulder/armband stripe (zero red cross), trauma kit and spore-wash sprayer.",
+         "T2 unarmed combat medic healing infantry and clearing crystal corrosion (`EX23`).", [], []),
+        ("spotter-team", "NCZM Laser-Target & C-UAS Spotter", "infantry", 2, "a-2050-spotter-team", "draw",
+         "Armoured forward observer carrying panoramic thermal/laser designator binoculars, whip uplink pack and compact carbine.",
+         "T2 long-sight infantry spotter guiding `MRSI` rail-howitzers and `Orca` strikes while detecting drones (`EX23`).", [], []),
+        ("flamethrower", "NCZM Purge Flamethrower Trooper", "infantry", 2, "a-2050-flamethrower", "draw",
+         "Sealed olive-slate NBC firebreak trooper with twin insulated fuel-gel tanks, heat-shielded visor and long hooded ignition lance.",
+         "T2 `thermobaric` flamethrower soldier (`Q87`, `EX23`): burns back Yellow/Amber crystal & GOS seed residue, clears bunkers/garrisons and hurts vehicles.", [], []),
     ],
     "B": [
         ("builder", "ERF Stealth Crawler MCV", "vehicle", 1, "b-builder", "reuse", "", "3x builder, deploys into ERF HQ.", [], []),
@@ -6705,6 +6887,30 @@ UNITS_2050 = {
         ("container-ship", "ERF Reflagged Box Ship", "ship", 3, "b-2050-container-ship", "draw",
          "16x4 old rusty giant container ship under new colours, with ship-mounted cranes and uneven empty rows for boxes.",
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("smg-raider", "ERF Breacher & Submachine Raider", "infantry", 1, "b-2050-smg-raider", "draw",
+         "Agile coastal/platform boarding trooper in light slate vest, respirator scarf and suppressed compact SMG with stun-breach charges.",
+         "T1 fast close-assault boarding & urban breacher (`kinetic-rifle`, Storyboard II panel 3.4, `EX23`).", [], []),
+        ("fpv-operator", "ERF Foot FPV & Recon Drone Operator", "infantry", 1, "b-2050-fpv-operator", "draw",
+         "Guerrilla drone operator with flip-down VR visor, wrist controller and two-tube backpack fiber-optic micro-FPV pack.",
+         "T1 `linkType: 'fiber-optic'` foot operator launching jam-proof micro-FPV strikes (`EX09`, `EX23`).", ["EX09"], []),
+        ("mortar-team", "ERF Portable Acoustic- & Smoke-Mortar Gunner", "infantry", 2, "b-2050-mortar-team", "draw",
+         "Kneeling basin fighter carrying a composite 81 mm mortar tube, folding baseplate and cyan-banded catalyst/smoke canisters.",
+         "T2 indirect infantry mortar firing HE, multispectral smoke and Dead-Lattice catalyst shells (`EX23`).", [], []),
+        ("sharpshooter", "ERF Thermal-Cloak Marksman", "infantry", 2, "b-2050-sharpshooter", "draw",
+         "Prone/kneeling marksman draped in matte faceted thermal-stealth mesh carrying a long suppressed anti-sensor rifle.",
+         "T2 camouflaged regular marksman picking off spotters, override specialists and exposed crews (`EX23`).", [], []),
+        ("manpads-gunner", "ERF Heavy C-UAS & MANPADS Gunner", "infantry", 2, "b-2050-manpads-gunner", "draw",
+         "Littoral air-defence trooper with twin-optics shoulder MANPADS / counter-quadcopter launcher and spare tube.",
+         "T2 foot `aa-missile` & heavy counter-drone gunner (`EX23`).", [], ["Q12"]),
+        ("road-car", "ERF Basin Utility Car", "vehicle", 1, "b-2050-road-car", "draw",
+         "Ordinary 2050 dusty civilian electric/hybrid four-door hatchback/saloon with roof rack; supports bolted ATGM/recon and remote-breach kits.",
+         "T1 4-seat fast road car under civilian cover; modifies into ATGM Recon Car or uncrewed Remote Breach-Charge Car (`EX23`).", [], []),
+        ("panel-van", "ERF Coastal Commercial Van", "vehicle", 1, "b-2050-panel-van", "draw",
+         "Ordinary 2050 harbour delivery/service van in weathered civilian white-slate with sliding side and split rear doors for concealed kits.",
+         "T1 6-seat disguised commercial van; modifies into Pop-Door Fiber-Optic FPV Van, Concealed Sonic-Mortar Van or Mobile Bypass-Rig & Jammer Van (`EX23`).", [], []),
+        ("pickup-truck", "ERF 4x4 Utility Pickup", "vehicle", 1, "b-2050-pickup-truck", "draw",
+         "Rugged 2050 civilian 4x4 stake-bed utility pickup in sun-faded tan/slate; supports welded 30mm C-UAS, Smart-ATGM and rocket-pod technical kits.",
+         "T1 6-seat utility pickup built or commandeered in towns; modifies into 30mm C-UAS Technical, Smart-ATGM Technical or Multi-Tube Catalyst Rocket Pickup (`EX23`).", [], []),
     ],
     "C": [
         ("builder", "GOS Crawler Factory", "vehicle", 1, "c-2050-builder", SY_BY_ROLE["builder"], "", "3x uncrewed four-track builder (`SY12`), deploys into GOS HQ.", [], ["Q54"]),
@@ -6738,8 +6944,8 @@ UNITS_2050 = {
          "T2 `hpm-cuas` (`2.0x` vs `drone`), stealth detector & Ion Storm relay (`EX04`, `EX09`).", ["EX04", "EX09"], ["Q54", "Q64"]),
         ("hover-assault", "GOS Amphibious Assault Vehicle", "hover", 2, "c-2050-hover-assault", SY_BY_ROLE["hover-assault"], "", "Boat-shaped tracked swimmer with water jets (`SY16`), no hover skirt.", ["EX03"], ["Q54"]),
         ("grenadier-chem", "GOS Bio-Crystal Seeder / Hazmat Contractor", "infantry", 2, "c-2050-grenadier-chem", "draw",
-         "Clean white sealed corporate hazmat specialist with dual blue-crystal aerosol canisters and precision sprayer.",
-         "T2-3 contractor immune to crystal dust, neutralises bunkers/infantry (zero green poison).", [], []),
+         "Clean white sealed corporate hazmat specialist with dual cyan-blue Cherenkovite aerosol canisters and precision sprayer lance (zero legacy green).",
+         "T2 `chem-sprayer` contractor (`Q87`, `EX23`): `0` damage to vehicles; kills infantry/garrisons, rapidly spawns new Cherenkovite crystal fields where organic things die & slowly seeds crystal on ground.", [], []),
         ("commando", "GOS Neural-Link Remote Override Specialist", "infantry", 3, "c-2050-commando", "draw",
          "Elite white-and-slate operator with wrap-around neural-link visor, backpack directional antenna and PDW.",
          "T3 `EX10` Remote Override hijacks enemy `crewed: false` UGVs (no effect on crewed hulls).", ["EX10"], []),
@@ -6800,6 +7006,18 @@ UNITS_2050 = {
         ("container-ship", "GOS Autonomous Container Ship", "ship", 3, "c-2050-container-ship", "draw",
          "16x4 long white crewless container ship without a bridge, flush deck with marked rows for boxes. " + _GOS_CLEAN,
          "T3 `naval` `16x4`, unarmed, the biggest unit in the game: carries every material between container quays (`NV16`). It only goes where the water is wide enough.", ["EX03", "NV16"], ["Q13"]),
+        ("heavy-contractor", "GOS Smart-LMG Security Contractor", "infantry", 1, "c-2050-heavy-contractor", "draw",
+         "Corporate security gunner in clean matte-white/slate composite rig with bipod stabilised flechette LMG and optic visor. " + _GOS_CLEAN,
+         "T1 suppressing corporate perimeter heavy gunner (`kinetic-rifle`, `EX23`).", [], []),
+        ("spotter-operator", "GOS Laser-Uplink & Target Designator", "infantry", 2, "c-2050-spotter-operator", "draw",
+         "White-and-copper telemetry specialist carrying tripod laser designator head and flat relay backpack panel. " + _GOS_CLEAN,
+         "T2 extends UGV relay links on foot and paints precision targets for rail artillery and Strike Drone Jets (`EX09`, `EX23`).", ["EX09"], []),
+        ("cuas-specialist", "GOS Portable HPM Rifle Specialist", "infantry", 2, "c-2050-cuas-specialist", "draw",
+         "Corporate specialist in white composite vest aiming a flat-dish shoulder-mounted directional microwave counter-drone rifle with copper heat-fins. " + _GOS_CLEAN,
+         "T2 infantry `hpm-cuas` counter-drone specialist (`2.0x` vs unhardened drones, Storyboard II panel 2.4, `EX23`).", ["EX09"], []),
+        ("chem-sprayer", "GOS Autonomous Chemical Sprayer", "vehicle", 3, "c-2050-chem-sprayer", "draw",
+         "Uncrewed low matte-white tracked sprayer UGV with twin recessed cyan-windowed Cherenkovite catalyst drums, copper cooling strips and an articulated high-pressure spray boom. " + _GOS_CLEAN + " " + _BLUE_CRYSTAL,
+         "T3 `crewed: false` tracked `chem-sprayer` (`Q87`, `EX09`, `EX23`): `0` vehicle damage; melts infantry/garrisons/flora, rapidly blooms new Cherenkovite fields where organics die & slowly seeds crystal on ground.", ["EX09"], ["Q54", "Q64"]),
     ],
 }
 
@@ -6818,7 +7036,7 @@ BUILDINGS_2050 = {
         ("tech", "NCZM Tech Center", 2, 2, 3, "a-tech", "reuse", "", "Unlocks T3/T4 & superweapon.", [], []),
         ("turret", "NCZM Guard Tower", 1, 1, 1, "a-turret", "reuse", "", "T1 perimeter turret.", [], []),
         ("aa-site", "NCZM Advanced Guard Tower", 1, 1, 2, "a-aa-site", "reuse", "", "T2 ground/AA missile tower.", [], ["Q12"]),
-        ("wall", "NCZM Sandbag Wall", 1, 1, 1, "a-wall", "reuse", "", "Blocks Tier 1 crystal creep.", [], []),
+        ("wall", "NCZM Sandbag Wall", 1, 1, 1, "a-wall", "reuse", "", "Blocks Tier 1 crystal creep; uses `B06` corner/span rules (`docs/gameplay/walls-and-gates.md`).", [], []),
         ("airfield", "NCZM Orca VTOL Pad", 3, 2, 3, "a-2050-orca-pad", "draw",
          "3x2 armoured concrete VTOL deck with recessed blast grates, re-arm cradle, beacon lights and storm tie-downs for Orcas (keep `a-airfield` untouched).",
          "3x2 produces, re-arms & shelters Orca Wing during Ion Storms (`EX02`).", ["EX02"], ["Q12"]),
@@ -6826,7 +7044,7 @@ BUILDINGS_2050 = {
         ("silo", "NCZM Cherenkovite Silo", 2, 2, 1, "a-2050-silo", "draw",
          "2x2 armoured silo apron based on `a-silo`. " + _BLUE_CRYSTAL,
          "2x2 extra storage; spills value if destroyed.", [], []),
-        ("concrete-wall", "NCZM Composite Concrete Wall & Gate", 1, 1, 1, "a-concrete-wall", "reuse", "", "Heavy wall & gate blocking Tier 1 creep.", [], []),
+        ("concrete-wall", "NCZM Composite Concrete Wall & Gate", 1, 1, 1, "a-concrete-wall", "reuse", "", "Heavy wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("obelisk", "NCZM Vulcan-Rail Bastion", 2, 2, 3, "a-2050-obelisk", "draw",
          "2x2 heavy olive-slate armoured bunker tower mounting twin elevating rail-assisted rotary cannons and capacitor fins.",
          "T3-4 high-power `etc-railgun` base defence (`Q16`).", [], ["Q16"]),
@@ -6873,7 +7091,7 @@ BUILDINGS_2050 = {
         ("tech", "ERF Bio-Acoustic Reclamation Lab", 2, 2, 3, "b-tech", "reuse", "", "Unlocks T3/T4 & superweapon (assay vat from Panel 1.2).", [], []),
         ("turret", "ERF Gun Turret", 1, 1, 1, "b-turret", "reuse", "", "T1 perimeter turret.", [], []),
         ("aa-site", "ERF SAM Site", 1, 1, 2, "b-aa-site", "reuse", "", "T2 pop-up AA/C-UAS missile bunker.", [], ["Q12"]),
-        ("wall", "ERF Chain-Link & Composite Wall", 1, 1, 1, "b-wall", "reuse", "", "Blocks Tier 1 crystal creep.", [], []),
+        ("wall", "ERF Chain-Link & Composite Wall", 1, 1, 1, "b-wall", "reuse", "", "Wall family + separate `3x1`/`1x3` gate entry blocking Tier 1 crystal creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("airfield", "ERF Helipad", 3, 2, 3, "b-airfield", "reuse", "", "Produces, re-arms & shelters Goliath quads/aircraft (`EX02`).", ["EX02"], ["Q12"]),
         ("superweapon", "ERF Missile Bunker", 3, 3, 4, "b-superweapon", "reuse", "", "T4 *Catalytic Dead-Lattice Pulse* (`Q14`, `EX11`).", ["EX11"], ["Q14"]),
         ("silo", "ERF Cherenkovite Silo", 2, 2, 1, "b-2050-silo", "draw",
@@ -6945,7 +7163,7 @@ BUILDINGS_2050 = {
          "T2 `hpm-cuas` / `aa-missile` battery (`2.0x` vs `drone`).", [], ["Q12"]),
         ("wall", "GOS Composite Barrier Wall", 1, 1, 1, "c-2050-wall", "draw",
          "1x1 smooth white beveled composite blast-wall segment with dark base curb. " + _GOS_CLEAN,
-         "Blocks movement and Tier 1 crystal creep.", [], []),
+         "Wall family + separate `3x1`/`1x3` gate entry blocking movement and Tier 1 crystal creep (`B06`, `GV112`, `docs/gameplay/walls-and-gates.md`).", [], []),
         ("airfield", "GOS Automated Drone-Jet VTOL Deck", 3, 2, 3, "c-2050-airfield", "draw",
          "3x2 clean white deck with flush lift-fan blast circle, robotic re-arm arm & low telemetry cabin. " + _GOS_CLEAN,
          "Produces, re-arms & shelters Strike Drone Jets / Solar Wing Bombers (`EX02`).", ["EX02"], ["Q12"]),
@@ -7133,18 +7351,26 @@ EX("EX05", "2050 NCZM Orca Air Wing integration & Ion Storm pad-shelter verifica
 EX("EX06", "2050 NCZM (factionA) complete roster integration, build-tree & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX05"] + GA_X_IDS + GA_Y_IDS + SA_X_IDS + SA_Y_IDS,
    goal="Sign off the complete 2050 NCZM (`factionA`) roster once all individual `GA-X*`/`GA-Y*`/`SA-X*`/`SA-Y*` rows land.",
-   do=["Verify all 38 units and 25 buildings load cleanly in `era: '2050'`, every build menu prerequisite resolves, zero green `#39FF14` crystal sprites appear, preserved `a-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 45 units (including the 4 new NCZM specialist soldiers and Purge Flamethrower Trooper) and 29 buildings load cleanly in `era: '2050'`, every build menu prerequisite resolves, zero green `#39FF14` crystal sprites appear, preserved `a-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 NCZM) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.")
 EX("EX07", "2050 ERF (factionB) complete roster integration, build-tree & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX04"] + GB_X_IDS + GB_Y_IDS + SB_X_IDS + SB_Y_IDS,
    goal="Sign off the complete 2050 ERF (`factionB`) roster once all individual `GB-X*`/`GB-Y*`/`SB-X*`/`SB-Y*` rows land.",
-   do=["Verify all 38 units and all buildings load cleanly in `era: '2050'`, T1 ranged infantry (`b-2050-rifle`, `b-2050-rocket`) and T2-3 Catalyst Purger (`b-2050-grenadier-chem`) work, zero green `#39FF14` crystal sprites appear, preserved `b-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 49 units (including the 10 ERF soldier roles and the convertible Basin Utility Car, Coastal Commercial Van and 4x4 Utility Pickup) and 28 buildings load cleanly in `era: '2050'`, T1 ranged infantry (`b-2050-rifle`, `b-2050-rocket`) and T2-3 Catalyst Purger (`b-2050-grenadier-chem`) work, zero green `#39FF14` crystal sprites appear, preserved `b-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 ERF) shows every unit/building with 0 clipped cells; schema & VRAM report in PR.")
 EX("EX08", "2050 GOS (factionC) complete wheeled/tracked/winged roster integration, zero-coil audit & VRAM verification",
    "public/assets/data, src/data", "S", ["EX03", "EX04"] + [f"SY{i:02d}" for i in range(1, 19)] + GC_X_IDS + GC_Y_IDS + SC_X_IDS + SC_Y_IDS,
    goal="Sign off the complete 2050 GOS (`factionC`) roster once `SY01`-`SY18` and all individual `GC-X*`/`GC-Y*`/`SC-X*`/`SC-Y*` rows land.",
-   do=["Verify all 39 units and all buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
+   do=["Verify all 46 units (including the Bio-Crystal Seeder and tracked Autonomous Chemical Sprayer) and 28 buildings resolve to `c-2050-*` sprites with zero Voltaic coils, domes, pods, hover skirts, legs, airships or green crystal, all preserved `c-*` files remain untouched, and texture memory stays <= 256 MB per faction (`SZ01`, `P02`)."],
    gate="`?debug=roster` (2050 GOS) shows every unit/building with 0 clipped cells; schema, zero-coil/zero-pod audit & VRAM report in PR.", decisions=["Q54", "Q80"])
+J("EX23", "2050 tactical soldier abilities, NCZM flamethrowers, GOS chemical sprayers and ERF converted utility vehicles", "2050 expansion",
+  "src/ecs, src/ecs/combat, src/ecs/economy, public/assets/data, art/units", "M",
+  ["QA11", "EX01", "EX02", "EX09", "EX10", "AB31", "AB32", "AB33", "GV110", "GV113"],
+  read=[SOLDIERS_VEH, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md"],
+  goal="Extend AB31, AB32 and AB33 into the 2050 Reclamation War (after QA11): 12 new 2050 soldiers, NCZM Purge Flamethrower vs GOS crystal-seeding Chemical Sprayers (`Q87`), and ERF's convertible Basin Utility Car, Coastal Commercial Van and 4x4 Utility Pickup.",
+  do=["Wire 2050 infantry, flame & chemical-seeding mechanics: `NCZM Exo-Braced Autocannon Gunner` (suppression + anti-FPV airburst), `NCZM Purge Flamethrower Trooper` (`SA-X45`, burns back Yellow/Amber crystal & GOS seed residue, clears bunkers and hurts vehicles), `NCZM NBC Trauma Medic` (pale-blue stripe, zero red cross; heals & clears Yellow/Amber corrosion), `NCZM/GOS` laser & relay spotters (extending `EX09` UGV relay radius on foot), `ERF Foot FPV Operator` (2-spool `fiber-optic` jam-proof micro-FPV strikes), `ERF Portable Acoustic- & Smoke-Mortar Gunner`, `ERF Thermal-Cloak Marksman`, `ERF Heavy C-UAS & MANPADS Gunner`, `GOS Smart-LMG Contractor`, `GOS Portable HPM Rifle Specialist` (`2.0x` vs unhardened drones), and `GOS Bio-Crystal Seeder` (`SC-X21`) + `Autonomous Chemical Sprayer` (`SC-X46`, `0` vehicle damage, fast `2-4 s` Yellow Cherenkovite crystal bloom where organics die & slow `30-45 s` ground seeding).",
+      "Extend `AB31` commandeering (2050 town cars/vans/pickups from `TW07`/`EX22`) and workshop/engineer Attack Kits to `ERF`: `Basin Utility Car` -> `ATGM Recon Car` or uncrewed `Remote Breach-Charge Car`; `Coastal Commercial Van` -> `Pop-Door Fiber-Optic FPV Van` (3 spools under civilian cover), `Concealed Sonic-Mortar Van` or `Mobile Bypass-Rig & RF-Spoof Van` (`CU01`); `4x4 Utility Pickup` -> `30mm Airburst C-UAS Technical`, `Smart-ATGM Technical` or `Multi-Tube Catalyst Rocket Pickup`, with 16-facing 2050 kit overlay layers."],
+  gate="Deterministic `era: '2050'` tests verify every new 2050 soldier ability, 0-vehicle-damage GOS chemical crystal seeding vs NCZM flamethrower purge, ERF town commandeering and all 8 2050 Attack Kits with 0 red-cross emblems and 0 clipped cells; screenshots in PR.")
 J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened", "2050 expansion",
   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"], decisions=["Q64"],
   goal="Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.",
@@ -7655,6 +7881,8 @@ ANSWERS = {
     "Q83": "MIT License",
     "Q84": "Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
     "Q85": "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0",
+    "Q86": "Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
+    "Q87": "UN (UNCC / NCZM) gets Flamethrowers (burns crystal & bunkers); Geneva (GEC / GOS) gets Chemical Sprayers (seeds crystal fast on dead organic things, slowly on ground, 0 vehicle damage)",
     "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
 
@@ -7669,6 +7897,24 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-29", "job": "B06", "question": "How far can one automatic wall span reach between two segments, and what happens when two existing segments are equally close?",
+        "chose": "Up to 8 in-between tiles (`maxWallSpanTiles: 8` in `rules.json`, tunable per barrier), joining automatically only when one single eligible segment within range is strictly closer than any other; on a distance tie or beyond 8 tiles it places the segment without guessing so the player can lead the wall by non-click drag",
+        "instead_of": ["Join to every segment in range at once, which shuts base streets by accident", "Break ties arbitrarily by entity id", "Allow unlimited single-span wall lengths across the map"],
+        "why": "Markus asked for wall sections to join automatically by non-click drag or to the closest segment 'if only one segment is closest. with maximum length'; 8 tiles spans a base block while still needing corners, gates or gun placements along a perimeter.",
+    },
+    {
+        "date": "2026-12-29", "job": "B06", "question": "How wide are gates, and how do gun placements act as wall segments without auto-walling interior turrets together?",
+        "chose": "Dedicated gates are 3 tiles along the wall (`3x1` / `1x3`, clearing a 3-tile pass for `2x` trucks, tanks and `3x` builders when open), and `1x1`/`2x2` perimeter gun placements carry `wallAnchor: true` so walls non-click-drag from/to them or auto-join a unique closest segment, with an `Alt` / `Stand alone` toggle for isolated interior turrets",
+        "instead_of": ["Keep a tiny gate shutter embedded in every 1x1 wall tile, which no 2x truck or 3x builder can drive through (Q55, U03)", "Force every turret placed inside a base to sprout walls across open streets with no standalone toggle"],
+        "why": "Markus asked for segments to be corners, gun placements or gates while in-between segments look like real continuous walls; 3-tile gates fit real vehicle widths (Q55, U03) and base avenues (B19).",
+    },
+    {
+        "date": "2026-12-29", "job": "GV111", "question": "Which built directions are rendered for in-between wall sections and corners?",
+        "chose": "Four true 3D straight span axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) rendered under the fixed upper-left sun without 2D sprite mirroring, with skirted diagonal miter joins, dedicated 3D corner/135-degree/T/cross/end posts, 2-orientation gates and gun-placement abutment collars",
+        "instead_of": ["Cardinal E-W and N-S only, forcing staircase zigzags on angled walls", "Rotating or mirroring one 2D East-West PNG, which flips upper-left sun shadows and breaks 45-degree oblique foreshortening"],
+        "why": "Markus asked for careful review of what in-between wall segments look like with different directions built in; rendering all 4 axes and junctions in Three.js prevents ladder-rung gaps and flipped shadows.",
+    },
     {
         "date": "2026-12-28", "job": "UI16", "question": "What does one finger dragged over the battlefield do?",
         "chose": "It moves the view. Holding first, or the Box button, draws the box that picks several",
@@ -9182,10 +9428,10 @@ RUN_CHOICES = [
         "why": "M for map is what most players try first, and muting is rare.",
     },
     {
-        "date": "2026-12-27", "job": "UI27", "question": "What does a left click on the small radar do now?",
-        "chose": "It opens the big map; dragging still moves the camera",
-        "instead_of": ["A click moves the camera as before and a button opens the big map"],
-        "why": "Markus asked for the map to open on a click. A click inside the big map goes to that place.",
+        "date": "2026-12-29", "job": "UI68", "question": "What does a left click on the small radar do now?",
+        "chose": "A click or drag on the radar map always moves the camera immediately, and a dedicated Expand button on the radar panel (plus `M`) opens the full-screen big map",
+        "instead_of": ["Opening the big map on a plain left click on the radar canvas, as UI27 chose on 2026-12-27"],
+        "why": "Overruled by Markus on 29 Dec 2026: 'the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly'.",
     },
     {
         "date": "2026-12-27", "job": "GU-RES", "question": "How do the resource icons look?",
@@ -10130,6 +10376,12 @@ RUN_CHOICES = [
         "why": "The story already has the freighter to Genoa and the strait before Station One. The first campaign shouldn't wait for some twenty rows of ships.",
     },
     {
+        "date": "2026-12-29", "job": "GM41", "question": "Which parts of Across the water land first so the skirmish mode shows up in the menu and is playable?",
+        "chose": "Ship the essential playable slice first (water depth M46, ship data NV01, sea maps NV08, sailing/coast yard/ship production/landing craft U09 + NV02-NV05, ocean & great-river maps M66-M68 with passable 2-lane river bridges and narrows metadata, and GM41 Skirmish Setup mode + starting landing craft + basic AI crossing), while deferring multi-span bridge demolition (BR01), engineer pontoons (BR02), wave-landing planner (NV19), automated sea supply routes (EC74) and full 4-tier invasion AI (AI56) to GM43",
+        "instead_of": ["Wait for all ~25 bridge, supply-dump, wave-planner and 4-tier naval AI rows before offering Across the water in Skirmish Setup"],
+        "why": "Markus asked on 29 Dec 2026 to work on the ocean/large-river skirmish map rows and build only what is essential for the skirmish type to show up in the menu and be playable for now.",
+    },
+    {
         "date": "2026-12-28", "job": "U15", "question": "How should veterancy XP split target value between damage dealt and the killing blow?",
         "chose": "50% proportional to damage dealt against target max HP and 50% on the killing blow (1.0x target cost for a solo kill against [1.0, 2.5, 4.5, 7.0, 10.0]x own-cost rank thresholds)",
         "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
@@ -10140,6 +10392,30 @@ RUN_CHOICES = [
         "chose": "200 units per resource (reached at 800 banked), stored at campaign.carryOver.stockpileCap alongside stockpileShare: 0.25 in rules.json",
         "instead_of": ["100 units per resource", "500 units per resource"],
         "why": "200 units matches one full resource field (180-250 in rules.json), rewarding players who finish a mission with healthy reserves while keeping the next mission's opening economy meaningful.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB32", "question": "How many new soldiers should each side get, and how does the Front's Wadi Sharpshooter stay distinct from Geneva's lone Alpine Marksman hero?",
+        "chose": "Add 6 new 1950s soldiers for NALF (13 infantry total) vs 4 each for UNCC and GEC (11 each), and 5 new 2050 soldiers for ERF (10 total) vs 4 for NCZM (incl. Purge Flamethrower Trooper) and 3 for GOS; make the Wadi Sharpshooter a trainable Tier 2 rifle marksman with shorter range (6.5) and slower cadence than Geneva's unique Tier 4 Alpine Marksman hero",
+        "instead_of": ["Give all three factions an identical mirrored set of four soldiers", "Keep sniping exclusive to Geneva's one-at-a-time hero"],
+        "why": "Markus asked for more soldier-like units in all factions and especially the Liberation Front; a popular guerrilla force relies most on diverse foot fighters while keeping Geneva's Tier 4 hero the longest-ranged one-shot sniper.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB33", "question": "How fast should Geneva's Cherenkovite chemical sprayers generate new crystal fields on organic deaths versus bare ground, and what counters wet ground residue?",
+        "chose": "2 to 4 seconds for organic deaths (soldiers, animals, trees, crops) to bloom into a live regrowing Cherenkovite tile, and 30 to 45 seconds of sprayed residue maturation on unpaved bare ground, bounded by EC29's map crystal cap and cleared early by UN flamethrowers or a Foam Tender",
+        "instead_of": ["Instant ground crystal painting in 1-2 seconds without organic targets", "Multi-minute organic bloom too slow to harvest during an engagement"],
+        "why": "Markus asked for chemical sprayers to generate new crystal fields quickly wherever organic things die and slowly on ground while doing 0 vehicle damage; 2-4 s vs 30-45 s makes organic kills dramatically rewarding while giving the UN time to burn wet ground residue back.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB31", "question": "Where do the Front's regular cars, vans and trucks come from before they are modified?",
+        "chose": "Both built cheaply at Tier 1 in the Desert Workshop (Airstrip in 2050) and commandeered on the map from unoccupied parked or abandoned town cars, delivery vans and farm/flatbed trucks (free in abandoned or friendly/protected towns, small trust cost in neutral/hostile towns, never ambulances or fire engines)",
+        "instead_of": ["Workshop-built only, ignoring parked civilian vehicles in towns", "Town theft only, leaving maps with few towns short of transports"],
+        "why": "Both ways match Storyboard I panels 1.4, 3.1-3.3 and ensure the Front always has regular road vehicles on every map while tying directly into town life and trust.",
+    },
+    {
+        "date": "2026-12-29", "job": "AB31", "question": "How are regular cars, vans and pickups modified into attack vehicles, and how does the demolition charge car work?",
+        "chose": "One permanent Attack Kit chosen from three per chassis (9 kits in 1950s, 8 in 2050), fitted in 8 s at a Desert Workshop / Breaker's Yard or 12 s in the field by a Salvage Mechanic (50% cheaper with stripped wreck scrap), rendered as modular 16-facing overlay layers (GV110); on the Clockwork Charge Car the driver locks the wheel and leaps clear on foot 2 tiles before impact",
+        "instead_of": ["Separate standalone factory units for every technical variant without conversion", "Keep the driver inside the demolition car on impact"],
+        "why": "Markus asked for regular cars, vans and trucks both to get around and to modify as attack vehicles; modular overlay layers stay well inside the 256 MB texture ceiling, and driver bailout keeps the grounded 1950s clockwork-sabotage tone with zero suicide crews.",
     },
 ]
 
@@ -10171,15 +10447,15 @@ J("M66", "Two shores and Islands: large maps parted by an open sea", "Map", "src
       "Every start has deep water at its own shore for a yard and a pier. The route from each home shore to the next one is about equally long for all.",
       "The validator refuses a map with a way by land between rivals, a home shore with fewer than four beaches, or one with no way from beach to base for the largest vehicle on its wide beaches."],
   gate="10 seeds of each kind with 2, 3, 4, 6 and 8 sides, with and without alliances, pass the validator; crossing times differ by at most 10% between sides. A 768 x 768 map is ready in under 30 s with the page still responding, and keeps 60 FPS. Pictures of a whole map of each kind in two climates.")
-J("M67", "Great river: a map cut by a river too wide for a simple bridge", "Map", "src/mapgen, src/map", "M", ["M66", "BR01", "BR02"],
+J("M67", "Great river: a map cut by a river too wide for a simple bridge", "Map", "src/mapgen, src/map", "M", ["M66"],
   read=[WATER, "src/mapgen/SkirmishTerrain.js", "src/mapgen/MapValidator.js"],
   goal="The same problem inland: everybody sees the other bank, and the few ways over are what the match is about.",
   do=["A river 16 to 30 tiles wide runs from edge to edge, with bends, side arms, sandbanks and river islands. Three or more sides get a fork, so that each has its own bank.",
-      "Two or three long steel bridges (BR01) for the whole map, never one alone. Three to five narrows of at most 8 tiles, where engineers can lay a pontoon bridge (BR02). Landing craft and gunboats can sail the whole length.",
+      "Two or three long 2-lane steel bridges for the whole map (recording span metadata for BR01), never one alone, with ship passage kept open along the river channel. Three to five narrows of at most 8 tiles (recording narrows metadata for BR02 pontoons). Landing craft and gunboats can sail the whole length.",
       "Banks follow the beach kinds of M66: steep, reeds, or flat enough to land. The current is only for show and doesn't move ships.",
       "Each side has a stretch of bank for a yard and a pier. All starts are equally far from the nearest bridge and narrows.",
-      "If all bridges have fallen, the map can still be crossed by craft and pontoon: the validator checks it."],
-  gate="10 seeds with 2, 4, 6 and 8 sides pass the validator, also with all bridges gone; ships sail from edge to edge; tanks cross by bridge, pontoon and craft. Pictures of a whole map in two climates.")
+      "If all bridges have fallen, the map can still be crossed by craft and at the narrows: the validator checks both with and without the bridges."],
+  gate="10 seeds with 2, 4, 6 and 8 sides pass the validator, also with all bridges removed; ships sail from edge to edge; tanks cross by bridge and craft. Pictures of a whole map in two climates.")
 J("M68", "What lies where: home feeds you, the middle makes you strong", "Map", "src/mapgen, public/assets/data", "M", ["M66"],
   read=[WATER, "docs/gameplay/where-ore-lies.md", "docs/gameplay/where-resources-come-from.md", "src/mapgen/ResourcePlacer.js"],
   goal="A reason to leave home. If all goods lay beside the start, both sides would sit behind their sea.",
@@ -10235,17 +10511,42 @@ J("EC74", "Sea route: landing craft that supply a beach by themselves", "Economy
       "A sunk craft leaves crates that float for two minutes; any ship can fish them out (EC28).",
       "Container ships (NV16) use the same routes between quays, undersea pipe and cable (EC21, EC22) take over diesel and power once both ends have a base, and the list of routes (UI51) shows them all."],
   gate="Tests: marks reached and not passed, several craft, mixed loads, beach under fire, dump lost with goods under way, convoy, way round, crates, no craft left, saves and replays. Table: goods a minute over 60, 120 and 200 tiles with 1, 2 and 4 craft, by beach, pier and towed harbour. GIF of a route.")
-J("GM41", "Across the water: a skirmish in which the attack has to be shipped", "Game modes", "src/game, src/ui, public/assets/data", "M", ["M66", "M68", "EC74", "NV09", "NV19", "AI56", "UI32", "GM01", "GM02"],
+J("EC75", "Supply depot: faction depots, travel-mode upgrades and base-to-base supply dispatch", "Economy",
+  "src/ecs/economy, src/ecs/building, src/ui, public/assets/data", "M", ["EC22", "EC68", "B20"], decisions=["Q86"],
+  read=["docs/gameplay/buildings-1950.md", "docs/gameplay/power-and-transport.md", "docs/gameplay/buildings-from-parts.md", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: give every faction its own named Supply Depot with upgrades that unlock different travel modes for supplying other bases.",
+  do=["Add the `supply-depot` building (3x3 tiles, tier 1) with faction-specific names and looks per `docs/gameplay/buildings-1950.md`: UNCC **Quartermaster Supply Depot**, NALF **Convoy Staging Yard**, GEC **Alpine Logistics Hub**.",
+      "Base capability (unlocked on build): **Road Convoy** dispatch sends cargo trucks from the depot's base to supply another friendly base using `EC68` orders (`Bring <material> from <base> to <base>, keep <N> there`).",
+      "Travel-mode upgrades (data-driven in `rules.json` / `buildings.json`, built as depot upgrades or modular `B20` parts): (1) **Rail Transfer Spur** (tier 1/2 — lets depot trucks feed and collect at railway stations and coordinate with trains), (2) **Ferry & Sea-Link Dispatch** (unlocks with a naval dock or pier — coordinates truck-on-ship river/sea embarkation), (3) **Air-Freight Dispatch** (tier 3 with airfield — UNCC Heavy Airlift Pad, NALF Bush-Strip Drop Yard, GEC Mountain Cargo Helipad).",
+      "Faction identity perks matching each side's philosophy: UNCC armoured convoy capacity and durability, NALF cheaper dispersed staging and faster loading, GEC computerised dispatch board for faster route recalculation and tighter scheduling.",
+      "Unpowered or destroyed depots pause new dispatches and cleanly fall back to any surviving depot or direct base link. Computer players build a Supply Depot when running two or more bases."],
+  gate="Tests: faction names, upgrade unlocks and prerequisites, road-convoy dispatch and orders, unpowered/destroyed fallback, computer player build logic, saves and replays. Screenshot of the depot panel with upgrades listed.")
+J("EC76", "Automatic multi-modal supply routing: prefer trains, truck-to-station feeder and truck-on-ship crossings", "Economy",
+  "src/ecs/economy, src/ecs/supply, src/ecs/movement, src/ui, public/assets/data", "M", ["EC75", "EC42", "EC74", "U09"], decisions=["Q86"],
+  read=["docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: Supply Depots automatically work out the best route to another base (including putting trucks onto ships to cross seas/rivers), prefer faster trains over cars/trucks, and use trucks to haul materials to a train station so trains carry them faster.",
+  do=["Build a deterministic multi-modal route planner connecting a source Supply Depot to any friendly destination base across unlocked depot modes (road, rail, river/sea ferry, air freight) using travel speeds and transfer times from `rules.json`.",
+      "**Train preference and truck-to-station feeder:** score candidate routes by estimated end-to-end delivery time. Because trains travel faster than cars and trucks, prefer rail routes whenever faster. When a source depot or destination base is not directly beside a station (or a railway covers only the middle stretch), automatically route depot trucks to haul materials to the nearest connected railway station, hand off to the train for the rail leg, and dispatch a truck for the last mile if needed.",
+      "**Truck-on-ship river and sea crossings:** when water separates source and destination (or a bridge is down) and the depot has Ferry & Sea-Link Dispatch plus a friendly vehicle-carrying ship or landing craft, route the loaded truck to the embarkation pier/beach, board the truck onto the ship (`U09`), sail across the river or sea, disembark the truck on the far shore, and drive to the destination base.",
+      "Recompute routes automatically when a bridge, track segment, station, pier, or ship is lost or captured; track goods in transit so nothing is double-sent across legs; show the chosen multi-modal route legs on the depot card and route overlay."],
+  gate="Deterministic tests: fastest-route selection (train preferred over pure road truck), truck -> station -> train -> truck handoff, truck boarding ship -> river/sea crossing -> disembark -> delivery, automatic reroute when track/bridge/ship is lost, no double-sending, computer player usage, saves and replays. Headless benchmark comparing pure-road vs rail-feeder delivery times, plus GIF of a multi-modal delivery.")
+J("GM41", "Across the water: a skirmish in which the attack has to be shipped", "Game modes", "src/game, src/ui, public/assets/data", "M", ["M66", "M67", "M68", "NV04", "NV05", "UI32", "GM02"],
   read=[WATER, "src/ui/skirmishSetupModel.js", "src/game/winConditions.js", "docs/design-system/screen-flows.md"],
-  goal="Markus, 29 Dec 2026: \"add a skirmish game mode that encourages expansive play ... large maps with large seperating seas or large rivers\". It puts the maps, the landing, the supplies and the computer players together into something you choose in the setup.",
-  do=["`Across the water` stands beside the normal skirmish in the setup, with one sentence on what is different. Choices: Two shores, Islands and, once M67 is in, Great river. The map sizes of the mode come with it. Everything else (sides, colours, levels, materials, way to win) stays.",
+  goal="Markus, 29 Dec 2026: \"add a skirmish game mode that encourages expansive play ... large maps with large seperating seas or large rivers\" — essential playable slice so the skirmish mode shows up in the menu and can be played end to end right away.",
+  do=["`Across the water` stands beside the normal skirmish in the setup, with one sentence on what is different. Choices: Two shores, Islands and Great river. The map sizes of the mode come with it. Everything else (sides, colours, levels, materials, way to win) stays.",
       "All other rules are those of a normal skirmish: same units, prices and tiers. What differs is the map, where goods lie and the numbers for the mode in rules.json.",
-      "Everybody starts with a headquarters' builder, the usual trucks and one landing craft, so that the first look across is possible at once.",
-      "Three short hints, the first time only: the middle islands, the first landing, the first sea route. They can be switched off.",
-      "The statistics at the end add goods shipped, ships and cargo lost, landings tried and held.",
-      "Saves, replays, the setup memory and online lobbies know the mode. Normal skirmish and older saves stay unchanged."],
-  gate="One match of each kind played to the end in the real game against Normal, with pictures of the start, a middle island, the landing, the dump and the end. Tests: every setting with 2, 4 and 8 sides reaches the match, hints once, statistics, saves, replays. 60 FPS on the largest map with 8 sides.")
-J("GM42", "Win on the far shore: hold a supplied base on a rival's home land", "Game modes", "src/game, src/ui, public/assets/data", "S", ["GM41", "GM04", "GM27"],
+      "Everybody starts with a headquarters' builder, the usual trucks and one landing craft on their home water, so that the first look and landing across are possible at once; computer players can cross by bridge or landing craft without stalling at the shore.",
+      "Three short hints, the first time only: the middle islands, the first landing, keeping forces supplied across the water. They can be switched off.",
+      "Saves, replays and the setup memory know the mode. Normal skirmish and older saves stay unchanged. Full wave-landing, automated sea-route and 4-tier invasion AI hooks arrive in GM43."],
+  gate="Matches of Two shores, Islands and Great river start from Skirmish Setup and play cleanly in the browser, with screenshots of the menu and each map kind in play. Tests: every setting with 2, 4 and 8 sides reaches the match, starting landing craft spawns on water, hints once, saves and setup memory.")
+J("GM43", "Across the water: wave landings, sea supply routes, end-of-match shipping stats and full invasion AI", "Game modes", "src/game, src/ui, public/assets/data", "M", ["GM41", "EC74", "NV09", "NV19", "AI56", "GM01"],
+  read=[WATER, "src/ui/skirmishSetupModel.js", "src/game/matchStats.js"],
+  goal="Complete the remaining logistics, wave-invasion, end-screen statistics, online lobby and full AI56 integration on top of the playable GM41 skirmish mode.",
+  do=["Connect GM41's first-time sea-route hint and post-match statistics screen to EC74 sea routes and NV19 wave landings: goods shipped, ships and cargo lost, landings tried and held.",
+      "Sync the `Across the water` mode and map kind through online multiplayer lobbies alongside GM01 setup rules.",
+      "Verify full AI56 multi-wave landings and sea-route supply lines across Two shores, Islands and Great river."],
+  gate="One match of each kind played to the end against Normal AI56 with pictures of the middle island, wave landing, supply dump and end stats; 60 FPS on 768x768 with 8 sides.")
+J("GM42", "Win on the far shore: hold a supplied base on a rival's home land", "Game modes", "src/game, src/ui, public/assets/data", "S", ["GM43", "GM04", "GM27"],
   read=[WATER, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
   goal="A landing that holds has decided the war. Nobody should have to search every island for the last shed afterwards.",
   do=["Hold a base with a headquarters on the home land of a rival, with a working sea route or bridge to your own home, for 15 minutes. With 2 sides one shore is enough, with 3 or 4 two, with more three; alliances add up theirs. The numbers sit with those of GM27.",
@@ -10530,14 +10831,14 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
-         "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
+         "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
-               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "supply-depot": 1, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
                "train": 1, "rail-station": 1}
 DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
              for i, entry in enumerate(lists[f], 1) if entry}
@@ -10548,7 +10849,20 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+_HOLD_UNTIL_ROSTER = {
+    "reason": "Markus, 29 Dec 2026: complete all units, vehicles, buildings and resources before in-game balance testing",
+    "until": "ST-ALL",
+}
+HOLDS = {
+    "AI42": _HOLD_UNTIL_ROSTER,
+    "B18": _HOLD_UNTIL_ROSTER,
+    "QA06": _HOLD_UNTIL_ROSTER,
+    "QA03": _HOLD_UNTIL_ROSTER,
+    "QA19": _HOLD_UNTIL_ROSTER,
+    "QA20": _HOLD_UNTIL_ROSTER,
+    "QA21": _HOLD_UNTIL_ROSTER,
+    "EM08": _HOLD_UNTIL_ROSTER,
+}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {

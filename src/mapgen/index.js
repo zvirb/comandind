@@ -38,6 +38,34 @@ import ResourcePlacer, {
 } from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
+import {
+    CRUISER_CHANNEL_WIDTH,
+    DEFAULT_WATER_MODE,
+    MAX_SHORE_DISTANCE,
+    MIN_STRAIGHT_SHORE_LEN,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    buildWaterClearanceAnchors,
+    carveCoastSea,
+    carveIslandsSea,
+    findStraightShoreNear,
+    normalizeWaterMode,
+    validateSeaConnectivity
+} from './SeaMapBuilder.js';
+import {
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap
+} from './AcrossTheWaterBuilder.js';
+import {
+    buildGreatRiverMap,
+    validateGreatRiverMap
+} from './GreatRiverBuilder.js';
 
 /** Match sizes the skirmish setup offers. */
 export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
@@ -115,7 +143,29 @@ export {
     STARTER_FIELD_STEP,
     START_CRYSTAL_CLEAR_RADIUS,
     SymmetricGenerator,
-    MapValidator
+    MapValidator,
+    CRUISER_CHANNEL_WIDTH,
+    DEFAULT_WATER_MODE,
+    MAX_SHORE_DISTANCE,
+    MIN_STRAIGHT_SHORE_LEN,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    buildWaterClearanceAnchors,
+    carveCoastSea,
+    carveIslandsSea,
+    findStraightShoreNear,
+    normalizeWaterMode,
+    validateSeaConnectivity,
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap,
+    buildGreatRiverMap,
+    validateGreatRiverMap
 };
 
 // Default export is the main generator

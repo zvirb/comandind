@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_TILE_SIZE, TERRAIN, BIOMES } from "../map/TileMap.js";
+import { computeWaterDepth } from "../map/waterDepth.js";
 
 /** Tiles per chunk edge. 16x16 tiles @ 48px = 768x768px RenderTexture chunks. */
 export const DEFAULT_CHUNK_TILES = 16;
@@ -162,6 +163,9 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
             tileSize: mapData.tileSize || tileSize,
             biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
             tiles,
+            waterDepth: mapData.waterDepth instanceof Uint8Array && mapData.waterDepth.length === size
+                ? mapData.waterDepth
+                : computeWaterDepth(mapData.terrain, mapData.width, mapData.height, { addSandbanks: false }),
             richMask,
             stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
             dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
@@ -210,12 +214,20 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         }
     }
 
+    const waterDepth = mapData.waterDepth instanceof Uint8Array && mapData.waterDepth.length === width * height
+        ? mapData.waterDepth
+        : computeWaterDepth(tiles, width, height, {
+            seed: mapData.metadata?.seed ?? null,
+            addSandbanks: mapData.metadata?.seed !== undefined && mapData.metadata?.seed !== null
+        });
+
     return {
         width,
         height,
         tileSize,
         biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
         tiles,
+        waterDepth,
         richMask,
         stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
         dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],

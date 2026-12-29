@@ -8,7 +8,17 @@
 
 import { SPEED_PRESETS, formatSpeedLabel } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
-import { BIOME_LABELS, SKIRMISH_BIOMES, getMapSizeForPlayers, normalizeSeed, randomSeed } from "../mapgen/index.js";
+import {
+    BIOME_LABELS,
+    DEFAULT_WATER_MODE,
+    SKIRMISH_BIOMES,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    getMapSizeForPlayers,
+    normalizeSeed,
+    normalizeWaterMode,
+    randomSeed
+} from "../mapgen/index.js";
 import { getHandmadePreviewDeposits, getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
 import {
     BIOME_COLORS,
@@ -621,6 +631,7 @@ export class SkirmishSetupScreen {
         this.seedInput = null;
         this.rerollBtn = null;
         this.biomeWrap = null;
+        this.waterWrap = null;
         this.selectedSlotIndex = 0;
         this.lastConcreteFaction = "factionA";
 
@@ -735,6 +746,23 @@ export class SkirmishSetupScreen {
         };
         this.renderBiomeDropdown = renderBiomeDropdown;
 
+        this.waterWrap = el("div", {});
+        const renderWaterDropdown = () => {
+            const mapEntry = getMapPoolEntry(this.setup.mapId);
+            const isHandmade = mapEntry.kind === "handmade";
+            this.waterWrap.replaceChildren(dropdown({
+                label: "Water",
+                options: WATER_MODES.map((id) => ({ id, label: WATER_MODE_LABELS[id] })),
+                selected: isHandmade ? DEFAULT_WATER_MODE : normalizeWaterMode(this.setup.waterMode),
+                disabled: isHandmade,
+                onSelect: (id) => {
+                    this.setup.waterMode = normalizeWaterMode(id);
+                    this.notifyChange();
+                }
+            }));
+        };
+        this.renderWaterDropdown = renderWaterDropdown;
+
         const fields = el(
             "div",
             { class: "skirmish-fields" },
@@ -754,11 +782,14 @@ export class SkirmishSetupScreen {
                         : Math.max(2, getActiveSlots(this.setup).length);
                     clampStartPositions(this.setup, totalStarts);
                     this.renderBiomeDropdown();
+                    this.renderWaterDropdown();
                     this.notifyChange();
                 }
             }),
             el("span", { class: "skirmish-field-label" }, "Biome"),
             this.biomeWrap,
+            el("span", { class: "skirmish-field-label" }, "Water"),
+            this.waterWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
             el("span", { class: "skirmish-field-label" }, "Materials"),
@@ -871,6 +902,7 @@ export class SkirmishSetupScreen {
         );
 
         this.renderBiomeDropdown();
+        this.renderWaterDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }

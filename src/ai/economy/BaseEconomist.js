@@ -24,7 +24,8 @@ import { canEndLine, hasBuildingCapability, producerCapabilityForUnit, resolveFo
 import { atBase, baseAt, basesOf } from "../../game/baseStocks.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { FARM_TIERS } from "../../game/resources.js";
-import { chooseNextCounterUnit } from "../army/ArmyComposer.js";
+import { MAX_SCOUTS, chooseNextCounterUnit } from "../army/ArmyComposer.js";
+import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
 
 /** A step that can't be paid for this long is left out until it can. */
 export const SKIP_AFTER_MS = 60000;
@@ -127,7 +128,7 @@ function nearestDropoffTile(world, side, fallbackTx, fallbackTy, tileSize) {
         if (b.buildingType === "refinery" && d < bestRefDist) {
             bestRefDist = d;
             bestRefinery = { tx, ty };
-        } else if (b.buildingType === "hq" && d < bestHqDist) {
+        } else if ((b.isHeadquarters || b.buildingType === "hq") && d < bestHqDist) {
             bestHqDist = d;
             bestHq = { tx, ty };
         }
@@ -244,6 +245,7 @@ export class BaseEconomist {
         this.pipeRetryMs = new Map(); // rig id -> when to try for a pipe again
         this.waiting = null; // { itemId, sinceMs }: the step that can't be paid for
         this.openingDone = false;
+        this.lastWantedUnitCosts = null;
     }
 
     /** What the base of the headquarters `yard` still has once everything ordered there is paid for. */
@@ -350,8 +352,14 @@ export class BaseEconomist {
         }
         const farmUpgrade = this.farmUpgradeOrder(stock, simTimeMs);
         if (farmUpgrade) return farmUpgrade;
+        this.lastWantedUnitCosts = null;
         const order = this.nextOrder(stock, simTimeMs, knows);
-        if (!order) return this.trade(yard, stock);
+        if (!order) {
+            const unitTrade = this.lastWantedUnitCosts
+                ? this.tradeForUnit(yard, stock, this.lastWantedUnitCosts)
+                : null;
+            return unitTrade ?? this.trade(yard, stock);
+        }
         return { type: COMMAND_TYPES.BUILD, payload: order.category !== "unit" ? { ...order, buildingId: yard.id } : order };
     }
 
@@ -404,6 +412,28 @@ export class BaseEconomist {
             .sort((a, b) => (stock[b] || 0) / floorFor(b) - (stock[a] || 0) / floorFor(a));
         if (!giveType) return null;
         return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType, receiveType: wantCommodity, baseId: yard.id } };
+    }
+
+    /** Trade abundant surplus stock into the missing input needed for a saved-up tank/combat unit (AI42). */
+    tradeForUnit(yard, stock, costs) {
+        if (!costs || !this.profile.allowTechTrade) return null;
+        const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
+        const needed = SURPLUS_GOODS
+            .filter((type) => (costs[type] || 0) > (stock[type] || 0))
+            .sort((a, b) => ((costs[b] || 0) - (stock[b] || 0)) - ((costs[a] || 0) - (stock[a] || 0)));
+        if (needed.length === 0) return null;
+        const receiveType = needed[0];
+        const floorFor = (type) => {
+            if (type === "crystal") return 10;
+            if (type === "diesel") return 24;
+            return Math.max(TRADE_LEVEL[type] ?? 8, 12);
+        };
+        const [giveType] = SURPLUS_GOODS
+            .filter((type) => type !== receiveType)
+            .filter((type) => (stock[type] || 0) - ratio >= Math.max(floorFor(type) * 1.5, (costs[type] || 0) + ratio))
+            .sort((a, b) => (stock[b] || 0) / floorFor(b) - (stock[a] || 0) / floorFor(a));
+        if (!giveType) return null;
+        return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType, receiveType, baseId: yard.id } };
     }
 
     /** Upgrade completed farms to T2/T3 when spare clean energy and materials are available. */
@@ -558,8 +588,12 @@ export class BaseEconomist {
         if (step.order || step.wait) return step.order;
 
         // Prioritize a second/third mine for concrete before draining concrete into oil-rig if concrete is scarce.
-        const mineCap = (this.currentTier() >= 2 && (census.combatVehicles >= 5 || simTimeMs >= 16 * 60000))
-            ? this.profile.maxMines
+        const hasCopperMine = census.mines.some((mine) => !mine.isSpent?.() && mine.resourceType === "copper");
+        const tier2MineCap = (this.currentTier() >= 2 && this.profile.allowTechTrade && !hasCopperMine)
+            ? Math.min(3, this.profile.maxMines + 1)
+            : this.profile.maxMines;
+        const mineCap = (this.currentTier() >= 2 && (census.combatVehicles >= 5 || !hasCopperMine || simTimeMs >= 16 * 60000))
+            ? tier2MineCap
             : Math.min(2, this.profile.maxMines);
         const rigId = this.unitId("oil-rig");
         const needMine = hasSeam && working < mineCap;
@@ -806,6 +840,12 @@ export class BaseEconomist {
             if (hasCleanUnitUnlocked && hasVehicleSlot && army >= 3 && (stock.steel || 0) < 22) return null;
         }
         // Pick the desired composition unit first so the AI saves up for tanks/tech instead of dumping steel into rifles.
+        const scoutId = this.unitId("scout");
+        const scouts = (owned[scoutId] || 0) + (queued[scoutId] || 0);
+        const hasTanks = ["light-tank", "main-tank"]
+            .map((role) => this.unitId(role))
+            .some((id) => id && arePrerequisitesMet(id, completed, buildingDefs, unitDefs, rules?.techTiers, faction, researchedTiers));
+        const capScouts = hasTanks && scouts >= MAX_SCOUTS && army >= 3;
         const wanted = chooseNextCounterUnit({
             faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
             unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers
@@ -821,14 +861,17 @@ export class BaseEconomist {
                 && this.baseSystem.unitQueueOf(this.playerId, cap).length < this.baseSystem.producersOf(this.playerId, cap).length * this.profile.unitsInLine;
             const cleanShort = (wantedDef?.costs?.["clean-energy"] || 0) > 0
                 && (stock["clean-energy"] || 0) < (wantedDef.costs["clean-energy"] || 0) + (wKeep["clean-energy"] || 0);
-            const nearOverflow = Object.entries(HIGH_WATER).some(([r, hw]) => (stock[r] || 0) >= hw * 0.7);
+            const nearOverflow = !capScouts && Object.entries(HIGH_WATER).some(([r, hw]) => (stock[r] || 0) >= hw * 0.7);
             const underPressure = Boolean(seen && Object.keys(seen).length > 0 && army < 6);
-            if (!underPressure && army >= 3 && hasFreeSlot && !cleanShort && !this.canPay(stock, wantedDef?.costs, wKeep) && !nearOverflow) return null;
+            if (!underPressure && army >= 3 && hasFreeSlot && !cleanShort && !this.canPay(stock, wantedDef?.costs, wKeep) && !nearOverflow) {
+                this.lastWantedUnitCosts = wantedDef?.costs || null;
+                return null;
+            }
         }
         const choice = chooseNextCounterUnit({
             faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
             unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers,
-            canAffordUnit: (id) => this.unitOrder(id, stock, keepFor(id)) !== null
+            canAffordUnit: (id) => (!capScouts || id !== scoutId) && this.unitOrder(id, stock, keepFor(id)) !== null
         });
         return choice ? this.unitOrder(choice.itemId, stock, keepFor(choice.itemId)) : null;
     }
