@@ -583,7 +583,7 @@ J("M31", "Wind", "Map", "src/map", "S", ["E01"], read=[FGL],
       "A small arrow beside the clock shows it, and where it turns next one minute ahead. Trees, flags and smoke lean with it."],
   gate="Tests: same seed gives the same wind, slow turning, the notice comes true, saves and replays. Screenshot of the arrow with smoke leaning the same way.")
 # Markus, 27 Dec 2026: "make sure that military planes can also land at civilian airports to refuel and repair"
-J("U29", "Military planes land at civilian airports to refuel and repair", "Unit behaviour", "src/ecs/air, src/game", "M", ["U13", "GM05", "FU01", "CV14"], read=["src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md", "docs/gameplay/fuel-and-supply.md"],
+J("U29", "Military planes land at civilian airports to refuel and repair", "Unit behaviour", "src/ecs/air, src/game", "M", ["U13", "GM05", "FU01", "FU02", "CV14"], read=["src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md", "docs/gameplay/fuel-and-supply.md"],
   goal="An airport of a town or city works as a stop for aircraft, so that planes reach further, a damaged one can be saved, and airports are worth holding.",
   do=["Order aircraft to an airport by right click, as to an own airfield. A plane that is low on fuel or badly damaged picks the nearest free place by itself, own airfields first, then carriers (NV11), then airports.",
       "There a plane fills up and is repaired at half the speed of an own airbase, and pays the usual materials from its owner's nearest base in reach. It can't load bombs, shells or rockets there and can't be built there: that stays the reason for an own airfield.",
@@ -845,6 +845,33 @@ U("SZ05", "Big vehicles take their real room", "M", ["U03", "U06", "SZ01"],
 U("FU01", "Vehicle fuel and resupply", "L", ["U03", "C03", "EC18"],
   "Ground vehicles burn fuel by driving and shooting, and stand still without it. They fill up at the base, from supply trucks and from air drops, per docs/gameplay/fuel-and-supply.md. Trains refuel too, see EC22.",
   "Tests for each way to run out and to refuel; mining still runs; screenshot.")
+# Markus, 29 Dec 2026: "properly update aircraft range. I want range to be properly determined by the fuel capacity and planes won't
+# fly beyond the capacity required to get there and come back. If they fly without fuel they fall from the sky."
+J("FU02", "Aircraft fuel capacity, burn and round-trip range limit", "Unit behaviour", "src/ecs/air, src/ecs/supply, public/assets/data", "M", ["FU01", "U13", "U22"],
+  read=["src/ecs/air/AirUnits.js", "src/ecs/supply/fuel.js", "src/ecs/supply/SupplySystem.js", "public/assets/data/units.json", "docs/gameplay/fuel-and-supply.md"],
+  goal="An aircraft's range comes from its fuel tank: planes burn fuel in flight, refuse orders beyond the fuel required to fly there and come back to a landing site, and turn home automatically at bingo fuel.",
+  do=["Add `fuel` (`range`, `tank`, and optional `loiterBurnPerSec` / `hoverBurnPerSec` and `reserveRatio`) to every aircraft entry in `public/assets/data/units.json`, and read those fields in `AirUnitSystem` / `AircraftComponent` (no hardcoded fuel ranges). Reuse `FuelComponent` / `SupplySystem` rules and faction fuel efficiency (`supply.fuelEfficiency`, synthetic fuel upgrade) so ground and air share one source of truth.",
+      "Burn fuel deterministically while airborne: proportional to distance flown for `runway` and cruising aircraft, plus time-based burn while orbiting (`loiter`) or hovering (`hover`). Stop treating aircraft as flying for free or returning only when ammo hits zero.",
+      "Expose one pure helper for round-trip fuel checks: given an aircraft's current position, fuel remaining, burn rate and a candidate target `(x, y)`, compute `fuelToTarget + fuelFromTargetToNearestLandingSite + reserve`. Before accepting any player or AI order (`orderMove`, attack run, patrol, escort, loiter), reject destinations exceeding round-trip fuel capacity and return a clear refusal reason (`out-of-fuel-range`) so aircraft never knowingly fly past the point of no return.",
+      "Find the nearest valid landing site among friendly airfields/helipads (and carriers `NV11`, helipads `B22`, or civilian airports `U29` once built) with free capacity and a usable runway (`U37`). When airborne fuel drops to the return threshold (bingo fuel), automatically switch to `RETURNING_TO_PAD` and divert to the nearest reachable site if the home pad is lost, full or blocked.",
+      "Refuel docked aircraft at their pad/airfield using the same base stockpile rules as `FU01` (`takeBaseFuel`, with the slow free fallback when out of diesel or clean energy). Keep off-map `support-pass` sorties on their own pass budget so they are unaffected by player round-trip refusal.",
+      "Persist aircraft `fuel`, `fuelCapacity`, `bingoFuel` and divert state in `SaveLoad.js` and `hashSimState`."],
+  gate="Deterministic unit tests cover: fuel burn in cruise, loiter and hover; range derived from fuel capacity; refusing orders beyond round-trip fuel (and accepting right at the limit); automatic bingo-fuel return and diversion when the home pad is lost; refuelling with and without base stock; off-map passes unaffected; save/load and replay hash parity.")
+J("FU03", "Out-of-fuel aircraft fall from the sky", "Combat", "src/ecs/air, src/ecs/combat", "S", ["FU02", "C27"],
+  read=["src/ecs/air/AirUnits.js", "docs/gameplay/aircraft-crashes.md", "docs/gameplay/fuel-and-supply.md"],
+  goal="An aircraft that runs out of fuel in the air stops flying and falls from the sky through the crash system (`C27`), hurting whatever it lands on.",
+  do=["When any airborne aircraft (`runway`, `loiter` or `hover`) reaches `0` fuel (for example after being cut off by a destroyed airfield/carrier, forced diversion, blocked runway, or a fuel-drain test), immediately transition it into `C27`'s falling-aircraft state with `cause: \"out-of-fuel\"` instead of hovering safely in place or blowing up on the spot.",
+      "Pass `0` fuel remaining and any remaining bombs/payload to `C27` impact damage (no fuel fireball on an empty tank). When `C28` is present, pick an engine-out / gliding fall version appropriate to the aircraft family.",
+      "Emit a distinct flameout / out-of-fuel event once per aircraft so the player is warned why it went down. Ensure AI pilots obey `FU02`'s round-trip and bingo-fuel rules so they only lose planes to fuel when truly cut off.",
+      "Persist mid-fall out-of-fuel state in `SaveLoad.js` and `hashSimState`."],
+  gate="Deterministic tests cover all three flight modes hitting `0` fuel mid-air: each enters the `C27` falling state (never hovers), impacts away from the flameout point, applies `C27` damage with zero fuel and remaining bomb load, handles map edges cleanly, warns the owner once, and matches across save/load and replay.")
+J("FU04", "Show aircraft fuel-range ring and out-of-range cursor", "Interface", "src/ui, src/scenes/gameInput.js", "S", ["FU02"],
+  read=["src/ui/SupplyOverlay.js", "src/scenes/gameInput.js", "docs/gameplay/fuel-and-supply.md"],
+  goal="Players can see an aircraft's round-trip fuel range before giving an order, and see why a distant order is refused.",
+  do=["When aircraft are selected, draw a round range ring (`DS12`) showing the current safe round-trip operating radius computed by the exact same `FU02` helper used by order validation (using the tightest range when multiple aircraft are selected).",
+      "When hovering an order destination beyond round-trip fuel capacity, show a clear out-of-range cursor/label (`Out of fuel range`) and surface the refusal reason if clicked.",
+      "Show the aircraft fuel bar in the selection panel / unit tooltip using `SupplyOverlay.js` styling, with a distinct low/bingo-fuel warning indicator when nearing return threshold."],
+  gate="Tests verify the drawn radius matches `FU02`'s round-trip calculation for full, half-full and mixed selections; screenshot of a selected aircraft with its fuel-range ring and an out-of-range hover warning.")
 U("U11", "Infantry crushing", "S", ["U06"], "Tracked vehicles crush enemy infantry they drive over.", "Test.", ["Q15"])
 U("U12", "Engineers: capture and repair", "M", ["U03", "C07"], "The UNCC Field Engineer, the NALF Salvage Mechanic and the GEC Chemical Survey Engineer enter a building to capture it. Repairing their own works since C08: an engineer who stands beside a damaged building mends it. Taking wrecks apart is EC10, stealing vehicles U17.", "Tests.", ["Q46", "Q47"])
 U("U13", "Aircraft and air support", "L", ["U03"], "Aircraft of the 1950s fly over terrain, land, refuel and rearm at their own airbase, airstrip or mooring mast. Three ways of flying: planes that must keep moving and need a runway (jets, attack planes, bombers, turboprop strike planes, cargo planes), slow planes that circle over a spot (Spotter Plane, Armed Trainer), and machines that hover (Tandem-Rotor Helicopter, Rigid Helium Airship Bomber). Read the flight type from data, so that the 2050 quadcopters and VTOLs can use the same code. List: docs/gameplay/units-1950.md.", "Tests.", ["Q12"])
@@ -1093,7 +1120,7 @@ NV("NV09", "Ships and docks run in a real match", "Unit behaviour", "src/scenes,
     "Play one match on a `Coast` map: build a naval yard and a pier, make each ship, land an army and sink an enemy ship. Fix what breaks."],
    "A scripted match does all of that through player commands and passes; replay gives the same result; screenshots in PR.")
 NV("NV11", "Aircraft carriers: planes start, land and rearm at sea", "Unit behaviour", "src/ecs, src/ecs/air", "M",
-   ["NV09", "U22", "SA-U33", "SB-U35", "SC-U33"],
+   ["NV09", "U22", "FU02", "SA-U33", "SB-U35", "SC-U33"],
    "An aircraft carrier is an airfield that sails (Markus, 27 Dec 2026: \"I also want aircraft carriers\"). It lets a side use its planes far from its base.",
    ["Planes are still bought at the airfield. Order them to a carrier with a free place and they fly there, land, and from then on return to it to refuel, rearm and be repaired slowly. An order to an airfield moves them back.",
     "Places and planes come from data: UN Command 6 (jet fighter, ground attack plane, spotter plane, helicopter), the Front 4 (armed trainer), Geneva 4 (turboprop strike plane). Bombers, cargo planes, the Front's swept-wing jet and the airship are too big or too fast to land.",
@@ -1147,7 +1174,7 @@ J("B20", "Buildings grow by parts: runway pieces, hangars and other parts", "Bas
       "The panel of a building lists its parts and the parts it could still get. The build menu shows a part only when its building stands. No limit on their number.",
       "Until GV48 is drawn, use plain stand-ins in the team colour."],
   gate="Tests: joining, each refusal, a lost part in the middle, main building lost and built again, sold, captured, two airfields side by side, saves and replays. Played in the real game: an airfield with four runway pieces and two hangars; GIF.")
-J("U37", "The length of a runway decides which planes can use it", "Unit behaviour", "src/ecs/air, public/assets/data", "M", ["B20", "U22"],
+J("U37", "The length of a runway decides which planes can use it", "Unit behaviour", "src/ecs/air, public/assets/data", "M", ["B20", "U22", "FU02"],
   read=[PARTS, "src/ecs/air/AirUnits.js", "docs/gameplay/units-1950.md"],
   goal="Light planes need 6 tiles, attack and cargo planes 12, jets 18 and the four-engine bomber 24, so that a long runway is worth building, seeing and bombing.",
   do=["`runwayLength` per plane in the data. The longest unbroken stretch of finished pieces counts. A plane that is too fast for its field can't be ordered there, and the menu says how many pieces are missing.",
