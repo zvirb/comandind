@@ -61,14 +61,24 @@ function fillCrystalCluster(tileMap, cx, cy, radius, rich = false) {
     }
 }
 
-/** Paint a straight road segment of half-width `halfW`. */
+/** Paint a straight road segment of half-width `halfW`, using bridges across water. */
 function paintRoad(tileMap, x0, y0, x1, y1, halfW = 2) {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const x = Math.round(x0 + (x1 - x0) * t);
         const y = Math.round(y0 + (y1 - y0) * t);
-        fillRect(tileMap, x - halfW, y - halfW, x + halfW, y + halfW, TERRAIN.ROAD);
+        for (let py = y - halfW; py <= y + halfW; py++) {
+            for (let px = x - halfW; px <= x + halfW; px++) {
+                if (px < 0 || py < 0 || px >= tileMap.width || py >= tileMap.height) continue;
+                const cur = tileMap.getTerrain(px, py);
+                if (cur === TERRAIN.WATER || cur === TERRAIN.BRIDGE) {
+                    tileMap.setTerrain(px, py, TERRAIN.BRIDGE);
+                } else {
+                    tileMap.setTerrain(px, py, TERRAIN.ROAD);
+                }
+            }
+        }
     }
 }
 
@@ -288,8 +298,16 @@ export function buildHandmadeMapJson(mapId) {
     const startingPositions = entry.startingPositions.map((p, index) => {
         const x = Math.round(p.x * width);
         const y = Math.round(p.y * height);
-        // Ensure a clear flat plateau around every start position.
-        fillRect(tileMap, x - 6, y - 6, x + 6, y + 6, TERRAIN.GROUND);
+        // Clear non-road obstacles in a 6-tile radius while keeping roads right up to the inner HQ pad.
+        for (let py = y - 6; py <= y + 6; py++) {
+            for (let px = x - 6; px <= x + 6; px++) {
+                if (px < 0 || py < 0 || px >= width || py >= height) continue;
+                const inner = Math.abs(px - x) <= 3 && Math.abs(py - y) <= 3;
+                if (inner || tileMap.getTerrain(px, py) !== TERRAIN.ROAD) {
+                    tileMap.setTerrain(px, py, TERRAIN.GROUND);
+                }
+            }
+        }
         return { x, y, player: index + 1 };
     });
 

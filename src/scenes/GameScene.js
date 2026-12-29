@@ -87,8 +87,19 @@ import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cu
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
-import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveStore.js";
+import {
+    AUTOSAVE_INTERVAL_MS,
+    deleteMatchSlot,
+    formatPlayTime,
+    listSaveMetas,
+    loadMatchSlot,
+    saveAutosave,
+    saveMatchSlot,
+    saveNamedMatch,
+    stashUnloadAutosave
+} from "../core/saveStore.js";
 import { InGameMenu } from "../ui/InGameMenu.js";
+import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
@@ -742,6 +753,11 @@ export class GameScene {
         this.shortageTracker = new ShortageTracker({ rules: gameData?.rules });
         this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
+        this.nextAutosaveSimMs = (this.world?.simTimeMs ?? 0) + AUTOSAVE_INTERVAL_MS;
+        this.autosaveInFlight = false;
+        this.autosaveQuotaWarned = false;
+        this._closeAutosaveDone = false;
+        this.saveLoadDialog = null;
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
@@ -996,6 +1012,7 @@ export class GameScene {
     restoreMatch(json) {
         const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
+        if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
             for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
                 if (this.match[key] && typeof this.match[key] === "object") {
@@ -1212,13 +1229,35 @@ export class GameScene {
 
         if (typeof window !== "undefined") {
             // Ctrl and W closes the page, and it lies next to the keys for groups
+            const canSaveNow = () => (
+                this.world
+                && this.match
+                && !this.ending
+                && !this.christmas
+                && this.isSinglePlayerMatch()
+                && !isSideOut(this.match, this.playerId)
+            );
+            const saveBeforeClosing = () => {
+                if (this._closeAutosaveDone || !canSaveNow()) return;
+                this._closeAutosaveDone = true;
+                try {
+                    stashUnloadAutosave({ payload: this.saveMatch(), ...this.getSaveMetadata() });
+                } catch (error) {
+                    log.error("Autosave on close failed:", error);
+                }
+            };
             const askBeforeLeaving = (event) => {
                 if (this.ending || isSideOut(this.match, this.playerId)) return;
+                saveBeforeClosing();
                 event.preventDefault();
                 event.returnValue = "";
             };
             window.addEventListener("beforeunload", askBeforeLeaving);
-            this.stopAskingBeforeLeaving = () => window.removeEventListener("beforeunload", askBeforeLeaving);
+            window.addEventListener("pagehide", saveBeforeClosing);
+            this.stopAskingBeforeLeaving = () => {
+                window.removeEventListener("beforeunload", askBeforeLeaving);
+                window.removeEventListener("pagehide", saveBeforeClosing);
+            };
         }
         readKeyboardLayout().then((known) => { if (known && this.world) this.showKeys(); });
 
@@ -1814,18 +1853,47 @@ export class GameScene {
         });
     }
 
+    getSaveMetadata() {
+        return {
+            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome || "Skirmish",
+            biome: this.mapBiome,
+            faction: this.playerFaction,
+            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
+            tick: this.world?.tick ?? 0
+        };
+    }
+
     /** Save current match into IndexedDB single slot (UI10). */
     async saveToSlot() {
         const payload = this.saveMatch();
         const meta = await saveMatchSlot({
             payload,
-            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
-            biome: this.mapBiome,
-            faction: this.playerFaction,
-            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
-            tick: this.world?.tick ?? 0
+            ...this.getSaveMetadata()
         });
         return meta;
+    }
+
+    /** Write a rotating autosave without altering simulation state (UI20). */
+    async triggerAutosave(reason = "periodic") {
+        if (this.autosaveInFlight || !this.world || !this.match || this.ending || this.christmas) return null;
+        if (!this.isSinglePlayerMatch() || isSideOut(this.match, this.playerId)) return null;
+        this.autosaveInFlight = true;
+        try {
+            const payload = this.saveMatch();
+            const meta = await saveAutosave({ payload, reason, ...this.getSaveMetadata() });
+            this.autosaveQuotaWarned = false;
+            this.inGameMenu?.setHasSave(true);
+            return meta;
+        } catch (error) {
+            log.error("Autosave failed:", error);
+            if (!this.autosaveQuotaWarned && (error?.code === "QUOTA_EXCEEDED" || /no room|Quota exceeded/i.test(error?.message || ""))) {
+                this.autosaveQuotaWarned = true;
+                this.showNotice("Autosave failed: browser storage has no room left. Delete an old save in Load game.");
+            }
+            return null;
+        } finally {
+            this.autosaveInFlight = false;
+        }
     }
 
     /** Save without opening the menu. */
@@ -1948,6 +2016,70 @@ export class GameScene {
         else this.focusGame();
     }
 
+    openSaveLoadDialog(mode, trigger = null) {
+        if (this.saveLoadDialog?.isOpen()) return;
+        this.inGameMenu?.setVisible(false);
+        const meta = this.getSaveMetadata();
+        this.saveLoadDialog = new SaveLoadDialog({
+            mode,
+            defaultName: `${meta.mapName} — ${formatPlayTime(meta.playTimeMs)}`,
+            trigger,
+            listSlots: () => listSaveMetas(),
+            onSaveNew: async (name) => {
+                const saved = await saveNamedMatch({
+                    name,
+                    payload: this.saveMatch(),
+                    ...this.getSaveMetadata()
+                });
+                this.inGameMenu?.setHasSave(true);
+                this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
+                return saved;
+            },
+            onOverwriteSlot: async (slotId, name) => {
+                const saved = await saveNamedMatch({
+                    slotId,
+                    name,
+                    payload: this.saveMatch(),
+                    ...this.getSaveMetadata()
+                });
+                this.inGameMenu?.setHasSave(true);
+                this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
+                return saved;
+            },
+            onLoadSlot: async (slotId) => {
+                const record = await loadMatchSlot({ slotId });
+                if (!record?.payload) throw new Error("No saved match found.");
+                this.closeSaveLoadDialog(false);
+                this.closeInGameMenu(false);
+                await this.manager.change(SCENES.LOADING, {
+                    savedMatch: record.payload,
+                    biome: record.biome,
+                    playerFaction: record.faction,
+                    mapName: record.mapName
+                });
+            },
+            onDeleteSlot: async (slotId) => {
+                await deleteMatchSlot({ slotId });
+                const remaining = await listSaveMetas();
+                this.inGameMenu?.setHasSave(remaining.length > 0);
+            },
+            onClose: () => this.closeSaveLoadDialog(true)
+        });
+        this.saveLoadDialog.open();
+    }
+
+    closeSaveLoadDialog(restoreMenu = true) {
+        if (this.saveLoadDialog) {
+            const dlg = this.saveLoadDialog;
+            this.saveLoadDialog = null;
+            dlg.destroy();
+        }
+        if (restoreMenu) {
+            if (this.inGameMenu?.isOpen()) this.inGameMenu.setVisible(true);
+            else this.focusGame();
+        }
+    }
+
     openInGameMenu() {
         if (typeof document === "undefined" || !document.body || this.ending) return;
         if (this.inGameMenu?.isOpen()) return;
@@ -1963,6 +2095,8 @@ export class GameScene {
                 hasSave: false,
                 onResume: () => this.closeInGameMenu(),
                 onSave: () => this.saveToSlot(),
+                onOpenSaveDialog: (trigger) => this.openSaveLoadDialog("save", trigger),
+                onOpenLoadDialog: (trigger) => this.openSaveLoadDialog("load", trigger),
                 onLoad: async () => {
                     const record = await loadMatchSlot();
                     if (!record?.payload) throw new Error("No saved match found.");
@@ -1999,12 +2133,13 @@ export class GameScene {
             });
         }
         this.inGameMenu.open();
-        getLatestSaveMeta().then((meta) => {
-            this.inGameMenu?.setHasSave(Boolean(meta));
+        listSaveMetas().then((metas) => {
+            this.inGameMenu?.setHasSave(metas.length > 0);
         }).catch(() => {});
     }
 
     closeInGameMenu(resumeMatch = true) {
+        if (this.saveLoadDialog) this.closeSaveLoadDialog(false);
         if (this.settingsOverlay) this.closeSettingsOverlay();
         this.inGameMenu?.close(false);
         if (resumeMatch && this.isSinglePlayerMatch() && this.match?.paused) {
@@ -2403,6 +2538,20 @@ export class GameScene {
         this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
+        this._closeAutosaveDone = false;
+        if (
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && this.isSinglePlayerMatch()
+            && !this.match.paused
+            && !isSideOut(this.match, this.playerId)
+            && this.world.simTimeMs >= this.nextAutosaveSimMs
+        ) {
+            this.nextAutosaveSimMs = this.world.simTimeMs + AUTOSAVE_INTERVAL_MS;
+            this.triggerAutosave("periodic");
+        }
         if (this.world && !this.ending && this.matchStats) {
             this.matchStats.sample({
                 simTimeMs: this.world.simTimeMs,
@@ -2792,6 +2941,7 @@ export class GameScene {
         this.inputBindings = [];
         this.stopAskingBeforeLeaving?.();
         this.stopAskingBeforeLeaving = null;
+        this.closeSaveLoadDialog(false);
         this.keyList?.close();
         this.keyList = null;
         this.shortcuts = null;

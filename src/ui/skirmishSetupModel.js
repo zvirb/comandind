@@ -446,11 +446,14 @@ export function validateSkirmishSetup(setup) {
     }
 
     const mapEntry = getMapPoolEntry(setup.mapId);
-    if (activePlayers > mapEntry.maxPlayers) {
+    const maxPlayers = Number.isInteger(setup.customMapMaxPlayers) && setup.customMapMaxPlayers > 0
+        ? setup.customMapMaxPlayers
+        : mapEntry.maxPlayers;
+    if (activePlayers > maxPlayers) {
         return {
             canStart: false,
             activePlayers,
-            reason: `${mapEntry.name} supports up to ${mapEntry.maxPlayers} players.`
+            reason: `${mapEntry.name} supports up to ${maxPlayers} players.`
         };
     }
 
