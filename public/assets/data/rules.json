@@ -615,5 +615,17 @@
       "stockpileShare": 0.25,
       "stockpileCap": 200
     }
+  },
+  "acrossTheWater": {
+    "mapSizes": [
+      { "maxPlayers": 2, "tiles": 384 },
+      { "maxPlayers": 4, "tiles": 512 },
+      { "maxPlayers": 8, "tiles": 768 }
+    ],
+    "seaCrossingMinutes": {
+      "min": 2,
+      "max": 3
+    },
+    "waterCoverageRange": [0.35, 0.5]
   }
 }

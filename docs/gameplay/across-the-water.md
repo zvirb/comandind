@@ -126,7 +126,7 @@ The others stay on land. The missions are first built with a way by land, so the
 | `M66`, `M67`, `M68` | Two shores and islands; great river; what lies where |
 | `NV18`, `NV19`, `NV20` | Fuel for ships; landing in waves; towed harbour |
 | `EC73`, `EC74` | Supply dump; sea route |
-| `GM41`, `GM42` | The mode; the far shore as a win |
+| `GM41`, `GM42`, `GM43` | The playable mode in setup; the far shore as a win; full wave-landing, sea-route & AI56 integration |
 | `AI56`, `AI57` | Computer players that invade; that defend and hunt convoys |
 | `UI67` | Landing plan and supply at a glance |
 | `CM15`, `CM16` | Water between old and new ground; the four missions |
@@ -134,4 +134,4 @@ The others stay on land. The missions are first built with a way by land, so the
 
 Also changed: `NV08`, `NV10`, `CM02`, `CM05` to `CM07`, `EX15` to `EX17`.
 
-**Order.** The first playable version needs the ship rows `NV01` to `NV09`, of which none is built yet. The sixteen rows that Markus put first stay first.
+**Order.** The essential playable slice lands first (`M46`, `NV01`, `U09`, `NV08`, `NV02`–`NV05`, `M66`–`M68`, `GM41`) so `Across the water` (`Two shores`, `Islands`, `Great river`) appears in Skirmish Setup and is playable end-to-end; `BR01`–`BR02`, `NV18`–`NV20`, `EC73`–`EC74`, `AI56`–`AI57`, `GM43` and `GM42` layer full wave invasions, supply dumps, sea routes and far-shore victory on top. The sixteen rows that Markus put first stay first.
