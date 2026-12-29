@@ -52,6 +52,16 @@ import {
     normalizeWaterMode,
     validateSeaConnectivity
 } from './SeaMapBuilder.js';
+import {
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap
+} from './AcrossTheWaterBuilder.js';
 
 /** Match sizes the skirmish setup offers. */
 export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
@@ -141,7 +151,15 @@ export {
     carveIslandsSea,
     findStraightShoreNear,
     normalizeWaterMode,
-    validateSeaConnectivity
+    validateSeaConnectivity,
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap
 };
 
 // Default export is the main generator

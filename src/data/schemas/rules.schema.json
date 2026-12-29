@@ -788,6 +788,42 @@
           }
         }
       }
+    },
+    "acrossTheWater": {
+      "type": "object",
+      "description": "Large ocean-crossing skirmish mode settings (M66, GM41).",
+      "additionalProperties": false,
+      "required": ["mapSizes", "seaCrossingMinutes", "waterCoverageRange"],
+      "properties": {
+        "mapSizes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["maxPlayers", "tiles"],
+            "additionalProperties": false,
+            "properties": {
+              "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 8 },
+              "tiles": { "type": "integer", "minimum": 128, "maximum": 1024 }
+            }
+          }
+        },
+        "seaCrossingMinutes": {
+          "type": "object",
+          "required": ["min", "max"],
+          "additionalProperties": false,
+          "properties": {
+            "min": { "type": "number", "exclusiveMinimum": 0 },
+            "max": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "waterCoverageRange": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
     }
   }
 }
