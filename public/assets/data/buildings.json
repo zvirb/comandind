@@ -486,7 +486,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 20,
+    "buildTime": 6,
     "health": 500,
     "armour": "wood",
     "power": 0,
@@ -520,7 +520,7 @@
           "concrete": 14,
           "steel": 10
         },
-        "buildTime": 22,
+        "buildTime": 6,
         "health": 580,
         "sight": 5,
         "spriteId": "a-1950-ration-farm",
@@ -550,7 +550,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 16,
+    "buildTime": 5,
     "health": 350,
     "armour": "wood",
     "power": 0,
@@ -603,7 +603,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 4,
+    "buildTime": 3,
     "health": 120,
     "armour": "wood",
     "power": 0,
@@ -652,7 +652,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 24,
+    "buildTime": 8,
     "health": 500,
     "armour": "wood",
     "power": 0,
@@ -921,7 +921,7 @@
       "dirty-energy": 4,
       "clean-energy": 0
     },
-    "buildTime": 40,
+    "buildTime": 20,
     "health": 750,
     "armour": "wood",
     "power": 0,
@@ -982,7 +982,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 28,
+    "buildTime": 11,
     "health": 650,
     "armour": "wood",
     "power": 0,
@@ -1035,7 +1035,7 @@
     "cost": 2500,
     "costs": {
       "food": 8,
-      "concrete": 32,
+      "concrete": 28,
       "steel": 28,
       "diesel": 0,
       "copper": 0,
@@ -1043,12 +1043,11 @@
       "dirty-energy": 4,
       "clean-energy": 0
     },
-    "buildTime": 35,
+    "buildTime": 31,
     "health": 1300,
     "armour": "concrete",
-    "power": 10,
+    "power": 0,
     "powerRequired": 0,
-    "powerRange": 6,
     "energyType": "none",
     "pollutionRate": 0,
     "sight": 7,
@@ -1097,7 +1096,7 @@
       "dirty-energy": 1,
       "clean-energy": 0
     },
-    "buildTime": 18,
+    "buildTime": 4,
     "health": 480,
     "armour": "wood",
     "power": 0,
