@@ -235,6 +235,20 @@ function addWallColumn(tileMap, x, y0, y1, gapYs = []) {
 }
 
 describe("U45 Do #1: dock exit avoids waiting line and 10 idle work vehicles park side by side", () => {
+    test("a distant reservation leaves the dock clear for a direct return trip", () => {
+        const sim = createSim(48, 48);
+        const refinery = sim.building("refinery", 14, 14, "factionA", 4, 4);
+        const queue = sim.truckSystem._getDockQueue(refinery);
+        const dock = queue.geometry.dockPoint;
+        const hauler = new HarvesterComponent();
+        const leaver = sim.vehicle("harvester", dock.x / T, dock.y / T, { extra: [hauler] });
+        const incoming = sim.vehicle("harvester", 35, 35, { extra: [new HarvesterComponent()] });
+        queue.requestDock(leaver.id, "crystal", 0, { durationMs: 1000 });
+        queue.requestDock(incoming.id, "crystal", 0, { durationMs: 1000 });
+        expect(beginDockExit(leaver, hauler, refinery, queue, sim.pathfinding.nav, T, 0)).toBeNull();
+        expect(queue.waiting[0].entityId).toBe(incoming.id);
+    });
+
     test("departing empty hauler peels laterally off dock without entering waiting slot 0", () => {
         const sim = createSim(48, 48);
         const refinery = sim.building("refinery", 14, 14, "factionA", 4, 4);

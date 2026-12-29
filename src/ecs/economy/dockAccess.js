@@ -156,6 +156,12 @@ export function beginDockExit(vehicle, component, building, queue, nav, tileSize
     if (!movement || !at) return null;
     const dock = findDock(vehicle, building, queue.geometry, nav, vehicle.world) ?? queue.geometry;
     const { dockPoint, dir } = dock;
+    // A reservation may come from a truck still crossing the map. Only detour
+    // when a waiting vehicle is close enough to share the exit lane.
+    if (vehicle.world?.getEntityById && !queue.waiting.some(({ entityId }) => {
+        const pos = vehicle.world.getEntityById(entityId)?.getComponent(TransformComponent);
+        return pos && Math.hypot(pos.x - dockPoint.x, pos.y - dockPoint.y) <= 4 * tileSize;
+    })) return null;
     const perpX = dir.dy;
     const perpY = dir.dx;
 
