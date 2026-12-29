@@ -75,5 +75,11 @@
         "hqLostDelta": -80,
         "zeroFoodIntervalMs": 10000,
         "zeroFoodDelta": -15
+    },
+    "councilTent": {
+        "buildingIds": ["council-tent"],
+        "radiusTiles": 8,
+        "fearFadeBonus": 10,
+        "panicLineBonus": 45
     }
 }
