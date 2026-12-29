@@ -2,22 +2,33 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { WebSocketServer } from "ws";
+import { MatchState } from "../../../../game-server/rooms/MatchLogic.js";
+import { NET_MSG } from "../../../../src/net/protocol.js";
 
-// Exercise the built scene on both sides. The transport here only forwards
-// commands between the two local clients. It is not the future MP04 server.
+// Only the room adapter is test-specific. Run the actual lockstep client
+// in both Chrome pages and submit each tick to the server's MatchState.
 async function startPeer(page, url) {
-    const hashModule = readFileSync(new URL("../../../../src/core/fixedPoint.js", import.meta.url), "utf8");
-    await page.route("**/view-check-hash.js", route => route.fulfill({ contentType: "text/javascript", body: hashModule }));
+    for (const module of ["core/fixedPoint.js", "net/protocol.js", "net/LockstepClient.js"]) {
+        const body = readFileSync(new URL("../../../../src/" + module, import.meta.url), "utf8");
+        await page.route("**/view-check/" + module, route => route.fulfill({ contentType: "text/javascript", body }));
+    }
     return page.evaluate(async url => {
         const scene = window.game.sceneManager.current;
         if (!scene.match.online || window.game.gameLoop.isRunning) throw new Error("Expected online mode at tick zero");
-        const { hashSimState } = await import("/view-check-hash.js");
+        const { hashSimState } = await import("/view-check/core/fixedPoint.js");
+        const { LockstepClient } = await import("/view-check/net/LockstepClient.js");
         const peer = new WebSocket(url);
-        const sync = window.viewSync = { peer, received: [], hashSimState };
+        const handlers = new Map();
+        const client = new LockstepClient({
+            onMessage: (type, fn) => handlers.set(type, fn),
+            send: (type, payload) => peer.send(JSON.stringify({ type, payload }))
+        });
+        const sync = window.viewSync = { client, hashSimState };
         peer.onmessage = event => {
-            const order = JSON.parse(event.data);
-            scene.commandSystem.schedule(order);
-            sync.received.push(order);
+            const { type, payload } = JSON.parse(event.data);
+            handlers.get(type)?.(payload);
+            const [step] = client.consumeReadySteps();
+            if (step) sync.receiveStep?.(step);
         };
         await new Promise((resolve, reject) => {
             peer.onopen = resolve;
@@ -43,15 +54,29 @@ export async function checkViewSync(page, openPage, note) {
     peer.on("pageerror", error => note(error.message));
     const path = "/" + randomUUID();
     const server = new WebSocketServer({ host: "127.0.0.1", port: 0, path, maxPayload: 16384 });
-    server.on("connection", socket => socket.on("message", msg => {
-        for (const other of server.clients) if (other !== socket) other.send(msg.toString());
-    }));
+    const match = new MatchState({ players: [{ id: "host" }, { id: "peer" }] });
+    let connections = 0;
+    server.on("connection", socket => {
+        const id = connections++ === 0 ? "host" : "peer";
+        socket.on("message", msg => {
+            const { type, payload } = JSON.parse(msg);
+            if (type !== NET_MSG.LOCKSTEP_TURN) return;
+            const result = match.submitTurn(id, payload);
+            if (!result.ok) return note(result.error);
+            if (!result.finalized) return;
+            for (const other of server.clients) {
+                other.send(JSON.stringify({ type: NET_MSG.LOCKSTEP_STEP, payload: result.step }));
+                if (result.desync) other.send(JSON.stringify({ type: NET_MSG.LOCKSTEP_DESYNC, payload: result.desync }));
+            }
+        });
+    });
     const clients = [page, peer];
     try {
         await peer.goto(page.url());
         await openPage(peer);
         const url = "ws://127.0.0.1:" + server.address().port + path;
-        const [a, b] = await Promise.all(clients.map(p => startPeer(p, url)));
+        const a = await startPeer(page, url);
+        const b = await startPeer(peer, url);
         assert.deepEqual(a, b, "Initial simulation hashes");
         const camera = await openCamera(page);
         await page.evaluate(() => {
@@ -61,24 +86,39 @@ export async function checkViewSync(page, openPage, note) {
             const prev = scene.commandSystem.onOrder;
             scene.commandSystem.onOrder = order => {
                 prev?.(order);
-                sync.peer.send(JSON.stringify(order));
+                sync.client.queueCommand(order);
             };
         });
         await camera.locator("canvas").first().click({ button: "right", position: { x: 365, y: 196 } });
-        await peer.waitForFunction(() => window.viewSync.received.length > 0, null, { timeout: 8000 });
-        const received = await peer.evaluate(() => window.viewSync.received);
-        assert.equal(received.length, 1);
-        assert.ok(received[0].payload.entityIds.includes(a.id));
-        const hashes = await Promise.all(clients.map(p => p.evaluate(() => {
+        const hashes = await Promise.all(clients.map((p, index) => p.evaluate(async index => {
             const scene = window.game.sceneManager.current;
+            const { client, hashSimState } = window.viewSync;
             const checks = [];
             for (let i = 0; i < 45; i++) {
+                const step = await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error("Lockstep timeout at " + i)), 10000);
+                    window.viewSync.receiveStep = ready => {
+                        clearTimeout(timer);
+                        resolve(ready);
+                    };
+                    client.flushTurn(hashSimState(scene.world));
+                });
+                // The local command was already queued by the input handler.
+                for (const turn of step.turns) {
+                    if (turn.slot !== index) for (const order of turn.commands) scene.commandSystem.schedule(order);
+                }
                 scene.update(1 / 15);
                 if (i % 5 === 0) window.game.render(1);
-                checks.push(window.viewSync.hashSimState(scene.world));
+                checks.push(hashSimState(scene.world));
             }
             return { checks, tick: scene.world.tick };
-        })));
+        }, index)));
+        assert.equal(connections, 2, "Extra windows must not join the room");
+        assert.equal(match.tick, 45);
+        assert.equal(match.desyncs.length, 0);
+        const received = match.history.flatMap(step => step.turns.flatMap(turn => turn.commands));
+        assert.equal(received.length, 1);
+        assert.ok(received[0].payload.entityIds.includes(a.id));
         assert.ok(hashes[0].tick > a.tick, "Simulation advanced");
         assert.deepEqual(hashes[0], hashes[1], "Every network tick must match");
         const dialog = page.waitForEvent("dialog").then(async d => {
