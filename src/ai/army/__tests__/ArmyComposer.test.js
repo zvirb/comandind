@@ -100,13 +100,13 @@ describe("ArmyComposer (AI04)", () => {
 
     test("scouts are the army until tanks are researched, and after that only when it can't save (AI42)", () => {
         const next = (researchedTiers, canAffordUnit = null) => chooseNextCounterUnit({
-            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { scout: MAX_SCOUTS, rifle: 6 },
+            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { scout: MAX_SCOUTS, "militia-fighter": 6 },
             completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
             unitDefs: UNITS, buildingDefs: BUILDINGS, researchedTiers, canAffordUnit
         }).itemId;
         expect(next([1])).toBe("scout");
         expect(next([1, 2])).not.toBe("scout");
-        expect(next([1, 2], (id) => id === "scout" || id === "rocket")).toBe("scout");
+        expect(next([1, 2], (id) => id === "scout" || id === "recoilless-gunner")).toBe("scout");
     });
 
     test("respects fog of war: ignores unseen air until reported to ScoutIntel", () => {
