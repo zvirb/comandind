@@ -173,6 +173,7 @@ export class ProjectileSystem extends System {
         this.obstacleLookup = null;
         this._fallbackRng = createSeededRng(1);
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
+        this.impactListeners = [];
         this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
         this.activeProjectiles = [];
         this.nextProjectileId = 1;
@@ -891,8 +892,27 @@ export class ProjectileSystem extends System {
         if (this.onImpact) {
             this.onImpact(impact);
         }
+        if (this.impactListeners.length > 0) {
+            for (const listener of [...this.impactListeners]) {
+                listener(impact);
+            }
+        }
 
         return impact;
+    }
+
+    /** Register a non-destructive listener called after every resolved impact. */
+    addImpactListener(listener) {
+        if (typeof listener !== "function") return;
+        if (!this.impactListeners.includes(listener)) {
+            this.impactListeners.push(listener);
+        }
+    }
+
+    /** Remove a previously registered impact listener. */
+    removeImpactListener(listener) {
+        const idx = this.impactListeners.indexOf(listener);
+        if (idx !== -1) this.impactListeners.splice(idx, 1);
     }
 
     /** What an explosion can hit. Built at most once a step: nothing moves while shots are fired and land. */

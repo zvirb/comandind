@@ -12,6 +12,7 @@ import { World } from "../../ecs/World.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { UnitComponent } from "../../ecs/Component.js";
 import { ROSTER_1950 } from "../roster1950.js";
+import { resolveWarheads, damageAgainst } from "../../ecs/combat/damage.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
@@ -187,5 +188,71 @@ describe("Stats: 1950s NALF road vehicles (SB-V31, SB-V32, SB-V33)", () => {
         const { factory } = makeFactory(units, buildings);
         const entity = factory.createUnit(id, 240, 240, "factionB");
         expect(entity.getComponent(UnitComponent).unitType).toBe(id);
+    });
+});
+
+describe("Stats: 1950s GEC units (SC-V13, SC-V15, SC-V28, SC-V29, SC-V30, SC-V31)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test.each([
+        ["hazmat-trooper", "GEC Alpine Hazmat Trooper", "infantry", "none", 2, "chem-sprayer-lance"],
+        ["chemical-projector", "GEC Pressurized Chemical Projector", "vehicle", "light", 3, "chem-sprayer-jet"],
+        ["automatic-guard", "GEC Fortress Automatic Rifleman", "infantry", "none", 1, "auto-rifle"],
+        ["rangefinder-spotter", "GEC Optical Rangefinder Soldier", "infantry", "none", 2, "rangefinder-pistol"],
+        ["wire-missile-operator", "GEC Wire-Guided Anti-Tank Operator", "infantry", "none", 3, "wire-atgm"],
+        ["facility-shock-guard", "GEC Facility Shock Guard", "infantry", "none", 2, "shock-smg"]
+    ])("GEC unit %s matches roster1950 id, tier cost locks and spawns for factionC only", (id, name, cls, armour, tier, weapon) => {
+        expect(ROSTER_1950.c.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionC"]);
+        expect(def.class).toBe(cls);
+        expect(def.armour).toBe(armour);
+        expect(def.tier).toBe(tier);
+        expect(def.weapon).toBe(weapon);
+        expect(def.buildTime).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.spriteId).toBe(`c-1950-${id}`);
+        expect(def.voiceSet).toBeTruthy();
+        expect(def.tooltip?.role).toBeTruthy();
+
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        } else if (tier === 2) {
+            for (const r of TIER_2_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+
+        expect(rosterForFaction(units, "factionC", "units").map((u) => u.id)).toContain(id);
+        expect(rosterForFaction(units, "factionA", "units").map((u) => u.id)).not.toContain(id);
+        expect(rosterForFaction(units, "factionB", "units").map((u) => u.id)).not.toContain(id);
+
+        const { factory } = makeFactory(units, buildings);
+        const entity = factory.createUnit(id, 240, 240, "factionC");
+        expect(entity.getComponent(UnitComponent).unitType).toBe(id);
+    });
+
+    test("Q87: GEC Cherenkovite chemical sprayers deal strictly 0 damage to closed vehicles, ships and aircraft", () => {
+        const resolved = resolveWarheads(
+            normalizeDefinitions(raw.weapons),
+            normalizeDefinitions(raw.warheads)
+        );
+        for (const wid of ["chem-sprayer-lance", "chem-sprayer-jet"]) {
+            const w = resolved.get(wid);
+            expect(w).toBeDefined();
+            expect(w.warhead).toBe("chem");
+            expect(damageAgainst(w, "light")).toBe(0);
+            expect(damageAgainst(w, "heavy")).toBe(0);
+            expect(damageAgainst(w, "aircraft")).toBe(0);
+            expect(damageAgainst(w, "naval")).toBe(0);
+            expect(damageAgainst(w, "none")).toBeGreaterThan(0);
+        }
+        expect(units.get("hazmat-trooper").abilities?.crystalImmune).toBe(true);
+        expect(units.get("hazmat-trooper").abilities?.seedsCrystal).toBeDefined();
+        expect(units.get("chemical-projector").abilities?.seedsCrystal).toBeDefined();
+        expect(units.get("chemical-projector").volatility?.deathDamage).toBeGreaterThan(0);
+        expect(units.get("rangefinder-spotter").sight).toBeGreaterThanOrEqual(10);
     });
 });
