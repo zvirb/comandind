@@ -108,6 +108,8 @@ export function createMatchState({
         mapMarks: [],
         nextMapMarkId: 1,
         neutralTowns: [],
+        civilianMode: "rebuild-and-grow",
+        civilianSide: null,
         online: Boolean(online),
         startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
         players: Array.isArray(players) && players.length > 0 ? players.map((p) => ({ ...p })) : null,

@@ -11,6 +11,9 @@
 
 import { roleOf } from "../data/capabilities.js";
 import { NEUTRAL_FACTION } from "../data/gameData.js";
+import { CIVILIAN_SIDE_ID } from "./civilianSide.js";
+
+const isNonCombatSide = (side) => !side || side === NEUTRAL_FACTION || side === CIVILIAN_SIDE_ID;
 import {
     AIComponent,
     BuildingComponent,
@@ -90,7 +93,7 @@ export function isEntityAlive(entity) {
 export function isVitalBuildingEntity(entity, buildingDefs = null) {
     if (!isEntityAlive(entity)) return false;
     const b = entity.getComponent(BuildingComponent);
-    if (!b || !b.faction || b.faction === NEUTRAL_FACTION) return false;
+    if (!b || isNonCombatSide(b.faction)) return false;
     if (b.selling || b.buried || b.destructionHandled) return false;
     if (NON_VITAL_SET.has(b.buildingType)) return false;
     const def = lookupDef(buildingDefs, b.buildingType);
@@ -106,7 +109,7 @@ export function isVitalBuildingEntity(entity, buildingDefs = null) {
 export function isFieldUnitEntity(entity) {
     if (!isEntityAlive(entity)) return false;
     const u = entity.getComponent(UnitComponent);
-    if (!u || !u.faction || u.faction === NEUTRAL_FACTION) return false;
+    if (!u || isNonCombatSide(u.faction)) return false;
     const air = entity.getComponent(AircraftComponent);
     if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) {
         return false;
@@ -131,9 +134,9 @@ export function collectSideAssets(world, { buildingDefs = null, unitDefs = null 
     for (const entity of world.entities) {
         if (!isEntityAlive(entity)) continue;
         const b = entity.getComponent(BuildingComponent);
-        if (b && b.faction && b.faction !== NEUTRAL_FACTION) {
+        if (b && !isNonCombatSide(b.faction)) {
             const side = sideOf(entity);
-            if (!side) continue;
+            if (isNonCombatSide(side)) continue;
             if (!b.selling && !b.destructionHandled) {
                 if (isVitalBuildingEntity(entity, buildingDefs)) {
                     getOrCreateAssets(assetsBySide, side).vitalBuildings += 1;
@@ -145,9 +148,9 @@ export function collectSideAssets(world, { buildingDefs = null, unitDefs = null 
             continue;
         }
         const u = entity.getComponent(UnitComponent);
-        if (u && u.faction && u.faction !== NEUTRAL_FACTION) {
+        if (u && !isNonCombatSide(u.faction)) {
             const side = sideOf(entity);
-            if (!side) continue;
+            if (isNonCombatSide(side)) continue;
             if (isFieldUnitEntity(entity)) {
                 getOrCreateAssets(assetsBySide, side).units += 1;
             }
