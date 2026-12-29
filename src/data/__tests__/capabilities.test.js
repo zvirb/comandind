@@ -135,10 +135,12 @@ describe("F19 capabilities and per-faction rosters", () => {
     });
 
     test("current data replaces only shipped faction-specific stand-ins and keeps default starting loadouts", () => {
-        for (const faction of ["factionA", "factionB", "factionC"]) {
+        for (const faction of ["factionA", "factionB"]) {
             expect(replacedIdsForFaction(baseUnits, faction, "units").size).toBe(0);
             expect(startingLoadoutForFaction(baseUnits, faction)).toEqual(["builder", "mobile-mine", "mine-truck"]);
         }
+        expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
+        expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "command-post"]);
