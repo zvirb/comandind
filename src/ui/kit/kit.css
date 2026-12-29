@@ -1066,3 +1066,118 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .town-chart { display: flex; flex-direction: column; gap: 2px; }
 .town-chart__label { font-size: 10px; font-weight: 700; color: var(--hud-ink-secondary, #b7c3cf); }
 .town-chart svg { width: 180px; height: 44px; display: block; }
+
+/* UI64: Mayor's building card (7 branches, 8-12 tiles, search, tools, touch) */
+.mayor-card {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: 960px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    z-index: 41;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.96));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 5px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+}
+.mayor-card__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mayor-card__title { font-weight: 700; font-size: 13px; color: #ffe08a; }
+.mayor-card__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mayor-card__ask-label { font-size: 11px; font-weight: 700; color: #7ae59b; }
+.mayor-card__ask-btn {
+    padding: 3px 8px;
+    border: 1px solid #4ea874;
+    border-radius: 3px;
+    background: rgba(78, 168, 116, 0.16);
+    color: #e6f8ec;
+    font-size: 11px;
+    cursor: pointer;
+}
+.mayor-card__search {
+    width: 100%;
+    max-width: 320px;
+    padding: 5px 8px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: #141a20;
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+}
+.mayor-card__branches { display: flex; flex-wrap: wrap; gap: 4px; }
+.mayor-card__branch-btn {
+    padding: 4px 8px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 11px;
+    cursor: pointer;
+}
+.mayor-card__branch-btn.is-active { background: #2f5b76; border-color: #7cc0e8; font-weight: 700; }
+.mayor-card__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 5px;
+}
+.mayor-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 6px 8px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--hud-ink-primary, #eef3f7);
+    text-align: left;
+    cursor: pointer;
+}
+.mayor-tile.is-selected { border-color: #7cc0e8; background: rgba(47, 91, 118, 0.35); }
+.mayor-tile.is-locked { opacity: 0.56; cursor: not-allowed; }
+.mayor-tile.is-stopped-shortage,
+.mayor-tile.is-stopped-power {
+    border: 2px solid #ffb020;
+    background: repeating-linear-gradient(-45deg, rgba(255, 176, 32, 0.22) 0 6px, rgba(30, 22, 8, 0.72) 6px 12px);
+}
+.mayor-tile__name { font-weight: 700; font-size: 12px; }
+.mayor-tile__meta { font-size: 10px; color: var(--hud-ink-secondary, #b7c3cf); font-variant-numeric: tabular-nums; }
+.mayor-tile__serves { font-size: 10px; color: #9fc5d8; }
+.mayor-tile__lock-reason,
+.mayor-tile__stopped { font-size: 10px; color: #f6c453; font-weight: 600; }
+.mayor-card__pager { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.mayor-card__pager button {
+    padding: 3px 10px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 11px;
+    cursor: pointer;
+}
+.mayor-card__pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+.mayor-card__tools { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; border-top: 1px solid var(--hud-border, #3e4e5e); }
+.mayor-card__tool-btn {
+    padding: 4px 8px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 11px;
+    cursor: pointer;
+}
+.mayor-card__tool-btn.is-active { background: #d9a441; border-color: #ffe08a; color: #161b21; font-weight: 700; }
+@media (max-width: 600px) {
+    .mayor-card { left: 4px; right: 4px; bottom: 4px; padding: 6px; }
+    .mayor-card__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mayor-card__branch-btn,
+    .mayor-card__tool-btn,
+    .mayor-tile { min-height: 40px; }
+}
