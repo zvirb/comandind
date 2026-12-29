@@ -1189,6 +1189,37 @@
           }
         }
       }
+    },
+    "crystalSickness": {
+      "type": "object",
+      "description": "Crystal sickness ceiling, UN Doctor care, Field Hospital ward and non-UNCC HQ wear-off rules (AB20).",
+      "additionalProperties": false,
+      "required": [
+        "sicknessPerToxinDamage",
+        "maxSicknessFraction",
+        "doctorRangeTiles",
+        "doctorHealPerSec",
+        "doctorCurePerSec",
+        "doctorTownTrustPerSec",
+        "hospitalRadiusTiles",
+        "hospitalHealPerSec",
+        "hospitalCurePerSec",
+        "hqWearOffRadiusTiles",
+        "hqWearOffPerSec"
+      ],
+      "properties": {
+        "sicknessPerToxinDamage": { "type": "number", "minimum": 0 },
+        "maxSicknessFraction": { "type": "number", "minimum": 0, "maximum": 0.95 },
+        "doctorRangeTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "doctorHealPerSec": { "type": "number", "minimum": 0 },
+        "doctorCurePerSec": { "type": "number", "minimum": 0 },
+        "doctorTownTrustPerSec": { "type": "number", "minimum": 0 },
+        "hospitalRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "hospitalHealPerSec": { "type": "number", "minimum": 0 },
+        "hospitalCurePerSec": { "type": "number", "minimum": 0 },
+        "hqWearOffRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "hqWearOffPerSec": { "type": "number", "minimum": 0 }
+      }
     }
   }
 }

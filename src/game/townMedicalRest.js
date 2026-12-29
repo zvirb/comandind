@@ -120,32 +120,35 @@ export function stepTownMedicalRest(town, units = [], dtMs = 0, {
             tiredness: unit.fatigue ? clampInt(unit.fatigue.tiredness, 0, GUARD_FATIGUE_RULES.maxTiredness) : 0
         });
 
-        // Doctor healing: idle wounded soldiers only (vehicles are never repaired).
+        // Doctor healing: idle wounded soldiers only (vehicles are never repaired),
+        // capped below crystal-sick ceiling until cured by UN Doctor or Field Hospital (AB20).
         const hp = Number(unit.hp) || 0;
         const maxHp = Number(unit.maxHp) || 0;
-        if (doctorAvailable && isSoldierUnit(unit) && !hasActiveOrder(unit) && maxHp > 0 && hp > 0 && hp < maxHp) {
-            healingCandidates.push(unit);
+        const sickHp = Math.max(0, Math.trunc(Number(unit.crystalSickHp) || 0));
+        const effectiveMaxHp = Math.max(1, maxHp - sickHp);
+        if (doctorAvailable && isSoldierUnit(unit) && !hasActiveOrder(unit) && maxHp > 0 && hp > 0 && hp < effectiveMaxHp) {
+            healingCandidates.push({ unit, effectiveMaxHp });
         }
     }
 
     // Deterministic priority: lowest HP ratio (in permille), then unit id.
     healingCandidates.sort((a, b) => {
-        const ratioA = Math.trunc((a.hp * 1000) / a.maxHp);
-        const ratioB = Math.trunc((b.hp * 1000) / b.maxHp);
+        const ratioA = Math.trunc((a.unit.hp * 1000) / a.unit.maxHp);
+        const ratioB = Math.trunc((b.unit.hp * 1000) / b.unit.maxHp);
         if (ratioA !== ratioB) return ratioA - ratioB;
-        return (a.id || 0) - (b.id || 0);
+        return (a.unit.id || 0) - (b.unit.id || 0);
     });
 
     const chosen = healingCandidates.slice(0, r.maxHealingSoldiers);
     for (let i = 0; i < chosen.length; i++) {
-        const unit = chosen[i];
+        const { unit, effectiveMaxHp } = chosen[i];
         const prevRem = Math.trunc(Number(unit.healRemainderMilli) || 0);
         const totalMilli = prevRem + r.healHpPerSec * dt;
         const whole = Math.trunc(totalMilli / 1000);
         const rem = totalMilli - whole * 1000;
-        const nextHp = clampInt(unit.hp + whole, 0, unit.maxHp);
+        const nextHp = clampInt(unit.hp + whole, 0, effectiveMaxHp);
         unit.hp = nextHp;
-        unit.healRemainderMilli = nextHp >= unit.maxHp ? 0 : rem;
+        unit.healRemainderMilli = nextHp >= effectiveMaxHp ? 0 : rem;
         healingIds.push(unit.id);
     }
 
@@ -179,6 +182,9 @@ export function serializeTownMedicalRest(town, units = []) {
                 maxHp: Math.trunc(Number(u.maxHp) || 0),
                 hasOrder: Boolean(hasActiveOrder(u)),
                 healRemainderMilli: Math.trunc(Number(u.healRemainderMilli) || 0),
+                ...(Math.max(0, Math.trunc(Number(u.crystalSickHp) || 0)) > 0
+                    ? { crystalSickHp: Math.max(0, Math.trunc(Number(u.crystalSickHp) || 0)) }
+                    : {}),
                 tiredness: u.fatigue ? Math.trunc(Number(u.fatigue.tiredness) || 0) : 0
             }))
     };
@@ -207,6 +213,9 @@ export function deserializeTownMedicalRest(data) {
                 maxHp: Math.trunc(Number(u.maxHp) || 0),
                 hasOrder: Boolean(u.hasOrder),
                 healRemainderMilli: Math.trunc(Number(u.healRemainderMilli) || 0),
+                ...(Math.max(0, Math.trunc(Number(u.crystalSickHp) || 0)) > 0
+                    ? { crystalSickHp: Math.max(0, Math.trunc(Number(u.crystalSickHp) || 0)) }
+                    : {}),
                 fatigue: {
                     id: Math.trunc(Number(u.id) || 0),
                     rank: 0,
