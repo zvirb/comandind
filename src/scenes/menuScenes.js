@@ -28,6 +28,8 @@ import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
 import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
+import { HttpLobbyTransport, InMemoryLobbyTransport, LobbyClient } from "../net/LobbyClient.js";
+import { LobbyUI } from "../net/LobbyUI.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
 import { log } from "../utils/logger.js";
@@ -91,6 +93,7 @@ export class MainMenuScene extends ScreenScene {
         const app = this.services.application;
         this.settingsOverlay = null;
         this.loadDialog = null;
+        this.lobbyOverlay = null;
         this.disposed = false;
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
             onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
@@ -105,6 +108,7 @@ export class MainMenuScene extends ScreenScene {
                 });
             },
             onLoad: (trigger) => this.openLoadDialog(menu, trigger),
+            onMultiplayer: () => this.openLobbyOverlay(menu),
             onMapEditor: () => this.go(SCENES.EDITOR),
             onReport: this.services.reportProblem,
             onSettings: () => {
@@ -125,7 +129,28 @@ export class MainMenuScene extends ScreenScene {
         listSaveMetas().then((metas) => {
             if (!this.disposed) menu.setSaves(metas);
         }).catch(() => {});
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        if (params?.get("debug") === "lobby") {
+            this.openLobbyOverlay(menu);
+        }
         return menu;
+    }
+
+    openLobbyOverlay() {
+        if (this.lobbyOverlay) return;
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        const serverUrl = params?.get("lobbyServer");
+        const transport = serverUrl ? new HttpLobbyTransport(serverUrl) : new InMemoryLobbyTransport();
+        const client = new LobbyClient({ transport });
+        this.lobbyOverlay = new LobbyUI(document.body, {
+            client,
+            onClose: () => {
+                if (this.lobbyOverlay) {
+                    this.lobbyOverlay.destroy();
+                    this.lobbyOverlay = null;
+                }
+            }
+        });
     }
 
     openLoadDialog(menu, trigger = null) {
@@ -164,6 +189,10 @@ export class MainMenuScene extends ScreenScene {
         if (this.loadDialog) {
             this.loadDialog.destroy();
             this.loadDialog = null;
+        }
+        if (this.lobbyOverlay) {
+            this.lobbyOverlay.destroy();
+            this.lobbyOverlay = null;
         }
         if (this.settingsOverlay) {
             this.settingsOverlay.destroy();
