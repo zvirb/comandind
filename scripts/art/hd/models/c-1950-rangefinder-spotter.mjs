@@ -75,21 +75,33 @@ export function buildUnit(THREE, materials) {
 
     function applyFrame(layer, col) {
         if (layer !== "sheet") return;
-        const walking = col >= 1 && col <= 6;
+        const walking = col >= 1 && col < 7;
         const fall = col >= 11 ? (col - 10) / 6 : 0;
         if (fall) applyDiePose(rig, col - 11);
         else if (walking) applyWalkPose(rig, col - 1);
         else resetRigPose(rig);
 
+        // Centre the fall over the boots so the long optical bar stays inside
+        // the engineer frame even when viewed along the ground.
+        if (fall) {
+            rig.hips.position.set(0, 1.38 - 0.79 * fall, 0.75 * fall);
+            rig.hips.rotation.set(-1.24 * fall, 0, 0);
+            rig.torso.rotation.x = -0.08 * fall;
+            for (const limb of [rig.leftLeg, rig.rightLeg]) {
+                limb.hip.rotation.x = 1.24 * fall;
+                limb.knee.rotation.x = -1.86 * fall;
+            }
+        }
+
         // Raise both grips to the eyes and telescope the monopod while observing.
-        const lift = [0.55, 1, 1, 0.55][col - 7] ?? 0;
+        const lift = col >= 7 && col <= 10 ? 1 - 0.15 * (col - 7) : 0;
         const sway = walking ? Math.sin((col - 1) * Math.PI / 3) : 0;
         for (const arm of [rig.leftArm, rig.rightArm]) {
             arm.shoulder.rotation.set(0.92 + lift * 0.45, 0, 0);
             arm.elbow.rotation.set(1.02 + lift * 0.36, 0, 0);
         }
         optic.position.set(0, 0.99 + lift * 0.36, -0.85 + lift * 0.12);
-        optic.rotation.z = 0.08 * sway + 0.6 * fall;
+        optic.rotation.z = 0.08 * sway + 0.16 * fall;
         leg.rotation.z = 1.38 * (1 - lift);
         extension.scale.y = 0.85 + lift * 0.96;
         extension.position.y = -0.55 - lift * 1.39;
