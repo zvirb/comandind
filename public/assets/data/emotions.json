@@ -60,7 +60,7 @@
     "eligibility": {
         "classes": ["infantry", "vehicle", "air", "naval"],
         "neverPanicCapabilities": ["commando", "hero"],
-        "neverPanicUnitIds": ["commando"],
+        "neverPanicUnitIds": ["commando", "wall-commander", "raid-leader", "alpine-marksman"],
         "excludedUnitIds": ["landmine", "sea-mine"],
         "pauseInTransport": true,
         "excludeUnpackedRigs": true

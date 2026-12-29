@@ -593,14 +593,15 @@ export class BaseControls {
         const missingLabel = (missing) => missing
             .map((m) => name(resolveForFaction(m, "buildings", this.faction, buildingDefs) || m).toLowerCase())
             .join(" and ");
-        const lockReason = (missing, missingTier) => {
+        const lockReason = (missing, missingTier, heroLimitReached = false) => {
+            if (heroLimitReached) return "Limit 1";
             const parts = [];
             if (missing.length > 0) parts.push(missingLabel(missing));
             if (missingTier !== null && missingTier !== undefined) parts.push(`tier ${missingTier} research`);
             return parts.join(" and ");
         };
         let tiles = 0;
-        const item = (category) => ({ id, unlocked, missing, missingTier }) => {
+        const item = (category) => ({ id, unlocked, missing, missingTier, heroLimitReached = false }) => {
             tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
             const tileCost = def?.costs || this.base.itemOf(id)?.costs || {};
@@ -627,7 +628,7 @@ export class BaseControls {
                 otherStock: itemOtherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
-                needs: lockReason(missing, missingTier),
+                needs: lockReason(missing, missingTier, heroLimitReached),
                 ready: isReady,
                 progress: isReady ? null : progress,
                 queue: waiting,
