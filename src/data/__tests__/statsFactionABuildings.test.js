@@ -245,4 +245,46 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         expect(buildings.get("river-station").energyType).toBe("clean");
         expect(buildings.get("river-station").power).toBe(280);
     });
+
+    test.each([
+        ["ridge-turbine", "UNCC Ridge Wind Turbine", 2, 2, 2, 7],
+        ["garrison-blockhouse", "UNCC Garrison Blockhouse", 2, 2, 1, 8],
+        ["barrage-battery", "UNCC Rocket Barrage Battery", 2, 2, 2, 14],
+        ["counter-battery-post", "UNCC Counter-Battery Post", 3, 2, 3, 21],
+        ["air-defence-missile-site", "UNCC Air Defence Missile Site", 3, 3, 3, 20],
+        ["battleship-turret", "UNCC Battleship Turret", 3, 3, 3, 30],
+        ["dragons-teeth", "UNCC Dragon's Teeth", 1, 1, 1, 3]
+    ])("UNCC building %s (%s) is factionA-only and configured (SA-W27..SA-W33)", (id, name, w, h, tier, buildTime) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionA"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        if (tier === 1) {
+            for (const r of TIER_1_ONLY_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+    });
+
+    test("SA-W27..SA-W33 wire wind turbine, garrison blockhouse, rocket barrage, counter-battery, SAM, battleship turret and dragons-teeth", () => {
+        expect(buildings.get("ridge-turbine").energyType).toBe("clean");
+        expect(buildings.get("ridge-turbine").effects?.windPower?.shutsDownInStorm).toBe(true);
+        expect(buildings.get("garrison-blockhouse").effects?.infantryGarrison?.maxSlots).toBe(6);
+        expect(buildings.get("garrison-blockhouse").effects?.wallAnchor).toBe(true);
+        expect(buildings.get("barrage-battery").effects?.rocketBarrage?.rocketsPerSalvo).toBe(24);
+        expect(buildings.get("counter-battery-post").effects?.counterBatteryRadar?.dualHowitzerReply).toBe(true);
+        expect(buildings.get("air-defence-missile-site").effects?.highAltitudeSam?.targetsHighAirOnly).toBe(true);
+        expect(buildings.get("battleship-turret").effects?.salvagedNavalTurret?.barrels).toBe(3);
+        expect(buildings.get("dragons-teeth").effects?.blocksVehiclesOnly).toBe(true);
+        expect(buildings.get("dragons-teeth").effects?.maxWallSpanTiles).toBe(8);
+    });
 });
