@@ -30,6 +30,7 @@ import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
 import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
 import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
 import { buildGreatRiverMap } from './GreatRiverBuilder.js';
+import { planAcrossWaterResources } from './AcrossWaterResources.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -328,6 +329,12 @@ class AdvancedMapGenerator {
         });
         
         // Step 6: Create complete result
+        const acrossWaterResources = acrossWaterKind
+            ? planAcrossWaterResources(
+                { startingPositions, middleIslands, metadata: { width: config.width, height: config.height, acrossWaterKind } },
+                { seed: config.seed ?? 1, shares: config.acrossWaterShares ?? null }
+            )
+            : null;
         return {
             terrain: finalizedMap,
             waterDepth: waterDepth,
@@ -337,6 +344,7 @@ class AdvancedMapGenerator {
             middleIslands: middleIslands,
             bridges: bridges,
             narrows: narrows,
+            acrossWaterResources: acrossWaterResources,
             coastOf: coastOf,
             stripMines: stripMines,
             dieselSeeps: features.dieselSeeps,
