@@ -1071,6 +1071,61 @@
       "range": 480,
       "shots": 120,
       "tank": 14
+    },
+    "buildTime": 9,
+    "sight": 7,
+    "voiceSet": "naval-patrol",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "tooltip": {
+      "role": "Fast coastal patrol and escort gunboat (3x1)",
+      "strongAgainst": "Landing craft and coastal raiders",
+      "weakAgainst": "Frigates, cruisers and shore batteries"
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Patrol Gunboat",
+        "description": "Riveted olive-grey coastal gunboat mounting a rapid deck cannon for harbour defence and convoy escort.",
+        "health": 310,
+        "cost": 540,
+        "speed": 28,
+        "spriteId": "a-gunboat",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC coastal patrol gunboat (3x1)",
+          "strongAgainst": "Landing craft and raiders",
+          "weakAgainst": "Frigates and cruisers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Torpedo Boat",
+        "description": "Fast plywood-and-steel coastal raider armed with deck cannon and lashed torpedo tubes.",
+        "health": 270,
+        "cost": 490,
+        "speed": 32,
+        "spriteId": "b-gunboat",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF fast coastal torpedo boat (3x1)",
+          "strongAgainst": "Landing craft and slow freighters",
+          "weakAgainst": "Frigates and shore batteries"
+        }
+      },
+      "factionC": {
+        "name": "GEC Oerlikon Patrol Launch",
+        "description": "High-speed slate-ivory aluminium patrol launch fitted with a stabilized rapid-fire autocannon.",
+        "health": 320,
+        "cost": 590,
+        "speed": 30,
+        "spriteId": "c-gunboat",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC rapid patrol launch (3x1)",
+          "strongAgainst": "Gunboats and landing craft",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      }
     }
   },
   "landing-craft": {
@@ -1223,6 +1278,34 @@
           "strongAgainst": "Bombers and attack planes",
           "weakAgainst": "Capital cruisers"
         }
+      },
+      "factionB": {
+        "name": "NALF Armed Freighter",
+        "description": "Rusty little tramp steamer whose folding deck crates drop open to reveal skyward flak guns and merchant escort fire.",
+        "health": 620,
+        "cost": 1080,
+        "speed": 21,
+        "spriteId": "b-frigate",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF disguised anti-air Q-ship (5x2)",
+          "strongAgainst": "Bombers and gunboats",
+          "weakAgainst": "Capital cruisers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Fire-Control Frigate",
+        "description": "Sleek slate-ivory radar-directed escort frigate mounting twin 35 mm skyward guns and an anti-ship autocannon.",
+        "health": 650,
+        "cost": 1260,
+        "speed": 25,
+        "spriteId": "c-frigate",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC radar-directed AA frigate (5x2)",
+          "strongAgainst": "Aircraft and light craft",
+          "weakAgainst": "Capital cruisers"
+        }
       }
     },
     "fuel": {
@@ -1296,6 +1379,34 @@
           "role": "UNCC bombardment cruiser (8x3)",
           "strongAgainst": "Fortifications and fleets",
           "weakAgainst": "Bombers without frigate cover"
+        }
+      },
+      "factionB": {
+        "name": "NALF Rocket Freighter",
+        "description": "Long cargo ship with open midship holds crammed with angled unguided rocket racks and swivel launchers.",
+        "health": 1520,
+        "cost": 2280,
+        "speed": 13,
+        "spriteId": "b-cruiser",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF rocket bombardment freighter (8x3)",
+          "strongAgainst": "Coastal bases and slow fleets",
+          "weakAgainst": "Bombers without flak escorts"
+        }
+      },
+      "factionC": {
+        "name": "GEC Chemical-Rocket Cruiser",
+        "description": "High-speed slate-ivory cruiser armed with twin rapid-loading 120 mm hypergolic turrets and a stern rack of chemical rockets.",
+        "health": 1480,
+        "cost": 2580,
+        "speed": 15,
+        "spriteId": "c-cruiser",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC fast rocket cruiser (8x3)",
+          "strongAgainst": "Shore fortifications and fleets",
+          "weakAgainst": "Focused bomber strikes"
         }
       }
     },
@@ -3157,6 +3268,19 @@
           "role": "GEC amphibious offshore oil rig (2.8x2)",
           "weakAgainst": "Gunboats and bombers"
         }
+      },
+      "factionA": {
+        "name": "UNCC Amphibious Drilling Barge",
+        "description": "Heavy riveted steel amphibious barge on oversized wheels with a folding derrick; drives into coastal water and unpacks permanently on marine oil seeps.",
+        "health": 750,
+        "cost": 2200,
+        "speed": 12,
+        "spriteId": "a-offshore-oil-rig",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
       }
     }
   },
@@ -3238,6 +3362,19 @@
         "voiceSet": "gec-naval",
         "tooltip": {
           "role": "GEC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
+        }
+      },
+      "factionA": {
+        "name": "UNCC Amphibious Tanker",
+        "description": "1952 BARC-style wheeled amphibious lighter with twin riveted crude-oil pressure tanks and rear spherical helium pods; hauls offshore output over sea and shore.",
+        "health": 520,
+        "cost": 1400,
+        "speed": 20,
+        "spriteId": "a-tanker-barge",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious offshore oil/helium tanker (2.4x1.6)",
           "weakAgainst": "Raiders and flak guns"
         }
       }
