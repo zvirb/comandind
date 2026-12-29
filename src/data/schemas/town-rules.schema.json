@@ -13,7 +13,8 @@
         "hourlyOutdoorPercent",
         "weatherOutdoorPercent",
         "conditions",
-        "placementRules"
+        "placementRules",
+        "rebuildPacing"
     ],
     "additionalProperties": false,
     "properties": {
@@ -446,6 +447,62 @@
                     "uniqueItems": true,
                     "items": { "type": "string", "minLength": 1 }
                 }
+            }
+        },
+        "rebuildPacing": {
+            "type": "object",
+            "required": [
+                "priorityOrder",
+                "rebuildWaitStepsSec",
+                "quietResetSec",
+                "repeatedHitThreshold",
+                "salvagePercent",
+                "helpCooldownSec",
+                "minFoodReserveSec",
+                "minSafeSec",
+                "reserveHomesCount",
+                "growthCooldownSecByTemper",
+                "maxGrowthPercentPerHalfHour",
+                "halfHourWindowSec",
+                "serviceEveryHomes",
+                "wipeoutReturnQuietSec",
+                "maxWipeoutReturns"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "priorityOrder": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "rebuildWaitStepsSec": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "integer", "minimum": 0, "maximum": 3600 }
+                },
+                "quietResetSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
+                "repeatedHitThreshold": { "type": "integer", "minimum": 1, "maximum": 20 },
+                "salvagePercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "helpCooldownSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
+                "minFoodReserveSec": { "type": "integer", "minimum": 0, "maximum": 3600 },
+                "minSafeSec": { "type": "integer", "minimum": 0, "maximum": 3600 },
+                "reserveHomesCount": { "type": "integer", "minimum": 0, "maximum": 10 },
+                "growthCooldownSecByTemper": {
+                    "type": "object",
+                    "required": ["busy", "balanced", "careful"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "busy": { "type": "integer", "minimum": 60, "maximum": 3600 },
+                        "balanced": { "type": "integer", "minimum": 60, "maximum": 3600 },
+                        "careful": { "type": "integer", "minimum": 60, "maximum": 3600 }
+                    }
+                },
+                "maxGrowthPercentPerHalfHour": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "halfHourWindowSec": { "type": "integer", "minimum": 300, "maximum": 7200 },
+                "serviceEveryHomes": { "type": "integer", "minimum": 1, "maximum": 20 },
+                "wipeoutReturnQuietSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
+                "maxWipeoutReturns": { "type": "integer", "minimum": 0, "maximum": 10 }
             }
         }
     }

@@ -388,5 +388,34 @@
             "airport",
             "main-station"
         ]
+    },
+    "rebuildPacing": {
+        "priorityOrder": [
+            "home",
+            "water",
+            "food",
+            "clinic",
+            "power",
+            "work",
+            "joy"
+        ],
+        "rebuildWaitStepsSec": [120, 240, 480, 600],
+        "quietResetSec": 600,
+        "repeatedHitThreshold": 3,
+        "salvagePercent": 25,
+        "helpCooldownSec": 600,
+        "minFoodReserveSec": 300,
+        "minSafeSec": 180,
+        "reserveHomesCount": 2,
+        "growthCooldownSecByTemper": {
+            "busy": 360,
+            "balanced": 480,
+            "careful": 720
+        },
+        "maxGrowthPercentPerHalfHour": 25,
+        "halfHourWindowSec": 1800,
+        "serviceEveryHomes": 3,
+        "wipeoutReturnQuietSec": 600,
+        "maxWipeoutReturns": 2
     }
 }
