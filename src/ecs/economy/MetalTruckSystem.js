@@ -31,6 +31,21 @@ import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
+import {
+    CARGO_STEPS,
+    TIP_PHASES,
+    canVehicleTip,
+    computeBackUpApproachPoint,
+    computeFillLevel,
+    computePortionRelease,
+    computeTipState,
+    createCargoProgressState,
+    dockProgressToEmptying,
+    emitCargoPortion,
+    resetUnloadProgress,
+    scaleUnloadDurationMs,
+    transitionCargoStep
+} from "./cargoSteps.js";
 import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
@@ -101,6 +116,7 @@ export class MetalTruckComponent extends Component {
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
         Object.assign(this, noTrouble());
         this.state = options.state ?? "seeking";
+        this.cargoState = createCargoProgressState();
     }
 
     isFull() {
@@ -256,6 +272,8 @@ export class MetalTruckSystem extends System {
         this.rules = options.rules || null;
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? options.rules?.truck?.unloadMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
         this.onEvent = options.onEvent || null;
+        this.cargoEvents = [];
+        this.onCargoEvent = typeof options.onCargoEvent === "function" ? options.onCargoEvent : null;
         this.pathfinding = options.pathfinding || null;
         this.priority = 4.2; // After HarvesterAISystem, which owns the shared docks
         this.dockQueues = new Map();
@@ -474,6 +492,25 @@ export class MetalTruckSystem extends System {
         }
     }
 
+    _deliverPortion(truckEntity, faction, type, amount) {
+        if (amount <= 0 || !type) return;
+        this.stats.totalDelivered += amount;
+        this.stats.deliveredByType[type] = (this.stats.deliveredByType[type] || 0) + amount;
+        if (this.matchState && faction && type in (this.matchState.resources?.[faction] || {})) {
+            const { x, y } = truckEntity.getComponent(TransformComponent);
+            deliverAt(this.matchState, faction, x, y, type, amount);
+        }
+        if (typeof this.onEvent === "function") {
+            this.onEvent({
+                type: "mine-truck:delivered",
+                entityId: truckEntity.id,
+                faction,
+                resourceType: type,
+                amount
+            });
+        }
+    }
+
     _deliverCargo(truckEntity, truck) {
         const faction = this._getFaction(truckEntity);
         const deliveries = [];
@@ -592,16 +629,31 @@ export class MetalTruckSystem extends System {
             }
             const etr = extractor.getComponent(TransformComponent);
             const dist = Math.hypot(tr.x - etr.x, tr.y - etr.y);
+            const cs = (truck.cargoState ??= createCargoProgressState());
+            const resType = getLandExtractorInfo(extractor)?.resourceType || truck.carriedResourceType || "steel";
             if (dist <= truck.pickupRadius) {
                 move.stop();
                 forgetTrouble(truck, etr);
                 truck.waitingSince = null;
                 truck.state = "loading";
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.FILLING, {
+                    cargoType: resType,
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: false
+                });
             } else if (watch(entity, truck, now)) {
                 giveUp(entity, truck, etr, now);
                 truck.targetExtractorId = null;
                 truck.state = "seeking";
             } else {
+                const nextStep = dist <= truck.pickupRadius + this.tileSize * 1.2
+                    ? CARGO_STEPS.BACKING_UP
+                    : CARGO_STEPS.ARRIVING;
+                transitionCargoStep(this, entity, cs, nextStep, {
+                    cargoType: resType,
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: nextStep === CARGO_STEPS.BACKING_UP
+                });
                 driveTo(truck, move, etr.x, etr.y, now);
             }
             break;
@@ -609,12 +661,20 @@ export class MetalTruckSystem extends System {
 
         case "loading": {
             const extractor = truck.targetExtractorId ? this.world.getEntityById(truck.targetExtractorId) : null;
+            const cs = (truck.cargoState ??= createCargoProgressState());
             if (!canTruckLoadFromExtractor(entity, extractor)) {
                 truck.targetExtractorId = null;
+                move.stop();
                 truck.state = !truck.isEmpty() ? "returning" : "seeking";
+                if (truck.state === "returning") {
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity), reversing: false });
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity), reversing: false });
+                }
                 break;
             }
             if (truck.isFull()) {
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { fillLevel: 4, reversing: false });
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { fillLevel: 4, reversing: false });
                 truck.state = "returning";
                 break;
             }
@@ -625,7 +685,11 @@ export class MetalTruckSystem extends System {
                 truck.waitingSince ??= now;
                 const givesUp = info.component.isSpent?.() || now - truck.waitingSince >= LONGEST_WAIT_MS;
                 if (!truck.isEmpty()) {
-                    if (givesUp || truck.currentLoad >= truck.maxCapacity * WORTHWHILE_SHARE) truck.state = "returning";
+                    if (givesUp || truck.currentLoad >= truck.maxCapacity * WORTHWHILE_SHARE) {
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity), reversing: false });
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity), reversing: false });
+                        truck.state = "returning";
+                    }
                 } else if (givesUp) {
                     truck.targetExtractorId = null;
                     truck.state = "seeking";
@@ -634,7 +698,12 @@ export class MetalTruckSystem extends System {
             }
             if (truck.canLoad(now)) {
                 transferFromExtractorToTruck(info.component, truck, now);
+                const fill = computeFillLevel(truck.currentLoad, truck.maxCapacity);
+                cs.fillLevel = fill;
+                cs.cargoType = truck.carriedResourceType || info.resourceType;
                 if (truck.isFull()) {
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { cargoType: cs.cargoType, fillLevel: fill, reversing: false });
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { cargoType: cs.cargoType, fillLevel: fill, reversing: false });
                     truck.state = "returning";
                 }
             }
@@ -666,9 +735,20 @@ export class MetalTruckSystem extends System {
                     truck.state = "seeking";
                     break;
                 }
+                const cs = (truck.cargoState ??= createCargoProgressState());
                 const queue = this._getDockQueue(refinery);
-                const req = queue.requestDock(entity.id, truck.carriedResourceType || "steel", now, {
-                    durationMs: truck.unloadTime
+                const cargoType = truck.carriedResourceType || "steel";
+                const stagePt = computeBackUpApproachPoint(queue.geometry.dockPoint, queue.geometry.approachDir, this.tileSize);
+                if (stagePt) {
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.BACKING_UP, {
+                        cargoType,
+                        fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                        reversing: true
+                    });
+                }
+                const unloadDuration = scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity);
+                const req = queue.requestDock(entity.id, cargoType, now, {
+                    durationMs: unloadDuration
                 });
                 if (req.status === "docked") {
                     truck.state = "unloading";
@@ -676,6 +756,16 @@ export class MetalTruckSystem extends System {
                     truck.unloadProgress = req.progress;
                     truck.unloadPhase = req.phase;
                     truck.dockQueueSlot = -1;
+                    cs.unloadInitialLoad = truck.currentLoad;
+                    cs.unloadDelivered = 0;
+                    cs.unloadPortionsDelivered = 0;
+                    cs.unloadBonusHeliumInitial = truck.bonusHeliumLoad || 0;
+                    cs.unloadBonusHeliumDelivered = 0;
+                    transitionCargoStep(this, entity, cs, CARGO_STEPS.DOCKING, {
+                        cargoType,
+                        fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                        reversing: false
+                    });
                 } else if (req.status === "queued") {
                     truck.state = "queued_for_dock";
                     truck.dockQueueSlot = req.slot;
@@ -685,6 +775,12 @@ export class MetalTruckSystem extends System {
                     truck.state = "waiting_for_refinery";
                 }
             } else {
+                const cs = (truck.cargoState ??= createCargoProgressState());
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, {
+                    cargoType: truck.carriedResourceType || "steel",
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: false
+                });
                 const { dockPoint } = this._findDock(entity, refinery) ?? this._getDockQueue(refinery).geometry;
                 driveTo(truck, move, dockPoint.x, dockPoint.y, now);
             }
@@ -745,22 +841,52 @@ export class MetalTruckSystem extends System {
 
         case "unloading": {
             const refinery = truck.homeRefineryId ? this.world.getEntityById(truck.homeRefineryId) : null;
+            const cs = (truck.cargoState ??= createCargoProgressState());
+            const cargoType = truck.carriedResourceType || "steel";
+            const unit = entity.getComponent(UnitComponent);
+            const tips = canVehicleTip(truck.unitType || METAL_TRUCK_UNIT_ID, cargoType, unit?.faction || "factionA");
+
             if (!this._isValidRefinery(entity, refinery)) {
                 this._releaseTruckFromQueues(entity.id, now);
                 truck.homeRefineryId = null;
                 truck.dockQueueSlot = -1;
                 truck.unloadProgress = 0;
                 truck.unloadPhase = null;
-                truck.state = "returning";
+                if (tips && cs.tipAngle > 0) {
+                    cs.tipPhase = TIP_PHASES.LOWERING;
+                    cs.tipAngle = 0;
+                }
+                resetUnloadProgress(cs, truck.currentLoad, truck.maxCapacity);
+                truck.state = truck.isEmpty() ? "seeking" : "returning";
+                transitionCargoStep(this, entity, cs, truck.isEmpty() ? CARGO_STEPS.LEAVING : CARGO_STEPS.DRIVING_LOADED, {
+                    cargoType: truck.carriedResourceType,
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: false
+                });
                 break;
             }
+            if (cs.unloadInitialLoad === 0 && truck.currentLoad > 0) {
+                cs.unloadInitialLoad = truck.currentLoad;
+                cs.unloadDelivered = 0;
+                cs.unloadPortionsDelivered = 0;
+            }
+            if (cs.unloadBonusHeliumInitial === 0 && truck.bonusHeliumLoad > 0) {
+                cs.unloadBonusHeliumInitial = truck.bonusHeliumLoad;
+                cs.unloadBonusHeliumDelivered = 0;
+            }
+
+            const effectiveDuration = scaleUnloadDurationMs(
+                truck.unloadTime,
+                cs.unloadInitialLoad || truck.currentLoad,
+                truck.maxCapacity
+            );
             const queue = this._getDockQueue(refinery);
             if (!queue.active || queue.active.entityId !== entity.id) {
                 const req = queue.requestDock(
                     entity.id,
-                    truck.carriedResourceType || "steel",
+                    cargoType,
                     Number.isFinite(truck.unloadStartTime) ? truck.unloadStartTime : now,
-                    { durationMs: truck.unloadTime }
+                    { durationMs: effectiveDuration }
                 );
                 if (req.status === "queued") {
                     truck.state = "queued_for_dock";
@@ -779,9 +905,77 @@ export class MetalTruckSystem extends System {
             }
             truck.unloadProgress = status.progress;
             truck.unloadPhase = status.phase;
+
+            const emptyFrac = dockProgressToEmptying(status.progress);
+            const tip = computeTipState(emptyFrac, tips);
+            cs.tipPhase = tip.tipPhase;
+            cs.tipAngle = tip.tipAngle;
+            if (status.progress < 0.20) {
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.DOCKING, {
+                    cargoType,
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: false
+                });
+            } else if (status.progress < 0.85 || !status.completed) {
+                transitionCargoStep(this, entity, cs, CARGO_STEPS.EMPTYING, {
+                    cargoType,
+                    fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
+                    reversing: false
+                });
+            }
+
+            const faction = this._getFaction(entity);
+            if (cs.unloadInitialLoad > 0) {
+                const step = computePortionRelease({
+                    initialLoad: cs.unloadInitialLoad,
+                    deliveredSoFar: cs.unloadDelivered,
+                    portionsDelivered: cs.unloadPortionsDelivered,
+                    progress: status.completed ? 1 : status.progress
+                });
+                if (step.releaseAmount > 0) {
+                    cs.unloadDelivered = step.nextDeliveredSoFar;
+                    cs.unloadPortionsDelivered = step.nextPortionsDelivered;
+                    truck.currentLoad = Math.max(0, cs.unloadInitialLoad - cs.unloadDelivered);
+                    const fillLevel = computeFillLevel(truck.currentLoad, truck.maxCapacity);
+                    cs.fillLevel = fillLevel;
+                    this._deliverPortion(entity, faction, cargoType, step.releaseAmount);
+                    emitCargoPortion(this, entity, cs, {
+                        cargoType,
+                        amount: step.releaseAmount,
+                        remainingLoad: truck.currentLoad,
+                        fillLevel,
+                        portionIndex: step.nextPortionsDelivered
+                    });
+                }
+            }
+            if (cs.unloadBonusHeliumInitial > 0) {
+                const hStep = computePortionRelease({
+                    initialLoad: cs.unloadBonusHeliumInitial,
+                    deliveredSoFar: cs.unloadBonusHeliumDelivered,
+                    portionsDelivered: cs.unloadBonusHeliumPortions || 0,
+                    progress: status.completed ? 1 : status.progress
+                });
+                if (hStep.releaseAmount > 0) {
+                    cs.unloadBonusHeliumDelivered = hStep.nextDeliveredSoFar;
+                    cs.unloadBonusHeliumPortions = hStep.nextPortionsDelivered;
+                    truck.bonusHeliumLoad = Math.max(0, cs.unloadBonusHeliumInitial - cs.unloadBonusHeliumDelivered);
+                    this._deliverPortion(entity, faction, "helium", hStep.releaseAmount);
+                }
+            }
+
             if (!status.completed) break;
 
-            this._deliverCargo(entity, truck);
+            if (cs.unloadInitialLoad > 0 || cs.unloadBonusHeliumInitial > 0) {
+                this.stats.tripsCompleted += 1;
+            }
+            truck.currentLoad = 0;
+            truck.carriedResourceType = null;
+            truck.bonusHeliumLoad = 0;
+            cs.tipPhase = TIP_PHASES.CLOSED;
+            cs.tipAngle = 0;
+            resetUnloadProgress(cs, 0, truck.maxCapacity);
+            transitionCargoStep(this, entity, cs, CARGO_STEPS.LEAVING, { cargoType, fillLevel: 0, reversing: false });
+
             forgetTrouble(truck, refinery.getComponent(TransformComponent));
             queue.release(entity.id, now);
             truck.unloadProgress = 0;
