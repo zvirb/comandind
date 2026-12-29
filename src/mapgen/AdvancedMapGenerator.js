@@ -29,6 +29,8 @@ import { connectMapRoads } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
 import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
 import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
+import { buildGreatRiverMap } from './GreatRiverBuilder.js';
+import { planAcrossWaterResources } from './AcrossWaterResources.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -235,6 +237,8 @@ class AdvancedMapGenerator {
         let beaches = [];
         let middleIslands = [];
         let coastOf = null;
+        let bridges = [];
+        let narrows = [];
         if (acrossWaterKind === 'two-shores') {
             const res = buildTwoShoresMap(processedTerrain, startingPositions, config.width, config.height, {
                 alliances: config.alliances ?? null,
@@ -251,6 +255,14 @@ class AdvancedMapGenerator {
             });
             beaches = res.beaches;
             middleIslands = res.middleIslands;
+        } else if (acrossWaterKind === 'great-river') {
+            const res = buildGreatRiverMap(processedTerrain, startingPositions, config.width, config.height, {
+                seed: (config.seed ?? 1) + attempt * 997
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+            bridges = res.bridges;
+            narrows = res.narrows;
         } else if (waterMode === 'coast' || waterMode === 'islands') {
             const seaRng = createRngFn((config.seed ?? 1) + attempt * 997 + 17);
             if (waterMode === 'coast') {
@@ -317,6 +329,12 @@ class AdvancedMapGenerator {
         });
         
         // Step 6: Create complete result
+        const acrossWaterResources = acrossWaterKind
+            ? planAcrossWaterResources(
+                { startingPositions, middleIslands, metadata: { width: config.width, height: config.height, acrossWaterKind } },
+                { seed: config.seed ?? 1, shares: config.acrossWaterShares ?? null }
+            )
+            : null;
         return {
             terrain: finalizedMap,
             waterDepth: waterDepth,
@@ -324,6 +342,9 @@ class AdvancedMapGenerator {
             startingPositions: startingPositions,
             beaches: beaches,
             middleIslands: middleIslands,
+            bridges: bridges,
+            narrows: narrows,
+            acrossWaterResources: acrossWaterResources,
             coastOf: coastOf,
             stripMines: stripMines,
             dieselSeeps: features.dieselSeeps,

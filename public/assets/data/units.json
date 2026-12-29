@@ -1837,6 +1837,313 @@
       "factionA"
     ]
   },
+  "smg-raider": {
+    "name": "NALF Submachine-Gun Raider",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 75,
+    "speed": 17,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "smg",
+    "sight": 5,
+    "spriteId": "b-1950-smg-raider",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#a86b3a"
+    },
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "closeAssaultBonus": true,
+      "fastEmbark": true
+    },
+    "tooltip": {
+      "role": "Fast short-range stormer; shreds crews and garrisons",
+      "strongAgainst": "Gun crews, sappers and infantry up close",
+      "weakAgainst": "Heavy machine guns, tanks and long range"
+    },
+    "description": "Sprints out of tunnels, alleys, cars and vans spraying rapid 9 mm bursts that tear through gun crews and building garrisons.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "petrol-bomber": {
+    "name": "NALF Petrol-Bomb Fighter",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 120,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 16,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "petrol-bomb",
+    "sight": 5,
+    "spriteId": "b-1950-petrol-bomber",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#c4622d"
+    },
+    "voiceSet": "nalf-militia",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "ignitesStructures": true,
+      "clearsBunkers": true
+    },
+    "tooltip": {
+      "role": "Cheap incendiary ambush fighter; lobs petrol bottles over walls",
+      "strongAgainst": "Engines, timber structures, bunkers and dry grass",
+      "weakAgainst": "Long-range riflemen and open ground"
+    },
+    "description": "Hurls lit glass petrol bottles over walls and from roofs or open vehicles, igniting engines, bunkers and scrub.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "wadi-runner": {
+    "name": "NALF Wadi Runner",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 150,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 18,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "scout-carbine",
+    "sight": 8,
+    "spriteId": "b-1950-wadi-runner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#b59d6b"
+    },
+    "voiceSet": "nalf-scout",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crouchStealth": true,
+      "silentToWildlife": true,
+      "fastCommandeer": true
+    },
+    "tooltip": {
+      "role": "Fast ridge scout; hidden when still, commandeers civilian vehicles",
+      "strongAgainst": "Scouting ridges and grabbing parked cars/vans",
+      "weakAgainst": "Direct firefights"
+    },
+    "description": "Fast desert runner with compass and field glasses. Stays hidden while crouching still, disturbs no wildlife, and commandeers civilian vehicles quickly.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "lmg-gunner": {
+    "name": "NALF Light Machine-Gunner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 220,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 3,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 95,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "light-mg",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.4,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "b-1950-lmg-gunner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#8f7a4d"
+    },
+    "voiceSet": "nalf-militia",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "suppression": true
+    },
+    "tooltip": {
+      "role": "Captured bipod LMG gunner; suppresses infantry while raiders flank",
+      "strongAgainst": "Rifle squads and roof defence",
+      "weakAgainst": "Mortars and armoured vehicles"
+    },
+    "description": "Pins down enemy riflemen with sustained bursts from a captured bipod light machine gun while raiders and technicals flank.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "wadi-sharpshooter": {
+    "name": "NALF Wadi Sharpshooter",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 270,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 70,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "sharpshooter-rifle",
+    "sight": 7,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.7,
+      "movingDispersionTiles": 1.4
+    },
+    "spriteId": "b-1950-wadi-sharpshooter",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#7c6b4f"
+    },
+    "voiceSet": "nalf-scout",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crouchStealth": true,
+      "targetsCrew": true
+    },
+    "tooltip": {
+      "role": "Regular scoped marksman; picks off crews and officers from cover",
+      "strongAgainst": "Infantry, gun crews and open-top gunners",
+      "weakAgainst": "Armour, flamethrowers and close raiders"
+    },
+    "description": "Patient surplus-rifle marksman who hides among rocks and flat roofs to pick off gun crews, officers and open-top vehicle gunners.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "aa-gunner": {
+    "name": "NALF Heavy Anti-Air Gunner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 290,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 6,
+      "diesel": 4,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 95,
+    "speed": 12,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "heavy-aa-mg",
+    "sight": 7,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "movingCooldownMultiplier": 1.5,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "b-1950-aa-gunner",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#786548"
+    },
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "infantryAntiAir": true
+    },
+    "tooltip": {
+      "role": "12.7 mm AA gunner; climbs ridges and roofs to shoot low aircraft",
+      "strongAgainst": "Spotter planes, helicopters and light cars",
+      "weakAgainst": "Tanks and indirect artillery"
+    },
+    "description": "Carries a shouldered 12.7 mm heavy machine gun onto ridges and flat roofs where quad-gun trucks cannot climb.",
+    "factions": [
+      "factionB"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",

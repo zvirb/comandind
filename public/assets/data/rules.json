@@ -626,6 +626,12 @@
       "min": 2,
       "max": 3
     },
-    "waterCoverageRange": [0.35, 0.5]
+    "waterCoverageRange": [0.35, 0.5],
+    "resourceShares": {
+      "homeShare": 0.5,
+      "middleShare": 0.5,
+      "middlePoiShare": 0.34,
+      "maxSideSpread": 0.1
+    }
   }
 }

@@ -98,3 +98,54 @@ describe("Stats: 1950s UNCC units (SA-V06, SA-V25, SA-V26, SA-V27, SA-V28, SA-V2
         expect(raw.weapons["trench-mortar-shell"].minRange).toBeGreaterThanOrEqual(1.5);
     });
 });
+
+describe("Stats: 1950s NALF soldiers (SB-V25, SB-V26, SB-V27, SB-V28, SB-V29, SB-V30)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test.each([
+        ["smg-raider", "NALF Submachine-Gun Raider", "infantry", "none", 1, "smg"],
+        ["petrol-bomber", "NALF Petrol-Bomb Fighter", "infantry", "none", 1, "petrol-bomb"],
+        ["wadi-runner", "NALF Wadi Runner", "infantry", "none", 1, "scout-carbine"],
+        ["lmg-gunner", "NALF Light Machine-Gunner", "infantry", "none", 2, "light-mg"],
+        ["wadi-sharpshooter", "NALF Wadi Sharpshooter", "infantry", "none", 2, "sharpshooter-rifle"],
+        ["aa-gunner", "NALF Heavy Anti-Air Gunner", "infantry", "none", 2, "heavy-aa-mg"]
+    ])("NALF unit %s matches roster1950 id, tier cost locks and spawns for factionB only", (id, name, cls, armour, tier, weapon) => {
+        expect(ROSTER_1950.b.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionB"]);
+        expect(def.class).toBe(cls);
+        expect(def.armour).toBe(armour);
+        expect(def.tier).toBe(tier);
+        expect(def.weapon).toBe(weapon);
+        expect(def.buildTime).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.spriteId).toBe(`b-1950-${id}`);
+        expect(def.voiceSet).toBeTruthy();
+        expect(def.tooltip?.role).toBeTruthy();
+
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        } else if (tier === 2) {
+            for (const r of TIER_2_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+
+        expect(rosterForFaction(units, "factionB", "units").map((u) => u.id)).toContain(id);
+        expect(rosterForFaction(units, "factionA", "units").map((u) => u.id)).not.toContain(id);
+        expect(rosterForFaction(units, "factionC", "units").map((u) => u.id)).not.toContain(id);
+
+        const { factory } = makeFactory(units, buildings);
+        const entity = factory.createUnit(id, 240, 240, "factionB");
+        expect(entity.getComponent(UnitComponent).unitType).toBe(id);
+    });
+
+    test("NALF anti-air gunner hits air and ground; petrol-bomb uses fire warhead", () => {
+        expect(raw.weapons["heavy-aa-mg"].targets).toEqual(expect.arrayContaining(["ground", "air"]));
+        expect(raw.weapons["petrol-bomb"].warhead).toBe("fire");
+        expect(units.get("wadi-runner").abilities?.fastCommandeer).toBe(true);
+        expect(units.get("wadi-runner").sight).toBeGreaterThanOrEqual(8);
+    });
+});

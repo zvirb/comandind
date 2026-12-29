@@ -32,6 +32,7 @@ import {
 } from '../map/mapFeatures.js';
 import { validateSeaConnectivity } from './SeaMapBuilder.js';
 import { validateAcrossTheWaterMap } from './AcrossTheWaterBuilder.js';
+import { validateGreatRiverMap } from './GreatRiverBuilder.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -112,8 +113,14 @@ class MapValidator {
             this.results.balance.valid = true;
         }
 
-        // Sea & straight-shore validation (NV08 / M66)
-        if (metadata?.acrossWaterKind === 'two-shores' || metadata?.acrossWaterKind === 'islands') {
+        // Sea & straight-shore validation (NV08 / M66 / M67)
+        if (metadata?.acrossWaterKind === 'great-river') {
+            const river = validateGreatRiverMap(mapData);
+            this.results.sea = {
+                valid: river.valid,
+                issues: river.issues
+            };
+        } else if (metadata?.acrossWaterKind === 'two-shores' || metadata?.acrossWaterKind === 'islands') {
             const sea = validateAcrossTheWaterMap(mapData, { alliances: metadata.alliances ?? null });
             this.results.sea = {
                 valid: sea.valid,
