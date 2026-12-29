@@ -32,6 +32,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -652,6 +653,8 @@ export class GameScene {
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
+            this.world.genevaFieldTech = gameData.rules?.genevaFieldTech ?? null;
+            this.world.addSystem(new CrystalBatterySystem(this.world));
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,

@@ -947,5 +947,20 @@
     "dangerRadiusTiles": 10,
     "lowHealthRepairRatio": 0.5,
     "safeDetourMaxRatio": 2.0
+  },
+  "genevaFieldTech": {
+    "computingTruck": {
+      "radiusTiles": 8,
+      "rangeBonusTiles": 1.0,
+      "dispersionMultiplier": 0.45,
+      "accuracyBonus": 0.16,
+      "reloadMultiplier": 0.88,
+      "velocityMultiplier": 1.2
+    },
+    "crystalBattery": {
+      "durationSeconds": 18,
+      "rechargeSeconds": 24,
+      "minActivateShare": 0.2
+    }
   }
 }

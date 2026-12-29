@@ -8,10 +8,12 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
+import { BuildingComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
+import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/combat/rangefinderFireControl.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
+import { isRunningSilentBattery } from "../ecs/supply/crystalBattery.js";
 import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
@@ -274,6 +276,28 @@ export class BattleEffectsSystem extends System {
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
         this.drawShellWarnings(now);
+        this.drawGenevaFieldOverlays(now);
+    }
+
+    /** Cyan silent-battery ring and Computing Truck link aura (AB19). */
+    drawGenevaFieldOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(now / 180);
+        const ctRadiusPx = resolveComputingTruckRules(this.world).radiusTiles * this.tileSize;
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            if (isRunningSilentBattery(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.72).stroke({ color: 0x38bdf8, width: 2.2, alpha: 0.85 * pulse });
+            }
+            if (isComputingTruckEntity(entity)) {
+                g.circle(pos.x, pos.y, ctRadiusPx).stroke({ color: 0x67e8f9, width: 1.5, alpha: 0.32 * pulse });
+                g.circle(pos.x, pos.y, this.tileSize * 0.85).stroke({ color: 0x67e8f9, width: 2, alpha: 0.7 * pulse });
+            }
+        }
     }
 
     /** Incoming warning reticle for whistling stratospheric siege shells (AB12). */
