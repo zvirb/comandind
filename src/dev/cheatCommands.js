@@ -2,6 +2,7 @@ import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/ga
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { FarmComponent } from "../ecs/ResourceComponents.js";
 import { isUnitProducerBuilding } from "../ecs/building/rallyPoints.js";
 import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
 import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
@@ -586,6 +587,49 @@ export const COMMANDS = {
             scene.baseControls?.refresh?.();
             if (!ok) throw new CheatError(`Could not build ${kind} between entities ${pair[0].entity.id} and ${pair[1].entity.id}.`);
             return `Built ${kind} for ${side} (${pair[0].entity.id} -> ${pair[1].entity.id})`;
+        }
+    },
+
+    farm: {
+        usage: "farm <1|2|3> [a|b|c] [dx,dy]",
+        help: "Place a finished farm upgraded to tier 1, 2, or 3 with stocked livestock (optional tile offset dx,dy)",
+        run(scene, [tierArg = "1", faction, offsetArg]) {
+            const tier = parseNumber(tierArg, { name: "tier", min: 1, max: 3, integer: true });
+            const side = parseFaction(faction, scene.match);
+            const { camera } = scene.services;
+            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+            let placeX = centre.x;
+            let placeY = centre.y;
+            if (offsetArg !== undefined && offsetArg !== "") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+                if (!match) throw new CheatError(`Offset must look like -5,0 or 4,2, got "${offsetArg}"`);
+                placeX = centre.x + Number(match[1]) * tileSize;
+                placeY = centre.y + Number(match[2]) * tileSize;
+            }
+            const entity = scene.entityFactory.createBuilding("farm", placeX, placeY, side);
+            if (!entity) throw new CheatError("Could not place farm.");
+            const b = entity.getComponent(BuildingComponent);
+            if (b) {
+                b.constructing = false;
+                b.constructionProgress = 1;
+                if (scene.tileMap && b.blocksGround !== false) {
+                    const width = Math.max(1, Math.round((b.footprintWidth || tileSize * 3) / tileSize));
+                    const height = Math.max(1, Math.round((b.footprintHeight || tileSize * 3) / tileSize));
+                    scene.tileMap.setBuildingOccupancy(entity.id, Math.round(placeX / tileSize - width / 2), Math.round(placeY / tileSize - height / 2), width, height);
+                }
+            }
+            const farmComp = entity.getComponent(FarmComponent);
+            if (farmComp && tier > 1) {
+                const freePool = { food: 999, concrete: 999, steel: 999, copper: 999, "clean-energy": 999 };
+                for (let t = 1; t < tier; t++) {
+                    farmComp.upgrade(freePool);
+                    scene.economy?.herds?.layFields?.();
+                    scene.economy?.herds?.stock?.(entity);
+                }
+            }
+            scene.economy?.herds?.layFields?.();
+            return `Built tier ${tier} farm for ${side}`;
         }
     },
 
