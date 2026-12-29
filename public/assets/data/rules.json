@@ -695,6 +695,29 @@
         "fuelRange": 2,
         "cleanFuelFallback": true
       }
+    },
+    "crystal-fuel-additive": {
+      "name": "Crystal-doped diesel",
+      "text": "Stirring a pinch of Cherenkovite into diesel stretches vehicle range by 25% (1 crystal per 4 diesel filled). Can be switched off at the headquarters; without crystal, vehicles fill with plain diesel.",
+      "tier": 2,
+      "prerequisites": [
+        "refinery"
+      ],
+      "factions": [
+        "factionA",
+        "factionB"
+      ],
+      "toggleable": true,
+      "costs": {
+        "diesel": 12,
+        "crystal": 6,
+        "steel": 14
+      },
+      "buildTime": 30,
+      "effects": {
+        "crystalFuelRange": 1.25,
+        "crystalPerFuel": 0.25
+      }
     }
   },
   "bolideAnomaly": {
