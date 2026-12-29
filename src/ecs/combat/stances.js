@@ -7,7 +7,8 @@ export const STANCES = Object.freeze({
     AGGRESSIVE: "aggressive",
     GUARD: "guard",
     HOLD: "hold",
-    RETURN_FIRE: "return_fire"
+    RETURN_FIRE: "return_fire",
+    HOLD_FIRE: "hold_fire"
 });
 
 export const DEFAULT_STANCE = STANCES.GUARD;
@@ -16,7 +17,8 @@ export const STANCE_LIST = Object.freeze([
     STANCES.AGGRESSIVE,
     STANCES.GUARD,
     STANCES.HOLD,
-    STANCES.RETURN_FIRE
+    STANCES.RETURN_FIRE,
+    STANCES.HOLD_FIRE
 ]);
 
 /** Multiplier applied to `ai.alertRadius` while in `aggressive` stance. */
@@ -63,9 +65,10 @@ export function markTrail(ai, enemy, now) {
     Object.assign(ai, { trailId: enemy.id, trailX: x, trailY: y, trailUntil: now + TRAIL_MEMORY_MS });
 }
 
-/** Normalize stance strings (accepting `"return fire"` as `"return_fire"`). */
+/** Normalize stance strings (accepting `"return fire"` and `"hold fire"`). */
 export function normalizeStance(value) {
     if (value === "return fire") return STANCES.RETURN_FIRE;
+    if (value === "hold fire") return STANCES.HOLD_FIRE;
     return value;
 }
 
@@ -127,7 +130,11 @@ export function isOrderedToAttack(entity) {
 /** Whether `attacker` may auto-acquire or keep `target` under its current stance. */
 export function canAutoTargetInStance(attacker, target, simTimeMs = 0) {
     const stance = stanceOf(attacker);
-    if (stance === "hold_fire") return false;
+    if (stance === STANCES.HOLD_FIRE) {
+        if (!isOrderedToAttack(attacker)) return false;
+        const orderedId = attacker?.getComponent?.(CommandComponent)?.commandTarget?.targetId;
+        return Number.isInteger(orderedId) && orderedId === target?.id;
+    }
     if (stance === STANCES.RETURN_FIRE && !isOrderedToAttack(attacker)) {
         return isProvokedBy(attacker?.getComponent?.(CombatComponent), target?.id, simTimeMs);
     }

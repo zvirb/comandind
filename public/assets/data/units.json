@@ -1275,6 +1275,24 @@
           "strongAgainst": "Long-range air projection",
           "weakAgainst": "Cruisers and torpedo craft"
         }
+      },
+      "factionB": {
+        "name": "NALF Merchant Carrier",
+        "description": "Converted freighter hull with welded flight deck, jury-rigged arresting wires and twin flank AA guns. Cheaper and slower than purpose-built carriers; embarks raiders and trainers.",
+        "health": 1340,
+        "cost": 2650,
+        "speed": 10,
+        "spriteId": "b-aircraft-carrier",
+        "voiceSet": "nalf-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4
+        },
+        "tooltip": {
+          "role": "NALF converted merchant carrier (10x3)",
+          "strongAgainst": "Low-cost coastal air raids",
+          "weakAgainst": "Cruisers and flak frigates"
+        }
       }
     },
     "fuel": {

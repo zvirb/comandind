@@ -892,6 +892,42 @@
           "prizesNeeded": { "type": "integer", "minimum": 1 }
         }
       }
+    },
+    "supplyDump": {
+      "type": "object",
+      "description": "Beachhead supply dump rules (EC73).",
+      "additionalProperties": false,
+      "required": [
+        "capacity",
+        "footprint",
+        "minSpacingTiles",
+        "refuelRadiusTiles",
+        "repairRadiusTiles",
+        "fieldWorksRadiusTiles",
+        "fieldWorksAllowed",
+        "repairHpPerSec",
+        "repairSteelPerHp",
+        "burnDamagePerDiesel",
+        "burnDamagePerOther",
+        "burnRadiusTiles"
+      ],
+      "properties": {
+        "capacity": { "type": "integer", "minimum": 1 },
+        "footprint": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "minSpacingTiles": { "type": "number", "minimum": 0 },
+        "refuelRadiusTiles": { "type": "number", "minimum": 0 },
+        "repairRadiusTiles": { "type": "number", "minimum": 0 },
+        "fieldWorksRadiusTiles": { "type": "number", "minimum": 0 },
+        "fieldWorksAllowed": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "repairHpPerSec": { "type": "number", "minimum": 0 },
+        "repairSteelPerHp": { "type": "number", "minimum": 0 },
+        "burnDamagePerDiesel": { "type": "number", "minimum": 0 },
+        "burnDamagePerOther": { "type": "number", "minimum": 0 },
+        "burnRadiusTiles": { "type": "number", "minimum": 0 }
+      }
     }
   }
 }

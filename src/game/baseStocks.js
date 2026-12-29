@@ -21,7 +21,8 @@ import { addFactionResource } from "./matchState.js";
 import { attachUniqueFactionAliases, resolveSideId, sidesOfMatch } from "./players.js";
 import { createResourcePool } from "./resources.js";
 
-export const DEPOT_TYPES = Object.freeze(["hq", "refinery"]);
+export const DEPOT_TYPES = Object.freeze(["hq", "refinery", "supply-dump"]);
+export const SUPPLY_DUMP_CAPACITY = 60;
 const ENERGY = Object.freeze(["dirty-energy", "clean-energy"]);
 /** The materials that lie in a base. */
 export const STORED_IDS = Object.freeze(RESOURCE_IDS.filter((id) => !ENERGY.includes(id)));
@@ -78,6 +79,54 @@ export function atBase(match, faction, base, change) {
     for (const id of RESOURCE_IDS) total[id] += base.goods[id] - before[id];
     for (const id of ENERGY) base.goods[id] = 0;
     return result;
+}
+
+/** Total stored (non-energy) goods held in a single base. */
+export function baseStoredTotal(base) {
+    if (!base?.goods) return 0;
+    let total = 0;
+    for (const id of STORED_IDS) total += base.goods[id] || 0;
+    return total;
+}
+
+/** True when every depot in a base is a supply dump (no HQ or refinery merged yet). */
+export function isStandaloneSupplyDumpBase(base) {
+    return Boolean(base?.depots?.length > 0 && base.depots.every((d) => d.buildingType === "supply-dump"));
+}
+
+/** Maximum stored goods allowed in `base` (`dumpCapacity` for standalone supply dumps). */
+export function baseStorageCapacity(base, dumpCapacity = SUPPLY_DUMP_CAPACITY) {
+    return isStandaloneSupplyDumpBase(base) ? dumpCapacity : Infinity;
+}
+
+/**
+ * Deliver a map of stored (non-energy) goods to a specific base, enforcing
+ * standalone supply-dump capacity. Returns `{ delivered, overflow }`.
+ */
+export function deliverToBase(match, faction, base, goodsMap, { dumpCapacity = SUPPLY_DUMP_CAPACITY } = {}) {
+    const delivered = {};
+    const overflow = {};
+    if (!base || !goodsMap || typeof goodsMap !== "object") {
+        return { delivered, overflow };
+    }
+    const capacity = baseStorageCapacity(base, dumpCapacity);
+    let room = Number.isFinite(capacity) ? Math.max(0, capacity - baseStoredTotal(base)) : Infinity;
+
+    atBase(match, faction, base, (stock) => {
+        for (const id of STORED_IDS) {
+            const raw = Number(goodsMap[id]);
+            if (!Number.isFinite(raw) || raw <= 0) continue;
+            const take = Number.isFinite(room) ? Math.min(raw, room) : raw;
+            if (take > 0) {
+                addFactionResource(stock, faction, id, take);
+                delivered[id] = take;
+                if (Number.isFinite(room)) room = Math.max(0, room - take);
+            }
+            const leftover = raw - take;
+            if (leftover > 0) overflow[id] = leftover;
+        }
+    });
+    return { delivered, overflow };
 }
 
 /** Something was brought to the depot nearest to a point. */

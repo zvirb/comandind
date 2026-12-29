@@ -173,6 +173,18 @@ export {
     isSeparatedByRoad
 } from "./combat/BuildingFireSystem.js";
 export {
+    MAX_PIER_BERTHS,
+    PIER_MOOR_RADIUS_TILES,
+    PIER_BOARD_SPEED_MULTIPLIER,
+    BEACH_BOARD_SECONDS,
+    PIER_BOARD_SECONDS,
+    isPierBuilding,
+    canBuildOrRepairShips,
+    PierDockComponent,
+    getPierBerthSpots,
+    PierSystem
+} from "./building/pier.js";
+export {
     DEFAULT_WRECK_DURATION_MS,
     DEFAULT_MAX_WRECKS,
     WRECK_CLASSES,
@@ -295,6 +307,22 @@ export {
     triggerOffshoreOilSlick,
     OffshoreOilSystem
 } from "./economy/OffshoreOilSystem.js";
+export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./economy/SupplyDumpSystem.js";
 export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,

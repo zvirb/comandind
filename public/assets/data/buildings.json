@@ -2443,5 +2443,42 @@
       "factionB"
     ],
     "flammability": "high"
+  },
+  "supply-dump": {
+    "name": "Supply Dump",
+    "width": 3,
+    "height": 3,
+    "tier": 1,
+    "buildMenu": false,
+    "prerequisites": [],
+    "capabilities": [
+      "dropoff",
+      "supply",
+      "repair"
+    ],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 400,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "flammability": "low"
   }
 }
