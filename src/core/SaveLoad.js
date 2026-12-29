@@ -33,6 +33,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
+import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
 import { PierDockComponent } from "../ecs/building/pier.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
@@ -48,6 +49,7 @@ import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
 import { restoreCivilianSide, serializeCivilianSide } from "../game/civilianSide.js";
+import { restoreWaveLandings, serializeWaveLandings } from "../ecs/transport/WaveLandingSystem.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -185,6 +187,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     ResourceNodeComponent,
     BlossomTreeComponent,
     RubbleComponent,
+    BuildingFireComponent,
     PierDockComponent,
     WreckComponent,
     FuelComponent,
@@ -342,7 +345,7 @@ export function serializeMatch({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
-        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,
+        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match), waveLandings: serializeWaveLandings(match) } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
@@ -480,6 +483,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     if (match) {
         restoreNeutralTowns(match, data.match?.neutralTowns);
         restoreCivilianSide(match, data.match?.civilianSide);
+        restoreWaveLandings(match, data.match?.waveLandings);
         match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;

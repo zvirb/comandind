@@ -161,6 +161,18 @@ export {
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
 export {
+    FLAMMABILITY,
+    DEFAULT_FIRE_RULES,
+    BuildingFireComponent,
+    BuildingFireSystem,
+    flammabilityOf,
+    igniteEntity,
+    extinguishEntity,
+    extinguishInRadius,
+    igniteFromGroundFire,
+    isSeparatedByRoad
+} from "./combat/BuildingFireSystem.js";
+export {
     MAX_PIER_BERTHS,
     PIER_MOOR_RADIUS_TILES,
     PIER_BOARD_SPEED_MULTIPLIER,
@@ -275,6 +287,26 @@ export {
     unloadPassengers,
     killPassengers
 } from "./transport/UnitTransportSystem.js";
+export {
+    UNDER_FIRE_POLICIES,
+    WAVE_PHASES,
+    WAVE_MODES,
+    DEFAULT_BOMBARD_SECONDS,
+    MIN_BOMBARD_SECONDS,
+    MAX_BOMBARD_SECONDS,
+    TURN_BACK_LOSS_RATIO,
+    clampBombardSeconds,
+    proposeLandingWaves,
+    isStormActive,
+    computeFormationOffsets,
+    avoidWreckPosition,
+    beachKey,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation,
+    serializeWaveLandings,
+    restoreWaveLandings,
+    WaveLandingSystem
+} from "./transport/WaveLandingSystem.js";
 export {
     DEFAULT_SINK_SECONDS,
     ShipTurretComponent,
