@@ -45,6 +45,7 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
+import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -2833,6 +2834,7 @@ export class GameScene {
                 tick: this.world.tick || 0,
                 commandSystem: this.commandSystem
             });
+            stepTownEconomy(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
