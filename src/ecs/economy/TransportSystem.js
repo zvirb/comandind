@@ -28,6 +28,7 @@ import { FuelComponent, SupplySourceComponent } from "../supply/fuel.js";
 import { takeBaseFuel } from "../supply/SupplySystem.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { distanceToPath, isPumpingRig, linesOf } from "./NetworkLines.js";
+import { buildRailwayCenterline, pointsFromSamples } from "./lineGeometry.js";
 
 /** World steps between two looks at the lines and between two strokes of a pump. */
 const CHECK_STEPS = 5;
@@ -97,11 +98,16 @@ export class TransportSystem extends System {
             const ends = [line.from, line.to].map((id) => this.world.getEntityById(id));
             const points = [];
             if (rule.carries && ends.every((end) => end?.active)) {
-                const at = (end) => {
-                    const { x, y } = end.getComponent(TransformComponent);
-                    return { x, y };
-                };
-                points.push(at(ends[0]), ...line.tiles.map(([x, y]) => ({ x: (x + 0.5) * this.tileSize, y: (y + 0.5) * this.tileSize })), at(ends[1]));
+                const rawPosts = line.tiles.map(([x, y]) => ({ x: (x + 0.5) * this.tileSize, y: (y + 0.5) * this.tileSize }));
+                if (line.kind === "railway") {
+                    points.push(...pointsFromSamples(buildRailwayCenterline(ends[0], rawPosts, ends[1], this.tileSize, this.base?.buildingDefs)));
+                } else {
+                    const at = (end) => {
+                        const { x, y } = end.getComponent(TransformComponent);
+                        return { x, y };
+                    };
+                    points.push(at(ends[0]), ...rawPosts, at(ends[1]));
+                }
             }
             return { ...line, rule, effects, points };
         }).filter(({ rule }) => rule.carries);

@@ -11,9 +11,9 @@
  */
 
 import { BuildingComponent, Component, TransformComponent } from "../Component.js";
-import { canEndLine } from "../../data/capabilities.js";
+import { canEndLine, hasBuildingCapability } from "../../data/capabilities.js";
 import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placementRules.js";
-import { TERRAIN } from "../../map/TileMap.js";
+import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 
@@ -235,10 +235,21 @@ export function crosses(p, q, hits) {
 /**
  * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
  * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
+ * Friendly perimeter walls do not block friendly ground corridors, and ground-corridor posts
+ * (`blocksGround: false`, e.g. rail/pipe) may stand on ramps and bridges (B38).
  */
-function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
+function groundOf(tileMap, rule, ends, reusablePostIds, isHeld, { world = null, faction = null, buildingDefs = null } = {}) {
     const seen = new Map();
     const isReusable = (building) => reusablePostIds !== null && reusablePostIds.has(building);
+    const isFriendlyWall = (buildingId) => {
+        if (!world || !faction || !buildingId) return false;
+        const entity = world.getEntityById(buildingId);
+        const b = entity?.getComponent(BuildingComponent);
+        if (!b || !entity.active || entity.destroyed) return false;
+        if ((b.playerId ?? b.faction) !== faction) return false;
+        return hasBuildingCapability(b.buildingType, "wall", buildingDefs);
+    };
+    const isCorridorPost = Boolean(buildingDefs?.get?.(rule.post)?.blocksGround === false);
     const check = rule.ground === "water"
         ? (tx, ty) => {
             if (!tileMap.inBounds(tx, ty) || tileMap.getTerrain(tx, ty) !== TERRAIN.WATER) return false;
@@ -248,14 +259,30 @@ function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
         : (tx, ty) => {
             const res = evaluateTileBuildability(tileMap, tx, ty);
             if (res.free) return true;
-            return reusablePostIds !== null
+            if (reusablePostIds !== null
                 && res.reason === PLACEMENT_REASONS.OCCUPIED_BUILDING
-                && isReusable(tileMap.getBuildingAt(tx, ty));
+                && isReusable(tileMap.getBuildingAt(tx, ty))) {
+                return true;
+            }
+            if (isCorridorPost
+                && res.reason === PLACEMENT_REASONS.BLOCKED_TERRAIN
+                && tileMap.inBounds(tx, ty)
+                && !tileMap.hasFlag(tx, ty, TILE_FLAGS.IMPASSABLE | TILE_FLAGS.UNBUILDABLE)
+                && tileMap.getBuildingAt(tx, ty) === 0
+                && !tileMap.isReserved(tx, ty)) {
+                const terrain = tileMap.getTerrain(tx, ty);
+                if (terrain === TERRAIN.BRIDGE || tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) {
+                    return true;
+                }
+            }
+            return false;
         };
     return {
         walled(tx, ty) {
             const building = rule.carries && tileMap.inBounds(tx, ty) ? tileMap.getBuildingAt(tx, ty) : 0;
-            return building !== 0 && !ends.includes(building) && !isReusable(building);
+            if (building === 0 || ends.includes(building) || isReusable(building)) return false;
+            if (isFriendlyWall(building)) return false;
+            return true;
         },
         free(tx, ty) {
             const key = ty * 65536 + tx;
@@ -321,7 +348,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
 
     const rerouting = Boolean(old && via.length > 0);
     const reusablePostIds = rerouting ? new Set(Array.from(old.posts.values(), (entity) => entity.id)) : null;
-    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld);
+    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld, { world, faction, buildingDefs });
     const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {

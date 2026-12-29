@@ -10,6 +10,8 @@ import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPE
 import { resolveSideId } from "../game/players.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { addUpgrade } from "../game/upgrades.js";
+import { isPumpingRig } from "../ecs/economy/NetworkLines.js";
+import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 
@@ -536,6 +538,54 @@ export const COMMANDS = {
             return isLadder
                 ? `Set ${targets.length} unit(s) of ${side} across ranks 1-5`
                 : `Set ${targets.length} unit(s) of ${side} to rank ${fixedRank}`;
+        }
+    },
+
+    line: {
+        usage: "line <power-line|pipeline|railway|sea-cable|sea-pipe> [a|b|c] [viaDx,viaDy]",
+        help: "Connect the two nearest valid endpoints with a line (optional detour tile offset from midpoint)",
+        run(scene, [kind, faction, viaArg]) {
+            if (!scene.base) throw new CheatError("Base building system is not active.");
+            const rule = scene.base.rules?.lines?.[kind];
+            if (!rule) {
+                const kinds = Object.keys(scene.base.rules?.lines || {}).join(", ");
+                throw new CheatError(`Unknown line kind "${kind}". Use one of: ${kinds}`);
+            }
+            const side = parseFaction(faction, scene.match);
+            const tileSize = scene.tileMap?.tileSize ?? 48;
+            const candidates = [];
+            for (const entity of scene.world.entities) {
+                if (!entity?.active || entity.destroyed) continue;
+                const b = entity.getComponent(BuildingComponent);
+                const tr = entity.getComponent(TransformComponent);
+                if (!tr) continue;
+                if (b && !b.constructing && (b.playerId ?? b.faction) === side && canEndLine(b, rule.ends, scene.base.buildingDefs, b.faction)) {
+                    candidates.push({ entity, x: tr.x, y: tr.y, isRig: false });
+                } else if (isPumpingRig(entity, rule)) {
+                    const u = entity.getComponent(UnitComponent);
+                    if ((u?.playerId ?? u?.faction) === side) {
+                        candidates.push({ entity, x: tr.x, y: tr.y, isRig: true });
+                    }
+                }
+            }
+            if (candidates.length < 2) {
+                throw new CheatError(`Need at least 2 valid endpoints for ${kind} on ${side} (found ${candidates.length}).`);
+            }
+            const pair = [candidates[candidates.length - 2], candidates[candidates.length - 1]];
+            let via = [];
+            if (viaArg) {
+                const m = /^(-?\d+),(-?\d+)$/.exec(viaArg);
+                if (!m) throw new CheatError(`viaDx,viaDy must look like 0,-6, got "${viaArg}"`);
+                const midX = Math.floor((pair[0].x + pair[1].x) / (2 * tileSize)) + Number(m[1]);
+                const midY = Math.floor((pair[0].y + pair[1].y) / (2 * tileSize)) + Number(m[2]);
+                via = [[midX, midY]];
+            }
+            const ok = scene.base.buildLine(side, { kind, fromId: pair[0].entity.id, toId: pair[1].entity.id, via });
+            scene.power?.update?.();
+            scene.transport?.lines?.clear?.();
+            scene.baseControls?.refresh?.();
+            if (!ok) throw new CheatError(`Could not build ${kind} between entities ${pair[0].entity.id} and ${pair[1].entity.id}.`);
+            return `Built ${kind} for ${side} (${pair[0].entity.id} -> ${pair[1].entity.id})`;
         }
     },
 
