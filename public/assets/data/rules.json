@@ -753,6 +753,32 @@
     "carryOver": {
       "stockpileShare": 0.25,
       "stockpileCap": 200
+    },
+    "difficulty": {
+      "easy": {
+        "attackSizeMultiplier": 0.6,
+        "attackTimeMultiplier": 1.3,
+        "timeLimitMultiplier": 1.35,
+        "startingResourcesMultiplier": 1.3
+      },
+      "normal": {
+        "attackSizeMultiplier": 1.0,
+        "attackTimeMultiplier": 1.0,
+        "timeLimitMultiplier": 1.0,
+        "startingResourcesMultiplier": 1.0
+      },
+      "hard": {
+        "attackSizeMultiplier": 1.35,
+        "attackTimeMultiplier": 0.82,
+        "timeLimitMultiplier": 0.85,
+        "startingResourcesMultiplier": 0.85
+      },
+      "brutal": {
+        "attackSizeMultiplier": 1.75,
+        "attackTimeMultiplier": 0.68,
+        "timeLimitMultiplier": 0.75,
+        "startingResourcesMultiplier": 0.7
+      }
     }
   },
   "fire": {
