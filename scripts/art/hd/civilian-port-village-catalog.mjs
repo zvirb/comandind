@@ -46,16 +46,18 @@ export const FERRY_SPEC = Object.freeze({
 });
 
 export function spriteJsonForPortBuilding(spec) {
+    const dxHalf = Math.min(2, spec.width / 2);
+    const dzHalf = Math.min(2, spec.height / 2);
     return {
         size: [spec.frameWidth, spec.frameHeight],
         anchor: [0.5, 0.64],
         facings: spec.facings,
         facingIds: [0, 2, 4, 6],
         doors: [
-            { facing: 0, dx: 0, dz: spec.height / 2 },
-            { facing: 2, dx: spec.width / 2, dz: 0 },
-            { facing: 4, dx: 0, dz: -spec.height / 2 },
-            { facing: 6, dx: -spec.width / 2, dz: 0 }
+            { facing: 0, dx: 0, dz: dzHalf },
+            { facing: 2, dx: dxHalf, dz: 0 },
+            { facing: 4, dx: 0, dz: -dzHalf },
+            { facing: 6, dx: -dxHalf, dz: 0 }
         ],
         team: false,
         nightMask: true,
