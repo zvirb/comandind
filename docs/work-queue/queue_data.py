@@ -1979,6 +1979,15 @@ J("AU42", "Sounds and callouts of the new soldiers, flamethrowers, chemical spra
       "Front cars, vans & pickups: 1950s civilian starter cough, short double horn tap, panel-van sliding/rear shutters slamming open on ambush, welding torch crackle & spanner clatter during workshop/mechanic Attack Kit conversion, and driver bailout roll before a Clockwork Charge Car blast.",
       "Short voice hooks routed through the existing `VO05` Kokoro/Gemini cast (`AU07` voice limits & subtitles)."],
   gate="Audio debug page previews every cue cleanly; tests verify voice-cap compliance, fog-of-war silence and loudness within `VO06`.")
+J("AU43", "Sounds of fireboats, police launches, leisure boats and cruise liners",
+  "Audio", "src/audio, public/assets/audio", "S", ["AU20", "AU23", "TW46", "TW47"],
+  read=["docs/gameplay/civil-services-and-flights.md", "docs/gameplay/sinking-ships.md", "docs/design-system/audio-language.md"],
+  goal="Distinctive maritime audio so players can tell a cruise liner foghorn, a fireboat bell, a harbour police launch and leisure craft apart from warships.",
+  do=["Cruise liners & coastal steamers: deep two-pitch foghorn and steam departure whistle, muffled deck-band hush when berthed, gangway clatter.",
+      "Harbour service vessels: police launch two-tone horn and short whistle, fireboat brass bell and steady high-pressure water-monitor hiss.",
+      "Leisure craft: light outboard putt, mahogany motor-yacht burble, flapping canvas sails and creaking marina timber/rigging.",
+      "Respect existing voice limits and fog-of-war silence so hidden vessels never leak information."],
+  gate="Each vessel class is distinguishable on the audio debug page; tests verify voice-cap compliance and fog-of-war silence.")
 
 FW = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Fog of war", "src/fog", size, deps, goal=goal, gate=gate, decisions=decisions)
 FW("FW01", "Visibility grid with reference counting", "M", ["M01", "E01"], "Per-player visibility counts updated when units cross tiles.", "Tests.")
@@ -4156,6 +4165,20 @@ J("TW45", "City trams and streetcars: routes, stops, depots, fares and power cut
       "Power & damage: trams run on town electricity (EC21/TW37). In a power cut or blackout they coast to a halt with dark interiors until power returns. They stop and ring their bell for pedestrians, pull clear of junctions and yield to military vehicles so armies are never blocked.",
       "Danger: when shots fall nearby, trams halt, passengers exit to shelter (TW03) and the depot holds further departures until quiet returns. A damaged tram clears to the depot once repaired or tow-cleared."],
   gate="Tests: loop routing and 16-direction curve following, peak vs night timetable, passenger pickup/fares, power-cut halt and resume, danger shelter exit, zero military blocking, saves and replays; 60 FPS with 8 trams running. GIF of a tram looping between two stops and a depot.")
+J("TW46", "Harbour police boats and fireboats: water patrols, sea rescues and waterfront fires", "Map", "src/game, src/ecs", "M", ["NV09", "TW04", "TW15", "CV41", "GV114"],
+  read=[CIVIL, "docs/gameplay/life-in-towns.md", "docs/gameplay/flares-gas-smog-and-fire.md"],
+  goal="Markus, 29 Dec 2026: coastal towns look after waterfront fires and harbour order on the water, matching land fire brigades (`TW04`) and police (`TW15`).",
+  do=["Fireboats (`n-1950-fireboat`) stationed at `n-1950-marine-fire-police-pier` (1 in big towns, 2 in cities) respond to burning shore buildings, piers, quays, oil slicks (`EC16`) and damaged ships within water reach, spraying twin water monitors from offshore with no hydrant refill needed. Follow `TW04` combat safety: wait about 10 tiles from active gunfire, retreat when shot at, and resume after 15 seconds of quiet.",
+      "Police boats (`n-1950-police-boat`) patrol harbours, marinas and shipping lanes, escort ferries and cruise liners, warn and clear civilian craft aside when military ships approach so armies are never blocked, and pick up nearby swimmers (`U42`).",
+      "Both vessels are neutral, never commanded and never auto-targeted. An explicit warning precedes any purposeful attack; destroying one costs trust in every town."],
+  gate="Tests: fireboat dispatch, shore/pier/oil-slick extinguishing, combat hold-off and retreat, police patrol, military right-of-way (zero blocking), swimmer rescue, neutrality and trust penalty, saves and replays. GIF of a fireboat putting out a dockside fire.")
+J("TW47", "Civilian leisure boats and cruise ships: marinas, regattas and liner timetables", "Map", "src/game, src/ecs", "M", ["NV09", "TW02", "TW16", "CV17", "CV41", "GV114"],
+  read=[CIVIL, "docs/gameplay/life-in-towns.md", "docs/gameplay/civilian-buildings.md"],
+  goal="Markus, 29 Dec 2026: coastal waters and lakes have everyday leisure craft and scheduled passenger liners that bring visitors to port towns without interfering with naval warfare.",
+  do=["Leisure craft (`n-1950-rowing-boat`, `n-1950-sailboat`, `n-1950-motor-yacht`, `n-1950-pleasure-launch`) launch from `n-1950-marina` and `n-1950-park-boat-hire-hut` by hour and weather (busy on sunny afternoons and feast days/regattas, moored at night and in rain or storms). They stay in coastal or lake water, always yield to military and commercial ships, and flee to the marina when shots fall within about 20 tiles.",
+      "Cruise ships (`n-1950-cruise-ship`, `n-1950-coastal-liner`) call on a timetable (like `TW16` airliners) on maps with a deep-water edge and a `n-1950-cruise-terminal`: sail in, berth with gangways down, disembark and embark day-trippers who visit town shops and sights (`TW17`, earning small town income and trust), and depart. They divert or hold if the port is shelled, mined or under naval combat within 30 tiles, and can act as an evacuation ship when a coastal city is about to fall.",
+      "All vessels are neutral, never auto-targeted and shown as white dots on radar, with an explicit warning plus severe town-trust penalty and newspaper headline if attacked on purpose. Apply a strict drawn-vessel cap in view, turn them off at the lowest graphics level except docked liners, and keep them out of military pathfinding."],
+  gate="Tests: weather/hour leisure schedule, regatta feast-day bump, danger flee, cruise liner timetable/berthing/passengers/income/evacuation, combat diversion, zero military blocking, neutrality warning and trust loss, graphics cap, deterministic seed, saves and replays. GIF of a cruise liner berthing beside marina sailboats.")
 J("GM39", "Build a town: a game mode without an army", "Game modes", "src/game, src/ui, src/scenes, public/assets/data", "M", ["TW35", "TW39", "TW40", "TW42", "TW43", "TW44", "UI64", "UI65", "GM01", "GM02"],
   read=[PLAYTOWN, "docs/design-system/screen-flows.md", "src/ui/skirmishSetupModel.js", "src/game/winConditions.js"],
   goal="Markus, 29 Dec 2026: \"add a gameplay version ... where you can play as the civilian player and construct cities and towns\". This is the first version that can be played, in peace; GM18 is the seat in a war.",
@@ -5949,6 +5972,15 @@ J("GV113", "Effects: Cherenkovite sprayer mist, rapid organic-to-crystal bloom a
       "Render an `8`-frame rapid organic-to-crystal bloom sequence (`2-4 s` in `AB33`, 4 variations, non-gory/zero blood) where fallen soldiers, animals, trees or crops coated in spray crust over and sprout harvestable `GT09` cyan-blue Cherenkovite shards.",
       "Render 4 soft-edged ground-seeding overlay stages (`wet cyan sheen -> fine frost needles -> budding splinters -> live stage-1 crystal field` over `30-45 s`) plus steam-and-ash burn-off frames when sterilised by UN flamethrowers (`Crystal Burner`, `Flame Tank`, `Purge Flamethrower Trooper`)."],
   gate="All spray cones, 4 organic-bloom variants, 4 ground-seeding stages and flame burn-off frames preview cleanly in `?debug=roster` / effects viewer within `DS16` particle/VRAM budgets and zero `#39FF14` green pixels; GIF and screenshots in PR.")
+J("GV114", "1950s civilian leisure boats, police/fireboats and cruise ships", "Graphics: shared",
+  "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV43"],
+  read=[CIVIL, "docs/design-system/unit-art-spec.md"],
+  goal="Render 16-direction HD PBR sprites for civilian leisure craft, harbour police and fireboats, coastal steamers and ocean cruise liners so coastal towns feel alive and unmistakable from warships.",
+  do=["Leisure craft (16 directions, moored, sailing, bow wake, night lights, damaged, sinking/wreck): `n-1950-rowing-boat` (1x1), `n-1950-sailboat` (2x1, raised and furled sail), `n-1950-motor-yacht` (2x1 mahogany cabin cruiser) and `n-1950-pleasure-launch` (2x1 open harbour water-taxi/launch).",
+      "Harbour service vessels: `n-1950-police-boat` (2x1 harbour police launch with cabin searchlight and deck beacon) and `n-1950-fireboat` (3x1 red/brass twin-monitor fireboat with active water-jet frames and bell/lamp).",
+      "Passenger ships: `n-1950-coastal-liner` (6x2 coastal steamer) and `n-1950-cruise-ship` (10x3 grand 1950s twin-funnel ocean cruise liner with promenade decks, lifeboats and lit night portholes, visually unmistakable from military cruisers and carriers).",
+      "Look of 1947 to 1956, fixed HD sun angle and camera of `docs/design-system`, no red cross/crescent and no real brands or shipping-line liveries."],
+  gate="All 8 vessels in all states preview in `?debug=roster` beside a gunboat and cruiser for scale, with 0 clipped cells and unmistakable civilian silhouettes; screenshots in PR.")
 J("GV30", "Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks", "Graphics: shared",
   "scripts/art/hd, art/shared", "L", ["DS-OK", "F09", "TW07", "M37"],
   read=[PEOPLE, TOWN, "docs/design-system/unit-art-spec.md"],
@@ -6423,7 +6455,7 @@ CV("CV37", "1950s industrial estate: small works, yards and loading docks", "L",
     "At work it smokes, hums and lets light fall out of the doors; closed on Sundays and in a war without orders: shutters down, weeds. Barrels, paint and gas bottles burn when hit.", CITY_LOOK, ERA_1950],
    gate="Every building in all four states previews in `?debug=roster` with 0 clipped cells, and an estate of 12 units with road, fence and siding beside a main tank and a side's own factory, so that nobody takes one for the other.")
 GFX_IDS += ["CV34", "CV35", "CV36", "CV37"]
-GFX_IDS += ["CV38", "CV39", "CV40"]
+GFX_IDS += ["CV38", "CV39", "CV40", "CV41"]
 CV("CV38", "1950s places where a town gathers and makes things", "M", ["CV01"],
    "Markus, 29 Dec 2026: \"Make sure we have all buildings available\". Ten that a town needs and nobody has drawn or listed.",
    ["`n-1950-woodcutters-hut` (2x2, trunks, saw horse, cart), `n-1950-tree-nursery` (2x2, rows of young trees), `n-1950-orchard` (3x2, blossom, fruit, bare; date palms in the desert), `n-1950-town-garden` (1x1, beds and a rain barrel).",
@@ -6442,6 +6474,12 @@ CV("CV40", "1950s mine, foundry and railway buildings of a town", "M", ["CV01"],
     "`n-1950-ore-bunker` (2x2, on legs, so that a cart, lorry or wagon stands below it), `n-1950-miners-washhouse` (2x2, a long roof with vents, clothes on hooks), `n-1950-foundry` (3x3, tall stack, glow in the doors, ingots in the yard).",
     "`n-1950-wayside-halt` (2x1, a short platform, bench, lamp and shelter, that fits beside a track), `n-1950-engine-shed` (3x3, two gates, rails, water crane, coal heap), `n-1950-road-yard` (2x2, stone heaps, tar boiler, barrows, a steam roller under a roof).",
     "Plain civilian works without team colour, so that nobody takes the mine for an army's. Wheels and glow move only at work. Desert, green and Alpine versions, with snow.", CITY_LOOK, ERA_1950], read=(PLAYTOWN, PLAYDATA))
+CV("CV41", "1950s civilian waterfront: marina, marine fire/police pier and cruise terminal", "S", ["CV01", "CV05"],
+   "Markus, 29 Dec 2026: home berths for leisure craft, harbour police/fireboats and scheduled cruise liners (`TW46`, `TW47`).",
+   ["`n-1950-marina` (4x3, timber pontoons, finger jetties and yacht club pavilion).",
+    "`n-1950-marine-fire-police-pier` (3x2, brick boathouse with twin arched water bays, hose tower and radio mast).",
+    "`n-1950-cruise-terminal` (6x3, art-deco passenger pier hall, covered gangways, baggage shed, taxi rank and deep-water berth).",
+    "Four states (`lit`, `dark`, `damaged`, `ruined`), `team: false`, `nightMask: true`, desert, green and Alpine variants with snow.", CITY_LOOK, ERA_1950], read=(CIVIL,))
 J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, src/ecs/building, src/rendering, public/assets/data", "M", ["CV34", "CV09"],
   read=[PLOTS, "src/mapgen/townRules.js", "docs/gameplay/life-in-towns.md"],
   goal="Houses on both sides of a street look at each other across it, and a town no longer looks like an audience.",
@@ -7371,6 +7409,13 @@ J("EX23", "2050 tactical soldier abilities, NCZM flamethrowers, GOS chemical spr
   do=["Wire 2050 infantry, flame & chemical-seeding mechanics: `NCZM Exo-Braced Autocannon Gunner` (suppression + anti-FPV airburst), `NCZM Purge Flamethrower Trooper` (`SA-X45`, burns back Yellow/Amber crystal & GOS seed residue, clears bunkers and hurts vehicles), `NCZM NBC Trauma Medic` (pale-blue stripe, zero red cross; heals & clears Yellow/Amber corrosion), `NCZM/GOS` laser & relay spotters (extending `EX09` UGV relay radius on foot), `ERF Foot FPV Operator` (2-spool `fiber-optic` jam-proof micro-FPV strikes), `ERF Portable Acoustic- & Smoke-Mortar Gunner`, `ERF Thermal-Cloak Marksman`, `ERF Heavy C-UAS & MANPADS Gunner`, `GOS Smart-LMG Contractor`, `GOS Portable HPM Rifle Specialist` (`2.0x` vs unhardened drones), and `GOS Bio-Crystal Seeder` (`SC-X21`) + `Autonomous Chemical Sprayer` (`SC-X46`, `0` vehicle damage, fast `2-4 s` Yellow Cherenkovite crystal bloom where organics die & slow `30-45 s` ground seeding).",
       "Extend `AB31` commandeering (2050 town cars/vans/pickups from `TW07`/`EX22`) and workshop/engineer Attack Kits to `ERF`: `Basin Utility Car` -> `ATGM Recon Car` or uncrewed `Remote Breach-Charge Car`; `Coastal Commercial Van` -> `Pop-Door Fiber-Optic FPV Van` (3 spools under civilian cover), `Concealed Sonic-Mortar Van` or `Mobile Bypass-Rig & RF-Spoof Van` (`CU01`); `4x4 Utility Pickup` -> `30mm Airburst C-UAS Technical`, `Smart-ATGM Technical` or `Multi-Tube Catalyst Rocket Pickup`, with 16-facing 2050 kit overlay layers."],
   gate="Deterministic `era: '2050'` tests verify every new 2050 soldier ability, 0-vehicle-damage GOS chemical crystal seeding vs NCZM flamethrower purge, ERF town commandeering and all 8 2050 Attack Kits with 0 red-cross emblems and 0 clipped cells; screenshots in PR.")
+J("EX24", "2050 civilian watercraft: electric yachts, autonomous fireboats and mega-liners", "2050 expansion",
+  "art/shared, art/buildings, public/assets/data", "M", ["EX22", "CV20", "GV114", "CV41"],
+  read=[CIVIL, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/design-system/unit-art-spec.md"],
+  goal="Provide 2050-era art counterparts for the civilian marina, marine fire/police pier, cruise terminal, leisure craft, harbour service boats and mega-cruise ships so `TW46` and `TW47` run unchanged in 2050.",
+  do=["Draw `n-2050-...` counterparts for the marina, marine fire/police pier and cruise terminal (`CV41`) in clean 2050 civilian style (no red cross, no real brands, no team colour).",
+      "Draw `n-2050-...` hydrofoil/electric leisure craft, autonomous/hybrid fireboat and coast-police catamaran, and tall 2050 mega-cruise ship, reusing the same logical IDs and animation sets as `GV114`."],
+  gate="All 2050 civilian watercraft and waterfront buildings render in `?debug=roster` with 0 clipped cells; `TW46` and `TW47` tests pass in the 2050 era; screenshots in PR.")
 J("EX09", "2050 unmanned autonomy: morale immunity, fiber-optic spools, relay links and 2x HPM vulnerability when unhardened", "2050 expansion",
   "src/ecs", "M", ["EX01", "EX02", "EX04", "EM04"], decisions=["Q64"],
   goal="Implement 2050 uncrewed vehicle, winged relay/strike drone, quadcopter, fiber-optic FPV and USV rules from Storyboard II panels 2.3-3.3, 4.2 and factions-and-xeno-ecology-2050.md section 4.",
