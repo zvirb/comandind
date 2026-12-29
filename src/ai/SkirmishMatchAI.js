@@ -16,8 +16,7 @@ import {
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent,
-    VelocityComponent
+    UnitComponent
 } from "../ecs/Component.js";
 import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js";
 import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";

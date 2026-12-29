@@ -19,8 +19,7 @@ import {
     CombatComponent,
     CommandComponent,
     HealthComponent,
-    TransformComponent,
-    UnitComponent
+    TransformComponent
 } from "../ecs/Component.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { REPAIR_STATES } from "../ecs/combat/RepairSystem.js";
@@ -241,7 +240,8 @@ function ensureSideState(match, side) {
             episodes: {},
             stockSamples: {},
             farmSinceMs: {},
-            recentNoSupply: {}
+            recentNoSupply: {},
+            preWarnedUntil: {}
         };
     }
     const s = root.bySide[side];
@@ -249,6 +249,7 @@ function ensureSideState(match, side) {
     if (!s.underAttackByBase) s.underAttackByBase = {};
     if (!s.episodes) s.episodes = {};
     if (!s.stockSamples) s.stockSamples = {};
+    if (!s.preWarnedUntil) s.preWarnedUntil = {};
     if (!s.farmSinceMs) s.farmSinceMs = {};
     if (!s.recentNoSupply) s.recentNoSupply = {};
     if (!Number.isFinite(s.lastScanAtMs)) s.lastScanAtMs = -Infinity;
@@ -664,8 +665,16 @@ function recordSamplesAndEta(sideState, key, stock, nowMs, cfg) {
     while (list.length > 2 && list[0][0] < cutoff) list.shift();
     if (list.length > MAX_SAMPLES) list.splice(0, list.length - MAX_SAMPLES);
 
-    const oldest = list.find(([t]) => nowMs - t >= Math.min(10000, cfg.depletionWindowMs * 0.5)) ?? list[0];
-    if (!oldest || nowMs <= oldest[0] || stock <= 0) return null;
+    const minSpanMs = Math.min(15000, cfg.depletionWindowMs * 0.5);
+    if (list.length < 3) return null;
+    const oldest = list.find(([t]) => nowMs - t >= minSpanMs);
+    if (!oldest || nowMs - oldest[0] < minSpanMs || stock <= 0) return null;
+    // Require sustained depletion (>= 2 downward steps) so a single purchase does not warn.
+    let dropSteps = 0;
+    for (let i = 1; i < list.length; i++) {
+        if (list[i][0] > oldest[0] && list[i][1] < list[i - 1][1]) dropSteps++;
+    }
+    if (dropSteps < 2) return null;
     const dtSec = (nowMs - oldest[0]) / 1000;
     const dropped = oldest[1] - stock;
     if (dropped <= 0 || dtSec <= 0) return null;
@@ -791,6 +800,7 @@ export class ShortageTracker {
 
             // Track predictive depletion samples per base + seen resource
             const candidateKeys = new Set([...groups.keys(), ...Object.keys(sideState.episodes)]);
+            const stillDrainingKeys = new Set();
             const trackBases = bases.length > 0 ? bases.map((b, i) => [String(b.id), `Base ${i + 1}`, b]) : [["field", "Base", null]];
             for (const [baseId, baseLabel, baseObj] of trackBases) {
                 for (const res of sideState.seenResources) {
@@ -800,6 +810,9 @@ export class ShortageTracker {
                     const key = `${baseId}:${res}`;
                     const stock = stockAmountOf(res, baseObj, globalStock);
                     const etaSec = recordSamplesAndEta(sideState, key, stock, nowMs, this.cfg);
+                    if (etaSec !== null && etaSec * 1000 <= this.cfg.depletionHorizonMs * 1.5) {
+                        stillDrainingKeys.add(key);
+                    }
                     if (
                         etaSec !== null
                         && etaSec * 1000 <= this.cfg.depletionHorizonMs
@@ -807,6 +820,7 @@ export class ShortageTracker {
                     ) {
                         const existing = sideState.episodes[key];
                         if (!existing) {
+                            if (nowMs < (sideState.preWarnedUntil[key] ?? -Infinity)) continue;
                             const warningId = warningIdForResource(res);
                             const { title, detail } = buildTitleAndDetail({
                                 resource: res,
@@ -943,7 +957,7 @@ export class ShortageTracker {
                     wellAbove = true;
                 } else {
                     const currentStock = stockAmountOf(ep.resource, baseObj, globalStock);
-                    wellAbove = currentStock >= marginOf(ep.resource);
+                    wellAbove = currentStock >= marginOf(ep.resource) && !(ep.preWarned && !ep.stopWarned && stillDrainingKeys.has(ep.key));
                 }
 
                 if (wellAbove) {
@@ -990,6 +1004,7 @@ export class ShortageTracker {
                     chosen.reminded = true;
                 } else if (kind === "predictive") {
                     chosen.preWarned = true;
+                    sideState.preWarnedUntil[chosen.key] = nowMs + this.cfg.depletionHorizonMs;
                 }
                 const isReminder = kind === "reminder";
                 const isPredictive = kind === "predictive";

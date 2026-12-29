@@ -448,7 +448,8 @@ export function runHeadlessMatch({
         buildingDefs: gameData.buildings
     });
     world.addSystem(progressSystem);
-    world.addSystem(new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize }));
+    const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
+    world.addSystem(repairSystem);
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

@@ -16,6 +16,7 @@ Usage: node .agents/skills/game-check/scripts/record-video.mjs --out <file.webm>
 
 Options:
   --out <file.webm>     output WebM path (outside the repo)
+  --shot <file.png>     optional clean PNG frame saved once toast is visible
   --seconds <n>         recording length in seconds (default 6)
   --fps <n>             composite frame rate (default 6)
   --look <x,y>          centre the camera on tile x,y
@@ -44,7 +45,8 @@ const TYPES = {
     ".webp": "image/webp",
     ".woff2": "font/woff2",
     ".mp3": "audio/mpeg",
-    ".ogg": "audio/ogg"
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4"
 };
 
 function browserPaths(chromium) {
@@ -119,6 +121,7 @@ async function main() {
     const parsed = parseArgs({
         options: {
             out: { type: "string" },
+            shot: { type: "string" },
             seconds: { type: "string", default: "6" },
             fps: { type: "string", default: "6" },
             look: { type: "string" },
@@ -194,6 +197,21 @@ async function main() {
             }
         };
         await runCheats(o.cheat);
+
+        // Hide ?debug=1 developer overlays so captured media shows the unobstructed player HUD.
+        await page.evaluate(() => {
+            const matches = ["Draw Calls:", "Navigation Settings", "Secure Error Handling Active"];
+            for (const el of document.querySelectorAll("div, aside, section")) {
+                if (el.id === "alert-feed" || el.id === "resource-bar" || el.closest("#alert-feed, #resource-bar")) continue;
+                const pos = getComputedStyle(el).position;
+                if ((pos === "fixed" || pos === "absolute") && matches.some((m) => el.textContent?.includes(m)) && el.textContent.length < 400) {
+                    el.style.display = "none";
+                }
+            }
+            const perf = document.getElementById("debug-performance");
+            if (perf) perf.style.display = "none";
+            if (perf?.parentElement && perf.parentElement !== document.body) perf.parentElement.style.display = "none";
+        });
 
         // Unlock audio and start MediaRecorder combining composite canvas + live WebAudio bus
         await page.evaluate(async ({ w, h, frameRate }) => {
@@ -280,19 +298,29 @@ async function main() {
         const intervalMs = Math.round(1000 / fps);
         let midCheatDone = false;
         let midClickDone = false;
+        let shotSaved = false;
         let frames = 0;
         while (Date.now() - startWall < seconds * 1000) {
             const elapsed = Date.now() - startWall;
-            if (!midCheatDone && o["mid-cheat"].length > 0 && elapsed >= 1200) {
+            if (!midCheatDone && o["mid-cheat"].length > 0 && elapsed >= 600) {
                 midCheatDone = true;
                 await runCheats(o["mid-cheat"]);
             }
-            if (!midClickDone && o["mid-click"] && elapsed >= 3200) {
+            if (!midClickDone && o["mid-click"] && elapsed >= Math.max(3000, seconds * 500)) {
                 midClickDone = true;
                 const el = page.locator(o["mid-click"]).first();
                 if (await el.count()) await el.click({ force: true }).catch(() => {});
             }
             const png = await page.screenshot({ type: "png", animations: "allow" });
+            if (!shotSaved && o.shot) {
+                const hasToast = await page.evaluate(() => document.querySelectorAll(".alert-toast").length > 0);
+                if (hasToast) {
+                    shotSaved = true;
+                    const shotPath = resolve(o.shot);
+                    mkdirSync(dirname(shotPath), { recursive: true });
+                    writeFileSync(shotPath, png);
+                }
+            }
             await page.evaluate((b64) => window.__ecRec.drawPng(b64), png.toString("base64"));
             frames++;
             const spent = Date.now() - (startWall + elapsed);
