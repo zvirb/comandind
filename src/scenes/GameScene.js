@@ -47,6 +47,7 @@ import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
+import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
@@ -703,6 +704,7 @@ export class GameScene {
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 initTownPopulation(t);
+                initTownWork(t);
                 initTownResidents(t, { seed });
             });
             this.match.neutralTowns = towns;
@@ -2854,6 +2856,7 @@ export class GameScene {
                 commandSystem: this.commandSystem
             });
             stepAllTownPopulations(this.match, deltaTime);
+            stepAllTownWork(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
