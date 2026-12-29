@@ -19,6 +19,8 @@ export const DEFAULT_CRYSTAL_HAZARD_RULES = Object.freeze({
     damagePerTile: 1,
     richDamagePerTile: 2,
     maxStepTiles: 16,
+    sicknessPerToxinDamage: 1,
+    maxSicknessFraction: 0.6,
     sealedUnitIds: Object.freeze(["hazmat-trooper"])
 });
 
@@ -139,6 +141,27 @@ export function canHealUnit(entity) {
 }
 
 /**
+ * Pure helper: apply Cherenkovite toxin sickness ceiling to an unprotected soldier (AB20).
+ * Vehicles, aircraft, ships, embarked troops and sealed-suit infantry always return 0.
+ */
+export function applyCrystalToxinSickness(entity, toxinDamage, {
+    unitDefs = null,
+    hazardRules = DEFAULT_CRYSTAL_HAZARD_RULES,
+    sicknessPerToxinDamage = hazardRules?.sicknessPerToxinDamage ?? 1,
+    maxSicknessFraction = hazardRules?.maxSicknessFraction ?? 0.6
+} = {}) {
+    const unit = entity?.getComponent?.(UnitComponent);
+    const health = entity?.getComponent?.(HealthComponent);
+    if (!unit || !health || health.isDead) return 0;
+    if (unit.embarkedInId !== null && unit.embarkedInId !== undefined) return 0;
+    if (isCrystalImmune(entity, unitDefs, hazardRules)) return 0;
+    const dmg = Math.max(0, Number(toxinDamage) || 0);
+    const scale = Math.max(0, Number(sicknessPerToxinDamage) || 0);
+    if (dmg <= 0 || scale <= 0) return 0;
+    return health.addCrystalSickness(dmg * scale, maxSicknessFraction);
+}
+
+/**
  * Deterministic ECS system applying Cherenkovite toxin damage to unprotected
  * infantry crossing live crystal tiles and suppressing healing for everyone
  * standing inside live crystal.
@@ -213,6 +236,12 @@ export class CrystalHazardSystem extends System {
                         const dmg = stepHazard.rich ? this.rules.richDamagePerTile : this.rules.damagePerTile;
                         if (!Number.isFinite(dmg) || dmg <= 0) continue;
                         const applied = health.takeDamage(dmg, null, "crystal-toxin");
+                        if (applied > 0 && !health.isDead) {
+                            applyCrystalToxinSickness(entity, applied, {
+                                unitDefs: this.unitDefs,
+                                hazardRules: this.rules
+                            });
+                        }
                         if (applied > 0 && this.onDamage) {
                             this.onDamage({ entity, amount: applied, rich: stepHazard.rich, tx: sx, ty: sy });
                         }

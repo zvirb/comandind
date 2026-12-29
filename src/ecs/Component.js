@@ -265,6 +265,39 @@ export class HealthComponent extends Component {
         this.killedBy = null; // the side whose shot it was
         this.armor = 0;
         this.armorType = armorType;
+        this.crystalSickHp = 0; // AB20: max HP blocked from ordinary healing until cured
+        this.crystalSickCarryMilli = 0; // AB20: fractional cure accumulator
+    }
+    
+    /** Effective max HP after subtracting active Cherenkovite sickness (AB20). */
+    getEffectiveMaxHealth() {
+        const sick = Math.max(0, Number(this.crystalSickHp) || 0);
+        return Math.max(1, this.maxHealth - sick);
+    }
+
+    /** Record crystal sickness ceiling damage (cannot exceed maxFraction of maxHealth or drop below 1 effective HP). */
+    addCrystalSickness(amount, maxFraction = 0.6) {
+        if (this.isDead) return 0;
+        const add = Math.max(0, Number(amount) || 0);
+        if (add <= 0) return 0;
+        const clampedFrac = Math.min(0.95, Math.max(0, maxFraction));
+        const maxSick = Math.max(0, Math.min(this.maxHealth - 1, Math.floor(this.maxHealth * clampedFrac)));
+        const prev = Math.max(0, Number(this.crystalSickHp) || 0);
+        this.crystalSickHp = Math.min(maxSick, prev + add);
+        const cap = this.getEffectiveMaxHealth();
+        if (this.currentHealth > cap) this.currentHealth = cap;
+        return this.crystalSickHp - prev;
+    }
+
+    /** Remove crystal sickness ceiling damage so health can recover normally again. */
+    cureCrystalSickness(amount) {
+        if (this.isDead) return 0;
+        const cure = Math.max(0, Number(amount) || 0);
+        if (cure <= 0) return 0;
+        const prev = Math.max(0, Number(this.crystalSickHp) || 0);
+        this.crystalSickHp = Math.max(0, prev - cure);
+        if (this.crystalSickHp === 0) this.crystalSickCarryMilli = 0;
+        return prev - this.crystalSickHp;
     }
     
     /**
@@ -290,9 +323,10 @@ export class HealthComponent extends Component {
      */
     heal(amount) {
         if (this.isDead) return 0;
-        
+        const cap = this.getEffectiveMaxHealth();
+        if (this.currentHealth >= cap) return 0;
         const oldHealth = this.currentHealth;
-        this.currentHealth = Math.min(this.maxHealth, this.currentHealth + amount);
+        this.currentHealth = Math.min(cap, this.currentHealth + Math.max(0, amount));
         return this.currentHealth - oldHealth;
     }
     
@@ -333,6 +367,8 @@ export class UnitComponent extends Component {
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
         this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage
+        this.medicalHealCarryMilli = 0; // AB20: fractional doctor/hospital HP heal accumulator
+        this.treatingTargetId = null; // AB20: current single patient entity id for UN Doctor
         this.abilities = null; // AB32: cloned structured abilities from units.json
         this.stationarySinceMs = null; // AB32: tripod HMG brace timer
         this.flashBlindedUntilMs = 0; // AB32: Facility Shock Guard flash-smoke accuracy debuff

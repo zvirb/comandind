@@ -969,6 +969,19 @@
       "minActivateShare": 0.2
     }
   },
+  "crystalSickness": {
+    "sicknessPerToxinDamage": 1,
+    "maxSicknessFraction": 0.6,
+    "doctorRangeTiles": 2.0,
+    "doctorHealPerSec": 14,
+    "doctorCurePerSec": 12,
+    "doctorTownTrustPerSec": 0.25,
+    "hospitalRadiusTiles": 4.0,
+    "hospitalHealPerSec": 16,
+    "hospitalCurePerSec": 16,
+    "hqWearOffRadiusTiles": 6.0,
+    "hqWearOffPerSec": 2
+  },
   "materialTransport": {
     "steel": {
       "extractor": "mine-truck",

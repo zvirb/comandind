@@ -13,6 +13,7 @@
 import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { stepTownTraffic } from "./townTraffic.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
 
@@ -379,6 +380,9 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         }
     }
 
+    if (world) {
+        stepDoctorTownTrust(match, world, dt, { tileSize });
+    }
     stepTownTraffic(match, dt);
 }
 

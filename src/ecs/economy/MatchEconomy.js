@@ -21,6 +21,7 @@ import { scaleUnloadDurationMs } from "./cargoSteps.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
+import { CrystalSicknessSystem } from "./CrystalSicknessSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
 import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
 import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
@@ -124,7 +125,15 @@ export class MatchEconomy {
         });
         this.crystalHazardSystem = new CrystalHazardSystem(world, {
             tileSize,
-            unitDefs: entityFactory?.gameData?.units ?? null
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
+        });
+        this.crystalSicknessSystem = new CrystalSicknessSystem(world, {
+            match,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            buildingDefs: entityFactory?.gameData?.buildings ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
         });
         this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
             tileMap,
@@ -178,6 +187,7 @@ export class MatchEconomy {
             this.truckSystem,
             this.fieldSystem,
             this.crystalHazardSystem,
+            this.crystalSicknessSystem,
             this.chemicalResidueSystem,
             this.wreckSalvageSystem,
             this.vehicleConversionSystem,
