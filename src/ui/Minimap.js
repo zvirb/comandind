@@ -39,10 +39,11 @@ function createExpandIcon(doc = document) {
 }
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
+        this.onOpenView = onOpenView;
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
@@ -283,6 +284,10 @@ export class Minimap {
             return;
         }
         if (event.button === 0) {
+            if (event.ctrlKey && this.onOpenView) {
+                this.onOpenView(minimapPointToWorld(pt.x, pt.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize));
+                return;
+            }
             this.dragging = true;
             this._moveCameraToPoint(pt);
         }

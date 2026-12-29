@@ -32,6 +32,8 @@ Options:
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
   --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
   --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
+  --native-gl           use the browser default graphics backend for performance checks
+  --check-views         exercise battlefield windows and measure 500-unit frame rates
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
@@ -71,7 +73,7 @@ function options() {
             out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "native-gl": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -162,10 +164,10 @@ function browserPaths(chromium, chosen) {
         "/usr/bin/chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter((p) => p && existsSync(p));
 }
 
-async function launch(chromium, chosen) {
+async function launch(chromium, chosen, nativeGL) {
     const tried = [];
     for (const executablePath of browserPaths(chromium, chosen)) {
-        try { return { browser: await chromium.launch({ headless: true, executablePath, args: GL_ARGS }), executablePath }; }
+        try { return { browser: await chromium.launch({ headless: true, executablePath, args: nativeGL ? [] : GL_ARGS }), executablePath }; }
         catch (error) { tried.push(`${executablePath}: ${error.message.split("\n")[0]}`); }
     }
     throw new CannotRun(tried.length ? `No browser would start:\n${tried.join("\n")}` : "No Chromium or Chrome found. Pass one with --browser <path>");
@@ -386,6 +388,10 @@ async function check(browser, target, base, o) {
         if (target.page === "boot") await page.route("**/*.json*", () => {});
         await page.goto(url, { waitUntil: "load" });
         try { await openPage(page, target, o); } catch (error) { reasons.push(error.message.split("\n")[0]); }
+        if (!reasons.length && o["check-views"] && target.page === "game") {
+            const { checkViews } = await import("./check-views.mjs");
+            result.views = await checkViews(page, o.out, note);
+        }
         const png = await page.screenshot({ fullPage: o["full-page"] });
         const share = await mainColourShare(browser, png);
         if (share === 1) reasons.push("The picture is one flat colour");
@@ -410,7 +416,7 @@ async function main() {
     }
     const build = prepareBuild(o);
     const { chromium } = createRequire(join(o.root, "package.json"))("playwright");
-    const { browser, executablePath } = await launch(chromium, o.browser);
+    const { browser, executablePath } = await launch(chromium, o.browser, o["native-gl"]);
     const server = await serve(join(o.root, "dist"));
     try {
         if (o.out) mkdirSync(o.out, { recursive: true });

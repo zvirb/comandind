@@ -33,6 +33,7 @@ import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
+import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
@@ -558,6 +559,7 @@ export class GameScene {
         }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+        this.battleViews = new BattleViews(this);
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -608,6 +610,7 @@ export class GameScene {
                 contacts: this.contacts,
                 getSeeps: getMapDepositHighlights,
                 reducedMotion,
+                onOpenView: point => this.battleViews.open(point),
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
                 faction: this.playerFaction,
@@ -622,6 +625,7 @@ export class GameScene {
                     contacts: this.contacts,
                     getSeeps: getMapDepositHighlights,
                     getAlertPings: () => this.minimap?.alertPings || [],
+                    onOpenView: point => this.battleViews.open(point),
                     isRadarAvailable: hasRadar,
                     onRadarLost: () => this.showNotice("Radar lost — big map closed."),
                     onClose: () => this.focusGame(),
@@ -1191,6 +1195,7 @@ export class GameScene {
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
+        this.battleViews?.shiftPosition(shift);
         const moved = (list, move) => (list || []).map((item) => move(item, shift));
         const nextCraters = [...moved(old.bolideCraters, shiftBolideCrater), ...bolideCraters];
         this.tileMap.bolideCraters = nextCraters;
@@ -2353,6 +2358,7 @@ export class GameScene {
                 online: !this.isSinglePlayerMatch(),
                 christmas: Boolean(this.christmas),
                 hasSave: false,
+                onOpenView: () => this.battleViews.open(),
                 onResume: () => this.closeInGameMenu(),
                 onSave: () => this.saveToSlot(),
                 onOpenSaveDialog: (trigger) => this.openSaveLoadDialog("save", trigger),
@@ -2934,6 +2940,7 @@ export class GameScene {
             const waterAlpha = stepInterpolation(this.match, interpolation);
             const waterTimeSec = (this.world.simTimeMs + waterAlpha * (1000 / 15)) / 1000;
             this.terrainRenderer.setWaterTime(waterTimeSec);
+            this.battleViews?.prepareTerrain();
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
@@ -2946,6 +2953,7 @@ export class GameScene {
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
@@ -3283,6 +3291,8 @@ export class GameScene {
 
         this._windowCursorCleanup?.();
         this._windowCursorCleanup = null;
+        this.battleViews?.destroy();
+        this.battleViews = null;
         this.cursorController?.destroy();
         this.cursorController = null;
         this.scrollInput?.destroy();

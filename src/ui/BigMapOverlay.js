@@ -56,6 +56,7 @@ export class BigMapOverlay {
         getSeeps = () => [],
         getAlertPings = () => [],
         isRadarAvailable = () => true,
+        onOpenView = null,
         onRadarLost = () => {},
         onClose = () => {},
         reducedMotion = false,
@@ -72,6 +73,7 @@ export class BigMapOverlay {
             getSeeps,
             getAlertPings,
             isRadarAvailable,
+            onOpenView,
             onRadarLost,
             onClose,
             reducedMotion,
@@ -299,6 +301,11 @@ export class BigMapOverlay {
                 pt.x, pt.y, this.view, this.canvasW, this.canvasH,
                 this.grid.width, this.grid.height, this.grid.tileSize
             );
+            if (event.ctrlKey && this.onOpenView) {
+                this.onOpenView(worldPos);
+                this.close();
+                return;
+            }
             this.camera.centerOn(worldPos.x, worldPos.y);
             this.camera.setPosition(this.camera.targetX, this.camera.targetY);
             if (this.camera.bounds) this.camera.applyBounds();
