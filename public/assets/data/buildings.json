@@ -1177,6 +1177,19 @@
           "weakAgainst": "Bombers and bombardment cruisers"
         }
       },
+      "factionB": {
+        "name": "NALF Breakers' Wharf",
+        "description": "Patched scrapyard wharf (8x5) with salvaged harbour cranes and steel gangways for container ships.",
+        "cost": 1680,
+        "buildTime": 21,
+        "health": 1180,
+        "sight": 6,
+        "spriteId": "b-container-quay",
+        "tooltip": {
+          "role": "Scrap-built container wharf (8x5 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      },
       "factionC": {
         "name": "GEC Free Port Quay",
         "description": "Precision slate-ivory container terminal (8x5) with twin electric portal cranes and numbered rail spurs for rapid container-ship turnaround.",
@@ -1258,6 +1271,19 @@
         "tooltip": {
           "role": "Logistics routing & travel-mode upgrade hub (3x3)",
           "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionB": {
+        "name": "NALF Convoy Staging Yard",
+        "description": "Camouflaged netted yard with sandbagged lorry pens, corrugated crate sheds, timber loading ramp and hand-painted route boards.",
+        "cost": 580,
+        "buildTime": 7,
+        "health": 540,
+        "sight": 5,
+        "spriteId": "b-supply-depot",
+        "tooltip": {
+          "role": "Guerrilla convoy routing & upgrade yard (3x3)",
+          "weakAgainst": "Artillery and bombers"
         }
       },
       "factionC": {
@@ -1416,6 +1442,22 @@
         "tooltip": {
           "role": "Automated resource trading yard",
           "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionB": {
+        "name": "NALF Night Market",
+        "description": "Canvas stalls lit by hanging lanterns around a lorry weigh-pad. Trades surplus goods automatically and dispatches market lorries.",
+        "cost": 800,
+        "buildTime": 10,
+        "health": 560,
+        "sight": 5,
+        "spriteId": "b-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated clandestine trade market (3x3)",
+          "weakAgainst": "Fire, raiders and shelling"
         }
       },
       "factionC": {
@@ -2096,6 +2138,264 @@
     ],
     "factions": [
       "factionC"
+    ]
+  },
+  "command-trailer": {
+    "name": "NALF Mobile Command Trailers",
+    "description": "Three canvas-and-chrome command trailers drawn round a map awning, crane truck and camouflage nets. Headquarters ready to pack and leave at short notice.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 31,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-command-trailer",
+    "unlocks": [
+      "generator-pit",
+      "power",
+      "oasis-farm",
+      "farm",
+      "print-shop",
+      "rubble-barricade",
+      "wall",
+      "naval-yard"
+    ],
+    "tooltip": {
+      "role": "NALF Headquarters & build hub (5x5)",
+      "weakAgainst": "Artillery, fire and heavy tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ]
+  },
+  "generator-pit": {
+    "name": "NALF Generator Pit",
+    "description": "Diesel field generator dug into a square sandbag pit under netting with a single exhaust pipe. Cheap dirty power that is easy to disperse and hide.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 220,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 320,
+    "armour": "wood",
+    "power": 80,
+    "powerRequired": 0,
+    "powerRange": 7,
+    "energyType": "dirty",
+    "pollutionRate": 1.6,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 3.5
+    },
+    "sight": 3,
+    "spriteId": "b-1950-generator-pit",
+    "tooltip": {
+      "role": "Compact Tier 1 dirty generator (+80)",
+      "weakAgainst": "Shelling and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ]
+  },
+  "blueglass-boiler": {
+    "name": "NALF Blueglass Boiler",
+    "description": "Salvaged locomotive boiler on brick feet burning raw Cherenkovite shovelled onto the grate for heavy dirty steam power.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 6,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 560,
+    "armour": "wood",
+    "power": 210,
+    "powerRequired": 0,
+    "powerRange": 10,
+    "energyType": "dirty",
+    "pollutionRate": 3.2,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 5
+    },
+    "sight": 4,
+    "spriteId": "b-1950-blueglass-boiler",
+    "effects": {
+      "blueSmoke": true,
+      "crystalStirredCoal": true
+    },
+    "tooltip": {
+      "role": "Home-made dirty Blueglass boiler (+210); emits blue smog",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ]
+  },
+  "crushing-yard": {
+    "name": "NALF Crushing Yard",
+    "description": "Open-air jaw crusher, rattling conveyor and washing troughs behind corrugated screens. Primary NALF refinery where harvesters and metal trucks unload.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 880,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 1.2,
+    "sight": 6,
+    "spriteId": "b-1950-crushing-yard",
+    "tooltip": {
+      "role": "NALF refinery & cargo drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ]
+  },
+  "tent-camp": {
+    "name": "NALF Training Camp",
+    "description": "Low desert tents under camouflage netting with a rope course and stacked rifles. Trains NALF fighters quickly and cheaply.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 240,
+    "costs": {
+      "food": 4,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 440,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-tent-camp",
+    "trains": [
+      "militia-fighter",
+      "recoilless-gunner",
+      "salvage-mechanic",
+      "smg-raider",
+      "petrol-bomber",
+      "wadi-runner",
+      "saboteur",
+      "mortar-gunner",
+      "lmg-gunner",
+      "wadi-sharpshooter",
+      "aa-gunner",
+      "raid-leader"
+    ],
+    "tooltip": {
+      "role": "Trains NALF infantry & guerrilla fighters (3x2)",
+      "weakAgainst": "Flamethrowers, tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
     ]
   }
 }
