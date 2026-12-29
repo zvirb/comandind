@@ -3,6 +3,7 @@
 import { BuildingComponent, CombatComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { World } from "../../ecs/World.js";
 import { FORGET_SECONDS, PING_SECONDS, RadarContacts, sightOf } from "../RadarContacts.js";
+import { RADIO_INTERCEPT_SECONDS } from "../../ecs/building/radar.js";
 
 const T = 48;
 let world;
@@ -126,4 +127,73 @@ test("sight and pings move along when the map grows", () => {
     expect(contacts.shows(enemy)).toBe(true);
     expect(contacts.pings).toEqual([expect.objectContaining({ x: 76.5 * T })]);
     expect(onSpotted).toHaveBeenCalledTimes(1);
+});
+
+test("UNCC radar-station gives early air warning beyond sight and shuts off without power (B08)", () => {
+    const radar = add(new BuildingComponent("radar-station", 2, 2, "factionA"), 10, 10);
+    radar.getComponent(BuildingComponent).powered = true;
+    const enemyGround = unit("factionB", 32, 10); // 22 tiles away (outside sight & air-only warning)
+    const enemyAir = new UnitComponent("fighter", "factionB");
+    enemyAir.unitClass = "air";
+    const plane = add(enemyAir, 45, 10);
+    wait(0.25); // baseline look
+    expect(contacts.shows(enemyGround)).toBe(false);
+    expect(contacts.shows(plane)).toBe(false);
+
+    move(plane, 32, 10); // 22 tiles away <= 28-tile air warning radius
+    wait(0.5);
+    expect(contacts.shows(plane)).toBe(true);
+    expect(contacts.shows(enemyGround)).toBe(false);
+    expect(contacts.pings).toEqual([expect.objectContaining({ kind: "air" })]);
+
+    // Cutting power switches off early air warning immediately.
+    radar.getComponent(BuildingComponent).powered = false;
+    wait(0.5);
+    expect(contacts.shows(plane)).toBe(false);
+});
+
+test("NALF listening-post intercepts out-of-sight enemy radio orders, expires, shifts, and shuts off without power (B08)", () => {
+    const nalfWorld = new World();
+    const nalfMap = { width: 128, height: 128, tileSize: T };
+    const nalfSpotted = jest.fn();
+    const nalfContacts = new RadarContacts({
+        world: nalfWorld,
+        faction: "factionB",
+        getMap: () => nalfMap,
+        isOn: () => true,
+        onSpotted: nalfSpotted
+    });
+    const post = nalfWorld.createEntity();
+    post.addComponent(new TransformComponent(10 * T, 10 * T));
+    const pb = new BuildingComponent("listening-post", 2, 2, "factionB");
+    pb.powered = true;
+    post.addComponent(pb);
+
+    const enemy = nalfWorld.createEntity();
+    enemy.addComponent(new TransformComponent(40 * T, 40 * T));
+    enemy.addComponent(new UnitComponent("scout", "factionA"));
+    nalfWorld.refreshEntity(enemy);
+
+    nalfContacts.update(0.25);
+    expect(nalfContacts.recordOrderCommand({ type: "move", playerId: "factionA", payload: { entityIds: [enemy.id], x: 50 * T, y: 50 * T } }, { ok: true, playerId: "factionA", affectedIds: [enemy.id] })).toBe(true);
+    expect(nalfContacts.activeIntercepts()).toHaveLength(1);
+    expect(nalfContacts.pings).toEqual([expect.objectContaining({ kind: "radio", x: 40 * T, y: 40 * T })]);
+
+    // Map shift carries active intercepts along.
+    nalfContacts.shiftPosition({ x: 10 * T, y: 0 });
+    expect(nalfContacts.activeIntercepts()[0].x).toBe(50 * T);
+
+    // Power cut hides and blocks intercepts immediately.
+    pb.powered = false;
+    expect(nalfContacts.activeIntercepts()).toEqual([]);
+    expect(nalfContacts.recordOrderCommand({ type: "move", playerId: "factionA", payload: { entityIds: [enemy.id], x: 50 * T, y: 50 * T } }, { ok: true, playerId: "factionA", affectedIds: [enemy.id] })).toBe(false);
+
+    // Restoring power allows intercepts again and they expire after RADIO_INTERCEPT_SECONDS.
+    pb.powered = true;
+    expect(nalfContacts.recordEnemyOrder({ side: "factionA", x: 42 * T, y: 42 * T })).toBe(true);
+    for (let t = 0; t < RADIO_INTERCEPT_SECONDS + 0.5; t += 0.25) nalfContacts.update(0.25);
+    expect(nalfContacts.activeIntercepts()).toEqual([]);
+
+    // UNCC radar-station does not grant NALF radio-order intercept.
+    expect(contacts.recordEnemyOrder({ side: "factionB", x: 30 * T, y: 30 * T })).toBe(false);
 });

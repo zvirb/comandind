@@ -32,6 +32,12 @@ export const DEFAULT_RANGEFINDER_RULES = Object.freeze({
     stationaryAndSpottedVelocityMultiplier: 1.32,
     spottedRangeBonusTiles: 0.75,
     fireControlStationRangeBonusTiles: 0.5,
+    fireControlStationRadiusTiles: 14,
+    fireControlStationVelocityMultiplier: 1.12,
+    fireControlStationStationaryVelocityMultiplier: 1.26,
+    fireControlStationReloadMultiplier: 0.92,
+    fireControlStationDispersionMultiplier: 0.7,
+    fireControlStationAccuracyBonus: 0.10,
     defaultStationaryRangeBonusTiles: 0.6,
     maxRangeBonusTiles: 1.5,
     spottedReloadMultiplier: 0.85,
@@ -277,16 +283,30 @@ export function hasRangefinderSpotOnTarget(attacker, target, {
     return false;
 }
 
-/** True iff `attacker` benefits from a friendly powered Fire-Control Station. */
-export function hasPoweredFireControlStation(attacker, world = attacker?.world) {
-    if (!attacker || !isRangefinderGunner(attacker)) return false;
+/** True iff `attacker` is within a friendly powered Fire-Control Station's local precision aura (AB08, B08). */
+export function hasPoweredFireControlStation(attacker, world = attacker?.world, {
+    tileSize = 48,
+    rules = DEFAULT_RANGEFINDER_RULES
+} = {}) {
+    if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return false;
     const entities = world?.entities;
     if (!entities) return false;
+    const ts = tileSize > 0 ? tileSize : 48;
+    const radiusTiles = rules.fireControlStationRadiusTiles ?? 14;
+    const aPos = attacker.getComponent?.(TransformComponent);
     for (const ent of entities) {
         if (!isFriendlyObserver(attacker, ent)) continue;
         const b = ent.getComponent?.(BuildingComponent);
-        if (!b || b.powered === false || b.constructing) continue;
-        if (b.buildingType === "fire-control-station" || b.hasFireControlDirector === true) return true;
+        if (!b || b.powered === false || b.constructing || b.selling) continue;
+        const isFcs = b.buildingType === "fire-control-station"
+            || b.hasFireControlDirector === true
+            || (b.buildingType === "radar" && b.faction === "factionC");
+        if (!isFcs) continue;
+        const entPos = ent.getComponent?.(TransformComponent);
+        if (aPos && entPos && radiusTiles > 0) {
+            if (Math.hypot(entPos.x - aPos.x, entPos.y - aPos.y) > radiusTiles * ts) continue;
+        }
+        return true;
     }
     return false;
 }
@@ -324,7 +344,7 @@ export function rangefinderRangeBonusPx(attacker, target, {
     if (target && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize: ts, rules })) {
         totalTiles += rules.spottedRangeBonusTiles;
     }
-    if (hasPoweredFireControlStation(attacker, world)) {
+    if (hasPoweredFireControlStation(attacker, world, { tileSize: ts, rules })) {
         totalTiles += rules.fireControlStationRangeBonusTiles;
     }
     return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
@@ -368,13 +388,13 @@ export function maxPossibleRangefinderBonusPx(attacker, {
             }
         }
     }
-    if (hasPoweredFireControlStation(attacker, world)) {
+    if (hasPoweredFireControlStation(attacker, world, { tileSize: ts, rules })) {
         totalTiles += rules.fireControlStationRangeBonusTiles;
     }
     return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
 }
 
-/** Effective projectile speed in tiles/s (boosted when stationary and/or spotted). */
+/** Effective projectile speed in tiles/s (boosted when stationary, spotted, or near a powered Fire-Control Station). */
 export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
     world = attacker?.world,
     tileMap = null,
@@ -386,13 +406,16 @@ export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
     if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return base;
     const stationary = !isMoving(attacker, speedThresholdPx);
     const spotted = Boolean(target) && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules });
+    const nearFcs = !spotted && hasPoweredFireControlStation(attacker, world, { tileSize, rules });
     if (stationary && spotted) return base * rules.stationaryAndSpottedVelocityMultiplier;
+    if (stationary && nearFcs) return base * rules.fireControlStationStationaryVelocityMultiplier;
     if (stationary) return base * rules.stationaryVelocityMultiplier;
     if (spotted) return base * rules.spottedVelocityMultiplier;
+    if (nearFcs) return base * rules.fireControlStationVelocityMultiplier;
     return base;
 }
 
-/** Reload cooldown multiplier for rangefinder spotting and oscillating autoloader drums. */
+/** Reload cooldown multiplier for rangefinder spotting, local Fire-Control Station aura and oscillating autoloader drums. */
 export function rangefinderCooldownMultiplier(attacker, combat, target = combat?.target, {
     world = attacker?.world,
     tileMap = null,
@@ -403,8 +426,12 @@ export function rangefinderCooldownMultiplier(attacker, combat, target = combat?
     let mult = 1;
     const isRf = isRangefinderGunner(attacker);
     const clip = autoloaderDrumSize(attacker, combat, rules);
-    if ((isRf || clip > 0) && target && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules })) {
-        mult *= rules.spottedReloadMultiplier;
+    if ((isRf || clip > 0) && target) {
+        if (hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules })) {
+            mult *= rules.spottedReloadMultiplier;
+        } else if (hasPoweredFireControlStation(attacker, world, { tileSize, rules })) {
+            mult *= rules.fireControlStationReloadMultiplier;
+        }
     }
     if (clip > 0) {
         const fired = combat?.autoloaderShotsFired || 0;
@@ -423,30 +450,35 @@ export function recordAutoloaderShot(attacker, combat = attacker?.getComponent?.
     combat.autoloaderShotsFired = (combat.autoloaderShotsFired || 0) + 1;
 }
 
-/** Moving-dispersion multiplier (`0.5` when rangefinder-spotted, else `1.0`). */
+/** Moving-dispersion multiplier (`0.5` when rangefinder-spotted, `0.7` near a powered Fire-Control Station, else `1.0`). */
 export function rangefinderDispersionMultiplier(attacker, target, opts = {}) {
     const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
     if (!attacker || !target) return 1;
     if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 1;
-    return hasRangefinderSpotOnTarget(attacker, target, {
-        world: opts.world ?? attacker.world,
-        tileMap: opts.tileMap ?? null,
-        tileSize: opts.tileSize ?? 48,
-        rules
-    }) ? rules.spottedDispersionMultiplier : 1;
+    const world = opts.world ?? attacker.world;
+    const tileSize = opts.tileSize ?? 48;
+    if (hasRangefinderSpotOnTarget(attacker, target, { world, tileMap: opts.tileMap ?? null, tileSize, rules })) {
+        return rules.spottedDispersionMultiplier;
+    }
+    if (hasPoweredFireControlStation(attacker, world, { tileSize, rules })) {
+        return rules.fireControlStationDispersionMultiplier;
+    }
+    return 1;
 }
 
-/** Additive hit-chance bonus (`+0.15` when rangefinder-spotted, else `0`). */
+/** Additive hit-chance bonus (`+0.15` spotted, `+0.10` near powered Fire-Control Station, `+0.20` both). */
 export function rangefinderAccuracyBonus(attacker, target, opts = {}) {
     const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
     if (!attacker || !target) return 0;
     if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 0;
-    return hasRangefinderSpotOnTarget(attacker, target, {
-        world: opts.world ?? attacker.world,
-        tileMap: opts.tileMap ?? null,
-        tileSize: opts.tileSize ?? 48,
-        rules
-    }) ? rules.spottedAccuracyBonus : 0;
+    const world = opts.world ?? attacker.world;
+    const tileSize = opts.tileSize ?? 48;
+    const spotted = hasRangefinderSpotOnTarget(attacker, target, { world, tileMap: opts.tileMap ?? null, tileSize, rules });
+    const nearFcs = hasPoweredFireControlStation(attacker, world, { tileSize, rules });
+    if (spotted && nearFcs) return rules.spottedAccuracyBonus + rules.fireControlStationAccuracyBonus * 0.5;
+    if (spotted) return rules.spottedAccuracyBonus;
+    if (nearFcs) return rules.fireControlStationAccuracyBonus;
+    return 0;
 }
 
 /** Resolve lighter hull HP and thinner side/rear flank armour for Geneva armoured gunners. */

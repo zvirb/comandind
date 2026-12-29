@@ -3478,7 +3478,8 @@ export class GameScene {
                             this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
                         }
                     },
-                    onEvent: (event) => this.base?.handleCommand(event)
+                    onEvent: (event) => this.base?.handleCommand(event),
+                    onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
                 });
                 for (const res of results) {
                     if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {

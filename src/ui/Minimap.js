@@ -18,7 +18,7 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
-import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
+import { drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor } from "./minimapMarks.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 const EXPAND_LABEL = "Expand radar to full-screen map";
@@ -386,12 +386,17 @@ export class Minimap {
             drawSeep(ctx, at.x, at.y);
         }
 
+        for (const intercept of this.contacts?.activeIntercepts?.() ?? []) {
+            const at = place(intercept.x, intercept.y);
+            drawRadioIntercept(ctx, at.x, at.y);
+        }
+
         const pings = this.contacts?.pings ?? [];
         for (const ping of pings) {
             const at = place(ping.x, ping.y);
             drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
         }
-        if (pings.length > 0) drawSpottedLabel(ctx, size);
+        if (pings.length > 0) drawSpottedLabel(ctx, size, pingLabelFor(pings));
 
         // Alert pings (base/harvester under attack, lost unit/building) (UI05)
         const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;

@@ -16,7 +16,7 @@ import { BuildingComponent, TransformComponent } from "../ecs/Component.js";
 import { linesOf } from "../ecs/economy/NetworkLines.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { button, el } from "./kit/controls.js";
-import { drawMark, drawPing, drawSeep, marksFor } from "./minimapMarks.js";
+import { drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor } from "./minimapMarks.js";
 import { rasterizeTerrainToRGBA } from "./minimapMath.js";
 import {
     BIG_MAP_DRAG_THRESHOLD_PX,
@@ -437,6 +437,12 @@ export class BigMapOverlay {
                 ctx.fillStyle = "#F2EFE6";
                 ctx.fillText(label, at.x, at.y - 11);
             }
+        }
+
+        // Radio-order intercepts from NALF Listening Post (B08)
+        for (const intercept of this.contacts?.activeIntercepts?.() ?? []) {
+            const at = place(intercept.x, intercept.y);
+            drawRadioIntercept(ctx, at.x, at.y);
         }
 
         // Pings (radar contacts + UI05 alert pings)
