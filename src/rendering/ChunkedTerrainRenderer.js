@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
+import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
 import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
 import {
@@ -33,6 +33,7 @@ import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
+import { renderStripMineChunk } from "./stripMineSurface.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -472,6 +473,24 @@ export class ChunkedTerrainRenderer {
         };
     }
 
+    /** Build disposable procedural strip-mine ramp, rubble, floor, and wall-light sprite (M59). */
+    _createStripMineSurfaceSprite(rect) {
+        if (typeof document === "undefined") return null;
+        const rendered = renderStripMineChunk(this.grid, rect, { biome: this.biome, tileSize: this.grid.tileSize });
+        if (!rendered) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = rendered.width;
+        canvas.height = rendered.height;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) return null;
+        const img = ctx.createImageData(rendered.width, rendered.height);
+        img.data.set(rendered.pixels);
+        ctx.putImageData(img, 0, 0);
+        const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+        const texture = new PIXI.Texture({ source });
+        return { sprite: new PIXI.Sprite({ texture }), texture };
+    }
+
     /**
      * Render seamless ambient moisture washes (`cracked-dry`, `damp`, `wet`) plus
      * sparse organic puddles/cracks and soft churned `mud` pools (M20).
@@ -820,7 +839,14 @@ export class ChunkedTerrainRenderer {
         this._stamp(entry.texture, plants);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             if (this.tileAtlas?.hasSprite?.("n-quarry", this.biome)) {
-                this._stamp(entry.texture, this._createStripMineSprites(rect));
+                const { baseSprites, seamSprites } = this._createStripMineSprites(rect, { splitSeams: true });
+                if (baseSprites.length > 0) this._stamp(entry.texture, baseSprites);
+                const pitSurface = this._createStripMineSurfaceSprite(rect);
+                if (pitSurface) {
+                    this._stamp(entry.texture, [pitSurface.sprite]);
+                    pitSurface.texture.destroy(true);
+                }
+                if (seamSprites.length > 0) this._stamp(entry.texture, seamSprites);
             } else {
                 this._drawStripMinesOverlay(g, rect, tileSize);
                 this.renderer.render({ container: g, target: entry.texture, clear: false });
@@ -880,15 +906,16 @@ export class ChunkedTerrainRenderer {
     /**
      * Build 3D quarry sprites (`n-quarry-<biome>`) using DS15 16-corner-mask
      * `bench-m*` / `deep-m*` terraces, 3-stage x 4-lane feathered haul ramps,
-     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04).
+     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04, M59).
      */
-    _createStripMineSprites(rect) {
+    _createStripMineSprites(rect, { splitSeams = false } = {}) {
         const mines = this.grid.stripMines || [];
         const { tileSize } = this.grid;
-        const sprites = [];
+        const baseSprites = [];
+        const seamSprites = [];
         const inRect = (tx, ty) => tx >= rect.x0 && tx < rect.x0 + rect.width && ty >= rect.y0 && ty < rect.y0 + rect.height;
         const inRectMargin = (tx, ty) => tx >= rect.x0 - 1 && tx <= rect.x0 + rect.width && ty >= rect.y0 - 1 && ty <= rect.y0 + rect.height;
-        const pickSprite = (anim, frame, tx, ty, offX = 0, offY = 0) => {
+        const pickSprite = (target, anim, frame, tx, ty, offX = 0, offY = 0) => {
             const count = this.tileAtlas.frameCount(this.biome, anim, "n-quarry");
             if (count <= 0) return;
             const idx = Math.abs(frame) % count;
@@ -897,7 +924,7 @@ export class ChunkedTerrainRenderer {
             const sprite = new PIXI.Sprite({ texture });
             sprite.position.set((tx - rect.x0) * tileSize + offX, (ty - rect.y0) * tileSize + offY);
             sprite.setSize(tileSize, tileSize);
-            sprites.push(sprite);
+            target.push(sprite);
         };
 
         for (const site of mines) {
@@ -912,34 +939,7 @@ export class ChunkedTerrainRenderer {
             const rawDepthAt = (x, y) => depthByKey.get(`${x},${y}`) || 0;
             const maskAt = (tx, ty, minDepth) => computeDualCornerMaskAt(rawDepthAt, tx, ty, minDepth);
 
-            const rampByKey = new Map();
-            const haulQueue = new Map();
-            const ramps = Array.isArray(site.ramps) && site.ramps.length > 0
-                ? site.ramps
-                : [{ direction: site.rampDirection || "south", tiles: site.rampTiles || [] }];
-            for (const ramp of ramps) {
-                const dir = ramp.direction || "south";
-                const horiz = dir === "east" || dir === "west";
-                const stepAsc = dir === "north" || dir === "west";
-                const laneCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
-                const stepCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.x : t.y)))].sort((a, b) => (stepAsc ? a - b : b - a));
-                const inX = dir === "west" ? 1 : dir === "east" ? -1 : 0;
-                const inY = dir === "north" ? 1 : dir === "south" ? -1 : 0;
-                for (const t of ramp.tiles || []) {
-                    const lane = Math.max(0, Math.min(3, laneCoords.indexOf(horiz ? t.y : t.x)));
-                    const stepIdx = stepCoords.indexOf(horiz ? t.x : t.y);
-                    const stage = (stepIdx === stepCoords.length - 1 && stepCoords.length >= 2)
-                        ? 2
-                        : (stepIdx === 0 || rawDepthAt(t.x, t.y) === 0 ? 0 : 1);
-                    rampByKey.set(`${t.x},${t.y}`, { direction: dir, lane, stage });
-                    if (stepIdx === stepCoords.length - 1 && (lane === 1 || lane === 2)) {
-                        const hx = t.x + inX;
-                        const hy = t.y + inY;
-                        const haulFrame = dir === "north" ? 0 : dir === "south" ? 1 : dir === "west" ? 2 : 3;
-                        haulQueue.set(`${hx},${hy}`, { tx: hx, ty: hy, frame: haulFrame });
-                    }
-                }
-            }
+            const { rampByKey, haulQueue } = planStripMineRampSteps(site);
 
             // 1. Base terrace and deep floor corner-mask layers (zero stair-step gaps!)
             const xMin = Math.max(rect.x0, site.x);
@@ -953,12 +953,12 @@ export class ChunkedTerrainRenderer {
                     const v4 = Math.floor(tileRandom(tx, ty, 92) * 4);
                     const v2 = v4 & 1;
                     if (deepMask === 15) {
-                        pickSprite(quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
+                        pickSprite(baseSprites, quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
                     } else {
                         const benchAnim = quarryMaskToAnimation("bench", benchMask);
-                        if (benchAnim) pickSprite(benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
+                        if (benchAnim) pickSprite(baseSprites, benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
                         const deepAnim = quarryMaskToAnimation("deep", deepMask);
-                        if (deepAnim) pickSprite(deepAnim, v2, tx, ty);
+                        if (deepAnim) pickSprite(baseSprites, deepAnim, v2, tx, ty);
                     }
                 }
             }
@@ -967,15 +967,14 @@ export class ChunkedTerrainRenderer {
             for (const [hk, info] of haulQueue.entries()) {
                 if (rampByKey.has(hk) || !inRect(info.tx, info.ty)) continue;
                 if (maskAt(info.tx, info.ty, 2) === 15) {
-                    pickSprite("haul-track", info.frame, info.tx, info.ty);
+                    pickSprite(baseSprites, "haul-track", info.frame, info.tx, info.ty);
                 }
             }
 
-            // 3. 3-stage x 4-lane feathered haul ramps (mouth / grade / toe)
-            for (const [k, info] of rampByKey.entries()) {
-                const [tx, ty] = k.split(",").map(Number);
-                if (!inRect(tx, ty)) continue;
-                pickSprite(`ramp-${info.direction}`, info.stage * 4 + info.lane, tx, ty);
+            // 3. 3-stage x 4-lane feathered haul ramps (mouth strictly at stepIdx === 0)
+            for (const info of rampByKey.values()) {
+                if (!inRect(info.tx, info.ty)) continue;
+                pickSprite(baseSprites, `ramp-${info.direction}`, info.stage * 4 + info.lane, info.tx, info.ty);
             }
 
             // 4. Embedded mineral seams shifted toward the rock wall on outer bench rims
@@ -1008,10 +1007,10 @@ export class ChunkedTerrainRenderer {
                     ? 2
                     : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
                 const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                pickSprite(`seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
+                pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
             }
         }
-        return sprites;
+        return splitSeams ? { baseSprites, seamSprites } : [...baseSprites, ...seamSprites];
     }
 
     /**

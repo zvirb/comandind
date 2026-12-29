@@ -217,6 +217,21 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const op = cd.activeOp ? `${cd.activeOp.kind}:${cd.activeOp.aircraftId}:${toFixed(cd.activeOp.remainingSec || 0)}` : "n";
             mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
         }
+        const bldg = entity.getComponent?.("BuildingComponent");
+        if (
+            bldg
+            && (
+                bldg.holdFire
+                || bldg.bombardSpot
+                || (bldg.shellMode && bldg.shellMode !== "explosive")
+                || bldg.crewEmpty
+                || bldg.salvoRemaining > 0
+                || (bldg.crewMaxHealth > 0 && bldg.crewHealth !== bldg.crewMaxHealth)
+            )
+        ) {
+            const spot = bldg.bombardSpot ? `${Math.round(bldg.bombardSpot.x)},${Math.round(bldg.bombardSpot.y)}` : "n";
+            mixStr(`DF:${bldg.holdFire ? 1 : 0},${spot},${bldg.shellMode || "explosive"},${bldg.crewEmpty ? 1 : 0},${Math.trunc(bldg.crewHealth || 0)},${Math.trunc(bldg.salvoRemaining || 0)},${Math.trunc(bldg.salvoNextShotMs || 0)}|`);
+        }
         mixStr(";");
     }
 

@@ -19,6 +19,9 @@ export const CATALOG = {
     "n-trees-winter": {
         fir: ["snowFir", 10, 100], bare: ["bareTree", 7, 200], birch: ["bareBirch", 5, 300], shrub: ["snowShrub", 6, 400]
     },
+    "n-trees-wetland": {
+        mangrove: ["mangrove", 8, 100], palm: ["junglePalm", 8, 200], giant: ["giantTree", 8, 300], dead: ["deadTrunk", 8, 400]
+    },
     "n-ground-temperate": {
         tuft: ["tuft", 10, 100], tallgrass: ["tallGrass", 6, 200], daisies: ["daisies", 5, 300], buttercups: ["buttercups", 5, 400],
         poppies: ["poppies", 4, 500], pebbles: ["pebbles", 8, 600], stones: ["stones", 6, 700], twigs: ["twigs", 5, 800],
@@ -31,6 +34,11 @@ export const CATALOG = {
     "n-ground-winter": {
         tuft: ["frostTuft", 10, 100], drift: ["snowDrift", 8, 200], pebbles: ["frostPebbles", 8, 300], stones: ["frostStones", 6, 400],
         twigs: ["frostTwigs", 5, 500], log: ["snowLog", 3, 600], stump: ["snowStump", 3, 700], heather: ["heather", 4, 800]
+    },
+    "n-ground-wetland": {
+        reeds: ["wetlandReeds", 8, 100], moss: ["mossPatch", 8, 200], roots: ["surfaceRoots", 8, 300],
+        ferns: ["jungleFerns", 8, 400], vines: ["hangingVines", 8, 500], lilypads: ["lilyPads", 8, 600],
+        deadlog: ["wetDeadLog", 6, 700], walkway: ["woodWalkway", 6, 800], ford: ["fordStones", 6, 900]
     }
 };
 
@@ -447,7 +455,270 @@ export function buildPlant(THREE, kind, seed) {
         frostTwigs: () => sticks(count(3, 5), ["#564c46", "#655a53"]),
         snowLog: () => fallenLog("#5a4f47", "#94866f", ["#d5dee4", "#c5d0d8"]),
         snowStump: () => treeStump("#5a4f47", "#94866f", "#d3dce2"),
-        heather: () => strew(count(2, 4), 0.7, (at) => blades(at, 14, 0.42, ["#7c6872", "#6a5f64", "#8b7a80"], { head: "#a88f9b", spread: 0.25 }))
+        heather: () => strew(count(2, 4), 0.7, (at) => blades(at, 14, 0.42, ["#7c6872", "#6a5f64", "#8b7a80"], { head: "#a88f9b", spread: 0.25 })),
+
+        // ---- GV26 Wetland & jungle trees (kept compact inside 160x160 frame, 0 clipped border pixels) ----
+        mangrove: () => {
+            const bark = solid(pick(["#4d4031", "#574837", "#43382b"]));
+            const rootCount = count(6, 9);
+            const stemH = range(2.3, 3.0);
+            const rootBaseY = 0.04;
+            const hubY = range(0.85, 1.2);
+            const hub = V(range(-0.18, 0.18), hubY, range(-0.16, 0.16));
+            // Arched stilt/prop roots splaying into mud
+            for (let i = 0; i < rootCount; i++) {
+                const a = (i / rootCount) * Math.PI * 2 + range(-0.22, 0.22);
+                const reach = range(0.75, 1.25);
+                const knee = V(Math.cos(a) * reach * 0.52, range(0.55, 0.85), Math.sin(a) * reach * 0.46);
+                const foot = V(Math.cos(a) * reach, rootBaseY, Math.sin(a) * reach * 0.85);
+                limb(hub, knee, 0.1, 0.075, bark);
+                limb(knee, foot, 0.075, 0.04, bark);
+            }
+            const top = V(hub.x + range(-0.28, 0.28), stemH, hub.z + range(-0.22, 0.22));
+            bent(hub, top, 0.2, 0.13, bark, 0.14, 4);
+            const leafCols = pick([
+                ["#3d5730", "#49663a", "#567444", "#324927"],
+                ["#435931", "#4f683a", "#5d7746", "#374b29"]
+            ]);
+            const clumps = count(5, 7);
+            for (let i = 0; i < clumps; i++) {
+                const a = (i / clumps) * Math.PI * 2 + range(-0.35, 0.35);
+                const out = i === 0 ? 0.18 : range(0.65, 1.15);
+                const at = V(top.x + Math.cos(a) * out, top.y + (i === 0 ? 0.55 : range(0.05, 0.45)), top.z + Math.sin(a) * out * 0.85);
+                bent(top, at, 0.1, 0.04, bark, 0.12, 3);
+                clump(at, range(0.62, 0.88), { colors: leafCols, leaves: 140, size: 0.23, flat: 0.68, wild: 0.7 });
+            }
+        },
+        junglePalm: () => {
+            const trunks = pick([1, 1, 2]);
+            for (let i = 0; i < trunks; i++) {
+                const h = range(3.0, 4.0) * (i ? 0.82 : 1);
+                const a = range(0, Math.PI * 2);
+                const lean = range(0.3, 0.85);
+                const foot = V(i * 0.28 - (trunks - 1) * 0.14, 0, range(-0.14, 0.14));
+                const top = foot.clone().add(V(Math.cos(a) * lean, h, Math.sin(a) * lean * 0.65));
+                const bark = solid(pick(["#5c4a35", "#69553d", "#51402d"]));
+                const crown = bent(foot, top, 0.19, 0.11, bark, 0.12, 8);
+                // Subtle ring ridges
+                for (let r = 1; r <= 6; r++) {
+                    const p = foot.clone().lerp(top, r / 7);
+                    limb(p.clone().setY(p.y - 0.04), p.clone().setY(p.y + 0.04), 0.175 - r * 0.01, 0.175 - r * 0.01, solid("#463827"));
+                }
+                const fronds = count(10, 14);
+                const cols = pick([
+                    ["#48692f", "#567838", "#3d5a28", "#628543"],
+                    ["#4e6c34", "#5c7a3d", "#425d2c"]
+                ]);
+                for (let k = 0; k < fronds; k++) {
+                    const b = (k / fronds) * Math.PI * 2 + range(-0.2, 0.2);
+                    const out = V(Math.cos(b), 0, Math.sin(b));
+                    const l = range(1.15, 1.5);
+                    const lift = range(0.22, 0.68);
+                    const dry = rnd() < 0.1;
+                    for (let s = 0; s < 10; s++) {
+                        const t = s / 10;
+                        const at = crown.clone().addScaledVector(out, l * t).add(V(0, lift * l * t - l * t * t * 0.98, 0));
+                        for (const w of [-1, 1]) {
+                            const dir = V(out.x * 0.72 - out.z * w, -0.35 - t * 0.55, out.z * 0.72 + out.x * w).normalize();
+                            leaf(at, dir, V(out.x * 0.25, 0.92, out.z * 0.25).normalize(), 0.44 * (1 - t * 0.5), 0.13, dry ? "#7a6842" : pick(cols), range(0.8, 1.15));
+                        }
+                    }
+                }
+                lump(0.15, 0.2, solid("#664829"), 1).position.copy(crown);
+            }
+        },
+        giantTree: () => {
+            const bark = solid(pick(["#4a3c2e", "#554434", "#3f3428"]));
+            const h = range(3.5, 4.3);
+            const lean = V(range(-0.22, 0.22), 0, range(-0.18, 0.18));
+            const forkPt = V(lean.x * 0.5, h * 0.45, lean.z * 0.5);
+            // Wide buttressed base flares
+            bent(V(0, 0, 0), forkPt, 0.36, 0.25, bark, 0.06, 4);
+            for (let i = 0; i < count(4, 6); i++) {
+                const a = (i / 5) * Math.PI * 2 + range(-0.25, 0.25);
+                limb(V(Math.cos(a) * 0.16, range(0.75, 1.15), Math.sin(a) * 0.16), V(Math.cos(a) * range(0.75, 1.1), 0.02, Math.sin(a) * range(0.65, 0.95)), 0.14, 0.07, bark);
+            }
+            const cols = pick([
+                ["#334d28", "#3f5d32", "#4c6b3d", "#2a4021"],
+                ["#38522d", "#446237", "#527142", "#2e4424"]
+            ]);
+            const clumps = count(6, 8);
+            const start = range(0, Math.PI * 2);
+            for (let i = 0; i < clumps; i++) {
+                const a = start + (i / clumps) * Math.PI * 2 + range(-0.28, 0.28);
+                const out = i === 0 ? 0.15 : range(0.72, 1.18);
+                const at = V(lean.x + Math.cos(a) * out, h * (i === 0 ? 0.92 : range(0.64, 0.86)), lean.z + Math.sin(a) * out * 0.85);
+                bent(forkPt, at, 0.16, 0.06, bark, 0.12, 3);
+                clump(at, range(0.7, 0.96) * (i === 0 ? 1.1 : 1), { colors: cols, leaves: 165, size: 0.24, flat: 0.62, wild: 0.65 });
+                // Hanging moss/vine curtain tendrils from outer boughs
+                if (i > 0 && rnd() < 0.7) {
+                    const dropN = count(2, 4);
+                    for (let d = 0; d < dropN; d++) {
+                        const vx = at.x + range(-0.35, 0.35);
+                        const vz = at.z + range(-0.35, 0.35);
+                        const vl = range(0.75, 1.45);
+                        const vTop = V(vx, at.y - 0.18, vz);
+                        const vBot = V(vx + range(-0.08, 0.08), Math.max(0.35, at.y - vl), vz + range(-0.08, 0.08));
+                        limb(vTop, vBot, 0.03, 0.015, solid(pick(["#4f6339", "#5c6f42"])));
+                    }
+                }
+            }
+        },
+        deadTrunk: () => {
+            const bark = solid(pick(["#5c5144", "#4e453b", "#665a4c"]));
+            const moss = ["#4c6137", "#5a6e41", "#3f522e"];
+            const h = range(2.0, 3.2);
+            const baseR = range(0.28, 0.38);
+            const top = V(range(-0.45, 0.45), h, range(-0.3, 0.3));
+            const crown = bent(V(0, 0, 0), top, baseR, baseR * 0.55, bark, 0.14, 5);
+            // Flared rotting roots
+            for (let i = 0; i < count(4, 6); i++) {
+                const a = (i / 5) * Math.PI * 2 + range(-0.35, 0.35);
+                limb(V(0, 0.28, 0), V(Math.cos(a) * range(0.55, 0.92), 0.02, Math.sin(a) * range(0.5, 0.85)), 0.11, 0.04, bark);
+            }
+            // Broken limbs
+            for (let i = 0; i < count(2, 4); i++) {
+                const a = range(0, Math.PI * 2);
+                const from = V(0, 0, 0).lerp(crown, range(0.42, 0.88));
+                const to = from.clone().add(V(Math.cos(a) * range(0.55, 1.05), range(0.15, 0.65), Math.sin(a) * range(0.45, 0.85)));
+                bent(from, to, 0.1, 0.035, bark, 0.15, 3);
+            }
+            // Wet moss tufts along trunk and crown
+            for (let i = 0; i < 24; i++) {
+                const p = V(0, 0, 0).lerp(crown, range(0.12, 0.96)).add(V(range(-0.18, 0.18), 0, range(-0.18, 0.18)));
+                leaf(p, V(range(-1, 1), 0.3, range(-1, 1)).normalize(), V(-0.2, 1, 0.2).normalize(), 0.16, 0.12, pick(moss), range(0.8, 1.15));
+            }
+        },
+
+        // ---- GV26 Wetland & jungle ground / water details (kept inside 64x64 frame) ----
+        wetlandReeds: () => {
+            const reedCols = ["#526b36", "#5e7840", "#475e2f", "#6a8249"];
+            strew(count(2, 4), 0.55, (at) => {
+                const stalks = count(7, 11);
+                for (let i = 0; i < stalks; i++) {
+                    const a = range(0, Math.PI * 2);
+                    const from = at.clone().add(V(Math.cos(a) * 0.14 * rnd(), 0, Math.sin(a) * 0.14 * rnd()));
+                    const h = range(0.58, 0.96);
+                    const tilt = V(Math.cos(a) * range(0.08, 0.24), h, Math.sin(a) * range(0.08, 0.24));
+                    const top = from.clone().add(tilt);
+                    limb(from, top, 0.025, 0.014, solid(pick(reedCols)));
+                    if (i % 3 === 0) {
+                        // Cattail head
+                        const headBot = from.clone().lerp(top, 0.72);
+                        const headTop = from.clone().lerp(top, 0.95);
+                        limb(headBot, headTop, 0.048, 0.042, solid("#5a3b26"));
+                    }
+                }
+            });
+        },
+        mossPatch: () => {
+            const cols = ["#496134", "#556f3d", "#3d532b", "#617a46"];
+            strew(count(4, 7), 0.52, (at) => {
+                const m = lump(range(0.22, 0.38), 0.18, solid(pick(cols)), 0.24, 1);
+                m.position.copy(at).setY(0.04);
+                m.scale.set(range(0.9, 1.35), 1, range(0.75, 1.15));
+            });
+        },
+        surfaceRoots: () => {
+            const bark = solid(pick(["#4f4030", "#5b4a38", "#443729"]));
+            const n = count(3, 5);
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2 + range(-0.4, 0.4);
+                const from = V(Math.cos(a) * 0.1, 0.14, Math.sin(a) * 0.1);
+                const to = V(Math.cos(a) * range(0.58, 0.85), 0.02, Math.sin(a) * range(0.52, 0.78));
+                bent(from, to, 0.095, 0.04, bark, 0.22, 4);
+                // Cypress knee protruding upward
+                if (rnd() < 0.65) {
+                    const kAt = from.clone().lerp(to, range(0.35, 0.65));
+                    limb(kAt, kAt.clone().add(V(range(-0.04, 0.04), range(0.18, 0.34), range(-0.04, 0.04))), 0.065, 0.028, bark);
+                }
+            }
+        },
+        jungleFerns: () => {
+            const cols = ["#40602c", "#4d7035", "#5a7e40", "#355124"];
+            strew(count(1, 2), 0.25, (at) => {
+                const fronds = count(6, 9);
+                for (let i = 0; i < fronds; i++) {
+                    const a = (i / fronds) * Math.PI * 2 + range(-0.22, 0.22);
+                    const out = V(Math.cos(a), 0, Math.sin(a));
+                    const l = range(0.6, 0.92);
+                    for (let s = 0; s < 5; s++) {
+                        const t = (s + 0.5) / 5;
+                        const p = at.clone().addScaledVector(out, l * t).add(V(0, Math.sin(t * Math.PI) * 0.32 + 0.06, 0));
+                        for (const w of [-1, 1]) {
+                            const dir = V(out.x * 0.45 - out.z * w, -0.15, out.z * 0.45 + out.x * w).normalize();
+                            leaf(p, dir, V(0, 1, 0), 0.22 * (1 - t * 0.45), 0.095, pick(cols), range(0.85, 1.15));
+                        }
+                    }
+                }
+            });
+        },
+        hangingVines: () => {
+            const vineMat = solid(pick(["#455832", "#51663c", "#3b4b2a"]));
+            const leafCols = ["#4a6833", "#597840", "#3f592b"];
+            for (let i = 0; i < count(2, 4); i++) {
+                const a = range(0, Math.PI);
+                const len = range(0.52, 0.85);
+                const off = V(range(-0.18, 0.18), 0, range(-0.18, 0.18));
+                const from = off.clone().add(V(-Math.cos(a) * len, 0.06, -Math.sin(a) * len));
+                const to = off.clone().add(V(Math.cos(a) * len, 0.05, Math.sin(a) * len));
+                bent(from, to, 0.036, 0.028, vineMat, 0.32, 5);
+                for (let k = 0; k < 6; k++) {
+                    const p = from.clone().lerp(to, range(0.1, 0.9)).add(V(0, 0.04, 0));
+                    leaf(p, V(range(-1, 1), 0.15, range(-1, 1)).normalize(), V(0, 1, 0), 0.16, 0.11, pick(leafCols), range(0.85, 1.15));
+                }
+            }
+        },
+        lilyPads: () => {
+            const padCols = ["#476335", "#52703d", "#3d562e", "#5b7945"];
+            strew(count(3, 6), 0.62, (at) => {
+                const r = range(0.16, 0.28);
+                const notch = range(0, Math.PI * 2);
+                const segs = 10;
+                const center = at.clone().setY(0.03);
+                const c = pick(padCols);
+                for (let s = 0; s < segs; s++) {
+                    const a0 = notch + 0.35 + (s / segs) * (Math.PI * 2 - 0.7);
+                    const a1 = notch + 0.35 + ((s + 1) / segs) * (Math.PI * 2 - 0.7);
+                    const p0 = center.clone().add(V(Math.cos(a0) * r, 0, Math.sin(a0) * r));
+                    const p1 = center.clone().add(V(Math.cos(a1) * r, 0, Math.sin(a1) * r));
+                    tri(center, p0, p1, V(0, 1, 0), c, range(0.9, 1.08));
+                }
+                if (rnd() < 0.35) {
+                    const flowerTop = center.clone().add(V(range(-0.04, 0.04), 0.06, range(-0.04, 0.04)));
+                    for (let k = 0; k < 5; k++) {
+                        const ka = (k / 5) * Math.PI * 2;
+                        leaf(flowerTop, V(Math.cos(ka), 0.35, Math.sin(ka)).normalize(), V(0, 1, 0), 0.1, 0.06, pick(["#ddd8c8", "#cfa8b0"]));
+                    }
+                }
+            });
+        },
+        wetDeadLog: () => fallenLog("#4b3d2e", "#76654f", ["#455f31", "#54703c", "#3a5129"]),
+        woodWalkway: () => {
+            const plankCols = ["#6b573e", "#5e4c36", "#756046", "#544431"];
+            const railMat = solid("#4a3b2a");
+            const planks = count(4, 6);
+            const angle = (rnd() < 0.5 ? 0 : Math.PI / 2) + range(-0.06, 0.06);
+            const grp = new THREE.Group();
+            grp.rotation.y = angle;
+            for (const side of [-0.36, 0.36]) {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.09), railMat);
+                beam.position.set(0, 0.06, side);
+                grp.add(beam);
+            }
+            for (let i = 0; i < planks; i++) {
+                const x = -0.5 + (i / Math.max(1, planks - 1)) * 1.0;
+                const slat = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.92), solid(pick(plankCols)));
+                slat.position.set(x, 0.12 + range(-0.01, 0.01), range(-0.02, 0.02));
+                slat.rotation.y = range(-0.03, 0.03);
+                grp.add(slat);
+            }
+            root.add(grp);
+        },
+        fordStones: () => {
+            rocks(count(4, 7), 0.62, [0.14, 0.28], ["#6c6454", "#7b7260", "#5e5749", "#837a66"]);
+            rocks(5, 0.72, [0.05, 0.11], ["#645b4c", "#746a58"]);
+        }
     };
     if (!KINDS[kind]) throw new Error(`Unknown plant: ${kind}`);
     KINDS[kind]();

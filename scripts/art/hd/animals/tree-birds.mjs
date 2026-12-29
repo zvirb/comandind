@@ -60,8 +60,8 @@ export const TREE_BIRD_SPECS = Object.freeze([
     spec("n-bird-small", [56, 56], BIRD_FLIGHT_ANIMS),
     spec("n-bird-crow", [68, 68], BIRD_FLIGHT_ANIMS),
     spec("n-bird-pigeon", [64, 64], BIRD_FLIGHT_ANIMS),
-    spec("n-bird-gull", [76, 76], BIRD_FLIGHT_ANIMS),
-    spec("n-bird-owl", [76, 76], BIRD_FLIGHT_ANIMS),
+    spec("n-bird-gull", [68, 68], BIRD_FLIGHT_ANIMS),
+    spec("n-bird-owl", [68, 68], BIRD_FLIGHT_ANIMS),
     spec("n-bird-shadow", [64, 64], BIRD_SHADOW_ANIMS, {
         anchor: [0.5, 0.5],
         castShadow: false,
@@ -617,6 +617,7 @@ function buildGull(THREE) {
 
     const legs = makeBirdLegs(THREE, bodyPivot, { x: 0.10, y: -0.19, z: 0.0, len: 0.34, r: 0.024, mat: legMat, toeLen: 0.11, footSpan: 0.06 });
 
+    root.scale.setScalar(0.82);
     return {
         kind: "bird",
         species: "gull",
@@ -701,6 +702,7 @@ function buildOwl(THREE) {
 
     const legs = makeBirdLegs(THREE, bodyPivot, { x: 0.115, y: -0.25, z: 0.02, len: 0.30, r: 0.034, mat: legMat, toeLen: 0.11, footSpan: 0.065 });
 
+    root.scale.setScalar(0.82);
     return {
         kind: "bird",
         species: "owl",
@@ -938,8 +940,12 @@ export function applyTreeBirdPose(rig, id, anim, frameIdx, totalFrames) {
         } else if (anim === "glide") {
             sx = 0.96;
             sz = 0.86;
-            wingScaleX = 0.98 + Math.sin(angle) * 0.03;
-            wingSweep = 0.16;
+            const sway = Math.cos(angle);
+            wingScaleX = 0.98 + sway * 0.06;
+            wingSweep = 0.16 + sway * 0.04;
+            rig.core.rotation.y = sway * 0.06;
+        } else {
+            rig.core.rotation.y = 0;
         }
         rig.core.scale.set(sx, 1, sz);
         for (let i = 0; i < rig.wings.length; i++) {
@@ -953,9 +959,9 @@ export function applyTreeBirdPose(rig, id, anim, frameIdx, totalFrames) {
     if (rig.kind === "burst") {
         const showLeaves = anim === "leaves" || anim === "burst" || anim === "idle";
         const showFeathers = anim === "feathers" || anim === "burst" || anim === "idle";
-        const progress = anim === "idle" ? 0.32 + 0.10 * Math.sin(angle) : 0.12 + p * 0.88;
+        const progress = anim === "idle" ? 0.32 + 0.12 * Math.cos(angle) : 0.12 + p * 0.88;
         const drop = anim === "idle" ? 0 : Math.pow(p, 1.4) * 0.62;
-        const spread = anim === "idle" ? 0.55 : progress;
+        const spread = anim === "idle" ? 0.55 + 0.10 * Math.cos(angle) : progress;
 
         for (let i = 0; i < rig.leaves.length; i++) {
             const item = rig.leaves[i];

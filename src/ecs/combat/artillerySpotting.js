@@ -34,6 +34,9 @@ export const SPOTTER_SIGHT_TILES = Object.freeze({
     "patrol-car": 7,
     "radar-station": 10,
     "searchlight-tower": 9,
+    "guard-tower": 11,
+    "scaffold-guard-tower": 10,
+    "alpine-guard-tower": 12,
     "rangefinder-car": 10,
     "rangefinder-spotter": 10,
     "rangefinder-balloon": 12,
@@ -100,6 +103,7 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
     const isIndirect = weaponTrajectory(combat.weapon) === TRAJECTORIES.BALLISTIC
         || combat.weapon?.requiresSpotter === true;
     if (!isIndirect) return false;
+    if (entity.hasComponent?.(BuildingComponent)) return true;
     const ts = tileSize > 0 ? tileSize : 48;
     const rangeTiles = (combat.range || 0) / ts;
     return rangeTiles > intrinsicSightTiles(entity);

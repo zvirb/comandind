@@ -1,0 +1,51 @@
+{
+  "size": [
+    192,
+    208
+  ],
+  "anchor": [
+    0.5,
+    0.62
+  ],
+  "facings": 2,
+  "facingIds": [
+    0,
+    2
+  ],
+  "team": true,
+  "animations": {
+    "closed": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "raising": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "open": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "lowering": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "fallen": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1
+}

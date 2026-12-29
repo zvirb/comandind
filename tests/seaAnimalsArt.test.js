@@ -106,6 +106,18 @@ describe("GV64 sharks, dolphins, killer whales and seals", () => {
                 for (let i = 3; i < d.length; i += 4) if (d[i] > 24) any++;
                 expect(any).toBeGreaterThan(20);
             }
+            const checkFacing = config.facings > 3 ? 3 : 0;
+            for (const [animName, animCfg] of Object.entries(config.animations)) {
+                if (animCfg.frames < 2) continue;
+                let prev = null;
+                for (let f = 0; f < animCfg.frames; f++) {
+                    cctx.clearRect(0, 0, fw, fh);
+                    drawFrame(cctx, { animation: animName, facing: checkFacing, frame: f, layer: "base", width: fw, height: fh });
+                    const buf = Buffer.from(cctx.getImageData(0, 0, fw, fh).data);
+                    if (prev) expect(Buffer.compare(prev, buf)).not.toBe(0);
+                    prev = buf;
+                }
+            }
         }
     );
 });

@@ -1505,6 +1505,32 @@
           "role": "UNCC bulk sea freighter (12x3)",
           "weakAgainst": "Raiders, torpedoes and bombers"
         }
+      },
+      "factionB": {
+        "name": "NALF Deck-Cargo Freighter",
+        "description": "Patched rusty coastal tramp freighter with timber deck planking and twin stumpy funnels; moves bulk goods cheaply between Breakers' Wharves.",
+        "health": 1180,
+        "cost": 1480,
+        "speed": 12,
+        "spriteId": "b-container-ship",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Box Liner",
+        "description": "Twin-hull Swiss precision cargo liner with numbered grey steel box racks and glazed control bridge; carries every material cleanly between Free Port Quays.",
+        "health": 1420,
+        "cost": 1750,
+        "speed": 12,
+        "spriteId": "c-container-ship",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and bombers"
+        }
       }
     },
     "fuel": {
@@ -3090,6 +3116,48 @@
     "standIn": {
       "unit": "oil-rig",
       "tint": "#4ea8de"
+    },
+    "buildTime": 24,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreDeploy": true
+    },
+    "tooltip": {
+      "role": "Amphibious rig that unpacks on marine oil seeps (2.8x2)",
+      "weakAgainst": "Gunboats and aircraft"
+    },
+    "description": "Amphibious drilling barge that drives into coastal waters and unpacks permanently on marine oil seeps.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Landing Craft Rig",
+        "description": "Surplus coastal landing craft bolted onto truck axles with a welded pipe drilling derrick in its hold; drives into shallow seas and unpacks on four pipes.",
+        "health": 680,
+        "cost": 1980,
+        "speed": 14,
+        "spriteId": "b-offshore-oil-rig",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Drilling Barge",
+        "description": "Clean twin-pontoon Swiss survey barge with retractable road wheels and lattice steel drill tower; drives into coastal waters and unpacks on marine oil seeps.",
+        "health": 780,
+        "cost": 2250,
+        "speed": 12,
+        "spriteId": "c-offshore-oil-rig",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      }
     }
   },
   "tanker-barge": {
@@ -3131,6 +3199,48 @@
     "standIn": {
       "unit": "mine-truck",
       "tint": "#4ea8de"
+    },
+    "buildTime": 16,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreOilHaulage": true
+    },
+    "tooltip": {
+      "role": "Amphibious crude-oil & helium hauler from sea rigs (2.4x1.6)",
+      "weakAgainst": "Raiders and flak guns"
+    },
+    "description": "Amphibious coastal tanker hauling crude diesel and helium from offshore oil rigs to piers or refineries.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Drum Raft",
+        "description": "Flat amphibious raft on floats and spare wheels stacked with roped oil drums and gas bottles, driven by a noisy outboard engine.",
+        "health": 460,
+        "cost": 1240,
+        "speed": 22,
+        "spriteId": "b-tanker-barge",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil/helium raft (2.4x1.6)",
+          "weakAgainst": "Any warship or gun"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Chemical Tanker",
+        "description": "White-enamel twin-pontoon wheeled amphibian fitted with brass-gauged crude-oil and helium tanks; hauls offshore output cleanly over sea and shore.",
+        "health": 540,
+        "cost": 1460,
+        "speed": 20,
+        "spriteId": "c-tanker-barge",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
+        }
+      }
     }
   }
 }

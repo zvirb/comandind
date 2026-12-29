@@ -137,11 +137,12 @@ describe("growMap seam", () => {
     };
 
     test.each(DIRECTIONS.flatMap((direction) => [[direction, "CLIFF"], [direction, "WATER"], [direction, "TREES"]]))(
-        "%s: a %s edge gets one pass the largest vehicle can cross", (direction, name) => {
+        "%s: a %s edge gets two passes the largest vehicle can cross", (direction, name) => {
             const map = walled(TERRAIN[name]);
-            const { dx, dy, seam } = growMap(map, direction);
+            const { dx, dy, seam, seamCrossings } = growMap(map, direction);
             expect(seam.open).toBe(true);
-            expect(seam.changed).toHaveLength(2 * LARGEST_VEHICLE_WIDTH);
+            expect(seamCrossings.length).toBeGreaterThanOrEqual(2);
+            expect(seam.changed).toHaveLength(4 * LARGEST_VEHICLE_WIDTH);
             const pass = name === "WATER" ? TERRAIN.BRIDGE : TERRAIN.GROUND;
             for (const { tx, ty } of seam.changed) expect(map.getTerrain(tx, ty)).toBe(pass);
             expect(canDrive(map, [8 + dx, 6 + dy], newGround(direction, map))).toBe(true);

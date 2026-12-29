@@ -340,7 +340,7 @@ function entityIsDefence(entity, buildingDefs) {
     if (!building) return false;
     const def = buildingDefs?.get?.(building.buildingType);
     if (def && isDefence(def, buildingDefs)) return true;
-    return /^(turret|aa-site|pillbox|flak-pit|mortar-nest|dug-in-gun)/.test(building.buildingType || "");
+    return /^(turret|aa-site|pillbox|flak-pit|mortar-nest|dug-in-gun|guard-tower|scaffold-guard-tower|alpine-guard-tower)/.test(building.buildingType || "");
 }
 
 function isEntityAlive(entity) {
