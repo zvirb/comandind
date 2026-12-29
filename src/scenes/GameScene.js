@@ -114,6 +114,7 @@ import { shiftStripMineSite } from "../map/stripMines.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
+import { getMorningMistOpacity } from "../map/wetlandRegion.js";
 import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "../map/TileMap.js";
 import { applyTheme, prefersReducedMotion } from "../theme/css.js";
 import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/settingsStore.js";
@@ -3407,6 +3408,13 @@ export class GameScene {
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
+            if (this.terrainRenderer?.setMistOpacity) {
+                const mistOp = this.mistOverride ?? getMorningMistOpacity(
+                    this.dayNight?.hour ?? 12,
+                    this.tileMap?.biome ?? this.terrainRenderer.biome
+                );
+                this.terrainRenderer.setMistOpacity(mistOp);
+            }
             this.checkMatchOutcome();
         }
         if (!this.world) return;

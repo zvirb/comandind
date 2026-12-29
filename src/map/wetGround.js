@@ -12,6 +12,7 @@
  */
 
 import { TERRAIN } from "./TileMap.js";
+import { getWetlandSwampMultiplier, isWetlandBiome } from "./wetlandRegion.js";
 
 export const WET_STEPS = Object.freeze({
     CRACKED_DRY: 0,
@@ -183,6 +184,9 @@ export function getSoftGroundSpeedMultiplier(tileMap, tx, ty, movementClass, rul
     if (terrain === TERRAIN.ROAD || terrain === TERRAIN.BRIDGE) return 1;
     const cfg = mergeRules(rules);
     const step = getWetStepAt(tileMap, tx, ty);
+    if (isWetlandBiome(tileMap.biome) && step >= WET_STEPS.DAMP && (terrain === TERRAIN.GROUND || terrain === TERRAIN.EARTH || terrain === TERRAIN.SHORE)) {
+        return getWetlandSwampMultiplier(movementClass);
+    }
     if (step === WET_STEPS.MUD) {
         return cfg.mudSpeedMultiplier?.[movementClass] ?? 1;
     }

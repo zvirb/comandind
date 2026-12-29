@@ -56,6 +56,13 @@ export const WATER_BIOME_PALETTES = Object.freeze({
         deep: "#213340",
         crest: "#69899C",
         foam: "#DCE6EE"
+    }),
+    wetland: Object.freeze({
+        shallow: "#6E6545",
+        mid: BIOME_COLORS.wetland.water, // #4A432E
+        deep: "#2C2719",
+        crest: "#6C6447",
+        foam: "#C6C2A8"
     })
 });
 

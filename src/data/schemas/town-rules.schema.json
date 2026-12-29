@@ -249,8 +249,8 @@
         },
         "climates": {
             "type": "object",
-            "required": ["temperate", "desert", "winter"],
-            "propertyNames": { "enum": ["temperate", "desert", "winter"] },
+            "required": ["temperate", "desert", "winter", "wetland"],
+            "propertyNames": { "enum": ["temperate", "desert", "winter", "wetland"] },
             "additionalProperties": {
                 "type": "object",
                 "required": [
