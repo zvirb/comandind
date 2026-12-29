@@ -241,6 +241,11 @@ Q("Q85", "How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX
    "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0"], 3,
   "Friends get a version that was chosen and played first (Markus, 28 Dec 2026), can try 2050 early with a clear Preview badge, and semver tags mark releases and allow a way back.",
   deps=["Q40"], blocks=["EX01", "R01", "R06", "R10", "R12"])
+Q("Q86", "How should inter-base supply depots and multi-modal routing work?",
+  ["Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
+   "One shared neutral depot building with no upgrades and road-only trucks"], 0,
+  "Markus, 29 Dec 2026: factions need named supply depots with travel-mode upgrades; depots automatically work out the route to other bases (including trucks onto ships across seas/rivers), prefer faster trains over trucks, and let trucks haul goods to a train station so trains move them faster.",
+  blocks=["EC75", "EC76", "GA-B27", "GB-B27", "GC-B27", "SA-B27", "SB-B27", "SC-B27"])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
@@ -5369,12 +5374,21 @@ TRADE_ART = {
 }
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("trade-depot", f"{_name} trading building (works by orders)", [])]
+# Faction-named supply depots with travel-mode upgrades & automatic multi-modal routing (Markus, 29 Dec 2026). Appended last, so no id moves.
+SUPPLY_DEPOT_ART = {
+    "supply-depot": [
+        "3x3 tiles: a concrete or netted loading apron wide enough for two goods trucks, faction-specific transit bays/pens/dispatch hall, a dispatch office and marked staging lanes where the game draws queued crates, drums and pallets.",
+        "Visual states: dispatching (lamps, animated gantry/loader/clerk, moving dispatch board), idle (quiet yard), unpowered. Leave clear edge room on two sides for modular travel-mode upgrade parts of EC75 (rail spur pad, ferry ramp marker, air-freight pad)."
+    ],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_BUILDINGS[_fk] += [("supply-depot", f"{_name} supply depot (routes goods between bases)", ["Q86"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
              "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
              "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
              "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest gun ship", "aircraft-carrier": "an airfield that sails",
-             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself",
+             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself", "supply-depot": "routes and upgrades inter-base supply",
              "train": "carries goods between bases", "rail-station": "trains load here", "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
              "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
 BARGES = ["offshore-oil-rig", "tanker-barge"]
@@ -5482,7 +5496,7 @@ for fk, fname in FACTIONS:
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, [])
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, []) + SUPPLY_DEPOT_ART.get(bid, [])
              + ([f"1950s look: {look} See docs/gameplay/buildings-1950.md.", ERA_1950] if look else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         if bid not in SHARED_BUILDINGS and bid not in SHARED_1950:
@@ -5496,7 +5510,8 @@ for fk, fname in FACTIONS:
              + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea."] if bid in DOCK_ART else [])
              + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else [])
              + (["First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json."] if bid in RAIL_ART else [])
-             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else []),
+             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else [])
+             + (["First numbers come with EC75: 3x3 tiles, tier 1, unlocks road convoys and faction travel-mode upgrades (rail transfer spur, ferry/sea-link dispatch, air-freight dispatch)."] if bid in SUPPLY_DEPOT_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
     # The 1950s base game, from roster_1950.py
@@ -7655,6 +7670,7 @@ ANSWERS = {
     "Q83": "MIT License",
     "Q84": "Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
     "Q85": "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0",
+    "Q86": "Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
     "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
 
@@ -10235,6 +10251,25 @@ J("EC74", "Sea route: landing craft that supply a beach by themselves", "Economy
       "A sunk craft leaves crates that float for two minutes; any ship can fish them out (EC28).",
       "Container ships (NV16) use the same routes between quays, undersea pipe and cable (EC21, EC22) take over diesel and power once both ends have a base, and the list of routes (UI51) shows them all."],
   gate="Tests: marks reached and not passed, several craft, mixed loads, beach under fire, dump lost with goods under way, convoy, way round, crates, no craft left, saves and replays. Table: goods a minute over 60, 120 and 200 tiles with 1, 2 and 4 craft, by beach, pier and towed harbour. GIF of a route.")
+J("EC75", "Supply depot: faction depots, travel-mode upgrades and base-to-base supply dispatch", "Economy",
+  "src/ecs/economy, src/ecs/building, src/ui, public/assets/data", "M", ["EC22", "EC68", "B20"], decisions=["Q86"],
+  read=["docs/gameplay/buildings-1950.md", "docs/gameplay/power-and-transport.md", "docs/gameplay/buildings-from-parts.md", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: give every faction its own named Supply Depot with upgrades that unlock different travel modes for supplying other bases.",
+  do=["Add the `supply-depot` building (3x3 tiles, tier 1) with faction-specific names and looks per `docs/gameplay/buildings-1950.md`: UNCC **Quartermaster Supply Depot**, NALF **Convoy Staging Yard**, GEC **Alpine Logistics Hub**.",
+      "Base capability (unlocked on build): **Road Convoy** dispatch sends cargo trucks from the depot's base to supply another friendly base using `EC68` orders (`Bring <material> from <base> to <base>, keep <N> there`).",
+      "Travel-mode upgrades (data-driven in `rules.json` / `buildings.json`, built as depot upgrades or modular `B20` parts): (1) **Rail Transfer Spur** (tier 1/2 — lets depot trucks feed and collect at railway stations and coordinate with trains), (2) **Ferry & Sea-Link Dispatch** (unlocks with a naval dock or pier — coordinates truck-on-ship river/sea embarkation), (3) **Air-Freight Dispatch** (tier 3 with airfield — UNCC Heavy Airlift Pad, NALF Bush-Strip Drop Yard, GEC Mountain Cargo Helipad).",
+      "Faction identity perks matching each side's philosophy: UNCC armoured convoy capacity and durability, NALF cheaper dispersed staging and faster loading, GEC computerised dispatch board for faster route recalculation and tighter scheduling.",
+      "Unpowered or destroyed depots pause new dispatches and cleanly fall back to any surviving depot or direct base link. Computer players build a Supply Depot when running two or more bases."],
+  gate="Tests: faction names, upgrade unlocks and prerequisites, road-convoy dispatch and orders, unpowered/destroyed fallback, computer player build logic, saves and replays. Screenshot of the depot panel with upgrades listed.")
+J("EC76", "Automatic multi-modal supply routing: prefer trains, truck-to-station feeder and truck-on-ship crossings", "Economy",
+  "src/ecs/economy, src/ecs/supply, src/ecs/movement, src/ui, public/assets/data", "M", ["EC75", "EC42", "EC74", "U09"], decisions=["Q86"],
+  read=["docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: Supply Depots automatically work out the best route to another base (including putting trucks onto ships to cross seas/rivers), prefer faster trains over cars/trucks, and use trucks to haul materials to a train station so trains carry them faster.",
+  do=["Build a deterministic multi-modal route planner connecting a source Supply Depot to any friendly destination base across unlocked depot modes (road, rail, river/sea ferry, air freight) using travel speeds and transfer times from `rules.json`.",
+      "**Train preference and truck-to-station feeder:** score candidate routes by estimated end-to-end delivery time. Because trains travel faster than cars and trucks, prefer rail routes whenever faster. When a source depot or destination base is not directly beside a station (or a railway covers only the middle stretch), automatically route depot trucks to haul materials to the nearest connected railway station, hand off to the train for the rail leg, and dispatch a truck for the last mile if needed.",
+      "**Truck-on-ship river and sea crossings:** when water separates source and destination (or a bridge is down) and the depot has Ferry & Sea-Link Dispatch plus a friendly vehicle-carrying ship or landing craft, route the loaded truck to the embarkation pier/beach, board the truck onto the ship (`U09`), sail across the river or sea, disembark the truck on the far shore, and drive to the destination base.",
+      "Recompute routes automatically when a bridge, track segment, station, pier, or ship is lost or captured; track goods in transit so nothing is double-sent across legs; show the chosen multi-modal route legs on the depot card and route overlay."],
+  gate="Deterministic tests: fastest-route selection (train preferred over pure road truck), truck -> station -> train -> truck handoff, truck boarding ship -> river/sea crossing -> disembark -> delivery, automatic reroute when track/bridge/ship is lost, no double-sending, computer player usage, saves and replays. Headless benchmark comparing pure-road vs rail-feeder delivery times, plus GIF of a multi-modal delivery.")
 J("GM41", "Across the water: a skirmish in which the attack has to be shipped", "Game modes", "src/game, src/ui, public/assets/data", "M", ["M66", "M68", "EC74", "NV09", "NV19", "AI56", "UI32", "GM01", "GM02"],
   read=[WATER, "src/ui/skirmishSetupModel.js", "src/game/winConditions.js", "docs/design-system/screen-flows.md"],
   goal="Markus, 29 Dec 2026: \"add a skirmish game mode that encourages expansive play ... large maps with large seperating seas or large rivers\". It puts the maps, the landing, the supplies and the computer players together into something you choose in the setup.",
@@ -10537,7 +10572,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
-               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "supply-depot": 1, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
                "train": 1, "rail-station": 1}
 DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
              for i, entry in enumerate(lists[f], 1) if entry}
