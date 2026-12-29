@@ -1,7 +1,73 @@
+import { minimapPointToWorld } from "./minimapMath.js";
 import { Camera } from "../core/Camera.js";
 import { SCROLL_AXES } from "../scenes/gameInput.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { drawView, prepareTerrain, visibleFrames } from "./battleViewRenderer.js";
+
+// Move the live controls, retaining their command handlers and state. A marker
+// restores their original position when the player switches panel or closes.
+export function dockControls(panels, popup) {
+    if (!panels) return;
+    const doc = popup.document;
+    const picker = doc.createElement("select");
+    picker.setAttribute("aria-label", "Move a panel to this window");
+    picker.style.cssText = "position:absolute;right:6px;top:3px;max-width:28%;background:#202720;color:#f4d38b";
+    const option = (value, label) => {
+        const item = doc.createElement("option");
+        item.value = value;
+        item.textContent = label;
+        picker.append(item);
+    };
+    option("", "Panels");
+    for (const { id, title } of panels.listPanels()) {
+        if (id !== "map" && !id.startsWith("battlefield-")) option(id, title);
+    }
+    doc.body.append(picker);
+    let docked;
+    const restore = () => {
+        if (!docked) return;
+        const { marker, element, closed, id } = docked;
+        marker.replaceWith(element);
+        element.removeAttribute("data-battle-dock");
+        if (closed) panels.closePanel(id);
+        docked = null;
+        picker.value = "";
+    };
+    picker.onchange = () => {
+        const id = picker.value;
+        restore();
+        const entry = panels.panels.get(id);
+        if (!entry?.element || entry.element.ownerDocument !== document || !entry.available) {
+            picker.value = "";
+            return;
+        }
+        if (!doc.getElementById("dock-styles")) {
+            for (const style of document.querySelectorAll("link[rel=stylesheet], style")) {
+                const copy = style.cloneNode(true);
+                if (style.href) copy.href = style.href;
+                doc.head.append(copy);
+            }
+            const css = doc.createElement("style");
+            css.id = "dock-styles";
+            css.textContent = `
+                [data-battle-dock] {position:fixed!important;left:auto!important;right:6px!important;
+                    top:34px!important;max-height:calc(100vh - 40px)!important;max-width:96vw!important}
+                [data-battle-dock] :is(.ui-frame__header,.ui-frame__grip,.ui-frame__resize){display:none!important}
+            `;
+            doc.head.append(css);
+        }
+        const { element, closed } = entry;
+        const marker = document.createComment("Battlefield panel");
+        element.before(marker);
+        docked = { marker, element, id, closed };
+        if (closed) panels.openPanel(id);
+        element.setAttribute("data-battle-dock", "");
+        doc.body.append(element);
+        picker.value = id;
+        picker.blur();
+    };
+    return restore;
+}
 
 function mountPanel(scene, id, canvas, close) {
     const panels = scene.panelManager;
@@ -87,21 +153,26 @@ function bindInput(scene, view) {
     };
     const keys = popup || canvas;
     keys.onkeydown = e => {
+        if (e.defaultPrevented || e.target?.closest?.("input,select,textarea,button")) return;
         const hit = scene.keyMap.match(e, ["match"]);
         const scroll = SCROLL_AXES[hit?.id];
         if (scroll) {
             camera.setPosition(camera.x + (scroll.axis === "x" ? scroll.sign * 48 : 0) / camera.scale,
                 camera.y + (scroll.axis === "y" ? scroll.sign * 48 : 0) / camera.scale);
         } else if (hit?.id === "bigMap") {
-            view.map.hidden = !view.map.hidden;
+            if (scene.minimap?.isVisible()) view.map.hidden = !view.map.hidden;
+            else scene.showNotice("Radar unavailable.");
         } else {
             const { services } = scene;
             const primary = services.camera;
+            const selectionCamera = selection.camera;
             try {
                 services.camera = camera;
+                selection.camera = camera;
                 services.application.view.dispatchEvent(new KeyboardEvent("keydown", e));
             } finally {
                 services.camera = primary;
+                selection.camera = selectionCamera;
             }
         }
         if (hit || e.key === "Escape") e.preventDefault();
@@ -162,6 +233,7 @@ export class BattleViews {
             canvas.style.height = "calc(100vh - 28px)";
             doc.body.append(title, canvas, map);
             view.title = title;
+            view.restorePanels = dockControls(scene.panelManager, popup);
             popup.addEventListener("pagehide", () => this.close(view, false), { once: true });
             const pulse = () => {
                 if (!this.views.has(view)) return;
@@ -183,9 +255,9 @@ export class BattleViews {
             const radar = scene.minimap;
             if (!radar?.isVisible()) return;
             const { fit, grid } = radar;
-            const x = (e.offsetX * radar.boxSize / map.clientWidth - fit.drawX) / fit.drawWidth;
-            const y = (e.offsetY * radar.boxSize / map.clientHeight - fit.drawY) / fit.drawHeight;
-            camera.centerOn(x * grid.width * grid.tileSize, y * grid.height * grid.tileSize);
+            const at = minimapPointToWorld(e.offsetX * radar.boxSize / map.clientWidth,
+                e.offsetY * radar.boxSize / map.clientHeight, fit, grid.width, grid.height, grid.tileSize);
+            camera.centerOn(at.x, at.y);
             camera.setPosition(camera.targetX, camera.targetY);
         };
         bindInput(scene, view);
@@ -229,11 +301,11 @@ export class BattleViews {
                     "   ·   Middle drag to pan   ·   Wheel to zoom   ·   M for radar";
                 if (view.title.textContent !== label) view.title.textContent = label;
             }
-            if (!view.map.hidden) {
+            if (!view.map.hidden && view.radarTick !== this.scene.world.tick) {
+                view.radarTick = this.scene.world.tick;
                 const radar = this.scene.minimap;
-                const ctx = view.map.getContext("2d");
-                ctx.clearRect(0, 0, 180, 180);
-                if (radar?.isVisible()) ctx.drawImage(radar.canvas, 0, 0, 180, 180);
+                if (!radar?.isVisible()) view.map.hidden = true;
+                else radar.drawRadar(view.map.getContext("2d"), view.camera, view.map.width / radar.boxSize);
             }
         }
     }
@@ -244,6 +316,7 @@ export class BattleViews {
 
     close(view, closePopup = true) {
         if (!this.views.delete(view)) return;
+        view.restorePanels?.();
         view.unmount?.();
         if (view.popup && !view.popup.closed) {
             view.popup.cancelAnimationFrame(view.raf);

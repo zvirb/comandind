@@ -327,9 +327,13 @@ export class Minimap {
                 return;
             }
         }
-        const ctx = this.ctx;
+        this.drawRadar(this.ctx, this.camera, this.pixelRatio);
+    }
+
+    // A second camera has its own viewport box even if the host panel is closed.
+    drawRadar(ctx, camera, pixelRatio) {
         const size = this.boxSize;
-        ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
         // Letterbox background for non-square maps
         ctx.fillStyle = "#0B0D10";
@@ -342,13 +346,13 @@ export class Minimap {
         }
 
         // Crisp camera viewport box
-        if (this.camera) {
+        if (camera) {
             const box = computeCameraBox(
                 {
-                    x: this.camera.x,
-                    y: this.camera.y,
-                    width: this.camera.screenWidth / this.camera.scale,
-                    height: this.camera.screenHeight / this.camera.scale
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
                 },
                 this.fit,
                 this.grid.width,

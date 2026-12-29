@@ -51,8 +51,9 @@ function paintLayer(ctx, layer, view) {
 // Take only the visible atlas frames. No ECS objects or commands go to the popup.
 export function visibleFrames(scene, views = []) {
     const frames = [];
+    const sight = scene.getLocalSightMode?.();
     for (const entity of scene.world.entities) {
-        if (!entity.active || !scene.contacts?.shows(entity)) continue;
+        if (!entity.active || !scene.contacts?.shows(entity, sight)) continue;
         const art = entity.getComponent(SpriteComponent);
         const sprite = art?.sprite;
         const pos = entity.getComponent(TransformComponent);
@@ -97,18 +98,39 @@ export function prepareTerrain(scene, view) {
     view.stamp = now;
 }
 
+function sameFrames(frames, previous) {
+    return frames.length === previous.length && frames.every((item, i) => {
+        const prior = previous[i];
+        return item.x === prior.x && item.y === prior.y && item.selected === prior.selected
+            && item.own === prior.own && item.layers.length === prior.layers.length
+            && item.layers.every((layer, j) => {
+                const old = prior.layers[j];
+                return layer.frame === old.frame && layer.image === old.image && layer.tint === old.tint
+                    && layer.x === old.x && layer.y === old.y && layer.width === old.width && layer.height === old.height;
+            });
+    });
+}
+
 export function drawView(scene, view, frames) {
     const { canvas, camera, ground } = view;
     const ctx = canvas.getContext("2d");
     const { x, y, scale } = camera;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(ground, 0, 0);
-    ctx.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
-    const { grid } = scene.contacts;
+    const grid = scene.dayNight?.visibilityGrid ?? scene.contacts.grid;
     const { wholeMap, viewerSides } = scene.getLocalSightMode();
     const tile = scene.terrainRenderer.grid.tileSize;
     const right = x + canvas.width / scale;
     const bottom = y + canvas.height / scale;
+    const visible = frames.filter(item => item.x >= x - 300 && item.x <= right + 300
+        && item.y >= y - 300 && item.y <= bottom + 300);
+    const fog = wholeMap ? "all" : viewerSides.map(id => id + "/" + grid?.layers?.get(String(id))?.version).join(",");
+    // Do not composite a stationary front again until something it can see changes.
+    const last = view.painted;
+    if (last && !view.drag && last.stamp === view.stamp && last.grid === grid && last.fog === fog
+        && sameFrames(visible, last.visible)) return;
+    view.painted = view.drag ? null : { stamp: view.stamp, grid, fog, visible };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(ground, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
     if (grid && !wholeMap) {
         for (let j = Math.floor(y / tile); j * tile < bottom; j++) {
             for (let i = Math.floor(x / tile); i * tile < right; i++) {
@@ -118,8 +140,7 @@ export function drawView(scene, view, frames) {
             }
         }
     }
-    for (const item of frames) {
-        if (item.x < x - 300 || item.x > right + 300 || item.y < y - 300 || item.y > bottom + 300) continue;
+    for (const item of visible) {
         for (const layer of item.layers) paintLayer(ctx, layer, view);
         if (!item.selected && item.layers.length) continue;
         ctx.strokeStyle = item.selected ? "#91ff96" : item.own ? "#73cfff" : "#ffc165";

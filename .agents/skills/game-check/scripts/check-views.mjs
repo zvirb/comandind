@@ -128,7 +128,11 @@ for i in range(6):
 frames[0].save(root / "windows.gif", save_all=True, append_images=frames[1:], duration=350, loop=0)
 `, out]);
     }
+    await child.locator("select").selectOption("build");
+    await child.locator('[data-battle-dock=""]').waitFor({ state: "visible" });
+    if (out) await child.screenshot({ path: join(out, "docked.png") });
     await child.close();
+    await page.locator('[data-panel-id="build"]').waitFor({ state: "visible" });
     await page.waitForFunction(() => window.game.sceneManager.current.battleViews.views.size === 0);
     await page.evaluate(() => {
         const scene = window.game.sceneManager.current;
@@ -163,7 +167,9 @@ frames[0].save(root / "windows.gif", save_all=True, append_images=frames[1:], du
         });
         for (const mode of ["popup", "host"]) samples.push(await sample(page, count, mode));
     }
-    await page.evaluate(() => window.game.sceneManager.current.battleViews.destroy());
+    await page.locator("#menu-btn").click();
+    await page.locator("#ingame-menu-exit").click();
+    await page.locator("#exit-confirm-btn").click();
     await Promise.all(popups.map(p => p.isClosed() ? null : p.waitForEvent("close")));
     const renderer = await page.evaluate(() => {
         const gl = window.game.application.renderer.gl;
