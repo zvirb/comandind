@@ -35,6 +35,7 @@ import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch 
 import { RESOURCE_IDS, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
+import { isSuperweaponBuildingDef } from "../combat/SuperweaponSystem.js";
 import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
 import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, formatPausedBuildReason, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { explainStoppedBuild } from "../../game/supplyReasons.js";
@@ -55,6 +56,7 @@ import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
 import { overlappingRefineryDock } from "../keepClearZones.js";
 import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
+import { countLivingHeroesForSide, isHeroUnitId } from "../combat/specialistsAndHeroes.js";
 
 export const BUILDER_TYPE = "hq";
 /** DS20: about one second of building for every 80 credits, never under 3 seconds. */
@@ -300,9 +302,26 @@ export class BaseBuildingSystem extends System {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
         const sea = this.hasMapSea();
+        const allowSuperweapons = this.match?.superweapons !== false;
         const defs = rosterForFaction(this.buildingDefs, faction, "buildings")
-            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def)));
+            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def))
+                && (allowSuperweapons || !isSuperweaponBuildingDef(def, def.id, this.buildingDefs, faction)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
+    }
+
+    /** True if `side` already has a living hero on the map or one queued/in training (U17). */
+    hasLivingOrQueuedHero(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        if (countLivingHeroesForSide(this.world, side, this.unitDefs) > 0) return true;
+        const queues = this.match?.construction?.[side]?.unitQueues ?? {};
+        for (const queue of Object.values(queues)) {
+            const items = queue?.items;
+            if (!Array.isArray(items)) continue;
+            if (items.some((entry) => isHeroUnitId(entry?.itemId, this.unitDefs?.get(entry?.itemId)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Units the side can train from its own roster, with what is missing for the rest. */
@@ -312,7 +331,13 @@ export class BaseBuildingSystem extends System {
         const sea = this.hasMapSea();
         const defs = rosterForFaction(this.unitDefs, faction, "units")
             .filter((def) => def.buildMenu !== false && (sea || !needsSea(def.id, def)));
-        return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
+        const options = buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
+        if (!this.hasLivingOrQueuedHero(side)) return options;
+        return options.map((opt) => (
+            isHeroUnitId(opt.id, this.unitDefs?.get(opt.id))
+                ? { ...opt, unlocked: false, heroLimitReached: true }
+                : opt
+        ));
     }
 
     /** The transport upgrades the side can still get, with what is missing. */
@@ -791,6 +816,9 @@ export class BaseBuildingSystem extends System {
         const isUpgrade = category === "upgrade";
         const option = (isUpgrade ? this.upgradeOptionsOf(faction) : this.optionsOf(faction)).find(({ id }) => id === itemId);
         if (!option) return false;
+        if (option.heroLimitReached) {
+            return this.refuse(faction, "Only one hero can be fielded at a time.");
+        }
         if (!option.unlocked) {
             if (option.missing.length > 0) {
                 const ownerFaction = this.factionOf(faction);
@@ -819,6 +847,9 @@ export class BaseBuildingSystem extends System {
     startUnit(faction, itemId, producerId = null) {
         const option = this.unitOptionsOf(faction).find(({ id }) => id === itemId);
         if (!option) return false;
+        if (option.heroLimitReached) {
+            return this.refuse(faction, "Only one hero can be fielded at a time.");
+        }
         if (!option.unlocked) {
             if (option.missing.length > 0) {
                 const ownerFaction = this.factionOf(faction);

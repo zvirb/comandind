@@ -88,6 +88,12 @@ import {
     updateSoldierBraceState
 } from "./combat/soldierTactics.js";
 import { stepBraking } from "../pathfinding/Handling.js";
+import {
+    canAlpineMarksmanTarget,
+    getRaidLeaderReloadMultiplier,
+    getRaidLeaderSpeedMultiplier,
+    isAlpineMarksmanEntity
+} from "./combat/specialistsAndHeroes.js";
 
 /**
  * Base System class
@@ -481,9 +487,10 @@ export class UnitMovementSystem extends System {
             
             // Move towards target
             const hasSpeedFn = typeof this.world?.getSpeedMultiplier === "function";
-            const baseSpeed = hasSpeedFn
+            const baseSpeed = (hasSpeedFn
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                : movement.speed;
+                : movement.speed)
+                * getRaidLeaderSpeedMultiplier(entity, this.world, this.world?.tileSize ?? 48);
             const speed = baseSpeed * deltaTime;
             velocity.vx = (dx / distance) * speed;
             velocity.vy = (dy / distance) * speed;
@@ -689,10 +696,12 @@ export class CombatSystem extends System {
             target: combat.target
         });
         const now = combat.simNow();
-        const cooldownMs = Math.round(baseCooldownMs * soldierCooldownMultiplier(entity, now, {
-            world: this.world,
-            isMovingNow: isEntityMoving(entity, speedThresholdPx)
-        }));
+        const cooldownMs = Math.round(baseCooldownMs
+            * soldierCooldownMultiplier(entity, now, {
+                world: this.world,
+                isMovingNow: isEntityMoving(entity, speedThresholdPx)
+            })
+            * getRaidLeaderReloadMultiplier(entity, this.world, tileSize));
         const projectileSystem = this.getProjectileSystem();
         const isWireGuided = isWireGuidedWeapon(combat.weapon, entity);
         if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
@@ -793,7 +802,9 @@ export class CombatSystem extends System {
             return true;
         }
         const stratSpec = getStratosphericGunSpec(entity);
-        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0 || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))) {
+        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0
+            || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))
+            || (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target))) {
             if (!command.nextCommand()) command.clearCommands();
             return false;
         }
@@ -865,7 +876,11 @@ export class CombatSystem extends System {
             tileSize: this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48,
             target
         };
-        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCooldownMs(entity, combat, speedThresholdPx, cooldownCtx))) return target;
+        const effectiveCd = Math.round(
+            effectiveCooldownMs(entity, combat, speedThresholdPx, cooldownCtx)
+            * getRaidLeaderReloadMultiplier(entity, this.world, cooldownCtx.tileSize)
+        );
+        if (threat === THREAT.DANGER || !combat.canAttack(combat.simNow(), effectiveCd)) return target;
         const other = this.findTarget(entity, speedThresholdPx);
         return other && threatOf(entity, other) > threat ? other : target;
     }
@@ -901,6 +916,7 @@ export class CombatSystem extends System {
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (target.getComponent?.(BuildingComponent)?.crewEmpty) return Infinity;
             if (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent)) return Infinity;
+            if (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target)) return Infinity;
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (!canAutoTargetInStance(entity, target, now)) return Infinity;
             if (distance < (combat.minRange || 0)) return Infinity;

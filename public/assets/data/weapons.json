@@ -1477,5 +1477,47 @@
       "concrete": 0.15
     },
     "trajectory": "direct"
+  },
+  "militia-carbine": {
+    "name": "Surplus bolt-action carbine",
+    "damage": 6,
+    "range": 3.6,
+    "accurateRange": 2.6,
+    "minRange": 0,
+    "reload": 1.25,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "recoilless-57mm": {
+    "name": "57 mm shoulder recoilless rifle",
+    "damage": 22,
+    "range": 4.8,
+    "accurateRange": 3.8,
+    "minRange": 0,
+    "reload": 2.35,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 19
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.3,
+      "wood": 0.85,
+      "light": 1.15,
+      "heavy": 1.3,
+      "concrete": 0.75
+    },
+    "trajectory": "direct"
   }
 }

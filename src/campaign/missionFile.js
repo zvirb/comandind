@@ -23,6 +23,7 @@ import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
 import { RubbleComponent, getBuildingDamageState } from "../ecs/combat/BuildingDamageSystem.js";
 import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
+import { isSmokelessStoryBuilding } from "./campaignSetpieces.js";
 
 const VALID_RESOURCES = new Set([...RESOURCE_IDS, "credits"]);
 
@@ -430,6 +431,26 @@ export function validateMissionFile(missionInput, options = {}) {
             }
         } else if (goal.type === "bring" && !goal.area) {
             errors.push({ path: `${basePath}.area`, message: "bring goal requires area" });
+        } else if (goal.type === "convoy-escort" || goal.type === "convoy-ambush") {
+            const convoyIds = new Set((mission.convoys || []).map((c) => c?.id).filter(Boolean));
+            if (!goal.convoyId || !convoyIds.has(goal.convoyId)) {
+                errors.push({ path: `${basePath}.convoyId`, message: `references unknown convoy id "${goal.convoyId}"` });
+            }
+            if (goal.type === "convoy-escort" && !(Number(goal.minArrived) >= 1)) {
+                errors.push({ path: `${basePath}.minArrived`, message: "convoy-escort goal requires minArrived >= 1" });
+            }
+            if (goal.type === "convoy-ambush" && !(Number(goal.minDestroyed) >= 1) && !(Number(goal.minRaidedCrates) >= 1)) {
+                errors.push({ path: basePath, message: "convoy-ambush goal requires minDestroyed >= 1 or minRaidedCrates >= 1" });
+            }
+        } else if (goal.type === "power-ring-finale" && !mission.powerRingFinale && !goal.perspective) {
+            errors.push({ path: basePath, message: "power-ring-finale goal requires mission.powerRingFinale or goal.perspective" });
+        }
+    }
+
+    for (let i = 0; i < (mission.diplomacy || []).length; i++) {
+        const rule = mission.diplomacy[i];
+        if (rule && rule.sideA && rule.sideB && rule.sideA === rule.sideB) {
+            errors.push({ path: `diplomacy[${i}]`, message: `diplomacy rule cannot target same side "${rule.sideA}"` });
         }
     }
 
@@ -529,6 +550,8 @@ export function spawnEntitySpec(spec, {
                 b.constructionProgress = 1;
                 if (spec.facing !== undefined) b.facing = spec.facing;
                 if (spec.tag) b.missionTag = spec.tag;
+                if (spec.neverSmokes === true || isSmokelessStoryBuilding(spec.type)) b.neverSmokes = true;
+                if (spec.setpieceAnimation) b.setpieceAnimation = spec.setpieceAnimation;
                 if (tileMap && b.blocksGround !== false) {
                     const fw = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
                     const fh = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
@@ -543,7 +566,13 @@ export function spawnEntitySpec(spec, {
             }
         } else {
             if (entityFactory?.createUnit) {
-                entity = entityFactory.createUnit(spec.type, wx, wy, owner);
+                entity = entityFactory.createUnit(
+                    spec.type,
+                    wx,
+                    wy,
+                    owner,
+                    spec.paintVariant ? { paintVariant: spec.paintVariant } : undefined
+                );
             }
             if (!entity) {
                 entity = world.createEntity();
@@ -551,6 +580,7 @@ export function spawnEntitySpec(spec, {
                 entity.addComponent(new HealthComponent(100));
                 const u = new UnitComponent(spec.type, owner, 0, owner);
                 u.isBuilder = isBuilderType(spec.type);
+                if (spec.paintVariant) u.paintVariant = spec.paintVariant;
                 entity.addComponent(u);
                 const mv = new MovementComponent();
                 mv.speed = 120;
@@ -560,7 +590,10 @@ export function spawnEntitySpec(spec, {
                 world.refreshEntity(entity);
             }
             const u = entity.getComponent?.(UnitComponent);
-            if (u && spec.tag) u.missionTag = spec.tag;
+            if (u) {
+                if (spec.tag) u.missionTag = spec.tag;
+                if (spec.paintVariant && !u.paintVariant) u.paintVariant = spec.paintVariant;
+            }
             if (Number.isInteger(spec.rank) && spec.rank > 0) {
                 setEntityVeterancyRank(entity, spec.rank, { rules: rules?.veterancy, grantThresholdXp: true });
             }

@@ -13,6 +13,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
 import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
+import { canHijackEnemyVehicle, isNalfVehicleThief, isSabotageableBuilding, isSaboteurEntity } from "./combat/specialistsAndHeroes.js";
 import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
@@ -522,6 +523,18 @@ export class SelectionSystem extends System {
             const engineerIds = selectedArr.filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
             if (engineerIds.length > 0 && engineerIds.length === selectedArr.length && isCapturableBuilding(target, selectedArr[0])) {
                 return { kind: "capture", target, engineerIds };
+            }
+            const saboteurIds = selectedArr.filter((entity) => isSaboteurEntity(entity)).map((entity) => entity.id);
+            if (saboteurIds.length > 0 && saboteurIds.length === selectedArr.length && isSabotageableBuilding(target, selectedArr[0], this.world)) {
+                return { kind: "capture", target, engineerIds: saboteurIds };
+            }
+        }
+        if (target && target.hasComponent?.(UnitComponent) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const thiefIds = selectedArr.filter((entity) => isNalfVehicleThief(entity)).map((entity) => entity.id);
+            if (thiefIds.length > 0 && thiefIds.length === selectedArr.length
+                && selectedArr.some((entity) => canHijackEnemyVehicle(target, entity, { world: this.world }).ok)) {
+                return { kind: "capture", target, engineerIds: thiefIds };
             }
         }
         if (target?.hasComponent?.(TransportComponent)) {

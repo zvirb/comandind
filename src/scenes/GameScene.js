@@ -49,6 +49,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
 import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -109,6 +110,8 @@ import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
+import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
+import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
@@ -328,7 +331,7 @@ export class GameScene {
             : null;
         this.campaignDifficulty = campaignDifficulty;
 
-        const norm = normalizeMatchPlayers(params.players, {
+        const norm = normalizeMatchPlayers(params.players || params.mission?.players, {
             playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
             playerId: params.playerId || null
         });
@@ -357,6 +360,7 @@ export class GameScene {
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
+            superweapons: params.superweapons !== false,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -537,6 +541,37 @@ export class GameScene {
         this.world.addSystem(this.navalCombatSystem);
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
+        this.superweaponSystem = new SuperweaponSystem(this.world, {
+            match: this.match,
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            entityFactory: () => this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            rules: gameData.rules?.superweapons,
+            enabled: this.superweaponsEnabled,
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0,
+            onReady: ({ sideId, weaponName, x, y }) => {
+                if (sideId !== this.playerId) return;
+                this.emitAlert({ kind: "superweapon-ready", title: `${weaponName} ready`, x, y });
+                this.showNotice(`${weaponName} ready!`);
+                this.baseControls?.refresh?.();
+            },
+            onLaunch: ({ weaponName, targetX, targetY }) => {
+                this.emitAlert({ kind: "superweapon-launched", title: `Warning: ${weaponName} launched!`, x: targetX, y: targetY });
+                this.showNotice(`WARNING: ${weaponName} launched!`);
+                this.baseControls?.refresh?.();
+            },
+            onIntercepted: ({ weaponId }) => {
+                if (weaponId === "atomic-bomber") {
+                    this.showNotice("Atomic bomber shot down — payload lost!");
+                }
+            },
+            onAborted: ({ weaponName }) => {
+                this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
+            }
+        });
+        this.world.addSystem(this.superweaponSystem);
         this.carrierSystem = new CarrierSystem(this.world, {
             unitDefs: gameData.units,
             airUnitSystem: this.airUnitSystem
@@ -589,6 +624,7 @@ export class GameScene {
                 match: this.match,
                 rules
             });
+            if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -606,6 +642,13 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.repairs);
+            this.specialistsAndHeroes = new SpecialistAndHeroSystem(this.world, {
+                tileSize: this.tileMap.tileSize,
+                onVisualChange: (entity) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
+            this.world.addSystem(this.specialistsAndHeroes);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -914,39 +957,27 @@ export class GameScene {
                 difficulty: campaignDifficulty,
                 requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
                 onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onIntercept: (msg) => {
+                    const kind = msg.channel === "printer"
+                        ? "ring-load-warning"
+                        : (msg.channel === "teletype" ? "teletype-intercept" : "radio-intercept");
+                    this.emitAlert?.({
+                        kind,
+                        title: msg.speaker || (msg.channel === "printer" ? "RING LOAD ABOVE LIMIT" : "Intercept"),
+                        detail: msg.text,
+                        severity: msg.alertSeverity || undefined
+                    });
+                },
+                onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
                 onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
                 onFinishPrompt: () => this.renderMissionFinishPrompt?.()
             });
+            if (this.match?.diplomacy && this.world) {
+                this.world.diplomacy = this.match.diplomacy;
+            }
             const savedRt = saved?.meta?.missionRuntime;
             if (savedRt) {
-                this.missionRuntime.elapsedSeconds = Number(savedRt.elapsedSeconds) || 0;
-                if (Array.isArray(savedRt.firedEvents)) {
-                    for (const evId of savedRt.firedEvents) this.missionRuntime.firedEvents.add(evId);
-                }
-                if (Array.isArray(savedRt.warnedEvents)) {
-                    for (const evId of savedRt.warnedEvents) this.missionRuntime.warnedEvents.add(evId);
-                }
-                if (Array.isArray(savedRt.pendingDelayedEvents)) {
-                    for (const entry of savedRt.pendingDelayedEvents) {
-                        if (Array.isArray(entry) && typeof entry[0] === "string" && Number.isFinite(Number(entry[1]))) {
-                            this.missionRuntime.pendingDelayedEvents.set(entry[0], Number(entry[1]));
-                        }
-                    }
-                }
-                this.missionRuntime.awaitingFinishChoice = Boolean(savedRt.awaitingFinishChoice);
-                this.missionRuntime.lookingAfterBase = Boolean(savedRt.lookingAfterBase);
-                if (savedRt.goals && typeof savedRt.goals === "object") {
-                    for (const [goalId, gState] of Object.entries(savedRt.goals)) {
-                        const target = this.missionRuntime.goalStates.get(goalId);
-                        if (!target || !gState) continue;
-                        target.done = Boolean(gState.done);
-                        target.failed = Boolean(gState.failed);
-                        target.hidden = Boolean(gState.hidden);
-                        target.holdSeconds = Number(gState.holdSeconds) || 0;
-                        if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
-                        if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
-                    }
-                }
+                this.missionRuntime.loadFromJSON(savedRt);
                 if (this.missionRuntime.awaitingFinishChoice) {
                     this.missionRuntime.finishPromptEmitted = true;
                     this.renderMissionFinishPrompt?.();
@@ -1188,6 +1219,26 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.superweaponSystem) {
+            this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        }
+        this.superweaponLook = new SuperweaponLookSystem(this.world, {
+            application,
+            camera,
+            superweaponSystem: this.superweaponSystem,
+            selectionSystem: this.selectionSystem,
+            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getPointerWorld: () => {
+                const st = this.cursorController?.state;
+                return st?.hasPointer && camera?.screenToWorld
+                    ? camera.screenToWorld(st.clientX, st.clientY, application.view)
+                    : null;
+            },
+            getWind,
+            tileSize,
+            reducedMotion
+        });
+        this.world.addSystem(this.superweaponLook);
         this.projectileSystem.onFire = (shot) => {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
@@ -1345,27 +1396,7 @@ export class GameScene {
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
-                missionRuntime: this.missionRuntime ? {
-                    elapsedSeconds: this.missionRuntime.elapsedSeconds,
-                    firedEvents: [...this.missionRuntime.firedEvents],
-                    warnedEvents: [...this.missionRuntime.warnedEvents],
-                    pendingDelayedEvents: [...this.missionRuntime.pendingDelayedEvents.entries()],
-                    awaitingFinishChoice: Boolean(this.missionRuntime.awaitingFinishChoice),
-                    lookingAfterBase: Boolean(this.missionRuntime.lookingAfterBase),
-                    goals: Object.fromEntries(
-                        [...this.missionRuntime.goalStates.entries()].map(([id, st]) => [
-                            id,
-                            {
-                                done: st.done,
-                                failed: st.failed,
-                                hidden: st.hidden,
-                                holdSeconds: st.holdSeconds,
-                                initialResource: st.initialResource,
-                                initialTargetCount: st.initialTargetCount
-                            }
-                        ])
-                    )
-                } : null,
+                missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
@@ -3728,6 +3759,7 @@ export class GameScene {
                 weather: "sunny"
             });
             stepTownReactions(this.match, deltaTime, {
+                hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
                 simTimeMs: (this.world?.tick || 0) * 16
             });
             stepCivilianSide(this.match, {
@@ -4237,10 +4269,12 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.superweaponLook = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
+        this.superweaponSystem = null;
         this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;

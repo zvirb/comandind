@@ -8,6 +8,7 @@ import { Knots } from "../pathfinding/Knots.js";
 import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
 import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
 import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
+import { getRaidLeaderSpeedMultiplier } from "./combat/specialistsAndHeroes.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -48,9 +49,9 @@ export class PathfindingSystem extends System {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
             groupIdOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
             onReroute: (entity, points) => this.reroute(entity, points),
-            speedOf: (entity, movement, transform) => (typeof this.world?.getSpeedMultiplier === "function"
+            speedOf: (entity, movement, transform) => ((typeof this.world?.getSpeedMultiplier === "function"
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                : movement.speed),
+                : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)),
             // A leader that waits for its group has the cap 0, but it can still be asked aside
             capOf: (entity) => this.plans.get(entity.id)?.speedCap ?? Infinity
         };
@@ -545,9 +546,9 @@ export class PathfindingSystem extends System {
         }
 
         // Never overshoot the waypoint: past it could be a wall
-        const baseSpeed = typeof this.world?.getSpeedMultiplier === "function"
+        const baseSpeed = (typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-            : movement.speed;
+            : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48);
         const speedCap = this.plans.get(entity.id)?.speedCap;
         const effectiveSpeed = speedCap !== null && speedCap !== undefined ? Math.min(baseSpeed, speedCap) : baseSpeed;
         if (velocity && hasHandling(movement)) {

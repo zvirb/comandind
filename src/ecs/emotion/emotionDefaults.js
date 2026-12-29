@@ -66,7 +66,7 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
     eligibility: Object.freeze({
         classes: Object.freeze(["infantry", "vehicle", "air", "naval"]),
         neverPanicCapabilities: Object.freeze(["commando", "hero"]),
-        neverPanicUnitIds: Object.freeze(["commando"]),
+        neverPanicUnitIds: Object.freeze(["commando", "wall-commander", "raid-leader", "alpine-marksman"]),
         excludedUnitIds: Object.freeze(["landmine", "sea-mine"]),
         pauseInTransport: true,
         excludeUnpackedRigs: true
@@ -87,6 +87,12 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
         radiusTiles: 8,
         fearFadeBonus: 10,
         panicLineBonus: 45
+    }),
+    wallCommander: Object.freeze({
+        unitIds: Object.freeze(["wall-commander"]),
+        radiusTiles: 6,
+        fearFadeBonus: 16,
+        panicLineBonus: 65
     })
 });
 
@@ -148,8 +154,14 @@ export function computePanicLine(loyalty, rules = DEFAULT_EMOTION_RULES, options
     const r = resolveRules(rules);
     const clampedLoyalty = clampEmotion(loyalty, r);
     const base = r.thresholds.panicBase + Math.trunc((clampedLoyalty * r.thresholds.panicLoyaltyPermille) / 1000);
-    if (!options?.nearCouncilTent) return base;
-    const bonus = Math.max(0, Math.trunc(Number(r.councilTent?.panicLineBonus) || 0));
+    let bonus = 0;
+    if (options?.nearCouncilTent) {
+        bonus += Math.max(0, Math.trunc(Number(r.councilTent?.panicLineBonus) || 0));
+    }
+    if (options?.nearWallCommander) {
+        bonus += Math.max(0, Math.trunc(Number(r.wallCommander?.panicLineBonus) || 0));
+    }
+    if (bonus <= 0) return base;
     return Math.min(Math.max(base, r.bounds.max - 1), base + bonus);
 }
 
@@ -302,6 +314,9 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     const tentFadeBonus = context.nearCouncilTent
         ? Math.max(0, Math.trunc(Number(r.councilTent?.fearFadeBonus) || 0))
         : 0;
+    const commanderFadeBonus = context.nearWallCommander
+        ? Math.max(0, Math.trunc(Number(r.wallCommander?.fearFadeBonus) || 0))
+        : 0;
 
     const restPride = restingPrideForRank(current.rank, r);
     let nextPride = current.pride;
@@ -312,7 +327,7 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     }
 
     return {
-        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade - tentFadeBonus, r),
+        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade - tentFadeBonus - commanderFadeBonus, r),
         anger: clampEmotion(current.anger - r.step.angerFade, r),
         pride: clampEmotion(nextPride, r),
         loyalty: current.loyalty,

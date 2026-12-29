@@ -1609,6 +1609,24 @@ export function executeCommand(command, context = {}) {
     }
 
     case COMMAND_TYPES.SUPERWEAPON: {
+        const sw = world?.superweaponSystem ?? context.superweaponSystem ?? null;
+        if (sw && typeof sw.fire === "function") {
+            const res = sw.fire(playerId, { weaponId: payload.weaponId, x: payload.x, y: payload.y });
+            if (!res?.ok) {
+                return { ...base, ok: false, affectedIds: [], reason: res?.reason ?? "superweapon_refused" };
+            }
+            const event = {
+                type: COMMAND_TYPES.SUPERWEAPON,
+                tick,
+                playerId,
+                weaponId: res.weaponId ?? payload.weaponId,
+                x: res.targetX ?? payload.x,
+                y: res.targetY ?? payload.y,
+                strikeId: res.strikeId
+            };
+            emit(event);
+            return { ...base, ok: true, affectedIds: [], details: event };
+        }
         const event = {
             type: COMMAND_TYPES.SUPERWEAPON,
             tick,

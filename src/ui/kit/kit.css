@@ -1229,3 +1229,50 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .bat-setup__row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 12px; }
 .bat-setup__select { padding: 5px 8px; background: #141a20; color: #eef3f7; border: 1px solid #3e4e5e; border-radius: 3px; }
 .bat-setup__actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+.superweapon-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.94));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+}
+.superweapon-strip__btn {
+    width: 100%;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+.superweapon-strip__btn.is-ready {
+    border-color: #facc15;
+    color: #fef08a;
+}
+.superweapon-strip__warn {
+    margin: 0;
+    padding: 2px 6px;
+    border-left: 3px solid #f97316;
+    color: #fed7aa;
+    font-size: 11px;
+    font-weight: 700;
+}
+.superweapon-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.superweapon-controls__status {
+    margin: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-ink-secondary, #cbd5e1);
+}
+.superweapon-controls__status.is-ready {
+    color: #fef08a;
+    font-weight: 700;
+}

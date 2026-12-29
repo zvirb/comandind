@@ -958,6 +958,7 @@ export class AirUnitSystem {
                 // Support passes launched by another AirUnitSystem (e.g. SupplySystem's
                 // air-drop plane) are owned and advanced by that system so payloads
                 // drop through its callback rather than this global no-op instance.
+                if (ac.managedBySuperweapon) continue;
                 if (this.onPayloadDrop === NOOP_CB && this.onPassComplete === NOOP_CB) continue;
                 if (!ac.payloadDropped && ac.targetX !== null && ac.targetY !== null) {
                     const reachedTarget = moveToward(t, ac.targetX, ac.targetY, stepDist, ac);

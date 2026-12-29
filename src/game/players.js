@@ -463,3 +463,61 @@ export function migrateSavedMatchToPlayers(savedData, normalizedPlayers) {
 
     return { players, migrated: true, factionToPlayerId };
 }
+
+/** Valid pair-wise scripted diplomacy states between two active sides (CM09). */
+export const DIPLOMACY_RELATIONS = Object.freeze(["allied", "neutral", "hostile"]);
+
+const DIPLOMACY_RELATION_SET = new Set(DIPLOMACY_RELATIONS);
+
+function isDiplomaticSide(side) {
+    return Boolean(side && side !== NEUTRAL_FACTION && side !== "civilian");
+}
+
+/** Stable sorted key `"<a>|<b>"` for two distinct active sides, or null. */
+export function diplomacyPairKey(sideA, sideB) {
+    const a = sideA ? String(sideA) : "";
+    const b = sideB ? String(sideB) : "";
+    if (!isDiplomaticSide(a) || !isDiplomaticSide(b) || a === b) return null;
+    return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function readDiplomacyMap(worldOrMatch) {
+    if (!worldOrMatch || typeof worldOrMatch !== "object") return null;
+    const map = worldOrMatch.diplomacy ?? worldOrMatch.match?.diplomacy;
+    return map && typeof map === "object" && !Array.isArray(map) ? map : null;
+}
+
+/** Look up scripted pair-wise diplomacy override between two sides, or null if unset. */
+export function getDiplomacyRelation(worldOrMatch, sideA, sideB) {
+    const key = diplomacyPairKey(sideA, sideB);
+    if (!key) return null;
+    const map = readDiplomacyMap(worldOrMatch);
+    if (!map) return null;
+    const rel = map[key];
+    return DIPLOMACY_RELATION_SET.has(rel) ? rel : null;
+}
+
+/**
+ * Set a pair-wise diplomacy override (`"allied" | "neutral" | "hostile"`) on a match
+ * and mirror it onto `world.diplomacy` when `worldOrMatch` is a World with `.match`.
+ */
+export function setDiplomacyRelation(worldOrMatch, sideA, sideB, relation) {
+    const key = diplomacyPairKey(sideA, sideB);
+    if (!key) return null;
+    if (!DIPLOMACY_RELATION_SET.has(relation)) {
+        throw new Error(`Invalid diplomacy relation "${String(relation)}" (expected allied, neutral, or hostile)`);
+    }
+    if (!worldOrMatch || typeof worldOrMatch !== "object") return null;
+    const target = worldOrMatch.match && typeof worldOrMatch.match === "object"
+        ? worldOrMatch.match
+        : worldOrMatch;
+    if (!target.diplomacy || typeof target.diplomacy !== "object" || Array.isArray(target.diplomacy)) {
+        target.diplomacy = {};
+    }
+    target.diplomacy[key] = relation;
+    if (worldOrMatch.match && typeof worldOrMatch.match === "object") {
+        worldOrMatch.diplomacy = target.diplomacy;
+    }
+    return relation;
+}
+

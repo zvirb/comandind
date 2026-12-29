@@ -40,6 +40,7 @@ import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
+import { SatchelChargeComponent } from "../ecs/combat/specialistsAndHeroes.js";
 import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
 import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
@@ -209,6 +210,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     HelipadComponent,
     CarrierDeckComponent,
     VolatileComponent,
+    SatchelChargeComponent,
     OilFireComponent,
     EmotionComponent,
     TransportComponent,
@@ -366,6 +368,7 @@ export function serializeMatch({
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
+            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
             entities
         },
         match: match ? {
@@ -518,6 +521,9 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoreSeaRoutes(match, data.match?.seaRoutes);
         restoreFloatingCrates(match, data.match?.floatingCrates);
         match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
+        if (match.diplomacy && typeof match.diplomacy === "object") {
+            world.diplomacy = match.diplomacy;
+        }
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
     let restoredGround = null;
@@ -554,6 +560,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Restore wet Cherenkovite seed residue, scorch locks and organic bloom queues (AB33)
     if (world.chemicalResidueSystem && typeof world.chemicalResidueSystem.loadFromJSON === "function") {
         world.chemicalResidueSystem.loadFromJSON(data.world?.chemicalResidue ?? null);
+    }
+
+    // Restore 1950s superweapon charge slots, flights, darts, and drifting gas clouds (C10)
+    if (world.superweaponSystem && typeof world.superweaponSystem.loadFromJSON === "function") {
+        world.superweaponSystem.loadFromJSON(data.world?.superweapons ?? null);
     }
 
     return {
@@ -640,6 +651,7 @@ export function captureFastCheckpoint({
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
+            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
             entities
         },
         match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,

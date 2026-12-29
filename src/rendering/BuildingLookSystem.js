@@ -21,7 +21,9 @@ import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { coveredIdOf, matchSpriteIds } from "../data/gameData.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { AtlasSprite } from "./AtlasSprite.js";
+import { resolveAnimation } from "./atlasManifest.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
+import { isSmokelessStoryBuilding } from "../campaign/campaignSetpieces.js";
 import { SteppedValue } from "./steppedValue.js";
 import { cameraViewBounds, isPointInView } from "./vehicleMotion.js";
 import { windFlagPoints, windSmokeLean } from "../map/wind.js";
@@ -317,7 +319,12 @@ export class BuildingLookSystem extends System {
             return;
         }
         if (sprite instanceof AtlasSprite) {
-            const anim = sprite.frameCount(animation) > 0 ? animation : "idle";
+            const preferred = !building.constructing && building.setpieceAnimation
+                ? building.setpieceAnimation
+                : animation;
+            const anim = sprite.frameCount(preferred) > 0
+                ? preferred
+                : resolveAnimation(sprite.spriteDef, preferred);
             const count = sprite.frameCount(anim);
             const fps = sprite.spriteDef?.animations?.[anim]?.fps || 6;
             const f = count > 1 ? (Math.floor(now * fps / 1000) + entity.id) % count : 0;
@@ -368,6 +375,10 @@ export class BuildingLookSystem extends System {
     }
 
     showSmoke(entity, building, wind = null) {
+        if (building?.neverSmokes || isSmokelessStoryBuilding(building?.buildingType)) {
+            this.clearSmoke(entity);
+            return;
+        }
         const key = building.constructing ? "" : building.damageState;
         const shown = this.smoke.get(entity);
         if (!shown || shown.key !== key) {
