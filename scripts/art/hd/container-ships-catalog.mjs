@@ -94,6 +94,34 @@ export const CONTAINER_SHIP_SPECS = Object.freeze([
             slots: Object.freeze(buildContainerSlots({ rows: 6, cols: 3, layers: 3, zStart: -0.54, zEnd: 0.22, xSpan: 0.60, yBase: 0.54, yStep: 0.28 }))
         }),
         animations: CONTAINER_SHIP_ANIMS
+    },
+    {
+        id: "c-container-ship",
+        faction: "factionC",
+        role: "container-ship",
+        name: "GEC Box Liner",
+        variant: "gec-liner",
+        size: Object.freeze([320, 320]),
+        anchor: Object.freeze([0.5, 0.54]),
+        facings: 16,
+        ppm: 13.6,
+        hullLength: 16.0,
+        hullBeam: 3.85,
+        hullColor: "#5A6774",
+        hullLowerColor: "#46525E",
+        deckColor: "#3D464F",
+        bootColor: "#78312B",
+        superColor: "#EDE9DD",
+        accentColor: "#2C5E72",
+        team: true,
+        cameo: true,
+        containerSlots: Object.freeze({
+            layers: 3,
+            rows: 6,
+            cols: 3,
+            slots: Object.freeze(buildContainerSlots({ rows: 6, cols: 3, layers: 3, zStart: -0.55, zEnd: 0.23, xSpan: 0.58, yBase: 0.55, yStep: 0.28 }))
+        }),
+        animations: CONTAINER_SHIP_ANIMS
     }
 ]);
 
