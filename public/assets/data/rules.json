@@ -795,6 +795,14 @@
     "freeTrustPerMin": 4,
     "cutoffTrustPenalty": 18
   },
+  "seaRoute": {
+    "craftCapacity": 24,
+    "beachUnloadSeconds": 30,
+    "pierUnloadSeconds": 10,
+    "towedHarbourUnloadSeconds": 10,
+    "crateFloatSeconds": 120,
+    "dangerAvoidRadiusTiles": 6
+  },
   "cherenkoviteSprayer": {
     "organicBloomMinSeconds": 2,
     "organicBloomMaxSeconds": 4,

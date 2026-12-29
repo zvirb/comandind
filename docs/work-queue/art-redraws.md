@@ -14,7 +14,8 @@ Checked on 27 December 2026 by looking at every drawing large: 3D models at 960 
 | Crystals, oil seep | Poor: flat icons | RA03 |
 | Spore trees (Blossom Trees) | Poor: a blue lollipop. Become diseased, leafless trees, as Markus asked | RA10 |
 | Strip mines, seams, cliffs | Poor: no depth | RA04 |
-| Wrecks, rubble, wheat, pasture, crates, supply plane | Poor: flat shapes | RA05 |
+| Wrecks, rubble, crates, supply plane | Poor: flat shapes | RA05 |
+| Farm wheat fields, pastures, fences, troughs, day/night farm & animal shading | Poor: flat boxes, unshaded at night | RA13 |
 | Wild, farm and village animals (`deer`, `gazelle`, `reindeer`, `kangaroo`, `sheep`, `pig`, `hen`, `goat`, `cow`, `horse`, `camel`, `dog`) | Poor: flat 1-facing ovals mirrored horizontally | RA12 |
 | Seven plain 2050 vehicles (`b-apc`, `b-main-tank`, `b-heavy-tank`, `b-builder`, `b-artillery`, `b-bomber`, `a-special-1`) | Poor: very few parts | RA06 |
 | Houses, church, hospital (still with a red cross), laboratory, derrick | Poor: flat pictures | CV02 to CV08 |

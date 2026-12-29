@@ -10,6 +10,7 @@ import {
     UnitDeathSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
+    NavalCombatSystem,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -27,6 +28,7 @@ import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceCompon
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -55,6 +57,8 @@ import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
+import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
+import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
@@ -453,6 +457,8 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.transportSystem);
+        this.navalCombatSystem = new NavalCombatSystem(this.world);
+        this.world.addSystem(this.navalCombatSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -574,6 +580,12 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
+            this.offshoreOilSystem = new OffshoreOilSystem(this.world, {
+                match: this.match,
+                tileSize: this.tileMap.tileSize,
+                rules: gameData.rules
+            });
+            this.world.addSystem(this.offshoreOilSystem);
             this.supplyOverlay = new SupplyOverlay(application, {
                 supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
@@ -726,8 +738,10 @@ export class GameScene {
                 t.layout = layouts[i];
                 initTownPopulation(t);
                 initTownWork(t);
+                initTownBuilder(t);
                 initTownServices(t, { climate });
                 initTownMood(t);
+                initTownGathering(t);
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -771,6 +785,7 @@ export class GameScene {
                 herds: this.economy.herds,
                 transport: this.transport,
                 supply: this.supply,
+                dayNight: this.dayNight,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
@@ -2898,6 +2913,8 @@ export class GameScene {
             stepAllTownServices(this.match, deltaTime);
             stepAllTownMoods(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
+            stepAllTownBuilders(this.match, deltaTime);
+            stepAllTownGathering(this.match, deltaTime);
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
@@ -3379,6 +3396,8 @@ export class GameScene {
         this.battleEffects = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;
+        this.navalCombatSystem = null;
+        this.offshoreOilSystem = null;
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;

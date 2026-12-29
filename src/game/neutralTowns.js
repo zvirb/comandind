@@ -426,7 +426,9 @@ export function serializeNeutralTowns(match) {
         ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {}),
         ...(t.populationState ? { populationState: JSON.parse(JSON.stringify(t.populationState)) } : {}),
         ...(t.workState ? { workState: JSON.parse(JSON.stringify(t.workState)) } : {}),
+        ...(t.builderState ? { builderState: JSON.parse(JSON.stringify(t.builderState)) } : {}),
         ...(t.serviceState ? { serviceState: JSON.parse(JSON.stringify(t.serviceState)) } : {}),
+        ...(t.gatheringState ? { gatheringState: JSON.parse(JSON.stringify(t.gatheringState)) } : {}),
         ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
         ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
@@ -445,7 +447,9 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {}),
             ...(t.populationState ? { populationState: JSON.parse(JSON.stringify(t.populationState)) } : {}),
             ...(t.workState ? { workState: JSON.parse(JSON.stringify(t.workState)) } : {}),
+            ...(t.builderState ? { builderState: JSON.parse(JSON.stringify(t.builderState)) } : {}),
             ...(t.serviceState ? { serviceState: JSON.parse(JSON.stringify(t.serviceState)) } : {}),
+            ...(t.gatheringState ? { gatheringState: JSON.parse(JSON.stringify(t.gatheringState)) } : {}),
             ...(t.moodState ? { moodState: JSON.parse(JSON.stringify(t.moodState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
             ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})

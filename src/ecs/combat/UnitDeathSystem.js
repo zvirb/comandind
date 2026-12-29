@@ -13,6 +13,7 @@
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent } from "../air/AirUnits.js";
+import { SinkingShipComponent } from "./navalCombat.js";
 import { detonateVolatile } from "./volatility.js";
 
 export const DEFAULT_WRECK_DURATION_MS = 20000;
@@ -147,7 +148,10 @@ export class UnitDeathSystem extends System {
             if (!unit || !health || !transform || !health.isDead || unit.deathHandled) continue;
 
             unit.deathHandled = true;
-            entity.active = false;
+            const sinking = entity.getComponent(SinkingShipComponent);
+            if (!sinking || sinking.complete) {
+                entity.active = false;
+            }
 
             const air = entity.getComponent(AircraftComponent);
             if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) {

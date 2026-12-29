@@ -941,6 +941,27 @@
         "cutoffTrustPenalty": { "type": "number", "minimum": 0 }
       }
     },
+    "seaRoute": {
+      "type": "object",
+      "description": "Landing-craft sea route logistics rules (EC74).",
+      "additionalProperties": false,
+      "required": [
+        "craftCapacity",
+        "beachUnloadSeconds",
+        "pierUnloadSeconds",
+        "towedHarbourUnloadSeconds",
+        "crateFloatSeconds",
+        "dangerAvoidRadiusTiles"
+      ],
+      "properties": {
+        "craftCapacity": { "type": "integer", "minimum": 1 },
+        "beachUnloadSeconds": { "type": "number", "minimum": 1 },
+        "pierUnloadSeconds": { "type": "number", "minimum": 1 },
+        "towedHarbourUnloadSeconds": { "type": "number", "minimum": 1 },
+        "crateFloatSeconds": { "type": "number", "minimum": 1 },
+        "dangerAvoidRadiusTiles": { "type": "number", "minimum": 1 }
+      }
+    },
     "cherenkoviteSprayer": {
       "type": "object",
       "description": "Cherenkovite chemical sprayer organic bloom, slow ground seeding, scorch lock and Foam Tender wash-off rules (AB33 / Q87).",

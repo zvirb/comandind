@@ -344,6 +344,23 @@ export {
     SupplyDumpSystem
 } from "./economy/SupplyDumpSystem.js";
 export {
+    UNLOAD_KINDS,
+    CRAFT_STATES,
+    DEFAULT_SEA_ROUTE_RULES,
+    resolveSeaRouteRules,
+    unloadDurationForKind,
+    createSeaRoute,
+    selectMixedSeaCargo,
+    computeRouteInTransit,
+    computeSafeSeaWaypoint,
+    estimateSeaRouteThroughput,
+    serializeSeaRoutes,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    restoreFloatingCrates,
+    SeaRouteSystem
+} from "./economy/SeaRouteSystem.js";
+export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,
     MIRAGE_IDS,

@@ -2413,6 +2413,60 @@
       "factionB"
     ]
   },
+  "street-speaker": {
+    "name": "NALF Street Speaker",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "b-1950-street-speaker",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e67f7f"
+    },
+    "voiceSet": "nalf-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "streetPropaganda": {
+        "gathersCrowd": true,
+        "postsPosters": true,
+        "erodesLeadingFactionTrust": true,
+        "effectDecays": true,
+        "radiusTiles": 5,
+        "trustDecayRate": 0.15,
+        "durationSeconds": 45
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed NALF agitator; gathers crowds, puts up posters and makes towns doubt their favoured side temporarily",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Makes propaganda on town squares: gathers a crowd, puts up posters and erodes trust in the side a town favours most. Quick, but the effect wears off.",
+    "factions": [
+      "factionB"
+    ]
+  },
   "hazmat-trooper": {
     "name": "GEC Alpine Hazmat Trooper",
     "class": "infantry",
@@ -2788,6 +2842,61 @@
       "weakAgainst": "Snipers, long-range rifle fire and tight friendly formations"
     },
     "description": "Carries cushioned brass racks of pressurized amber-and-cyan hypergolic flasks launched from a spigot carbine; bursts violently if hit critically or killed.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "sales-representative": {
+    "name": "GEC Sales Representative",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 70,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "c-1950-sales-representative",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e6d27f"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "powerExhibition": {
+        "demonstratesAppliances": [
+          "electric-light",
+          "cooker",
+          "radio"
+        ],
+        "promotesPowerContract": true,
+        "radiusTiles": 5,
+        "contractDemandBoost": 0.2
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed GEC demonstrator; showcases electric light, cookers and radio on town squares to win power contracts",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Advertises Geneva's power on town squares with a lit sample case of electric light, a cooker and a radio so towns ask for a power contract.",
     "factions": [
       "factionC"
     ]
