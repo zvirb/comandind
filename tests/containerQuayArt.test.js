@@ -7,10 +7,11 @@ import { createCanvas, loadImage } from "canvas";
 import { getSheetLayout } from "../scripts/art/unitCatalog.js";
 
 const QUAYS = [
-    { id: "a-container-quay", label: "UNCC Army Port (GA-B25)" }
+    { id: "a-container-quay", label: "UNCC Army Port (GA-B25)" },
+    { id: "b-container-quay", label: "NALF Breakers' Wharf (GB-B25)" }
 ];
 
-describe("1950s Container Quay HD PBR art (GA-B25)", () => {
+describe("1950s Container Quay HD PBR art (GA-B25, GB-B25)", () => {
     for (const q of QUAYS) {
         const DIR = path.resolve(process.cwd(), "art/buildings", q.id);
         const CAMEO_DIR = path.resolve(process.cwd(), "art/cameos", `cameo-${q.id}`);
@@ -87,4 +88,20 @@ describe("1950s Container Quay HD PBR art (GA-B25)", () => {
             });
         });
     }
+
+    test("Faction A and B quay silhouettes are distinct (never recolours)", async () => {
+        const imgA = await loadImage(path.resolve(process.cwd(), "art/buildings/a-container-quay/sheet.png"));
+        const imgB = await loadImage(path.resolve(process.cwd(), "art/buildings/b-container-quay/sheet.png"));
+        const cA = createCanvas(320, 288);
+        const cB = createCanvas(320, 288);
+        cA.getContext("2d").drawImage(imgA, 320 * 3, 0, 320, 288, 0, 0, 320, 288);
+        cB.getContext("2d").drawImage(imgB, 320 * 3, 0, 320, 288, 0, 0, 320, 288);
+        const dA = cA.getContext("2d").getImageData(0, 0, 320, 288).data;
+        const dB = cB.getContext("2d").getImageData(0, 0, 320, 288).data;
+        let alphaDiff = 0;
+        for (let i = 0; i < dA.length; i += 4) {
+            if ((dA[i + 3] > 60) !== (dB[i + 3] > 60)) alphaDiff++;
+        }
+        expect(alphaDiff).toBeGreaterThan(400);
+    });
 });
