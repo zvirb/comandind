@@ -15,6 +15,7 @@ import {
 } from "../gameData.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+import { rosterForFaction, coveredIdOf } from "../capabilities.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
@@ -230,12 +231,15 @@ describe("GameDataLoader", () => {
         expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
         expect(loader.getBuildingInfo("hq").width).toBe(5);
         expect(loader.getUnitInfo("nope")).toBeNull();
-        const allUnits = [...normalizeDefinitions(readData("units")).values()];
+        const allUnits = normalizeDefinitions(readData("units"));
         for (const faction of FACTION_IDS) {
-            const expectedIds = allUnits.filter((u) => u.factions?.includes(faction)).map((u) => u.id);
+            const expected = rosterForFaction(allUnits, faction, "units");
             const loadedIds = loader.getUnitsByFaction(faction).map((u) => u.id);
-            expect(loadedIds).toHaveLength(expectedIds.length);
-            expect(loadedIds).toEqual(expect.arrayContaining(UNIT_ROLES));
+            const coveredRoles = new Set(expected.map((u) => coveredIdOf(u, faction, "units")).filter(Boolean));
+            expect(loadedIds).toHaveLength(expected.length);
+            for (const role of UNIT_ROLES) {
+                expect(loadedIds.includes(role) || coveredRoles.has(role)).toBe(true);
+            }
         }
         const colors = FACTION_IDS.map((faction) => loader.getFactionColor(faction));
         expect(new Set(colors).size).toBe(FACTION_IDS.length);

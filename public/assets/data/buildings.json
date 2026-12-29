@@ -551,6 +551,29 @@
           "role": "Cheap oasis food producer (wheat, then livestock)",
           "weakAgainst": "Fire, raiders and artillery"
         }
+      },
+      "factionC": {
+        "name": "GEC Terraced Greenhouses",
+        "description": "Three heated glasshouses with piping, a small boiler house and a concrete water cistern. Supplies wheat and upgrades to livestock in any climate.",
+        "cost": 520,
+        "costs": {
+          "food": 0,
+          "concrete": 16,
+          "steel": 10,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 520,
+        "sight": 5,
+        "spriteId": "c-1950-alpine-greenhouse",
+        "tooltip": {
+          "role": "All-climate greenhouse food producer (wheat, then livestock)",
+          "weakAgainst": "Shelling and heavy armour"
+        }
       }
     }
   },
@@ -617,6 +640,19 @@
           "role": "Low-cost timber power relay",
           "weakAgainst": "Artillery and raids"
         }
+      },
+      "factionC": {
+        "name": "GEC Switchgear Yard",
+        "description": "Neat rows of oil-cooled steel circuit breakers and ceramic bushings on a curbed concrete pad. Relays power across GEC bases.",
+        "cost": 440,
+        "buildTime": 6,
+        "health": 390,
+        "sight": 4,
+        "spriteId": "c-substation",
+        "tooltip": {
+          "role": "Precision concrete switchgear power relay",
+          "weakAgainst": "Artillery and sabotage"
+        }
       }
     }
   },
@@ -678,6 +714,19 @@
         "tooltip": {
           "role": "Cheap timber power-line pole",
           "weakAgainst": "Small arms, fire and demolition"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Lattice Mast",
+        "description": "Slim tapered steel A-frame mountain transmission mast carrying high-voltage cables.",
+        "cost": 55,
+        "buildTime": 3,
+        "health": 140,
+        "sight": 2,
+        "spriteId": "c-pylon",
+        "tooltip": {
+          "role": "Steel mountain transmission mast",
+          "weakAgainst": "Light fire and demolition"
         }
       }
     }
@@ -745,6 +794,19 @@
         "tooltip": {
           "role": "Timber railway goods halt (no power needed)",
           "weakAgainst": "Bombers, fire and sabotage"
+        }
+      },
+      "factionC": {
+        "name": "GEC Ordnance Rail Terminal",
+        "description": "Clean concrete platform under a cantilevered shell roof with a precision jib crane and fuel manifolds. Dispatches diesel-hydraulic railcars.",
+        "cost": 660,
+        "buildTime": 8,
+        "health": 560,
+        "sight": 5,
+        "spriteId": "c-rail-station",
+        "tooltip": {
+          "role": "Precision rail logistics terminal (no power needed)",
+          "weakAgainst": "Bombers and sabotage"
         }
       }
     }
@@ -962,6 +1024,19 @@
           "role": "Builds and repairs NALF boats & armed freighters (6x4 coastal)",
           "weakAgainst": "Cruisers and bombers"
         }
+      },
+      "factionC": {
+        "name": "GEC Marine Test Slipway",
+        "description": "Covered concrete boat hall with a precision overhead crane and steel slipway rails. Builds and repairs GEC patrol craft and chemical-rocket cruisers.",
+        "cost": 1480,
+        "buildTime": 19,
+        "health": 1200,
+        "sight": 6,
+        "spriteId": "c-1950-marine-slipway",
+        "tooltip": {
+          "role": "Builds and repairs GEC warships (6x4 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
       }
     }
   },
@@ -1027,6 +1102,20 @@
         "tooltip": {
           "role": "Fast timber loading jetty (2x6 coastal)",
           "weakAgainst": "Fire, naval guns and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Precision Loading Quay",
+        "description": "Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. Loads ships quickly and unloads amphibious tankers.",
+        "cost": 800,
+        "buildTime": 10,
+        "health": 780,
+        "armour": "concrete",
+        "sight": 5,
+        "spriteId": "c-1950-research-pier",
+        "tooltip": {
+          "role": "Reinforced concrete loading quay (2x6 coastal)",
+          "weakAgainst": "Naval gunfire and bombers"
         }
       }
     }
@@ -1233,6 +1322,19 @@
         "tooltip": {
           "role": "Tier 3 bush petrochemical still & oil research",
           "weakAgainst": "Bombers and shelling"
+        }
+      },
+      "factionC": {
+        "name": "GEC Basel Petrochemical & Propellant Works",
+        "description": "Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. Cracks diesel into plastics and enables Synthetic Catalytic Fuel.",
+        "cost": 1680,
+        "buildTime": 21,
+        "health": 780,
+        "sight": 5,
+        "spriteId": "c-1950-chemistry-works",
+        "tooltip": {
+          "role": "Tier 3 petrochemical & propellant works",
+          "weakAgainst": "Bombers and chain detonations"
         }
       }
     }
@@ -1647,6 +1749,58 @@
     ],
     "factions": [
       "factionB"
+    ]
+  },
+  "exhibition-pavilion": {
+    "name": "GEC Exhibition Pavilion",
+    "description": "Small glass-fronted pavilion with a thin curved concrete roof, a glowing model kitchen and enamel signs. Trains Sales Representatives and draws visitors from nearby towns.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 420,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 460,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-exhibition-pavilion",
+    "trains": [
+      "sales-representative"
+    ],
+    "effects": {
+      "powerExhibition": {
+        "attractsTownVisitors": true,
+        "contractDemandBonus": 12,
+        "radiusTiles": 24,
+        "cooldownSeconds": 75
+      }
+    },
+    "tooltip": {
+      "role": "Trains Sales Representatives; builds town power demand (2x2)",
+      "weakAgainst": "Artillery and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
     ]
   }
 }
