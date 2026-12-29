@@ -21,6 +21,15 @@ import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import {
+    SHELL_MODES,
+    computeIndirectAnnulusUnseenTiles,
+    isIndirectDefenceBuilding,
+    isOpenCrewDefence,
+    isShellModeUnlocked,
+    remanCostOf
+} from "../ecs/combat/indirectDefences.js";
+import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
@@ -54,7 +63,7 @@ import { getFactionResources } from "../game/matchState.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
-import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawReach, markerProgress } from "./kit/worldOverlays.js";
+import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -114,6 +123,7 @@ export class BaseControls {
         this.lineTool = null;
         this.rallyMarker = null;
         this.rallyPickTargets = null;
+        this.bombardPickTargets = null;
         this._rallyDrawn = false;
         this._onRallySet = (point) => {
             this.rallyMarker = point ? { x: point.x, y: point.y, atMs: this.nowMs() } : null;
@@ -1004,9 +1014,14 @@ export class BaseControls {
         this.placingFrom = yardId;
         const def = this.base.buildingDefs.get(buildingType);
         const { width, height, range } = def;
+        const minRange = def.weaponInfo?.minRange ?? def.minRange ?? 0;
+        const isIndirect = weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
+        const indirectSightCheck = isIndirect && this.dayNight?.visibilityGrid
+            ? (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+            : null;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, coastalDef: def });
+        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck, coastalDef: def });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
@@ -1270,16 +1285,21 @@ export class BaseControls {
         const canTrade = this.canTradeAt(entity);
         const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
+        const bldgComp = entity?.getComponent(BuildingComponent) ?? null;
+        const bldgDef = buildingType ? this.base.buildingDefs.get(buildingType) : null;
+        const isIndirectDef = Boolean(entity && (isIndirectDefenceBuilding(entity) || isOpenCrewDefence(bldgDef, buildingType)));
         const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
         const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
         const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
+        const pickingBombard = Boolean(isIndirectDef && (this.selectionSystem?.pointPickMode === "bombard" || this.bombardPickTargets));
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
-            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
+            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
+            isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -1297,6 +1317,63 @@ export class BaseControls {
             }
         }
         if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (isIndirectDef && bldgComp) {
+            const targets = group.length > 0 ? group : [entity];
+            const targetIds = targets.map((t) => t.id);
+            if (bldgComp.crewEmpty) {
+                const reman = remanCostOf(bldgComp, bldgDef);
+                nodes.push(el("p", { id: "defence-crew-status", class: "is-refused", role: "status" }, "Pit is empty — crew lost."));
+                const remanBtn = button({
+                    label: `Man pit (${this.costText(reman.costs) || `${reman.credits} cr`})`,
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: [entity.id], order: "reman" })
+                });
+                remanBtn.id = "defence-reman-btn";
+                tools.push(remanBtn);
+            } else {
+                const holdBtn = button({
+                    label: bldgComp.holdFire ? "Fire at will" : "Hold fire",
+                    pressed: Boolean(bldgComp.holdFire),
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, {
+                        entityIds: targetIds,
+                        order: bldgComp.holdFire ? "free_fire" : "hold_fire"
+                    })
+                });
+                holdBtn.id = "defence-hold-fire-btn";
+                const bombardBtn = button({
+                    label: pickingBombard ? "Click spot…" : (bldgComp.bombardSpot ? "Stop shelling" : "Shell spot"),
+                    pressed: Boolean(pickingBombard || bldgComp.bombardSpot),
+                    onClick: () => {
+                        if (bldgComp.bombardSpot && !pickingBombard) {
+                            this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "free_fire" });
+                        } else if (typeof this.selectionSystem?.pickPoint === "function") {
+                            this.selectionSystem.pickPoint((pt) => {
+                                if (pt) this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "bombard", x: pt.x, y: pt.y });
+                                this.refresh();
+                            }, "bombard");
+                        } else {
+                            this.bombardPickTargets = pickingBombard ? null : targets;
+                        }
+                        this.refresh();
+                    }
+                });
+                bombardBtn.id = "defence-bombard-btn";
+                tools.push(holdBtn, bombardBtn);
+                if (isOpenCrewDefence(bldgDef, buildingType) || bldgDef?.effects?.shellModes) {
+                    const modeBtns = SHELL_MODES.map((mode) => {
+                        const unlocked = isShellModeUnlocked(mode, bldgComp, this.base?.rules);
+                        const btn = button({
+                            label: mode[0].toUpperCase() + mode.slice(1),
+                            pressed: (bldgComp.shellMode || "explosive") === mode,
+                            disabled: !unlocked,
+                            onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "shell_mode", shellMode: mode })
+                        });
+                        btn.dataset.shellMode = mode;
+                        return btn;
+                    });
+                    nodes.push(el("div", { class: "base-panel__row", id: "defence-shell-modes", role: "group", "aria-label": "Shell type" }, ...modeBtns));
+                }
+            }
+        }
         if (canRally) {
             const targets = group.length > 0 ? group : [entity];
             const rallyBtn = button({
@@ -1489,6 +1566,20 @@ export class BaseControls {
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
+            if (this.bombardPickTargets) {
+                if (event.button === 0) {
+                    const targets = this.bombardPickTargets;
+                    this.bombardPickTargets = null;
+                    this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targets.map((t) => t.id), order: "bombard", x, y });
+                    this.refresh();
+                    return;
+                }
+                if (event.button === 2) {
+                    this.bombardPickTargets = null;
+                    this.refresh();
+                    return;
+                }
+            }
             if (this.rallyPickTargets) {
                 if (event.button === 0) {
                     const targets = this.rallyPickTargets;
@@ -1681,6 +1772,32 @@ export class BaseControls {
         const { dark, airLinks } = this.power.powerOf(this.playerId);
         for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
+        for (const entity of this.selectedBuildings()) {
+            if (!isIndirectDefenceBuilding(entity)) continue;
+            const c = entity.getComponent("CombatComponent");
+            const pos = entity.getComponent(TransformComponent);
+            if (!c || !pos) continue;
+            const minR = (c.minRange || 0) / tileSize;
+            const maxR = (c.range || 0) / tileSize;
+            if (this.dayNight?.visibilityGrid) {
+                const unseen = computeIndirectAnnulusUnseenTiles({
+                    centerX: pos.x,
+                    centerY: pos.y,
+                    minRangeTiles: minR,
+                    maxRangeTiles: maxR,
+                    tileSize,
+                    mapWidth: this.tileMap.width,
+                    mapHeight: this.tileMap.height,
+                    isTileSeen: (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+                });
+                for (let i = 0; i < unseen.length; i++) {
+                    g.rect(unseen[i].tx * tileSize, unseen[i].ty * tileSize, tileSize, tileSize);
+                }
+                if (unseen.length > 0) g.fill({ color: 0x0b0d10, alpha: 0.28 });
+            }
+            drawRangeCircle(g, pos.x, pos.y, maxR, "weapon");
+            if (minR > 0) drawRangeCircle(g, pos.x, pos.y, minR, "minimum");
+        }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
     }

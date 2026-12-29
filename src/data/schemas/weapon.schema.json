@@ -122,6 +122,20 @@
       "exclusiveMinimum": 0,
       "maximum": 30,
       "description": "Distance in tiles up to which a stationary shot at a stationary target does not lose accuracy."
+    },
+    "salvo": {
+      "type": "object",
+      "description": "Multi-shot barrage salvo fired over a ground patch before a long reload (C29).",
+      "additionalProperties": false,
+      "required": ["shots", "intervalSeconds", "spreadTiles", "reloadSeconds"],
+      "properties": {
+        "shots": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "intervalSeconds": { "type": "number", "minimum": 0, "maximum": 10 },
+        "spreadTiles": { "type": "number", "minimum": 0, "maximum": 20 },
+        "reloadSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 300 },
+        "minGroupEnemies": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "orAnyVehicle": { "type": "boolean" }
+      }
     }
   }
 }
