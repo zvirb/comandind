@@ -1,0 +1,39 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 16,
+  "team": false,
+  "animations": {
+    "fallback": {
+      "frames": 2,
+      "fps": 6,
+      "loop": false
+    },
+    "fire": {
+      "frames": 2,
+      "fps": 7,
+      "loop": true
+    },
+    "kneel": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "prone": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "spot": {
+      "frames": 2,
+      "fps": 2.5,
+      "loop": true
+    }
+  }
+}
