@@ -1,5 +1,6 @@
 import { Component } from "./Component.js";
 import { DEFAULT_DROPOFF_RADIUS, DEFAULT_DROPOFF_TYPES, dropoffRank } from "./economy/haulage.js";
+import { createCargoProgressState } from "./economy/cargoSteps.js";
 import { noTrouble, shiftTrouble } from "./economy/stuckHaulers.js";
 import {
     createResourcePool,
@@ -208,6 +209,7 @@ export class HarvesterComponent extends Component {
         this.unloadProgress = 0;
         this.unloadPhase = null;
         this.dockQueueSlot = -1;
+        this.cargoState = createCargoProgressState();
     }
 
     /** The map grew: the last drive order points at the same ground. */

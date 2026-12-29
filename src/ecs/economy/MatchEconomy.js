@@ -18,6 +18,7 @@ import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
+import { scaleUnloadDurationMs } from "./cargoSteps.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
@@ -344,8 +345,11 @@ export class MatchEconomy {
             const queue = queueOf(comp.homeRefineryId);
             if (!queue) continue;
             const startTime = Number.isFinite(comp.unloadStartTime) ? comp.unloadStartTime : now;
+            const durationMs = comp.cargoState
+                ? scaleUnloadDurationMs(comp.unloadTime, comp.cargoState.unloadInitialLoad || comp.currentLoad, comp.maxCapacity)
+                : comp.unloadTime;
             const req = queue.requestDock(entity.id, comp.carriedResourceType || "crystal", startTime, {
-                durationMs: comp.unloadTime
+                durationMs
             });
             if (req.status === "docked" && queue.active) {
                 queue.active.progress = comp.unloadProgress ?? queue.active.progress;
@@ -355,8 +359,11 @@ export class MatchEconomy {
         for (const { entity, comp } of queued.sort((a, b) => (a.comp.dockQueueSlot ?? 0) - (b.comp.dockQueueSlot ?? 0) || a.entity.id - b.entity.id)) {
             const queue = queueOf(comp.homeRefineryId);
             if (!queue) continue;
+            const durationMs = comp.cargoState
+                ? scaleUnloadDurationMs(comp.unloadTime, comp.cargoState.unloadInitialLoad || comp.currentLoad, comp.maxCapacity)
+                : comp.unloadTime;
             queue.requestDock(entity.id, comp.carriedResourceType || "crystal", now, {
-                durationMs: comp.unloadTime
+                durationMs
             });
         }
     }

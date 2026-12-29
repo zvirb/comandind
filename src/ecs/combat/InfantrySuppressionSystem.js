@@ -18,6 +18,7 @@ import { HealthComponent, TransformComponent, UnitComponent } from "../Component
 import { isInfantryUnit } from "../economy/CrystalHazardSystem.js";
 import { System } from "../System.js";
 import { isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf } from "./targeting.js";
+import { computeSoldierSuppression } from "./soldierTactics.js";
 
 export const DEFAULT_SUPPRESSION_RULES = Object.freeze({
     threshold: 100,
@@ -209,12 +210,13 @@ export class InfantrySuppressionSystem extends System {
         const now = this.nowMs;
         const directHitIds = new Set();
         const explicitSupp = Number(weapon.suppression);
+        const soldierSupp = computeSoldierSuppression(impact.attacker, weapon, now, { world: this.world });
         const hitAmount = explicitSupp > 0
             ? explicitSupp
-            : (explosive ? this.rules.explosiveHitSuppression : this.rules.smallArmsHitSuppression);
+            : (soldierSupp ? soldierSupp.hitSuppression : (explosive ? this.rules.explosiveHitSuppression : this.rules.smallArmsHitSuppression));
         const nearAmount = explicitSupp > 0
             ? Math.max(1, Math.round(explicitSupp * 0.7))
-            : (explosive ? this.rules.explosiveNearSuppression : this.rules.smallArmsNearSuppression);
+            : (soldierSupp ? soldierSupp.nearSuppression : (explosive ? this.rules.explosiveNearSuppression : this.rules.smallArmsNearSuppression));
 
         const hits = Array.isArray(impact.hits) ? impact.hits : [];
         for (const hit of hits) {

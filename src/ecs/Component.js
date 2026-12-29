@@ -340,6 +340,12 @@ export class UnitComponent extends Component {
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
         this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage
+        this.abilities = null; // AB32: cloned structured abilities from units.json
+        this.stationarySinceMs = null; // AB32: tripod HMG brace timer
+        this.flashBlindedUntilMs = 0; // AB32: Facility Shock Guard flash-smoke accuracy debuff
+        this.nextFlashCanisterAtMs = 0; // AB32: Facility Shock Guard canister cooldown
+        this.onRoof = false; // U39/AB32: soldier standing on flat roof
+        this.garrisonedInBuildingType = null; // AB26/AB32: garrisoned building id (e.g. garrison-blockhouse)
     }
 
     shiftPosition(shift) {
