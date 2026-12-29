@@ -136,6 +136,7 @@ import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
 import { animalSpriteId } from "../game/livestock.js";
+import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -796,6 +797,10 @@ export class GameScene {
                     this.refreshAlertFeed();
                 }
             });
+            if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
+                this.acrossWaterHints = createAcrossWaterHintTracker();
+                this.showNextAcrossWaterHint();
+            }
         }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
@@ -996,6 +1001,8 @@ export class GameScene {
                     biome: this.mapBiome,
                     mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
                     mapId: this.params?.mapId || null,
+                    skirmishMode: this.params?.skirmishMode || "normal",
+                    acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
@@ -1113,6 +1120,19 @@ export class GameScene {
                     ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, sideId)
                     : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
+            }
+            if (this.params?.skirmishMode === "across-the-water" && this.tileMap) {
+                const waterSpot = findStartingLandingCraftSpot(this.tileMap, starts[startIdx]);
+                if (waterSpot) {
+                    try {
+                        const craft = sideId === this.playerId
+                            ? this.entityFactory.createPlayerUnit("landing-craft", waterSpot.x, waterSpot.y, sideId)
+                            : this.entityFactory.createUnit("landing-craft", waterSpot.x, waterSpot.y, sideId);
+                        if (craft) spawned.push(craft);
+                    } catch {
+                        // Ignore missing optional unit def in minimal test fixtures
+                    }
+                }
             }
         }
         return spawned;
@@ -1779,6 +1799,72 @@ export class GameScene {
         this.noticeTimer = null;
     }
 
+    /** Show the next unseen Across the water hint card (GM41). */
+    showNextAcrossWaterHint() {
+        this.removeAcrossWaterHint();
+        if (!this.acrossWaterHints || typeof document === "undefined" || !document.body) return;
+        const hint = this.acrossWaterHints.getNextHint();
+        if (!hint) return;
+        const remaining = this.acrossWaterHints.getRemainingHints().length;
+        const card = document.createElement("aside");
+        card.id = "across-water-hint";
+        card.setAttribute("role", "status");
+        card.setAttribute("aria-label", hint.title);
+        card.style.cssText = [
+            "position:fixed",
+            "bottom:96px",
+            "right:16px",
+            "max-width:300px",
+            "padding:10px 12px",
+            "background:rgba(15,23,42,0.94)",
+            "border:1px solid #38bdf8",
+            "border-radius:6px",
+            "color:#e2e8f0",
+            "font-family:sans-serif",
+            "font-size:13px",
+            "line-height:1.35",
+            "z-index:902",
+            "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
+        ].join(";");
+
+        const title = document.createElement("div");
+        title.textContent = hint.title;
+        title.style.cssText = "font-weight:700;color:#7dd3fc;margin-bottom:4px;font-size:13px;";
+        const body = document.createElement("div");
+        body.textContent = hint.body;
+        body.style.cssText = "margin-bottom:8px;";
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+
+        const hideBtn = document.createElement("button");
+        hideBtn.type = "button";
+        hideBtn.textContent = "Hide hints";
+        hideBtn.style.cssText = "padding:3px 8px;border:1px solid #475569;border-radius:4px;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;";
+        hideBtn.onclick = () => {
+            this.acrossWaterHints?.setDisabled(true);
+            this.removeAcrossWaterHint();
+        };
+
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.textContent = remaining > 1 ? "Next hint" : "Got it";
+        nextBtn.style.cssText = "padding:3px 10px;border:1px solid #38bdf8;border-radius:4px;background:#0369a1;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;";
+        nextBtn.onclick = () => {
+            this.acrossWaterHints?.markSeen(hint.id);
+            this.showNextAcrossWaterHint();
+        };
+
+        actions.append(hideBtn, nextBtn);
+        card.append(title, body, actions);
+        document.body.appendChild(card);
+        this.acrossWaterHintEl = card;
+    }
+
+    removeAcrossWaterHint() {
+        if (this.acrossWaterHintEl) this.acrossWaterHintEl.remove();
+        this.acrossWaterHintEl = null;
+    }
+
     /** Place player-controlled units in a block at the centre of the view (optional tile offset). */
     spawnUnits(unitId, count, faction, offsetTiles = null) {
         const { camera } = this.services;
@@ -1887,6 +1973,8 @@ export class GameScene {
             mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome || "Skirmish",
             biome: this.mapBiome,
             faction: this.playerFaction,
+            skirmishMode: this.params?.skirmishMode || "normal",
+            acrossWaterKind: this.params?.acrossWaterKind || null,
             playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
             tick: this.world?.tick ?? 0
         };
@@ -2526,6 +2614,8 @@ export class GameScene {
                     biome: this.mapBiome,
                     mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
                     mapId: this.params?.mapId || null,
+                    skirmishMode: this.params?.skirmishMode || "normal",
+                    acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
@@ -3132,6 +3222,8 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.removeAcrossWaterHint();
+        this.acrossWaterHints = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;
         this.alertManager?.clear();
