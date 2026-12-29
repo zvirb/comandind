@@ -169,6 +169,9 @@ export function saveMapFile({
     const flags = ArrayBuffer.isView(tileMap.flags)
         ? tileMap.flags
         : new Uint8Array(expected);
+    const waterDepth = ArrayBuffer.isView(tileMap.waterDepth)
+        ? tileMap.waterDepth
+        : new Uint8Array(expected);
 
     const payload = {
         version: MAP_FORMAT_VERSION,
@@ -180,7 +183,8 @@ export function saveMapFile({
             encoding: LAYER_ENCODING,
             terrain: encodeRle(tileMap.terrain),
             elevation: encodeRle(elevation),
-            flags: encodeRle(flags)
+            flags: encodeRle(flags),
+            waterDepth: encodeRle(waterDepth)
         },
         resources: cloneJsonValue(resources, []),
         stripMines: cloneJsonValue(stripMines, []),
@@ -258,6 +262,12 @@ export function loadMapFile(json, { verifyChecksum = true } = {}) {
     tileMap.terrain.set(terrain);
     tileMap.elevation.set(elevation);
     tileMap.flags.set(flags);
+    if (Array.isArray(data.layers.waterDepth)) {
+        tileMap.waterDepth.set(decodeRle(data.layers.waterDepth, total, Uint8Array));
+    } else {
+        // Old maps without stored depth get it computed by distance from shore (M46).
+        tileMap.recomputeWaterDepth({ addSandbanks: false });
+    }
 
     return {
         version: data.version,

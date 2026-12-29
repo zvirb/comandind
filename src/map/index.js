@@ -8,7 +8,10 @@ export {
     TERRAIN_COST,
     TERRAIN_NAME,
     TILE_FLAGS,
-    TileMap
+    TileMap,
+    WATER_DEPTH,
+    computeWaterDepth,
+    waterDepthAt
 } from "./TileMap.js";
 
 export { MapShift } from "./MapShift.js";
