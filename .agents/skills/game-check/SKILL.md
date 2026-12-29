@@ -16,10 +16,10 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | To show | Page |
 |---|---|
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
-| A match | `game` (the same map every time; `--seed` picks another, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
+| A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
-| Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a -3,0"` or `--cheat "stance hold a"` or `--cheat "herd cow 3"` (optional `--advance <seconds>` to fast-forward) |
+| Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a -3,0"`, `--select mobile-mine`, `--cheat "stance hold a"` or `--cheat "herd cow 3"` (optional `--advance <seconds>` to fast-forward) |
 | Sample units and a building | `"game?debug=sprites"` |
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |
 | Animal art | `"roster?view=animals&anim=walk"` |

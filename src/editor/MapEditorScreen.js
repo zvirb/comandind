@@ -647,8 +647,11 @@ export class MapEditorScreen {
         this.model.resources = loaded.resources;
         this.model.startingPositions = loaded.startingPositions;
         this.model.props = loaded.props;
+        this.model.stripMines = loaded.stripMines;
         this.model.dieselSeeps = loaded.dieselSeeps;
         this.model.marineOilSeeps = loaded.marineOilSeeps;
+        this.model.wildHerds = loaded.wildHerds;
+        this.model.blossomTrees = loaded.blossomTrees;
         this.model.bolideCraters = loaded.bolideCraters;
         this.syncInputsFromModel();
         this.fitZoom();
@@ -800,6 +803,37 @@ export class MapEditorScreen {
             ctx.lineTo(cx - s * 0.28, cy + s * 0.08);
             ctx.closePath();
             ctx.fill();
+        }
+
+        // 3b. Strip mine pits (steel, concrete, copper)
+        const MINE_COLORS = { steel: "#6E9BB8", concrete: "#94A3B8", copper: "#D97B4F" };
+        for (const site of this.model.stripMines || []) {
+            const mx = site.x * s;
+            const my = site.y * s;
+            const mw = site.width * s;
+            const mh = site.height * s;
+            ctx.fillStyle = "rgba(38, 35, 32, 0.72)";
+            ctx.fillRect(mx, my, mw, mh);
+            ctx.strokeStyle = MINE_COLORS[site.resourceType] || "#94A3B8";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(mx + 1, my + 1, Math.max(2, mw - 2), Math.max(2, mh - 2));
+            for (const seam of site.seamTiles || []) {
+                ctx.fillStyle = MINE_COLORS[seam.resourceType || site.resourceType] || "#94A3B8";
+                ctx.fillRect(seam.x * s + s * 0.2, seam.y * s + s * 0.2, s * 0.6, s * 0.6);
+            }
+        }
+
+        // 3c. Wild herds (food)
+        for (const herd of this.model.wildHerds || []) {
+            const cx = (herd.x + (herd.width || 2) * 0.5) * s;
+            const cy = (herd.y + (herd.height || 2) * 0.5) * s;
+            ctx.fillStyle = "#eab308";
+            ctx.strokeStyle = "#0b0d10";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(3, s * 0.45), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
         }
 
         // 4. Land diesel seeps

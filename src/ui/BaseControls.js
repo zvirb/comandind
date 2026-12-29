@@ -23,7 +23,7 @@ import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
-import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -47,6 +47,8 @@ import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
 import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
+import { compassOf, nearestFreePit } from "./oreHint.js";
+import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawReach, markerProgress } from "./kit/worldOverlays.js";
@@ -92,8 +94,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -1661,10 +1663,15 @@ export class BaseControls {
             keyMap: this.keyMap
         });
         const stance = this.stanceOfUnits(mode.units);
+        const mineSummary = mode.units.map((u) => {
+            const m = u.getComponent(MobileMineComponent);
+            return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
+        });
         const key = JSON.stringify([
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
-            stance
+            stance,
+            mineSummary
         ]);
         if (key === this.unitCardKey) return;
         this.unitCardKey = key;
@@ -1756,9 +1763,117 @@ export class BaseControls {
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
+        const mineNodes = this._buildMineGuideNodes(mode.units);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...stanceNodes, ordersGrid);
         this.unitCard.hidden = false;
+    }
+
+    _buildMineGuideNodes(units) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
+        if (mines.length === 0) return [];
+
+        if (units.length === 1) {
+            const mine = units[0].getComponent(MobileMineComponent);
+            if (mine?.unpacked) {
+                const res = mine.resourceType || (isOilRigEntity(units[0]) ? "diesel" : "ore");
+                const label = res.charAt(0).toUpperCase() + res.slice(1);
+                const verb = isOilRigEntity(units[0]) ? "Pumping" : "Digging";
+                const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
+                return [
+                    el(
+                        "p",
+                        { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                        `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
+                    )
+                ];
+            }
+        }
+
+        const tileSize = this.tileMap?.tileSize || 48;
+        const packedSolid = mines.filter((u) => !isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+        const packedRigs = mines.filter((u) => isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+
+        if (packedSolid.length > 0 && this.onSendMine) {
+            const refPos = packedSolid[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const stripMines = this.getStripMines ? this.getStripMines() : [];
+            const SHORT_DIR = {
+                north: "N", "north-east": "NE", east: "E", "south-east": "SE",
+                south: "S", "south-west": "SW", west: "W", "north-west": "NW"
+            };
+            const buttons = ["copper", "steel", "concrete"].map((res) => {
+                const pit = nearestFreePit(this.world, stripMines, res, refTx, refTy);
+                const cap = res.charAt(0).toUpperCase() + res.slice(1);
+                const distTag = pit ? ` (${Math.max(1, Math.round(pit.distance))}t ${SHORT_DIR[compassOf(pit.dx, pit.dy)] || ""})` : "";
+                const btn = button({
+                    label: `${cap}${distTag}`,
+                    kind: res === "copper" ? "primary" : "secondary",
+                    disabledReason: pit ? undefined : `No free ${res} seam`,
+                    onClick: () => this.onSendMine(res, false)
+                });
+                btn.dataset.mineResource = res;
+                if (pit) {
+                    btn.title = `Click to send mobile mine to nearest free ${res} seam and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
+                    btn.addEventListener("contextmenu", (event) => {
+                        event.preventDefault();
+                        this.onSendMine(res, true);
+                    });
+                }
+                return btn;
+            });
+            return [
+                el(
+                    "div",
+                    { id: "mobile-mine-guide", style: "margin:6px 0 4px;" },
+                    el(
+                        "p",
+                        { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                    ),
+                    el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+                )
+            ];
+        }
+
+        if (packedRigs.length > 0 && this.onSendMine) {
+            const refPos = packedRigs[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const seeps = seepsForSelection({
+                selected: packedRigs,
+                seeps: this.getDieselSeeps ? this.getDieselSeeps() : [],
+                entities: this.world?.entities || [],
+                isSeen: () => true
+            });
+            let nearest = null;
+            for (const s of seeps) {
+                const st = s.seepTile ?? s;
+                const d = Math.hypot(st.x - refTx, st.y - refTy);
+                if (!nearest || d < nearest.d) nearest = { st, d };
+            }
+            const btn = button({
+                label: nearest ? `Pump Diesel (${Math.max(1, Math.round(nearest.d))}t)` : "Pump Diesel",
+                kind: "primary",
+                disabledReason: nearest ? undefined : "No free oil seep",
+                onClick: () => this.onSendMine("diesel", false)
+            });
+            btn.dataset.mineResource = "diesel";
+            if (nearest) {
+                btn.title = "Click to send oil rig to nearest free oil seep and unpack. Right-click to view seep.";
+                btn.addEventListener("contextmenu", (event) => {
+                    event.preventDefault();
+                    this.onSendMine("diesel", true);
+                });
+            }
+            return [
+                el("div", { id: "mobile-mine-guide", style: "margin:6px 0 4px;" }, btn)
+            ];
+        }
+
+        return [];
     }
 
     /** Which parts of the card show: the line being laid or clicked, else the units, else the building, else nothing at all. */

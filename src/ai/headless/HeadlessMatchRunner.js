@@ -327,6 +327,7 @@ function sumStock(match, faction) {
  */
 export function runHeadlessMatch({
     seed = 1,
+    mapData: providedMapData = null,
     factions = ["factionA", "factionB"],
     maxGameMinutes = 20,
     mapTiles = DEFAULT_MAP_TILES,
@@ -363,7 +364,7 @@ export function runHeadlessMatch({
         buildOrders
     });
     const tileSize = gameData.getTileSize();
-    const mapData = generateHeadlessSkirmishMap({
+    const mapData = providedMapData || generateHeadlessSkirmishMap({
         seed,
         factionCount: factions.length,
         width: tiles,
@@ -396,7 +397,7 @@ export function runHeadlessMatch({
         factions
     }));
     world.addSystem(new WindSystem(world, {
-        getSeed: () => mapData.metadata.seed,
+        getSeed: () => mapData.metadata?.seed ?? seed,
         match,
         rules: gameData.rules?.wind
     }));
@@ -530,7 +531,7 @@ export function runHeadlessMatch({
         startingPositions: mapData.startingPositions,
         players: playerEntries,
         humanPlayerFaction: null,
-        seed: mapData.metadata.seed,
+        seed: mapData.metadata?.seed ?? seed,
         buildOrders: gameData.buildOrders
     });
 
