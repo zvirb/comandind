@@ -66,10 +66,11 @@
     "row-house",
     "suburban-house",
     "villa",
+    "palm-villa",
     "allotments",
-    "bay-window-house",
+    "mashrabiya-house",
     "wind-tower-house",
-    "brick-tower-house",
+    "southern-tower-house",
     "bazaar-house"
    ]
   },
@@ -87,7 +88,7 @@
    "buildings": [
     "flats",
     "city-block",
-    "balcony-flats",
+    "levant-flats",
     "workers-dormitory",
     "uni-dormitory",
     "old-peoples-home"
@@ -229,7 +230,7 @@
     "cistern",
     "ox-waterwheel",
     "pump-house",
-    "fountain-house"
+    "sabil"
    ]
   },
   {
@@ -369,9 +370,43 @@
     "tiny-post-office",
     "arcaded-shops",
     "bazaar-stalls",
-    "covered-market-lane",
-    "craft-workshops",
+    "souq-lane",
+    "coppersmith",
+    "dyers-workshop",
     "travel-kiosk"
+   ]
+  },
+  {
+   "id": "own-mine",
+   "branch": "work",
+   "step": 2,
+   "name": "A mine of its own",
+   "needs": [
+    "workshops",
+    "roads"
+   ],
+   "why": "A pit fed whole towns, and a road has to carry the ore out.",
+   "buildings": [
+    "town-mine",
+    "coal-drift",
+    "ore-bunker",
+    "miners-washhouse"
+   ]
+  },
+  {
+   "id": "deep-mine",
+   "branch": "work",
+   "step": 3,
+   "name": "Deep mine and foundry",
+   "needs": [
+    "own-mine",
+    "electric-light",
+    "school"
+   ],
+   "why": "Pumps and lifts need current. A foundry turns ore into steel and copper at home.",
+   "buildings": [
+    "winding-tower",
+    "foundry"
    ]
   },
   {
@@ -449,7 +484,8 @@
     "lookout-tower",
     "checkpoint-booth",
     "hand-pump-shed",
-    "bath-house"
+    "bath-house",
+    "hammam"
    ]
   },
   {
@@ -537,10 +573,10 @@
     "village-church",
     "chapel",
     "domed-tomb",
-    "koran-school",
-    "quarter-mosque",
-    "greek-church",
-    "synagogue"
+    "madrasa",
+    "neighbourhood-mosque",
+    "eastern-church",
+    "small-synagogue"
    ]
   },
   {
@@ -558,7 +594,7 @@
     "kindergarten",
     "library",
     "cinema",
-    "colonial-cinema",
+    "desert-cinema",
     "park",
     "playground",
     "sports-ground",
@@ -637,6 +673,7 @@
    "why": "Travellers bring the first money from outside.",
    "buildings": [
     "gravel-road",
+    "road-yard",
     "stone-bridge",
     "wooden-jetty",
     "inn",
@@ -644,7 +681,7 @@
     "guest-house",
     "guides-hut",
     "trade-depot",
-    "town-gate"
+    "old-town-gate"
    ]
   },
   {
@@ -657,6 +694,8 @@
    ],
    "why": "More people can reach the town in a day.",
    "buildings": [
+    "asphalt-road",
+    "wayside-halt",
     "bus-station",
     "petrol-station",
     "fuel-kiosk",
@@ -689,6 +728,7 @@
     "goods-platform",
     "warehouse",
     "signal-box-siding",
+    "engine-shed",
     "ferry-port",
     "civil-airfield",
     "gravel-runway",
@@ -875,6 +915,15 @@
    ]
   },
   {
+   "id": "palm-villa",
+   "plan": "rows-and-gardens",
+   "role": "home",
+   "jobs": 0,
+   "art": [
+    "palm-villa"
+   ]
+  },
+  {
    "id": "allotments",
    "plan": "rows-and-gardens",
    "role": "food",
@@ -883,28 +932,34 @@
    "row": "CV35"
   },
   {
-   "id": "bay-window-house",
+   "id": "mashrabiya-house",
    "plan": "rows-and-gardens",
    "role": "home",
    "jobs": 0,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "mashrabiya-house-narrow",
+    "mashrabiya-house-wide"
+   ],
+   "name": "carved window house"
   },
   {
    "id": "wind-tower-house",
    "plan": "rows-and-gardens",
    "role": "home",
    "jobs": 0,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "wind-tower-house"
+   ]
   },
   {
-   "id": "brick-tower-house",
+   "id": "southern-tower-house",
    "plan": "rows-and-gardens",
    "role": "home",
    "jobs": 0,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "southern-tower-house"
+   ],
+   "name": "brick tower house"
   },
   {
    "id": "bazaar-house",
@@ -933,12 +988,14 @@
    ]
   },
   {
-   "id": "balcony-flats",
+   "id": "levant-flats",
    "plan": "flats",
    "role": "home",
    "jobs": 0,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "levant-flats"
+   ],
+   "name": "balcony flats"
   },
   {
    "id": "workers-dormitory",
@@ -1320,12 +1377,14 @@
    ]
   },
   {
-   "id": "fountain-house",
+   "id": "sabil",
    "plan": "water-and-lanterns",
    "role": "service",
    "jobs": 0,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "sabil"
+   ],
+   "name": "public fountain house"
   },
   {
    "id": "town-power-plant",
@@ -1779,8 +1838,9 @@
    "plan": "main-street",
    "role": "shop",
    "jobs": 4,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "arcaded-shops"
+   ]
   },
   {
    "id": "bazaar-stalls",
@@ -1791,20 +1851,35 @@
    "row": "CV31"
   },
   {
-   "id": "covered-market-lane",
+   "id": "souq-lane",
    "plan": "main-street",
    "role": "shop",
    "jobs": 4,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "souq-lane-corner",
+    "souq-lane-crossing",
+    "souq-lane-gate",
+    "souq-lane-straight"
+   ],
+   "name": "covered market lane"
   },
   {
-   "id": "craft-workshops",
+   "id": "coppersmith",
+   "plan": "main-street",
+   "role": "works",
+   "jobs": 2,
+   "art": [
+    "coppersmith"
+   ]
+  },
+  {
+   "id": "dyers-workshop",
    "plan": "main-street",
    "role": "works",
    "jobs": 3,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "dyers-workshop"
+   ]
   },
   {
    "id": "travel-kiosk",
@@ -1813,6 +1888,56 @@
    "jobs": 1,
    "art": [],
    "row": "CV39"
+  },
+  {
+   "id": "town-mine",
+   "plan": "own-mine",
+   "role": "mine",
+   "jobs": 12,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "coal-drift",
+   "plan": "own-mine",
+   "role": "mine",
+   "jobs": 8,
+   "art": [],
+   "row": "CV40",
+   "name": "coal gallery"
+  },
+  {
+   "id": "ore-bunker",
+   "plan": "own-mine",
+   "role": "store",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "miners-washhouse",
+   "plan": "own-mine",
+   "role": "service",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40",
+   "name": "miners' wash house"
+  },
+  {
+   "id": "winding-tower",
+   "plan": "deep-mine",
+   "role": "mine",
+   "jobs": 24,
+   "art": [],
+   "row": "CV40"
+  },
+  {
+   "id": "foundry",
+   "plan": "deep-mine",
+   "role": "works",
+   "jobs": 12,
+   "art": [],
+   "row": "CV40"
   },
   {
    "id": "factory-hall",
@@ -2077,6 +2202,15 @@
    ]
   },
   {
+   "id": "hammam",
+   "plan": "doctor-and-watch",
+   "role": "service",
+   "jobs": 2,
+   "art": [
+    "hammam"
+   ]
+  },
+  {
    "id": "small-clinic",
    "plan": "clinic-and-engines",
    "role": "service",
@@ -2283,36 +2417,43 @@
    ]
   },
   {
-   "id": "koran-school",
+   "id": "madrasa",
    "plan": "village-life",
    "role": "service",
    "jobs": 1,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "madrasa"
+   ],
+   "name": "koran school"
   },
   {
-   "id": "quarter-mosque",
+   "id": "neighbourhood-mosque",
    "plan": "village-life",
    "role": "service",
    "jobs": 1,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "neighbourhood-mosque"
+   ]
   },
   {
-   "id": "greek-church",
+   "id": "eastern-church",
    "plan": "village-life",
    "role": "service",
    "jobs": 1,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "eastern-church"
+   ],
+   "name": "greek church"
   },
   {
-   "id": "synagogue",
+   "id": "small-synagogue",
    "plan": "village-life",
    "role": "service",
    "jobs": 1,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "small-synagogue"
+   ],
+   "name": "synagogue"
   },
   {
    "id": "town-hall",
@@ -2359,12 +2500,13 @@
    ]
   },
   {
-   "id": "colonial-cinema",
+   "id": "desert-cinema",
    "plan": "school",
    "role": "shop",
    "jobs": 3,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "desert-cinema"
+   ]
   },
   {
    "id": "park",
@@ -2638,7 +2780,7 @@
    "role": "way",
    "jobs": 0,
    "art": [],
-   "row": "M29"
+   "row": "M30"
   },
   {
    "id": "gravel-road",
@@ -2646,7 +2788,16 @@
    "role": "way",
    "jobs": 0,
    "art": [],
-   "row": "M29"
+   "row": "M30"
+  },
+  {
+   "id": "road-yard",
+   "plan": "roads",
+   "role": "build",
+   "jobs": 4,
+   "art": [],
+   "row": "CV40",
+   "name": "road builders' yard"
   },
   {
    "id": "stone-bridge",
@@ -2715,12 +2866,30 @@
    ]
   },
   {
-   "id": "town-gate",
+   "id": "old-town-gate",
    "plan": "roads",
    "role": "way",
    "jobs": 0,
+   "art": [
+    "old-town-gate"
+   ],
+   "name": "town gate"
+  },
+  {
+   "id": "asphalt-road",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 0,
    "art": [],
-   "row": "CV30"
+   "row": "M30"
+  },
+  {
+   "id": "wayside-halt",
+   "plan": "buses-and-harbour",
+   "role": "way",
+   "jobs": 1,
+   "art": [],
+   "row": "CV40"
   },
   {
    "id": "bus-station",
@@ -2862,8 +3031,9 @@
    "plan": "railway",
    "role": "way",
    "jobs": 5,
-   "art": [],
-   "row": "CV30"
+   "art": [
+    "colonial-station"
+   ]
   },
   {
    "id": "goods-platform",
@@ -2891,6 +3061,14 @@
    "art": [
     "signal-box-siding"
    ]
+  },
+  {
+   "id": "engine-shed",
+   "plan": "railway",
+   "role": "way",
+   "jobs": 6,
+   "art": [],
+   "row": "CV40"
   },
   {
    "id": "ferry-port",

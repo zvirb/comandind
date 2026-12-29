@@ -105,7 +105,19 @@ export function drawRankPips(g, x, y, rank) {
     const gold = token("signal-vet-pip");
     const chevrons = rank >= 5 ? 0 : rank === 4 ? 1 : rank;
     if (rank >= 5) g.circle(x - 5, y, 9).fill({ color: gold, alpha: 0.25 });
-    if (rank >= 4) g.poly(star(x - 5, y, rank >= 5 ? 6.5 : 5)).fill(gold).stroke({ width: 1, color: HALO });
+    if (rank >= 4) {
+        const pts = star(x - 5, y, rank >= 5 ? 6.5 : 5);
+        if (typeof g.poly === "function") {
+            g.poly(pts);
+        } else {
+            g.moveTo(pts[0], pts[1]);
+            for (let i = 2; i < pts.length; i += 2) {
+                g.lineTo(pts[i], pts[i + 1]);
+            }
+            g.lineTo(pts[0], pts[1]);
+        }
+        g.fill(gold).stroke({ width: 1, color: HALO });
+    }
     if (!chevrons) return;
     for (const [width, color] of [[4, HALO], [2, gold]]) {
         for (let i = 0; i < chevrons; i++) {

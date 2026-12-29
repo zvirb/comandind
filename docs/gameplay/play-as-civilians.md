@@ -2,7 +2,7 @@
 
 You lead people, not an army. You found a town, give people a reason to come and to stay, and make a city out of a few tents.
 
-**Markus, 29 Dec 2026:** "add a gameplay version to the queue where you can play as the civilian player and construct cities and towns. Make sure we have all buildings available and a proper technology tree and think through how a town and city really work and how people are generated and how a civilian population might also collect resources"
+**Markus, 29 Dec 2026:** "Build roads, train stations and let them have their own mines" and, first, "add a gameplay version to the queue where you can play as the civilian player and construct cities and towns. Make sure we have all buildings available and a proper technology tree and think through how a town and city really work and how people are generated and how a civilian population might also collect resources"
 
 This builds on the [civilian side](civilian-side.md) that the computer runs (`TW18` to `TW22`, `TW31`). It is a plan: nothing here is in the game yet. All numbers are first guesses, to be tuned in play. The technology tree and building list as data: [play-as-civilians.json](play-as-civilians.json). The numbers were tried in a small model: [town-model.mjs](town-model.mjs).
 
@@ -11,7 +11,7 @@ This builds on the [civilian side](civilian-side.md) that the computer runs (`TW
 | | **Build a town** (`GM39`) | **In the mayor's chair** (`GM18`) |
 |---|---|---|
 | Who else is there | Nobody, or other mayors run by the computer or by friends | Two to eight armies at war around you |
-| What presses you | Winter, drought, fire, fever, an empty mine | All that, and the front |
+| What presses you | Winter, drought, fire, fever, a flooded mine | All that, and the front |
 | Start | Five carts of refugees, a village, or a town in ruins | The towns of the map, or a new one |
 | End | Open end, a set time, or a goal (`GM40`) | When the war ends: how many people live, with three medals |
 
@@ -75,6 +75,7 @@ The same start with 20 people each time, with one thing left out.
 | No doctor, no school | 61 | 109 | 326 | Grows slowly, many die, never becomes a city |
 | No fields | 90 | 73 | 61 | Shoots up, then hunger sends 322 people away |
 | Homes, but no work | 27 | 35 | 39 | Hardly anybody stays |
+| Cart tracks only, no better road or railway | 85 | 164 | 476 | Every step is reached, but a third fewer people come |
 | Births only, nobody arrives | 20 | 23 | 31 | A town can't grow large from its own children in one match |
 
 ## Work
@@ -93,18 +94,72 @@ An army digs with a mobile mine and big trucks. A town does it with hands, carts
 | **Food** | Farmers, gardeners, shepherds, fishermen, beekeepers, bakers | Fields, orchards, gardens, sea and river | Farm 4 to 11, garden 1, boats 3 |
 | **Water** | Buckets from the well, later pipes | Ground, river, rain in cisterns | Not stored as goods: enough or not enough |
 | **Timber** | Woodcutters fell, a cart brings the trunks, the sawmill cuts; a nursery plants again | Real trees on the map, near the hut | 6 |
-| **Concrete** (stone, lime, bricks) | Quarrymen with picks, lime burners, brick makers | The edge of a strip mine, or clay by a river | 6 |
-| **Steel and copper** | Rag-and-bone cart, scrap yard; the rest is bought | Ruins and wrecks after a battle (`EC10`), old machines | 2 to 4 while there is some |
-| **Fuel** (firewood, coal, diesel) | Woodcutters, coal merchant, tanker | Forest, trade | By need |
+| **Concrete** (stone, lime, bricks) | Quarrymen with picks, lime burners, brick makers; later the town's own mine | The edge of a strip mine, or clay by a river | Pit 6, own mine 20 to 45 |
+| **Steel and copper** | Rag-and-bone cart and scrap yard; from small town on the town's own mine | Ruins and wrecks after a battle (`EC10`); a seam of the town's own | Scrap 2 to 4, own mine 20 to 45 |
+| **Fuel** (firewood, coal, diesel) | Woodcutters, colliers, coal merchant, tanker | Forest, a coal gallery in a hillside, trade | By need |
 | **Goods** | Smiths, weavers, dairy, cannery, factory | Made from the above | By workers |
 | **Money** | Shops, works, market, travellers, fares, small taxes | People and other towns | About 1 coin for four workers who sell outside |
 
 - **Bricks from rubble.** After the war Germany had about 500 million cubic metres of rubble; people broke it down to single bricks, cleaned them and built with them again [6]. A ruin gives back a quarter of its material, a chain of people passes the bricks, and it costs no money.
 - **Timber and goods stay in the towns.** Armies don't use them, so the resource bar of an army doesn't change.
-- **A town pit is small.** Up to four quarrymen at the rim of a strip mine. An army's mobile mine digs about fifteen times as much (90 a minute), may dig in the same pit, and never closes the town's edge.
+- **It begins with a small pit.** Up to four quarrymen at the rim of a strip mine. An army's mobile mine digs about fifteen times as much (90 a minute) and may dig in the same pit. From small town on the town opens [a mine of its own](#a-mine-of-its-own).
 - **Nobody gathers Cherenkovite.** It makes people sick (`EC09`). A town can only rent out land beside it.
 - **Forests can be used up.** Without a tree nursery the woodcutters walk further every time, and slopes without trees slide in rain.
 - People carry everything on the real map: a cart can be stopped, robbed or guarded.
+
+## Roads, railways and mines
+
+### Roads
+
+The town builds its roads itself, inside and across the map (`TW42`). Today nobody in the game can build one. You draw from the town to a mine, a wood, a harbour, another town or the edge of the map; a crew from the road builders' yard walks along and lays it, tile by tile.
+
+| Road | From | Costs | Vehicles | People who can arrive a minute |
+|---|---|---|---|---|
+| Cart track | Camp | Nothing: feet and carts wear it in | A little faster than open ground | 4 |
+| Gravel road | Village | Stone | As fast as the roads of today | 6 |
+| Asphalt road | Small town | Stone and fuel | A third faster | 8, with buses |
+
+- **Only a road that leads somewhere counts.** People and goods come from the edge of the map or from another town. A cut road stops them until it is mended.
+- Bridges, crossings and underpasses follow the rules all lines have (`EC72`, `BR04`). A road never closes a way.
+- Heavy traffic wears a road down. Two men with a barrow keep a gravel road, a steam roller an asphalt one. Without them it falls back one kind and never vanishes.
+- **Everybody may use it,** in a war also armies. That makes a road worth something, and a danger.
+
+### Railways and stations
+
+A town builds stations, lays track and runs trains, with the same track, trains and rules as the armies (`TW43`, on `EC70`).
+
+| Step | What you can build | What it is for |
+|---|---|---|
+| Small town | A wayside halt, where a line already passes and its owner agrees | A few travellers, milk churns, the post |
+| Big town | Railway station, goods platform, signal box and siding, engine shed, own track | 16 people a minute, travellers with money, goods to other towns, ore from the mine |
+| City | Great station with several platforms | 24 people a minute, two lines that meet |
+
+- **A station alone brings nobody.** Its line must reach another town or the edge of the map, where the rest of the country lies.
+- Two kinds of train: passenger trains by timetable, goods trains when something waits. Fares and freight pay for them, coal or diesel is burnt.
+- People really get on and off: arrivals with suitcases, workers to the mine, visitors on a feast day.
+- In a war a side can ask to use your line. You can say yes, ask for a price, or say no. A torn track is mended by your own crew.
+
+### A mine of its own
+
+```mermaid
+flowchart LR
+  A["Town pit<br>village, 4 people<br>6 a minute"] --> B["Town mine<br>small town, 12 people<br>20 a minute"] --> C["Winding tower<br>big town, 24 people<br>45 a minute"]
+  B -->|stone| L[Lime kiln: concrete]
+  B -->|ore| S[Sold as ore,<br>by road or rail]
+  C -->|ore| F[Foundry:<br>steel and copper]
+  H["Coal gallery in a hillside<br>small town, 8 people"] --> P[Warm homes,<br>light, trains]
+```
+
+- **It belongs to the town** and lies on a patch of seam of its own, as an army's mine does (`EC19`). Iron, copper or stone, whatever lies there. Nobody else can dig on that patch.
+- **It never runs dry,** like every mine in the game. More comes from going deeper, not from moving on.
+- **An army still digs more:** 90 a minute with its first shovel. A city may have two mines and then comes to about the same.
+- **Ore has to be melted.** A small town sells it as ore. A big town with a foundry makes steel and copper at home and keeps the gain.
+- **Coal is only for the town:** heating, the power plant, the engines. It is no new resource of the armies.
+- Miners need homes near by and a wash house. Dust settles on the washing downwind, water rises when the pumps stand still, and a gallery that cracks gives a warning before it falls. People who are trapped can be dug out.
+- **In a war** the map gives each town that a person plays a patch beside the pits of the armies, never one of theirs. An army can buy the ore or guard the mine. If it drives the miners out, every town on the map hears of it.
+- Towns led by the computer do the same, at their calmer pace (`AI55`, `TW31`).
+
+In the model a mine of its own leaves a city with nearly twice the building material after two and a half hours (13,600 instead of 7,300), and hardly changes the number of people. Roads do the opposite: with cart tracks only, 476 people after two hours instead of 762.
 
 ## Building the town
 
@@ -124,11 +179,11 @@ An army digs with a mobile mine and big trucks. A town does it with hands, carts
 | **Big town** | 20 | 100 | Three crews, trained people, trade with the whole country |
 | **City** | 60 | 300 | Five crews, great landmarks |
 
-A step needs the buildings, the people, and **four of the seven or eight plans** of the step you are in. So no two towns learn the same first. A town never falls back a step in what it knows, only in people.
+A step needs the buildings, the people, and **four of the seven to nine plans** of the step you are in. So no two towns learn the same first. A town never falls back a step in what it knows, only in people.
 
 ## Technology tree
 
-36 plans in seven branches and five steps. The seven of the camp are known from the start. The others are worked out at the hall, one at a time, with learning points: one a minute from the hall, a quarter more from every school, clinic or library that has its people. The arrows are real needs: no hospital without water, light and trained nurses (`TW38`).
+38 plans in seven branches and five steps. The seven of the camp are known from the start. The others are worked out at the hall, one at a time, with learning points: one a minute from the hall, a quarter more from every school, clinic or library that has its people. The arrows are real needs: no hospital without water, light and trained nurses (`TW38`).
 
 ```mermaid
 flowchart LR
@@ -138,6 +193,10 @@ flowchart LR
   PW --> FL[Flats] --> HB
   E --> FL
   R[Gravel roads] --> BU[Buses, quay] --> RW[Railway, port] --> GS[Great station, airport]
+  W --> MI[Own mine] --> DM[Deep mine, foundry]
+  R --> MI
+  E --> DM
+  S --> DM
   S --> H[Hospital] --> CC[City care]
   PW --> H
   E --> H
@@ -146,7 +205,7 @@ flowchart LR
   RW --> G
 ```
 
-**256 buildings, all in one place in the tree.** 200 are drawn already, 35 wait on rows that were in the queue before, and 21 were missing everywhere and are new (`CV38`, `CV39`). A row in brackets means: not drawn yet. Each region shows its own homes, shops and faiths, so a player sees about a third of the list in one match.
+**269 buildings, all in one place in the tree.** 218 are drawn already, 21 wait on rows that were in the queue before, and 30 were missing everywhere and are new (`CV38`, `CV39`, `CV40`). A row in brackets means: not drawn yet. Each region shows its own homes, shops and faiths, so a player sees about a third of the list in one match.
 
 ### Homes
 
@@ -154,8 +213,8 @@ flowchart LR
 |---|---|---|---|
 | Camp | **Tents and a kitchen.** People need a roof the same night. | - | family tent, camp kitchen, camp water tank, goat tent, palm hut |
 | Village | **Solid homes.** Wood, stone or mud brick from close by, as everywhere before railways. | builder's yard | desert house, terrace house, courtyard house, mudbrick house, farmhouse, chalet, duplex, stilt house (`CV17`) |
-| Small town | **Rows and gardens.** Shared walls save material and heat, gardens feed the kitchen. | solid homes, gravel roads and an inn | row house, suburban house, villa, allotments (`CV35`), bay window house (`CV30`), wind tower house (`CV30`), brick tower house (`CV30`), bazaar house (`CV31`) |
-| Big town | **Flats.** Upper floors need water under pressure and light on the stairs. | rows and gardens, piped water, electric light | flats, city block, balcony flats (`CV30`), workers dormitory, university dormitory, old people's home (`CV39`) |
+| Small town | **Rows and gardens.** Shared walls save material and heat, gardens feed the kitchen. | solid homes, gravel roads and an inn | row house, suburban house, villa, palm villa, allotments (`CV35`), carved window house, wind tower house, brick tower house, bazaar house (`CV31`) |
+| Big town | **Flats.** Upper floors need water under pressure and light on the stairs. | rows and gardens, piped water, electric light | flats, city block, balcony flats, workers dormitory, university dormitory, old people's home (`CV39`) |
 | City | **High blocks.** Steel frames and lifts. | flats, drains and dust carts, factories | apartment tower, courtyard block, tenement, grand residence, student hostel |
 
 ### Food and land
@@ -173,7 +232,7 @@ flowchart LR
 | Step | Plan | Needs first | Buildings |
 |---|---|---|---|
 | Camp | **Wells.** No water, no town. | - | street tap, covered well, shaduf well |
-| Village | **Cisterns and oil lamps.** Rain is kept for the dry weeks. | wells | cistern, ox waterwheel, pump house, fountain house (`CV30`) |
+| Village | **Cisterns and oil lamps.** Rain is kept for the dry weeks. | wells | cistern, ox waterwheel, pump house, public fountain house |
 | Small town | **Electric light.** A small power plant changes every other branch. | cisterns and oil lamps, workshops and a market | town power plant, utility poles, town substation, street lamp (`TW25`) |
 | Small town | **Piped water.** A tower gives pressure without a pump at night. | cisterns and oil lamps | small water works, water tower (`GT04`), culvert |
 | Big town | **Drains and dust carts.** Dirty water beside wells brings fever; pipes and drains end it. | piped water, school and town hall | sewage works (`CV39`), waterworks, waste works, scrapyard, gasworks, cemetery wall |
@@ -185,7 +244,9 @@ flowchart LR
 |---|---|---|---|
 | Camp | **Builder's yard.** Somebody has to put it all up. | - | builders yard, building site |
 | Village | **Workshops and a market.** The first people who don't grow their own food. | builder's yard | smithy, sawmill, town pit (`CV38`), market, village shop, village grocer, village butcher, coffee house, tea house, roadside tea stall, lime kiln (`CV38`) |
-| Small town | **Main street.** Enough customers now pass one door in a day. | workshops and a market, gravel roads and an inn | grocer, baker, butcher, clothes shop, chemist, barber, toy shop, flower stall, news kiosk, pet shop, hardware shop, bookshop, laundromat, restaurant, city cafe, coal merchant, bank, post office, tiny post office, arcaded shops (`CV30`), bazaar stalls (`CV31`), covered market lane (`CV30`), craft workshops (`CV30`), travel kiosk (`CV39`) |
+| Small town | **Main street.** Enough customers now pass one door in a day. | workshops and a market, gravel roads and an inn | grocer, baker, butcher, clothes shop, chemist, barber, toy shop, flower stall, news kiosk, pet shop, hardware shop, bookshop, laundromat, restaurant, city cafe, coal merchant, bank, post office, tiny post office, arcaded shops, bazaar stalls (`CV31`), covered market lane, coppersmith, dyers workshop, travel kiosk (`CV39`) |
+| Small town | **A mine of its own.** A pit fed whole towns, and a road has to carry the ore out. | workshops and a market, gravel roads and an inn | town mine (`CV40`), coal gallery (`CV40`), ore bunker (`CV40`), miners' wash house (`CV40`) |
+| Big town | **Deep mine and foundry.** Pumps and lifts need current. A foundry turns ore into steel and copper at home. | a mine of its own, electric light, school and town hall | winding tower (`CV40`), foundry (`CV40`) |
 | Big town | **Factories.** Sells to the whole country and brings the money in. | main street, electric light, school and town hall | factory hall, textile mill, timber yard, brickworks (`CV38`), workshop row (`CV37`), industrial estate, nissen shed, loading storehouse, lorry warehouse, small shipyard (`CV17`), oil derrick |
 | City | **Offices and heavy works.** Offices sit where all lines meet. | factories, railway, port and airfield, college and days out | office building, company tower, stock exchange, department store, shopping arcade, grand hotel, newspaper office, steelworks, oil refinery, gas refinery, chemical works |
 
@@ -194,7 +255,7 @@ flowchart LR
 | Step | Plan | Needs first | Buildings |
 |---|---|---|---|
 | Camp | **First aid.** A nurse with a box. | - | first aid tent (`CV39`) |
-| Village | **Doctor and night watch.** One doctor in walking distance. | first aid | doctors house, lookout tower, checkpoint booth, hand pump shed (`CV39`), bath house |
+| Village | **Doctor and night watch.** One doctor in walking distance. | first aid | doctors house, lookout tower, checkpoint booth, hand pump shed (`CV39`), bath house, hammam |
 | Small town | **Clinic, fire engine, police.** Engines need streets, a clinic needs clean water. | doctor and night watch, gravel roads and an inn | small clinic, fire station, police station, police fort, public shelter (`CV39`), warning siren (`CV39`), coastguard station (`CV17`) |
 | Big town | **Hospital.** Wards, an operating theatre and people trained for them. | clinic, fire engine, police, piped water, electric light, school and town hall | town hospital, courthouse, night chemist |
 | City | **City care.** Teaches the doctors of the whole region. | hospital, college and days out | teaching hospital, isolation wing, police headquarters, fire headquarters |
@@ -204,8 +265,8 @@ flowchart LR
 | Step | Plan | Needs first | Buildings |
 |---|---|---|---|
 | Camp | **A place to meet.** People stay where they know each other. | - | school tent, roadside shrine |
-| Village | **Hall, school room, faith.** The hall lets a village decide for itself. | a place to meet, solid homes | village hall, one room school, mosque, coptic church, village church, chapel, domed tomb, koran school (`CV30`), quarter mosque (`CV30`), greek church (`CV30`), synagogue (`CV30`) |
-| Small town | **School and town hall.** Skilled work needs people who can read plans. | hall, school room, faith | town hall, school, kindergarten (`CV39`), library, cinema, colonial cinema (`CV30`), park, playground (`CV35`), sports ground, bandstand, travelling fair |
+| Village | **Hall, school room, faith.** The hall lets a village decide for itself. | a place to meet, solid homes | village hall, one room school, mosque, coptic church, village church, chapel, domed tomb, koran school, neighbourhood mosque, greek church, synagogue |
+| Small town | **School and town hall.** Skilled work needs people who can read plans. | hall, school room, faith | town hall, school, kindergarten (`CV39`), library, cinema, desert cinema, park, playground (`CV35`), sports ground, bandstand, travelling fair |
 | Big town | **College and days out.** Trains nurses, fitters and draughtsmen. | school and town hall, electric light | technical college (`CV39`), secondary school, museum, theatre, zoo, swimming pool, camp site, amusement park (`TW29`) |
 | City | **University and capital.** A city that others look to. | college and days out, offices and heavy works | university lab, university lecture hall, university library, university laboratory, opera house, stadium, botanical garden, cathedral, grand mosque, parliament, ministry, embassy, national archive, statue square |
 
@@ -213,10 +274,10 @@ flowchart LR
 
 | Step | Plan | Needs first | Buildings |
 |---|---|---|---|
-| Camp | **Cart tracks.** Feet and carts make the first road. | - | cart track (`M29`) |
-| Village | **Gravel roads and an inn.** Travellers bring the first money from outside. | cart tracks, builder's yard | gravel road (`M29`), stone bridge, wooden jetty, inn, caravan inn, guest house, guides hut, trade depot, town gate (`CV30`) |
-| Small town | **Buses, lorries and a quay.** More people can reach the town in a day. | gravel roads and an inn | bus station, petrol station, fuel kiosk, garage, repair yard, taxi rank, car yard, roadside inn, lorry garage, quay, fishing village (`CV17`), customs house, lighthouse, town weighbridge |
-| Big town | **Railway, port and airfield.** Doubles what comes in and goes out, people as well as goods. | buses, lorries and a quay, workshops and a market | railway station, colonial station (`CV30`), goods platform, warehouse, signal box siding, ferry port (`CV17`), civil airfield, gravel runway, concrete road bridge, steel truss bridge (`BR04`), lifting bridge (`BR04`), tram stop, tram depot (`CV39`), hotel, town fuel depot |
+| Camp | **Cart tracks.** Feet and carts make the first road. | - | cart track (`M30`) |
+| Village | **Gravel roads and an inn.** Travellers bring the first money from outside. | cart tracks, builder's yard | gravel road (`M30`), road builders' yard (`CV40`), stone bridge, wooden jetty, inn, caravan inn, guest house, guides hut, trade depot, town gate |
+| Small town | **Buses, lorries and a quay.** More people can reach the town in a day. | gravel roads and an inn | asphalt road (`M30`), wayside halt (`CV40`), bus station, petrol station, fuel kiosk, garage, repair yard, taxi rank, car yard, roadside inn, lorry garage, quay, fishing village (`CV17`), customs house, lighthouse, town weighbridge |
+| Big town | **Railway, port and airfield.** Doubles what comes in and goes out, people as well as goods. | buses, lorries and a quay, workshops and a market | railway station, colonial station, goods platform, warehouse, signal box siding, engine shed (`CV40`), ferry port (`CV17`), civil airfield, gravel runway, concrete road bridge, steel truss bridge (`BR04`), lifting bridge (`BR04`), tram stop, tram depot (`CV39`), hotel, town fuel depot |
 | City | **Great station, airport, port.** The doors to the world. | railway, port and airfield, factories | grand central station, metro entrance, airport, industrial port (`CV17`), car park, road flyover |
 
 In 2050 the same tree has newer pictures (`CV19`, `CV20`, `CV28`) and three changed plans: charging instead of petrol, clean power instead of coal, a parcel hub instead of the department store.
@@ -229,7 +290,7 @@ At the step to small town you choose its living. It makes that work a quarter be
 |---|---|---|---|
 | Farm town | Open green land | Food, tins, wool | Drought, crystal in the fields |
 | Harbour town | Coast or river | Fish, ferries, freight | Storm flood, blockade |
-| Mining town | A pit near by | Stone, ore for wages | Dust, and one day the work ends |
+| Mining town | A seam near by | Ore, stone, steel | Dust, water in the galleries, a day when nobody buys ore |
 | Railway town | A line across the map | Freight, repairs | Cut lines |
 | Factory town | Power and water | Goods, tools | Smoke, strikes |
 | University town | Quiet, a big town near | Learning: plans a third faster | Young people move on |
@@ -268,7 +329,7 @@ Free building has no end. For the rest (`GM40`): three medals for people, for ho
 | Stones and bricks | A big town in ruins, no money | Roofs for 200, built from rubble |
 | The dry town | Desert, three wells | A big town that never runs dry |
 | Between two armies | A village on the front | Bring 100 people through two hours |
-| When the mine closes | A mining town that loses its work | A new living before half have left |
+| When the mine closes | A mining town whose galleries are drowned | A new living before half have left |
 | Smoke over the city | A city of 500 under smog | Clean air without losing jobs |
 
 ## What was decided for Markus, and can be changed
@@ -279,6 +340,8 @@ Free building has no end. For the rest (`GM40`): three medals for people, for ho
 | How do people come? | Mostly by moving in, slowly by birth | Trained for a price like soldiers |
 | Who builds homes and shops? | People do, along streets you draw | You place every house |
 | New resources? | Timber and goods, only inside towns | Only the ten there are |
+| Whose seams do the towns dig? | A patch of their own, never one of an army's | Sharing one seam with an army |
+| When can a town lay track? | From big town on; a halt on somebody's line from small town | From the start |
 | Can the civilians fight? | No, as decided for the civilian side | Their own militia |
 
 ## Queue rows
@@ -289,7 +352,8 @@ Free building has no end. For the rest (`GM40`): three medals for people, for ho
 | The mode, goals and stories; the seat in a war | `GM39`, `GM40`, `GM18` |
 | Building card and streets, figures and maps, technology tree | `UI64`, `UI65`, `UI66` |
 | Computer mayors that play by the same rules | `AI55` |
-| Missing buildings, people who gather | `CV38`, `CV39`, `GV104` |
+| Roads across the map; railways and stations; own mines | `TW42`, `TW43`, `TW44` |
+| Missing buildings, people who gather | `CV38`, `CV39`, `CV40`, `GV104` |
 | Sounds, balance | `AU40`, `QA29` |
 
 The first playable version is `GM39` with what it needs. It doesn't wait for the war seat or for online play.

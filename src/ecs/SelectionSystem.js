@@ -3,7 +3,10 @@ import { System } from "./System.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { hasHoldSign } from "./combat/outOfReachReaction.js";
+import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
+import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
@@ -88,6 +91,8 @@ export class SelectionSystem extends System {
         this.healthBarMode = options.healthBarMode || "smart";
         this.shapeCues = options.shapeCues !== false;
         this.trackedHealthBars = new Set();
+        this.holdSigns = new Map();
+        this.rankBadges = new Map();
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
         this.performanceStats = {
@@ -220,6 +225,86 @@ export class SelectionSystem extends System {
             selectable.healthBar = null;
         }
         this.trackedHealthBars.delete(entity);
+    }
+
+    _ensureHoldSign(entity, transform, spec) {
+        let sign = this.holdSigns.get(entity);
+        if (!sign) {
+            sign = new PIXI.Container();
+            const bg = new PIXI.Graphics();
+            const w = 34;
+            const h = 12;
+            const x0 = -w / 2;
+            const y0 = -h;
+            bg.roundRect(x0, y0, w, h, 3)
+                .fill({ color: 0x0f172a, alpha: 0.92 })
+                .stroke({ width: 1.5, color: 0xf59e0b, alpha: 0.98 });
+            // Vector "HOLD" glyph strokes so it renders cleanly without font/canvas metrics.
+            const g = 0xfef3c7;
+            // H
+            bg.rect(-12, -9.5, 1.4, 7).fill(g);
+            bg.rect(-8.2, -9.5, 1.4, 7).fill(g);
+            bg.rect(-12, -6.7, 5.2, 1.3).fill(g);
+            // O
+            bg.rect(-4.8, -9.5, 4.8, 1.3).fill(g);
+            bg.rect(-4.8, -3.8, 4.8, 1.3).fill(g);
+            bg.rect(-4.8, -9.5, 1.3, 7).fill(g);
+            bg.rect(-1.3, -9.5, 1.3, 7).fill(g);
+            // L
+            bg.rect(2.2, -9.5, 1.4, 7).fill(g);
+            bg.rect(2.2, -3.8, 4.4, 1.3).fill(g);
+            // D
+            bg.rect(8.6, -9.5, 1.4, 7).fill(g);
+            bg.rect(8.6, -9.5, 3.6, 1.3).fill(g);
+            bg.rect(8.6, -3.8, 3.6, 1.3).fill(g);
+            bg.rect(11.6, -8.5, 1.3, 5).fill(g);
+            // Small downward pointer
+            bg.poly([-3, 0, 3, 0, 0, 3.5]).fill(0xf59e0b);
+            sign.addChild(bg);
+            this.holdSigns.set(entity, sign);
+            this.selectionGraphics.addChild(sign);
+        }
+        const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
+        sign.position.set(transform.x, transform.y - liftOf(entity) + offsetY);
+        sign.visible = true;
+    }
+
+    _removeHoldSign(entity) {
+        const sign = this.holdSigns.get(entity);
+        if (!sign) return;
+        if (sign.parent) sign.parent.removeChild(sign);
+        sign.destroy?.({ children: true });
+        this.holdSigns.delete(entity);
+    }
+
+    _ensureRankBadge(entity, transform, spec, rank) {
+        let badge = this.rankBadges.get(entity);
+        if (!badge) {
+            badge = new PIXI.Graphics();
+            badge.label = "rank-pips";
+            this.rankBadges.set(entity, badge);
+            this.selectionGraphics.addChild(badge);
+        }
+        const rx = spec.rx || 18;
+        const ry = Math.round((spec.ry || 12) * 0.76);
+        if (badge.shownRank !== rank || badge.shownRx !== rx || badge.shownRy !== ry) {
+            badge.clear();
+            drawRankPips(badge, rx, ry, rank);
+            badge.shownRank = rank;
+            badge.shownRx = rx;
+            badge.shownRy = ry;
+        }
+        badge.position.set(transform.x, transform.y - liftOf(entity));
+        badge.visible = true;
+    }
+
+    _removeRankBadge(entity) {
+        const badge = this.rankBadges.get(entity);
+        if (!badge) return;
+        if (badge.parent) badge.parent.removeChild(badge);
+        else if (this.selectionGraphics) this.selectionGraphics.removeChild(badge);
+        badge.destroy?.();
+        this.rankBadges.delete(entity);
     }
 
     /** Re-paint all selection rings, health bars, and DS22 team-shape badges immediately. */
@@ -1090,6 +1175,8 @@ export class SelectionSystem extends System {
         } else {
             this._removeHealthBar(entity);
         }
+        this._removeHoldSign(entity);
+        this._removeRankBadge(entity);
     }
 
     /**
@@ -1115,15 +1202,19 @@ export class SelectionSystem extends System {
             }
         }
 
-        // Show/hide/update health bars across world entities per accessibility.healthBars
+        // Show/hide/update health bars, Hold signs, and DS11 veterancy rank pips across world entities
         const entities = this.world?.entities || [];
+        const simTimeMs = this.world?.simTimeMs ?? 0;
         const seen = new Set();
+        const seenHold = new Set();
+        const seenRanks = new Set();
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
             const health = entity.getComponent(HealthComponent);
             const transform = entity.getComponent(TransformComponent);
             const selectable = entity.getComponent(SelectableComponent);
             if (!health || !transform || !selectable) continue;
+            const spec = getSelectionShapeSpec(entity);
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
             const show = shouldShowHealthBar(this.healthBarMode, {
                 selected: this.selectedEntities.has(entity),
@@ -1132,13 +1223,36 @@ export class SelectionSystem extends System {
             });
             if (show) {
                 seen.add(entity);
-                this._ensureHealthBar(entity, selectable, transform, getSelectionShapeSpec(entity), pct);
+                this._ensureHealthBar(entity, selectable, transform, spec, pct);
             } else if (selectable.healthBar) {
                 this._removeHealthBar(entity);
+            }
+            if (hasHoldSign(entity, simTimeMs)) {
+                seenHold.add(entity);
+                this._ensureHoldSign(entity, transform, spec);
+            }
+
+            if (!health.isDead && entity.hasComponent?.(UnitComponent)) {
+                const rank = getEntityVeterancyRank(entity);
+                const canSee = !this.playerFaction
+                    || typeof this.world?.canSeeEntity !== "function"
+                    || this.world.canSeeEntity(this.playerFaction, entity);
+                if (rank >= 1 && canSee) {
+                    seenRanks.add(entity);
+                    this._ensureRankBadge(entity, transform, spec, rank);
+                } else if (this.rankBadges.has(entity)) {
+                    this._removeRankBadge(entity);
+                }
             }
         }
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.holdSigns.keys()]) {
+            if (!seenHold.has(entity)) this._removeHoldSign(entity);
+        }
+        for (const entity of [...this.rankBadges.keys()]) {
+            if (!seenRanks.has(entity)) this._removeRankBadge(entity);
         }
     }
     
@@ -1169,10 +1283,16 @@ export class SelectionSystem extends System {
         // Clear event handlers
         this.eventHandlers.clear();
         
-        // Clear all selections and any floating health bars
+        // Clear all selections and any floating health bars or rank badges
         this.clearSelection();
         for (const entity of [...this.trackedHealthBars]) {
             this._removeHealthBar(entity);
+        }
+        for (const entity of [...this.holdSigns.keys()]) {
+            this._removeHoldSign(entity);
+        }
+        for (const entity of [...this.rankBadges.keys()]) {
+            this._removeRankBadge(entity);
         }
         
         // Clean up graphics

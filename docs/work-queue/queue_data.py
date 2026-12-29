@@ -3486,7 +3486,7 @@ J("EC57", "Goods trucks: haul between your bases by road", "Economy", "src/ecs/e
   do=["`cargo-truck`, tier 1, from the vehicle factory. Click it, then another base of yours: it drives between the two until told otherwise. Without an order it helps the base it stands in, by the rule for trains: first what the other base is building with, then evening out, never what a base needs itself.",
       "Its body fits the load, as with real lorries that carry one of several bodies on the same frame: flat bed for steel and copper plate, closed hopper for cement and grain, cooled box for food, slatted box for animals, shielded box for crystal, closed box for plastics and crates. It changes body at a refinery, food depot or headquarters in about ten seconds, by itself, and goes back empty rather than with the wrong body.",
       "Diesel and helium go by oil tanker, which takes the same order. Ore isn't hauled between bases: it goes to the nearest refinery as today.",
-      "It carries about half a wagon. Roads make it faster (M29). Several going the same way keep together, so that an escort can guard them, and wait for an armed escort only when told to.",
+      "It carries about half a wagon. Roads make it faster (M30, and TW42 where a town builds them). Several going the same way keep together, so that an escort can guard them, and wait for an armed escort only when told to.",
       "It uses fuel like any vehicle. If it is lost, the load falls as crates that anybody can take (EC28).",
       "Deliveries that come by road for a trade (EC40) and to towns (TW20) use the same truck and bodies."],
   gate="Tests: order, without an order, each body, change of body, a base lost on the way, nothing to spare, two trucks that don't bring the same thing twice, fuel gone, crates, computer player, saves and replays. Played: two bases without a railway build a tank from each other's goods. GIF.")
@@ -3834,7 +3834,7 @@ J("TW18", "The civilian side: a player of its own that leads the towns", "Game m
 J("TW19", "Towns build new buildings", "Base building", "src/ecs/building, src/game, src/mapgen", "L", ["TW18", "TW20", "TW01", "CV01", "GV47"], read=[MAYOR, "src/mapgen/townRules.js", "docs/gameplay/civilian-buildings.md"],
   goal="Towns grow, heal and change while the war goes on.",
   do=["Choose what the town lacks most by the table of the page and the ratios of town-rules.json, and a place by its layout rules, checked with `checkTown`. New streets join old ones and keep their width.",
-      "Never within 12 tiles of a player's base, on seams, seeps, crystal fields or main roads, and never where the way of a 3x builder would close. If a player builds near, the player's site comes first.",
+      "Never within 12 tiles of a player's base, on seams (except a town's own mine, TW44), seeps, crystal fields or main roads, and never where the way of a 3x builder would close. If a player builds near, the player's site comes first.",
       "People build it: a cart brings the materials, scaffolding rises, workers hammer. It stops in danger or when materials run out, and goes on afterwards. Ruins are cleared and built again before new ground is used. When and how often it tries, and how fast it grows, is TW31.",
       "Tents become homes, a village becomes a small town and a town a big one, up to the size limits of TW01. Refugees may found a new village at a fair place, at most two in a match.",
       "At most one site per town and three on the map. What was built counts for supply, trust and the panel like the rest, and units find their way around it at once."],
@@ -3935,7 +3935,7 @@ J("TW35", "How civilians gather: wood, stone, scrap, fish and gardens", "Economy
   do=["The table of the page: woodcutters fell real trees of the map and a cart brings the trunks, quarrymen dig at the rim of a pit, the rag-and-bone cart gathers steel and copper from ruins and wrecks (EC10), fishermen, gardeners and shepherds bring food.",
       "A ruin gives back a quarter of its material: a chain of people passes and cleans bricks. It costs time and no money.",
       "Trees fall one by one, leave a stump and grow again slowly; a tree nursery plants new ones. With none near by the way gets longer, and the hut says so.",
-      "A town pit takes up to four quarrymen at the rim of a seam and brings 6 concrete a minute, an army's mine 90. Both can work on one seam, neither closes the other, and a pit never stands where a mobile mine would unpack.",
+      "A town pit takes up to four quarrymen at the rim of a seam and brings 6 concrete a minute, an army's mine 90. Both can work on one seam, neither closes the other, and a pit never stands where a mobile mine would unpack. It is the first stage only: a mine of the town's own comes with TW44.",
       "Two goods live only in towns: `timber` and `goods`. They are no eleventh and twelfth resource of the armies and never show in their bar.",
       "Everything is carried on the map by people and carts that can be guarded, held up and robbed (TW20). Nobody gathers Cherenkovite. Nobody goes out while shots fall near."],
   gate="Tests: each source, amount a minute with all and half of the places filled, last tree and nursery, shared seam, ruin, wreck, cart robbed, danger, saves and replays. 11 towns with 200 gatherers cost under 0.3 ms a step. GIF: tree, cart, sawmill, new house.")
@@ -3957,11 +3957,11 @@ J("TW37", "Water, drains, light and services that reach along the streets", "Map
       "School, doctor, police, fire engine, park and shop have a reach in steps along the streets, not a circle, and a number of people they can serve. A river without a bridge is a border.",
       "One function answers for any home: what it has, what it lacks and why. Panels, mood and the computer's mayor all ask it."],
   gate="Tests: each service near and far, round a river, bridge lost, full service, dry well, tower lost, no power, a town of 90 buildings under 1 ms when something changes and nothing otherwise, saves and replays.")
-J("TW38", "The technology tree of a town: 36 plans in seven branches and five steps", "Base building", "src/game, public/assets/data, src/core/CommandSystem.js", "M", ["TW19", "TW34"],
+J("TW38", "The technology tree of a town: 38 plans in seven branches and five steps", "Base building", "src/game, public/assets/data, src/core/CommandSystem.js", "M", ["TW19", "TW34"],
   read=[PLAYTOWN, PLAYDATA, "src/game/upgrades.js", "public/assets/data/rules.json"],
   goal="Markus, 29 Dec 2026: \"Make sure we have all buildings available and a proper technology tree\". A town learns its way from tents to a city.",
   do=["Move the plans and buildings of the data file into the game's data, by step, branch, need, cost, jobs and role. A picture for each region: desert towns get desert homes, Alpine ones chalets.",
-      "Five steps: camp, village (8 buildings, 24 people), small town (12, 45), big town (20, 100), city (60, 300). A step also needs any four plans of the step before (each has seven or eight), so the player chooses.",
+      "Five steps: camp, village (8 buildings, 24 people), small town (12, 45), big town (20, 100), city (60, 300). A step also needs any four plans of the step before (each has seven to nine), so the player chooses.",
       "Learning points: one a minute from the hall, a quarter more from each school, clinic or library that has its people. One plan at a time, a second can wait in line. Changing keeps what was learned.",
       "What is known is never lost, also when people leave. A building that is not known yet is shown with what it needs.",
       "Towns of one player share plans. Computer towns learn by the same rule. Those placed by the map generator start with what their size has.",
@@ -3975,7 +3975,7 @@ J("TW39", "You draw the streets, and people build along them", "Base building", 
       "The player places wells, hall, school, clinic, works, station and parks by hand, and may place any house by hand too. Red ground says why, with the check that every building uses.",
       "Homes grow better by themselves: tent, house, row house, flats, high block, where many want to live. A street can be kept as it is, a single house protected.",
       "Taking down: people first get another home. Half the material comes back.",
-      "Crews: 1 in camp and village, 2, 3 and 5 later. The pauses of TW31 are for towns led by the computer; a person is held back only by people, material and crews. The distance to army bases, seams and ways (TW19) holds for everybody."],
+      "Crews: 1 in camp and village, 2, 3 and 5 later. The pauses of TW31 are for towns led by the computer; a person is held back only by people, material and crews. The distance to army bases, seams and ways (TW19) holds for everybody, except for the town's own mine (TW44). Roads out of town are TW42."],
   gate="Tests: drawing, marks, plots on a slope, by a river and round a corner, choice of plot, growing better, kept streets, taking down, crews, no way closed, `checkTown` after 60 buildings on 5 seeds, saves and replays. GIF of a street that fills from the first house to the last.")
 J("TW40", "Why people are happy, fall ill or leave", "Map", "src/game, public/assets/data", "M", ["TW34", "TW37", "EC11"],
   read=[PLAYTOWN, TOWNMODEL, "docs/gameplay/pollution.md", "docs/gameplay/life-in-towns.md"],
@@ -3994,7 +3994,39 @@ J("TW41", "What a town is known for, and towns that help each other", "Economy",
       "From big town on a cart of ten settlers founds a second town, at least 25 tiles away. Towns share plans and send each other what is spare, by road, rail or ship, in the way of EC57.",
       "The generator gives every civilian start ground for at least three of the livings."],
   gate="Tests: each living, its need, gain and danger, change, founding, distance, sharing, a cut road between two towns, 5 seeds with three livings each, saves and replays. Headless: no living is more than 15% ahead of the others after two hours.")
-J("GM39", "Build a town: a game mode without an army", "Game modes", "src/game, src/ui, src/scenes, public/assets/data", "M", ["TW35", "TW39", "TW40", "UI64", "UI65", "GM01", "GM02"],
+# Markus, 29 Dec 2026, on the rows above: "Build roads, train stations and let them have their own mines".
+J("TW42", "The town builds roads: tracks, gravel and asphalt across the map", "Map", "src/map, src/pathfinding, src/game, src/ecs/building", "M", ["TW39", "M30"],
+  read=[PLAYTOWN, "src/map/TileMap.js", "docs/gameplay/power-and-transport.md"],
+  goal="Markus, 29 Dec 2026: \"Build roads\". Roads come only from the map today; nobody can build one. The civilians can, inside the town and across the map.",
+  do=["Three kinds: cart track (camp, wears in by itself where many walk), gravel (village), asphalt (small town, 3 tiles wide for main roads). Costs, speed and looks in the data. Gravel is as fast as the road of today, a track lies between that and open ground, asphalt is about a third faster.",
+      "Draw from the town to a mine, wood, harbour, other town, station or the edge of the map. The game suggests a way that keeps to gentle slopes, and it can be dragged. Length, price and minutes are shown first.",
+      "A crew from the road builders' yard lays it tile by tile. What is laid can be used at once. It stops in danger or without stone, and goes on afterwards.",
+      "Only a way that reaches the edge of the map or another town brings people and goods (TW33, TW36), and its worst stretch sets the number: 4, 6 or 8 a minute. A cut road says so on the map.",
+      "Bridges by BR04, over and under other lines by EC72. Never on seams, crystal or an army's base, and never so that a way closes.",
+      "Traffic, shells and rain wear a road down by one kind at most. The road yard mends it by itself. Everybody may drive on it, armies too."],
+  gate="Tests: each kind, slope, river, crossing with rail and pipe, cut and mended, worst stretch, danger, no stone, worn down, saves and replays. Ways are found again within today's time when 200 tiles of road appear. Travel time of a cart, lorry and tank over 100 tiles on each ground as a table. GIF of a crew that lays a road.")
+J("TW43", "The town's own railway: stations, track, passenger and goods trains", "Economy", "src/ecs/economy, src/game, src/ecs/building", "L", ["TW42", "EC70", "TW36"],
+  read=[PLAYTOWN, "docs/gameplay/power-and-transport.md", "docs/gameplay/buildings-from-parts.md", "src/ecs/economy/TransportSystem.js"],
+  goal="Markus, 29 Dec 2026: \"Build ... train stations\". A town lays its own track and runs its own trains, by the rules that armies have. No second railway system.",
+  do=["Small town: a wayside halt on a line that already passes, when its owner agrees. Big town: station, goods platform, siding, engine shed and own track. City: a great station where several lines meet.",
+      "A line must reach another town or the edge of the map; a station alone brings nobody, and says so before it is paid for. Then up to 16 people a minute can arrive, 24 at a great station.",
+      "Passenger trains go by timetable, about every three minutes, more with more travellers. People are seen to get on and off: arrivals, workers to the mine, visitors. Goods trains go when something waits, also ore from TW44, with the wagons of EC56 once they are in.",
+      "Fares and freight bring coins. Trains burn coal or diesel and need trained people (TW34). Without them they stand still, and the panel says why.",
+      "Track, platforms, sidings, double track, bridges and crossings come from EC22, EC42 to EC44, EC26, EC70 and EC72 as those rows are built; until then one train on one track.",
+      "In a war an army can ask for use of the line: yes, for a price, or no. A torn track is mended by the town's crew when it is quiet."],
+  gate="Tests: halt with and without leave, station without a line, line to the edge and to a town, timetable, fares, no fuel, nobody trained, torn and mended, an army's train on the town's line and the other way round, saves and replays. Army railways behave as before. Played: the first passenger train arrives and 16 people walk to their homes, as a GIF.")
+J("TW44", "The town's own mine: from a small pit to a winding tower", "Economy", "src/ecs/economy, src/game, src/mapgen", "M", ["TW35", "TW38", "EC19", "EC23"],
+  read=[PLAYTOWN, TOWNMODEL, "docs/gameplay/where-resources-come-from.md", "docs/gameplay/where-ore-lies.md", "src/ecs/economy/MobileMineSystem.js"],
+  goal="Markus, 29 Dec 2026: \"let them have their own mines\". The hand pit of TW35 is only the beginning.",
+  do=["Small town: a town mine on a free patch of seam, 12 people, 20 a minute of iron ore, copper ore or stone. Big town: a winding tower on the same spot, 24 people, 45 a minute. A city may have two. It never runs dry (EC23) and never moves.",
+      "The patch is the town's (EC19 counts it as taken, and a town can't take one that an army digs on). The generator adds one patch for each town that a person plays, beside those of the armies, so that the metal of every army's start stays equal.",
+      "Stone goes to the lime kiln. Ore is sold as ore until a foundry stands at big town; then steel and copper are made at home. It is carried by cart, lorry or train, over the ore bunker.",
+      "Coal: a gallery in a hillside, 8 people, only for heating, light and engines of the town. No new resource for the armies, and none in their bar.",
+      "Miners live near by, or walk far and dig less. Dust makes homes downwind less wanted (TW40). Pumps need power, else water rises and the work stops. A gallery cracks and warns before it falls; people who are trapped can be dug out within some minutes.",
+      "Armies can buy the ore, guard the mine or let it be. An army that drives the miners out loses the trust of every town. TW20 stays: a town never becomes the best source of anything.",
+      "Towns led by the computer open one mine at most, at the pace of TW31."],
+  gate="Tests: patch free, taken by an army, asked for by both at once; each ore, with and without foundry; half the people; no power; water, crack, rescue; no way out for the ore; two mines in a city; saves and replays. On 10 seeds every army has the same metal as before and each mayor one patch within 40 tiles by road. Output per minute beside an army's mine, as a chart. GIF from the gallery to the foundry.")
+J("GM39", "Build a town: a game mode without an army", "Game modes", "src/game, src/ui, src/scenes, public/assets/data", "M", ["TW35", "TW39", "TW40", "TW42", "TW43", "TW44", "UI64", "UI65", "GM01", "GM02"],
   read=[PLAYTOWN, "docs/design-system/screen-flows.md", "src/ui/skirmishSetupModel.js", "src/game/winConditions.js"],
   goal="Markus, 29 Dec 2026: \"add a gameplay version ... where you can play as the civilian player and construct cities and towns\". This is the first version that can be played, in peace; GM18 is the seat in a war.",
   do=["`Build a town` stands beside skirmish in the main menu. Setup: region, map size, start (five carts, a village, a town in ruins), how hard nature is (calm, normal, harsh), end (open, a set time, a goal).",
@@ -4013,12 +4045,12 @@ J("GM40", "Goals, medals and six stories for the town builder", "Game modes", "s
       "At the end: the town as a picture then and now, its people over time, who came, was born, left and died, and its best and worst day.",
       "Names and events fit the story of the 1950s."],
   gate="A headless mayor reaches the bronze goal of each story, and one that does nothing reaches none. Tests: medals, twists, time over, saves. Screenshots of each start and end.")
-J("UI64", "The mayor's building card: streets, plots and every civilian building", "Interface", "src/ui, src/ui/lineTool.js", "M", ["TW39", "UI39", "UI56"],
+J("UI64", "The mayor's building card: streets, plots and every civilian building", "Interface", "src/ui, src/ui/lineTool.js", "M", ["TW39", "TW42", "UI39", "UI56"],
   read=[PLAYTOWN, "docs/design-system/click-for-options.md", "docs/design-system/in-play-menus.md"],
   goal="More than 200 buildings must not be a wall of icons.",
   do=["By the rules of click-for-options: seven branches, in each only what this region and step can build, the next locked one greyed out with its need. About 8 to 12 at a time. Search by name.",
       "Tile: picture, cost, jobs, whom it serves. Before placing, the streets in reach light up and say how many homes gain.",
-      "Drawing streets with length and price, marks for homes, shops, workshops and free, bridges, taking down. Undo for what no crew has begun.",
+      "Drawing streets, roads across the map and, from big town on, railway track, with length and price; marks for homes, shops, workshops and free; bridges, taking down. Seams that a town may use light up when a mine is chosen. Undo for what no crew has begun.",
       "`People ask for` puts up to three buildings first, from what the town lacks.",
       "Works by mouse and by touch (UI61)."],
   gate="Tests: every building can be reached at the right step in every region, search, reach shown equals reach given, undo, stopped builds as in UI56. Screenshots of camp, village and city at 1280 x 720, 2560 x 1080 and on a phone; colour-blind safe.")
@@ -4039,10 +4071,10 @@ J("UI66", "The technology tree of a town on one screen", "Interface", "src/ui, s
       "A click on a far plan puts the way there in line. Opening it doesn't stop an online match.",
       "On a phone one branch at a time."],
   gate="Tests: states, way to a far plan, step counter, no crossing line hides a name. Screenshots at 1280 x 720, 2560 x 1080 and on a phone.")
-J("AI55", "Computer mayors that build by the same rules", "AI opponent", "src/ai, src/game", "M", ["TW39", "TW40", "TW31", "TW41"],
+J("AI55", "Computer mayors that build by the same rules", "AI opponent", "src/ai, src/game", "M", ["TW39", "TW40", "TW31", "TW41", "TW42", "TW43", "TW44"],
   read=[PLAYTOWN, MAYOR, TOWNMODEL],
   goal="A second town on the map that grows, struggles and trades like yours, and a mayor who takes over when a person leaves.",
-  do=["The mayor of TW18 plays by the full rules: people, work, gathering, plans, streets. It keeps food, homes and work in step, looks ten minutes ahead, and has no goods or sight that a person wouldn't have.",
+  do=["The mayor of TW18 plays by the full rules: people, work, gathering, plans, streets, roads, railways and a mine of its own. It keeps food, homes and work in step, looks ten minutes ahead, and has no goods or sight that a person wouldn't have.",
       "Four tempers become four towns: careful (stores, wells), busy (works, railway), proud (landmarks), stubborn (keeps the old streets).",
       "Three levels that differ in foresight, not in gifts. In a match with armies the calm pace of TW31 holds; in `Build a town` a setup choice lets it grow freely.",
       "It trades, asks and helps through TW20 and TW22, and can be a rival for travellers and settlers."],
@@ -5712,7 +5744,7 @@ GSH = [
     ("GV99", "Arctic ground, sea ice, icebergs and low plants", "For M62 and M63 (docs/gameplay/arctic-and-jungle.md). Ground that blends like the other climates: hard snow with wind ridges, bare rock and gravel, moss and lichen in rust, grey and dull green, dwarf willow no higher than a boot, frozen ground in large natural polygons, glacier ice with blue cracks, snowdrifts, meltwater. No trees. Sea ice in four steps: thick with piled ridges, grey with cracks, dark and glassy, open water with drifting pieces; the edge between them, a channel broken by a ship, a hole from a shell. Icebergs from 1 to 5 tiles in at least 8 shapes, with the pale green shimmer of the part under water. Small things: whale bones, driftwood, a trapper's hut, a weather station, seal holes, stone cairns. Northern lights as a soft moving glow. At least 6 versions of each ground, so that nothing repeats.", []),
     ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
-    ("GV104", "Townspeople who gather: woodcutters, quarrymen, brick chains, carts and gardeners", "For TW35 (docs/gameplay/play-as-civilians.md). 1950s first, on the shared civilian figures, in 8 directions and in the clothes of each region. Felling and sawing a trunk, a tree that falls, planting a young one; pick, barrow and rope hoist at a small pit; people in a line who pass bricks and knock off the mortar; a rag-and-bone cart with a horse or donkey and one pushed by hand, empty, half and full; casting and hauling a net, mending it; digging, hoeing, picking fruit from a ladder, feeding hens, milking; carrying water with a yoke. Also families who arrive and leave: suitcases, bundles, a full handcart, waiting on a platform, looking for a house number, waving goodbye. At least 3 versions of each; nobody looks ragged or comic.", []),
+    ("GV104", "Townspeople who gather: woodcutters, quarrymen, brick chains, carts and gardeners", "For TW35 (docs/gameplay/play-as-civilians.md). 1950s first, on the shared civilian figures, in 8 directions and in the clothes of each region. Felling and sawing a trunk, a tree that falls, planting a young one; pick, barrow and rope hoist at a small pit; miners with lamps who go down, push a tub, come up black, wash and walk home, and a rescue with ropes and stretchers (TW44); a road crew that shovels, rakes and rolls, with a steam roller (TW42); people in a line who pass bricks and knock off the mortar; a rag-and-bone cart with a horse or donkey and one pushed by hand, empty, half and full; casting and hauling a net, mending it; digging, hoeing, picking fruit from a ladder, feeding hens, milking; carrying water with a yoke. Also families who arrive and leave: suitcases, bundles, a full handcart, waiting on a platform, looking for a house number, waving goodbye. At least 3 versions of each; nobody looks ragged or comic.", []),
     ("GV102", "Animations: cards, meals, a smoke, flirting, sleeping and camping", "For U65 and TW32. Markus, 29 Dec 2026: \"card games, sit and eat, smoke cigarettes, flirt, sleep/camp\", for soldiers and townspeople. On the shared figures of soldiers and civilians, beside the resting poses of GV40, which stay. Cards: deal, hold, look, slap down, win, lose, throw them away; sitting on a crate, chair and the ground, two to four around one table, crate or helmet; dominoes and backgammon as well. Meals: mess tin, bread, soup from a field kitchen, a table with cloth, picnic, drinking, wiping the mouth. Smoking: strike a match behind the hand, light another's, draw, breathe out, flick, tread out; a thin wisp and a glowing dot at night; cigarette and pipe, no brand names, grown-ups only. Flirting, grown-ups only and harmless: lean on a wall, straighten the hair or cap, offer a flower, laugh, look away, link arms, dance slowly, be turned down. Sleeping: on the back, side, sitting against a wheel, under a blanket, in a hammock; waking slowly and with a start. Camp: bedroll, small tents of the three sides and of civilians in each climate, being put up and taken down, camp fire in three strengths and gone out, kettle, packs, a guard who stamps his feet. 1950s first. In 8 directions; several people around one table are one picture for each seat, so that they can be mixed. At least 3 versions of each scene.", []),
     ("GV103", "Raised and buried stretches of track, pipe and power line, and level crossings", "For EC71 and EC72 (docs/gameplay/power-and-transport.md, Over and under). Track: ramp up in 4 pieces, low bridge of steel or timber on piers high enough for a tank with its gun, ramp down into a cutting, mouth of an underpass with walls, in straight and diagonal directions. The bridge in two layers, above and below, so that a tank under it is hidden only where the deck is, and the deck fades when the player's own unit is below. Pipe: a square arch over the road on two frames, and the two ends where it goes into the earth with a valve and a marker post. Power line: tall pylon for wide spans, a pole where the cable goes down, marker stones. Level crossing with planks, lamp, bell and a bar that comes down. Each whole, damaged, fallen and mended, and being built. The three sides differ a little: UN painted steel and concrete, the Front timber and salvaged girders, Geneva slim and neat. 1950s first. Light, shadow and size like the finished lines (`src/ui/kit/lineArt.js`).", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
@@ -6208,7 +6240,7 @@ CV("CV37", "1950s industrial estate: small works, yards and loading docks", "L",
     "At work it smokes, hums and lets light fall out of the doors; closed on Sundays and in a war without orders: shutters down, weeds. Barrels, paint and gas bottles burn when hit.", CITY_LOOK, ERA_1950],
    gate="Every building in all four states previews in `?debug=roster` with 0 clipped cells, and an estate of 12 units with road, fence and siding beside a main tank and a side's own factory, so that nobody takes one for the other.")
 GFX_IDS += ["CV34", "CV35", "CV36", "CV37"]
-GFX_IDS += ["CV38", "CV39"]
+GFX_IDS += ["CV38", "CV39", "CV40"]
 CV("CV38", "1950s places where a town gathers and makes things", "M", ["CV01"],
    "Markus, 29 Dec 2026: \"Make sure we have all buildings available\". Ten that a town needs and nobody has drawn or listed.",
    ["`n-1950-woodcutters-hut` (2x2, trunks, saw horse, cart), `n-1950-tree-nursery` (2x2, rows of young trees), `n-1950-orchard` (3x2, blossom, fruit, bare; date palms in the desert), `n-1950-town-garden` (1x1, beds and a rain barrel).",
@@ -6221,6 +6253,12 @@ CV("CV39", "1950s services that a town still lacks", "M", ["CV01"],
     "`n-1950-sewage-works` (3x3, round basins with turning arms), `n-1950-telephone-exchange` (2x2, wires fan in to the roof), `n-1950-tram-depot` (3x2, two gates and rails), `n-1950-travel-kiosk` (1x1, posters).",
     "`n-1950-public-shelter` (2x2, half in the ground, sandbags, an arrow) and `n-1950-warning-siren` (1x1 on a mast or roof).",
     "European and desert looks.", CITY_LOOK, ERA_1950], read=(PLAYTOWN, PLAYDATA))
+CV("CV40", "1950s mine, foundry and railway buildings of a town", "M", ["CV01"],
+   "Markus, 29 Dec 2026: \"Build roads, train stations and let them have their own mines\". Nine for TW42 to TW44; the large stations are drawn already.",
+   ["`n-1950-town-mine` (3x3, a timber headframe over the rim of a pit, winch house, tubs on narrow rails) and `n-1950-winding-tower` (3x3, on the same spot: steel tower with turning wheels, engine house, heap). `n-1950-coal-drift` (2x2, a timbered mouth in a hillside with rails).",
+    "`n-1950-ore-bunker` (2x2, on legs, so that a cart, lorry or wagon stands below it), `n-1950-miners-washhouse` (2x2, a long roof with vents, clothes on hooks), `n-1950-foundry` (3x3, tall stack, glow in the doors, ingots in the yard).",
+    "`n-1950-wayside-halt` (2x1, a short platform, bench, lamp and shelter, that fits beside a track), `n-1950-engine-shed` (3x3, two gates, rails, water crane, coal heap), `n-1950-road-yard` (2x2, stone heaps, tar boiler, barrows, a steam roller under a roof).",
+    "Plain civilian works without team colour, so that nobody takes the mine for an army's. Wheels and glow move only at work. Desert, green and Alpine versions, with snow.", CITY_LOOK, ERA_1950], read=(PLAYTOWN, PLAYDATA))
 J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, src/ecs/building, src/rendering, public/assets/data", "M", ["CV34", "CV09"],
   read=[PLOTS, "src/mapgen/townRules.js", "docs/gameplay/life-in-towns.md"],
   goal="Houses on both sides of a street look at each other across it, and a town no longer looks like an audience.",
@@ -7676,6 +7714,30 @@ RUN_CHOICES = [
         "chose": "When it reaches more than 6 pixels (an eighth of a tile) into it. The game looks twice a second. Unpacked mines and rigs, aircraft and units aboard others stay",
         "instead_of": ["At the slightest touch, which would make units that brush a wall jump"],
         "why": "Twice a second keeps the promise of one second and costs next to nothing.",
+    },
+    {
+        "date": "2026-12-28", "job": "U64", "question": "Who makes way when two groups of one side block each other?",
+        "chose": "Of the groups in the knot, the one with the shortest way out. It waits beside the route of the other until that has passed, then goes on with its own order. After 75 seconds, or 9 without anybody getting on, the choice is made again",
+        "instead_of": ["Always the smaller group, which may have the longer way out", "Let units drive through each other"],
+        "why": "The row asked for it. Units that overlap look wrong, and Markus had that fixed before.",
+    },
+    {
+        "date": "2026-12-28", "job": "U64", "question": "Does a marching group still wait for its last ones when they are stuck behind it?",
+        "chose": "Not for 8 seconds after one gets stuck behind a waiting leader, and not at all for one that is stuck for 30 seconds. That one follows when it can",
+        "instead_of": ["Always wait, which jammed twelve tanks of one group in a lane one tile wide for good"],
+        "why": "The leaders waited for units that they blocked themselves.",
+    },
+    {
+        "date": "2026-12-29", "job": "U64", "question": "Two fixes for groups that block each other were built at the same time. Which one stays?",
+        "chose": "The one of the project thread (`Knots.js`), and with it Antigravity's tests, its saving of routes in a match and its rule that factories send nobody into a knot. Antigravity's `KnotResolver.js`, merged first, is gone",
+        "instead_of": ["Keep `KnotResolver.js`", "Keep both, which would move the same units twice"],
+        "why": "In 23 trials in a real match, groups got through in 7 with `KnotResolver.js` and in all 23 with `Knots.js`.",
+    },
+    {
+        "date": "2026-12-28", "job": "QA27", "question": "Two traffic checks were built at the same time. Which one stays?",
+        "chose": "Antigravity's, `npm run traffic:check`, which was merged first. The one from the U64 thread is gone",
+        "instead_of": ["Keep both, which would give two sets of figures for one thing"],
+        "why": "It is faster, and it found jams beside parked rigs that the other one missed.",
     },
     {
         "date": "2026-12-28", "job": "U45", "question": "When is a truck or harvester stuck?",
@@ -10011,6 +10073,24 @@ RUN_CHOICES = [
         "instead_of": ["Only the ten resources there are"],
         "why": "A town without wood or goods can't be understood, and the armies' bar stays as it is.",
     },
+    {
+        "date": "2026-12-29", "job": "TW44", "question": "Where may the civilians dig?",
+        "chose": "On a patch of seam of their own, which the map adds beside those of the armies",
+        "instead_of": ["Take turns with an army on one seam", "Any free seam, also an army's at its start"],
+        "why": "He wants them to have their own mines, and no army should start with less metal because of it.",
+    },
+    {
+        "date": "2026-12-29", "job": "TW43", "question": "From when can a town build a railway?",
+        "chose": "Own track and station from big town on; a small halt on somebody's line already from small town",
+        "instead_of": ["Everything from the start", "Only stations on lines that armies lay"],
+        "why": "A camp of 20 people can't pay for or run a railway, and with a halt the first train still comes early.",
+    },
+    {
+        "date": "2026-12-28", "job": "U15", "question": "How should veterancy XP split target value between damage dealt and the killing blow?",
+        "chose": "50% proportional to damage dealt against target max HP and 50% on the killing blow (1.0x target cost for a solo kill against [1.0, 2.5, 4.5, 7.0, 10.0]x own-cost rank thresholds)",
+        "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
+        "why": "U15 requires XP from both damage and kills while DS20 calibrates the five rank thresholds to 1.0x target cost per kill; a 50/50 split preserves exact solo-kill thresholds while rewarding units that deal heavy damage without landing the last shot.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -10087,6 +10167,15 @@ J("AI52", "Computer players are honest, and the setup says what they get", "AI o
       "A test counts what each level receives from anything but mines, farms, trade and the start: nothing below Brutal, and for Brutal just what the setup says.",
       "The results screen names the level, the style and the extra goods."],
   gate="Both tests for all levels, run with each change to `src/ai`. A deliberate peek at a hidden unit makes the first one fail. Screenshot of the setup.")
+
+J("AI53", "Fault: the Hard computer player loses to Normal", "AI opponent", "src/ai", "M", ["AI07", "B10"],
+  read=["src/ai/difficulty/AIDifficulty.js", "src/ai/economy/BaseEconomist.js", "src/ai/SkirmishMatchAI.js", "src/ai/difficulty/__tests__/AIDifficulty.test.js"],
+  goal="Whoever picks Hard gets a weaker opponent than with Normal. Measured on 28 Dec 2026 in matches of 14 minutes, sides swapped: Hard won 7 and Normal 12 of 24 on master 3bb10b81. Before B10 (d9079368) it was 5 to 3 of 16. With AI42 and U64 it is 5 to 8 of 24. The ladder test played only four matches of this pair (seeds 23 and 37), so it passed or failed by luck. That check is paused until this row is done.",
+  do=["Find out why Hard lost its lead with B10. Neither side gets tier 2 within 14 minutes, and a losing Hard builds as many units as Normal but deals a quarter of the damage.",
+      "Already tried one at a time on 16 matches, none of them gave Hard more wins than Normal: first waves of 8 or 12, waves as small as Normal's, fewer trucks and harvesters, one factory, one unit in line, no early trades, 8, 14 or 22 units before research, no retreat, no kiting, no focus fire, thinking and building as slowly as Normal.",
+      "Make every level beat the one below it by how it plays, not by extra goods (AI52).",
+      "Put the paused check Hard > Normal back in AIDifficulty.test.js. The ladder test plays enough matches to tell luck from strength, within the time the tests have."],
+  gate="Of 24 matches with sides swapped, each level wins at least twice as many as the one below it. The table is in the pull request.")
 
 J("GM38", "A beaten computer player gives up instead of hiding its last truck", "Game modes", "src/game, src/ai, src/ui", "S", ["GM02", "AI42"],
   read=[REVIEWS, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
@@ -10176,6 +10265,14 @@ J("B34", "Fault: no building goes up over a unit, and no unit is stuck inside on
       "A safety net: a unit that is inside a building for any reason (older save, wall, bridge, a unit from a factory) is set down on the nearest free ground it can drive away from, within a second. Units that belong inside, such as at a dock, in a garrison or in repair, stay.",
       "Hidden enemy units don't give themselves away: the site is accepted, and the builder reports what it meets on arrival."],
   gate="Tests with a tank, a harvester, soldiers, a unit without fuel and an enemy on the site, for buildings, walls and unpacking, by a player and a computer player. A unit put inside a building by force is out within a second. An older save with one inside loads and frees it. In the matches of QA27 no unit is ever inside a building where it doesn't belong. Screenshot of units leaving a site.")
+
+J("U66", "Groups wait outside a narrow pass before they jam", "Unit behaviour", "src/pathfinding, src/ecs", "M", ["U64"],
+  read=["src/pathfinding/Knots.js", "src/pathfinding/Crowd.js", "src/pathfinding/__tests__/Knots.test.js"],
+  goal="Since U64, groups of one side that block each other untangle, but only after they have jammed: one backs out of the pass again. That costs 60 to 90 seconds for 8 tanks a side, and up to 165 from some starting places between buildings.",
+  do=["A group that sees friends coming the other way through a narrow place waits outside it, or takes another way if that costs less time than waiting.",
+      "Where there is room for two lanes, each keeps to its right.",
+      "Between buildings, those with a free street of their own use it instead of waiting."],
+  gate="The trials of U64 with six starting places each: lanes 2, 3 and 4 tiles wide and the base, all within 75 seconds and faster on average than before. The limits of QA27 hold.")
 
 J("QA27", "Traffic check: count stuck units in real matches", "Quality", "tests, scripts, docs", "S", ["U06"],
   read=["src/scenes/__tests__/GameSceneAIMatch.test.js", "src/pathfinding/Crowd.js", "docs/work-queue/house-rules.md"],
