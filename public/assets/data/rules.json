@@ -802,5 +802,19 @@
     "towedHarbourUnloadSeconds": 10,
     "crateFloatSeconds": 120,
     "dangerAvoidRadiusTiles": 6
+  },
+  "cherenkoviteSprayer": {
+    "organicBloomMinSeconds": 2,
+    "organicBloomMaxSeconds": 4,
+    "organicBloomSeconds": 3,
+    "organicBloomAmount": 120,
+    "groundSeedMinSeconds": 30,
+    "groundSeedMaxSeconds": 45,
+    "groundSeedSeconds": 36,
+    "groundSeedAmount": 80,
+    "scorchLockSeconds": 90,
+    "maxMapCoverageShare": 0.25,
+    "foamWashRadiusTiles": 2.2,
+    "townSprayTrustPenalty": 8
   }
 }
