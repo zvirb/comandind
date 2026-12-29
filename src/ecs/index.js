@@ -273,6 +273,17 @@ export {
     NavalCombatSystem
 } from "./combat/navalCombat.js";
 export {
+    OFFSHORE_RIG_UNIT_ID,
+    TANKER_BARGE_UNIT_ID,
+    OFFSHORE_HAUL_RESOURCES,
+    OffshoreRigComponent,
+    TankerBargeComponent,
+    canUnpackOffshoreRig,
+    unpackOffshoreRig,
+    triggerOffshoreOilSlick,
+    OffshoreOilSystem
+} from "./economy/OffshoreOilSystem.js";
+export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,
     MIRAGE_IDS,
