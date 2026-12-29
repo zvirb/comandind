@@ -1,7 +1,9 @@
 import { GameAudio } from "../../audio/GameAudio.js";
+import { ANIMAL_CATEGORIES, ANIMAL_SPECIES_META } from "../../audio/animalSoundCatalog.js";
 import { SONGS } from "../../audio/music/songs.js";
 import { SOUND_EFFECTS } from "../../audio/synth/effects.js";
 import { button, el, slider } from "../../ui/kit/controls.js";
+import { BASE_URL } from "../../utils/buildInfo.js";
 
 const MOODS = {
     menu: "Menus", calm: "Building up", skirmish: "Fighting", climax: "Great battle", victory: "Won", defeat: "Lost"
@@ -25,16 +27,16 @@ const VOICE_GROUPS = {
     town: "Townspeople"
 };
 
-/** The songs, every effect, and the VO05 voice cast to listen to. Nothing is made until the first press. */
+/** The songs, every effect, the VO05 voice cast, and all mastered animal sounds to listen to. */
 function sounds(body) {
     let audio = null;
     let playing = null;
     let heat = 0.6;
-    let voiceEl = null;
-    let voicePlaying = null;
-    let voiceButtons = [];
+    let clipEl = null;
+    let clipPlaying = null;
+    let clipButtons = [];
     let disposed = false;
-    const status = el("p", { role: "status" }, "Press a button to listen. Sound effects and written songs are made by the game; recorded music tracks and voice lines stream from audio files.");
+    const status = el("p", { role: "status" }, "Press a button to listen. Sound effects and written songs are made by the game; recorded music tracks, voice lines, and mastered animal recordings stream from audio files.");
     const wake = async () => {
         if (!audio) {
             audio = new GameAudio();
@@ -43,19 +45,19 @@ function sounds(body) {
         }
         await audio.context?.resume();
     };
-    const stopVoice = () => {
-        if (voiceEl) {
-            voiceEl.pause();
-            voiceEl.src = "";
-            voiceEl = null;
+    const stopClip = () => {
+        if (clipEl) {
+            clipEl.pause();
+            clipEl.src = "";
+            clipEl = null;
         }
-        voicePlaying = null;
-        voiceButtons.forEach(({ node }) => node.setAttribute("aria-pressed", "false"));
+        clipPlaying = null;
+        clipButtons.forEach(({ node }) => node.setAttribute("aria-pressed", "false"));
     };
     const songButtons = SONGS.map((song) => button({
         label: song.title,
         onClick: async () => {
-            stopVoice();
+            stopClip();
             await wake();
             if (!audio.music) return;
             const stop = playing === song.id;
@@ -82,9 +84,32 @@ function sounds(body) {
             audio.play(id);
         }
     });
+    const playStream = (id, node, src, description) => {
+        const stop = clipPlaying === id;
+        audio?.music?.stop();
+        playing = null;
+        songButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        stopClip();
+        if (stop) {
+            status.textContent = "Stopped.";
+            return;
+        }
+        clipPlaying = id;
+        node.setAttribute("aria-pressed", "true");
+        const player = new Audio(src);
+        clipEl = player;
+        status.textContent = description;
+        player.addEventListener("ended", () => {
+            if (clipPlaying === id) stopClip();
+        });
+        player.play().catch((err) => {
+            status.textContent = `Could not play ${id}: ${err.message}`;
+        });
+    };
+    const canOpus = typeof Audio === "function" && new Audio().canPlayType("audio/ogg; codecs=opus") !== "";
     const voicesHost = el("div", {}, el("p", {}, "Loading voice cast..."));
     if (typeof fetch === "function") {
-        fetch("/assets/audio/voices/manifest.json")
+        fetch(`${BASE_URL}assets/audio/voices/manifest.json`)
             .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
             .then((manifest) => {
                 if (disposed) return;
@@ -93,8 +118,6 @@ function sounds(body) {
                     if (!byRole.has(line.role)) byRole.set(line.role, []);
                     byRole.get(line.role).push(line);
                 }
-                voiceButtons = [];
-                const canOpus = typeof Audio === "function" && new Audio().canPlayType("audio/ogg; codecs=opus") !== "";
                 const rows = [];
                 for (const [groupKey, groupLabel] of Object.entries(VOICE_GROUPS)) {
                     const groupRoles = (manifest.roles ?? []).filter((r) => r.group === groupKey);
@@ -106,31 +129,13 @@ function sounds(body) {
                             const node = button({
                                 label: `Line ${idx + 1}`,
                                 onClick: () => {
-                                    const stop = voicePlaying === line.id;
-                                    audio?.music?.stop();
-                                    playing = null;
-                                    songButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
-                                    stopVoice();
-                                    if (stop) {
-                                        status.textContent = "Stopped.";
-                                        return;
-                                    }
-                                    voicePlaying = line.id;
-                                    node.setAttribute("aria-pressed", "true");
-                                    const src = canOpus ? line.ogg : line.m4a;
-                                    const player = new Audio(src);
-                                    voiceEl = player;
+                                    const rawSrc = canOpus ? line.ogg : line.m4a;
+                                    const src = rawSrc.startsWith("/") ? `${BASE_URL}${rawSrc.slice(1)}` : `${BASE_URL}${rawSrc}`;
                                     const engineTag = line.engine === "gemini" ? `Gemini (${line.model})` : `Kokoro (${line.voice})`;
-                                    status.textContent = `${role.name} [${engineTag}] (${line.duration}s, ${line.meanDb} dB mean / ${line.peakDb} dB peak): "${line.text}"`;
-                                    player.addEventListener("ended", () => {
-                                        if (voicePlaying === line.id) stopVoice();
-                                    });
-                                    player.play().catch((err) => {
-                                        status.textContent = `Could not play ${line.id}: ${err.message}`;
-                                    });
+                                    playStream(line.id, node, src, `${role.name} [${engineTag}] (${line.duration}s, ${line.meanDb} dB mean / ${line.peakDb} dB peak): "${line.text}"`);
                                 }
                             });
-                            voiceButtons.push({ id: line.id, node });
+                            clipButtons.push({ id: line.id, node });
                             return node;
                         });
                         const engineBadge = el("span", { class: "ui-badge" }, role.engine === "gemini" ? "Gemini 3.8 TTS" : "Kokoro-82M");
@@ -143,6 +148,55 @@ function sounds(body) {
             })
             .catch(() => {
                 if (!disposed) voicesHost.replaceChildren(el("p", {}, "Voice cast manifest unavailable."));
+            });
+    }
+    const animalsHost = el("div", { id: "animals-nature-audio" }, el("p", {}, "Loading animal audio..."));
+    if (typeof fetch === "function") {
+        fetch(`${BASE_URL}assets/audio/animals/manifest.json`)
+            .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+            .then((manifest) => {
+                if (disposed) return;
+                const bySpecies = new Map();
+                for (const clip of manifest.clips ?? []) {
+                    if (!bySpecies.has(clip.species)) bySpecies.set(clip.species, []);
+                    bySpecies.get(clip.species).push(clip);
+                }
+                const summary = el("p", { style: "font-size:0.85em;opacity:0.85" }, `${manifest.totals?.species ?? bySpecies.size} species, ${manifest.totals?.clips ?? (manifest.clips?.length ?? 0)} mastered open-source clips (-18 LUFS, Opus + AAC).`);
+                const rows = [summary];
+                for (const cat of ANIMAL_CATEGORIES) {
+                    const speciesIds = Object.keys(ANIMAL_SPECIES_META).filter(
+                        (id) => ANIMAL_SPECIES_META[id].category === cat.id && bySpecies.has(id)
+                    );
+                    if (speciesIds.length === 0) continue;
+                    rows.push(el("h4", { class: "font-heading" }, cat.label));
+                    rows.push(el("table", {}, speciesIds.map((spId) => {
+                        const info = ANIMAL_SPECIES_META[spId];
+                        const clips = bySpecies.get(spId) ?? [];
+                        const eventCounts = new Map();
+                        const btns = clips.map((clip) => {
+                            const n = (eventCounts.get(clip.event) || 0) + 1;
+                            eventCounts.set(clip.event, n);
+                            const evtLabel = clip.event[0].toUpperCase() + clip.event.slice(1);
+                            const node = button({
+                                label: `${evtLabel} ${n}`,
+                                onClick: () => {
+                                    const src = `${BASE_URL}${canOpus ? clip.ogg : clip.m4a}`;
+                                    playStream(clip.id, node, src, `${info.name} — ${clip.event} [${clip.license}] by ${clip.author} (${clip.duration}s, ${clip.lufs} LUFS, peak ${clip.peakDb} dB): ${clip.title}`);
+                                }
+                            });
+                            clipButtons.push({ id: clip.id, node });
+                            return node;
+                        });
+                        const licSet = [...new Set(clips.map((c) => c.license))].join(", ");
+                        return el("tr", {},
+                            el("th", {}, info.name, el("div", { style: "font-weight:400;font-size:0.8em;opacity:0.8" }, `${clips.length} clips · ${licSet}`)),
+                            el("td", {}, el("div", { class: "gallery__row" }, btns)));
+                    })));
+                }
+                animalsHost.replaceChildren(...rows);
+            })
+            .catch(() => {
+                if (!disposed) animalsHost.replaceChildren(el("p", {}, "Animal audio manifest unavailable."));
             });
     }
     body.append(
@@ -162,11 +216,13 @@ function sounds(body) {
             el("div", { class: "gallery__row" }, Object.keys(SOUND_EFFECTS).filter((id) => pattern.test(id)).map(effect))
         ]),
         el("h3", { class: "font-heading" }, "Voice cast (VO05)"),
-        voicesHost
+        voicesHost,
+        el("h3", { class: "font-heading" }, "Animals & nature"),
+        animalsHost
     );
     return () => {
         disposed = true;
-        stopVoice();
+        stopClip();
         audio?.destroy();
     };
 }
