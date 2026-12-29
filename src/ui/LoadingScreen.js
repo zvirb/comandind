@@ -146,6 +146,40 @@ const LOADING_CSS = `
     color: var(--hud-ink-secondary);
     font-size: 0.75rem;
 }
+.loading-error {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--hud-surface-sunken);
+    border: var(--border-hairline) solid var(--status-power-low);
+    border-left: 3px solid var(--status-power-low);
+    border-radius: var(--radius-sm);
+}
+.loading-error[hidden] { display: none; }
+.loading-error__title {
+    margin: 0;
+    color: var(--status-power-low);
+    font: 600 0.9375rem/1.3 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.loading-error__detail {
+    margin: 0;
+    color: var(--hud-ink-primary);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+.loading-error__actions {
+    display: flex;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+}
+.loading-progress-meta[hidden],
+.loading-bar[hidden],
+.loading-tip[hidden] {
+    display: none;
+}
 `;
 
 function injectStyles(doc) {
@@ -223,6 +257,10 @@ export class LoadingScreen {
         this.fillEl = null;
         this.percentEl = null;
         this.statusEl = null;
+        this.progressMetaEl = null;
+        this.tipEl = null;
+        this.errorEl = null;
+        this.headerTitleEl = null;
         this.progressValue = 0;
 
         this.handleKeyDown = (event) => {
@@ -249,17 +287,11 @@ export class LoadingScreen {
         drawBackdrop(backdrop);
 
         const mapName = this.params.mapName || this.params.mapData?.metadata?.name || "Random Battlefield";
-        const header = el(
-            "header",
-            { class: "loading-header" },
-            el("h2", { class: "font-display-lg" }, "Loading"),
-            el("span", { class: "loading-map" }, mapName)
-        );
-
         const rules = el("p", { class: "loading-rules" }, buildRulesSummary(this.params));
 
         this.statusEl = el("span", { class: "loading-status", role: "status", "aria-live": "polite" }, "Preparing battlefield...");
         this.percentEl = el("span", { class: "loading-percent" }, "0%");
+        this.progressMetaEl = el("div", { class: "loading-progress-meta" }, this.statusEl, this.percentEl);
         this.fillEl = el("span", { class: "loading-bar__fill" });
         this.barEl = el(
             "div",
@@ -274,7 +306,21 @@ export class LoadingScreen {
             this.fillEl
         );
 
-        const tip = el("p", { class: "loading-tip" }, el("strong", {}, "Tip: "), pickLoadingTip(this.params.seed));
+        this.tipEl = el("p", { class: "loading-tip" }, el("strong", {}, "Tip: "), pickLoadingTip(this.params.seed));
+        this.errorEl = el("div", {
+            id: "loading-error",
+            class: "loading-error",
+            role: "alert",
+            hidden: true
+        });
+        this.headerTitleEl = el("h2", { class: "font-display-lg" }, "Loading");
+
+        const headerEl = el(
+            "header",
+            { class: "loading-header" },
+            this.headerTitleEl,
+            el("span", { class: "loading-map" }, mapName)
+        );
 
         const backLabel = this.params.fromEditor ? "Back to editor" : "Back";
         const hintText = this.params.fromEditor ? "Press Esc to return to map editor" : "Press Esc to return to setup";
@@ -287,11 +333,12 @@ export class LoadingScreen {
 
         const card = panel(
             null,
-            header,
+            headerEl,
             rules,
-            el("div", { class: "loading-progress-meta" }, this.statusEl, this.percentEl),
+            this.progressMetaEl,
             this.barEl,
-            tip,
+            this.tipEl,
+            this.errorEl,
             footer
         );
         card.classList.add("loading-panel");
@@ -328,6 +375,42 @@ export class LoadingScreen {
         if (this.statusEl) this.statusEl.textContent = text;
     }
 
+    /** DS21 section 4 recovery state when map, data, or art loading fails. */
+    showError(title, detail, { onRetry = null, onMainMenu = null } = {}) {
+        if (!this.errorEl) return;
+        if (this.headerTitleEl) this.headerTitleEl.textContent = "Could not start match";
+        if (this.progressMetaEl) this.progressMetaEl.hidden = true;
+        if (this.barEl) this.barEl.hidden = true;
+        if (this.tipEl) this.tipEl.hidden = true;
+
+        const retryBtn = button({ label: "Try again", kind: "primary", onClick: () => onRetry?.() });
+        retryBtn.id = "loading-retry-btn";
+        const menuBtn = button({ label: "Main menu", onClick: () => onMainMenu?.() });
+        menuBtn.id = "loading-menu-btn";
+
+        this.errorEl.replaceChildren(
+            el("h3", { class: "loading-error__title" }, title || "Loading failed"),
+            el("p", { class: "loading-error__detail" }, detail || "An unexpected error prevented the match from starting."),
+            el("div", { class: "loading-error__actions" }, retryBtn, menuBtn)
+        );
+        this.errorEl.hidden = false;
+        this.setSubtitle(title || "Loading failed");
+        retryBtn.focus?.();
+    }
+
+    /** Restore normal loading progress view before retrying. */
+    clearError() {
+        if (this.headerTitleEl) this.headerTitleEl.textContent = "Loading";
+        if (this.errorEl) {
+            this.errorEl.hidden = true;
+            this.errorEl.replaceChildren();
+        }
+        if (this.progressMetaEl) this.progressMetaEl.hidden = false;
+        if (this.barEl) this.barEl.hidden = false;
+        if (this.tipEl) this.tipEl.hidden = false;
+        this.setProgress(0, "Preparing battlefield...");
+    }
+
     show() {
         if (!this.root) return;
         this.root.hidden = false;
@@ -352,5 +435,9 @@ export class LoadingScreen {
         this.fillEl = null;
         this.percentEl = null;
         this.statusEl = null;
+        this.progressMetaEl = null;
+        this.tipEl = null;
+        this.errorEl = null;
+        this.headerTitleEl = null;
     }
 }
