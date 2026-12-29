@@ -205,10 +205,7 @@ export function computeDesiredComposition({
             : Array.isArray(completedBuildings)
                 ? completedBuildings
                 : Object.entries(completedBuildings).filter(([, qty]) => Number(qty) > 0).map(([k]) => k);
-        return ids.some((ownedId) => {
-            const ownedDef = lookupDef(buildingDefs, ownedId);
-            return roleOf(ownedDef ?? ownedId, buildingDefs, faction, "buildings") === roleOf(producer, buildingDefs, faction, "buildings");
-        });
+        return ids.some((ownedId) => roleOf(ownedId, buildingDefs, faction, "buildings") === roleOf(producer, buildingDefs, faction, "buildings"));
     };
 
     const canBuild = (unitId) => {

@@ -143,7 +143,7 @@ describe("ArmyComposer (AI04)", () => {
         });
         expect(choice).not.toBeNull();
         expect(choice.itemId).toBe("rocket");
-        expect(choice.producer).toBe(getProducerForUnit("rocket", UNITS));
+        expect(choice.producer).toBe(getProducerForUnit("rocket", UNITS, BUILDINGS, "factionA"));
         expect(choice.reason).toBe("counter:heavy-armour");
     });
 
