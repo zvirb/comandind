@@ -11,6 +11,41 @@
 
 import { TERRAIN } from "../map/TileMap.js";
 
+// Capture TERRAIN ids, Math methods, and built-in constructors at module scope
+// so Jest's vm.Context property interceptor is never hit inside hot pixel loops.
+const T_GROUND = TERRAIN.GROUND;
+const T_WATER = TERRAIN.WATER;
+const T_CLIFF = TERRAIN.CLIFF;
+const T_TREES = TERRAIN.TREES;
+const T_ROAD = TERRAIN.ROAD;
+const T_SHORE = TERRAIN.SHORE;
+const T_EARTH = TERRAIN.EARTH;
+const T_BRIDGE = TERRAIN.BRIDGE;
+
+const LocalMath = globalThis.Math;
+const mAbs = LocalMath.abs;
+const mAtan2 = LocalMath.atan2;
+const mCos = LocalMath.cos;
+const mFloor = LocalMath.floor;
+const mHypot = LocalMath.hypot;
+const mImul = LocalMath.imul;
+const mMax = LocalMath.max;
+const mMin = LocalMath.min;
+const mPow = LocalMath.pow;
+const mRound = LocalMath.round;
+const mSin = LocalMath.sin;
+const mSqrt = LocalMath.sqrt;
+const M_PI = LocalMath.PI;
+const TWO_PI = M_PI * 2;
+const QUARTER_PI = M_PI / 4;
+const MIN_ARM_SEP = (55 * M_PI) / 180;
+
+const F32 = globalThis.Float32Array;
+const U8 = globalThis.Uint8Array;
+const U8C = globalThis.Uint8ClampedArray;
+const LocalSet = globalThis.Set;
+const LocalMap = globalThis.Map;
+
 /** Extra tiles sampled around each chunk so verges, ditches, tangents, and 3-tile runouts match seamlessly. */
 export const ROAD_MARGIN_TILES = 4;
 
@@ -77,33 +112,46 @@ export const ROAD_CLIMATE_PALETTES = Object.freeze({
 });
 
 const SUB_GRID = 4; // Samples per tile for smooth tangent/width interpolation
+const SUB_GRID_STEP = 1 / SUB_GRID; // Exact 0.25
+const NOISE_SUB = 8; // Samples per tile for smooth world-aligned low-frequency noise
+const NOISE_SUB_STEP = 1 / NOISE_SUB; // Exact 0.125
+const MASK_PAD = 5; // Covers ROAD_MARGIN_TILES + marchEdge reach with 1-tile spare margin
 
 function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
 }
 
 function smooth(t) {
-    const e = clamp(t, 0, 1);
-    return e * e * (3 - 2 * e);
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t * t * (3 - 2 * t);
+}
+
+function fastFloor(v) {
+    const i = v | 0;
+    return v < i ? i - 1 : i;
 }
 
 function hash2D(x, y, salt = 0) {
-    let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(salt | 0, 1442695041);
+    let h = (mImul(x | 0, 374761393) + mImul(y | 0, 668265263) + mImul(salt | 0, 1442695041)) | 0;
     h = (h ^ (h >>> 13)) >>> 0;
-    h = Math.imul(h, 1274126177) >>> 0;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    h = mImul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
 }
 
 function valueNoise2D(wx, wy, salt = 0) {
-    const ix = Math.floor(wx);
-    const iy = Math.floor(wy);
-    const fx = smooth(wx - ix);
-    const fy = smooth(wy - iy);
+    const ix = fastFloor(wx);
+    const iy = fastFloor(wy);
+    const tx = wx - ix;
+    const ty = wy - iy;
+    const fx = tx * tx * (3 - 2 * tx);
+    const fy = ty * ty * (3 - 2 * ty);
     const a = hash2D(ix, iy, salt);
     const b = hash2D(ix + 1, iy, salt);
     const c = hash2D(ix, iy + 1, salt);
     const d = hash2D(ix + 1, iy + 1, salt);
-    return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+    const top = a + (b - a) * fx;
+    return top + ((c + (d - c) * fx) - top) * fy;
 }
 
 function fbm2D(wx, wy, salt = 17) {
@@ -113,42 +161,76 @@ function fbm2D(wx, wy, salt = 17) {
 
 function blendOverPixel(buf, idx, r, g, b, a) {
     if (a <= 0.002) return;
-    const sa = clamp(a, 0, 1);
-    const da = buf[idx + 3] / 255;
-    const outA = sa + da * (1 - sa);
+    const sa = a > 1 ? 1 : a;
+    const da = buf[idx + 3] * 0.00392156862745098;
+    const invSa = 1 - sa;
+    const outA = sa + da * invSa;
     if (outA <= 0) return;
     const inv = 1 / outA;
-    buf[idx] = Math.round((r * sa + buf[idx] * da * (1 - sa)) * inv);
-    buf[idx + 1] = Math.round((g * sa + buf[idx + 1] * da * (1 - sa)) * inv);
-    buf[idx + 2] = Math.round((b * sa + buf[idx + 2] * da * (1 - sa)) * inv);
-    buf[idx + 3] = Math.round(outA * 255);
+    const dstW = da * invSa;
+    buf[idx] = mRound((r * sa + buf[idx] * dstW) * inv);
+    buf[idx + 1] = mRound((g * sa + buf[idx + 1] * dstW) * inv);
+    buf[idx + 2] = mRound((b * sa + buf[idx + 2] * dstW) * inv);
+    buf[idx + 3] = mRound(outA * 255);
 }
 
-function buildPitSet(stripMines) {
-    const pit = new Set();
-    if (!Array.isArray(stripMines)) return pit;
-    for (const site of stripMines) {
-        for (const pt of site.pitTiles || []) pit.add(`${pt.x},${pt.y}`);
+const EMPTY_ARMS = Object.freeze([]);
+const EMPTY_SG_NODE = Object.freeze({
+    ux: 1,
+    uy: 0,
+    nx: 0,
+    ny: 1,
+    barX: 0,
+    barY: 0,
+    corridorW: 0,
+    offset: 0,
+    arms: EMPTY_ARMS,
+    junction: 0
+});
+
+// Module-level reusable scratch buffers for analyzeLocalRoad (up to 9x9 = 81 samples)
+const sPx = new F32(81);
+const sPy = new F32(81);
+const sRx = new F32(81);
+const sRy = new F32(81);
+const sD2 = new F32(81);
+const sW = new F32(81);
+const localBins = new F32(24);
+const localSmoothBins = new F32(24);
+
+function buildPitSet(stripMines, width = 0) {
+    const pit = new LocalSet();
+    if (!Array.isArray(stripMines) || stripMines.length === 0) return pit;
+    const useInt = Number.isInteger(width) && width > 0;
+    for (let i = 0; i < stripMines.length; i++) {
+        const pts = stripMines[i].pitTiles;
+        if (!pts) continue;
+        for (let j = 0; j < pts.length; j++) {
+            const pt = pts[j];
+            pit.add(useInt ? pt.y * width + pt.x : `${pt.x},${pt.y}`);
+        }
     }
     return pit;
 }
 
 function sampleTileKind(tiles, width, height, tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= width || ty >= height) return TERRAIN.GROUND;
+    if (tx < 0 || ty < 0 || tx >= width || ty >= height) return T_GROUND;
     return tiles[ty * width + tx];
 }
 
 function isRoadOrBridgeTile(t) {
-    return t === TERRAIN.ROAD || t === TERRAIN.BRIDGE;
+    return t === T_ROAD || t === T_BRIDGE;
 }
 
 function sampleMembership(tiles, width, height, wx, wy, predicate) {
     const gx = wx - 0.5;
     const gy = wy - 0.5;
-    const ix = Math.floor(gx);
-    const iy = Math.floor(gy);
-    const u = smooth(gx - ix);
-    const v = smooth(gy - iy);
+    const ix = fastFloor(gx);
+    const iy = fastFloor(gy);
+    const tx = gx - ix;
+    const ty = gy - iy;
+    const u = tx <= 0 ? 0 : tx >= 1 ? 1 : tx * tx * (3 - 2 * tx);
+    const v = ty <= 0 ? 0 : ty >= 1 ? 1 : ty * ty * (3 - 2 * ty);
     const a = predicate(sampleTileKind(tiles, width, height, ix, iy)) ? 1 : 0;
     const b = predicate(sampleTileKind(tiles, width, height, ix + 1, iy)) ? 1 : 0;
     const c = predicate(sampleTileKind(tiles, width, height, ix, iy + 1)) ? 1 : 0;
@@ -158,15 +240,32 @@ function sampleMembership(tiles, width, height, wx, wy, predicate) {
     return top + (bot - top) * v;
 }
 
-function sampleRoadNoise(wx, wy) {
-    return (fbm2D(wx * 1.5, wy * 1.5, 41) - 0.5) * 0.15
-        + (fbm2D(wx * 4.2, wy * 4.2, 73) - 0.5) * 0.07;
+function sampleMask(mask, padW, xPad0, yPad0, wx, wy) {
+    const gx = wx - 0.5;
+    const gy = wy - 0.5;
+    const ix = fastFloor(gx);
+    const iy = fastFloor(gy);
+    const tx = gx - ix;
+    const ty = gy - iy;
+    const u = tx * tx * (3 - 2 * tx);
+    const v = ty * ty * (3 - 2 * ty);
+    const base = (iy - yPad0) * padW + (ix - xPad0);
+    const a = mask[base];
+    const b = mask[base + 1];
+    const base1 = base + padW;
+    const c = mask[base1];
+    const d = mask[base1 + 1];
+    const top = a + (b - a) * u;
+    return top + (c + (d - c) * u - top) * v;
 }
 
-function sampleRoadField(tiles, width, height, wx, wy) {
-    const base = sampleMembership(tiles, width, height, wx, wy, isRoadOrBridgeTile);
-    if (base <= 0.001 || base >= 0.999) return base;
-    return clamp(base + sampleRoadNoise(wx, wy), 0, 1);
+function sampleBilin(arr, stride, ix, iy, u, v) {
+    const r0 = iy * stride + ix;
+    const r1 = r0 + stride;
+    const a = arr[r0];
+    const top = a + (arr[r0 + 1] - a) * u;
+    const c = arr[r1];
+    return top + (c + (arr[r1 + 1] - c) * u - top) * v;
 }
 
 /**
@@ -174,43 +273,50 @@ function sampleRoadField(tiles, width, height, wx, wy) {
  * sub-step interpolated corridor width/offset, and world-space junction arms
  * around `(wx, wy)` using smooth C1 radial falloff inside radius 3.4 tiles.
  */
-function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false) {
-    const cx = Math.floor(wx);
-    const cy = Math.floor(wy);
-    const pred = isBridgeMode ? ((t) => t === TERRAIN.BRIDGE) : isRoadOrBridgeTile;
-    const maxR = 3.4;
-    const maxR2 = maxR * maxR;
-    const samples = [];
+function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false, rbMask = null, padW = 0, xPad0 = 0, yPad0 = 0) {
+    const cx = fastFloor(wx);
+    const cy = fastFloor(wy);
+    const maxR2 = 3.4 * 3.4;
+    let sCount = 0;
     let wSum = 0;
     let sumX = 0;
     let sumY = 0;
-    const bins = new Float32Array(24);
+    localBins.fill(0);
 
     for (let dy = -4; dy <= 4; dy++) {
+        const ty = cy + dy;
+        if (ty < 0 || ty >= height) continue;
+        const rowBase = ty * width;
+        const py = ty + 0.5;
+        const ry = py - wy;
+        const ry2 = ry * ry;
         for (let dx = -4; dx <= 4; dx++) {
             const tx = cx + dx;
-            const ty = cy + dy;
-            if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
-            const t = tiles[ty * width + tx];
-            if (!(isBridgeMode ? (pred(t) || t === TERRAIN.ROAD) : pred(t))) continue;
+            if (tx < 0 || tx >= width) continue;
+            const t = tiles[rowBase + tx];
+            if (t !== T_ROAD && t !== T_BRIDGE) continue;
             const px = tx + 0.5;
-            const py = ty + 0.5;
             const rx = px - wx;
-            const ry = py - wy;
-            const d2 = rx * rx + ry * ry;
+            const d2 = rx * rx + ry2;
             if (d2 >= maxR2) continue;
             const falloff = 1 - d2 / maxR2;
-            const baseW = isBridgeMode && t === TERRAIN.BRIDGE ? 2.4 : 1.0;
+            const baseW = isBridgeMode && t === T_BRIDGE ? 2.4 : 1.0;
             const weight = baseW * (falloff * falloff) / (0.85 + d2);
             sumX += px * weight;
             sumY += py * weight;
             wSum += weight;
-            samples.push({ px, py, rx, ry, d2, weight });
+            sPx[sCount] = px;
+            sPy[sCount] = py;
+            sRx[sCount] = rx;
+            sRy[sCount] = ry;
+            sD2[sCount] = d2;
+            sW[sCount] = weight;
+            sCount++;
             if (d2 >= 1.35 * 1.35 && d2 <= 3.3 * 3.3) {
-                let ang = Math.atan2(ry, rx);
-                if (ang < 0) ang += Math.PI * 2;
-                const bin = Math.floor((ang / (Math.PI * 2)) * 24) % 24;
-                bins[bin] += weight;
+                let ang = mAtan2(ry, rx);
+                if (ang < 0) ang += TWO_PI;
+                const bin = mFloor((ang / TWO_PI) * 24) % 24;
+                localBins[bin] += weight;
             }
         }
     }
@@ -220,71 +326,77 @@ function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false) {
     let cxx = 0;
     let cyy = 0;
     let cxy = 0;
-    for (let i = 0; i < samples.length; i++) {
-        const s = samples[i];
-        const mx = s.px - barX;
-        const my = s.py - barY;
-        cxx += mx * mx * s.weight;
-        cyy += my * my * s.weight;
-        cxy += mx * my * s.weight;
+    for (let i = 0; i < sCount; i++) {
+        const mx = sPx[i] - barX;
+        const my = sPy[i] - barY;
+        const w = sW[i];
+        cxx += mx * mx * w;
+        cyy += my * my * w;
+        cxy += mx * my * w;
     }
 
     let ux = 1;
     let uy = 0;
     const trace = cxx + cyy;
-    const diff = Math.hypot(cxx - cyy, 2 * cxy);
+    const diff = mHypot(cxx - cyy, 2 * cxy);
     const anisotropy = trace > 1e-5 ? diff / (trace + 1e-5) : 1;
-    if (wSum > 0.001 && (Math.abs(cxx - cyy) > 1e-4 || Math.abs(cxy) > 1e-4)) {
-        const theta = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
-        ux = Math.cos(theta);
-        uy = Math.sin(theta);
+    if (wSum > 0.001 && (mAbs(cxx - cyy) > 1e-4 || mAbs(cxy) > 1e-4)) {
+        const theta = 0.5 * mAtan2(2 * cxy, cxx - cyy);
+        ux = mCos(theta);
+        uy = mSin(theta);
     }
 
     // Count distinct angular arm clusters (24 bins, separated by >= 55 deg)
-    const smoothBins = new Float32Array(24);
+    let maxBin = 0;
     for (let i = 0; i < 24; i++) {
-        smoothBins[i] = bins[(i + 23) % 24] * 0.25 + bins[i] * 0.5 + bins[(i + 1) % 24] * 0.25;
+        const v = localBins[(i + 23) % 24] * 0.25 + localBins[i] * 0.5 + localBins[(i + 1) % 24] * 0.25;
+        localSmoothBins[i] = v;
+        if (v > maxBin) maxBin = v;
     }
-    const maxBin = Math.max(...smoothBins, 0);
     const armAngles = [];
     if (maxBin > 0.08) {
         const thresh = maxBin * 0.36;
-        const minSep = (55 * Math.PI) / 180;
         for (let i = 0; i < 24; i++) {
-            const v = smoothBins[i];
-            if (v >= thresh && v >= smoothBins[(i + 23) % 24] && v >= smoothBins[(i + 1) % 24]) {
-                const ang = ((i + 0.5) / 24) * Math.PI * 2;
-                if (armAngles.every((prev) => {
-                    const ad = Math.abs(prev - ang);
-                    return Math.min(ad, Math.PI * 2 - ad) >= minSep;
-                })) {
-                    armAngles.push(ang);
+            const v = localSmoothBins[i];
+            if (v >= thresh && v >= localSmoothBins[(i + 23) % 24] && v >= localSmoothBins[(i + 1) % 24]) {
+                const ang = ((i + 0.5) / 24) * TWO_PI;
+                let ok = true;
+                for (let j = 0; j < armAngles.length; j++) {
+                    const ad = mAbs(armAngles[j] - ang);
+                    if (mMin(ad, TWO_PI - ad) < MIN_ARM_SEP) {
+                        ok = false;
+                        break;
+                    }
                 }
+                if (ok) armAngles.push(ang);
             }
         }
     }
 
-    const arms = [];
+    let arms = EMPTY_ARMS;
     if (armAngles.length >= 3) {
-        for (const ang of armAngles) {
-            const ax = Math.cos(ang);
-            const ay = Math.sin(ang);
+        arms = [];
+        for (let aIdx = 0; aIdx < armAngles.length; aIdx++) {
+            const ang = armAngles[aIdx];
+            const ax = mCos(ang);
+            const ay = mSin(ang);
             let aw = 0;
             let acx = 0;
             let acy = 0;
-            for (let i = 0; i < samples.length; i++) {
-                const s = samples[i];
-                if (s.d2 < 1.2 * 1.2 || s.d2 > 3.3 * 3.3) continue;
-                const dLen = Math.sqrt(s.d2);
-                const cosA = (s.rx * ax + s.ry * ay) / dLen;
+            for (let i = 0; i < sCount; i++) {
+                const d2 = sD2[i];
+                if (d2 < 1.2 * 1.2 || d2 > 3.3 * 3.3) continue;
+                const dLen = mSqrt(d2);
+                const cosA = (sRx[i] * ax + sRy[i] * ay) / dLen;
                 if (cosA >= 0.78) {
-                    acx += s.px * s.weight;
-                    acy += s.py * s.weight;
-                    aw += s.weight;
+                    const w = sW[i];
+                    acx += sPx[i] * w;
+                    acy += sPy[i] * w;
+                    aw += w;
                 }
             }
             if (aw > 0.001) {
-                arms.push({ ang, cx: acx / aw, cy: acy / aw });
+                arms.push({ ang, ax, ay, cx: acx / aw, cy: acy / aw });
             }
         }
     }
@@ -295,14 +407,25 @@ function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false) {
     const step = 0.125;
     const maxReach = 3.2;
     const edgeThresh = 0.48;
+    const useMask = rbMask !== null;
+    const baseV = useMask
+        ? sampleMask(rbMask, padW, xPad0, yPad0, wx, wy)
+        : sampleMembership(tiles, width, height, wx, wy, isRoadOrBridgeTile);
+
     const marchEdge = (sign) => {
+        if (baseV < edgeThresh) return 0;
         let prevD = 0;
-        let prevV = sampleMembership(tiles, width, height, wx, wy, isRoadOrBridgeTile);
-        if (prevV < edgeThresh) return 0;
+        let prevV = baseV;
+        const sxN = nx * sign;
+        const syN = ny * sign;
         for (let d = step; d <= maxReach; d += step) {
-            const v = sampleMembership(tiles, width, height, wx + nx * sign * d, wy + ny * sign * d, isRoadOrBridgeTile);
+            const px = wx + sxN * d;
+            const py = wy + syN * d;
+            const v = useMask
+                ? sampleMask(rbMask, padW, xPad0, yPad0, px, py)
+                : sampleMembership(tiles, width, height, px, py, isRoadOrBridgeTile);
             if (v < edgeThresh) {
-                const frac = (prevV - edgeThresh) / Math.max(1e-5, prevV - v);
+                const frac = (prevV - edgeThresh) / mMax(1e-5, prevV - v);
                 return prevD + clamp(frac, 0, 1) * step;
             }
             prevD = d;
@@ -331,34 +454,66 @@ function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false) {
 
 /**
  * Evaluate wheel-track rut intensity in `[0, 1]` across a roadbed of width `corridorW`
- * at signed centerline offset `s`. Roads >= 1.65 tiles wide carry two pairs of wheel tracks.
+ * at signed centerline offset `s`, using pre-sampled `wear`. Roads >= 1.65 tiles wide
+ * carry two pairs of wheel tracks.
  */
-function rutIntensityAt(s, corridorW, wx, wy, wobble) {
-    const offsets = corridorW >= 1.65
-        ? (() => {
-            const lane = Math.min(0.68, corridorW * 0.22);
-            const wheel = 0.16;
-            return [-lane - wheel, -lane + wheel, lane - wheel, lane + wheel];
-        })()
-        : [-0.18, 0.18];
+const rutOut = { rut: 0, lip: 0 };
 
+function rutIntensityAt(s, corridorW, wobble, wear) {
+    const sw = s + wobble;
     const halfRut = 0.085;
+    const invHalfRut = 1 / halfRut;
+    const maxRutD = halfRut * 1.4;
+    const lipBase = halfRut * 1.25;
+    const invLipW = 1 / 0.075;
     let rut = 0;
     let lip = 0;
-    for (const c of offsets) {
-        const d = Math.abs((s + wobble) - c);
-        if (d < halfRut * 1.4) {
-            const core = 1 - smooth(d / halfRut);
-            rut = Math.max(rut, core);
-        }
-        const lipD = Math.abs(d - halfRut * 1.25);
-        if (lipD < 0.075) {
-            lip = Math.max(lip, 1 - smooth(lipD / 0.075));
-        }
+
+    if (corridorW >= 1.65) {
+        const lane = corridorW * 0.22 < 0.68 ? corridorW * 0.22 : 0.68;
+        const d0 = mAbs(sw + lane + 0.16);
+        if (d0 < maxRutD) { const c = 1 - smooth(d0 * invHalfRut); if (c > rut) rut = c; }
+        const l0 = mAbs(d0 - lipBase);
+        if (l0 < 0.075) { const c = 1 - smooth(l0 * invLipW); if (c > lip) lip = c; }
+
+        const d1 = mAbs(sw + lane - 0.16);
+        if (d1 < maxRutD) { const c = 1 - smooth(d1 * invHalfRut); if (c > rut) rut = c; }
+        const l1 = mAbs(d1 - lipBase);
+        if (l1 < 0.075) { const c = 1 - smooth(l1 * invLipW); if (c > lip) lip = c; }
+
+        const d2 = mAbs(sw - lane + 0.16);
+        if (d2 < maxRutD) { const c = 1 - smooth(d2 * invHalfRut); if (c > rut) rut = c; }
+        const l2 = mAbs(d2 - lipBase);
+        if (l2 < 0.075) { const c = 1 - smooth(l2 * invLipW); if (c > lip) lip = c; }
+
+        const d3 = mAbs(sw - lane - 0.16);
+        if (d3 < maxRutD) { const c = 1 - smooth(d3 * invHalfRut); if (c > rut) rut = c; }
+        const l3 = mAbs(d3 - lipBase);
+        if (l3 < 0.075) { const c = 1 - smooth(l3 * invLipW); if (c > lip) lip = c; }
+    } else {
+        const d0 = mAbs(sw + 0.18);
+        if (d0 < maxRutD) { const c = 1 - smooth(d0 * invHalfRut); if (c > rut) rut = c; }
+        const l0 = mAbs(d0 - lipBase);
+        if (l0 < 0.075) { const c = 1 - smooth(l0 * invLipW); if (c > lip) lip = c; }
+
+        const d1 = mAbs(sw - 0.18);
+        if (d1 < maxRutD) { const c = 1 - smooth(d1 * invHalfRut); if (c > rut) rut = c; }
+        const l1 = mAbs(d1 - lipBase);
+        if (l1 < 0.075) { const c = 1 - smooth(l1 * invLipW); if (c > lip) lip = c; }
     }
-    const wear = 0.72 + 0.28 * fbm2D(wx * 1.1, wy * 1.1, 83);
-    return { rut: rut * wear, lip: lip * wear * 0.55 };
+
+    if (rut === 0 && lip === 0) {
+        rutOut.rut = 0;
+        rutOut.lip = 0;
+        return rutOut;
+    }
+    rutOut.rut = rut * wear;
+    rutOut.lip = lip * wear * 0.55;
+    return rutOut;
 }
+
+const CARDINAL_DX = [1, -1, 0, 0];
+const CARDINAL_DY = [0, 0, 1, -1];
 
 /**
  * Compute one constant quantized span axis per 8-connected `TERRAIN.BRIDGE`
@@ -366,30 +521,33 @@ function rutIntensityAt(s, corridorW, wx, wy, wobble) {
  * map so chunk boundaries always select the exact same axis for every pixel.
  */
 function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
-    const compByTile = new Map();
-    const cardinals = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const compByTile = new LocalMap();
 
     for (let ty = yMin; ty < yMax; ty++) {
         for (let tx = xMin; tx < xMax; tx++) {
             const startIdx = ty * width + tx;
-            if (tiles[startIdx] !== TERRAIN.BRIDGE || compByTile.has(startIdx)) continue;
+            if (tiles[startIdx] !== T_BRIDGE || compByTile.has(startIdx)) continue;
 
-            const visited = new Set([startIdx]);
-            const queue = [[tx, ty]];
+            const visited = new LocalSet([startIdx]);
+            const queue = [startIdx];
             const comp = [];
             while (queue.length > 0) {
-                const [x, y] = queue.pop();
-                comp.push([x, y]);
+                const cur = queue.pop();
+                const x = cur % width;
+                const y = (cur - x) / width;
+                comp.push(cur);
                 for (let dy = -1; dy <= 1; dy++) {
+                    const ny = y + dy;
+                    if (ny < 0 || ny >= height) continue;
+                    const nRow = ny * width;
                     for (let dx = -1; dx <= 1; dx++) {
                         if (dx === 0 && dy === 0) continue;
                         const nx = x + dx;
-                        const ny = y + dy;
-                        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                        const k = ny * width + nx;
-                        if (!visited.has(k) && tiles[k] === TERRAIN.BRIDGE) {
+                        if (nx < 0 || nx >= width) continue;
+                        const k = nRow + nx;
+                        if (!visited.has(k) && tiles[k] === T_BRIDGE) {
                             visited.add(k);
-                            queue.push([nx, ny]);
+                            queue.push(k);
                         }
                     }
                 }
@@ -397,7 +555,10 @@ function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
 
             let sx = 0;
             let sy = 0;
-            for (const [x, y] of comp) {
+            for (let i = 0; i < comp.length; i++) {
+                const idx = comp[i];
+                const x = idx % width;
+                const y = (idx - x) / width;
                 sx += x + 0.5;
                 sy += y + 0.5;
             }
@@ -405,24 +566,31 @@ function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
             const cy = sy / comp.length;
 
             // BFS up to 4 cardinal steps into adjacent ROAD tiles to capture approach direction
-            const roadDist = new Map();
+            const roadDist = new LocalMap();
             const rq = [];
-            for (const [x, y] of comp) {
-                roadDist.set(y * width + x, 0);
-                rq.push([x, y, 0]);
+            const rd = [];
+            for (let i = 0; i < comp.length; i++) {
+                roadDist.set(comp[i], 0);
+                rq.push(comp[i]);
+                rd.push(0);
             }
             let head = 0;
             while (head < rq.length) {
-                const [x, y, d] = rq[head++];
+                const cur = rq[head];
+                const d = rd[head];
+                head++;
                 if (d >= 4) continue;
-                for (const [dx, dy] of cardinals) {
-                    const nx = x + dx;
-                    const ny = y + dy;
+                const x = cur % width;
+                const y = (cur - x) / width;
+                for (let ci = 0; ci < 4; ci++) {
+                    const nx = x + CARDINAL_DX[ci];
+                    const ny = y + CARDINAL_DY[ci];
                     if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
                     const rk = ny * width + nx;
-                    if (!roadDist.has(rk) && tiles[rk] === TERRAIN.ROAD) {
+                    if (!roadDist.has(rk) && tiles[rk] === T_ROAD) {
                         roadDist.set(rk, d + 1);
-                        rq.push([nx, ny, d + 1]);
+                        rq.push(rk);
+                        rd.push(d + 1);
                     }
                 }
             }
@@ -430,17 +598,22 @@ function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
             let txx = 0;
             let tyy = 0;
             let txy = 0;
-            for (const [x, y] of comp) {
+            for (let i = 0; i < comp.length; i++) {
+                const idx = comp[i];
+                const x = idx % width;
+                const y = (idx - x) / width;
                 const mx = x + 0.5 - cx;
                 const my = y + 0.5 - cy;
                 txx += mx * mx;
                 tyy += my * my;
                 txy += mx * my;
-                for (const [dx, dy] of cardinals) {
+                for (let ci = 0; ci < 4; ci++) {
+                    const dx = CARDINAL_DX[ci];
+                    const dy = CARDINAL_DY[ci];
                     const nx = x + dx;
                     const ny = y + dy;
                     if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                    if (tiles[ny * width + nx] === TERRAIN.WATER) {
+                    if (tiles[ny * width + nx] === T_WATER) {
                         const uxW = -dy;
                         const uyW = dx;
                         txx += uxW * uxW * 2.0;
@@ -452,20 +625,20 @@ function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
             for (const [rk, d] of roadDist.entries()) {
                 if (d === 0) continue;
                 const rx = (rk % width) + 0.5 - cx;
-                const ry = Math.floor(rk / width) + 0.5 - cy;
+                const ry = mFloor(rk / width) + 0.5 - cy;
                 const w = 1.5 / d;
                 txx += rx * rx * w;
                 tyy += ry * ry * w;
                 txy += rx * ry * w;
             }
 
-            let theta = 0.5 * Math.atan2(2 * txy, txx - tyy);
-            theta = ((theta % Math.PI) + Math.PI) % Math.PI;
-            const qa = (Math.round(theta / (Math.PI / 4)) % 4) * (Math.PI / 4);
-            const bux = Math.cos(qa);
-            const buy = Math.sin(qa);
+            let theta = 0.5 * mAtan2(2 * txy, txx - tyy);
+            theta = ((theta % M_PI) + M_PI) % M_PI;
+            const qa = (mRound(theta / QUARTER_PI) % 4) * QUARTER_PI;
+            const bux = mCos(qa);
+            const buy = mSin(qa);
             const axis = { bux, buy, bnx: -buy, bny: bux };
-            for (const [x, y] of comp) compByTile.set(y * width + x, axis);
+            for (let i = 0; i < comp.length; i++) compByTile.set(comp[i], axis);
         }
     }
     return compByTile;
@@ -473,74 +646,70 @@ function buildBridgeComponents(tiles, width, height, xMin, yMin, xMax, yMax) {
 
 const DEFAULT_BRIDGE_AXIS = Object.freeze({ bux: 1, buy: 0, bnx: 0, bny: 1 });
 
-function sampleBridgeSpanAt(tiles, width, height, compByTile, wx, wy) {
-    const ix = Math.floor(wx - 0.5);
-    const iy = Math.floor(wy - 0.5);
+function lookupBridgeAxis(bridgeAxisPad, padW, xPad0, yPad0, wx, wy) {
+    const ix = fastFloor(wx - 0.5);
+    const iy = fastFloor(wy - 0.5);
+    const base = (iy - yPad0) * padW + (ix - xPad0);
     let axis = DEFAULT_BRIDGE_AXIS;
     let bestD2 = Infinity;
-    for (const [tx, ty] of [[ix, iy], [ix + 1, iy], [ix, iy + 1], [ix + 1, iy + 1]]) {
-        if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
-        const hit = compByTile.get(ty * width + tx);
-        if (!hit) continue;
-        const dx = tx + 0.5 - wx;
-        const dy = ty + 0.5 - wy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < bestD2) {
-            bestD2 = d2;
-            axis = hit;
-        }
-    }
 
-    const arc = wx * axis.bux + wy * axis.buy;
-    const step = 0.15;
-    const maxReach = 2.4;
-    const edgeThresh = 0.48;
-    const march = (sign) => {
-        let prevD = 0;
-        let prevV = sampleMembership(tiles, width, height, wx, wy, isRoadOrBridgeTile);
-        if (prevV < edgeThresh) return 0;
-        for (let d = step; d <= maxReach; d += step) {
-            const v = sampleMembership(tiles, width, height, wx + axis.bnx * sign * d, wy + axis.bny * sign * d, isRoadOrBridgeTile);
-            if (v < edgeThresh) {
-                const frac = (prevV - edgeThresh) / Math.max(1e-5, prevV - v);
-                return prevD + clamp(frac, 0, 1) * step;
-            }
-            prevD = d;
-            prevV = v;
-        }
-        return maxReach;
-    };
-    const dLeft = march(-1);
-    const dRight = march(1);
-    return {
-        arc,
-        corridorW: dLeft + dRight,
-        offset: (dRight - dLeft) * 0.5
-    };
+    let hit = bridgeAxisPad[base];
+    if (hit) {
+        const dx = ix + 0.5 - wx;
+        const dy = iy + 0.5 - wy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; axis = hit; }
+    }
+    hit = bridgeAxisPad[base + 1];
+    if (hit) {
+        const dx = ix + 1.5 - wx;
+        const dy = iy + 0.5 - wy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; axis = hit; }
+    }
+    const base1 = base + padW;
+    hit = bridgeAxisPad[base1];
+    if (hit) {
+        const dx = ix + 0.5 - wx;
+        const dy = iy + 1.5 - wy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; axis = hit; }
+    }
+    hit = bridgeAxisPad[base1 + 1];
+    if (hit) {
+        const dx = ix + 1.5 - wx;
+        const dy = iy + 1.5 - wy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { axis = hit; }
+    }
+    return axis;
 }
 
 /**
  * Detect open road ends in the padded chunk window and return grouped runout anchors
  * `{ ex, ey, ox, oy, halfW }` so each open end tapers into a 3-tile dirt track.
  */
-export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGIN_TILES, pitSet = new Set()) {
-    const x0 = Math.max(0, rect.x0 - margin);
-    const y0 = Math.max(0, rect.y0 - margin);
-    const x1 = Math.min(width - 1, rect.x0 + rect.width + margin - 1);
-    const y1 = Math.min(height - 1, rect.y0 + rect.height + margin - 1);
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGIN_TILES, pitSet = new LocalSet()) {
+    const x0 = mMax(0, rect.x0 - margin);
+    const y0 = mMax(0, rect.y0 - margin);
+    const x1 = mMin(width - 1, rect.x0 + rect.width + margin - 1);
+    const y1 = mMin(height - 1, rect.y0 + rect.height + margin - 1);
+    const hasPits = pitSet && pitSet.size > 0;
     const isPassableGround = (tx, ty) => {
         if (tx < 0 || ty < 0 || tx >= width || ty >= height) return false;
-        if (pitSet.has(`${tx},${ty}`)) return false;
+        if (hasPits && (pitSet.has(ty * width + tx) || pitSet.has(`${tx},${ty}`))) return false;
         const t = tiles[ty * width + tx];
-        return t === TERRAIN.GROUND || t === TERRAIN.EARTH || t === TERRAIN.SHORE || t === TERRAIN.TREES;
+        return t === T_GROUND || t === T_EARTH || t === T_SHORE || t === T_TREES;
     };
 
     const tips = [];
     for (let ty = y0; ty <= y1; ty++) {
+        const row = ty * width;
         for (let tx = x0; tx <= x1; tx++) {
-            if (tiles[ty * width + tx] !== TERRAIN.ROAD) continue;
-            for (const [ox, oy] of dirs) {
+            if (tiles[row + tx] !== T_ROAD) continue;
+            for (let di = 0; di < 4; di++) {
+                const ox = CARDINAL_DX[di];
+                const oy = CARDINAL_DY[di];
                 // Must be a true forward tip: road behind, no road ahead, and at least 2 tiles of open ground ahead
                 if (!isRoadOrBridgeTile(sampleTileKind(tiles, width, height, tx - ox, ty - oy))) continue;
                 if (isRoadOrBridgeTile(sampleTileKind(tiles, width, height, tx + ox, ty + oy))) continue;
@@ -558,23 +727,27 @@ export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGI
     }
 
     // Group adjacent tip tiles sharing the same outward normal into one wide runout
-    const used = new Uint8Array(tips.length);
+    const used = new U8(tips.length);
     const ends = [];
     for (let i = 0; i < tips.length; i++) {
         if (used[i]) continue;
         used[i] = 1;
-        const group = [tips[i]];
-        const queue = [tips[i]];
-        const { ox, oy } = tips[i];
+        const first = tips[i];
+        const group = [first];
+        const queue = [first];
+        const ox = first.ox;
+        const oy = first.oy;
         while (queue.length > 0) {
             const cur = queue.pop();
             for (let j = 0; j < tips.length; j++) {
-                if (used[j] || tips[j].ox !== ox || tips[j].oy !== oy) continue;
-                const dist = Math.hypot(tips[j].tx - cur.tx, tips[j].ty - cur.ty);
+                if (used[j]) continue;
+                const cand = tips[j];
+                if (cand.ox !== ox || cand.oy !== oy) continue;
+                const dist = mHypot(cand.tx - cur.tx, cand.ty - cur.ty);
                 if (dist <= 1.5) {
                     used[j] = 1;
-                    group.push(tips[j]);
-                    queue.push(tips[j]);
+                    group.push(cand);
+                    queue.push(cand);
                 }
             }
         }
@@ -582,35 +755,35 @@ export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGI
         if (group.length > 4) continue;
         let sx = 0;
         let sy = 0;
-        for (const t of group) {
+        for (let gIdx = 0; gIdx < group.length; gIdx++) {
+            const t = group[gIdx];
             sx += t.tx + 0.5 + ox * 0.5;
             sy += t.ty + 0.5 + oy * 0.5;
         }
         const ex = sx / group.length;
         const ey = sy / group.length;
-        const halfW = Math.max(0.55, group.length * 0.5);
+        const halfW = mMax(0.55, group.length * 0.5);
         const latX = -oy;
         const latY = ox;
 
         // 1. Require a clean 2-deep x 3-wide open box ahead and passable ground at step=1, lat=0
         let aheadBlocked = false;
-        for (const step of [1, 2]) {
-            for (const lat of [-1, 0, 1]) {
-                const ax = Math.floor(ex + ox * (step - 0.5) + latX * lat);
-                const ay = Math.floor(ey + oy * (step - 0.5) + latY * lat);
+        for (let step = 1; step <= 2 && !aheadBlocked; step++) {
+            for (let lat = -1; lat <= 1; lat++) {
+                const ax = mFloor(ex + ox * (step - 0.5) + latX * lat);
+                const ay = mFloor(ey + oy * (step - 0.5) + latY * lat);
                 if (isRoadOrBridgeTile(sampleTileKind(tiles, width, height, ax, ay))) {
                     aheadBlocked = true;
                     break;
                 }
             }
-            if (aheadBlocked) break;
         }
-        const g1x = Math.floor(ex + ox * 0.5);
-        const g1y = Math.floor(ey + oy * 0.5);
+        const g1x = mFloor(ex + ox * 0.5);
+        const g1y = mFloor(ey + oy * 0.5);
         if (aheadBlocked || !isPassableGround(g1x, g1y)) continue;
 
         // 2. Reject side jogs/edges of perpendicular through-roads
-        const hasRoadAt = (wx, wy) => isRoadOrBridgeTile(sampleTileKind(tiles, width, height, Math.floor(wx), Math.floor(wy)));
+        const hasRoadAt = (wx, wy) => isRoadOrBridgeTile(sampleTileKind(tiles, width, height, mFloor(wx), mFloor(wy)));
         const latDist = halfW + 1.0;
         const leftContinues = hasRoadAt(ex - ox * 0.5 - latX * latDist, ey - oy * 0.5 - latY * latDist)
             && hasRoadAt(ex - ox * 0.5 - latX * (latDist + 1), ey - oy * 0.5 - latY * (latDist + 1));
@@ -623,7 +796,7 @@ export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGI
         // 3. Require the road behind to run along (ox, oy) and continue at least 3 tiles back
         if (!hasRoadAt(ex - ox * 2.5, ey - oy * 2.5)) continue;
         const backInfo = analyzeLocalRoad(tiles, width, height, ex - ox * 1.5, ey - oy * 1.5, false);
-        if (Math.abs(backInfo.ux * ox + backInfo.uy * oy) < 0.68) continue;
+        if (mAbs(backInfo.ux * ox + backInfo.uy * oy) < 0.68) continue;
 
         ends.push({
             ex,
@@ -642,11 +815,17 @@ export function findOpenRoadEnds(tiles, width, height, rect, margin = ROAD_MARGI
  * Returns `null` when no road or bridge lies within `ROAD_MARGIN_TILES` of `rect`.
  */
 export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48 } = {}) {
-    const { tiles, width: mapW, height: mapH } = grid;
-    const xMin = Math.max(0, rect.x0 - ROAD_MARGIN_TILES);
-    const yMin = Math.max(0, rect.y0 - ROAD_MARGIN_TILES);
-    const xMax = Math.min(mapW, rect.x0 + rect.width + ROAD_MARGIN_TILES);
-    const yMax = Math.min(mapH, rect.y0 + rect.height + ROAD_MARGIN_TILES);
+    const tiles = grid.tiles;
+    const mapW = grid.width;
+    const mapH = grid.height;
+    const rx0 = rect.x0;
+    const ry0 = rect.y0;
+    const rw = rect.width;
+    const rh = rect.height;
+    const xMin = mMax(0, rx0 - ROAD_MARGIN_TILES);
+    const yMin = mMax(0, ry0 - ROAD_MARGIN_TILES);
+    const xMax = mMin(mapW, rx0 + rw + ROAD_MARGIN_TILES);
+    const yMax = mMin(mapH, ry0 + rh + ROAD_MARGIN_TILES);
 
     let anyRoad = false;
     let anyBridge = false;
@@ -654,8 +833,8 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
         const row = ty * mapW;
         for (let tx = xMin; tx < xMax; tx++) {
             const t = tiles[row + tx];
-            if (t === TERRAIN.ROAD) anyRoad = true;
-            else if (t === TERRAIN.BRIDGE) {
+            if (t === T_ROAD) anyRoad = true;
+            else if (t === T_BRIDGE) {
                 anyRoad = true;
                 anyBridge = true;
             }
@@ -664,347 +843,630 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
     if (!anyRoad) return null;
 
     const palette = ROAD_CLIMATE_PALETTES[biome] || ROAD_CLIMATE_PALETTES.temperate;
-    const pitSet = buildPitSet(grid.stripMines);
-    const pxW = rect.width * tileSize;
-    const pxH = rect.height * tileSize;
-    const groundPixels = new Uint8ClampedArray(pxW * pxH * 4);
-    const bridgePixels = anyBridge ? new Uint8ClampedArray(pxW * pxH * 4) : null;
-    const bridgeComps = anyBridge ? buildBridgeComponents(tiles, mapW, mapH, xMin, yMin, xMax, yMax) : null;
-    const openEnds = findOpenRoadEnds(tiles, mapW, mapH, rect, ROAD_MARGIN_TILES, pitSet);
+    const pitSet = buildPitSet(grid.stripMines, mapW);
+    const hasPits = pitSet.size > 0;
+    const pxW = rw * tileSize;
+    const pxH = rh * tileSize;
+    const groundPixels = new U8C(pxW * pxH * 4);
+    const bridgePixels = anyBridge ? new U8C(pxW * pxH * 4) : null;
 
-    // Precompute coarse world-aligned sub-grid of road tangent/width info (exact across chunk seams)
-    const sgW = rect.width * SUB_GRID + 1;
-    const sgH = rect.height * SUB_GRID + 1;
-    const sgData = new Array(sgW * sgH);
-    for (let sy = 0; sy < sgH; sy++) {
-        const wy = rect.y0 + sy / SUB_GRID;
-        for (let sx = 0; sx < sgW; sx++) {
-            const wx = rect.x0 + sx / SUB_GRID;
-            const i = sy * sgW + sx;
-            sgData[i] = analyzeLocalRoad(tiles, mapW, mapH, wx, wy, false);
+    // Build flat padded membership masks so inner loops perform zero bounds checks or callbacks
+    const xPad0 = rx0 - MASK_PAD;
+    const yPad0 = ry0 - MASK_PAD;
+    const padW = rw + MASK_PAD * 2;
+    const padH = rh + MASK_PAD * 2;
+    const rbMask = new U8(padW * padH);
+    const brMask = anyBridge ? new U8(padW * padH) : null;
+    for (let py = 0; py < padH; py++) {
+        const ty = yPad0 + py;
+        if (ty < 0 || ty >= mapH) continue;
+        const mapRow = ty * mapW;
+        const maskRow = py * padW;
+        for (let px = 0; px < padW; px++) {
+            const tx = xPad0 + px;
+            if (tx < 0 || tx >= mapW) continue;
+            const t = tiles[mapRow + tx];
+            if (t === T_ROAD) rbMask[maskRow + px] = 1;
+            else if (t === T_BRIDGE) {
+                rbMask[maskRow + px] = 1;
+                if (brMask) brMask[maskRow + px] = 1;
+            }
         }
     }
 
-    const interpInfo = (arr, fx, fy) => {
-        const ix = Math.min(sgW - 2, Math.max(0, Math.floor(fx)));
-        const iy = Math.min(sgH - 2, Math.max(0, Math.floor(fy)));
-        const u = clamp(fx - ix, 0, 1);
-        const v = clamp(fy - iy, 0, 1);
-        const a = arr[iy * sgW + ix];
-        const b = arr[iy * sgW + ix + 1];
-        const c = arr[(iy + 1) * sgW + ix];
-        const d = arr[(iy + 1) * sgW + ix + 1];
+    const bridgeComps = anyBridge ? buildBridgeComponents(tiles, mapW, mapH, xMin, yMin, xMax, yMax) : null;
+    const bridgeAxisPad = anyBridge ? new Array(padW * padH) : null;
+    if (anyBridge) {
+        for (let py = 0; py < padH; py++) {
+            const ty = yPad0 + py;
+            if (ty < 0 || ty >= mapH) continue;
+            const mapRow = ty * mapW;
+            const padRow = py * padW;
+            for (let px = 0; px < padW; px++) {
+                const tx = xPad0 + px;
+                if (tx < 0 || tx >= mapW) continue;
+                bridgeAxisPad[padRow + px] = bridgeComps.get(mapRow + tx) || null;
+            }
+        }
+    }
+
+    const openEnds = findOpenRoadEnds(tiles, mapW, mapH, rect, ROAD_MARGIN_TILES, pitSet);
+    const openEndCount = openEnds.length;
+
+    // Build per-tile active bitmask (1=skip, 2=nearRoad, 4=nearEnd, 8=nearBridge)
+    const tileFlags = new U8(rw * rh);
+    for (let lty = 0; lty < rh; lty++) {
+        const ty = ry0 + lty;
+        const rowOff = lty * rw;
+        for (let ltx = 0; ltx < rw; ltx++) {
+            const tx = rx0 + ltx;
+            const cur = sampleTileKind(tiles, mapW, mapH, tx, ty);
+            if (cur === T_CLIFF || (hasPits && pitSet.has(ty * mapW + tx))) {
+                tileFlags[rowOff + ltx] = 1;
+                continue;
+            }
+            let f = 0;
+            const mRowC = (ty - yPad0) * padW + (tx - xPad0);
+            for (let dy = -1; dy <= 1; dy++) {
+                const mRow = mRowC + dy * padW;
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (rbMask[mRow + dx]) {
+                        f |= 2;
+                        if (brMask && brMask[mRow + dx]) f |= 8;
+                    }
+                }
+            }
+            if (openEndCount > 0) {
+                const cx = tx + 0.5;
+                const cy = ty + 0.5;
+                for (let ei = 0; ei < openEndCount; ei++) {
+                    const end = openEnds[ei];
+                    if (mAbs(cx - end.ex) <= 4.5 && mAbs(cy - end.ey) <= 4.5) {
+                        f |= 4;
+                        break;
+                    }
+                }
+            }
+            tileFlags[rowOff + ltx] = f;
+        }
+    }
+
+    // Precompute coarse world-aligned sub-grid of road tangent/width info (exact across chunk seams)
+    const sgW = rw * SUB_GRID + 1;
+    const sgH = rh * SUB_GRID + 1;
+    const sgData = new Array(sgW * sgH);
+    const sgBridgeW = anyBridge ? new F32(sgW * sgH) : null;
+    const sgBridgeOff = anyBridge ? new F32(sgW * sgH) : null;
+    const baseSgX = rx0 * SUB_GRID;
+    const baseSgY = ry0 * SUB_GRID;
+    for (let sy = 0; sy < sgH; sy++) {
+        const wy = (baseSgY + sy) * SUB_GRID_STEP;
+        const mCy = fastFloor(wy) - yPad0;
+        const sgRow = sy * sgW;
+        for (let sx = 0; sx < sgW; sx++) {
+            const wx = (baseSgX + sx) * SUB_GRID_STEP;
+            const mCx = fastFloor(wx) - xPad0;
+            let nearRoad = false;
+            let nearBridge = false;
+            for (let dy = -2; dy <= 2; dy++) {
+                const mRow = (mCy + dy) * padW + mCx;
+                for (let dx = -2; dx <= 2; dx++) {
+                    if (rbMask[mRow + dx]) {
+                        nearRoad = true;
+                        if (brMask && brMask[mRow + dx]) {
+                            nearBridge = true;
+                            break;
+                        }
+                    }
+                }
+                if (nearBridge) break;
+            }
+            const sIdx = sgRow + sx;
+            sgData[sIdx] = nearRoad
+                ? analyzeLocalRoad(tiles, mapW, mapH, wx, wy, false, rbMask, padW, xPad0, yPad0)
+                : EMPTY_SG_NODE;
+            if (nearBridge) {
+                const axis = lookupBridgeAxis(bridgeAxisPad, padW, xPad0, yPad0, wx, wy);
+                const baseV = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy);
+                const step = 0.15;
+                const maxReach = 2.4;
+                const edgeThresh = 0.48;
+                let dLeft = 0;
+                let dRight = 0;
+                if (baseV >= edgeThresh) {
+                    let prevD = 0;
+                    let prevV = baseV;
+                    dLeft = maxReach;
+                    for (let d = step; d <= maxReach; d += step) {
+                        const v = sampleMask(rbMask, padW, xPad0, yPad0, wx - axis.bnx * d, wy - axis.bny * d);
+                        if (v < edgeThresh) {
+                            const frac = (prevV - edgeThresh) / mMax(1e-5, prevV - v);
+                            dLeft = prevD + clamp(frac, 0, 1) * step;
+                            break;
+                        }
+                        prevD = d;
+                        prevV = v;
+                    }
+                    prevD = 0;
+                    prevV = baseV;
+                    dRight = maxReach;
+                    for (let d = step; d <= maxReach; d += step) {
+                        const v = sampleMask(rbMask, padW, xPad0, yPad0, wx + axis.bnx * d, wy + axis.bny * d);
+                        if (v < edgeThresh) {
+                            const frac = (prevV - edgeThresh) / mMax(1e-5, prevV - v);
+                            dRight = prevD + clamp(frac, 0, 1) * step;
+                            break;
+                        }
+                        prevD = d;
+                        prevV = v;
+                    }
+                }
+                sgBridgeW[sIdx] = dLeft + dRight;
+                sgBridgeOff[sIdx] = (dRight - dLeft) * 0.5;
+            }
+        }
+    }
+
+    // Precompute world-aligned NOISE_SUB=8 grid only on nodes touching active tiles (exact across chunk seams)
+    const nW = rw * NOISE_SUB + 1;
+    const nH = rh * NOISE_SUB + 1;
+    const nSize = nW * nH;
+    const nActive = new U8(nSize);
+    for (let lty = 0; lty < rh; lty++) {
+        const fRow = lty * rw;
+        const ny0 = lty * NOISE_SUB;
+        for (let ltx = 0; ltx < rw; ltx++) {
+            const tf = tileFlags[fRow + ltx];
+            if ((tf & 1) || !(tf & 10)) continue;
+            const nx0 = ltx * NOISE_SUB;
+            for (let dy = 0; dy <= NOISE_SUB; dy++) {
+                const nRow = (ny0 + dy) * nW + nx0;
+                for (let dx = 0; dx <= NOISE_SUB; dx++) nActive[nRow + dx] = 1;
+            }
+        }
+    }
+    const nRoadNoise = new F32(nSize);
+    const nMacro = new F32(nSize);
+    const nWobble = new F32(nSize);
+    const nWear = new F32(nSize);
+    const nBridge = anyBridge ? new F32(nSize) : null;
+    const baseNx = rx0 * NOISE_SUB;
+    const baseNy = ry0 * NOISE_SUB;
+    for (let nsy = 0; nsy < nH; nsy++) {
+        const wy = (baseNy + nsy) * NOISE_SUB_STEP;
+        const nRow = nsy * nW;
+        for (let nsx = 0; nsx < nW; nsx++) {
+            const nIdx = nRow + nsx;
+            if (!nActive[nIdx]) continue;
+            const wx = (baseNx + nsx) * NOISE_SUB_STEP;
+            nRoadNoise[nIdx] = (fbm2D(wx * 1.5, wy * 1.5, 41) - 0.5) * 0.15
+                + (fbm2D(wx * 4.2, wy * 4.2, 73) - 0.5) * 0.07;
+            nMacro[nIdx] = fbm2D(wx * 4.5, wy * 4.5, 101);
+            nWobble[nIdx] = (fbm2D(wx * 1.4, wy * 1.4, 53) - 0.5) * 0.04;
+            nWear[nIdx] = 0.72 + 0.28 * fbm2D(wx * 1.1, wy * 1.1, 83);
+            if (nBridge) nBridge[nIdx] = (fbm2D(wx * 5.0, wy * 5.0, 313) - 0.5) * 10;
+        }
+    }
+
+    // Intra-tile coordinate tables (depend strictly on plx/ply so chunk borders are bit-exact)
+    const pixFrac = new F32(tileSize);
+    const subIdx = new U8(tileSize);
+    const subFrac = new F32(tileSize);
+    const noiseIdx = new U8(tileSize);
+    const noiseFrac = new F32(tileSize);
+    for (let p = 0; p < tileSize; p++) {
+        const pf = (p + 0.5) / tileSize;
+        pixFrac[p] = pf;
+        const sq = pf * SUB_GRID;
+        const si = mMin(SUB_GRID - 1, sq | 0);
+        subIdx[p] = si;
+        subFrac[p] = sq - si;
+        const nq = pf * NOISE_SUB;
+        const ni = mMin(NOISE_SUB - 1, nq | 0);
+        noiseIdx[p] = ni;
+        noiseFrac[p] = nq - ni;
+    }
+
+    const infoOut = { ux: 1, uy: 0, corridorW: 0, offset: 0, barX: 0, barY: 0, junction: 0, arms: EMPTY_ARMS };
+    const interpInfo = (arr, ix, iy, u, v) => {
+        const rowA = iy * sgW + ix;
+        const rowC = rowA + sgW;
+        const a = arr[rowA];
+        const b = arr[rowA + 1];
+        const c = arr[rowC];
+        const d = arr[rowC + 1];
         // Align tangent signs before interpolating AND flip signed centerline offset
         // by the same sign so vertical roads near atan2's ±π/2 cut never twist into loops.
         const flipB = (a.ux * b.ux + a.uy * b.uy) < 0 ? -1 : 1;
         const flipC = (a.ux * c.ux + a.uy * c.uy) < 0 ? -1 : 1;
         const flipD = (a.ux * d.ux + a.uy * d.uy) < 0 ? -1 : 1;
-        const bx = b.ux * flipB;
-        const by = b.uy * flipB;
-        const cx = c.ux * flipC;
-        const cy = c.uy * flipC;
-        const dx = d.ux * flipD;
-        const dy = d.uy * flipD;
-        const bilerpVal = (va, vb, vc, vd) => {
-            const top = va + (vb - va) * u;
-            const bot = vc + (vd - vc) * u;
-            return top + (bot - top) * v;
-        };
-        let ux = bilerpVal(a.ux, bx, cx, dx);
-        let uy = bilerpVal(a.uy, by, cy, dy);
-        const len = Math.hypot(ux, uy) || 1;
+        const uxTop = a.ux + (b.ux * flipB - a.ux) * u;
+        const uxBot = c.ux * flipC + (d.ux * flipD - c.ux * flipC) * u;
+        let ux = uxTop + (uxBot - uxTop) * v;
+        const uyTop = a.uy + (b.uy * flipB - a.uy) * u;
+        const uyBot = c.uy * flipC + (d.uy * flipD - c.uy * flipC) * u;
+        let uy = uyTop + (uyBot - uyTop) * v;
+        const len = mHypot(ux, uy) || 1;
         ux /= len;
         uy /= len;
-        const bilerp = (k) => bilerpVal(a[k], b[k], c[k], d[k]);
+        const cwTop = a.corridorW + (b.corridorW - a.corridorW) * u;
+        const cwBot = c.corridorW + (d.corridorW - c.corridorW) * u;
+        const offB = b.offset * flipB;
+        const offC = c.offset * flipC;
+        const offD = d.offset * flipD;
+        const offTop = a.offset + (offB - a.offset) * u;
+        const offBot = offC + (offD - offC) * u;
+        const bxTop = a.barX + (b.barX - a.barX) * u;
+        const bxBot = c.barX + (d.barX - c.barX) * u;
+        const byTop = a.barY + (b.barY - a.barY) * u;
+        const byBot = c.barY + (d.barY - c.barY) * u;
+        const jTop = a.junction + (b.junction - a.junction) * u;
+        const jBot = c.junction + (d.junction - c.junction) * u;
         // Pick nearest sub-grid node's arm anchors so junctions stay stable in world space
         const nu = u < 0.5 ? 0 : 1;
         const nv = v < 0.5 ? 0 : 1;
-        const nearest = arr[(iy + nv) * sgW + (ix + nu)];
-        return {
-            ux,
-            uy,
-            corridorW: bilerp("corridorW"),
-            offset: bilerpVal(a.offset, b.offset * flipB, c.offset * flipC, d.offset * flipD),
-            barX: bilerp("barX"),
-            barY: bilerp("barY"),
-            junction: bilerp("junction"),
-            arms: nearest.arms
-        };
+        infoOut.ux = ux;
+        infoOut.uy = uy;
+        infoOut.corridorW = cwTop + (cwBot - cwTop) * v;
+        infoOut.offset = offTop + (offBot - offTop) * v;
+        infoOut.barX = bxTop + (bxBot - bxTop) * v;
+        infoOut.barY = byTop + (byBot - byTop) * v;
+        infoOut.junction = jTop + (jBot - jTop) * v;
+        infoOut.arms = arr[(iy + nv) * sgW + (ix + nu)].arms;
+        return infoOut;
     };
 
-    const isBridgeTile = (t) => t === TERRAIN.BRIDGE;
+    const pSurface = palette.surface;
+    const pCrown = palette.crown;
+    const pRut = palette.rut;
+    const pRutLip = palette.rutLip;
+    const pVergeLight = palette.vergeLight;
+    const pVergeBase = palette.vergeBase;
+    const pVergeShade = palette.vergeShade;
+    const pDitch = palette.ditch;
+    const pDirtTrack = palette.dirtTrack;
+    const pDirtEdge = palette.dirtEdge;
+    const pBridgeDeck = palette.bridgeDeck;
+    const pBridgeJoint = palette.bridgeJoint;
+    const pBridgeRail = palette.bridgeRail;
+    const pBridgeStone = palette.bridgeStone;
+    const pBridgeShadow = palette.bridgeShadow;
+
     const eps = 0.14;
     let hasGround = false;
     let hasBridge = false;
 
-    for (let ly = 0; ly < pxH; ly++) {
-        const wy = rect.y0 + (ly + 0.5) / tileSize;
-        const ty = Math.floor(wy);
-        const fy = ((ly + 0.5) / tileSize) * SUB_GRID;
-        for (let lx = 0; lx < pxW; lx++) {
-            const wx = rect.x0 + (lx + 0.5) / tileSize;
-            const tx = Math.floor(wx);
-            const fx = ((lx + 0.5) / tileSize) * SUB_GRID;
+    for (let lty = 0; lty < rh; lty++) {
+        const ty = ry0 + lty;
+        const flagRow = lty * rw;
+        const sgTileY = lty * SUB_GRID;
+        const nTileY = lty * NOISE_SUB;
+        const lyBase = lty * tileSize;
+
+        for (let ltx = 0; ltx < rw; ltx++) {
+            const tf = tileFlags[flagRow + ltx];
+            if (tf === 0 || (tf & 1)) continue;
+            const tx = rx0 + ltx;
             const curTile = sampleTileKind(tiles, mapW, mapH, tx, ty);
-            if (curTile === TERRAIN.CLIFF || pitSet.has(`${tx},${ty}`)) continue;
+            const notWater = curTile !== T_WATER;
+            const isBridgeCur = curTile === T_BRIDGE;
+            const allowShadowTile = curTile === T_WATER || curTile === T_SHORE || isBridgeCur;
+            const doRoad = (tf & 2) !== 0;
+            const doEnd = (tf & 4) !== 0 && notWater && !isBridgeCur;
+            const doBridge = (tf & 8) !== 0 && bridgePixels !== null;
+            const sgTileX = ltx * SUB_GRID;
+            const nTileX = ltx * NOISE_SUB;
+            const lxBase = ltx * tileSize;
 
-            const pIdx = (ly * pxW + lx) * 4;
-            const m = sampleRoadField(tiles, mapW, mapH, wx, wy);
+            for (let ply = 0; ply < tileSize; ply++) {
+                const wy = ty + pixFrac[ply];
+                const sgIy = sgTileY + subIdx[ply];
+                const sgV = subFrac[ply];
+                const nIy = nTileY + noiseIdx[ply];
+                const nV = noiseFrac[ply];
+                const rowPx = (lyBase + ply) * pxW;
 
-            // 1. Roadbed, two pairs of wheel tracks, raised verge & roadside ditch (ground layer)
-            if (curTile !== TERRAIN.WATER && m > 0.008) {
-                const info = interpInfo(sgData, fx, fy);
-                const macroGrain = fbm2D(wx * 4.5, wy * 4.5, 101);
-                const fineGrain = fbm2D(wx * 14.0, wy * 14.0, 157);
-                // 2px+ pebble flecks per terrain-art-spec.md §1
-                const pebble = hash2D(Math.floor(wx * 22), Math.floor(wy * 22), 199);
+                for (let plx = 0; plx < tileSize; plx++) {
+                    const wx = tx + pixFrac[plx];
+                    const sgIx = sgTileX + subIdx[plx];
+                    const sgU = subFrac[plx];
+                    const nIx = nTileX + noiseIdx[plx];
+                    const nU = noiseFrac[plx];
+                    const pIdx = (rowPx + lxBase + plx) * 4;
 
-                if (m >= 0.44) {
-                    const edgeDist = (m - 0.44) / 0.56;
-                    const crown = smooth(edgeDist * 1.6);
-                    let r = palette.surface[0] + (palette.crown[0] - palette.surface[0]) * crown;
-                    let g = palette.surface[1] + (palette.crown[1] - palette.surface[1]) * crown;
-                    let b = palette.surface[2] + (palette.crown[2] - palette.surface[2]) * crown;
-
-                    const grainDelta = (macroGrain - 0.5) * 14 + (fineGrain - 0.5) * 8 + (pebble > 0.89 ? 9 : pebble < 0.10 ? -8 : 0);
-                    r += grainDelta;
-                    g += grainDelta;
-                    b += grainDelta * 0.90;
-
-                    // Wheel tracks aligned along road tangent (two pairs when corridorW >= 1.65)
-                    const wobble = (fbm2D(wx * 1.4, wy * 1.4, 53) - 0.5) * 0.04;
-                    let { rut, lip } = rutIntensityAt(info.offset, info.corridorW, wx, wy, wobble);
-
-                    if (info.junction > 0.05 && info.arms.length >= 3) {
-                        const baseWeight = 1 - info.junction * 0.85;
-                        let jRut = rut * baseWeight;
-                        let jLip = lip * baseWeight;
-                        for (const arm of info.arms) {
-                            const ax = Math.cos(arm.ang);
-                            const ay = Math.sin(arm.ang);
-                            const sArm = -(wx - arm.cx) * ay + (wy - arm.cy) * ax;
-                            const alongArm = (wx - info.barX) * ax + (wy - info.barY) * ay;
-                            const reach = smooth((alongArm + 0.65) / 1.30);
-                            if (reach <= 0.01) continue;
-                            const armHit = rutIntensityAt(sArm, Math.max(2.0, info.corridorW), wx, wy, wobble);
-                            jRut = Math.max(jRut, armHit.rut * reach * info.junction);
-                            jLip = Math.max(jLip, armHit.lip * reach * info.junction * 0.72);
-                        }
-                        rut = jRut;
-                        lip = jLip;
-                    }
-
-                    // Keep ruts subtle near outer gravel shoulder
-                    const rutFade = smooth((edgeDist + 0.08) * 3.0);
-                    rut *= rutFade;
-                    lip *= rutFade;
-
-                    r += (palette.rutLip[0] - r) * lip * 0.55;
-                    g += (palette.rutLip[1] - g) * lip * 0.55;
-                    b += (palette.rutLip[2] - b) * lip * 0.55;
-                    r += (palette.rut[0] - r) * rut * 0.86;
-                    g += (palette.rut[1] - g) * rut * 0.86;
-                    b += (palette.rut[2] - b) * rut * 0.86;
-
-                    const alpha = smooth((m - 0.44) / 0.10);
-                    blendOverPixel(groundPixels, pIdx, r, g, b, alpha);
-                    hasGround = true;
-                } else {
-                    // Raised verge (0.22 <= m < 0.44) and shaded roadside ditch (0.018 <= m < 0.22)
-                    const gx = sampleMembership(tiles, mapW, mapH, wx + eps, wy, isRoadOrBridgeTile)
-                        - sampleMembership(tiles, mapW, mapH, wx - eps, wy, isRoadOrBridgeTile);
-                    const gy = sampleMembership(tiles, mapW, mapH, wx, wy + eps, isRoadOrBridgeTile)
-                        - sampleMembership(tiles, mapW, mapH, wx, wy - eps, isRoadOrBridgeTile);
-                    const gLen = Math.hypot(gx, gy) || 1;
-                    // Outward normal points down the gradient of M
-                    const outX = -gx / gLen;
-                    const outY = -gy / gLen;
-                    const sunDot = outX * SUN_X + outY * SUN_Y;
-                    const speck = pebble > 0.91 ? 8 : pebble < 0.08 ? -7 : 0;
-
-                    if (m >= 0.22) {
-                        const t = (m - 0.22) / 0.22;
-                        const bankBell = Math.sin(t * Math.PI);
-                        const shadeCol = sunDot >= 0 ? palette.vergeLight : palette.vergeShade;
-                        const mix = clamp(Math.abs(sunDot) * 0.62, 0, 0.62);
-                        const r = palette.vergeBase[0] + (shadeCol[0] - palette.vergeBase[0]) * mix + (macroGrain - 0.5) * 12 + speck;
-                        const g = palette.vergeBase[1] + (shadeCol[1] - palette.vergeBase[1]) * mix + (macroGrain - 0.5) * 12 + speck;
-                        const b = palette.vergeBase[2] + (shadeCol[2] - palette.vergeBase[2]) * mix + (macroGrain - 0.5) * 10 + speck * 0.85;
-                        blendOverPixel(groundPixels, pIdx, r, g, b, bankBell * 0.56);
-                        hasGround = true;
-                    } else if (m >= 0.018) {
-                        const t = (m - 0.018) / 0.202;
-                        const ditchBell = Math.sin(t * Math.PI);
-                        const r = palette.ditch[0] + (macroGrain - 0.5) * 9 + speck * 0.5;
-                        const g = palette.ditch[1] + (macroGrain - 0.5) * 9 + speck * 0.5;
-                        const b = palette.ditch[2] + (macroGrain - 0.5) * 8 + speck * 0.4;
-                        blendOverPixel(groundPixels, pIdx, r, g, b, ditchBell * 0.46);
-                        hasGround = true;
-                    }
-                }
-            }
-
-            // 2. Three-tile dirt-track runout at open road ends
-            if (curTile !== TERRAIN.WATER && curTile !== TERRAIN.BRIDGE && openEnds.length > 0 && m < 0.52) {
-                for (const end of openEnds) {
-                    const rx = wx - end.ex;
-                    const ry = wy - end.ey;
-                    const along = rx * end.ox + ry * end.oy;
-                    if (along < -0.35 || along > 3.05) continue;
-                    const across = -rx * end.oy + ry * end.ox;
-                    if (Math.abs(across) > end.halfW + 0.35) continue;
-
-                    const wobble = (fbm2D(wx * 2.1, wy * 2.1, 149) - 0.5) * 0.08;
-                    const alongNorm = clamp(along / 3.0, 0, 1);
-                    const fade = Math.pow(1 - alongNorm, 1.35);
-                    const gravelTaper = clamp(1 - along / 1.1, 0, 1);
-
-                    // Gravel crown fading over the first tile past the end
-                    const span = Math.max(0.45, end.halfW * (1 - alongNorm * 0.45));
-                    const body = gravelTaper > 0 ? (1 - smooth((Math.abs(across + wobble) - span * 0.55) / 0.45)) * gravelTaper * 0.72 : 0;
-                    if (body > 0.01) {
-                        blendOverPixel(groundPixels, pIdx, palette.dirtEdge[0], palette.dirtEdge[1], palette.dirtEdge[2], body * (1 - m * 0.8));
-                        hasGround = true;
-                    }
-
-                    // Twin worn earth wheel ruts running 3 tiles into open ground
-                    const rutSpacing = end.halfW >= 1.15 ? [-0.52, -0.22, 0.22, 0.52] : [-0.22, 0.22];
-                    let trackAlpha = 0;
-                    for (let ri = 0; ri < rutSpacing.length; ri++) {
-                        // Outer lane pair fades sooner (at ~1.6 tiles) while inner pair runs the full 3 tiles
-                        const pairFade = (rutSpacing.length === 4 && (ri === 0 || ri === 3))
-                            ? Math.pow(clamp(1 - along / 1.85, 0, 1), 1.3)
-                            : fade;
-                        const d = Math.abs((across + wobble) - rutSpacing[ri]);
-                        if (d < 0.14) {
-                            trackAlpha = Math.max(trackAlpha, (1 - smooth(d / 0.14)) * pairFade * 0.78);
+                    let m = 0;
+                    let mRoad = 0;
+                    let roadSampled = false;
+                    if (doRoad) {
+                        mRoad = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy);
+                        roadSampled = true;
+                        if (mRoad <= 0.001 || mRoad >= 0.999) {
+                            m = mRoad;
+                        } else {
+                            m = clamp(mRoad + sampleBilin(nRoadNoise, nW, nIx, nIy, nU, nV), 0, 1);
                         }
                     }
-                    if (trackAlpha > 0.01) {
-                        const grain = (fbm2D(wx * 5.0, wy * 5.0, 211) - 0.5) * 12;
-                        blendOverPixel(
-                            groundPixels,
-                            pIdx,
-                            palette.dirtTrack[0] + grain,
-                            palette.dirtTrack[1] + grain,
-                            palette.dirtTrack[2] + grain * 0.9,
-                            trackAlpha * (1 - smooth((m - 0.42) / 0.12))
-                        );
-                        hasGround = true;
-                    }
-                }
-            }
 
-            // 3. Oriented bridge deck, wheel tracks, stone abutments, parapet rails & SE water shadow
-            if (bridgePixels) {
-                const mRoad = sampleMembership(tiles, mapW, mapH, wx, wy, isRoadOrBridgeTile);
-                const mBridge = sampleMembership(tiles, mapW, mapH, wx, wy, isBridgeTile);
-                const shRoad = sampleMembership(tiles, mapW, mapH, wx - 0.30, wy - 0.34, isRoadOrBridgeTile);
-                const shBridge = sampleMembership(tiles, mapW, mapH, wx - 0.30, wy - 0.34, isBridgeTile);
+                    // 1. Roadbed, two pairs of wheel tracks, raised verge & roadside ditch (ground layer)
+                    if (doRoad && notWater && m > 0.008) {
+                        const macroGrain = sampleBilin(nMacro, nW, nIx, nIy, nU, nV);
+                        // 2px+ pebble flecks per terrain-art-spec.md §1
+                        const pebble = hash2D(mFloor(wx * 22), mFloor(wy * 22), 199);
 
-                // SE drop shadow onto water/shore beside and under the bridge span
-                if ((mRoad < 0.34 || mBridge < 0.08) && shRoad >= 0.34 && shBridge >= 0.20) {
-                    if (curTile === TERRAIN.WATER || curTile === TERRAIN.SHORE || curTile === TERRAIN.BRIDGE) {
-                        const sa = smooth((shBridge - 0.20) / 0.25) * smooth((shRoad - 0.34) / 0.16) * 0.48;
-                        blendOverPixel(bridgePixels, pIdx, palette.bridgeShadow[0], palette.bridgeShadow[1], palette.bridgeShadow[2], sa);
-                        hasBridge = true;
-                    }
-                }
+                        if (m >= 0.44) {
+                            const info = interpInfo(sgData, sgIx, sgIy, sgU, sgV);
+                            const fineGrain = fbm2D(wx * 14.0, wy * 14.0, 157);
+                            const edgeDist = (m - 0.44) / 0.56;
+                            const crown = smooth(edgeDist * 1.6);
+                            let r = pSurface[0] + (pCrown[0] - pSurface[0]) * crown;
+                            let g = pSurface[1] + (pCrown[1] - pSurface[1]) * crown;
+                            let b = pSurface[2] + (pCrown[2] - pSurface[2]) * crown;
 
-                // Bridge body uses continuous mRoad and per-component quantized span axis
-                if (mRoad >= 0.28 && mBridge >= 0.10) {
-                    const bInfo = sampleBridgeSpanAt(tiles, mapW, mapH, bridgeComps, wx, wy);
-                    const arc = bInfo.arc;
-                    const noise = (fbm2D(wx * 5.0, wy * 5.0, 313) - 0.5) * 10;
-                    const fine = (fbm2D(wx * 14.0, wy * 14.0, 353) - 0.5) * 6;
+                            const grainDelta = (macroGrain - 0.5) * 14 + (fineGrain - 0.5) * 8 + (pebble > 0.89 ? 9 : pebble < 0.10 ? -8 : 0);
+                            r += grainDelta;
+                            g += grainDelta;
+                            b += grainDelta * 0.90;
 
-                    if (mRoad < 0.47) {
-                        // Lateral sides: parapets along the span, masonry wing-walls at bank ends
-                        if (mBridge >= 0.34 && mRoad >= 0.30) {
-                            const gx = sampleMembership(tiles, mapW, mapH, wx + eps, wy, isRoadOrBridgeTile)
-                                - sampleMembership(tiles, mapW, mapH, wx - eps, wy, isRoadOrBridgeTile);
-                            const gy = sampleMembership(tiles, mapW, mapH, wx, wy + eps, isRoadOrBridgeTile)
-                                - sampleMembership(tiles, mapW, mapH, wx, wy - eps, isRoadOrBridgeTile);
-                            const gLen = Math.hypot(gx, gy) || 1;
-                            const outX = -gx / gLen;
-                            const outY = -gy / gLen;
-                            const isLightSide = (outX * SUN_X + outY * SUN_Y) >= 0;
+                            // Wheel tracks aligned along road tangent (two pairs when corridorW >= 1.65)
+                            const wobble = sampleBilin(nWobble, nW, nIx, nIy, nU, nV);
+                            const wear = sampleBilin(nWear, nW, nIx, nIy, nU, nV);
+                            const baseHit = rutIntensityAt(info.offset, info.corridorW, wobble, wear);
+                            let rut = baseHit.rut;
+                            let lip = baseHit.lip;
 
-                            // Raised square parapet posts every 0.75 tiles along the bridge span
-                            const postCycle = (((arc / 0.75) % 1) + 1) % 1;
-                            const isPost = postCycle < 0.20 || postCycle > 0.80;
-                            const isPostShade = postCycle > 0.72 && postCycle <= 0.80;
-                            const isOuterFace = mRoad < 0.37;
-                            const isInnerLip = mRoad >= 0.445;
-
-                            const col = isOuterFace
-                                ? palette.bridgeRail
-                                : (isLightSide ? palette.bridgeStone : palette.bridgeRail);
-                            let r = col[0] + noise * 0.4;
-                            let g = col[1] + noise * 0.4;
-                            let b = col[2] + noise * 0.4;
-                            if (isPost) {
-                                const lift = isOuterFace ? 6 : 24;
-                                r = palette.bridgeStone[0] + lift + noise * 0.3;
-                                g = palette.bridgeStone[1] + lift + noise * 0.3;
-                                b = palette.bridgeStone[2] + lift + noise * 0.3;
-                            } else if (isPostShade || isInnerLip) {
-                                r += (palette.bridgeJoint[0] - r) * 0.65;
-                                g += (palette.bridgeJoint[1] - g) * 0.65;
-                                b += (palette.bridgeJoint[2] - b) * 0.65;
+                            const jn = info.junction;
+                            const arms = info.arms;
+                            const armLen = arms.length;
+                            if (jn > 0.05 && armLen >= 3) {
+                                const baseWeight = 1 - jn * 0.85;
+                                let jRut = rut * baseWeight;
+                                let jLip = lip * baseWeight;
+                                const armCW = info.corridorW > 2.0 ? info.corridorW : 2.0;
+                                for (let ai = 0; ai < armLen; ai++) {
+                                    const arm = arms[ai];
+                                    const ax = arm.ax;
+                                    const ay = arm.ay;
+                                    const alongArm = (wx - info.barX) * ax + (wy - info.barY) * ay;
+                                    const reach = smooth((alongArm + 0.65) / 1.30);
+                                    if (reach <= 0.01) continue;
+                                    const sArm = -(wx - arm.cx) * ay + (wy - arm.cy) * ax;
+                                    const armHit = rutIntensityAt(sArm, armCW, wobble, wear);
+                                    const rCand = armHit.rut * reach * jn;
+                                    if (rCand > jRut) jRut = rCand;
+                                    const lCand = armHit.lip * reach * jn * 0.72;
+                                    if (lCand > jLip) jLip = lCand;
+                                }
+                                rut = jRut;
+                                lip = jLip;
                             }
-                            const alpha = smooth((mRoad - 0.30) / 0.05);
-                            blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
-                            hasBridge = true;
-                        } else if (mBridge < 0.34) {
-                            const stoneBlock = hash2D(Math.floor(wx * 6), Math.floor(wy * 6), 401);
-                            const r = palette.bridgeStone[0] + noise * 0.8 + (stoneBlock - 0.5) * 14;
-                            const g = palette.bridgeStone[1] + noise * 0.8 + (stoneBlock - 0.5) * 14;
-                            const b = palette.bridgeStone[2] + noise * 0.7 + (stoneBlock - 0.5) * 12;
-                            const alpha = smooth((mRoad - 0.28) / 0.07) * smooth((mBridge - 0.10) / 0.14);
-                            blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
-                            hasBridge = true;
+
+                            // Keep ruts subtle near outer gravel shoulder
+                            const rutFade = smooth((edgeDist + 0.08) * 3.0);
+                            rut *= rutFade;
+                            lip *= rutFade;
+
+                            const lipMix = lip * 0.55;
+                            r += (pRutLip[0] - r) * lipMix;
+                            g += (pRutLip[1] - g) * lipMix;
+                            b += (pRutLip[2] - b) * lipMix;
+                            const rutMix = rut * 0.86;
+                            r += (pRut[0] - r) * rutMix;
+                            g += (pRut[1] - g) * rutMix;
+                            b += (pRut[2] - b) * rutMix;
+
+                            const alpha = smooth((m - 0.44) * 10);
+                            blendOverPixel(groundPixels, pIdx, r, g, b, alpha);
+                            hasGround = true;
+                        } else {
+                            // Raised verge (0.22 <= m < 0.44) and shaded roadside ditch (0.018 <= m < 0.22)
+                            const speck = pebble > 0.91 ? 8 : pebble < 0.08 ? -7 : 0;
+                            if (m >= 0.22) {
+                                const gx = sampleMask(rbMask, padW, xPad0, yPad0, wx + eps, wy)
+                                    - sampleMask(rbMask, padW, xPad0, yPad0, wx - eps, wy);
+                                const gy = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy + eps)
+                                    - sampleMask(rbMask, padW, xPad0, yPad0, wx, wy - eps);
+                                const gLen = mHypot(gx, gy) || 1;
+                                // Outward normal points down the gradient of M
+                                const sunDot = (-gx / gLen) * SUN_X + (-gy / gLen) * SUN_Y;
+                                const t = (m - 0.22) / 0.22;
+                                const bankBell = mSin(t * M_PI);
+                                const shadeCol = sunDot >= 0 ? pVergeLight : pVergeShade;
+                                const mix = clamp(mAbs(sunDot) * 0.62, 0, 0.62);
+                                const gOff = (macroGrain - 0.5) * 12 + speck;
+                                const r = pVergeBase[0] + (shadeCol[0] - pVergeBase[0]) * mix + gOff;
+                                const g = pVergeBase[1] + (shadeCol[1] - pVergeBase[1]) * mix + gOff;
+                                const b = pVergeBase[2] + (shadeCol[2] - pVergeBase[2]) * mix + (macroGrain - 0.5) * 10 + speck * 0.85;
+                                blendOverPixel(groundPixels, pIdx, r, g, b, bankBell * 0.56);
+                                hasGround = true;
+                            } else if (m >= 0.018) {
+                                const t = (m - 0.018) / 0.202;
+                                const ditchBell = mSin(t * M_PI);
+                                const r = pDitch[0] + (macroGrain - 0.5) * 9 + speck * 0.5;
+                                const g = pDitch[1] + (macroGrain - 0.5) * 9 + speck * 0.5;
+                                const b = pDitch[2] + (macroGrain - 0.5) * 8 + speck * 0.4;
+                                blendOverPixel(groundPixels, pIdx, r, g, b, ditchBell * 0.46);
+                                hasGround = true;
+                            }
                         }
-                    } else if (mBridge >= 0.16) {
-                        // Bridge carriageway deck with straight joints & continuous parallel wheel tracks
-                        let r = palette.bridgeDeck[0] + noise + fine;
-                        let g = palette.bridgeDeck[1] + noise + fine;
-                        let b = palette.bridgeDeck[2] + (noise + fine) * 0.90;
+                    }
 
-                        // Subtle inner parapet cast shadow along deck kerb
-                        const kerbShadow = 1 - smooth((mRoad - 0.47) / 0.07);
-                        if (kerbShadow > 0.01) {
-                            r += (palette.bridgeJoint[0] - r) * kerbShadow * 0.30;
-                            g += (palette.bridgeJoint[1] - g) * kerbShadow * 0.30;
-                            b += (palette.bridgeJoint[2] - b) * kerbShadow * 0.30;
+                    // 2. Three-tile dirt-track runout at open road ends
+                    if (doEnd && m < 0.52) {
+                        for (let ei = 0; ei < openEndCount; ei++) {
+                            const end = openEnds[ei];
+                            const rx = wx - end.ex;
+                            const ry = wy - end.ey;
+                            const along = rx * end.ox + ry * end.oy;
+                            if (along < -0.35 || along > 3.05) continue;
+                            const across = -rx * end.oy + ry * end.ox;
+                            if (mAbs(across) > end.halfW + 0.35) continue;
+
+                            const wobble = (fbm2D(wx * 2.1, wy * 2.1, 149) - 0.5) * 0.08;
+                            const alongNorm = clamp(along / 3.0, 0, 1);
+                            const fade = mPow(1 - alongNorm, 1.35);
+                            const gravelTaper = clamp(1 - along / 1.1, 0, 1);
+
+                            // Gravel crown fading over the first tile past the end
+                            const span = mMax(0.45, end.halfW * (1 - alongNorm * 0.45));
+                            const body = gravelTaper > 0 ? (1 - smooth((mAbs(across + wobble) - span * 0.55) / 0.45)) * gravelTaper * 0.72 : 0;
+                            if (body > 0.01) {
+                                blendOverPixel(groundPixels, pIdx, pDirtEdge[0], pDirtEdge[1], pDirtEdge[2], body * (1 - m * 0.8));
+                                hasGround = true;
+                            }
+
+                            // Twin worn earth wheel ruts running 3 tiles into open ground
+                            const wide = end.halfW >= 1.15;
+                            let trackAlpha = 0;
+                            if (wide) {
+                                const innerFade = fade;
+                                const outerFade = mPow(clamp(1 - along / 1.85, 0, 1), 1.3);
+                                let d = mAbs((across + wobble) + 0.52);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * outerFade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                                d = mAbs((across + wobble) + 0.22);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * innerFade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                                d = mAbs((across + wobble) - 0.22);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * innerFade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                                d = mAbs((across + wobble) - 0.52);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * outerFade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                            } else {
+                                let d = mAbs((across + wobble) + 0.22);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * fade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                                d = mAbs((across + wobble) - 0.22);
+                                if (d < 0.14) { const c = (1 - smooth(d / 0.14)) * fade * 0.78; if (c > trackAlpha) trackAlpha = c; }
+                            }
+                            if (trackAlpha > 0.01) {
+                                const grain = (fbm2D(wx * 5.0, wy * 5.0, 211) - 0.5) * 12;
+                                blendOverPixel(
+                                    groundPixels,
+                                    pIdx,
+                                    pDirtTrack[0] + grain,
+                                    pDirtTrack[1] + grain,
+                                    pDirtTrack[2] + grain * 0.9,
+                                    trackAlpha * (1 - smooth((m - 0.42) / 0.12))
+                                );
+                                hasGround = true;
+                            }
+                        }
+                    }
+
+                    // 3. Oriented bridge deck, wheel tracks, stone abutments, parapet rails & SE water shadow
+                    if (doBridge) {
+                        if (!roadSampled) mRoad = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy);
+                        const mBridge = sampleMask(brMask, padW, xPad0, yPad0, wx, wy);
+
+                        // SE drop shadow onto water/shore beside and under the bridge span
+                        if (allowShadowTile && (mRoad < 0.34 || mBridge < 0.08)) {
+                            const shBridge = sampleMask(brMask, padW, xPad0, yPad0, wx - 0.30, wy - 0.34);
+                            if (shBridge >= 0.20) {
+                                const shRoad = sampleMask(rbMask, padW, xPad0, yPad0, wx - 0.30, wy - 0.34);
+                                if (shRoad >= 0.34) {
+                                    const sa = smooth((shBridge - 0.20) / 0.25) * smooth((shRoad - 0.34) / 0.16) * 0.48;
+                                    blendOverPixel(bridgePixels, pIdx, pBridgeShadow[0], pBridgeShadow[1], pBridgeShadow[2], sa);
+                                    hasBridge = true;
+                                }
+                            }
                         }
 
-                        const joint = Math.abs(((arc * 2.0) % 1 + 1) % 1 - 0.5);
-                        if (joint > 0.45) {
-                            r += (palette.bridgeJoint[0] - r) * 0.38;
-                            g += (palette.bridgeJoint[1] - g) * 0.38;
-                            b += (palette.bridgeJoint[2] - b) * 0.38;
+                        // Bridge body uses continuous mRoad and per-component quantized span axis
+                        if (mRoad >= 0.28 && mBridge >= 0.10) {
+                            const axis = lookupBridgeAxis(bridgeAxisPad, padW, xPad0, yPad0, wx, wy);
+                            const arc = wx * axis.bux + wy * axis.buy;
+                            const noise = sampleBilin(nBridge, nW, nIx, nIy, nU, nV);
+
+                            if (mRoad < 0.47) {
+                                // Lateral sides: parapets along the span, masonry wing-walls at bank ends
+                                if (mBridge >= 0.34 && mRoad >= 0.30) {
+                                    const gx = sampleMask(rbMask, padW, xPad0, yPad0, wx + eps, wy)
+                                        - sampleMask(rbMask, padW, xPad0, yPad0, wx - eps, wy);
+                                    const gy = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy + eps)
+                                        - sampleMask(rbMask, padW, xPad0, yPad0, wx, wy - eps);
+                                    const gLen = mHypot(gx, gy) || 1;
+                                    const isLightSide = ((-gx / gLen) * SUN_X + (-gy / gLen) * SUN_Y) >= 0;
+
+                                    // Raised square parapet posts every 0.75 tiles along the bridge span
+                                    const postCycle = (((arc / 0.75) % 1) + 1) % 1;
+                                    const isPost = postCycle < 0.20 || postCycle > 0.80;
+                                    const isPostShade = postCycle > 0.72 && postCycle <= 0.80;
+                                    const isOuterFace = mRoad < 0.37;
+                                    const isInnerLip = mRoad >= 0.445;
+
+                                    const col = isOuterFace
+                                        ? pBridgeRail
+                                        : (isLightSide ? pBridgeStone : pBridgeRail);
+                                    let r = col[0] + noise * 0.4;
+                                    let g = col[1] + noise * 0.4;
+                                    let b = col[2] + noise * 0.4;
+                                    if (isPost) {
+                                        const lift = isOuterFace ? 6 : 24;
+                                        r = pBridgeStone[0] + lift + noise * 0.3;
+                                        g = pBridgeStone[1] + lift + noise * 0.3;
+                                        b = pBridgeStone[2] + lift + noise * 0.3;
+                                    } else if (isPostShade || isInnerLip) {
+                                        r += (pBridgeJoint[0] - r) * 0.65;
+                                        g += (pBridgeJoint[1] - g) * 0.65;
+                                        b += (pBridgeJoint[2] - b) * 0.65;
+                                    }
+                                    const alpha = smooth((mRoad - 0.30) * 20);
+                                    blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
+                                    hasBridge = true;
+                                } else if (mBridge < 0.34) {
+                                    const stoneBlock = hash2D(mFloor(wx * 6), mFloor(wy * 6), 401);
+                                    const r = pBridgeStone[0] + noise * 0.8 + (stoneBlock - 0.5) * 14;
+                                    const g = pBridgeStone[1] + noise * 0.8 + (stoneBlock - 0.5) * 14;
+                                    const b = pBridgeStone[2] + noise * 0.7 + (stoneBlock - 0.5) * 12;
+                                    const alpha = smooth((mRoad - 0.28) / 0.07) * smooth((mBridge - 0.10) / 0.14);
+                                    blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
+                                    hasBridge = true;
+                                }
+                            } else if (mBridge >= 0.16) {
+                                // Bridge carriageway deck with straight joints & continuous parallel wheel tracks
+                                const fine = (fbm2D(wx * 14.0, wy * 14.0, 353) - 0.5) * 6;
+                                let r = pBridgeDeck[0] + noise + fine;
+                                let g = pBridgeDeck[1] + noise + fine;
+                                let b = pBridgeDeck[2] + (noise + fine) * 0.90;
+
+                                // Subtle inner parapet cast shadow along deck kerb
+                                const kerbShadow = 1 - smooth((mRoad - 0.47) / 0.07);
+                                if (kerbShadow > 0.01) {
+                                    const kMix = kerbShadow * 0.30;
+                                    r += (pBridgeJoint[0] - r) * kMix;
+                                    g += (pBridgeJoint[1] - g) * kMix;
+                                    b += (pBridgeJoint[2] - b) * kMix;
+                                }
+
+                                const joint = mAbs(((arc * 2.0) % 1 + 1) % 1 - 0.5);
+                                if (joint > 0.45) {
+                                    r += (pBridgeJoint[0] - r) * 0.38;
+                                    g += (pBridgeJoint[1] - g) * 0.38;
+                                    b += (pBridgeJoint[2] - b) * 0.38;
+                                }
+
+                                // Transverse bank expansion joint where road meets deck
+                                if (mBridge >= 0.28 && mBridge < 0.36) {
+                                    const expJ = 0.55 * mSin(((mBridge - 0.28) / 0.08) * M_PI);
+                                    r += (pBridgeJoint[0] - r) * expJ;
+                                    g += (pBridgeJoint[1] - g) * expJ;
+                                    b += (pBridgeJoint[2] - b) * expJ;
+                                }
+
+                                const bCorridorW = sampleBilin(sgBridgeW, sgW, sgIx, sgIy, sgU, sgV);
+                                const bOffset = sampleBilin(sgBridgeOff, sgW, sgIx, sgIy, sgU, sgV);
+                                const wear = sampleBilin(nWear, nW, nIx, nIy, nU, nV);
+                                const hit = rutIntensityAt(bOffset, bCorridorW > 2.0 ? bCorridorW : 2.0, 0, wear);
+                                const lipMix = hit.lip * 0.35;
+                                r += (pRutLip[0] - r) * lipMix;
+                                g += (pRutLip[1] - g) * lipMix;
+                                b += (pRutLip[2] - b) * lipMix;
+                                const rutMix = hit.rut * 0.76;
+                                r += (pRut[0] - r) * rutMix;
+                                g += (pRut[1] - g) * rutMix;
+                                b += (pRut[2] - b) * rutMix;
+
+                                const alpha = smooth((mBridge - 0.16) / 0.16);
+                                blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
+                                hasBridge = true;
+                            }
                         }
-
-                        // Transverse bank expansion joint where road meets deck
-                        if (mBridge >= 0.28 && mBridge < 0.36) {
-                            const expJ = 0.55 * Math.sin(((mBridge - 0.28) / 0.08) * Math.PI);
-                            r += (palette.bridgeJoint[0] - r) * expJ;
-                            g += (palette.bridgeJoint[1] - g) * expJ;
-                            b += (palette.bridgeJoint[2] - b) * expJ;
-                        }
-
-                        const { rut, lip } = rutIntensityAt(bInfo.offset, Math.max(2.0, bInfo.corridorW), wx, wy, 0);
-                        r += (palette.rutLip[0] - r) * lip * 0.35;
-                        g += (palette.rutLip[1] - g) * lip * 0.35;
-                        b += (palette.rutLip[2] - b) * lip * 0.35;
-                        r += (palette.rut[0] - r) * rut * 0.76;
-                        g += (palette.rut[1] - g) * rut * 0.76;
-                        b += (palette.rut[2] - b) * rut * 0.76;
-
-                        const alpha = smooth((mBridge - 0.16) / 0.16);
-                        blendOverPixel(bridgePixels, pIdx, r, g, b, alpha);
-                        hasBridge = true;
                     }
                 }
             }
