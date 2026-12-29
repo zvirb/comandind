@@ -17,9 +17,9 @@
  */
 
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
-import { addFactionResource } from "./matchState.js";
+import { addFactionResource, canFactionAfford, getFactionResources, spendFactionResources } from "./matchState.js";
 import { attachUniqueFactionAliases, resolveSideId, sidesOfMatch } from "./players.js";
-import { createResourcePool } from "./resources.js";
+import { createResourcePool, getMissingResources, normalizeCost } from "./resources.js";
 
 export const DEPOT_TYPES = Object.freeze(["hq", "refinery"]);
 const ENERGY = Object.freeze(["dirty-energy", "clean-energy"]);
@@ -83,6 +83,98 @@ export function atBase(match, faction, base, change) {
 /** Something was brought to the depot nearest to a point. */
 export function deliverAt(match, faction, x, y, type, amount) {
     return atBase(match, faction, baseAt(match, faction, x, y), (stock) => addFactionResource(stock, faction, type, amount));
+}
+
+/**
+ * Spend `costs` across a faction's bases in waterfall order (B38):
+ * tries `preferredBases` first, then remaining bases in age order.
+ * Energy spends once from the global pool (preserving clean-energy substitution).
+ * Keeps `sum(bases.goods) === match.resources[side]` exact.
+ *
+ * @returns {{ok: boolean, missing?: object, byBase?: {baseId: number|null, id: string, amount: number}[]}}
+ */
+export function spendAcrossBases(match, faction, costs, preferredBases = []) {
+    const normalized = normalizeCost(costs);
+    const total = getFactionResources(match, faction);
+    if (!canFactionAfford(match, faction, normalized)) {
+        return { ok: false, missing: getMissingResources(total, normalized) };
+    }
+
+    const side = resolveSideId(match, faction);
+    const allBases = basesOf(match, side);
+    const seenIds = new Set();
+    const orderedBases = [];
+    for (const candidate of [...preferredBases, ...allBases]) {
+        if (!candidate || seenIds.has(candidate.id)) continue;
+        seenIds.add(candidate.id);
+        orderedBases.push(candidate);
+    }
+
+    if (orderedBases.length === 0) {
+        const before = { ...total };
+        spendFactionResources(match, side, normalized);
+        const byBase = [];
+        for (const id of RESOURCE_IDS) {
+            const delta = Math.max(0, (before[id] || 0) - (total[id] || 0));
+            if (delta > 0) byBase.push({ baseId: null, id, amount: delta });
+        }
+        return { ok: true, byBase };
+    }
+
+    const byBase = [];
+    const energyCost = createResourcePool();
+    let hasEnergy = false;
+    for (const id of ENERGY) {
+        if (normalized[id] > 0) {
+            energyCost[id] = normalized[id];
+            hasEnergy = true;
+        }
+    }
+    if (hasEnergy) {
+        const beforeEnergy = Object.fromEntries(ENERGY.map((id) => [id, total[id] || 0]));
+        atBase(match, side, orderedBases[0], (stock) => spendFactionResources(stock, side, energyCost));
+        for (const id of ENERGY) {
+            const delta = Math.max(0, beforeEnergy[id] - (total[id] || 0));
+            if (delta > 0) byBase.push({ baseId: null, id, amount: delta });
+        }
+    }
+
+    for (const id of STORED_IDS) {
+        let remaining = normalized[id] || 0;
+        if (remaining <= 0) continue;
+        for (const base of orderedBases) {
+            if (remaining <= 1e-9) break;
+            const available = Math.max(0, base.goods[id] || 0);
+            if (available <= 0) continue;
+            const take = Math.min(remaining, available);
+            atBase(match, side, base, (stock) => addFactionResource(stock, side, id, -take));
+            byBase.push({ baseId: base.id, id, amount: take });
+            remaining -= take;
+        }
+    }
+
+    return { ok: true, byBase };
+}
+
+/**
+ * Refund previously recorded `byBase` contributions back to their originating
+ * bases (falling back to `fallbackBase` or the oldest standing base if one fell).
+ */
+export function refundAcrossBases(match, faction, byBase = [], fallbackBase = null) {
+    const side = resolveSideId(match, faction);
+    const allBases = basesOf(match, side);
+    const byId = new Map(allBases.map((base) => [base.id, base]));
+    const fallback = (fallbackBase && byId.get(fallbackBase.id)) || allBases[0] || null;
+    const refunded = createResourcePool();
+    for (const entry of byBase || []) {
+        if (!entry || !(entry.amount > 0) || !entry.id) continue;
+        const target = entry.baseId !== null && entry.baseId !== undefined
+            ? (byId.get(entry.baseId) ?? fallback)
+            : fallback;
+        atBase(match, side, target, (stock) => addFactionResource(stock, side, entry.id, entry.amount));
+        refunded[entry.id] = (refunded[entry.id] || 0) + entry.amount;
+    }
+    return refunded;
 }
 
 /** Depots in groups that hang together, each group and the list sorted by age. */

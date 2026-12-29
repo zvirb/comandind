@@ -749,6 +749,7 @@ export class GameScene {
                 herds: this.economy.herds,
                 transport: this.transport,
                 supply: this.supply,
+                dayNight: this.dayNight,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
