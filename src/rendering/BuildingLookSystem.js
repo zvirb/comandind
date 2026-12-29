@@ -10,7 +10,8 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
-import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { FarmComponent, HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
@@ -171,6 +172,16 @@ export class BuildingLookSystem extends System {
                     workingIds.add(truck.homeRefineryId);
                     this.refiningUntil.set(truck.homeRefineryId, now + 4000);
                 }
+                const foodHarv = entity.getComponent(FoodHarvesterComponent);
+                if (foodHarv) {
+                    if (foodHarv.state === "unloading" && foodHarv.homeRefineryId) {
+                        workingIds.add(foodHarv.homeRefineryId);
+                        this.refiningUntil.set(foodHarv.homeRefineryId, now + 4000);
+                    }
+                    if (foodHarv.state === "harvesting" && foodHarv.targetFarmId) {
+                        workingIds.add(foodHarv.targetFarmId);
+                    }
+                }
                 const train = entity.getComponent(TrainComponent);
                 if (train && !train.moving && train.wait > 1.05) {
                     const stationId = train.heading > 0 ? train.from : train.to;
@@ -200,6 +211,7 @@ export class BuildingLookSystem extends System {
         const workingIds = this._collectWorkingBuildingIds(now);
         let rendered = 0;
         let culledOffScreen = 0;
+        const sunlight = this.world?.dayNight?.lighting?.clock?.sunlight ?? 1;
         for (const entity of this.entities) {
             const rubble = entity.getComponent(RubbleComponent);
             if (rubble) {
@@ -222,12 +234,18 @@ export class BuildingLookSystem extends System {
                 continue;
             }
             rendered++;
+            const farmActiveDay = entity.hasComponent(FarmComponent)
+                && !building.constructing
+                && !building.selling
+                && building.powered !== false
+                && sunlight > 0.35;
             const working = Boolean(
                 building.working
                 || building.isProducing
                 || building.refining
                 || building.researching
                 || building.receivingCargo
+                || farmActiveDay
                 || workingIds.has(entity.id)
             );
             this.showStage(entity, building, interpolation, { working, now });

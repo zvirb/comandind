@@ -50,10 +50,10 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
         opacity: 0.45
     });
 
-    const boilerGlow = materials.createEmissiveMaterial("#FFE1A0", 1.15);
-    const growLamp = materials.createEmissiveMaterial("#FFE8AA", 0.95);
+    const boilerGlow = materials.createEmissiveMaterial("#FFD57E", 1.55);
+    const growLamp = materials.createEmissiveMaterial("#FFD982", 1.45);
     const emissiveMats = [boilerGlow, growLamp];
-    const baseEmissiveIntensities = [1.15, 0.95];
+    const baseEmissiveIntensities = [1.55, 1.45];
 
     const root = new THREE.Group();
 
@@ -123,9 +123,9 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
             rib.position.set(mx, 0.36, 0);
             gh.add(rib);
         }
-        // Subtle warm interior strip lamp hint along ridge
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(ghLen - 0.36, 0.04, 0.04), growLamp);
-        lamp.position.set(0, 0.56, 0);
+        // Warm interior horticultural filament lamp glowing cleanly beneath glass panes
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(ghLen - 0.24, 0.055, 0.065), growLamp);
+        lamp.position.set(0, 0.55, 0);
         gh.add(lamp);
 
         // Articulated roof vent flap (opens slightly in active)
@@ -164,9 +164,12 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
     bWalls.position.set(bX, 0.55, bZ);
     body.add(bWalls);
 
-    const bWin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.04), boilerGlow);
+    const bWin = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.20, 0.05), boilerGlow);
     bWin.position.set(bX, 0.58, bZ + 0.325);
     body.add(bWin);
+    const bLantern = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), boilerGlow);
+    bLantern.position.set(bX - 0.32, 0.50, bZ + 0.30);
+    body.add(bLantern);
 
     const bRoof = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.09, 0.74), slateRoof);
     bRoof.position.set(bX, 0.88, bZ);

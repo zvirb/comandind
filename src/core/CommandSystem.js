@@ -45,6 +45,7 @@ import {
 } from "../game/winConditions.js";
 import { resolveSideId } from "../game/players.js";
 import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
+import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { buildPatrolLegs, computeScatterTargets } from "../ecs/orders/unitCommands.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -113,6 +114,7 @@ export const COMMAND_TYPES = Object.freeze({
     UNLOAD_TRANSPORT: "unload_transport",
     WAVE_LANDING: "wave_landing",
     CIVILIAN_ORDER: "civilian_order",
+    TOWN_RESEARCH: "town_research",
     CONVERT_VEHICLE: "convert_vehicle"
 });
 
@@ -412,6 +414,12 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.simSec !== undefined && p.simSec !== null) out.simSec = Number(p.simSec);
         return out;
     }
+    case COMMAND_TYPES.TOWN_RESEARCH: {
+        const out = { townId: p.townId, planId: p.planId };
+        if (p.queue !== undefined) out.queue = Boolean(p.queue);
+        if (p.switchActive !== undefined) out.switchActive = Boolean(p.switchActive);
+        return out;
+    }
     case COMMAND_TYPES.CONVERT_VEHICLE: {
         const out = { entityIds: normalizeEntityIds(p.entityIds) };
         if (isNonEmptyString(p.kitId)) out.kitId = p.kitId;
@@ -628,6 +636,10 @@ export function validateCommand(cmd) {
         if (typeof p.action !== "string" || p.action.length === 0) {
             errors.push("civilian_order requires non-empty action");
         }
+        break;
+    case COMMAND_TYPES.TOWN_RESEARCH:
+        if (!isNonEmptyString(p.townId)) errors.push("town_research requires non-empty townId");
+        if (!isNonEmptyString(p.planId)) errors.push("town_research requires non-empty planId");
         break;
     case COMMAND_TYPES.CONVERT_VEHICLE:
         validateEntityIds(p, errors);
@@ -1717,6 +1729,25 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.CIVILIAN_ORDER, tick, playerId: CIVILIAN_SIDE_ID, ...applied });
         return { ...base, ok: true, affectedIds: [], details: applied };
+    }
+    case COMMAND_TYPES.TOWN_RESEARCH: {
+        const town = (match?.neutralTowns || []).find((t) => t && t.id === payload.townId);
+        if (!town) {
+            return { ...base, ok: false, affectedIds: [], reason: "town_not_found" };
+        }
+        const techState = getOwnerTechState(match, town);
+        const ownerTowns = town.owner
+            ? (match.neutralTowns || []).filter((t) => t && t.owner === town.owner)
+            : [town];
+        const res = startOrQueuePlan(techState, payload.planId, ownerTowns, {
+            queue: Boolean(payload.queue),
+            switchActive: Boolean(payload.switchActive)
+        });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
+        }
+        emit({ type: COMMAND_TYPES.TOWN_RESEARCH, tick, playerId, townId: town.id, planId: payload.planId, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
     }
 
     case COMMAND_TYPES.CONVERT_VEHICLE: {

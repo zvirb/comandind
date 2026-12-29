@@ -56,8 +56,11 @@ import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulati
 import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
+import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
+import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
+import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
@@ -740,6 +743,9 @@ export class GameScene {
                 initTownBuilder(t);
                 initTownServices(t, { climate });
                 initTownMood(t);
+                initTownInfluence(t);
+                initTownGathering(t);
+                initTownTech(t, { match: this.match, startingSize: t.size });
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -930,7 +936,18 @@ export class GameScene {
         this.world.addSystem(new AircraftLookSystem(this.world, {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
-        if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
+        if (this.economy) {
+            this.world.addSystem(new FarmLookSystem(this.world, {
+                application,
+                textures,
+                herds: this.economy.herds,
+                tileMap: this.tileMap,
+                biome: this.mapBiome,
+                dayNight: this.dayNight,
+                getWind,
+                reducedMotion
+            }));
+        }
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
@@ -2910,8 +2927,11 @@ export class GameScene {
             stepAllTownWork(this.match, deltaTime);
             stepAllTownServices(this.match, deltaTime);
             stepAllTownMoods(this.match, deltaTime);
+            stepAllTownInfluence(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             stepAllTownBuilders(this.match, deltaTime);
+            stepAllTownGathering(this.match, deltaTime);
+            stepAllTownTech(this.match, deltaTime);
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
