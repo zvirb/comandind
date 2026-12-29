@@ -26,6 +26,7 @@ import { AnimalComponent } from "./ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND, hasPower } from "./supply/fuel.js";
 import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./combat/volatility.js";
 import { getUnitCombatModifiers } from "./combat/veterancy.js";
+import { canArtillerySpotTarget } from "./combat/artillerySpotting.js";
 import {
     STANCES,
     canAutoTargetInStance,
@@ -520,6 +521,9 @@ export class CombatSystem extends System {
 
     canFireAt(attacker, target) {
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        if (!canArtillerySpotTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
+            return false;
+        }
         return hasDirectLineOfFire(attacker, target, {
             tileMap: this.tileMap,
             world: this.world,

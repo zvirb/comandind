@@ -303,6 +303,7 @@ export class EntityFactory {
         unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
         unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
         unitComp.flankArmour = unitInfo.flankArmour ?? null;
+        if (Number.isFinite(unitInfo.sight) && unitInfo.sight > 0) unitComp.sight = unitInfo.sight;
         if (unitInfo.deploysTo) unitComp.deploysTo = unitInfo.deploysTo;
         else if (unitComp.isBuilder) unitComp.deploysTo = headquartersIdForFaction(this.gameData.buildings, faction);
         entity.addComponent(unitComp);
@@ -417,6 +418,7 @@ export class EntityFactory {
         buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
         buildingComp.flat = Boolean(buildingInfo.flat);
         buildingComp.blocksGround = buildingInfo.blocksGround !== false;
+        if (Number.isFinite(buildingInfo.sight) && buildingInfo.sight > 0) buildingComp.sight = buildingInfo.sight;
         entity.addComponent(buildingComp);
         entity.addComponent(new SelectableComponent(5)); // Buildings have lower selection priority
         entity.addComponent(new CommandComponent());
