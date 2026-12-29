@@ -7970,6 +7970,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-29", "job": "CM04", "question": "What happens to later unlocked missions in a campaign when the player replays an earlier mission from its saved start?",
+        "chose": "Later unlocked missions stay unlocked and keep their existing saved starts until overwritten by winning the replayed mission, while each of the three campaigns keeps an isolated progress and save store.",
+        "instead_of": ["Lock all later missions as soon as an earlier mission is replayed, erasing progress", "Share one single campaign save slot across UN, Front and Geneva"],
+        "why": "CM04 asks to continue or replay any unlocked mission from its saved start while each campaign keeps its own save on a doubling map; monotonic unlocks let players revisit an earlier battle without losing access to missions they already reached.",
+    },
+    {
         "date": "2026-12-29", "job": "B20", "question": "What runway and slipway lengths gate aircraft and ship classes?",
         "chose": "Runways: 0 tiles (helicopters/VTOL/airships), 6 tiles (spotter/trainer), 12 tiles (ground-attack/turboprop/cargo), 18 tiles (jet fighters), 24 tiles (four-engine heavy bomber); civilian gravel airfield 16 tiles, city concrete airport 24 tiles. Slipways: 4 tiles (gunboat/landing-craft), 6 tiles (frigate), 8 tiles (cruiser/container-ship), 10 tiles (aircraft-carrier).",
         "instead_of": ["Unlimited launch from base footprints, which makes runway and slipway extensions cosmetic", "Custom per-faction thresholds that break parity with docs/gameplay/buildings-from-parts.md"],

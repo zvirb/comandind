@@ -31,7 +31,10 @@ const REASON_LABELS = Object.freeze({
     "destroy-buildings": "All buildings destroyed",
     "destroy-all": "All forces destroyed",
     "mutual-destruction": "Mutual destruction",
-    left: "Left early"
+    left: "Left early",
+    "mission-goals": "Objectives complete",
+    "mission-failed": "Mission failed",
+    "base-lost": "Base lost"
 });
 
 const FACTION_NAMES = Object.freeze({
@@ -387,10 +390,20 @@ function buildChart(doc, title, samples, players, field) {
  * Full-screen DOM Results screen compatible with `ScreenScene`.
  */
 export class ResultsScreen {
-    constructor(params = {}, { onPlayAgain = () => {}, onMainMenu = () => {}, doc = document } = {}) {
+    constructor(params = {}, {
+        onPlayAgain = () => {},
+        onMainMenu = () => {},
+        onCampaign = null,
+        primaryLabel = null,
+        campaignLabel = "Campaign",
+        doc = document
+    } = {}) {
         this.params = params;
         this.onPlayAgain = onPlayAgain;
         this.onMainMenu = onMainMenu;
+        this.onCampaign = onCampaign;
+        this.primaryLabel = primaryLabel;
+        this.campaignLabel = campaignLabel;
         this.doc = doc;
 
         this.root = null;
@@ -499,8 +512,31 @@ export class ResultsScreen {
             label: "Main menu",
             onClick: () => this.onMainMenu?.()
         });
+        const campaignInfo = this.params.campaign || null;
+        let resolvedPrimaryLabel = this.primaryLabel;
+        if (!resolvedPrimaryLabel) {
+            if (campaignInfo) {
+                if (outcome === "lost") {
+                    resolvedPrimaryLabel = "Restart mission";
+                } else if (outcome === "won") {
+                    resolvedPrimaryLabel = campaignInfo.missionNumber < 4
+                        ? "Next mission"
+                        : (campaignInfo.campaignId !== "geneva" ? "Next campaign" : "Campaigns");
+                } else {
+                    resolvedPrimaryLabel = "Play again";
+                }
+            } else {
+                resolvedPrimaryLabel = "Play again";
+            }
+        }
+        const campaignBtn = campaignInfo && typeof this.onCampaign === "function"
+            ? button({
+                label: this.campaignLabel,
+                onClick: () => this.onCampaign?.()
+            })
+            : null;
         this.playAgainBtn = button({
-            label: "Play again",
+            label: resolvedPrimaryLabel,
             kind: "primary",
             onClick: () => this.onPlayAgain?.()
         });
@@ -508,7 +544,7 @@ export class ResultsScreen {
         const footer = el(
             "footer",
             { class: "results-footer" },
-            el("div", { class: "results-footer__left" }, mainMenuBtn, this.inspectBtn),
+            el("div", { class: "results-footer__left" }, mainMenuBtn, campaignBtn, this.inspectBtn),
             this.playAgainBtn
         );
 

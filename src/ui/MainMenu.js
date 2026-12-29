@@ -245,7 +245,7 @@ function drawTitleBackdrop(canvas) {
  */
 export class MainMenu {
     constructor(_app, _uiLayer, onStartGame, {
-        campaignEnabled = false,
+        campaignEnabled = true,
         continueMeta = null,
         onContinue = null,
         onLoad = null,
@@ -324,7 +324,6 @@ export class MainMenu {
             this.loadBtn = this.buildLoadButton();
             stackChildren.push(this.loadBtn);
         }
-        // Campaign remains hidden until CM04 lands.
         if (this.campaignEnabled) {
             stackChildren.push(button({
                 label: "Campaign",
