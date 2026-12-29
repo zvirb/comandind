@@ -45,6 +45,7 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
+import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
@@ -702,6 +703,7 @@ export class GameScene {
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 initTownResidents(t, { seed });
+                initTownReaction(t);
             });
             this.match.neutralTowns = towns;
             this.match.civilianSide = createCivilianSide({
@@ -2845,6 +2847,9 @@ export class GameScene {
             stepTownspeople(this.match, deltaTime, {
                 hourOfDay: this.dayNight?.hour ?? 12,
                 weather: "sunny"
+            });
+            stepTownReactions(this.match, deltaTime, {
+                simTimeMs: (this.world?.tick || 0) * 16
             });
             stepCivilianSide(this.match, {
                 simSec: (this.world.simTimeMs || 0) / 1000,
