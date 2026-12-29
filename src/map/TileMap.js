@@ -75,7 +75,7 @@ export const TERRAIN_COST = Object.freeze({
         [TERRAIN.ROAD]: 0.85,
         [TERRAIN.CLIFF]: Infinity,
         [TERRAIN.TREES]: 1.3,
-        [TERRAIN.CRYSTAL]: 4.5,
+        [TERRAIN.CRYSTAL]: 1.15,
         [TERRAIN.BRIDGE]: 1.0
     }),
     wheeled: Object.freeze({

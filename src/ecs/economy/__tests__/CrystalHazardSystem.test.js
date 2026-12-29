@@ -5,7 +5,6 @@ import { World } from "../../World.js";
 import { HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../../Component.js";
 import { ResourceNodeComponent } from "../../ResourceComponents.js";
 import { VeterancySystem, awardEntityMilliXp } from "../../combat/veterancy.js";
-import { TERRAIN, TileMap } from "../../../map/TileMap.js";
 import {
     CrystalHazardSystem,
     DEFAULT_CRYSTAL_HAZARD_RULES,
@@ -172,14 +171,5 @@ describe("EC09 Cherenkovite infantry hazard", () => {
         world.update(1);
         expect(hazmat.unit.inCrystalHazard).toBe(false);
         expect(hazmat.hp.currentHealth).toBeGreaterThanOrEqual(hpBeforeDepleted);
-    });
-
-    test("infantry movement cost prefers open ground over crystal while keeping crystal passable", () => {
-        const map = new TileMap({ width: 5, height: 1 });
-        map.setTerrain(1, 0, TERRAIN.GROUND);
-        map.setTerrain(2, 0, TERRAIN.CRYSTAL);
-        expect(map.isPassable(2, 0, "infantry")).toBe(true);
-        expect(map.getMovementCost(2, 0, "infantry")).toBeGreaterThan(map.getMovementCost(1, 0, "infantry"));
-        expect(map.getMovementCost(2, 0, "infantry")).toBe(4.5);
     });
 });

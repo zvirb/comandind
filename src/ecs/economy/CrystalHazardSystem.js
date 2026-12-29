@@ -16,8 +16,8 @@ import { System } from "../System.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 export const DEFAULT_CRYSTAL_HAZARD_RULES = Object.freeze({
-    damagePerTile: 2,
-    richDamagePerTile: 4,
+    damagePerTile: 1,
+    richDamagePerTile: 2,
     maxStepTiles: 16,
     sealedUnitIds: Object.freeze(["hazmat-trooper"])
 });
