@@ -30,7 +30,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 
 For a full training play-through, use `node .agents/skills/game-check/scripts/record-gif.mjs --tutorial --duration-ms 1600 --out <new-folder>/training.gif`. This runs the same orders as the tutorial regression.
 
-For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
+For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --climate temperate --zoom 1 --clean-hud --setup <setup.js>`.
 
 For a WebM video with live WebAudio sound (for jobs that ask for video with sound), use `node .agents/skills/game-check/scripts/record-video.mjs --out <file.webm> --seconds 6 --fps 6 --cheat "<cmd>" --mid-cheat "<cmd>" --mid-click "<selector>"`.
 

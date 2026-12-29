@@ -21,6 +21,7 @@ import { lineKey, lineOrder, planFlowWithTargets } from "../../game/lineOrders.j
 import { canWagonCarryMaterial, onHitBehaviorFor, wagonKindForMaterial } from "../../game/materialTransport.js";
 import { addFactionResource } from "../../game/matchState.js";
 import { factionOfSide, sidesOfMatch } from "../../game/players.js";
+import { allocateMixedCargo } from "../../game/supplyReasons.js";
 import { upgradeEffects } from "../../game/upgrades.js";
 import {
     AIComponent, BuildingComponent, CommandComponent, Component, HealthComponent, MovementComponent, SelectableComponent,
@@ -61,6 +62,7 @@ export class TrainComponent extends Component {
         this.heading = 1; // 1 to the younger station, -1 back
         this.moving = false;
         this.wait = 0; // seconds until it is loaded
+        this.justUnloadedCargo = false; // EC69: true only right after unloading cargo at a station
         this.cargo = {};
         // EC77 articulated consist metadata (car 0 = locomotive)
         this.carIndex = 0;
@@ -287,6 +289,23 @@ export class TransportSystem extends System {
         return { a, b };
     }
 
+    /** Sum cargo currently carried by active trains belonging to `faction` heading to `targetBase` across all lines (EC69). */
+    inTransitToBase(faction, targetBase) {
+        const totals = {};
+        if (!targetBase || targetBase.isQuay) return totals;
+        for (const entity of this.entities) {
+            if (!entity.active || sideOf(entity) !== faction) continue;
+            const train = entity.getComponent(TrainComponent);
+            if (!train?.cargo) continue;
+            const destId = train.heading > 0 ? train.to : train.from;
+            if (this.baseOf(faction, destId) !== targetBase) continue;
+            for (const [type, amount] of Object.entries(train.cargo)) {
+                if (amount > 0) totals[type] = (totals[type] || 0) + amount;
+            }
+        }
+        return totals;
+    }
+
     /** True when a standing pipeline or sea-pipe carrying diesel joins bases `baseA` and `baseB`. */
     hasStandingDieselPipeBetween(faction, baseA, baseB) {
         if (!baseA || !baseB || baseA === baseB) return false;
@@ -310,7 +329,7 @@ export class TransportSystem extends System {
         const [a, b] = [this.endpointStockOf(faction, line.from), this.endpointStockOf(faction, line.to)];
         if (!a || !b || a === b) return { a, b, flows: [] };
         const { mode, stopped, targets } = lineOrder(this.match, faction, line);
-        const inTransit = this.inTransitForLine(faction, line);
+        const lineTransit = this.inTransitForLine(faction, line);
 
         // NV17: if one end is an out-of-base container quay, drain its stacks to the connected base.
         if (a.isQuay !== b.isQuay && line.kind === "railway") {
@@ -320,7 +339,7 @@ export class TransportSystem extends System {
                 if (mode === "off") return { type, amount: 0, urgent: false, blockedReason: null };
                 if (mode === "forward" && sign < 0) return { type, amount: 0, urgent: false, blockedReason: null };
                 if (mode === "back" && sign > 0) return { type, amount: 0, urgent: false, blockedReason: null };
-                const sent = a.isQuay ? (inTransit.b[type] || 0) : (inTransit.a[type] || 0);
+                const sent = a.isQuay ? (lineTransit.b[type] || 0) : (lineTransit.a[type] || 0);
                 const avail = Math.max(0, (quayEnd.goods[type] || 0) - sent);
                 return { type, amount: sign * avail, urgent: avail > 0, blockedReason: null };
             });
@@ -328,6 +347,10 @@ export class TransportSystem extends System {
         }
         if (a.isQuay && b.isQuay) return { a, b, flows: [] };
 
+        const inTransit = {
+            a: this.inTransitToBase(faction, a),
+            b: this.inTransitToBase(faction, b)
+        };
         const needs = [a, b].map((base) => this.base.needOf(faction, base));
         const pipeCarriesDiesel = line.kind === "railway" && this.hasStandingDieselPipeBetween(faction, a, b);
         const flows = line.rule.carries.filter((type) => !stopped.includes(type)).map((type) => {
@@ -727,11 +750,27 @@ export class TransportSystem extends System {
         const engPos = entity.getComponent(TransformComponent) ?? { x: 0, y: 0 };
 
         const entries = [];
+        const carByIndex = new Map();
         for (const car of carEntities) {
             const cc = car?.getComponent?.(TrainCarComponent);
-            const tr = car?.getComponent?.(TransformComponent) ?? engPos;
-            if (cc && cc.cargoType && cc.cargoAmount > 0) {
-                entries.push({ car, carIndex: cc.carIndex, material: cc.cargoType, amount: cc.cargoAmount, x: tr.x, y: tr.y });
+            if (cc) carByIndex.set(cc.carIndex, car);
+        }
+        if (Array.isArray(train.wagonLoads) && train.wagonLoads.length > 0) {
+            for (const load of train.wagonLoads) {
+                if (!load?.resourceType || !(load.amount > 0)) continue;
+                if (!((train.cargo?.[load.resourceType] || 0) > 0)) continue;
+                const car = carByIndex.get(load.carIndex) ?? null;
+                const tr = car?.getComponent?.(TransformComponent) ?? engPos;
+                entries.push({ car, carIndex: load.carIndex, material: load.resourceType, amount: load.amount, x: tr.x, y: tr.y });
+            }
+        }
+        if (entries.length === 0) {
+            for (const car of carEntities) {
+                const cc = car?.getComponent?.(TrainCarComponent);
+                const tr = car?.getComponent?.(TransformComponent) ?? engPos;
+                if (cc && cc.cargoType && cc.cargoAmount > 0) {
+                    entries.push({ car, carIndex: cc.carIndex, material: cc.cargoType, amount: cc.cargoAmount, x: tr.x, y: tr.y });
+                }
             }
         }
         // Legacy untyped cargo fallback (pre-EC56 loaded train destroyed before unloading)
@@ -914,7 +953,45 @@ export class TransportSystem extends System {
         return cars;
     }
 
-    /** Fill typed wagons strictly by material class from the transport table. Returns whether it should leave. */
+    /** True when the train holds no cargo (and is not carrying a pre-EC56 untyped load). */
+    isTrainEmpty(train) {
+        if (!train || train.legacyUntypedCargo) return false;
+        return !Object.values(train.cargo || {}).some((amount) => amount > 0);
+    }
+
+    /**
+     * EC69: an empty train standing at a station leaves immediately (wait = 0)
+     * when a build on the line is urgently short — either at the far end (fetch
+     * trip) or ready to pick up here without having just unloaded cargo.
+     */
+    shouldLeaveAtOnce(faction, entity, train, line) {
+        if (!this.isTrainEmpty(train) || !line?.stands) return false;
+        if (lineOrder(this.match, faction, line).mode === "off") return false;
+        const { a, b, flows } = this.flowsOf(faction, line);
+        if (!a || !b || flows.length === 0) return false;
+        const atFirst = train.heading > 0;
+        const hereBase = atFirst ? a : b;
+        // Do not skip waiting while filling the tank wagon for a stranded vehicle beside the track
+        const tank = entity?.getComponent?.(SupplySourceComponent);
+        if (line.stranded?.length > 0 && tank && tank.stock < tank.capacity) {
+            const fuelRes = this.rules?.supply?.fuel?.[factionOfSide(this.match, faction)] ?? "diesel";
+            if (Math.floor(hereBase?.goods?.[fuelRes] ?? 0) >= 1) return false;
+        }
+        const hasUrgentPickup = flows.some((f) => (
+            f.urgent
+            && (atFirst ? f.amount >= 1 : f.amount <= -1)
+            && Math.floor(hereBase?.goods?.[f.type] ?? 0) >= 1
+        ));
+        const hasUrgentFarEnd = flows.some((f) => (
+            f.urgent
+            && (atFirst ? f.amount <= -1 : f.amount >= 1)
+        ));
+        if (hasUrgentFarEnd && !hasUrgentPickup) return true;
+        if (hasUrgentPickup && !train.justUnloadedCargo) return true;
+        return false;
+    }
+
+    /** Fill typed wagons with mixed round-robin loads (EC69) honoring fixed wagon layouts (EC56). Returns whether it should leave. */
     load(faction, train, line, entity = null) {
         const { a, b, flows } = this.flowsOf(faction, line);
         const atFirst = train.heading > 0;
@@ -922,7 +999,8 @@ export class TransportSystem extends System {
         const ahead = flows.map(({ amount, ...flow }) => ({ ...flow, amount: Math.floor(atFirst ? amount : -amount) }));
         const wanted = ahead
             .filter(({ amount, type }) => amount >= 1 && Math.floor(base?.goods?.[type] ?? 0) >= 1)
-            .sort((p, q) => q.urgent - p.urgent || q.amount - p.amount);
+            .map((w) => ({ ...w, amount: Math.min(w.amount, Math.floor(base.goods[w.type])) }))
+            .sort((p, q) => Number(q.urgent) - Number(p.urgent) || q.amount - p.amount || p.type.localeCompare(q.type));
 
         // If carrying legacy pre-EC56 cargo, keep sailing without mutating wagon types until unloaded
         if (train.legacyUntypedCargo) {
@@ -938,57 +1016,149 @@ export class TransportSystem extends System {
         };
 
         const cars = entity ? this.reconfigureConsistAtStation(faction, entity, line, wanted) : [];
+        if (this.isTrainEmpty(train)) {
+            for (const car of cars) {
+                const cc = car.getComponent(TrainCarComponent);
+                if (cc) {
+                    cc.cargoType = null;
+                    cc.cargoAmount = 0;
+                }
+            }
+        }
         if (cars.length === 0) {
             // Standalone unit-test fallback (no locomotive entity passed)
-            let room = line.rule.train.capacity;
-            for (const { type, amount } of wanted) {
-                const size = Math.min(room, amount, Math.floor(base.goods[type]));
+            const allocated = allocateMixedCargo(wanted, line.rule.train.capacity);
+            let loadedAny = false;
+            for (const { type, amount } of allocated) {
+                const size = Math.min(amount, Math.floor(base.goods[type]));
                 if (size < 1) continue;
                 const taken = takeFromEndpoint(type, size);
                 if (taken < 1) continue;
                 train.cargo[type] = (train.cargo[type] || 0) + taken;
-                room -= taken;
+                loadedAny = true;
             }
-            return room < line.rule.train.capacity || ahead.some(({ amount }) => amount <= -1);
+            return loadedAny || ahead.some(({ amount }) => amount <= -1);
         }
 
         const perWagonCap = line.rule.train.capacity;
+        const order = lineOrder(this.match, faction, line);
+        const hasFixedWagons = Array.isArray(order.fixedWagons) && order.fixedWagons.length > 0;
         const wagonLoads = [];
         let loadedAny = false;
-        const remaining = new Map(wanted.map((w) => [w.type, Math.min(w.amount, Math.floor(base.goods[w.type]))]));
 
-        for (const car of cars) {
-            const cc = car.getComponent(TrainCarComponent);
-            if (!cc) continue;
-            cc.cargoCapacity = perWagonCap;
-            let room = Math.max(0, perWagonCap - (cc.cargoAmount || 0));
-            if (room > 0) {
-                for (const { type } of wanted) {
-                    if (cc.cargoType && cc.cargoType !== type) continue;
-                    if (!canWagonCarryMaterial(cc.wagonKind, type, this.rules)) continue;
-                    const avail = remaining.get(type) ?? 0;
-                    const size = Math.min(room, avail);
-                    if (size < 1) continue;
-                    const taken = takeFromEndpoint(type, size);
-                    if (taken < 1) continue;
-                    cc.cargoType = type;
-                    cc.cargoAmount = (cc.cargoAmount || 0) + taken;
-                    train.cargo[type] = (train.cargo[type] || 0) + taken;
-                    remaining.set(type, avail - taken);
-                    room -= taken;
-                    loadedAny = true;
-                    break;
+        if (hasFixedWagons) {
+            const remaining = new Map(wanted.map((w) => [w.type, w.amount]));
+            for (const car of cars) {
+                const cc = car.getComponent(TrainCarComponent);
+                if (!cc) continue;
+                cc.cargoCapacity = perWagonCap;
+                const room = Math.max(0, perWagonCap - (cc.cargoAmount || 0));
+                if (room > 0) {
+                    const compatible = wanted
+                        .filter((w) => canWagonCarryMaterial(cc.wagonKind, w.type, this.rules) && (remaining.get(w.type) ?? 0) >= 1)
+                        .map((w) => ({ type: w.type, amount: remaining.get(w.type), urgent: w.urgent }));
+                    const allocated = allocateMixedCargo(compatible, room);
+                    for (const { type, amount } of allocated) {
+                        const taken = takeFromEndpoint(type, amount);
+                        if (taken < 1) continue;
+                        if (!cc.cargoType) cc.cargoType = type;
+                        cc.cargoAmount = (cc.cargoAmount || 0) + taken;
+                        train.cargo[type] = (train.cargo[type] || 0) + taken;
+                        remaining.set(type, (remaining.get(type) ?? 0) - taken);
+                        wagonLoads.push({
+                            carIndex: cc.carIndex,
+                            wagonKind: cc.wagonKind,
+                            resourceType: type,
+                            amount: taken
+                        });
+                        loadedAny = true;
+                    }
+                } else if (cc.cargoType && cc.cargoAmount > 0) {
+                    wagonLoads.push({
+                        carIndex: cc.carIndex,
+                        wagonKind: cc.wagonKind,
+                        resourceType: cc.cargoType,
+                        amount: cc.cargoAmount
+                    });
                 }
             }
-            if (cc.cargoType && cc.cargoAmount > 0) {
+            train.wagonLoads = wagonLoads;
+            return loadedAny || ahead.some(({ amount }) => amount <= -1);
+        }
+
+        // Automatic consist: round-robin mix across total empty wagon capacity (EC69)
+        const perCar = cars.map((car) => {
+            const cc = car.getComponent(TrainCarComponent);
+            if (cc) cc.cargoCapacity = perWagonCap;
+            return { car, cc, room: cc ? Math.max(0, perWagonCap - (cc.cargoAmount || 0)) : 0, items: [] };
+        });
+        const totalRoom = perCar.reduce((sum, slot) => sum + slot.room, 0);
+        const allocated = allocateMixedCargo(wanted, totalRoom);
+        const takeIntoSlot = (slot, entry, left) => {
+            const take = Math.min(slot.room, left);
+            if (take < 1) return left;
+            const taken = takeFromEndpoint(entry.type, take);
+            if (taken < 1) return left;
+            const kind = wagonKindForMaterial(entry.type, this.rules);
+            slot.items.push({ type: entry.type, amount: taken, urgent: entry.urgent, kind });
+            slot.room -= taken;
+            train.cargo[entry.type] = (train.cargo[entry.type] || 0) + taken;
+            loadedAny = true;
+            return left - taken;
+        };
+
+        for (const entry of allocated) {
+            let left = Math.min(entry.amount, Math.floor(base.goods[entry.type] ?? 0));
+            const kind = wagonKindForMaterial(entry.type, this.rules);
+            for (const slot of perCar) {
+                if (left < 1) break;
+                if (slot.cc && slot.room > 0 && slot.items.length > 0 && wagonKindForMaterial(slot.items[0].type, this.rules) === kind) {
+                    left = takeIntoSlot(slot, entry, left);
+                }
+            }
+            for (const slot of perCar) {
+                if (left < 1) break;
+                if (slot.cc && slot.room > 0 && slot.items.length === 0 && !(slot.cc.cargoAmount > 0)) {
+                    left = takeIntoSlot(slot, entry, left);
+                }
+            }
+            for (const slot of perCar) {
+                if (left < 1) break;
+                if (slot.cc && slot.room > 0) {
+                    left = takeIntoSlot(slot, entry, left);
+                }
+            }
+        }
+
+        const nextConsist = Array.isArray(train.consist) ? [...train.consist] : cars.map((c) => c.getComponent(TrainCarComponent)?.wagonKind ?? "freight");
+        for (let i = 0; i < perCar.length; i++) {
+            const slot = perCar[i];
+            if (!slot.cc) continue;
+            if (slot.items.length > 0) {
+                const primary = [...slot.items].sort((p, q) => Number(q.urgent) - Number(p.urgent) || q.amount - p.amount)[0];
+                const primaryKind = primary.kind || slot.cc.wagonKind;
+                slot.cc.cargoType = primary.type;
+                slot.cc.cargoAmount = (slot.cc.cargoAmount || 0) + slot.items.reduce((sum, it) => sum + it.amount, 0);
+                slot.cc.wagonKind = primaryKind;
+                nextConsist[i] = primaryKind;
+                for (const it of slot.items) {
+                    wagonLoads.push({
+                        carIndex: slot.cc.carIndex,
+                        wagonKind: it.kind || primaryKind,
+                        resourceType: it.type,
+                        amount: it.amount
+                    });
+                }
+            } else if (slot.cc.cargoType && slot.cc.cargoAmount > 0) {
                 wagonLoads.push({
-                    carIndex: cc.carIndex,
-                    wagonKind: cc.wagonKind,
-                    resourceType: cc.cargoType,
-                    amount: cc.cargoAmount
+                    carIndex: slot.cc.carIndex,
+                    wagonKind: slot.cc.wagonKind,
+                    resourceType: slot.cc.cargoType,
+                    amount: slot.cc.cargoAmount
                 });
             }
         }
+        train.consist = nextConsist;
         train.wagonLoads = wagonLoads;
         // Nothing to take, but the other side has something for us: fetch it
         return loadedAny || ahead.some(({ amount }) => amount <= -1);
@@ -1076,6 +1246,9 @@ export class TransportSystem extends System {
                 tileSize: this.tileSize
             });
             this.fillTank(faction, entity, line, seconds * loadMult);
+            if (train.wait > 0 && this.shouldLeaveAtOnce(faction, entity, train, line)) {
+                train.wait = 0;
+            }
             train.wait -= seconds * loadMult;
             if (train.wait > 0) {
                 const poses = computeConsistPoses(line.points, train.distance, specs, {
@@ -1085,6 +1258,7 @@ export class TransportSystem extends System {
                 this.applyConsistPoses(entity, cars, poses, line);
                 return;
             }
+            train.justUnloadedCargo = false;
             const isNeeded = line.stranded.length > 0 && entity.getComponent(SupplySourceComponent).stock > 0;
             if (!this.load(faction, train, line, entity) && !isNeeded) {
                 train.wait = 1;
@@ -1121,10 +1295,12 @@ export class TransportSystem extends System {
         this.applyConsistPoses(entity, cars, poses, line);
 
         if (!step.reachedEnd) return;
+        const unloadedAny = Object.values(train.cargo || {}).some((amount) => amount > 0);
         this.unload(faction, train, this.endpointStockOf(faction, train.heading > 0 ? train.to : train.from), entity);
         train.heading = -train.heading;
         train.moving = false;
-        train.wait = loadSeconds;
+        train.justUnloadedCargo = unloadedAny;
+        train.wait = this.shouldLeaveAtOnce(faction, entity, train, line) ? 0 : loadSeconds;
         // Refresh leading/trailing flags immediately on reversal so night lamps swap without moving
         const reversedPoses = computeConsistPoses(line.points, train.distance, specs, {
             tileSize: this.tileSize,

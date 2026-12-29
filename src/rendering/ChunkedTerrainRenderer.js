@@ -41,12 +41,19 @@ import {
     CRYSTAL_DEEP_VEINS_MIN,
     CRYSTAL_FAINT_VEINS_MIN
 } from "../map/crystalGround.js";
+import {
+    CROSSING_FLAGS,
+    GroundSightMemory,
+    TRAIL_WORN_MIN
+} from "../map/tracksAndTrails.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
 import { renderStripMineChunk } from "./stripMineSurface.js";
 import { renderGroundBorderChunk } from "./groundBorderSurface.js";
+
+const SKIP_PIECE_KINDS = new Set(["scorch", "crater"]);
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -115,6 +122,8 @@ export class ChunkedTerrainRenderer {
         this.dirtyChunks = new Set();
         this.scratch = new PIXI.Graphics();
         this.visibleSet = new Set();
+        this.sightFilter = null;
+        this.sightMemory = null;
         this.frameSeq = 0;
         this.destroyed = false;
 
@@ -265,6 +274,9 @@ export class ChunkedTerrainRenderer {
         if (nextGrid) {
             this.biome = normalizeBiome(nextGrid.biome ?? this.biome);
             this.stats.totalChunks = this._getGridDims().totalChunks;
+            if (this.sightMemory && (this.sightMemory.width !== nextGrid.width || this.sightMemory.height !== nextGrid.height)) {
+                this.sightMemory.resize(nextGrid.width, nextGrid.height, 0, 0);
+            }
             this.waterSurface?.setBiome(this.biome);
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(nextGrid, cornerGrid);
@@ -313,6 +325,17 @@ export class ChunkedTerrainRenderer {
         for (const key of this.chunks.keys()) {
             this.dirtyChunks.add(key);
         }
+    }
+
+    /** Attach Fog-of-War snapshot filter so tracks and trails only show as last seen (M23). */
+    setSightFilter(filter) {
+        this.sightFilter = filter || null;
+        if (this.sightFilter && this.grid && !this.sightMemory) {
+            this.sightMemory = new GroundSightMemory(this.grid.width, this.grid.height);
+        } else if (!this.sightFilter) {
+            this.sightMemory = null;
+        }
+        this.invalidateAll();
     }
 
     /** Toggle the `?debug=ground` visual overlay and mark cached chunks for redraw. */
@@ -438,7 +461,10 @@ export class ChunkedTerrainRenderer {
         const rendered = renderGroundBorderChunk(this.grid, rect, {
             biome: this.biome,
             ground: this.ground,
-            skipWetCore: Boolean(this.ground || this.grid?.wetState)
+            skipWetCore: false,
+            getWorn: this.sightMemory
+                ? (tx, ty) => this.sightMemory.getPerceivedWorn({ ground: this.ground }, tx, ty)
+                : null
         });
         if (!rendered) return null;
         const canvas = document.createElement("canvas");
@@ -606,17 +632,23 @@ export class ChunkedTerrainRenderer {
         const mudRects = [];
         const scale = tileSize / 48;
         const mapW = this.grid.width;
+        const mapH = this.grid.height;
+        const minX = Math.max(0, rect.x0 - 1);
+        const maxX = Math.min(mapW - 1, rect.x0 + rect.width);
+        const minY = Math.max(0, rect.y0 - 1);
+        const maxY = Math.min(mapH - 1, rect.y0 + rect.height);
+        const needMudFallback = typeof document === "undefined" || !hasOverlayArt;
 
-        for (let ly = 0; ly < rect.height; ly++) {
-            const ty = rect.y0 + ly;
-            for (let lx = 0; lx < rect.width; lx++) {
-                const tx = rect.x0 + lx;
+        for (let ty = minY; ty <= maxY; ty++) {
+            const ly = ty - rect.y0;
+            for (let tx = minX; tx <= maxX; tx++) {
+                const lx = tx - rect.x0;
                 const t = this.grid.tiles[ty * mapW + tx];
                 if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
                 const step = getWetStepAt(adapter, tx, ty, ws);
                 if (step === WET_STEPS.NORMAL) continue;
                 if (t === TERRAIN.ROAD) {
-                    if (step === WET_STEPS.WET) {
+                    if (step === WET_STEPS.WET && lx >= 0 && lx < rect.width && ly >= 0 && ly < rect.height) {
                         wetRoads.push({ px: lx * tileSize, py: ly * tileSize });
                     }
                     continue;
@@ -624,7 +656,9 @@ export class ChunkedTerrainRenderer {
                 const h = tileHash(tx, ty);
                 if (step === WET_STEPS.MUD) {
                     const raw = this.ground ? this.ground.getWet(tx, ty) : 220;
-                    mudRects.push({ px: lx * tileSize, py: ly * tileSize, alpha: raw >= 235 ? 0.44 : 0.28 });
+                    if (needMudFallback) {
+                        mudRects.push({ px: lx * tileSize, py: ly * tileSize, alpha: raw >= 235 ? 0.44 : 0.28 });
+                    }
                     if (hasOverlayArt) {
                         const tex = this.tileAtlas.getSpriteTexture(
                             "changed-ground", this.biome, "mud",
@@ -635,7 +669,7 @@ export class ChunkedTerrainRenderer {
                             s.anchor.set(0.5, 0.5);
                             s.position.set((lx + 0.5 + (h - 0.5) * 0.14) * tileSize, (ly + 0.5 + ((h * 7) % 1 - 0.5) * 0.14) * tileSize);
                             s.scale.set(scale * 1.15);
-                            s.alpha = 0.88;
+                            s.alpha = 0.66;
                             sprites.push(s);
                         }
                     }
@@ -660,6 +694,154 @@ export class ChunkedTerrainRenderer {
         }
         return wash || sprites.length > 0 || wetRoads.length > 0 || mudRects.length > 0
             ? { wash, sprites, wetRoads, mudRects }
+            : null;
+    }
+
+    /**
+     * Render M23 tracks, footprints, hard dried ruts, and worn bare trail accents
+     * into this chunk texture (below roads, craters, and trees).
+     */
+    _createTracksAndTrailsOverlay(rect, tileSize) {
+        if (!this.ground) return null;
+        const trackStore = this.ground.trackStore ?? null;
+        if (this.ground.blockCount === 0 && (!trackStore || trackStore.pieceBlocks.size === 0)) {
+            return null;
+        }
+        const overlayBiome = this.tileAtlas?.hasSprite?.("changed-ground", this.biome)
+            ? this.biome
+            : (this.tileAtlas?.hasSprite?.("changed-ground", "temperate") ? "temperate" : null);
+        const hasTracksArt = Boolean(this.tileAtlas?.hasSharedSprite?.("ground-tracks"));
+        const nowMs = this.sightFilter?.getNowMs?.() ?? 0;
+        const sprites = [];
+        const fallbackTracks = [];
+        const scale = tileSize / 48;
+        const mapW = this.grid.width;
+        const mapH = this.grid.height;
+        const originX = rect.x0 * tileSize;
+        const originY = rect.y0 * tileSize;
+
+        // Sparse GT13 tile accents for hard dried ruts, bare trails, and trampled grass
+        if (overlayBiome && typeof this.ground.getWorn === "function") {
+            const minX = Math.max(0, rect.x0 - 1);
+            const maxX = Math.min(mapW - 1, rect.x0 + rect.width);
+            const minY = Math.max(0, rect.y0 - 1);
+            const maxY = Math.min(mapH - 1, rect.y0 + rect.height);
+            const sight = this.sightMemory;
+            for (let ty = minY; ty <= maxY; ty++) {
+                const ly = ty - rect.y0;
+                for (let tx = minX; tx <= maxX; tx++) {
+                    const t = this.grid.tiles[ty * mapW + tx];
+                    if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE || t === TERRAIN.ROAD) continue;
+                    const worn = sight
+                        ? sight.getPerceivedWorn({ ground: this.ground }, tx, ty)
+                        : this.ground.getWorn(tx, ty);
+                    if (worn < 40) continue;
+                    const h = tileHash(tx, ty);
+                    const variant = (tx * 7 + ty * 13) & 3;
+                    const crossing = trackStore?.getCrossing?.(ty * mapW + tx) || null;
+                    const isHardRuts = Boolean(crossing && (crossing.flags & CROSSING_FLAGS.HARD_DRIED_RUTS));
+                    let anim = null;
+                    let strength = 1;
+                    let alpha = 0.4;
+                    if (isHardRuts) {
+                        anim = "frozen-ruts";
+                        strength = worn >= 110 ? 2 : 1;
+                        alpha = 0.62;
+                    } else if (worn >= TRAIL_WORN_MIN && h > 0.32) {
+                        anim = "bare-trail";
+                        strength = worn >= 180 ? 2 : 1;
+                        alpha = 0.56;
+                    } else if (worn >= 40 && worn < TRAIL_WORN_MIN && h > 0.65) {
+                        anim = "trampled";
+                        strength = worn >= 75 ? 1 : 0;
+                        alpha = 0.36;
+                    }
+                    if (!anim) continue;
+                    const tex = this.tileAtlas.getSpriteTexture("changed-ground", overlayBiome, anim, changedGroundFrame(strength, variant));
+                    if (!tex) continue;
+                    const s = new PIXI.Sprite({ texture: tex });
+                    s.anchor.set(0.5, 0.5);
+                    s.position.set((tx - rect.x0 + 0.5) * tileSize, (ly + 0.5) * tileSize);
+                    s.scale.set(scale * 1.08);
+                    s.alpha = alpha;
+                    sprites.push(s);
+                }
+            }
+        }
+
+        // Half-tile directional vehicle track & footprint pieces (crossing chunk edges drawn into both)
+        if (trackStore && trackStore.pieceBlocks.size > 0) {
+            const gridAdapter = { width: mapW, height: mapH, tileSize };
+            const pieces = trackStore.getPiecesForTileRect(gridAdapter, rect.x0, rect.y0, rect.width, rect.height, {
+                marginPx: 36,
+                nowMs,
+                sightMemory: this.sightMemory,
+                skipKinds: SKIP_PIECE_KINDS
+            });
+            const keepGrass = new Uint8Array(pieces.length);
+            const grassBuckets = new Map();
+            for (let i = pieces.length - 1; i >= 0; i--) {
+                const p = pieces[i];
+                if (p.surface !== "grass") {
+                    keepGrass[i] = 1;
+                    continue;
+                }
+                const bk = (Math.floor(p.x / 16) * 65536) + Math.floor(p.y / 16);
+                const cnt = grassBuckets.get(bk) || 0;
+                if (cnt < 2) {
+                    grassBuckets.set(bk, cnt + 1);
+                    keepGrass[i] = 1;
+                }
+            }
+            for (let i = 0; i < pieces.length; i++) {
+                if (!keepGrass[i]) continue;
+                const p = pieces[i];
+                const lx = p.x - originX;
+                const ly = p.y - originY;
+                const isFoot = p.kind === "footprints";
+                const isGrass = p.surface === "grass";
+                const trackSurface = p.surface === "snow" ? "snow" : ((p.surface === "sand" || isGrass) ? "sand" : "mud");
+                const alphaBase = isGrass ? 0.24 : (trackSurface === "sand" ? 0.72 : (trackSurface === "snow" ? 0.90 : 0.86));
+                const alpha = alphaBase * p.alphaFactor;
+
+                if (hasTracksArt) {
+                    const anim = isFoot
+                        ? `${trackSurface}-footprints-${p.density || "one"}`
+                        : `${trackSurface}-${p.kind}-straight`;
+                    const frame = Math.abs(Math.floor(p.x * 0.13 + p.y * 0.29)) & 3;
+                    const tex = this.tileAtlas.getSharedSpriteTexture("ground-tracks", anim, frame);
+                    if (tex) {
+                        const s = new PIXI.Sprite({ texture: tex });
+                        s.anchor.set(0.5, 0.5);
+                        s.position.set(lx, ly);
+                        s.rotation = p.direction;
+                        if (isFoot) {
+                            s.scale.set(scale, scale);
+                        } else {
+                            const refW = p.kind === "tank" ? 30 : (p.kind === "truck" ? 25 : 20);
+                            const widthScale = Math.max(0.72, Math.min(1.35, (p.width || refW) / refW));
+                            s.scale.set(scale, scale * widthScale);
+                        }
+                        if (isGrass) s.tint = 0xb8ae86;
+                        s.alpha = alpha;
+                        sprites.push(s);
+                        continue;
+                    }
+                }
+                fallbackTracks.push({
+                    x: lx,
+                    y: ly,
+                    dir: p.direction,
+                    width: p.width || 24,
+                    isFoot,
+                    surface: p.surface,
+                    alpha
+                });
+            }
+        }
+
+        return sprites.length > 0 || fallbackTracks.length > 0
+            ? { sprites, fallbackTracks }
             : null;
     }
 
@@ -1050,6 +1232,35 @@ export class ChunkedTerrainRenderer {
                     g.rect(px, py, tileSize, tileSize).fill({ color: 0x0e1820, alpha: 0.22 });
                 }
                 this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+        }
+        const tracksOverlay = this._createTracksAndTrailsOverlay(rect, tileSize);
+        if (tracksOverlay) {
+            if (tracksOverlay.fallbackTracks.length > 0) {
+                g.clear();
+                for (const tr of tracksOverlay.fallbackTracks) {
+                    const color = tr.surface === "snow" ? 0x64788c : (tr.surface === "sand" ? 0x765e40 : (tr.surface === "grass" ? 0x4f5232 : 0x302216));
+                    const cos = Math.cos(tr.dir);
+                    const sin = Math.sin(tr.dir);
+                    if (tr.isFoot) {
+                        g.circle(tr.x - sin * 4, tr.y + cos * 4, 2.2).fill({ color, alpha: tr.alpha });
+                        g.circle(tr.x + cos * 6 + sin * 4, tr.y + sin * 6 - cos * 4, 2.2).fill({ color, alpha: tr.alpha });
+                    } else {
+                        const sep = Math.max(5, Math.min(18, tr.width * 0.34));
+                        const halfL = tileSize * 0.34;
+                        for (const sign of [-1, 1]) {
+                            const ox = -sin * sep * sign;
+                            const oy = cos * sep * sign;
+                            g.moveTo(tr.x + ox - cos * halfL, tr.y + oy - sin * halfL)
+                                .lineTo(tr.x + ox + cos * halfL, tr.y + oy + sin * halfL)
+                                .stroke({ width: 3, color, alpha: tr.alpha });
+                        }
+                    }
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (tracksOverlay.sprites.length > 0) {
+                this._stamp(entry.texture, tracksOverlay.sprites);
             }
         }
         if (roadSprites?.ground) {
@@ -1719,6 +1930,23 @@ export class ChunkedTerrainRenderer {
 
         const t0 = typeof performance !== "undefined" ? performance.now() : 0;
         this.frameSeq++;
+        if (this.sightFilter && this.grid) {
+            if (!this.sightMemory) {
+                this.sightMemory = new GroundSightMemory(this.grid.width, this.grid.height);
+            }
+            const prevWhole = this.sightMemory.wholeMap;
+            const vis = this.sightFilter.getVisibilityGrid?.() || null;
+            const sides = this.sightFilter.getViewerSides?.() || [];
+            const wholeMap = Boolean(this.sightFilter.seeWholeMap?.());
+            const nowMs = this.sightFilter.getNowMs?.() ?? 0;
+            this.sightMemory.sync(
+                { width: this.grid.width, height: this.grid.height, tileSize: this.grid.tileSize, ground: this.ground },
+                vis, sides, nowMs, { wholeMap }
+            );
+            if (prevWhole !== this.sightMemory.wholeMap) {
+                this.invalidateAll();
+            }
+        }
         if (this.ground && typeof this.ground.hasDirtyTiles === "function" && this.ground.hasDirtyTiles()) {
             this.ground.consumeDirtyTiles((tx, ty) => this.invalidateGroundTile(tx, ty));
         }

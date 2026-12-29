@@ -50,6 +50,7 @@ import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../ecs/combat/MineSystem.js";
 import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -114,6 +115,7 @@ import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
+import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
@@ -485,6 +487,7 @@ export class GameScene {
                 rules: gameData.rules?.wetGround,
                 battleGroundRules: gameData.rules?.battleGround,
                 crystalGroundRules: gameData.rules?.crystalGround,
+                trackRules: gameData.rules?.tracksAndTrails,
                 onAmbientStepChange: () => this.terrainRenderer?.invalidateAll?.()
             })
             : null;
@@ -649,6 +652,11 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.specialistsAndHeroes);
+            this.mines = new MineSystem(this.world, {
+                tileMap: this.tileMap,
+                tileSize: this.tileMap.tileSize
+            });
+            this.world.addSystem(this.mines);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -746,6 +754,12 @@ export class GameScene {
                 anomalyRules: gameData.rules.bolideAnomaly,
                 getViewerSides: () => this.getLocalSightMode().viewerSides,
                 seeWholeMap: () => this.getLocalSightMode().wholeMap
+            });
+            this.terrainRenderer?.setSightFilter?.({
+                getVisibilityGrid: () => this.contacts?.grid || this.dayNight?.visibilityGrid || null,
+                getViewerSides: () => this.getLocalSightMode().viewerSides,
+                seeWholeMap: () => this.getLocalSightMode().wholeMap,
+                getNowMs: () => this.world?.simTimeMs ?? 0
             });
             const getSeeps = () => seepsForSelection({
                 selected: this.selectionSystem.selectedEntities,
@@ -1171,6 +1185,14 @@ export class GameScene {
             application, textures, camera, getWind, reducedMotion
         });
         this.world.addSystem(wreckLooks);
+        this.world.addSystem(new HaulageCrateLookSystem(this.world, {
+            application, textures, camera, biome: this.mapBiome
+        }));
+        if (this.economy?.haulageCrateSystem) {
+            this.economy.haulageCrateSystem.onConvoyCrateRaided = (convoyId, count) => {
+                this.missionRuntime?.recordConvoyCrateRaided?.(convoyId, count);
+            };
+        }
         this.vehicleLooks = new VehicleLookSystem(this.world, {
             application,
             textures,
