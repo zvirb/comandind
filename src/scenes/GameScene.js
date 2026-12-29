@@ -43,6 +43,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { Tutorial } from "../game/Tutorial.js";
@@ -184,6 +185,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
         this.commandSystem = null;
         this.mapData = null;
         this.mapSeed = null;
@@ -455,6 +457,12 @@ export class GameScene {
         });
         this.world.addSystem(this.projectileSystem);
         this.stealthSystem?.attachProjectileSystem(this.projectileSystem);
+        this.suppressionSystem = new InfantrySuppressionSystem(this.world, {
+            tileSize: gameData.getTileSize(),
+            unitDefs: gameData.units,
+            projectileSystem: this.projectileSystem
+        });
+        this.world.addSystem(this.suppressionSystem);
         this.transportSystem = new UnitTransportSystem(this.world, {
             unitDefs: gameData.units,
             getNav: () => this.pathfindingSystem?.nav,
@@ -3459,6 +3467,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
 
         this.removeResourceHud();
         this.unsubscribeSettings?.();
