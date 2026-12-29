@@ -48,6 +48,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
 import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -598,6 +599,13 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.repairs);
+            this.specialistsAndHeroes = new SpecialistAndHeroSystem(this.world, {
+                tileSize: this.tileMap.tileSize,
+                onVisualChange: (entity) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
+            this.world.addSystem(this.specialistsAndHeroes);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,

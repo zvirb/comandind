@@ -61,6 +61,7 @@ import { log } from "../utils/logger.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { guardPost } from "./combat/stances.js";
 import { resolveGecLightArmourStats } from "./combat/rangefinderFireControl.js";
+import { hydrateHeroCombatDefaults } from "./combat/specialistsAndHeroes.js";
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
@@ -259,6 +260,7 @@ export class EntityFactory {
             if (this.gameData.rules?.genevaFieldTech && !this.world.genevaFieldTech) {
                 this.world.genevaFieldTech = this.gameData.rules.genevaFieldTech;
             }
+            hydrateHeroCombatDefaults(entity, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE);
         }
         const building = entity.getComponent(BuildingComponent);
         if (building) {
@@ -497,6 +499,7 @@ export class EntityFactory {
             entity.addComponent(combat);
             entity.addComponent(guardPost(x, y, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE));
         }
+        hydrateHeroCombatDefaults(entity, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE);
 
         return this.world.refreshEntity(entity);
     }
