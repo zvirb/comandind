@@ -58,6 +58,80 @@ export const DEFAULT_RANGEFINDER_RULES = Object.freeze({
     })
 });
 
+export const DEFAULT_COMPUTING_TRUCK_RULES = Object.freeze({
+    radiusTiles: 8,
+    rangeBonusTiles: 1.0,
+    dispersionMultiplier: 0.45,
+    accuracyBonus: 0.16,
+    reloadMultiplier: 0.88,
+    velocityMultiplier: 1.2
+});
+
+/** Resolve Geneva Computing Truck aura tunables from world data or override (AB19). */
+export function resolveComputingTruckRules(world = null, override = null) {
+    const src = override ?? world?.genevaFieldTech?.computingTruck ?? null;
+    if (!src || typeof src !== "object") return DEFAULT_COMPUTING_TRUCK_RULES;
+    return {
+        radiusTiles: Number.isFinite(src.radiusTiles) && src.radiusTiles > 0 ? src.radiusTiles : DEFAULT_COMPUTING_TRUCK_RULES.radiusTiles,
+        rangeBonusTiles: Number.isFinite(src.rangeBonusTiles) && src.rangeBonusTiles >= 0 ? src.rangeBonusTiles : DEFAULT_COMPUTING_TRUCK_RULES.rangeBonusTiles,
+        dispersionMultiplier: Number.isFinite(src.dispersionMultiplier) && src.dispersionMultiplier > 0 ? src.dispersionMultiplier : DEFAULT_COMPUTING_TRUCK_RULES.dispersionMultiplier,
+        accuracyBonus: Number.isFinite(src.accuracyBonus) && src.accuracyBonus >= 0 ? src.accuracyBonus : DEFAULT_COMPUTING_TRUCK_RULES.accuracyBonus,
+        reloadMultiplier: Number.isFinite(src.reloadMultiplier) && src.reloadMultiplier > 0 ? src.reloadMultiplier : DEFAULT_COMPUTING_TRUCK_RULES.reloadMultiplier,
+        velocityMultiplier: Number.isFinite(src.velocityMultiplier) && src.velocityMultiplier > 0 ? src.velocityMultiplier : DEFAULT_COMPUTING_TRUCK_RULES.velocityMultiplier
+    };
+}
+
+/** True iff `entity` is a live, un-embarked Geneva Computing Truck (AB19). */
+export function isComputingTruckEntity(entity) {
+    if (!entity || !entity.active || entity.destroyed) return false;
+    if (entity.getComponent?.(HealthComponent)?.isDead) return false;
+    const unit = entity.getComponent?.(UnitComponent);
+    if (!unit || unit.embarkedInId != null) return false;
+    return unit.unitType === "computing-truck" || unit.abilities?.computingAura === true;
+}
+
+/**
+ * True iff `entity` is a Geneva gun or tank eligible for the Computing Truck
+ * aura (all rangefinder/autoloader gunners, armed non-infantry factionC units,
+ * and armed powered factionC defensive buildings).
+ */
+export function isGenevaGunOrTank(entity) {
+    if (!entity) return false;
+    if (isRangefinderGunner(entity) || isAutoloaderGunner(entity)) return true;
+    const combat = entity.getComponent?.(CombatComponent);
+    if (!combat?.weapon) return false;
+    const unit = entity.getComponent?.(UnitComponent);
+    if (unit) return unit.faction === "factionC" && unit.unitClass !== "infantry";
+    const building = entity.getComponent?.(BuildingComponent);
+    if (building) return building.faction === "factionC" && !building.constructing && building.powered !== false;
+    return false;
+}
+
+/**
+ * True iff at least one live friendly/allied Computing Truck lies within
+ * `radiusTiles` of `attacker` (non-stacking boolean aura, AB19).
+ */
+export function hasActiveComputingTruckAura(attacker, {
+    world = attacker?.world,
+    tileSize = 48,
+    computingRules = null
+} = {}) {
+    if (!attacker || !isGenevaGunOrTank(attacker)) return false;
+    const entities = world?.entities;
+    const aPos = attacker.getComponent?.(TransformComponent);
+    if (!entities || !aPos) return false;
+    const ts = tileSize > 0 ? tileSize : 48;
+    const ctRules = resolveComputingTruckRules(world, computingRules);
+    const maxDist = ctRules.radiusTiles * ts;
+    for (const obs of entities) {
+        if (obs === attacker || !isComputingTruckEntity(obs) || !isFriendlyObserver(attacker, obs)) continue;
+        const obsPos = obs.getComponent?.(TransformComponent);
+        if (!obsPos) continue;
+        if (Math.hypot(obsPos.x - aPos.x, obsPos.y - aPos.y) <= maxDist) return true;
+    }
+    return false;
+}
+
 export const RANGEFINDER_GUN_TYPES = Object.freeze(new Set([
     "precision-tank",
     "oscillating-light-tank",
@@ -235,15 +309,13 @@ export function isRangefinderSpotter(entity) {
 export function hasRangefinderSpotOnTarget(attacker, target, {
     world = attacker?.world,
     tileMap = null,
-    tileSize = 48,
-    rules = DEFAULT_RANGEFINDER_RULES
+    tileSize = 48
 } = {}) {
     if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return false;
     const entities = world?.entities;
     if (!entities) return false;
     const ts = tileSize > 0 ? tileSize : 48;
     const checkElev = Boolean(tileMap && hasElevationData(tileMap));
-    const aPos = attacker.getComponent?.(TransformComponent);
     const tPos = target?.active && !target.destroyed ? target.getComponent?.(TransformComponent) : null;
     const tTx = tPos ? Math.floor(tPos.x / ts) : 0;
     const tTy = tPos ? Math.floor(tPos.y / ts) : 0;
@@ -256,10 +328,6 @@ export function hasRangefinderSpotOnTarget(attacker, target, {
         const obsBuilding = obs.getComponent?.(BuildingComponent);
 
         if (obsUnit?.unitType === "computing-truck") {
-            if (aPos) {
-                const dist = Math.hypot(obsPos.x - aPos.x, obsPos.y - aPos.y);
-                if (dist <= rules.computingTruckLinkRadiusTiles * ts) return true;
-            }
             continue;
         }
 
@@ -336,7 +404,7 @@ export function rangefinderRangeBonusPx(attacker, target, {
         }
     }
 
-    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) {
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker) && !isGenevaGunOrTank(attacker)) {
         return Math.max(0, statTiles) * ts;
     }
 
@@ -347,7 +415,15 @@ export function rangefinderRangeBonusPx(attacker, target, {
     if (hasPoweredFireControlStation(attacker, world, { tileSize: ts, rules })) {
         totalTiles += rules.fireControlStationRangeBonusTiles;
     }
-    return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
+    const nearCt = hasActiveComputingTruckAura(attacker, { world, tileSize: ts });
+    const ctRules = resolveComputingTruckRules(world);
+    if (nearCt) {
+        totalTiles += ctRules.rangeBonusTiles;
+    }
+    const cap = nearCt
+        ? Math.max(rules.maxRangeBonusTiles, Math.max(0, statTiles) + ctRules.rangeBonusTiles)
+        : rules.maxRangeBonusTiles;
+    return Math.min(cap, totalTiles) * ts;
 }
 
 /** Upper-bound range bonus in pixels used to size `TargetGrid` queries. */
@@ -374,7 +450,7 @@ export function maxPossibleRangefinderBonusPx(attacker, {
         }
     }
 
-    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) {
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker) && !isGenevaGunOrTank(attacker)) {
         return Math.max(0, statTiles) * ts;
     }
 
@@ -382,7 +458,7 @@ export function maxPossibleRangefinderBonusPx(attacker, {
     const entities = world?.entities;
     if (entities) {
         for (const obs of entities) {
-            if (obs !== attacker && isFriendlyObserver(attacker, obs) && isRangefinderSpotter(obs)) {
+            if (obs !== attacker && isFriendlyObserver(attacker, obs) && isRangefinderSpotter(obs) && obs.getComponent?.(UnitComponent)?.unitType !== "computing-truck") {
                 totalTiles += rules.spottedRangeBonusTiles;
                 break;
             }
@@ -391,10 +467,18 @@ export function maxPossibleRangefinderBonusPx(attacker, {
     if (hasPoweredFireControlStation(attacker, world, { tileSize: ts, rules })) {
         totalTiles += rules.fireControlStationRangeBonusTiles;
     }
-    return Math.min(rules.maxRangeBonusTiles, totalTiles) * ts;
+    const nearCt = hasActiveComputingTruckAura(attacker, { world, tileSize: ts });
+    const ctRules = resolveComputingTruckRules(world);
+    if (nearCt) {
+        totalTiles += ctRules.rangeBonusTiles;
+    }
+    const cap = nearCt
+        ? Math.max(rules.maxRangeBonusTiles, Math.max(0, statTiles) + ctRules.rangeBonusTiles)
+        : rules.maxRangeBonusTiles;
+    return Math.min(cap, totalTiles) * ts;
 }
 
-/** Effective projectile speed in tiles/s (boosted when stationary, spotted, or near a powered Fire-Control Station). */
+/** Effective projectile speed in tiles/s (boosted when stationary, spotted, or near a Computing Truck / Fire-Control Station). */
 export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
     world = attacker?.world,
     tileMap = null,
@@ -403,11 +487,15 @@ export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
     rules = DEFAULT_RANGEFINDER_RULES
 } = {}) {
     const base = weapon?.projectile?.speed ?? 12;
-    if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return base;
+    if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker) && !isGenevaGunOrTank(attacker))) return base;
     const stationary = !isMoving(attacker, speedThresholdPx);
     const spotted = Boolean(target) && hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules });
-    const nearFcs = !spotted && hasPoweredFireControlStation(attacker, world, { tileSize, rules });
+    const nearCt = !spotted && hasActiveComputingTruckAura(attacker, { world, tileSize });
+    const nearFcs = !spotted && !nearCt && hasPoweredFireControlStation(attacker, world, { tileSize, rules });
+    const ctRules = resolveComputingTruckRules(world);
     if (stationary && spotted) return base * rules.stationaryAndSpottedVelocityMultiplier;
+    if (stationary && nearCt) return base * Math.max(rules.stationaryAndSpottedVelocityMultiplier, ctRules.velocityMultiplier);
+    if (nearCt) return base * ctRules.velocityMultiplier;
     if (stationary && nearFcs) return base * rules.fireControlStationStationaryVelocityMultiplier;
     if (stationary) return base * rules.stationaryVelocityMultiplier;
     if (spotted) return base * rules.spottedVelocityMultiplier;
@@ -415,7 +503,7 @@ export function effectiveProjectileSpeedTiles(attacker, target, weapon, {
     return base;
 }
 
-/** Reload cooldown multiplier for rangefinder spotting, local Fire-Control Station aura and oscillating autoloader drums. */
+/** Reload cooldown multiplier for rangefinder spotting, Computing Truck aura, local Fire-Control Station aura and oscillating autoloader drums. */
 export function rangefinderCooldownMultiplier(attacker, combat, target = combat?.target, {
     world = attacker?.world,
     tileMap = null,
@@ -426,9 +514,13 @@ export function rangefinderCooldownMultiplier(attacker, combat, target = combat?
     let mult = 1;
     const isRf = isRangefinderGunner(attacker);
     const clip = autoloaderDrumSize(attacker, combat, rules);
-    if ((isRf || clip > 0) && target) {
+    const nearCt = hasActiveComputingTruckAura(attacker, { world, tileSize });
+    const ctRules = resolveComputingTruckRules(world);
+    if ((isRf || clip > 0 || nearCt) && target) {
         if (hasRangefinderSpotOnTarget(attacker, target, { world, tileMap, tileSize, rules })) {
             mult *= rules.spottedReloadMultiplier;
+        } else if (nearCt) {
+            mult *= ctRules.reloadMultiplier;
         } else if (hasPoweredFireControlStation(attacker, world, { tileSize, rules })) {
             mult *= rules.fireControlStationReloadMultiplier;
         }
@@ -450,35 +542,40 @@ export function recordAutoloaderShot(attacker, combat = attacker?.getComponent?.
     combat.autoloaderShotsFired = (combat.autoloaderShotsFired || 0) + 1;
 }
 
-/** Moving-dispersion multiplier (`0.5` when rangefinder-spotted, `0.7` near a powered Fire-Control Station, else `1.0`). */
+/** Moving-dispersion multiplier (`0.45` near Computing Truck, `0.5` rangefinder-spotted, `0.7` near powered Fire-Control Station, else `1.0`). */
 export function rangefinderDispersionMultiplier(attacker, target, opts = {}) {
     const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
     if (!attacker || !target) return 1;
-    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 1;
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker) && !isGenevaGunOrTank(attacker)) return 1;
     const world = opts.world ?? attacker.world;
     const tileSize = opts.tileSize ?? 48;
-    if (hasRangefinderSpotOnTarget(attacker, target, { world, tileMap: opts.tileMap ?? null, tileSize, rules })) {
-        return rules.spottedDispersionMultiplier;
+    const spotted = hasRangefinderSpotOnTarget(attacker, target, { world, tileMap: opts.tileMap ?? null, tileSize, rules });
+    const nearFcs = !spotted && hasPoweredFireControlStation(attacker, world, { tileSize, rules });
+    const existing = spotted ? rules.spottedDispersionMultiplier : (nearFcs ? rules.fireControlStationDispersionMultiplier : 1);
+    const nearCt = hasActiveComputingTruckAura(attacker, { world, tileSize });
+    if (nearCt) {
+        return Math.min(existing, resolveComputingTruckRules(world).dispersionMultiplier);
     }
-    if (hasPoweredFireControlStation(attacker, world, { tileSize, rules })) {
-        return rules.fireControlStationDispersionMultiplier;
-    }
-    return 1;
+    return existing;
 }
 
-/** Additive hit-chance bonus (`+0.15` spotted, `+0.10` near powered Fire-Control Station, `+0.20` both). */
+/** Additive hit-chance bonus (`+0.15` spotted, `+0.16` near Computing Truck, `+0.10` near powered Fire-Control Station, `+0.20` spotted + FCS). */
 export function rangefinderAccuracyBonus(attacker, target, opts = {}) {
     const rules = opts.rules ?? DEFAULT_RANGEFINDER_RULES;
     if (!attacker || !target) return 0;
-    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker)) return 0;
+    if (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker) && !isGenevaGunOrTank(attacker)) return 0;
     const world = opts.world ?? attacker.world;
     const tileSize = opts.tileSize ?? 48;
     const spotted = hasRangefinderSpotOnTarget(attacker, target, { world, tileMap: opts.tileMap ?? null, tileSize, rules });
     const nearFcs = hasPoweredFireControlStation(attacker, world, { tileSize, rules });
-    if (spotted && nearFcs) return rules.spottedAccuracyBonus + rules.fireControlStationAccuracyBonus * 0.5;
-    if (spotted) return rules.spottedAccuracyBonus;
-    if (nearFcs) return rules.fireControlStationAccuracyBonus;
-    return 0;
+    const baseBonus = (spotted && nearFcs)
+        ? rules.spottedAccuracyBonus + rules.fireControlStationAccuracyBonus * 0.5
+        : (spotted ? rules.spottedAccuracyBonus : (nearFcs ? rules.fireControlStationAccuracyBonus : 0));
+    const nearCt = hasActiveComputingTruckAura(attacker, { world, tileSize });
+    if (nearCt) {
+        return Math.max(baseBonus, resolveComputingTruckRules(world).accuracyBonus);
+    }
+    return baseBonus;
 }
 
 /** Resolve lighter hull HP and thinner side/rear flank armour for Geneva armoured gunners. */
