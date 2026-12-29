@@ -61,6 +61,7 @@ import {
     setStance
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
+import { clearInfantryProne } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
     DEFAULT_LOAD_RADIUS_TILES,
@@ -1182,6 +1183,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(entity.id);
                 continue;
             }
+            clearInfantryProne(entity);
             const spot = targets.get(entity.id);
             if (!spot) continue;
             const movement = entity.getComponent(MovementComponent);
