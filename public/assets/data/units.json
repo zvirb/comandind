@@ -3878,7 +3878,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 4,
+    "buildTime": 3,
     "canHunt": true,
     "health": 88,
     "speed": 13,
@@ -3925,7 +3925,7 @@
       "dirty-energy": 1,
       "clean-energy": 0
     },
-    "buildTime": 6,
+    "buildTime": 4,
     "health": 75,
     "speed": 11.5,
     "turnRate": 320,
@@ -3970,7 +3970,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 8,
+    "buildTime": 5,
     "health": 65,
     "speed": 13.5,
     "turnRate": 340,
@@ -4014,14 +4014,14 @@
     "costs": {
       "food": 3,
       "concrete": 3,
-      "steel": 13,
+      "steel": 12,
       "diesel": 0,
       "copper": 0,
       "crystal": 0,
       "dirty-energy": 2,
       "clean-energy": 0
     },
-    "buildTime": 7,
+    "buildTime": 5,
     "canHunt": true,
     "health": 210,
     "speed": 31,
@@ -4080,10 +4080,10 @@
       "diesel": 12,
       "copper": 8,
       "crystal": 0,
-      "dirty-energy": 2,
-      "clean-energy": 0
+      "dirty-energy": 1,
+      "clean-energy": 1
     },
-    "buildTime": 10,
+    "buildTime": 8,
     "health": 360,
     "speed": 26,
     "weight": "medium",
@@ -4147,7 +4147,7 @@
       "dirty-energy": 3,
       "clean-energy": 0
     },
-    "buildTime": 14,
+    "buildTime": 12,
     "health": 480,
     "speed": 17,
     "weight": "medium",
@@ -4208,10 +4208,10 @@
       "diesel": 20,
       "copper": 14,
       "crystal": 3,
-      "dirty-energy": 2,
-      "clean-energy": 1
+      "dirty-energy": 1,
+      "clean-energy": 2
     },
-    "buildTime": 17,
+    "buildTime": 16,
     "health": 620,
     "speed": 13,
     "weight": "heavy",
