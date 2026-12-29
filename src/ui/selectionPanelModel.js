@@ -6,6 +6,7 @@
  */
 
 import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
@@ -149,4 +150,16 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             airDropReady: slot.id === "airDrop" ? Boolean(airDropInfo?.base && waitSec === 0) : true
         };
     });
+}
+
+/**
+ * Pure summary for selecting a neutral town building (`townId`) in the UI (GM05).
+ * Returns null if the entity is not part of a neutral town.
+ */
+export function describeSelectedTown(entity, match, viewerSide = null) {
+    const building = entity?.getComponent?.(BuildingComponent);
+    if (!building?.townId || !Array.isArray(match?.neutralTowns)) return null;
+    const town = match.neutralTowns.find((t) => t && t.id === building.townId);
+    if (!town) return null;
+    return describeTownPanel(town, { viewerSide });
 }

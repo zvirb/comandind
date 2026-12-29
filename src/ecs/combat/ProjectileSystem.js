@@ -7,8 +7,10 @@ import {
     TransformComponent,
     HealthComponent,
     CombatComponent,
-    UnitComponent
+    UnitComponent,
+    BuildingComponent
 } from "../Component.js";
+import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
 import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf, teamKeyForSide } from "./targeting.js";
 import { splashHits } from "./splash.js";
@@ -831,6 +833,12 @@ export class ProjectileSystem extends System {
                 && this.world?.match?.lastAttackerBySide
             ) {
                 this.world.match.lastAttackerBySide[targetSide] = shot.attackerSide;
+            }
+            if (applied > 0 && shot.attackerSide && shot.attackerSide !== NEUTRAL_FACTION) {
+                const targetBuilding = target.getComponent?.(BuildingComponent);
+                if (targetBuilding?.townId && this.world?.match) {
+                    recordTownAttack(this.world.match, targetBuilding.townId, shot.attackerSide, applied);
+                }
             }
             this.world?.emotionSystem?.recordDamage({
                 attackerId: shot.attackerId,
