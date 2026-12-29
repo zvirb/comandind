@@ -50,6 +50,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { CrystalBatteryComponent, shouldCarryCrystalBattery } from "./supply/crystalBattery.js";
 import { TrainCarComponent, TrainComponent } from "./economy/TransportSystem.js";
 import { TransportComponent } from "./transport/UnitTransportSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
@@ -252,6 +253,12 @@ export class EntityFactory {
                     rules: this.gameData.emotions
                 }));
             }
+            if (!entity.hasComponent(CrystalBatteryComponent) && shouldCarryCrystalBattery(unit.unitType, unit.faction, info)) {
+                entity.addComponent(new CrystalBatteryComponent(this.gameData.rules?.genevaFieldTech?.crystalBattery));
+            }
+            if (this.gameData.rules?.genevaFieldTech && !this.world.genevaFieldTech) {
+                this.world.genevaFieldTech = this.gameData.rules.genevaFieldTech;
+            }
         }
         const building = entity.getComponent(BuildingComponent);
         if (building) {
@@ -441,6 +448,12 @@ export class EntityFactory {
                 ...unitInfo.fuel,
                 burnScale: 1 / Math.max(0.1, efficiency)
             }));
+        }
+        if (this.gameData.rules?.genevaFieldTech && !this.world.genevaFieldTech) {
+            this.world.genevaFieldTech = this.gameData.rules.genevaFieldTech;
+        }
+        if (shouldCarryCrystalBattery(unitId, faction, unitInfo)) {
+            entity.addComponent(new CrystalBatteryComponent(this.gameData.rules?.genevaFieldTech?.crystalBattery));
         }
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
         if (unitInfo.transport) entity.addComponent(new TransportComponent(unitInfo.transport));
