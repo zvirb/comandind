@@ -111,11 +111,14 @@ export class GroundSystem extends System {
                 world: this.world,
                 rules: this.battleGroundRules
             });
-            stepCrystalGround(map, deltaTime, {
-                world: this.world,
-                stepSeq: tickSeq,
-                rules: this.crystalGroundRules
-            });
+            if (deltaTime >= 0.5 || (tickSeq & 7) === 0) {
+                const crystalDt = deltaTime >= 0.5 ? deltaTime : deltaTime * 8;
+                stepCrystalGround(map, crystalDt, {
+                    world: this.world,
+                    stepSeq: tickSeq,
+                    rules: this.crystalGroundRules
+                });
+            }
         }
 
         if (this.entities.size === 0 || !deltaTime || deltaTime <= 0) return;

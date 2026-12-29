@@ -25,6 +25,11 @@ const mMax = Math.max;
 const mHypot = Math.hypot;
 const mPow = Math.pow;
 const mImul = Math.imul;
+const U8 = globalThis.Uint8Array;
+const I32 = globalThis.Int32Array;
+const F64 = globalThis.Float64Array;
+const SNAP_BUF = new U8(1024);
+const TARGET_CACHE = new WeakMap();
 const CH_CRYSTAL = GROUND_CHANNEL_INDEX.crystal;
 const CH_BURNT = GROUND_CHANNEL_INDEX.burnt;
 
@@ -162,16 +167,21 @@ export function buildCrystalEquilibriumTargets(tileMap, sources = [], {
         if (!src) continue;
         const halo = computeCrystalNodeHalo(src.density, { rich: src.rich, rules: cfg });
         if (halo.centerTarget <= 0 || halo.reachTiles <= 0) continue;
-        const rInt = mCeil(halo.reachTiles);
+        const reach = halo.reachTiles;
+        const reachSq = (reach + 1e-6) * (reach + 1e-6);
+        const rInt = mCeil(reach);
         const minX = mMax(0, src.tx - rInt);
         const maxX = mMin(w - 1, src.tx + rInt);
         const minY = mMax(0, src.ty - rInt);
         const maxY = mMin(h - 1, src.ty + rInt);
         for (let ty = minY; ty <= maxY; ty++) {
             const dy = ty - src.ty;
+            const dySq = dy * dy;
             for (let tx = minX; tx <= maxX; tx++) {
-                const dist = mHypot(tx - src.tx, dy);
-                const val = computeCrystalTargetAtDistance(dist, halo);
+                const dx = tx - src.tx;
+                const distSq = dx * dx + dySq;
+                if (distSq > reachSq) continue;
+                const val = distSq === 0 ? halo.centerTarget : computeCrystalTargetAtDistance(mHypot(dx, dy), halo);
                 if (val > 0) record(tx, ty, val);
             }
         }
@@ -186,6 +196,216 @@ export function buildCrystalEquilibriumTargets(tileMap, sources = [], {
         }
     }
     return targets;
+}
+
+const MAX_FLAT_TARGET_GRID = 262144; // 512x512
+
+function ensureCap(arr, needed, Ctor) {
+    if (arr && arr.length >= needed) return arr;
+    let next = arr ? arr.length : 64;
+    while (next < needed) next <<= 1;
+    return new Ctor(next);
+}
+
+/**
+ * Exact memoized target geometry per `TileMap` (omits terrain filtering so roads/buildings
+ * placed later are always enforced live without invalidating cached halo geometry).
+ */
+function getCompiledTargets(tileMap, sources, warnedTiles, cfg) {
+    const w = tileMap.width;
+    const h = tileMap.height;
+    const total = w * h;
+    const useGrid = total <= MAX_FLAT_TARGET_GRID;
+    const maxReachTiles = cfg.maxReachTiles;
+    const srcLen = sources.length;
+    const warnLen = warnedTiles && typeof warnedTiles.entries === "function" ? warnedTiles.size : 0;
+
+    let entry = TARGET_CACHE.get(tileMap);
+    if (
+        entry
+        && entry.w === w
+        && entry.h === h
+        && entry.useGrid === useGrid
+        && entry.maxReachTiles === maxReachTiles
+        && entry.srcLen === srcLen
+        && entry.warnLen === warnLen
+    ) {
+        let same = true;
+        const sc = entry.srcCoords;
+        const sd = entry.srcDensities;
+        for (let i = 0; i < srcLen; i++) {
+            const src = sources[i];
+            const b = i * 3;
+            const tx = src ? src.tx | 0 : -1;
+            const ty = src ? src.ty | 0 : -1;
+            const rich = src && src.rich ? 1 : 0;
+            const density = src ? (Number(src.density) || 0) : -1;
+            if (sc[b] !== tx || sc[b + 1] !== ty || sc[b + 2] !== rich || sd[i] !== density) {
+                same = false;
+                break;
+            }
+        }
+        if (same && warnLen > 0) {
+            const wp = entry.warnPairs;
+            let k = 0;
+            for (const [idx, val] of warnedTiles.entries()) {
+                const b = k * 2;
+                if (wp[b] !== (idx | 0) || wp[b + 1] !== mRound(val)) {
+                    same = false;
+                    break;
+                }
+                k++;
+            }
+        }
+        if (same) return entry;
+    }
+
+    if (!entry) {
+        entry = {
+            w: 0,
+            h: 0,
+            useGrid,
+            maxReachTiles,
+            srcLen: 0,
+            warnLen: 0,
+            srcCoords: new I32(Math.max(3, srcLen * 3)),
+            srcDensities: new F64(Math.max(1, srcLen)),
+            warnPairs: new I32(Math.max(2, warnLen * 2)),
+            grid: useGrid ? new U8(total) : null,
+            map: useGrid ? null : new Map(),
+            indices: new I32(64),
+            values: new U8(64),
+            count: 0
+        };
+        TARGET_CACHE.set(tileMap, entry);
+    }
+
+    // Clear previous entries in O(previously touched)
+    if (entry.useGrid && entry.grid && entry.grid.length === total) {
+        const prevGrid = entry.grid;
+        const prevIdx = entry.indices;
+        for (let k = 0; k < entry.count; k++) prevGrid[prevIdx[k]] = 0;
+    }
+    if (useGrid) {
+        if (!entry.grid || entry.grid.length !== total) entry.grid = new U8(total);
+        entry.map = null;
+    } else {
+        entry.grid = null;
+        if (!entry.map) entry.map = new Map();
+        else entry.map.clear();
+    }
+
+    entry.w = w;
+    entry.h = h;
+    entry.useGrid = useGrid;
+    entry.maxReachTiles = maxReachTiles;
+    entry.srcLen = srcLen;
+    entry.warnLen = warnLen;
+    entry.srcCoords = ensureCap(entry.srcCoords, srcLen * 3, I32);
+    entry.srcDensities = ensureCap(entry.srcDensities, srcLen, F64);
+    entry.warnPairs = ensureCap(entry.warnPairs, warnLen * 2, I32);
+
+    let count = 0;
+    const grid = entry.grid;
+    const map = entry.map;
+    const appendOrUpdate = (idx, val) => {
+        if (useGrid) {
+            const prev = grid[idx];
+            if (val <= prev) return;
+            if (prev === 0) {
+                if (count >= entry.indices.length) {
+                    const nextIdx = new I32(entry.indices.length << 1);
+                    nextIdx.set(entry.indices);
+                    entry.indices = nextIdx;
+                    const nextVal = new U8(entry.values.length << 1);
+                    nextVal.set(entry.values);
+                    entry.values = nextVal;
+                }
+                entry.indices[count++] = idx;
+            }
+            grid[idx] = val;
+        } else {
+            const prev = map.get(idx) || 0;
+            if (val <= prev) return;
+            if (prev === 0) {
+                if (count >= entry.indices.length) {
+                    const nextIdx = new I32(entry.indices.length << 1);
+                    nextIdx.set(entry.indices);
+                    entry.indices = nextIdx;
+                    const nextVal = new U8(entry.values.length << 1);
+                    nextVal.set(entry.values);
+                    entry.values = nextVal;
+                }
+                entry.indices[count++] = idx;
+            }
+            map.set(idx, val);
+        }
+    };
+
+    const sc = entry.srcCoords;
+    const sd = entry.srcDensities;
+    for (let i = 0; i < srcLen; i++) {
+        const src = sources[i];
+        const b = i * 3;
+        if (!src) {
+            sc[b] = -1;
+            sc[b + 1] = -1;
+            sc[b + 2] = 0;
+            sd[i] = -1;
+            continue;
+        }
+        sc[b] = src.tx | 0;
+        sc[b + 1] = src.ty | 0;
+        sc[b + 2] = src.rich ? 1 : 0;
+        sd[i] = Number(src.density) || 0;
+
+        const halo = computeCrystalNodeHalo(src.density, { rich: src.rich, rules: cfg });
+        if (halo.centerTarget <= 0 || halo.reachTiles <= 0) continue;
+        const reach = halo.reachTiles;
+        const reachSq = (reach + 1e-6) * (reach + 1e-6);
+        const rInt = mCeil(reach);
+        const minX = mMax(0, src.tx - rInt);
+        const maxX = mMin(w - 1, src.tx + rInt);
+        const minY = mMax(0, src.ty - rInt);
+        const maxY = mMin(h - 1, src.ty + rInt);
+        for (let ty = minY; ty <= maxY; ty++) {
+            const dy = ty - src.ty;
+            const dySq = dy * dy;
+            const row = ty * w;
+            for (let tx = minX; tx <= maxX; tx++) {
+                const dx = tx - src.tx;
+                const distSq = dx * dx + dySq;
+                if (distSq > reachSq) continue;
+                const val = distSq === 0 ? halo.centerTarget : computeCrystalTargetAtDistance(mHypot(dx, dy), halo);
+                if (val > 0) appendOrUpdate(row + tx, val);
+            }
+        }
+    }
+
+    if (warnLen > 0) {
+        const wp = entry.warnPairs;
+        let k = 0;
+        for (const [idx, val] of warnedTiles.entries()) {
+            const rounded = mRound(val);
+            const b = k * 2;
+            wp[b] = idx | 0;
+            wp[b + 1] = rounded;
+            k++;
+            if (rounded > 0 && idx >= 0 && idx < total) {
+                appendOrUpdate(idx | 0, mMin(255, rounded));
+            }
+        }
+    }
+
+    const outIdx = entry.indices;
+    const outVal = entry.values;
+    if (useGrid) {
+        for (let k = 0; k < count; k++) outVal[k] = grid[outIdx[k]];
+    } else {
+        for (let k = 0; k < count; k++) outVal[k] = map.get(outIdx[k]) || 0;
+    }
+    entry.count = count;
+    return entry;
 }
 
 /** Pre-seed crystal-touched ground beneath pre-existing map crystal fields at match start / grow. */
@@ -322,27 +542,36 @@ export function stepCrystalGround(tileMap, deltaSeconds, {
     const cfg = mergeRules(rules);
     const w = tileMap.width;
     const h = tileMap.height;
+    const terrain = tileMap.terrain;
     const resolvedSources = sources ?? collectWorldCrystalSources(tileMap, world);
     const resolvedWarned = warnedTiles ?? world?.resourceFieldSystem?.warnedSpreadTiles ?? null;
-    const targets = buildCrystalEquilibriumTargets(tileMap, resolvedSources, {
-        rules: cfg,
-        warnedTiles: resolvedWarned
-    });
+    const hasWarned = Boolean(resolvedWarned && resolvedWarned.size > 0);
+    if (resolvedSources.length === 0 && !hasWarned && ground.blockCount === 0) return 0;
+
+    const compiled = getCompiledTargets(tileMap, resolvedSources, resolvedWarned, cfg);
+    const targetCount = compiled.count;
+    const targetIndices = compiled.indices;
+    const targetValues = compiled.values;
 
     // 1. Growth pass toward active crystal equilibrium targets.
-    const growBaseRate = 255 / mMax(1, cfg.growToFullSeconds);
-    for (const [idx, target] of targets.entries()) {
-        const tx = idx % w;
-        const ty = (idx / w) | 0;
-        const cur = ground.getCrystal(tx, ty);
-        if (cur >= target) continue;
-        const rate = growBaseRate * (0.45 + 0.55 * (target / 255));
-        const expected = rate * dt;
-        const whole = mFloor(expected);
-        const frac = expected - whole;
-        const inc = whole + (stepRoll1024(tx, ty, stepSeq, 409) < frac * 1024 ? 1 : 0);
-        if (inc > 0) {
-            ground.setCrystal(tx, ty, mMin(target, cur + inc));
+    if (targetCount > 0) {
+        const growBaseRate = 255 / mMax(1, cfg.growToFullSeconds);
+        for (let k = 0; k < targetCount; k++) {
+            const idx = targetIndices[k];
+            if (terrain && !canChannelMarkTerrain(terrain[idx], CH_CRYSTAL)) continue;
+            const target = targetValues[k];
+            const tx = idx % w;
+            const ty = (idx / w) | 0;
+            const cur = ground.getCrystal(tx, ty);
+            if (cur >= target) continue;
+            const rate = growBaseRate * (0.45 + 0.55 * (target / 255));
+            const expected = rate * dt;
+            const whole = mFloor(expected);
+            const frac = expected - whole;
+            const inc = whole + (stepRoll1024(tx, ty, stepSeq, 409) < frac * 1024 ? 1 : 0);
+            if (inc > 0) {
+                ground.setCrystal(tx, ty, mMin(target, cur + inc));
+            }
         }
     }
 
@@ -355,6 +584,8 @@ export function stepCrystalGround(tileMap, deltaSeconds, {
     const recoverBaseRate = 255 / mMax(1, cfg.recoverySeconds);
     const crystalOffset = CH_CRYSTAL << 10;
     const burntOffset = CH_BURNT << 10;
+    const tGrid = compiled.useGrid ? compiled.grid : null;
+    const tMap = compiled.useGrid ? null : compiled.map;
 
     return ground.step({
         maxBlocks: limit,
@@ -367,8 +598,8 @@ export function stepCrystalGround(tileMap, deltaSeconds, {
         visitor: (block) => {
             if (block.channelCounts[CH_CRYSTAL] === 0) return;
             const data = block.data;
-            // Snapshot channel before writes so edge-inward decay is strictly symmetric.
-            const snap = data.slice(crystalOffset, crystalOffset + 1024);
+            // Snapshot channel into reusable scratch buffer so edge-inward decay is symmetric with zero GC churn.
+            SNAP_BUF.set(data.subarray(crystalOffset, crystalOffset + 1024));
             const baseTx = block.bx << GROUND_BLOCK_SHIFT;
             const baseTy = block.by << GROUND_BLOCK_SHIFT;
             const readPre = (nx, ny) => {
@@ -376,18 +607,20 @@ export function stepCrystalGround(tileMap, deltaSeconds, {
                 const lx = nx - baseTx;
                 const ly = ny - baseTy;
                 if (lx >= 0 && lx < 32 && ly >= 0 && ly < 32) {
-                    return snap[(ly << GROUND_BLOCK_SHIFT) | lx];
+                    return SNAP_BUF[(ly << GROUND_BLOCK_SHIFT) | lx];
                 }
                 return ground.getCrystal(nx, ny);
             };
 
             for (let i = 0; i < 1024; i++) {
-                const cur = snap[i];
+                const cur = SNAP_BUF[i];
                 if (cur === 0) continue;
                 const tx = baseTx + (i & GROUND_BLOCK_MASK);
                 const ty = baseTy + (i >> GROUND_BLOCK_SHIFT);
                 if (tx >= w || ty >= h) continue;
-                const target = targets.get(ty * w + tx) || 0;
+                const idx = ty * w + tx;
+                let target = targetCount > 0 ? (tGrid ? tGrid[idx] : (tMap.get(idx) || 0)) : 0;
+                if (target > 0 && terrain && !canChannelMarkTerrain(terrain[idx], CH_CRYSTAL)) target = 0;
                 if (cur <= target) continue;
 
                 const cleanThresh = mFloor(cur * 0.55);
