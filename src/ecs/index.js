@@ -56,6 +56,26 @@ export {
 } from "./selectionMath.js";
 export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
+    KEEP_CLEAR_IDLE_MS,
+    YIELD_RETURN_MS,
+    NON_HAULER_REROUTE_MS,
+    BLOCKED_NOTICE_MS,
+    VehicleClearanceSystem
+} from "./VehicleClearanceSystem.js";
+export {
+    isDedicatedDockBuilding,
+    dockRectTilesOfBuilding,
+    overlappingRefineryDock,
+    isNarrowGatewayTile,
+    collectKeepClearZones,
+    zoneAtWorldPoint,
+    unitBelongsInZone,
+    isForbiddenParkingSpot,
+    findClearParkingSpot,
+    describeKeepClearZone,
+    isGroundVehicle
+} from "./keepClearZones.js";
+export {
     RESOURCE_STAGE_COUNT,
     CRYSTAL_VARIANTS,
     computeResourceStage,

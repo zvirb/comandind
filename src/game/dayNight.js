@@ -78,8 +78,17 @@ function clamp01(value) {
     return Math.max(0, Math.min(1, value));
 }
 
+const mergedRulesCache = new WeakMap();
+
 function mergeRules(rules) {
-    return rules ? { ...DAY_NIGHT_DEFAULTS, ...rules } : DAY_NIGHT_DEFAULTS;
+    if (!rules || rules === DAY_NIGHT_DEFAULTS) return DAY_NIGHT_DEFAULTS;
+    let cached = mergedRulesCache.get(rules);
+    if (!cached) {
+        cached = Object.freeze({ ...DAY_NIGHT_DEFAULTS, ...rules });
+        mergedRulesCache.set(rules, cached);
+        mergedRulesCache.set(cached, cached);
+    }
+    return cached;
 }
 
 /** Integer RGB channel lerp between two 24-bit hex colours. */
