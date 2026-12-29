@@ -41,6 +41,12 @@ import { COAST_FACINGS, isCoastalBuilding, orientedFootprint } from "./building/
 import { ContainerQuayComponent, coastalFacingToSpriteHeading } from "./building/containerQuay.js";
 import { DEFAULT_OPEN_CREW_HEALTH, isOpenCrewDefence } from "./combat/indirectDefences.js";
 import { buildStratosphericWeapon, getStratosphericGunSpec } from "./combat/stratosphericGun.js";
+import {
+    getStorySetpieceBuildingInfo,
+    getStorySetpieceUnitInfo,
+    isSmokelessStoryBuilding,
+    resolvePaintVariantSpriteId
+} from "../campaign/campaignSetpieces.js";
 import { toFixed } from "../core/fixedPoint.js";
 import {
     ResourceNodeComponent,
@@ -106,11 +112,17 @@ export class EntityFactory {
         return { playerId, faction, team, colorIndex, teamColor };
     }
 
-    createDisplayObject(kind, id, faction, teamColorOverride = null) {
+    createDisplayObject(kind, id, faction, teamColorOverride = null, paintVariant = null) {
         // The 1950s drawing if there is one, else the drawing that was made first, which belongs to 2050.
-        const def = kind === "unit" ? this.gameData.getUnitInfo?.(id) : this.gameData.getBuildingInfo?.(id);
-        const spriteId = matchSpriteIds(faction, id, def)
-            .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
+        const def = kind === "unit"
+            ? (this.gameData.getUnitInfo?.(id) ?? getStorySetpieceUnitInfo(id))
+            : (this.gameData.getBuildingInfo?.(id) ?? getStorySetpieceBuildingInfo(id));
+        const variantSpriteId = kind === "unit" ? resolvePaintVariantSpriteId(id, faction, paintVariant) : null;
+        const spriteId = (variantSpriteId && this.textureAtlasManager?.getSpriteConfig?.(variantSpriteId))
+            ? variantSpriteId
+            : matchSpriteIds(faction, id, def)
+                .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
+        const usingVariantSheet = Boolean(variantSpriteId && spriteId === variantSpriteId);
         const teamColor = Number.isFinite(teamColorOverride)
             ? teamColorOverride
             : this.gameData.getFactionColor(faction);
@@ -121,9 +133,9 @@ export class EntityFactory {
                 { teamColor }
             );
             if (animated) {
-                animated.borrowedTint = standInTint(faction, def, spriteId);
+                animated.borrowedTint = usingVariantSheet ? 0xffffff : standInTint(faction, def, spriteId);
                 if (animated instanceof AtlasSprite) animated.gotoAndStop(0);
-                if (kind === "unit" && animated instanceof AtlasSprite) {
+                if (kind === "unit" && animated instanceof AtlasSprite && !usingVariantSheet) {
                     const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
                     if (mounts) {
                         const turretSprites = [];
@@ -333,7 +345,7 @@ export class EntityFactory {
                 wagonKind: trainMeta.wagonKind || "freight",
                 teamColorOverride: ownerColor
             })
-            : this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+            : this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor, unit?.paintVariant ?? null);
         entity.addComponent(this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
     }
@@ -358,7 +370,7 @@ export class EntityFactory {
                 Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
             )
             : 0x8d959e;
-        const nextSprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+        const nextSprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor, unit?.paintVariant ?? null);
         if (oldSprite) {
             nextSprite.x = oldSprite.x;
             nextSprite.y = oldSprite.y;
@@ -383,17 +395,18 @@ export class EntityFactory {
     /**
      * Create a unit entity from its role id (e.g. `main-tank`).
      */
-    createUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
-        const rawUnitInfo = this.gameData.getUnitInfo(unitId);
+    createUnit(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0], options = {}) {
+        const rawUnitInfo = this.gameData.getUnitInfo(unitId) ?? getStorySetpieceUnitInfo(unitId);
         if (!rawUnitInfo) {
             log.warn(`Unit type '${unitId}' not found`);
             return null;
         }
+        const paintVariant = options?.paintVariant ?? null;
         const { playerId, faction, team, colorIndex, teamColor } = this.resolveOwner(sideOrFaction);
         const unitInfo = definitionForFaction(rawUnitInfo, faction);
         const { health: resolvedHealth, flankArmour: resolvedFlankArmour } = resolveGecLightArmourStats(unitId, faction, rawUnitInfo, unitInfo);
 
-        const sprite = this.headless ? null : this.createDisplayObject("unit", unitId, faction, teamColor);
+        const sprite = this.headless ? null : this.createDisplayObject("unit", unitId, faction, teamColor, paintVariant);
         const entity = this.world.createEntity();
         const movement = new MovementComponent();
         movement.movementClass = movementClassOf(unitInfo);
@@ -407,6 +420,7 @@ export class EntityFactory {
         if (sprite) entity.addComponent(this.spriteComponentOf(sprite, "units"));
         entity.addComponent(new HealthComponent(resolvedHealth, unitInfo.armour));
         const unitComp = new UnitComponent(unitId, faction, unitInfo.cost || 0, playerId, team, colorIndex);
+        if (paintVariant) unitComp.paintVariant = paintVariant;
         if (unitInfo.costs) unitComp.costs = { ...unitInfo.costs };
         unitComp.unitClass = unitInfo.class;
         unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
@@ -510,7 +524,7 @@ export class EntityFactory {
      * Create a building entity from its role id (e.g. `hq`).
      */
     createBuilding(buildingId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0], options = {}) {
-        const buildingInfo = this.gameData.getBuildingInfo(buildingId);
+        const buildingInfo = this.gameData.getBuildingInfo(buildingId) ?? getStorySetpieceBuildingInfo(buildingId);
         if (!buildingInfo) {
             log.warn(`Building type '${buildingId}' not found`);
             return null;
@@ -546,6 +560,10 @@ export class EntityFactory {
         buildingComp.isRadar = hasBuildingCapability(buildingInfo, "radar");
         buildingComp.isWall = hasBuildingCapability(buildingInfo, "wall");
         buildingComp.isAirDrop = hasBuildingCapability(buildingInfo, "air-drop") && !buildingComp.isHeadquarters;
+        if (buildingInfo.neverSmokes === true || isSmokelessStoryBuilding(buildingId)) buildingComp.neverSmokes = true;
+        if (options?.setpieceAnimation || buildingInfo.setpieceAnimation) {
+            buildingComp.setpieceAnimation = options?.setpieceAnimation ?? buildingInfo.setpieceAnimation;
+        }
         const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         buildingComp.footprintWidth = fp.width * tileSize;
         buildingComp.footprintHeight = fp.height * tileSize;

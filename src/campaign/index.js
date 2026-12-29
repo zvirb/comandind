@@ -96,4 +96,33 @@ export {
     checkMissionRules,
     assertMissionRules
 } from "./missionRulesChecker.js";
+export {
+    UN_BAND_PAINT_VARIANT,
+    SMOKELESS_STORY_BUILDINGS,
+    STORY_SETPIECE_BUILDINGS,
+    STORY_SETPIECE_UNITS,
+    getStorySetpieceBuildingInfo,
+    getStorySetpieceUnitInfo,
+    isSmokelessStoryBuilding,
+    resolvePaintVariantSpriteId,
+    applyEntityPaintVariant,
+    stripPaintVariantFromSide,
+    resolveMissionPlayers,
+    applyMissionDiplomacyRules,
+    createConvoyTracker,
+    shiftConvoys,
+    serializeConvoys,
+    restoreConvoys,
+    recordConvoyCrateRaided,
+    stepConvoys,
+    evaluateConvoyGoal,
+    createPowerRingFinaleState,
+    serializePowerRingFinale,
+    restorePowerRingFinale,
+    overrideRingLoadHold,
+    detonateCoolingCharges,
+    fireRailwayGunOnStationOne,
+    stepPowerRingFinale
+} from "./campaignSetpieces.js";
+
 

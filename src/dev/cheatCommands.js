@@ -1,4 +1,4 @@
-import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
@@ -26,6 +26,7 @@ import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainCon
 import { setLineFixedWagons } from "../game/lineOrders.js";
 import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WATER_DEPTH } from "../map/TileMap.js";
+import { basesOf } from "../game/baseStocks.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -1177,6 +1178,205 @@ export const COMMANDS = {
             }
             scene.baseControls?.refresh?.();
             return `Container quay demo (${dirKey}, facing=${facing}, ${side}) at (${tx},${ty})`;
+        }
+    },
+    secondbase: {
+        usage: "secondbase [build|line] [a|b|c]",
+        help: "Stage two bases joined by a railway with a stopped Advanced power plant at HQ 2 showing EC69 reasons",
+        run(scene, [modeRaw = "build", factionArg = "a"]) {
+            const mode = String(modeRaw).toLowerCase() === "line" ? "line" : "build";
+            const side = parseFaction(factionArg, scene.match);
+            const map = scene.tileMap;
+            if (!map || !scene.base) throw new CheatError("No active base system.");
+            const tileSize = map.tileSize || 48;
+            const cam = scene.services?.camera ?? scene.camera;
+            const w = map.width || 128;
+            const h = map.height || 128;
+            const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cy = Math.floor(((cam?.y ?? 0) + (cam?.screenHeight ?? 720) / (2 * (cam?.scale ?? 1))) / tileSize);
+
+            const baseY = Math.max(12, Math.min(h - 14, cy));
+            let hq1 = scene.base.yardsOf(side)[0] ?? null;
+            let hq1Tx;
+            let hq1Ty;
+            if (hq1) {
+                const tr1 = hq1.getComponent(TransformComponent);
+                hq1Tx = Math.max(6, Math.min(w - 10, Math.floor(tr1.x / tileSize) - 2));
+                hq1Ty = Math.max(6, Math.min(h - 10, Math.floor(tr1.y / tileSize) - 2));
+            } else {
+                hq1Tx = Math.max(8, Math.min(w - 44, cx - 22));
+                hq1Ty = baseY;
+            }
+            const hq2Tx = hq1Tx + 30 <= w - 12 ? hq1Tx + 30 : Math.max(8, hq1Tx - 30);
+            const hq2Ty = hq1Ty;
+            const dir = hq2Tx > hq1Tx ? 1 : -1;
+            const st1Tx = dir > 0 ? hq1Tx + 6 : hq1Tx - 4;
+            const st2Tx = dir > 0 ? hq2Tx - 5 : hq2Tx + 6;
+            const stY = hq1Ty + 1;
+
+            const minX = Math.max(1, Math.min(hq1Tx, hq2Tx, st1Tx, st2Tx) - 4);
+            const maxX = Math.min(w - 2, Math.max(hq1Tx, hq2Tx, st1Tx, st2Tx) + 10);
+            const minY = Math.max(1, hq1Ty - 4);
+            const maxY = Math.min(h - 2, hq1Ty + 12);
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    map.setTerrain(x, y, TERRAIN.GROUND);
+                    map.setTree?.(x, y, 0);
+                }
+            }
+            scene.terrainRenderer?.markRegionDirty?.(minX, minY, maxX - minX + 1, maxY - minY + 1);
+
+            const realFaction = scene.base.factionOf(side);
+            const idFor = (role) => resolveForFaction(role, "buildings", realFaction, scene.base.buildingDefs) || role;
+            const hqId = idFor("hq");
+            const powerId = idFor("power");
+            const refineryId = idFor("refinery");
+            const factoryId = idFor("factory");
+            const advPowerId = idFor("power-adv");
+            const stationId = idFor("rail-station");
+
+            const putIfFree = (type, tx, ty) => {
+                const def = scene.base.buildingDefs.get(type);
+                if (!def) return null;
+                return scene.base.putUp(type, side, { tx, ty, width: def.width, height: def.height });
+            };
+            if (!hq1) {
+                for (const u of scene.world.getEntitiesWith(UnitComponent, TransformComponent)) {
+                    if ((u.getComponent(UnitComponent)?.playerId ?? u.getComponent(UnitComponent)?.faction) !== side) continue;
+                    const ut = u.getComponent(UnitComponent)?.unitType || "";
+                    if (ut.includes("builder") || ut.includes("mcv")) {
+                        const pos = u.getComponent(TransformComponent);
+                        if (pos.x >= minX * tileSize && pos.x <= maxX * tileSize && pos.y >= minY * tileSize && pos.y <= maxY * tileSize) {
+                            u.active = false;
+                        }
+                    }
+                }
+                hq1 = putIfFree(hqId, hq1Tx, hq1Ty);
+            }
+            putIfFree(powerId, hq1Tx, hq1Ty + 6);
+            putIfFree(refineryId, hq1Tx + 2, hq1Ty + 6);
+            putIfFree(factoryId, hq1Tx, hq1Ty + 10);
+            const hq2 = putIfFree(hqId, hq2Tx, hq2Ty);
+            putIfFree(powerId, hq2Tx + 1, hq2Ty + 6);
+            const st1 = putIfFree(stationId, st1Tx, stY);
+            const st2 = putIfFree(stationId, st2Tx, stY);
+            scene.base.markTierResearched(side, 2);
+
+            // Step once so BaseStockSystem discovers the new faction depots and builds both bases
+            scene.world.update(1 / 15);
+            scene.world.update(1 / 15);
+            if (scene.baseStocks?.refresh) scene.baseStocks.refresh();
+
+            // Place a steel reserve needed by HQ 1 so steel reports "Headquarters 1 needs its own"
+            scene.commandSystem.enqueue(
+                COMMAND_TYPES.BUILD_LINE,
+                { kind: "railway", fromId: st1.id, toId: st2.id },
+                { tick: scene.world.tick + 1, playerId: side }
+            );
+            addFactionResource(scene.match, side, "steel", 80);
+            const basesNow = basesOf(scene.match, side);
+            const b1 = basesNow.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? basesNow[0];
+            if (b1?.goods) b1.goods.steel = (b1.goods.steel ?? 0) + 80;
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+
+            const refreshed = basesOf(scene.match, side);
+            const base1 = refreshed.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? refreshed[0];
+            const base2 = refreshed.find((b) => b.depots.some((d) => d.id === hq2.id)) ?? refreshed[refreshed.length - 1];
+            const eng0 = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === st1.id || tr.to === st1.id;
+            });
+            if (eng0) {
+                const t0 = eng0.getComponent(TrainComponent);
+                t0.cargo = {};
+                t0.wagonLoads = [];
+            }
+            if (base1?.goods && base2?.goods && base1 !== base2) {
+                Object.assign(base1.goods, { food: 40, concrete: 40, steel: 14, copper: 10, crystal: 12, diesel: 40 });
+                Object.assign(base2.goods, { food: 4, concrete: 20, steel: 0, copper: 0, crystal: 10, diesel: 0 });
+                if (scene.match.resources?.[side]) {
+                    Object.assign(scene.match.resources[side], {
+                        food: 44, concrete: 60, steel: 14, copper: 10, crystal: 22, diesel: 40, "dirty-energy": 40
+                    });
+                }
+            }
+
+            // HQ 1 builds a Vehicle Factory (steel: 22), holding back all steel at HQ 1
+            scene.commandSystem.enqueue(COMMAND_TYPES.BUILD, { itemId: factoryId, category: "building", buildingId: hq1.id }, { tick: scene.world.tick + 1, playerId: side });
+            // HQ 2 builds an Advanced power plant (needs steel and copper; concrete/crystal/food are covered)
+            scene.commandSystem.enqueue(COMMAND_TYPES.BUILD, { itemId: advPowerId, category: "building", buildingId: hq2.id }, { tick: scene.world.tick + 1, playerId: side });
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+
+            // Re-fetch current bases and re-pin exact stocks and mid-track train carrying 4 copper toward HQ 2
+            const latestBases = basesOf(scene.match, side);
+            const cur1 = latestBases.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? latestBases[0];
+            const cur2 = latestBases.find((b) => b.depots.some((d) => d.id === hq2.id)) ?? latestBases[latestBases.length - 1];
+            if (cur1?.goods && cur2?.goods && cur1 !== cur2) {
+                cur1.goods.steel = 14;
+                cur1.goods.copper = 10;
+                cur2.goods.steel = 0;
+                cur2.goods.copper = 0;
+                cur2.goods.concrete = Math.max(20, cur2.goods.concrete || 0);
+                cur2.goods.crystal = Math.max(10, cur2.goods.crystal || 0);
+                if (scene.match.resources?.[side]) {
+                    scene.match.resources[side].steel = 14;
+                    scene.match.resources[side].copper = 10;
+                    scene.match.resources[side].concrete = (cur1.goods.concrete || 0) + (cur2.goods.concrete || 0);
+                    scene.match.resources[side].crystal = (cur1.goods.crystal || 0) + (cur2.goods.crystal || 0);
+                }
+            }
+            const eng = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === st1.id || tr.to === st1.id;
+            });
+            const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === Math.min(st1.id, st2.id) && l.to === Math.max(st1.id, st2.id));
+            if (eng && line) {
+                const tr = eng.getComponent(TrainComponent);
+                tr.heading = st2.id > st1.id ? 1 : -1;
+                tr.moving = true;
+                tr.wait = 0;
+                tr.cargo = { copper: 4 };
+                tr.wagonLoads = [{ carIndex: 1, wagonKind: "flat-wagon", resourceType: "copper", amount: 4 }];
+                const specs = createConsistSpecs(tr.consist || ["freight"], line.rule.train.consist);
+                const lenTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;
+                const bounds = consistTravelBounds(lenTiles, specs);
+                tr.distance = (bounds.minCenter + bounds.maxCenter) / 2;
+                scene.transport.runTrain(eng, line, 0);
+            }
+            scene.base.refreshPausedReasons(side, { force: true });
+            scene.stepShortageWarnings?.();
+            scene.refreshAlertFeed?.();
+
+            if (mode === "line" && line) {
+                scene.selectionSystem?.clearSelection?.();
+                scene.baseControls?.pickLine?.(line);
+            } else {
+                scene.selectionSystem?.clearSelection?.();
+                scene.selectionSystem?.selectEntity?.(hq2);
+                if (scene.baseControls) scene.baseControls.page = "buildings";
+            }
+            scene.baseControls?.refresh?.();
+
+            if (cam) {
+                const focusTx = mode === "line" ? (st1Tx + st2Tx) / 2 + 1 : (st2Tx + hq2Tx) / 2 + 2;
+                if (typeof cam.zoom === "function") cam.zoom(mode === "line" ? 0.9 : 1.0);
+                if (typeof cam.centerOn === "function") cam.centerOn(focusTx * tileSize, (hq2Ty + 2.5) * tileSize);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            const hq2Entry = scene.base.lineOf(side, hq2.id)[0];
+            return `Second base (${mode}, ${side}): ${hq2Entry?.pausedMessage || "ready"}`;
         }
     },
     superweapon: {
