@@ -18,6 +18,12 @@ export function growMap(map, direction, ground = null, features = null) {
     const shift = map.grow(direction, ground);
     shift.seam = openSeam(map, shift, LARGEST_VEHICLE_WIDTH);
     for (const { tx, ty } of shift.seam.changed) {
+        const idx = map.index(tx, ty);
+        if (map.terrain[idx] !== TERRAIN.WATER) {
+            map.waterDepth[idx] = 0;
+        } else if (map.waterDepth[idx] === 0) {
+            map.waterDepth[idx] = 1;
+        }
         map.ground?.sanitizeTile(tx, ty);
     }
     if (features && Array.isArray(features.marineOilSeeps)) {

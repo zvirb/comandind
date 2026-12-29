@@ -537,6 +537,27 @@ export const COMMANDS = {
                 ? `Set ${targets.length} unit(s) of ${side} across ranks 1-5`
                 : `Set ${targets.length} unit(s) of ${side} to rank ${fixedRank}`;
         }
+    },
+
+    fault: {
+        usage: "fault <step|draw> [once|always] [message...]",
+        help: "Throw a synthetic error inside a match step or draw frame (E12)",
+        run(scene, [phaseRaw = "step", modeRaw = "once", ...rest]) {
+            const phase = phaseRaw.toLowerCase();
+            if (phase !== "step" && phase !== "draw") {
+                throw new CheatError(`Fault phase must be "step" or "draw", got "${phaseRaw}"`);
+            }
+            const mode = modeRaw.toLowerCase();
+            if (mode !== "once" && mode !== "always") {
+                throw new CheatError(`Fault mode must be "once" or "always", got "${modeRaw}"`);
+            }
+            const message = rest.join(" ").trim() || `Synthetic ${phase} fault`;
+            if (typeof scene.injectFault !== "function") {
+                throw new CheatError("Active scene does not support fault injection.");
+            }
+            scene.injectFault({ phase: phase === "draw" ? "render" : "step", mode, message });
+            return `Scheduled ${mode} ${phase} fault: ${message}`;
+        }
     }
 };
 

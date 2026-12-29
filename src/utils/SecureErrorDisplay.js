@@ -134,7 +134,7 @@ class SecureErrorDisplay {
      * Show the error overlay
      */
     show() {
-        if (this.isVisible) return;
+        if (this.isVisible || document.getElementById("match-crash-dialog")) return;
         
         this.isVisible = true;
         this.overlayElement.style.display = "block";
