@@ -327,6 +327,12 @@ export class BaseEconomist {
         }
         const research = this.researchOrder(yard, stock, simTimeMs);
         if (research) return research;
+        // After the last research tier, put excess crystal deliveries back into
+        // production even if the build queue never goes idle.
+        if (this.currentTier() >= 4 && stock.crystal > 2 * HIGH_WATER.crystal) {
+            const trade = this.trade(yard, stock);
+            if (trade?.payload?.giveType === "crystal") return trade;
+        }
         const canProduceVehicles = this.currentTier() >= 2
             && this.baseSystem.producersOf(this.playerId, "build-vehicles").length > 0
             && this.hasStandingVehicleFactory()
