@@ -12,7 +12,6 @@
 
 import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
-import { FuelComponent } from "../ecs/supply/fuel.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
@@ -307,10 +306,8 @@ function checkNearbyFoodDelivery(town, match, world, tileSize, dtSec) {
         if (!u || !tr) continue;
         const side = u.playerId ?? u.faction;
         if (!side || side === NEUTRAL_FACTION) continue;
-        const isHauler = u.unitType === "mine-truck"
-            || u.unitType === "supply-truck"
-            || u.unitType === "harvester"
-            || Boolean(entity.hasComponent?.(FuelComponent));
+        const isHauler = u.unitType === "food-truck"
+            || u.deliveringFoodToTown === town.id;
         if (!isHauler) continue;
         if (Math.hypot(tr.x - tx, tr.y - ty) <= reachPx || Math.hypot(tr.x - sx, tr.y - sy) <= reachPx) {
             const pool = match?.resources?.[side];
