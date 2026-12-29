@@ -653,8 +653,14 @@ export class NavMap {
      * sectors are relabeled and linked, keeping every JS turn well under 50 ms.
      */
     createGrowTask(newMap, shift, { changedTiles = [], layerKeys = null } = {}) {
-        const { dx, dy, oldWidth, oldHeight, width, height } = shift;
-        const sectorAligned = dx % SECTOR === 0
+        const dx = Number.isInteger(shift?.dx) ? shift.dx : 0;
+        const dy = Number.isInteger(shift?.dy) ? shift.dy : 0;
+        const oldWidth = Number.isInteger(shift?.oldWidth) ? shift.oldWidth : this.map.width;
+        const oldHeight = Number.isInteger(shift?.oldHeight) ? shift.oldHeight : this.map.height;
+        const width = Number.isInteger(shift?.width) ? shift.width : newMap.width;
+        const height = Number.isInteger(shift?.height) ? shift.height : newMap.height;
+        const sectorAligned = typeof shift?.index === "function"
+            && dx % SECTOR === 0
             && dy % SECTOR === 0
             && oldWidth % SECTOR === 0
             && oldHeight % SECTOR === 0;

@@ -93,13 +93,17 @@ export class PathfindingSystem extends System {
         this.planner = new RoutePlanner(this.nav);
         this.crowd.setNav(this.nav);
         this.knots.setNav(this.nav);
+        const dx = shift.dx || 0;
+        const dy = shift.dy || 0;
+        const sx = shift.x || 0;
+        const sy = shift.y || 0;
         for (const [id, { x0, y0, x1, y1 }] of this.footprints) {
-            this.footprints.set(id, { x0: x0 + shift.dx, y0: y0 + shift.dy, x1: x1 + shift.dx, y1: y1 + shift.dy });
+            this.footprints.set(id, { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy });
         }
         for (const [id, group] of this.groupOrders) this.groupOrders.set(id, shift.point(group));
         for (const plan of this.plans.values()) {
-            plan.targetX += shift.x;
-            plan.targetY += shift.y;
+            plan.targetX += sx;
+            plan.targetY += sy;
             plan.group = shift.point(plan.group);
             // Still waiting for a route: the old planner is gone, so ask again
             if (plan.path.length === 0) plan.stale = true;
