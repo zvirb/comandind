@@ -1,0 +1,39 @@
+{
+  "size": [
+    96,
+    96
+  ],
+  "anchor": [
+    0.5,
+    0.6
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "empty": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "crew1": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "crew2": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "crew3": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "crew4": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    }
+  }
+}

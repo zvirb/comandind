@@ -5624,5 +5624,499 @@
       "weakAgainst": "Close infantry patrols, searchlights and shock guards"
     },
     "description": "Infiltrator in dark work clothes and flat cap carrying a clockwork-timed demolition satchel and a flat round road mine; remains hidden until adjacent to enemy infantry or planting charges."
+  },
+  "mortar-gunner": {
+    "name": "NALF Mortar Gunner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 8,
+      "copper": 3,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 4.5,
+    "health": 82,
+    "speed": 12,
+    "turnRate": 320,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "mortar-shell",
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "movingCooldownMultiplier": 1.75,
+      "movingDispersionTiles": 1.45
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-mortar-gunner",
+    "voiceSet": "nalf-artillery",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "indirectFireOverTerrain": true,
+      "openGunCrew": true
+    },
+    "tooltip": {
+      "role": "Portable 82 mm indirect-fire mortar team shelling over hills and walls",
+      "strongAgainst": "Bunkers, gun pits, walls and massed infantry",
+      "weakAgainst": "Fast raiders, sharpshooters and close assault"
+    },
+    "description": "Kneeling fighter carrying a short 82 mm mortar tube and round base plate over his shoulder to shell enemy positions from behind cover."
+  },
+  "courier-motorcycle": {
+    "name": "NALF Sidecar Motorcycle",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 240,
+    "costs": {
+      "food": 2,
+      "concrete": 1,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "canHunt": true,
+    "health": 115,
+    "speed": 46,
+    "weight": "light",
+    "turnRate": 250,
+    "sight": 8,
+    "size": {
+      "length": 1.1,
+      "width": 0.75
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "sidecar-mg",
+    "hasTurret": false,
+    "stationaryFire": {
+      "movingDispersionTiles": 0.2
+    },
+    "fuel": {
+      "range": 360,
+      "shots": 140,
+      "tank": 0.8
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-courier-motorcycle",
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fastestEyes": true,
+      "roadSpeedBonus": 0.25
+    },
+    "tooltip": {
+      "role": "Fastest recon machine on the map with a sidecar machine gun (1.1x0.75)",
+      "strongAgainst": "Scouting ridges, spotting artillery targets and hunting lone spotters",
+      "weakAgainst": "Any tank, cannon or concentrated rifle volley"
+    },
+    "description": "Low wartime sidecar motorcycle with a goggled rider and sidecar machine-gunner; outruns every other ground vehicle on the map."
+  },
+  "wedge-raider-car": {
+    "name": "NALF Wedge Raider Car",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 4.5,
+    "canHunt": true,
+    "health": 155,
+    "speed": 42,
+    "weight": "light",
+    "turnRate": 215,
+    "sight": 7,
+    "size": {
+      "length": 1.45,
+      "width": 0.95
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "wedge-twin-mg",
+    "hasTurret": true,
+    "turretTraverseRate": 260,
+    "stationaryFire": {
+      "movingDispersionTiles": 0.22
+    },
+    "fuel": {
+      "range": 350,
+      "shots": 160,
+      "tank": 1
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "scout",
+    "spriteId": "b-1950-wedge-raider-car",
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "flankHarvesterRaider": true,
+      "roadSpeedBonus": 0.2
+    },
+    "tooltip": {
+      "role": "Fast pointed-nose desert raider built to flank and shred harvesters (1.45x0.95)",
+      "strongAgainst": "Infantry, unescorted trucks, harvesters and spotters",
+      "weakAgainst": "Tanks, pillboxes and recoilless guns"
+    },
+    "description": "Workshop-built pointed-nose wedge car with open wheels, tail fin and twin small machine guns behind the driver."
+  },
+  "gun-jeep": {
+    "name": "NALF Recoilless Gun Jeep",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 4,
+      "concrete": 5,
+      "steel": 14,
+      "diesel": 22,
+      "copper": 8,
+      "crystal": 5,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 185,
+    "speed": 36,
+    "weight": "light",
+    "turnRate": 210,
+    "sight": 7,
+    "size": {
+      "length": 1.35,
+      "width": 0.9
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "jeep-recoilless-106",
+    "hasTurret": true,
+    "turretTraverseRate": 220,
+    "stationaryFire": {
+      "reloadMultiplier": 0.92,
+      "movingCooldownMultiplier": 1.25,
+      "movingDispersionTiles": 0.45
+    },
+    "fuel": {
+      "range": 280,
+      "shots": 65,
+      "tank": 1
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "light-tank",
+    "spriteId": "b-1950-gun-jeep",
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "openTop": true,
+      "hitAndRunAntiTank": true
+    },
+    "tooltip": {
+      "role": "Unarmoured hit-and-run jeep mounting a heavy 106 mm recoilless rifle (1.35x0.9)",
+      "strongAgainst": "Flanking medium and heavy tanks",
+      "weakAgainst": "Machine guns, shrapnel, sharpshooters and return tank fire"
+    },
+    "description": "Open jeep with windscreen folded flat and a long 106 mm recoilless anti-tank rifle over the bonnet; hits hard from the flank and flees before return fire lands."
+  },
+  "troop-truck": {
+    "name": "NALF Troop Truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 3,
+      "concrete": 2,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 200,
+    "speed": 34,
+    "weight": "medium",
+    "turnRate": 175,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 380,
+      "tank": 1.5
+    },
+    "transport": {
+      "capacity": 8,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "apc",
+    "spriteId": "b-1950-troop-truck",
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "openTop": true,
+      "canvasBed": true,
+      "passengerWindowFire": true,
+      "roadSpeedBonus": 0.25
+    },
+    "tooltip": {
+      "role": "Cheap unarmed canvas-roofed lorry moving an 8-fighter squad fast (1.8x1.1)",
+      "strongAgainst": "Rapidly rushing full infantry squads along roads and flanks",
+      "weakAgainst": "Flame weapons, machine guns and any anti-vehicle fire"
+    },
+    "description": "Surplus bonneted army lorry with patched canvas tilt and sandbagged bed floor; carries 8 soldiers cheaply and fast, though it burns easily under fire."
+  },
+  "salvaged-tank": {
+    "name": "NALF Salvaged Tank",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 860,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 25,
+      "diesel": 18,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 430,
+    "speed": 20,
+    "weight": "medium",
+    "turnRate": 120,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "salvaged-85mm",
+    "hasTurret": true,
+    "turretTraverseRate": 165,
+    "stationaryFire": {
+      "reloadMultiplier": 0.92,
+      "movingCooldownMultiplier": 1.22,
+      "movingDispersionTiles": 0.48
+    },
+    "fuel": {
+      "range": 220,
+      "shots": 80,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "main-tank",
+    "spriteId": "b-1950-salvaged-tank",
+    "voiceSet": "nalf-armour",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "airstripDeliverable": true,
+      "patchedSurplusHull": true
+    },
+    "tooltip": {
+      "role": "Patched T-34-85 surplus medium tank; the Front's only true battle tank (1.8x1.2)",
+      "strongAgainst": "Light vehicles, fortifications and medium armour in packs",
+      "weakAgainst": "Heavy gun tanks, casemate destroyers and strike aircraft"
+    },
+    "description": "Surplus wartime medium tank with sloped patched hull, oversized 85 mm gun, spare track links and missing side skirt, flown in one by one."
+  },
+  "ambush-gun": {
+    "name": "NALF Ambush Gun",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1180,
+    "costs": {
+      "food": 6,
+      "concrete": 10,
+      "steel": 28,
+      "diesel": 22,
+      "copper": 16,
+      "crystal": 5,
+      "dirty-energy": 2,
+      "clean-energy": 1
+    },
+    "buildTime": 15,
+    "health": 490,
+    "speed": 17,
+    "weight": "heavy",
+    "turnRate": 105,
+    "sight": 7,
+    "size": {
+      "length": 1.9,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "su100-casemate-gun",
+    "hasTurret": false,
+    "casemateFactions": [
+      "factionB"
+    ],
+    "fireArcDeg": 24,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.45,
+      "movingDispersionTiles": 0.7
+    },
+    "fuel": {
+      "range": 185,
+      "shots": 55,
+      "tank": 2.5
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "heavy-tank",
+    "spriteId": "b-1950-ambush-gun",
+    "voiceSet": "nalf-armour",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fixedCasemateGun": true,
+      "ambushCamouflageNet": true
+    },
+    "tooltip": {
+      "role": "Low turretless SU-100 tank destroyer; must turn its hull to aim (1.9x1.2)",
+      "strongAgainst": "Heavy tanks and armoured columns from long-range ambush",
+      "weakAgainst": "Fast flankers, close infantry and aircraft"
+    },
+    "description": "Very low turretless tracked hull mounting a fixed long 100 mm anti-tank cannon under camouflage netting and cut brush; lethal from ambush if enemies stay in its front arc."
+  },
+  "mirage-raider": {
+    "name": "NALF Mirage Ambush Car",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1050,
+    "costs": {
+      "food": 5,
+      "concrete": 7,
+      "steel": 22,
+      "diesel": 18,
+      "copper": 15,
+      "crystal": 5,
+      "dirty-energy": 1,
+      "clean-energy": 1
+    },
+    "buildTime": 13.5,
+    "canHunt": true,
+    "health": 290,
+    "speed": 35,
+    "weight": "light",
+    "turnRate": 195,
+    "sight": 7,
+    "size": {
+      "length": 1.6,
+      "width": 1.0
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "mirage-ambush-cannon",
+    "hasTurret": true,
+    "turretTraverseRate": 230,
+    "stationaryFire": {
+      "movingDispersionTiles": 0.32
+    },
+    "fuel": {
+      "range": 310,
+      "shots": 70,
+      "tank": 1.5
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "special-1",
+    "spriteId": "b-1950-mirage-raider",
+    "voiceSet": "nalf-raider",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "mirageStealth": true,
+      "heatHazeGlareSlats": true,
+      "exhaustSmokeBaffles": true
+    },
+    "tooltip": {
+      "role": "Stealthed desert ambush car concealed by glare slats and oil-smoke baffles (1.6x1.0)",
+      "strongAgainst": "Supply convoys, harvesters and isolated tanks struck from the flank",
+      "weakAgainst": "Detector patrols, searchlights and direct tank duels once revealed"
+    },
+    "description": "Low wedge desert ambush car fitted with reversible sun-glare slats, sand-painted disruptive nets and exhaust oil-smoke baffles; stays concealed until it opens fire."
   }
 }

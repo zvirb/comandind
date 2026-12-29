@@ -94,6 +94,7 @@ import {
     getRaidLeaderSpeedMultiplier,
     isAlpineMarksmanEntity
 } from "./combat/specialistsAndHeroes.js";
+import { resolveTrackedInfantryCrushes } from "./combat/infantryCrush.js";
 
 /**
  * Base System class
@@ -566,6 +567,7 @@ export class UnitMovementSystem extends System {
             // Update facing direction
             if (!(movement.turnRate > 0)) transform.rotation = Math.atan2(dy, dx); // else see Handling
         }
+        resolveTrackedInfantryCrushes(this.world, this.entities);
     }
 }
 
