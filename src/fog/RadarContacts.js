@@ -89,9 +89,9 @@ export class RadarContacts {
     }
 
     /** Whether the player may see this on the radar: all of their own/allied viewers', others only while in sight (or whole map). */
-    shows(entity) {
-        if (this._isWholeMap()) return true;
-        const viewers = this._activeViewerSides();
+    shows(entity, sight = null) {
+        if (sight?.wholeMap ?? this._isWholeMap()) return true;
+        const viewers = sight?.viewerSides ?? this._activeViewerSides();
         const owner = sideOf(entity);
         if (owner && viewers.includes(owner)) return true;
         return this.visible.has(entity.id);

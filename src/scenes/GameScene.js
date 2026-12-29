@@ -40,6 +40,7 @@ import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
+import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
@@ -77,6 +78,20 @@ import {
     captureCampaignCarryOver,
     deserializeCampaignCarryOver
 } from "../campaign/carryOver.js";
+import {
+    SAMPLE_TEST_MISSION,
+    applyMissionBaseDamage,
+    buildMissionBriefing,
+    loadMissionFile
+} from "../campaign/missionFile.js";
+import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
+import {
+    loadCampaignMissionStart,
+    recordCampaignDefeat,
+    recordCampaignVictory,
+    saveCampaignActiveMatch,
+    saveCampaignMissionStart
+} from "../campaign/campaignStore.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
@@ -106,6 +121,7 @@ import { shiftStripMineSite } from "../map/stripMines.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
+import { getMorningMistOpacity } from "../map/wetlandRegion.js";
 import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "../map/TileMap.js";
 import { applyTheme, prefersReducedMotion } from "../theme/css.js";
 import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/settingsStore.js";
@@ -623,6 +639,7 @@ export class GameScene {
         }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+        this.battleViews = new BattleViews(this);
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -673,6 +690,7 @@ export class GameScene {
                 contacts: this.contacts,
                 getSeeps: getMapDepositHighlights,
                 reducedMotion,
+                onOpenView: point => this.battleViews.open(point),
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
                 faction: this.playerFaction,
@@ -687,6 +705,7 @@ export class GameScene {
                     contacts: this.contacts,
                     getSeeps: getMapDepositHighlights,
                     getAlertPings: () => this.minimap?.alertPings || [],
+                    onOpenView: point => this.battleViews.open(point),
                     isRadarAvailable: hasRadar,
                     onRadarLost: () => this.showNotice("Radar lost — big map closed."),
                     onClose: () => this.focusGame(),
@@ -787,6 +806,98 @@ export class GameScene {
                 towns,
                 seed
             });
+        }
+        if (params.mission) {
+            this.mission = loadMissionFile(params.mission, {
+                carryOver: saved ? null : carryData,
+                buildingDefs: gameData?.buildings,
+                unitDefs: gameData?.units,
+                playerSide: this.playerId
+            });
+            if (!saved) {
+                this.missionLosses = applyMissionBaseDamage({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    mission: this.mission,
+                    playerSide: this.playerId,
+                    entityFactory: this.entityFactory,
+                    buildingDefs: gameData?.buildings,
+                    unitDefs: gameData?.units,
+                    rules: gameData?.rules
+                });
+                this.missionBriefing = buildMissionBriefing(this.mission, this.missionLosses);
+                if (this.mission.grow && this.tileMap) {
+                    const nextGround = this.mission.grow.ground
+                        ?? this.mission.grow.mapFile
+                        ?? generateCampaignGround({
+                            width: this.tileMap.width * 2,
+                            height: this.tileMap.height * 2,
+                            seed: this.mission.grow.seed ?? 1,
+                            biome: this.mission.grow.biome ?? this.mapBiome ?? "temperate",
+                            tileSize: this.tileMap.tileSize
+                        });
+                    this.growMap(this.mission.grow.direction, nextGround);
+                }
+                if (Array.isArray(this.mission.spawns) && this.mission.spawns.length > 0) {
+                    spawnMissionEntities(this.mission.spawns, {
+                        world: this.world,
+                        tileMap: this.tileMap,
+                        entityFactory: this.entityFactory,
+                        defaultOwner: this.playerId,
+                        rules: gameData?.rules
+                    });
+                }
+            } else {
+                this.missionLosses = { destroyed: [], damaged: [] };
+                this.missionBriefing = buildMissionBriefing(this.mission, this.missionLosses);
+            }
+            this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+            this.missionRuntime = new MissionRuntime(this.mission, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+                playerSide: this.playerId,
+                rules: gameData?.rules,
+                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000)
+            });
+            const savedRt = saved?.meta?.missionRuntime;
+            if (savedRt) {
+                this.missionRuntime.elapsedSeconds = Number(savedRt.elapsedSeconds) || 0;
+                if (Array.isArray(savedRt.firedEvents)) {
+                    for (const evId of savedRt.firedEvents) this.missionRuntime.firedEvents.add(evId);
+                }
+                if (savedRt.goals && typeof savedRt.goals === "object") {
+                    for (const [goalId, gState] of Object.entries(savedRt.goals)) {
+                        const target = this.missionRuntime.goalStates.get(goalId);
+                        if (!target || !gState) continue;
+                        target.done = Boolean(gState.done);
+                        target.failed = Boolean(gState.failed);
+                        target.hidden = Boolean(gState.hidden);
+                        target.holdSeconds = Number(gState.holdSeconds) || 0;
+                        if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
+                        if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
+                    }
+                }
+            }
+            if (!saved && this.missionBriefing.lossSummary) {
+                this.showNotice?.(this.missionBriefing.lossSummary, 10000);
+            }
+        }
+        if (this.params?.campaign && !saved) {
+            try {
+                const startPayload = this.saveMatch();
+                saveCampaignMissionStart({
+                    campaignId: this.params.campaign.campaignId,
+                    missionNumber: this.params.campaign.missionNumber,
+                    savedMatch: startPayload,
+                    carryOver: this.params.carryOver || null,
+                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                }).catch(() => {});
+            } catch {
+                // Non-fatal in headless test stubs lacking full serializer state.
+            }
         }
         if (!params.christmas && !isSpriteTest()) {
             const initialAssets = collectSideAssets(this.world, {
@@ -1131,6 +1242,8 @@ export class GameScene {
             meta: {
                 params: {
                     ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
+                    ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
+                    ...(this.mission || this.params?.mission ? { mission: this.mission || this.params.mission } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
@@ -1143,6 +1256,23 @@ export class GameScene {
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
+                missionRuntime: this.missionRuntime ? {
+                    elapsedSeconds: this.missionRuntime.elapsedSeconds,
+                    firedEvents: [...this.missionRuntime.firedEvents],
+                    goals: Object.fromEntries(
+                        [...this.missionRuntime.goalStates.entries()].map(([id, st]) => [
+                            id,
+                            {
+                                done: st.done,
+                                failed: st.failed,
+                                hidden: st.hidden,
+                                holdSeconds: st.holdSeconds,
+                                initialResource: st.initialResource,
+                                initialTargetCount: st.initialTargetCount
+                            }
+                        ])
+                    )
+                } : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 view: {
@@ -1300,6 +1430,7 @@ export class GameScene {
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
+        this.battleViews?.shiftPosition(shift);
         const moved = (list, move) => (list || []).map((item) => move(item, shift));
         const nf = shift.newFeatures || {};
         const nextCraters = [
@@ -1341,6 +1472,7 @@ export class GameScene {
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         this.shortcuts?.shiftPosition(shift);
+        this.missionRuntime?.shiftPosition?.(shift);
         return shift;
     }
 
@@ -1586,6 +1718,63 @@ export class GameScene {
         this.power?.refresh?.();
         this.baseControls?.refresh?.();
         return generated;
+    }
+
+    /** Set up the CM03 sample mission base damage (1 rubble, 2 damaged) and loss notice for visual verification. */
+    activateMissionDemo() {
+        this.setupCampaignMap({ size: 128, seed: 1951 });
+        const gameData = this.services.gameData;
+        const mission = loadMissionFile(SAMPLE_TEST_MISSION, {
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            playerSide: this.playerId
+        });
+        const losses = applyMissionBaseDamage({
+            world: this.world,
+            tileMap: this.tileMap,
+            mission,
+            playerSide: this.playerId,
+            entityFactory: this.entityFactory,
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            rules: gameData?.rules
+        });
+        const briefing = buildMissionBriefing(mission, losses);
+        const enemy = (this.match?.players || []).find((p) => p?.id && p.id !== this.playerId && p.type !== "open" && !p.neutral);
+        const enemySide = enemy?.id || "factionB";
+        spawnMissionEntities([
+            { kind: "unit", type: "scout", owner: enemySide, tx: 76, ty: 54, tag: "enemy-spotter" }
+        ], {
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            defaultOwner: enemySide,
+            rules: gameData?.rules
+        });
+        this.mission = mission;
+        this.missionLosses = losses;
+        this.missionBriefing = briefing;
+        this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+        this.missionRuntime = new MissionRuntime(mission, {
+            world: this.world,
+            match: this.match,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            playerSide: this.playerId,
+            rules: gameData?.rules,
+            onMessage: null
+        });
+        this.power?.refresh?.();
+        this.baseControls?.refresh?.();
+        if (briefing.lossSummary) {
+            this.showNotice?.(briefing.lossSummary, 20000);
+        }
+        return {
+            destroyed: losses.destroyed.length,
+            damaged: losses.damaged.length,
+            lossSummary: briefing.lossSummary
+        };
     }
 
     /** Ships and docks of the sides in the match, once its map has grown to the sea. */
@@ -2505,10 +2694,21 @@ export class GameScene {
     /** Save current match into IndexedDB single slot (UI10). */
     async saveToSlot() {
         const payload = this.saveMatch();
+        const saveMeta = this.getSaveMetadata();
         const meta = await saveMatchSlot({
             payload,
-            ...this.getSaveMetadata()
+            ...saveMeta
         });
+        if (this.params?.campaign) {
+            await saveCampaignActiveMatch({
+                campaignId: this.params.campaign.campaignId,
+                missionNumber: this.params.campaign.missionNumber,
+                payload,
+                playTimeMs: saveMeta.playTimeMs,
+                tick: saveMeta.tick,
+                mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+            });
+        }
         return meta;
     }
 
@@ -2665,22 +2865,46 @@ export class GameScene {
             trigger,
             listSlots: () => listSaveMetas(),
             onSaveNew: async (name) => {
+                const payload = this.saveMatch();
+                const saveMeta = this.getSaveMetadata();
                 const saved = await saveNamedMatch({
                     name,
-                    payload: this.saveMatch(),
-                    ...this.getSaveMetadata()
+                    payload,
+                    ...saveMeta
                 });
+                if (this.params?.campaign) {
+                    await saveCampaignActiveMatch({
+                        campaignId: this.params.campaign.campaignId,
+                        missionNumber: this.params.campaign.missionNumber,
+                        payload,
+                        playTimeMs: saveMeta.playTimeMs,
+                        tick: saveMeta.tick,
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                    });
+                }
                 this.inGameMenu?.setHasSave(true);
                 this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
                 return saved;
             },
             onOverwriteSlot: async (slotId, name) => {
+                const payload = this.saveMatch();
+                const saveMeta = this.getSaveMetadata();
                 const saved = await saveNamedMatch({
                     slotId,
                     name,
-                    payload: this.saveMatch(),
-                    ...this.getSaveMetadata()
+                    payload,
+                    ...saveMeta
                 });
+                if (this.params?.campaign) {
+                    await saveCampaignActiveMatch({
+                        campaignId: this.params.campaign.campaignId,
+                        missionNumber: this.params.campaign.missionNumber,
+                        payload,
+                        playTimeMs: saveMeta.playTimeMs,
+                        tick: saveMeta.tick,
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                    });
+                }
                 this.inGameMenu?.setHasSave(true);
                 this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
                 return saved;
@@ -2732,6 +2956,7 @@ export class GameScene {
                 online: !this.isSinglePlayerMatch(),
                 christmas: Boolean(this.christmas),
                 hasSave: false,
+                onOpenView: () => this.battleViews.open(),
                 onResume: () => this.closeInGameMenu(),
                 onSave: () => this.saveToSlot(),
                 onOpenSaveDialog: (trigger) => this.openSaveLoadDialog("save", trigger),
@@ -2750,6 +2975,13 @@ export class GameScene {
                 onSettings: () => this.openSettings(),
                 onRestart: () => {
                     this.closeInGameMenu(false);
+                    if (this.params?.campaign) {
+                        const { campaignId, missionNumber } = this.params.campaign;
+                        loadCampaignMissionStart({ campaignId, missionNumber })
+                            .then((launch) => this.manager.change(SCENES.LOADING, launch))
+                            .catch((err) => log.error("Campaign restart failed:", err));
+                        return;
+                    }
                     const { savedMatch: _drop, ...restartParams } = this.params || {};
                     this.manager.change(SCENES.LOADING, restartParams).catch((err) => log.error("Restart failed:", err));
                 },
@@ -2993,6 +3225,32 @@ export class GameScene {
             if (this.tutorial.update(this)) this.endMatch("won", { winner: this.playerId, reason: "tutorial" });
             return null;
         }
+        if (this.missionRuntime) {
+            const nowMs = this.world.simTimeMs ?? 0;
+            const dtSec = Math.max(0, (nowMs - (this._lastMissionSimMs ?? nowMs)) / 1000);
+            this._lastMissionSimMs = nowMs;
+            const result = this.missionRuntime.update(dtSec);
+            if (result.status === "won") {
+                this.endMatch("won", { winner: this.playerId, reason: result.reason || "mission-goals" });
+                return null;
+            }
+            if (result.status === "lost") {
+                this.endMatch("lost", { winner: null, reason: result.reason || "mission-failed" });
+                return null;
+            }
+            const assets = collectSideAssets(this.world, {
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units
+            }).get(this.playerId) || { vitalBuildings: 0, hqs: 0, mcvs: 0, units: 0 };
+            const defeated = this.missionRuntime.mission.allowNoBase
+                ? (assets.vitalBuildings === 0 && assets.units === 0)
+                : (assets.vitalBuildings === 0 && assets.mcvs === 0);
+            if (defeated) {
+                this.endMatch("lost", { winner: null, reason: "base-lost" });
+                return null;
+            }
+            return null;
+        }
         const verdict = evaluateMatchOutcome({
             world: this.world,
             match: this.match,
@@ -3109,8 +3367,17 @@ export class GameScene {
             battlefieldSnapshot,
             ...summary,
             ...details,
+            ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
             ...(carryOver ? { carryOver } : {})
         };
+        if (this.params?.campaign) {
+            const { campaignId, missionNumber } = this.params.campaign;
+            if (outcome === "won") {
+                recordCampaignVictory({ campaignId, missionNumber, carryOver }).catch(() => {});
+            } else if (outcome === "lost") {
+                recordCampaignDefeat({ campaignId, missionNumber }).catch(() => {});
+            }
+        }
         this.result = payload;
         if (typeof this.manager?.change === "function") {
             this.manager.change(SCENES.RESULTS, payload).catch((error) => {
@@ -3256,6 +3523,13 @@ export class GameScene {
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
+            if (this.terrainRenderer?.setMistOpacity) {
+                const mistOp = this.mistOverride ?? getMorningMistOpacity(
+                    this.dayNight?.hour ?? 12,
+                    this.tileMap?.biome ?? this.terrainRenderer.biome
+                );
+                this.terrainRenderer.setMistOpacity(mistOp);
+            }
             this.checkMatchOutcome();
         }
         if (!this.world) return;
@@ -3334,6 +3608,7 @@ export class GameScene {
             const waterAlpha = stepInterpolation(this.match, interpolation);
             const waterTimeSec = (this.world.simTimeMs + waterAlpha * (1000 / 15)) / 1000;
             this.terrainRenderer.setWaterTime(waterTimeSec);
+            this.battleViews?.prepareTerrain();
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
@@ -3346,6 +3621,7 @@ export class GameScene {
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
@@ -3685,6 +3961,8 @@ export class GameScene {
 
         this._windowCursorCleanup?.();
         this._windowCursorCleanup = null;
+        this.battleViews?.destroy();
+        this.battleViews = null;
         this.cursorController?.destroy();
         this.cursorController = null;
         this.scrollInput?.destroy();

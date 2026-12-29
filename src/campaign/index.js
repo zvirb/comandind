@@ -23,3 +23,54 @@ export {
     growMap,
     growMapAsync
 } from "../map/growMap.js";
+export {
+    MissionValidationError,
+    SAMPLE_TEST_MISSION,
+    isHqType,
+    isRefineryType,
+    isBuilderType,
+    checkMissionSurvivability,
+    validateMissionFile,
+    loadMissionFile,
+    spawnEntitySpec,
+    applyMissionBaseDamage,
+    formatMissionLossSummary,
+    buildMissionBriefing
+} from "./missionFile.js";
+export {
+    MissionRuntime,
+    spawnMissionEntity,
+    spawnMissionEntities,
+    startCampaignMission
+} from "./missionRuntime.js";
+export {
+    CAMPAIGN_ORDER,
+    CAMPAIGNS_1950,
+    getCampaignById,
+    getCampaignMission,
+    getNextCampaignId,
+    getOpponentFactionForCampaign,
+    computeGrowingMapLayout,
+    buildStarterMissionFile
+} from "./campaignCatalog.js";
+export {
+    CAMPAIGN_PROGRESS_KEY,
+    CAMPAIGN_PROGRESS_VERSION,
+    CAMPAIGN_DB_NAME,
+    CAMPAIGN_STORE_NAME,
+    createInitialCampaignProgress,
+    loadCampaignProgress,
+    saveCampaignProgress,
+    putCampaignBlob,
+    getCampaignBlob,
+    deleteCampaignBlob,
+    buildCampaignLaunchParams,
+    saveCampaignMissionStart,
+    saveCampaignActiveMatch,
+    loadCampaignMissionStart,
+    loadCampaignContinue,
+    recordCampaignVictory,
+    recordCampaignDefeat,
+    resetCampaignStore
+} from "./campaignStore.js";
+

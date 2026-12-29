@@ -78,6 +78,7 @@ export class ChunkedTerrainRenderer {
         this.autotileGrid = null; // the grid with its blended corners, made when first drawn
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.tint = 0xffffff;
+        this.mistOpacity = 0;
         this.quality = options.quality ?? "high";
         this.reducedMotion = Boolean(options.reducedMotion);
         this.waterAnimated = options.waterAnimated !== undefined
@@ -154,6 +155,14 @@ export class ChunkedTerrainRenderer {
         for (const entry of this.chunks.values()) {
             entry.sprite.tint = tint;
         }
+    }
+
+    /** Morning mist opacity over wetland water tiles (M37). */
+    setMistOpacity(opacity = 0) {
+        const clamped = Math.max(0, Math.min(0.85, Number(opacity) || 0));
+        if (Math.abs(clamped - this.mistOpacity) < 0.02) return;
+        this.mistOpacity = clamped;
+        this.invalidateAll();
     }
 
     /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
@@ -921,6 +930,13 @@ export class ChunkedTerrainRenderer {
         if (this.debugGround && this.ground && drawGroundDebugChunk(g, this.ground, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
+        if (this.mistOpacity > 0) {
+            const mistSprite = this._createMistSprite(rect, tileSize);
+            if (mistSprite) {
+                this._stamp(entry.texture, [mistSprite.sprite]);
+                mistSprite.texture.destroy(true);
+            }
+        }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
@@ -928,6 +944,107 @@ export class ChunkedTerrainRenderer {
             this.stats.peakCachedChunks = this.chunks.size;
         }
         return entry;
+    }
+
+    /** Smooth, seamless morning mist layer lying over water and damp river banks (M37). */
+    _createMistSprite(rect, tileSize) {
+        if (typeof document === "undefined") return null;
+        const { tiles, width: mapW, height: mapH } = this.grid;
+        const op = this.mistOpacity;
+        const pad = 2;
+        const step = 4; // 4 samples per tile -> silky smooth blurred mist with zero circle seams
+        const sw = rect.width * step;
+        const sh = rect.height * step;
+        const cw = sw + pad * step * 2;
+        const ch = sh + pad * step * 2;
+
+        // Build blurred tile coverage mask (water = 1.0, shore = 0.45) extending `pad` tiles outside chunk
+        const raw = new Float32Array(cw * ch);
+        const startX = rect.x0 - pad;
+        const startY = rect.y0 - pad;
+        for (let py = 0; py < ch; py++) {
+            const ty = Math.max(0, Math.min(mapH - 1, startY + Math.floor(py / step)));
+            const row = ty * mapW;
+            for (let px = 0; px < cw; px++) {
+                const tx = Math.max(0, Math.min(mapW - 1, startX + Math.floor(px / step)));
+                const t = tiles[row + tx];
+                raw[py * cw + px] = t === TERRAIN.WATER ? 1.0 : t === TERRAIN.SHORE ? 0.42 : 0.0;
+            }
+        }
+        // Two fast separable box blurs soften shorelines seamlessly across chunk edges
+        const tmp = new Float32Array(cw * ch);
+        const radius = 5;
+        const blurOnce = (src, dst) => {
+            for (let y = 0; y < ch; y++) {
+                const row = y * cw;
+                for (let x = 0; x < cw; x++) {
+                    let sum = 0;
+                    let cnt = 0;
+                    const x0 = Math.max(0, x - radius);
+                    const x1 = Math.min(cw - 1, x + radius);
+                    for (let ix = x0; ix <= x1; ix++) { sum += src[row + ix]; cnt++; }
+                    tmp[row + x] = sum / cnt;
+                }
+            }
+            for (let x = 0; x < cw; x++) {
+                for (let y = 0; y < ch; y++) {
+                    let sum = 0;
+                    let cnt = 0;
+                    const y0 = Math.max(0, y - radius);
+                    const y1 = Math.min(ch - 1, y + radius);
+                    for (let iy = y0; iy <= y1; iy++) { sum += tmp[iy * cw + x]; cnt++; }
+                    dst[y * cw + x] = sum / cnt;
+                }
+            }
+        };
+        const mask = new Float32Array(cw * ch);
+        blurOnce(raw, mask);
+        blurOnce(mask, raw);
+
+        // Quick exit when chunk has zero visible mist
+        let anyMist = false;
+        const ox = pad * step;
+        const oy = pad * step;
+        for (let py = 0; py < sh && !anyMist; py++) {
+            for (let px = 0; px < sw; px++) {
+                if (raw[(oy + py) * cw + (ox + px)] > 0.02) { anyMist = true; break; }
+            }
+        }
+        if (!anyMist) return null;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) return null;
+        const img = ctx.createImageData(sw, sh);
+        const data = img.data;
+
+        for (let py = 0; py < sh; py++) {
+            const wy = (rect.y0 + (py + 0.5) / step);
+            for (let px = 0; px < sw; px++) {
+                const wx = (rect.x0 + (px + 0.5) / step);
+                const cov = raw[(oy + py) * cw + (ox + px)];
+                if (cov <= 0.01) continue;
+                // Smooth world-space wispy ribbons (coprime to tile size -> zero grid repetition)
+                const wisp = 0.72
+                    + 0.18 * Math.sin(wx * 0.41 + wy * 0.17)
+                    + 0.12 * Math.sin(wx * 0.19 - wy * 0.53 + 1.4)
+                    + 0.08 * Math.cos(wx * 0.87 + wy * 0.71 - 0.8);
+                const alpha = Math.max(0, Math.min(1, cov * op * wisp * 1.15));
+                const idx = (py * sw + px) * 4;
+                data[idx] = 228;
+                data[idx + 1] = 234;
+                data[idx + 2] = 223;
+                data[idx + 3] = Math.round(alpha * 255);
+            }
+        }
+        ctx.putImageData(img, 0, 0);
+        const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+        const texture = new PIXI.Texture({ source });
+        const sprite = new PIXI.Sprite({ texture });
+        sprite.setSize(rect.width * tileSize, rect.height * tileSize);
+        return { sprite, texture };
     }
 
     /** Trees, crystals and bridge decks: the parts that lie on top of the ground. */

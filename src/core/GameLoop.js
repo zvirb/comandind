@@ -71,9 +71,18 @@ export class GameLoop {
         log.debug("Game loop stopped");
     }
     
+    // A visible child or the online clock can wake a throttled host.
+    // Replace its outstanding callback so there is still just one tick stream.
+    wake(timestamp = performance.now()) {
+        if (!this.isRunning || timestamp - this.lastTime < 15) return;
+        cancelAnimationFrame(this.rafId);
+        this.loop(timestamp);
+    }
+
     loop(timestamp) {
         if (!this.isRunning) return;
-        
+        timestamp = Math.max(timestamp, this.lastTime);
+
         try {
             // Calculate delta time
             const deltaTime = Math.min(timestamp - this.lastTime, 250); // Cap at 250ms to prevent huge jumps

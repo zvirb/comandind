@@ -16,13 +16,14 @@ import {
     normalizeWetState,
     stepWeatherMoisture
 } from "./wetGround.js";
+import { getJungleMovementCost } from "./wetlandRegion.js";
 import { WATER_DEPTH, computeWaterDepth, waterDepthAt } from "./waterDepth.js";
 
 export { WATER_DEPTH, computeWaterDepth, waterDepthAt };
 
 export const DEFAULT_TILE_SIZE = 48;
 
-export const BIOMES = Object.freeze(["temperate", "desert", "winter"]);
+export const BIOMES = Object.freeze(["temperate", "desert", "winter", "wetland"]);
 
 export const TERRAIN = Object.freeze({
     WATER: 0,
@@ -410,6 +411,8 @@ export class TileMap {
             return Infinity;
         }
         const terrainId = this.terrain[idx];
+        const jungleCost = getJungleMovementCost(terrainId, movementClass, this.biome);
+        if (jungleCost !== null) return jungleCost;
         return TERRAIN_COST[movementClass][terrainId];
     }
 

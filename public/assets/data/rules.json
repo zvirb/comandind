@@ -278,6 +278,23 @@
       "air": 1.0
     }
   },
+  "wetland": {
+    "swampSpeedMultiplier": {
+      "wheeled": 0.38,
+      "infantry": 0.72,
+      "tracked": 0.76,
+      "amphibious": 0.9,
+      "ship": 1.0,
+      "air": 1.0
+    },
+    "jungleTrackedCost": 2.2,
+    "jungleInfantryCost": 1.3,
+    "rainMultiplier": 1.8,
+    "mistHours": [5, 9],
+    "mistMaxOpacity": 0.42,
+    "fireSpreadMultiplier": 0.25,
+    "jungleConcealSpotTiles": 2.5
+  },
   "smog": {
     "clearMinutes": 10,
     "smogPerDirt": 2.1,

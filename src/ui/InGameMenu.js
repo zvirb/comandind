@@ -13,6 +13,7 @@ export class InGameMenu {
         online = false,
         christmas = false,
         hasSave = false,
+        onOpenView = null,
         onResume = () => {},
         onSave = null,
         onLoad = null,
@@ -31,6 +32,7 @@ export class InGameMenu {
         this.online = Boolean(online);
         this.christmas = Boolean(christmas);
         this.hasSave = Boolean(hasSave);
+        this.onOpenView = onOpenView;
         this.onResume = onResume;
         this.onSave = onSave;
         this.onLoad = onLoad;
@@ -263,6 +265,14 @@ export class InGameMenu {
             "div",
             { class: "ui-dialog__stack" },
             resumeBtn,
+            this.onOpenView ? makeBtn({
+                id: "ingame-menu-view",
+                label: "Open battlefield window",
+                onClick: () => {
+                    this.close(true);
+                    this.onOpenView();
+                }
+            }) : null,
             saveBtn,
             this.loadBtn,
             settingsBtn,

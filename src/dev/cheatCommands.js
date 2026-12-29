@@ -749,6 +749,36 @@ export const COMMANDS = {
             scene.closeBigMap?.();
             return "Big map closed";
         }
+    },
+
+    mist: {
+        usage: "mist [0..1|off]",
+        help: "Set morning mist opacity over water tiles (M37)",
+        run(scene, [arg]) {
+            if (!scene.terrainRenderer?.setMistOpacity) {
+                throw new CheatError("Active scene does not support morning mist.");
+            }
+            const next = arg === undefined || arg === "on"
+                ? 0.42
+                : arg === "off"
+                    ? 0
+                    : parseNumber(arg, { name: "mist", min: 0, max: 0.85 });
+            scene.terrainRenderer.setMistOpacity(next);
+            scene.mistOverride = arg === "off" ? 0 : next;
+            return `Mist opacity: ${next.toFixed(2)}`;
+        }
+    },
+
+    "mission-demo": {
+        usage: "mission-demo",
+        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals",
+        run(scene) {
+            if (typeof scene.activateMissionDemo !== "function") {
+                throw new CheatError("Active scene does not support mission-demo.");
+            }
+            const info = scene.activateMissionDemo();
+            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged`;
+        }
     }
 };
 
