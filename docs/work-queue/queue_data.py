@@ -6264,10 +6264,9 @@ RA("RA04", "Redraw strip mines, metal seams and cliffs in 3D", "L", ["GT01", "GT
     "Matches use these tiles instead of the plain shapes. Units still reach every seam by the ramp. (Later rows change this: walls that stop vehicles M51, cliffs from large pieces M52, no coloured seams M54.)",
     "The crater in the middle of the map gets the same treatment: today it is four flat blue rings with grey blocks around them (`src/map/mapFeatures.js`). A torn rim, earth thrown outwards and glowing crystal at the bottom."],
    read=("docs/design-system/terrain-art-spec.md",))
-RA("RA05", "Redraw wrecks, rubble, fields, crates and the supply plane in 3D", "M", ["GV05", "GV07", "GT07"],
-   "What lies on the ground after a battle and around a farm still belongs to the old flat set.",
+RA("RA05", "Redraw wrecks, rubble, crates and the supply plane in 3D", "M", ["GV05", "GV07", "GT07"],
+   "What lies on the ground after a battle still belongs to the old flat set (farm fields and pastures moved to RA13).",
    ["Wrecks of a light car, a truck, a tank and a heavy tank: burnt steel, turret blown off, one wheel gone. A fallen aircraft. Rubble for each size of building. Leave explosions, fire and smoke to the effects work.",
-    "Wheat in six steps from ploughed earth to bales, and pasture with a wooden fence and a trough. Animals are moving creatures with their own job, so leave them out.",
     "Supply plane, parachute, crate and drums as 1950s models."])
 RA("RA06", "Redraw the plainest 2050 vehicles that stay in use", "L", ["QA11"],
    "Six machines of the Equatorial Reclamation Front and one Mandate tank were made from very few parts: a box, a red lid and a gun.",
@@ -6331,6 +6330,16 @@ RA("RA12", "Draw all wild, farm and village animals in 3D", "M", ["GT07", "EC14"
    read=("docs/gameplay/farms-and-herds.md", "docs/design-system/unit-art-spec.md"),
    gate="All 12 species show in `?debug=roster&view=animals` (graze & walk) with 0 clipped cells; temperate, desert and winter match screenshots beside a 1950s tank/building; `npm run atlas` stays within budget; Jest and CI green.")
 GFX_IDS += ["RA12"]
+RA("RA13", "Day and night farms: seamless fields, fenced pastures, troughs, lanterns and night animal shading", "M",
+   ["GT07", "EC14", "RA12", "M16"],
+   "Farm wheat plots render as isolated rounded boxes with dark outlines stretched 1.16x1.5, pastures render as flat green squares, neither fields nor pastures nor farm/wild animals respond to day/night lighting, farms never play their daytime active work animations, and 1950s farmsteads lack warm night window/lantern glow.",
+   ["Replace isolated per-tile rounded-box wheat stamps and flat green pasture squares in `FarmLookSystem` with connected neighbor-aware ploughed fields (outer headland verges only, continuous multi-tile ridge-and-furrow relief, 2x Retina 6-stage growing/wind-swaying wheat and harvested conical stooks with sun-fading shadows) and contoured Tier 2/3 pastures (worn gate/trough aprons, 3D split-rail timber fences, swung-open gate, gatepost storm lantern, watering trough and hay racks) across temperate, desert and winter climates.",
+    "Integrate `DayNightSystem` into `FarmLookSystem`, `NightLookSystem` and `BuildingLookSystem`: shade soil, crops, pastures, fences, troughs, fallen hunted animals and living `AnimalComponent` herds smoothly across day, dusk, night and dawn with warm amber homestead & gate-lantern light falloff, vanish sun shadows at night, and run daytime `active` vs calm nighttime `idle` animations on working farms.",
+    "Upgrade the 1950s 3D HD farmstead models (`a-1950-ration-farm`, `b-1950-oasis-farm`, `c-1950-alpine-greenhouse`) to replace boxy south-pad cubes on the UNCC Ration Farm with realistic crop drills/sheaves/crates and add warm night window, doorway-lantern and glasshouse interior lighting; re-render sheets and cameos."],
+   area="src/rendering, art/buildings, art/cameos, art/shared, scripts/art",
+   read=("docs/gameplay/farms-and-herds.md", "docs/design-system/resources-economy.md", "docs/design-system/building-art-spec.md"),
+   gate="Unit tests for field connectivity, day/night farm & animal shading, and `tests/farmResources.test.js`; `npm run build`; before and after daytime (12:00) and nighttime (00:00) match screenshots across farm tiers and factions via `game-check`.")
+GFX_IDS += ["RA13"]
 # Markus, 27 Dec 2026: "a comprehensive building roster broken down by settlement scale" (villages, big towns, major cities, and buildings of
 # the story), with the tip to build modular kits. CV21 to CV28 hold what the rows above did not have yet; the list page maps every item.
 CV("CV21", "1950s villages: small trades, faith, water and the edge of the village", "M", ["CV01"],
@@ -10901,7 +10910,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
          "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
-         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "B38", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
+         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
 
