@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { Camera } from "../../core/Camera.js";
+import { resolveForFaction } from "../../data/gameData.js";
 import { BuildingComponent, FuelComponent, UnitComponent } from "../../ecs/index.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
@@ -108,7 +109,9 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
     expect(milestoneCounts.factory).toBe(1);
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
-    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 }); // none of them twice
+    const barracksId = resolveForFaction("barracks", "buildings", faction, gameData.buildings) || "barracks";
+    const refineryId = resolveForFaction("refinery", "buildings", faction, gameData.buildings) || "refinery";
+    expect(milestoneCounts).toMatchObject({ [barracksId]: 1, [refineryId]: 1 }); // none of them twice
     expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
 }, 240000);

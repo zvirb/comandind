@@ -507,7 +507,7 @@ export class BaseBuildingSystem extends System {
     /** Whether a harvester gets from a depot to this spot. Right beside the base nobody asks. */
     canDriveTo(spot, friendlyBuildings) {
         const beside = friendlyBuildings.map(({ buildRadiusTiles, ...building }) => building);
-        const depots = friendlyBuildings.filter(({ buildingType }) => DEPOT_TYPES.includes(buildingType));
+        const depots = friendlyBuildings.filter(({ buildingType }) => DEPOT_TYPES.includes(buildingType) || hasBuildingCapability(buildingType, "dropoff", this.buildingDefs));
         if (!this.pathfinding?.nav || depots.length === 0 || isNearFriendlyBuilding({ ...spot, friendlyBuildings: beside })) return true;
         const roads = this.pathfinding.nav.layer("wheeled", 1);
         const areasRound = ({ tx, ty, width, height }) => {

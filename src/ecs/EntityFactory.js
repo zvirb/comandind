@@ -24,6 +24,7 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    resolveForFaction,
     standInTint,
     handlingOf,
     turretHandlingOf,
@@ -564,10 +565,11 @@ export class EntityFactory {
     createBase(centerX, centerY, faction = FACTION_IDS[0]) {
         const tile = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
         const hqId = headquartersIdForFaction(this.gameData.buildings, faction);
+        const powerId = resolveForFaction("power", "buildings", faction, this.gameData.buildings) || "power";
         const barracksId = findBuildingForFaction(this.gameData.buildings, faction, "build-infantry")?.id ?? "barracks";
         const layout = [
             [hqId, 0, 0],
-            ["power", 4 * tile, 0],
+            [powerId, 4 * tile, 0],
             [barracksId, 0, 4 * tile]
         ];
         const buildings = [];
