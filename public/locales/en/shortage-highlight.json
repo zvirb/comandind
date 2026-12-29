@@ -1,0 +1,10 @@
+{
+  "stoppedMaterials": "{name}: {missing} missing",
+  "stoppedMaterialsWithEta": "{name}: {missing} missing, {inbound} on the way, {eta} s",
+  "stoppedPower": "Stopped: no power",
+  "onHold": "On hold",
+  "moreCount": "+{count}",
+  "haveNeed": "{have} / {need}",
+  "tabBadgeLabel": "{count} stopped by shortage",
+  "srStopped": "{build} stopped: {detail}"
+}
