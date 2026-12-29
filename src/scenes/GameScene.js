@@ -32,6 +32,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -652,6 +653,8 @@ export class GameScene {
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
+            this.world.genevaFieldTech = gameData.rules?.genevaFieldTech ?? null;
+            this.world.addSystem(new CrystalBatterySystem(this.world));
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
@@ -1179,6 +1182,22 @@ export class GameScene {
         this.projectileSystem.onFire = (shot) => {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
+        };
+        this.projectileSystem.onWhistle = (warning) => {
+            this.sounds?.shellWhistled(warning);
+            if (warning.attackerSide === this.playerId) return;
+            const alertRadius = (warning.weapon?.splash?.radius ?? 2.5) * this.tileMap.tileSize * 1.5;
+            for (const entity of this.world.entities) {
+                if (!entity.active || entity.destroyed) continue;
+                const owner = entity.getComponent?.(UnitComponent) ?? entity.getComponent?.(BuildingComponent);
+                if ((owner?.playerId ?? owner?.faction) !== this.playerId) continue;
+                const pos = entity.getComponent?.(TransformComponent);
+                if (!pos) continue;
+                if (Math.hypot(pos.x - warning.x, pos.y - warning.y) <= alertRadius) {
+                    this.emitAlert({ kind: "under-long-range-fire", x: warning.x, y: warning.y });
+                    break;
+                }
+            }
         };
         this.projectileSystem.onImpact = (impact) => {
             effects.shotLanded(impact);

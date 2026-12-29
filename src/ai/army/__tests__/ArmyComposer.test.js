@@ -70,7 +70,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 10
         });
-        expect((ownedCounts.aa || 0) / 10).toBeGreaterThanOrEqual(0.6);
+        expect(((ownedCounts["twin-flak-tank"] || 0) + (ownedCounts.aa || 0)) / 10).toBeGreaterThanOrEqual(0.6);
     });
 
     test("builds anti-armour counters against scouted heavy tanks", () => {
@@ -82,7 +82,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 10
         });
-        const antiArmour = (ownedCounts["heavy-tank"] || 0) + (ownedCounts["line-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts["bazooka-soldier"] || 0) + (ownedCounts.rocket || 0);
+        const antiArmour = (ownedCounts["heavy-gun-tank"] || 0) + (ownedCounts["heavy-tank"] || 0) + (ownedCounts["line-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts["bazooka-soldier"] || 0) + (ownedCounts.rocket || 0);
         expect(antiArmour / 10).toBeGreaterThanOrEqual(0.7);
     });
 
@@ -118,7 +118,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 6
         });
-        expect(before.ownedCounts.aa || 0).toBe(0);
+        expect((before.ownedCounts["twin-flak-tank"] || 0) + (before.ownedCounts.aa || 0)).toBe(0);
 
         // Once enemy bombers are sighted, AI immediately pivots to AA counters.
         for (let i = 1; i <= 4; i++) intel.recordSighting(`e-bomber-${i}`, "bomber", 10000);
@@ -128,7 +128,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 6
         });
-        expect(after.ownedCounts.aa || 0).toBeGreaterThanOrEqual(4);
+        expect((after.ownedCounts["twin-flak-tank"] || 0) + (after.ownedCounts.aa || 0)).toBeGreaterThanOrEqual(4);
     });
 
     test("falls back to unlocked Tier 1 rocket infantry before factory exists", () => {
@@ -157,7 +157,7 @@ describe("ArmyComposer (AI04)", () => {
             unitDefs: UNITS,
             buildingDefs: BUILDINGS
         });
-        expect(tier2Only.itemId).not.toBe("heavy-tank");
+        expect(tier2Only.itemId).not.toBe("heavy-gun-tank");
         expect(["line-tank", "bazooka-soldier"]).toContain(tier2Only.itemId);
 
         const tier4Ready = chooseNextCounterUnit({
@@ -169,7 +169,7 @@ describe("ArmyComposer (AI04)", () => {
             unitDefs: UNITS,
             buildingDefs: BUILDINGS
         });
-        expect(tier4Ready.itemId).toBe("heavy-tank");
+        expect(tier4Ready.itemId).toBe("heavy-gun-tank");
     });
 
     test("expires stale enemy sightings after maxAgeMs", () => {

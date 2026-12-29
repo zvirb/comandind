@@ -29,9 +29,11 @@ import {
     isShellModeUnlocked,
     remanCostOf
 } from "../ecs/combat/indirectDefences.js";
+import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
@@ -1013,9 +1015,11 @@ export class BaseControls {
         this.endTool();
         this.placingFrom = yardId;
         const def = this.base.buildingDefs.get(buildingType);
-        const { width, height, range } = def;
-        const minRange = def.weaponInfo?.minRange ?? def.minRange ?? 0;
-        const isIndirect = weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
+        const stratSpec = getStratosphericGunSpec(def);
+        const { width, height } = def;
+        const range = stratSpec ? effectiveStratosphericMaxRangeTiles(stratSpec, this.tileMap) : def.range;
+        const minRange = stratSpec ? stratSpec.minRangeTiles : (def.weaponInfo?.minRange ?? def.minRange ?? 0);
+        const isIndirect = Boolean(stratSpec) || weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
         const indirectSightCheck = isIndirect && this.dayNight?.visibilityGrid
             ? (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
             : null;
@@ -1893,10 +1897,12 @@ export class BaseControls {
         const kitSummary = mode.units.map((u) => {
             const unit = u.getComponent(UnitComponent);
             if (!unit) return null;
+            const bat = u.getComponent(CrystalBatteryComponent);
             return [
                 unit.attackKitId || "",
                 unit.ammoMode || "",
-                unit.conversionJob ? [unit.conversionJob.kitId, Math.ceil((unit.conversionJob.remainingMs || 0) / 1000)] : null
+                unit.conversionJob ? [unit.conversionJob.kitId, Math.ceil((unit.conversionJob.remainingMs || 0) / 1000)] : null,
+                bat ? [bat.active, Math.round(bat.level() * 100), bat.canActivate()] : null
             ];
         });
         const convSystem = this.world?.vehicleConversionSystem ?? null;
@@ -2003,10 +2009,36 @@ export class BaseControls {
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
+        const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...kitNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ordersGrid);
         this.unitCard.hidden = false;
+    }
+
+    _buildCrystalBatteryNodes(units) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const carriers = units.filter((u) => u?.hasComponent?.(CrystalBatteryComponent));
+        if (carriers.length === 0) return [];
+        const batteries = carriers.map((u) => u.getComponent(CrystalBatteryComponent));
+        const anyActive = batteries.some((b) => b.active);
+        const anyCanActivate = batteries.some((b) => b.canActivate());
+        const avgPct = Math.round((batteries.reduce((sum, b) => sum + b.level(), 0) / batteries.length) * 100);
+        const entityIds = carriers.map((u) => u.id);
+        const btn = button({
+            label: anyActive ? `Battery on (${avgPct}%)` : `Crystal battery (${avgPct}%)`,
+            pressed: anyActive,
+            disabled: !anyActive && !anyCanActivate,
+            onClick: () => {
+                this.commandSystem?.enqueue?.(COMMAND_TYPES.SET_CRYSTAL_BATTERY, { entityIds, enabled: !anyActive }, {
+                    tick: this.world?.tick ?? 0,
+                    playerId: this.playerId
+                });
+                this.refresh();
+            }
+        });
+        btn.id = "crystal-battery-btn";
+        return [btn];
     }
 
     _buildVehicleKitNodes(units, convSystem, converterAvailable) {

@@ -213,6 +213,7 @@ export function computeDesiredComposition({
         const def = lookupDef(unitDefs, unitId);
         if (unitDefs && !def) return false;
         if (def && !isAvailableToFaction(def, faction)) return false;
+        if (def && !def.weapon) return false;
         if (factionRosterIds && !factionRosterIds.has(unitId)) return false;
         const producer = getProducerForUnit(unitId, unitDefs, buildingDefs, faction);
         if (completedBuildings) {

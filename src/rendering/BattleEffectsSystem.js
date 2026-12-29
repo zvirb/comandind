@@ -8,10 +8,12 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
+import { BuildingComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
+import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/combat/rangefinderFireControl.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
+import { isRunningSilentBattery } from "../ecs/supply/crystalBattery.js";
 import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
@@ -60,6 +62,8 @@ export class BattleEffectsSystem extends System {
         this.stepSeconds = 0;
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
+        this.warningGraphics = new PIXI.Graphics();
+        this.container.addChild(this.warningGraphics);
         application.addToLayer(this.container, "effects");
     }
 
@@ -271,6 +275,50 @@ export class BattleEffectsSystem extends System {
             if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
+        this.drawShellWarnings(now);
+        this.drawGenevaFieldOverlays(now);
+    }
+
+    /** Cyan silent-battery ring and Computing Truck link aura (AB19). */
+    drawGenevaFieldOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(now / 180);
+        const ctRadiusPx = resolveComputingTruckRules(this.world).radiusTiles * this.tileSize;
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            if (isRunningSilentBattery(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.72).stroke({ color: 0x38bdf8, width: 2.2, alpha: 0.85 * pulse });
+            }
+            if (isComputingTruckEntity(entity)) {
+                g.circle(pos.x, pos.y, ctRadiusPx).stroke({ color: 0x67e8f9, width: 1.5, alpha: 0.32 * pulse });
+                g.circle(pos.x, pos.y, this.tileSize * 0.85).stroke({ color: 0x67e8f9, width: 2, alpha: 0.7 * pulse });
+            }
+        }
+    }
+
+    /** Incoming warning reticle for whistling stratospheric siege shells (AB12). */
+    drawShellWarnings(now) {
+        const g = this.warningGraphics;
+        g.clear();
+        const pulse = this.reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(now / 90);
+        for (const shot of this.projectiles.getActiveProjectiles()) {
+            if (!shot.whistleWarned || !this.isOnScreen(shot.targetX, shot.targetY)) continue;
+            const radiusPx = Math.max(this.tileSize * 1.25, (shot.weapon?.splash?.radius ?? 2.5) * this.tileSize);
+            const rem = shot.speedPx > 0 ? Math.max(0, shot.totalDistance - shot.traveled) / shot.speedPx : 0;
+            const lead = Math.max(0.2, shot.weapon?.whistleLeadSeconds ?? 1.35);
+            const tighten = 1 + Math.min(1, rem / lead) * 0.35;
+            const x = shot.targetX;
+            const y = shot.targetY;
+            g.circle(x, y, radiusPx * tighten).stroke({ color: 0xf59e0b, width: 2.5, alpha: 0.75 * pulse });
+            g.circle(x, y, radiusPx * 0.45).stroke({ color: 0xef4444, width: 2, alpha: 0.9 * pulse });
+            const arm = Math.max(14, radiusPx * 0.25);
+            g.moveTo(x - arm, y).lineTo(x + arm, y).stroke({ color: 0xef4444, width: 2, alpha: 0.85 * pulse });
+            g.moveTo(x, y - arm).lineTo(x, y + arm).stroke({ color: 0xef4444, width: 2, alpha: 0.85 * pulse });
+        }
     }
 
     /** Shells, bombs and rockets in the air. `lag` is how many seconds the picture is behind the engine. */
@@ -344,6 +392,7 @@ export class BattleEffectsSystem extends System {
         this.effects.length = 0;
         this.puffs.length = 0;
         this.sprites.length = 0;
+        this.warningGraphics.destroy();
         this.container.destroy({ children: true });
     }
 }
