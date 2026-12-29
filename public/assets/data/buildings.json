@@ -3563,7 +3563,7 @@
     "buildTime": 7,
     "health": 380,
     "armour": "concrete",
-    "weapon": "kit-recoilless-57",
+    "weapon": "turret-gun",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
