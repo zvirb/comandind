@@ -2004,12 +2004,14 @@ export const TOWN_TECH_TREE = {
                 "steel": 4
             },
             "art": [
+                "coastguard-station",
                 "marine-fire-police-pier",
                 "marine-fire-police-pier-alpine",
                 "marine-fire-police-pier-desert"
             ],
             "climateArt": {
                 "temperate": [
+                    "coastguard-station",
                     "marine-fire-police-pier"
                 ],
                 "winter": [
@@ -2701,6 +2703,7 @@ export const TOWN_TECH_TREE = {
                 "cruise-terminal",
                 "cruise-terminal-alpine",
                 "cruise-terminal-desert",
+                "ferry-port",
                 "marina",
                 "marina-alpine",
                 "marina-desert"
@@ -2708,6 +2711,7 @@ export const TOWN_TECH_TREE = {
             "climateArt": {
                 "temperate": [
                     "cruise-terminal",
+                    "ferry-port",
                     "marina"
                 ],
                 "winter": [
@@ -2825,8 +2829,14 @@ export const TOWN_TECH_TREE = {
                 "bricks": 0,
                 "steel": 4
             },
-            "art": [],
-            "climateArt": {}
+            "art": [
+                "fishing-smokehouse"
+            ],
+            "climateArt": {
+                "temperate": [
+                    "fishing-smokehouse"
+                ]
+            }
         },
         {
             "id": "flats",
@@ -3469,8 +3479,14 @@ export const TOWN_TECH_TREE = {
                 "bricks": 6,
                 "steel": 18
             },
-            "art": [],
-            "climateArt": {}
+            "art": [
+                "industrial-port"
+            ],
+            "climateArt": {
+                "temperate": [
+                    "industrial-port"
+                ]
+            }
         },
         {
             "id": "inn",
@@ -5259,8 +5275,14 @@ export const TOWN_TECH_TREE = {
                 "bricks": 4,
                 "steel": 10
             },
-            "art": [],
-            "climateArt": {}
+            "art": [
+                "small-shipyard"
+            ],
+            "climateArt": {
+                "temperate": [
+                    "small-shipyard"
+                ]
+            }
         },
         {
             "id": "small-synagogue",
@@ -5531,8 +5553,18 @@ export const TOWN_TECH_TREE = {
                 "bricks": 0,
                 "steel": 0
             },
-            "art": [],
-            "climateArt": {}
+            "art": [
+                "stilt-house",
+                "stilt-house-b",
+                "stilt-house-c"
+            ],
+            "climateArt": {
+                "temperate": [
+                    "stilt-house",
+                    "stilt-house-b",
+                    "stilt-house-c"
+                ]
+            }
         },
         {
             "id": "stock-exchange",
