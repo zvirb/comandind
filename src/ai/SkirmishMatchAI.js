@@ -71,7 +71,7 @@ const CADENCE_BY_DIFFICULTY = Object.freeze({
         maxWave: 5,
         microOverrides: Object.freeze({ enableFocusFire: false, enableRetreat: false, enableKiting: false })
     }),
-    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, minWave: 8, waveGrowth: 1, maxWave: 14, microOverrides: Object.freeze({}) }),
+    normal: Object.freeze({ buildMs: 2200, placeMs: 1200, minWave: 7, waveGrowth: 1, maxWave: 14, microOverrides: Object.freeze({}) }),
     hard: Object.freeze({ buildMs: 400, placeMs: 350, minWave: 10, waveGrowth: 2, maxWave: 24, microOverrides: Object.freeze({}) }),
     brutal: Object.freeze({ buildMs: 150, placeMs: 200, minWave: 12, waveGrowth: 2, maxWave: 30, microOverrides: Object.freeze({}) })
 });
