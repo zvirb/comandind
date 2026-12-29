@@ -1,3 +1,3 @@
 import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export const drawFrame = createSheetDrawer("n-floating-cargo");
+export const drawFrame = createSheetDrawer("n-floating-cargo", undefined, "shared");
