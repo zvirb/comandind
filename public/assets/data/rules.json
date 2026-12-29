@@ -734,5 +734,19 @@
     { "maxSides": 2, "farShoresNeeded": 1, "townsOnMap": 3, "townsNeeded": 2, "prizesOnMap": 3, "prizesNeeded": 2 },
     { "maxSides": 4, "farShoresNeeded": 2, "townsOnMap": 5, "townsNeeded": 3, "prizesOnMap": 5, "prizesNeeded": 3 },
     { "maxSides": 8, "farShoresNeeded": 3, "townsOnMap": 7, "townsNeeded": 4, "prizesOnMap": 7, "prizesNeeded": 4 }
-  ]
+  ],
+  "supplyDump": {
+    "capacity": 60,
+    "footprint": 3,
+    "minSpacingTiles": 20,
+    "refuelRadiusTiles": 5,
+    "repairRadiusTiles": 5,
+    "fieldWorksRadiusTiles": 8,
+    "fieldWorksAllowed": ["wall", "turret", "aa-site"],
+    "repairHpPerSec": 12,
+    "repairSteelPerHp": 0.04,
+    "burnDamagePerDiesel": 4.5,
+    "burnDamagePerOther": 1.2,
+    "burnRadiusTiles": 4
+  }
 }

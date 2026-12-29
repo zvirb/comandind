@@ -37,6 +37,7 @@ import {
     stanceChaseLimitPx,
     stanceOf
 } from "./combat/stances.js";
+import { advancePatrolStep, updateEscortGuard } from "./orders/unitCommands.js";
 import {
     notifyOutOfReachHit,
     stepOutOfReachReaction,
@@ -729,6 +730,9 @@ export class CombatSystem extends System {
     findTarget(entity, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const combat = entity.getComponent(CombatComponent);
         const now = combat.simNow();
+        if (stanceOf(entity) === STANCES.HOLD_FIRE && !isOrderedToAttack(entity)) {
+            return null;
+        }
         if (stanceOf(entity) === STANCES.RETURN_FIRE && !isOrderedToAttack(entity) && !(combat.provokedBy?.length > 0 || combat.lastAttackerId)) {
             return null;
         }
@@ -1010,7 +1014,7 @@ export class AISystem extends System {
             ai.trailId = null;
             return true;
         }
-        if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving) return true;
+        if (orders?.currentCommand === "patrol" && entity.getComponent(MovementComponent)?.isMoving && !Array.isArray(ai.patrolLegs)) return true;
         if (ai.isOnOrders) ai.setPost(entity.getComponent(TransformComponent));
         if (ai.isOnOrders) ai.trailId = null;
         ai.isOnOrders = false;
@@ -1062,6 +1066,10 @@ export class AISystem extends System {
             const transform = entity.getComponent(TransformComponent);
             if (transform) ai.setPost(transform);
             return;
+        }
+
+        if (ai.escortTargetId) {
+            updateEscortGuard(this.world, entity, ai, entity.getComponent(CommandComponent), entity.getComponent(MovementComponent));
         }
 
         if (ai.behaviorType === "patrol") {
@@ -1192,7 +1200,27 @@ export class AISystem extends System {
     }
 
     handlePatrolBehavior(entity, stance = stanceOf(entity)) {
-        // TODO: Implement patrol behavior
+        const ai = entity.getComponent(AIComponent);
+        const orders = entity.getComponent(CommandComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const combat = entity.getComponent(CombatComponent);
+        if (Array.isArray(ai?.patrolLegs) && ai.patrolLegs.length >= 2) {
+            // Look for enemies within stance alert range while patrolling.
+            const alertRadius = stanceAlertRadiusPx(ai, stance);
+            const nearbyEnemy = alertRadius > 0
+                ? this.findStanceEnemy(entity, alertRadius, Infinity, stance)
+                : null;
+            if (nearbyEnemy) {
+                markTrail(ai, nearbyEnemy, ai.simNow());
+                if (movement && !combat?.target && !combat?.repositioning) {
+                    const ePos = nearbyEnemy.getComponent(TransformComponent);
+                    if (ePos) movement.setTarget(ePos.x, ePos.y);
+                }
+                return;
+            }
+            advancePatrolStep(entity, ai, orders, movement, combat);
+            return;
+        }
         if (stance === STANCES.AGGRESSIVE) {
             this.handleAggressiveBehavior(entity);
             return;

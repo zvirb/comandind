@@ -165,7 +165,7 @@ describe("Stats: Faction B buildings (SB-W24, SB-B18, SB-B19, SB-B20, SB-B21, SB
 
     test("SB-W01..SB-W05 update factionB HQ/dropoff resolution and keep blueglass-boiler dirty", () => {
         expect(headquartersIdForFaction(buildings, "factionB")).toBe("command-trailer");
-        expect(dropoffTypesForFaction(buildings, "factionB")).toEqual(["crushing-yard", "command-trailer"]);
+        expect(dropoffTypesForFaction(buildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
         expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).toContain("power-adv");
         expect(buildings.get("blueglass-boiler").energyType).toBe("dirty");
         expect(buildings.get("crushing-yard").bringsUnit).toBe("harvester");

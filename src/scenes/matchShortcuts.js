@@ -6,7 +6,7 @@
 
 import { CommandComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { isBuildingEntity } from "../ecs/selectionMath.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -67,6 +67,9 @@ export class MatchShortcuts {
             stanceAggressive: () => this.orderStance("aggressive"),
             stanceGuard: () => this.orderStance("guard"),
             stanceReturnFire: () => this.orderStance("return_fire"),
+            holdFire: () => this.orderStance("hold_fire"),
+            patrol: () => this.orderPatrol(),
+            scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
@@ -290,7 +293,31 @@ export class MatchShortcuts {
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
+        if (!entityIds) return;
+        this.choosePlace("Click a place to guard or a friendly unit to escort.", (place) => {
+            const hit = this.selection.getEntityAtPosition?.(place.x, place.y);
+            const mySide = this.scene.playerId;
+            const isFriendly = hit
+                && hit.active
+                && !isBuildingEntity(hit)
+                && !entityIds.includes(hit.id)
+                && !areSidesEnemies(mySide, sideOf(hit), this.scene.world);
+            if (isFriendly) {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, targetId: hit.id });
+            } else {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, ...place });
+            }
+        }, "guard");
+    }
+
+    orderPatrol() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to patrol first.");
+        if (entityIds) this.choosePlace("Click where to patrol to.", (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
+    }
+
+    orderScatter() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to scatter first.");
+        if (entityIds) this.send(COMMAND_TYPES.SCATTER, { entityIds });
     }
 
     orderStop() {

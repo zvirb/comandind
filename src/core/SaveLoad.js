@@ -33,6 +33,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
+import { PierDockComponent } from "../ecs/building/pier.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
@@ -42,6 +43,7 @@ import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
 import { OffshoreRigComponent, TankerBargeComponent } from "../ecs/economy/OffshoreOilSystem.js";
+import { SupplyDumpComponent } from "../ecs/economy/SupplyDumpSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
@@ -183,6 +185,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     ResourceNodeComponent,
     BlossomTreeComponent,
     RubbleComponent,
+    PierDockComponent,
     WreckComponent,
     FuelComponent,
     SupplySourceComponent,
@@ -194,7 +197,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     ShipTurretComponent,
     SinkingShipComponent,
     OffshoreRigComponent,
-    TankerBargeComponent
+    TankerBargeComponent,
+    SupplyDumpComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
