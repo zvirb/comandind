@@ -255,13 +255,85 @@
     },
     "techTiers": {
       "type": "object",
-      "description": "Buildings a faction must own to open each tier. Tier 1 is always open.",
+      "description": "Buildings required to start each tier's research at the headquarters, plus duration and unlocked-tier resource costs (Q59, Q74). Tier 1 is always open.",
       "required": ["2", "3", "4"],
       "additionalProperties": false,
       "properties": {
-        "2": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-        "3": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-        "4": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } }
+        "2": {
+          "type": "object",
+          "required": ["buildings", "seconds", "costs"],
+          "additionalProperties": false,
+          "properties": {
+            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
+            "seconds": { "type": "integer", "minimum": 1 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "3": {
+          "type": "object",
+          "required": ["buildings", "seconds", "costs"],
+          "additionalProperties": false,
+          "properties": {
+            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
+            "seconds": { "type": "integer", "minimum": 1 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "4": {
+          "type": "object",
+          "required": ["buildings", "seconds", "costs"],
+          "additionalProperties": false,
+          "properties": {
+            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
+            "seconds": { "type": "integer", "minimum": 1 },
+            "costs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "food": { "type": "integer", "minimum": 0 },
+                "concrete": { "type": "integer", "minimum": 0 },
+                "steel": { "type": "integer", "minimum": 0 },
+                "diesel": { "type": "integer", "minimum": 0 },
+                "copper": { "type": "integer", "minimum": 0 },
+                "crystal": { "type": "integer", "minimum": 0 },
+                "plastics": { "type": "integer", "minimum": 0 },
+                "helium": { "type": "integer", "minimum": 0 },
+                "dirty-energy": { "type": "integer", "minimum": 0 },
+                "clean-energy": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
       }
     },
     "lines": {
@@ -644,6 +716,41 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "veterancy": {
+      "type": "object",
+      "description": "Five-rank unit veterancy XP split, thresholds, stat bonuses, and self-repair (U15 / Q27).",
+      "additionalProperties": false,
+      "properties": {
+        "maxRank": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "damageSharePermille": { "type": "integer", "minimum": 0 },
+        "killSharePermille": { "type": "integer", "minimum": 0 },
+        "outOfCombatDelayMs": { "type": "integer", "minimum": 0 },
+        "ranks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "rank",
+              "costMultiplierPermille",
+              "damageBonusPercent",
+              "reloadSpeedupPercent",
+              "maxHpBonusPercent",
+              "selfHealPerSecond"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "rank": { "type": "integer", "minimum": 0 },
+              "costMultiplierPermille": { "type": "integer", "minimum": 0 },
+              "damageBonusPercent": { "type": "integer", "minimum": 0 },
+              "reloadSpeedupPercent": { "type": "integer", "minimum": 0 },
+              "maxHpBonusPercent": { "type": "integer", "minimum": 0 },
+              "selfHealPerSecond": { "type": "integer", "minimum": 0 }
+            }
+          }
         }
       }
     }

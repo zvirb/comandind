@@ -133,17 +133,50 @@
     "clean-energy": 0
   },
   "techTiers": {
-    "2": [
-      "refinery",
-      "factory"
-    ],
-    "3": [
-      "radar"
-    ],
-    "4": [
-      "tech",
-      "repair"
-    ]
+    "2": {
+      "buildings": [
+        "refinery",
+        "factory"
+      ],
+      "seconds": 780,
+      "costs": {
+        "food": 48,
+        "concrete": 110,
+        "steel": 140,
+        "dirty-energy": 14
+      }
+    },
+    "3": {
+      "buildings": [
+        "radar"
+      ],
+      "seconds": 960,
+      "costs": {
+        "food": 64,
+        "concrete": 140,
+        "steel": 180,
+        "diesel": 90,
+        "copper": 96,
+        "crystal": 36,
+        "clean-energy": 4
+      }
+    },
+    "4": {
+      "buildings": [
+        "tech",
+        "repair"
+      ],
+      "seconds": 1080,
+      "costs": {
+        "food": 84,
+        "concrete": 180,
+        "steel": 240,
+        "diesel": 130,
+        "copper": 135,
+        "crystal": 54,
+        "clean-energy": 8
+      }
+    }
   },
   "mapSizes": [
     {
@@ -536,6 +569,20 @@
     ],
     "opticalImmuneBuildings": [
       "rangefinder-balloon"
+    ]
+  },
+  "veterancy": {
+    "maxRank": 5,
+    "damageSharePermille": 500,
+    "killSharePermille": 500,
+    "outOfCombatDelayMs": 5000,
+    "ranks": [
+      { "rank": 0, "costMultiplierPermille": 0, "damageBonusPercent": 0, "reloadSpeedupPercent": 0, "maxHpBonusPercent": 0, "selfHealPerSecond": 0 },
+      { "rank": 1, "costMultiplierPermille": 1000, "damageBonusPercent": 6, "reloadSpeedupPercent": 4, "maxHpBonusPercent": 6, "selfHealPerSecond": 0 },
+      { "rank": 2, "costMultiplierPermille": 2500, "damageBonusPercent": 12, "reloadSpeedupPercent": 8, "maxHpBonusPercent": 12, "selfHealPerSecond": 0 },
+      { "rank": 3, "costMultiplierPermille": 4500, "damageBonusPercent": 18, "reloadSpeedupPercent": 12, "maxHpBonusPercent": 18, "selfHealPerSecond": 1 },
+      { "rank": 4, "costMultiplierPermille": 7000, "damageBonusPercent": 24, "reloadSpeedupPercent": 16, "maxHpBonusPercent": 24, "selfHealPerSecond": 2 },
+      { "rank": 5, "costMultiplierPermille": 10000, "damageBonusPercent": 30, "reloadSpeedupPercent": 20, "maxHpBonusPercent": 30, "selfHealPerSecond": 4 }
     ]
   }
 }

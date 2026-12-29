@@ -15,7 +15,8 @@ const HELP = `game-check: open the built game in a headless browser, check for e
 Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...]
 
 Pages (default: menu game). Add a query string for options, quoted in the shell:
-  menu, setup, game     clicks through the real menus; game waits for the sprites to load
+  boot, menu, credits, settings   add ?skin=factionB to simulate the last side played
+  setup, game           clicks through the real menus; game waits for the sprites to load
   roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
                         view: overview, facings, silhouette, buildings, animals; anim: idle, move, fire, death (animals: graze, idle, walk, run, death); team: 0-7
   ui                    design gallery "ui?section=hud"
@@ -25,8 +26,9 @@ Options:
   --out <folder>        save one PNG per page here (without it, nothing is written)
   --overwrite           allow replacing PNGs that already exist
   --name <file>         PNG name without .png, once per page in order (default: from the page)
-  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c>" or "herd <species> [count]"
+  --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
+  --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
@@ -47,7 +49,7 @@ Options:
 
 Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
 
-const PAGES = ["menu", "setup", "game", "roster", "ui"];
+const PAGES = ["boot", "credits", "settings", "menu", "setup", "game", "roster", "ui"];
 const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
     ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
@@ -62,7 +64,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, look: text, zoom: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -73,6 +75,7 @@ function options() {
     if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
     if (o.zoom !== undefined && !(Number(o.zoom) >= 0.25 && Number(o.zoom) <= 4)) throw new CannotRun(`--zoom must be a number from 0.25 to 4, got "${o.zoom}"`);
+    if (!(Number(o.advance) >= 0)) throw new CannotRun(`--advance must be 0 or above, got "${o.advance}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
@@ -227,6 +230,11 @@ async function setZoom(page, zoom) {
 }
 
 async function openPage(page, target, o) {
+    if (target.page === "boot") {
+        await page.waitForSelector("#loading-screen:not(.hidden) #loading-progress[style]");
+        await page.evaluate(() => document.fonts.ready);
+        return;
+    }
     if (target.page === "ui") {
         await page.waitForFunction(() => document.documentElement.dataset.galleryReady === "true", null, { timeout: o.ms })
             .catch(() => { throw new Error("Timed out waiting for the design gallery to be ready"); });
@@ -235,7 +243,10 @@ async function openPage(page, target, o) {
             .catch(() => { throw new Error("Timed out waiting for the unit roster to be ready"); });
     } else {
         await waitForScene(page, "menu", o.ms);
-        if (target.page !== "menu") {
+        await page.evaluate(() => Promise.all(document.body.getAnimations().map(a => a.finished)));
+        if (target.page === "credits" || target.page === "settings") {
+            await clickButton(page, target.page === "credits" ? "Credits and licences" : "Settings");
+        } else if (target.page !== "menu") {
             // The setup screen keeps a seed that is already chosen; without one it picks at random.
             await page.evaluate(([mapSeed, mapBiome]) => { Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome }); }, [Number(o.seed), o.climate]);
             await clickButton(page, "Skirmish");
@@ -275,6 +286,13 @@ async function openPage(page, target, o) {
             if (o.zoom !== undefined) await setZoom(page, o.zoom);
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
+            if (Number(o.advance) > 0) {
+                await page.evaluate((seconds) => {
+                    const scene = window.game.sceneManager.current;
+                    const steps = Math.round(seconds * 15);
+                    for (let i = 0; i < steps; i++) scene.update(1 / 15);
+                }, Number(o.advance));
+            }
         }
     }
     if (o["wait-text"]) {
@@ -324,6 +342,10 @@ async function check(browser, target, base, o) {
             const path = r.url().replace(base, "");
             if (r.status() >= 400) path === "/favicon.ico" ? ignored.push("404 /favicon.ico") : note(`http: ${r.status()} ${path}`);
         });
+        const skin = new URL(url).searchParams.get("skin");
+        if (skin) await page.addInitScript(side => localStorage.setItem("lastFaction", side), skin);
+        // Hold the first data request so even a fast boot can be inspected.
+        if (target.page === "boot") await page.route("**/*.json*", () => {});
         await page.goto(url, { waitUntil: "load" });
         try { await openPage(page, target, o); } catch (error) { reasons.push(error.message.split("\n")[0]); }
         const png = await page.screenshot({ fullPage: o["full-page"] });

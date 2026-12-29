@@ -70,3 +70,4 @@ Engineers, Recovery Tanks and Foam Tenders choose by this order: something on fi
 - A small sign over a waiting vehicle, and a button with the number of idle workers. A click goes to the next one (UI38, UI21).
 - **Automatic work** can be switched off for one vehicle or for all of a kind. It then only does what you say.
 - Standing orders for a base (B11) decide what is replaced. This page decides what a vehicle does while it lives.
+- Real-match traffic regressions (stuck haulers, units inside buildings, wayless movement) are measured with `npm run traffic:check`; see [`docs/gameplay/traffic-check.md`](traffic-check.md).

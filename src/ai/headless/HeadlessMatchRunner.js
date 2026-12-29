@@ -33,6 +33,7 @@ import {
 import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
@@ -296,7 +297,9 @@ function createEmptyStats(openingId) {
         crystalGathered: 0,
         refineryBuilt: false,
         hasHeadquarters: false,
-        tier2ReachedAtMs: null
+        tier2ReachedAtMs: null,
+        maxTierReached: 1,
+        tier2ResearchedAtMs: null
     };
 }
 
@@ -414,12 +417,14 @@ export function runHeadlessMatch({
         friendlyFire: gameData.rules.friendlyFire,
         tileMap,
         getCraters: () => tileGrid.bolideCraters || tileMap.bolideCraters || [],
-        anomalyRules: gameData.rules.bolideAnomaly
+        anomalyRules: gameData.rules.bolideAnomaly,
+        veterancyRules: gameData.rules.veterancy
     });
     world.addSystem(projectileSystem);
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));
+    world.addSystem(new VeterancySystem(world, { rules: gameData.rules.veterancy }));
     world.addSystem(new EmotionSystem(world, {
         rules: gameData.emotions,
         tileSize,
@@ -666,6 +671,11 @@ export function runHeadlessMatch({
             if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
+            }
+            const openTier = baseSystem.currentTierOf(f);
+            if (openTier > st.maxTierReached) st.maxTierReached = openTier;
+            if (st.tier2ResearchedAtMs === null && openTier >= 2) {
+                st.tier2ResearchedAtMs = Math.round(world.simTimeMs);
             }
         }
 

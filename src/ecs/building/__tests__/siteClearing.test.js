@@ -324,6 +324,16 @@ test("a computer player looks elsewhere while an enemy stands there, and after u
     expect(find()).toMatchObject({ tx: first.tx, ty: first.ty });
 });
 
+test("a computer player leaves room for a rig around an oil seep", () => {
+    const game = setUp();
+    game.run(0.5);
+    const find = (seeps) => findBuildingPlacementNearBase(game.base, "factionA", "factory", basesOf(game.match, "factionA")[0], { seeps });
+    const { tx, ty } = find([]);
+    const seep = { x: tx - 1, y: ty + 2 };
+    const spot = find([seep]);
+    expect(Math.max(spot.tx - seep.x, seep.x - (spot.tx + 4), spot.ty - seep.y, seep.y - (spot.ty + 4))).toBeGreaterThan(3);
+});
+
 test("a group on a march goes round the building beside it, not through", () => {
     const game = setUp();
     game.base.putUp("factory", "factionA", { tx: 20, ty: 20, width: 5, height: 5 });

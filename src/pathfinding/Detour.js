@@ -4,6 +4,8 @@ import { BucketQueue, DIR_X, DIR_Y, OPPOSITE } from "./NavMap.js";
 const NEAR = 12;
 const FAR = 40;
 const SIZE = 2 * FAR + 1;
+/** How far a unit can have been pushed off the ground that is wide enough for it, in tiles. */
+const PUSHED = 2;
 
 /**
  * Short way around units that stand on a route (U06). Searches the tiles
@@ -30,7 +32,14 @@ export class Detour {
         const reach = wide ? FAR : NEAR;
         const ax = x / tileSize - half;
         const ay = y / tileSize - half;
-        const start = this.firstTile(layer, ax, ay);
+        const isFree = (tx, ty) => obstacles.every((other) => {
+            const dx = (tx + half) * tileSize - other.x;
+            const dy = (ty + half) * tileSize - other.y;
+            return dx * dx + dy * dy >= (r + other.r) * (r + other.r);
+        });
+        // From a tile that one of them covers it would only push against that one
+        const start = this.firstTile(layer, ax, ay, isFree) ?? this.firstTile(layer, ax, ay)
+            ?? (wide ? this.nearestTile(layer, ax, ay, movement) : null);
         if (!start) return null;
         const left = start.x - reach;
         const top = start.y - reach;
@@ -105,14 +114,35 @@ export class Detour {
     }
 
     /** The tile to start from: one that the unit can reach in a straight line. */
-    firstTile(layer, ax, ay) {
+    firstTile(layer, ax, ay, isFree = () => true) {
         const x0 = Math.floor(ax);
         const y0 = Math.floor(ay);
         let best = null;
         for (const [x, y] of [[x0, y0], [x0 + 1, y0], [x0, y0 + 1], [x0 + 1, y0 + 1]]) {
             const distance = (x - ax) * (x - ax) + (y - ay) * (y - ay);
             if (best && best.distance <= distance) continue;
-            if (layer.fits(x, y) && layer.lineCost(ax, ay, x, y) > 0) best = { x, y, distance };
+            if (layer.fits(x, y) && layer.lineCost(ax, ay, x, y) > 0 && isFree(x, y)) best = { x, y, distance };
+        }
+        return best;
+    }
+
+    /** For a unit that was pushed onto ground too narrow for it: the nearest tile where it fits, with no wall between. */
+    nearestTile(layer, ax, ay, movement) {
+        const middle = this.nav.layer(movement.movementClass, 1);
+        const half = layer.width / 2;
+        const isOpen = (x, y) => { // from the middle of the unit to where its middle would be
+            for (let i = 0; i <= 8; i++) {
+                if (!middle.fits(Math.floor(ax + half + ((x - ax) * i) / 8), Math.floor(ay + half + ((y - ay) * i) / 8))) return false;
+            }
+            return true;
+        };
+        let best = null;
+        for (let y = Math.ceil(ay - PUSHED); y <= ay + PUSHED; y++) {
+            for (let x = Math.ceil(ax - PUSHED); x <= ax + PUSHED; x++) {
+                const distance = (x - ax) * (x - ax) + (y - ay) * (y - ay);
+                if ((best && distance >= best.distance) || !layer.fits(x, y)) continue;
+                if (isOpen(x, y)) best = { x, y, distance };
+            }
         }
         return best;
     }

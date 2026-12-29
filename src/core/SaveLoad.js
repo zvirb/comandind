@@ -96,7 +96,8 @@ function extractSavePayload(data) {
         dieselSeeps: data.dieselSeeps ?? [],
         marineOilSeeps: data.marineOilSeeps ?? [],
         bolideCraters: data.bolideCraters ?? [],
-        meta: data.meta ?? null
+        meta: data.meta ?? null,
+        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {})
     };
 }
 
@@ -310,6 +311,9 @@ export function serializeMatch({
     );
     const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
     const queue = commandQueue || commandSystem?.queue || null;
+    const pfSystem = Array.isArray(world.systems)
+        ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
+        : null;
     const payload = {
         version: SAVE_FORMAT_VERSION,
         seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
@@ -327,6 +331,7 @@ export function serializeMatch({
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
+        pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
@@ -473,6 +478,14 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoredGround = tileMap.ground;
     }
 
+    // Restore the routes, the crowd and its knots, if they were saved (U64)
+    if (data.pathfinding && Array.isArray(world.systems)) {
+        const pfSystem = world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.restoreFromJSON === "function");
+        if (pfSystem) {
+            pfSystem.restoreFromJSON(data.pathfinding);
+        }
+    }
+
     return {
         version: data.version,
         envelope: data.envelope ? clonePlain(data.envelope) : null,
@@ -486,6 +499,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         commandQueue: restoredQueue,
         tileMap,
         groundState: restoredGround,
+        pathfinding: data.pathfinding ? clonePlain(data.pathfinding) : null,
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],

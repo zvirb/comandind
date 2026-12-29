@@ -1,6 +1,8 @@
 # Civilian buildings
 
-Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV37` draw and place it. Nobody can build these; they belong to the map.
+Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV40` draw and place it. Armies can't build these; they belong to the map, to the [civilian side](civilian-side.md) and to whoever [plays the civilians](play-as-civilians.md).
+
+**Missing until 29 December 2026:** woodcutter's hut, tree nursery, orchard, town garden, town pit, lime kiln, brickworks, slaughterhouse, smokehouse and brewery (`CV38`); first aid tent, hand pump shed, kindergarten, technical college, old people's home, sewage works, telephone exchange, tram depot, public shelter, warning siren and travel kiosk (`CV39`).
 
 **What was there.** `GT04` and `GT06` drew a hospital, a church, five small houses, a brick block, a water tower and a barn. They are flat, simple pictures in a European style. They stay in the repo, and the new ones get names of their own.
 

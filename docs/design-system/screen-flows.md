@@ -9,7 +9,7 @@
 | Q14 Superweapons | A switch in skirmish setup | It sits with the match rules. |
 | Q22 Players | Up to 8 | Setup and lobby have eight rows; the list scrolls inside its panel at 125% size. |
 | Q26 Game speed | Chosen in setup, Medium first | It can't be changed during a match. |
-| Q36 Platforms | Desktop | Everything fits 1280 × 720. |
+| Q36 Platforms | Desktop browsers, tablets and phones (Markus, 28 Dec 2026); phones in [DS30](phone-controls.md) | Everything fits 1280 × 720. |
 | DS23 Title screen | Dusk horizon with three factions | It is the backdrop for every screen outside a match. |
 
 <!-- preview: screens -->

@@ -580,7 +580,7 @@ export function createWallMaterial(THREE, kind = "plaster", baseHex = "#CAB89A",
     });
 }
 
-function createRoofTileMaterial(THREE, baseHex = "#7C4537", seed = 77) {
+export function createRoofTileMaterial(THREE, baseHex = "#7C4537", seed = 77) {
     const { albedo, actx, bump, bctx, size } = makeCanvasPair(256);
     const rng = mulberry32(seed);
     const base = hexToRgb(baseHex);
@@ -683,7 +683,7 @@ function createSignMaterial(THREE, text, bgHex, fgHex, accentHex = null) {
     return new THREE.MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.1 });
 }
 
-function createGroundMaterial(THREE, kind, baseHex, seed = 21) {
+export function createGroundMaterial(THREE, kind, baseHex, seed = 21) {
     const { albedo, actx, bump, bctx, size } = makeCanvasPair(256);
     const rng = mulberry32(seed);
     const base = hexToRgb(baseHex);

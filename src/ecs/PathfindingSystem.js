@@ -4,6 +4,7 @@ import { CombatComponent, CommandComponent, MovementComponent, TransformComponen
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
+import { Knots } from "../pathfinding/Knots.js";
 import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
 import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
 import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
@@ -34,6 +35,8 @@ export class PathfindingSystem extends System {
         this.crowd = new Crowd(this.nav);
 
         this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
+        this.knots = new Knots(this.nav, this.crowd, this.plans);
+        this.crowd.knots = this.knots;
         this.groups = new Map(); // group id -> active march group metadata (U36)
         this.groupOrders = new Map(); // entity id -> { group, slot }, until the next update
         this.maxGroupLength = null; // optional override in pixels (U36)
@@ -44,13 +47,11 @@ export class PathfindingSystem extends System {
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
             onReroute: (entity, points) => this.reroute(entity, points),
-            speedOf: (entity, movement, transform) => {
-                const base = typeof this.world?.getSpeedMultiplier === "function"
-                    ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                    : movement.speed;
-                const cap = this.plans.get(entity.id)?.speedCap;
-                return cap !== null && cap !== undefined ? Math.min(base, cap) : base;
-            }
+            speedOf: (entity, movement, transform) => (typeof this.world?.getSpeedMultiplier === "function"
+                ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
+                : movement.speed),
+            // A leader that waits for its group has the cap 0, but it can still be asked aside
+            capOf: (entity) => this.plans.get(entity.id)?.speedCap ?? Infinity
         };
 
         // Group movement
@@ -72,12 +73,14 @@ export class PathfindingSystem extends System {
 
     /** The map grew: search the bigger map from now on. Routes in use stay, on the same ground. */
     shiftPosition(shift) {
+        this.knots.shiftPosition();
         this.crowd.shiftPosition(shift);
         if (!this.nav) return;
         const layers = [...this.nav.layers.keys()];
         this.nav = new NavMap(this.tileMap);
         this.planner = new RoutePlanner(this.nav);
         this.crowd.setNav(this.nav);
+        this.knots.setNav(this.nav);
         for (const key of layers) {
             const [movementClass, width] = key.split(":");
             this.nav.layer(movementClass, Number(width));
@@ -125,6 +128,7 @@ export class PathfindingSystem extends System {
     }
 
     onEntityRemoved(entity) {
+        this.knots.remove(entity.id);
         this.plans.delete(entity.id);
         this.groupOrders.delete(entity.id);
         this.crowd.remove(entity.id);
@@ -168,6 +172,7 @@ export class PathfindingSystem extends System {
         plan.path = movement.path = points;
         movement.pathIndex = 0;
         movement.pathPlanned = true;
+        this.knots.rerouted(entity.id, points);
     }
 
     /**
@@ -178,6 +183,7 @@ export class PathfindingSystem extends System {
     claimPlace(entity, movement) {
         const plan = this.plans.get(entity.id);
         if (!plan || !plan.group || plan.parking || !this.nav || movement.movementClass === "air") return;
+        if (this.knots.isMakingWay(entity.id)) return;
         const { tileSize } = this.tileMap;
         const at = entity.getComponent(TransformComponent);
         const end = plan.path[plan.path.length - 1];
@@ -191,6 +197,7 @@ export class PathfindingSystem extends System {
         let bestFar = far(end);
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
+            if (this.knots.isMakingWay(id)) continue;
             if (plan.marchRole && other.marchRole && plan.marchRole !== other.marchRole) continue;
             const theirs = other.path[other.path.length - 1];
             if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
@@ -239,7 +246,7 @@ export class PathfindingSystem extends System {
             this.collectOrders();
             this.planner.update(this.stepsPerTick);
         }
-        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap);
+        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap, this.knots);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
@@ -274,6 +281,7 @@ export class PathfindingSystem extends System {
             this.followPath(entity, deltaTime);
         }
         this.crowd.update(this.entities, deltaTime, this.crowdRules);
+        this.knots.update(deltaTime);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             const velocity = entity.getComponent(VelocityComponent);
@@ -380,6 +388,7 @@ export class PathfindingSystem extends System {
                 stale: false
             };
             movement.planRank = rank;
+            if (ordered) this.knots.leave(entity.id); // a new order counts at once, also for one that makes way
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
         }
@@ -429,7 +438,7 @@ export class PathfindingSystem extends System {
                 )
                     ? shapeMarchRoute(points, plan.slot, plan.group, this.tileMap, (a, b) => this.canDrive(movement, a, b))
                     : points;
-                plan.path = movement.path = shaped;
+                plan.path = plan.route = movement.path = shaped; // `route` stays when it goes round someone
                 movement.pathIndex = 0;
                 movement.pathPlanned = true;
             }
@@ -443,6 +452,11 @@ export class PathfindingSystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const transform = entity.getComponent(TransformComponent);
         const velocity = entity.getComponent(VelocityComponent);
+        if (this.knots.isWaiting(entity.id)) {
+            // It stays where it lets the others pass, also when one of them pushed it a little
+            if (velocity) velocity.vx = velocity.vy = 0;
+            return;
+        }
 
         let dx = 0;
         let dy = 0;
@@ -455,7 +469,7 @@ export class PathfindingSystem extends System {
                 distance = Math.sqrt(dx * dx + dy * dy);
                 const isFinalLeg = movement.pathIndex === movement.path.length - 1;
                 const isGuide = Boolean(waypoint.guide) && !isFinalLeg;
-                const body = isFinalLeg ? this.crowd?.bodies?.get(entity.id) : null;
+                const body = isFinalLeg && !this.knots.isMakingWay(entity.id) ? this.crowd?.bodies?.get(entity.id) : null;
                 const crowded = Boolean(
                     body && (
                         body.circling >= 1.2
@@ -468,6 +482,12 @@ export class PathfindingSystem extends System {
                         ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
                         : movement.arrivalDistance;
                 if (distance > reach && !this.canCutCorner(entity, movement, distance)) break;
+                if (isFinalLeg && this.knots.isMakingWay(entity.id)) {
+                    // Here it lets the others pass; its own order goes on afterwards
+                    this.knots.wait(entity.id);
+                    if (velocity) velocity.vx = velocity.vy = 0;
+                    return;
+                }
                 movement.pathIndex++;
             }
             if (movement.pathIndex >= movement.path.length) {
@@ -748,6 +768,11 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** Where units of this side are untying a knot right now, for factories (U64). */
+    getActiveKnotZones(side) {
+        return this.knots.zones(side);
+    }
+
     toJSON() {
         return {
             nextRank: this.nextRank,
@@ -766,9 +791,13 @@ export class PathfindingSystem extends System {
                 index: p.index ?? 0,
                 stale: Boolean(p.stale),
                 parking: Boolean(p.parking),
+                // Its own route, where it goes round somebody at the moment
+                route: p.route && p.route !== p.path ? p.route.map(({ x, y }) => ({ x, y })) : null,
+                hasRoute: Boolean(p.route),
                 hasPath: Array.isArray(p.path) && p.path.length > 0
             })),
-            crowd: this.crowd ? this.crowd.toJSON() : null
+            crowd: this.crowd ? this.crowd.toJSON() : null,
+            knots: this.knots.toJSON()
         };
     }
 
@@ -803,6 +832,7 @@ export class PathfindingSystem extends System {
                 speedCap: entry.speedCap ?? null,
                 rank: entry.rank,
                 path: hasRestoredPath ? movement.path : [],
+                route: entry.route ?? (entry.hasRoute && hasRestoredPath ? movement.path : undefined),
                 index: entry.index ?? movement.pathIndex ?? 0,
                 stale: hasRestoredPath ? Boolean(entry.stale) : true,
                 parking: Boolean(entry.parking)
@@ -811,6 +841,7 @@ export class PathfindingSystem extends System {
         if (this.crowd && snapshot.crowd) {
             this.crowd.restoreFromJSON(snapshot.crowd, this.world);
         }
+        this.knots.restoreFromJSON(snapshot.knots);
     }
 
     getStats() {

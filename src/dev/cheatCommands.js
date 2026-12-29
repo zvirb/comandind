@@ -1,6 +1,9 @@
 import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
+import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CombatComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
+import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
 import { resolveSideId } from "../game/players.js";
@@ -53,17 +56,47 @@ function parseSwitch(text, current) {
 
 export const COMMANDS = {
     spawn: {
-        usage: "spawn <unit> [count] [a|b|c]",
-        help: "Spawn units in the middle of the screen",
-        run(scene, [unitId, count = "1", faction]) {
+        usage: "spawn <unit> [count] [a|b|c] [dx,dy]",
+        help: "Spawn units in the middle of the screen (optional tile offset dx,dy)",
+        run(scene, [unitId, count = "1", faction, offsetArg]) {
             const ids = scene.services.gameData.getAvailableUnits().map((unit) => unit.id);
             if (!ids.includes(unitId)) {
                 throw new CheatError(`${unitId ? `Unknown unit "${unitId}"` : "Which unit?"}. Units: ${ids.join(", ")}`);
             }
             const n = parseNumber(count, { name: "count", min: 1, max: MAX_SPAWN, integer: true });
             const side = parseFaction(faction, scene.match);
-            const spawned = scene.spawnUnits(unitId, n, side);
+            let offset = null;
+            if (offsetArg !== undefined && offsetArg !== "") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+                if (!match) throw new CheatError(`Offset must look like -3,0 or 4.5,0, got "${offsetArg}"`);
+                offset = { x: Number(match[1]), y: Number(match[2]) };
+            }
+            const spawned = offset
+                ? scene.spawnUnits(unitId, n, side, offset)
+                : scene.spawnUnits(unitId, n, side);
             return `Spawned ${spawned.length} x ${unitId} for ${side}`;
+        }
+    },
+    stance: {
+        usage: `stance <${STANCE_LIST.join("|")}> [a|b|c]`,
+        help: "Set engagement stance for all combat units of a side",
+        run(scene, [stanceArg, faction]) {
+            const stance = normalizeStance(String(stanceArg || "").toLowerCase());
+            if (!STANCE_LIST.includes(stance)) {
+                throw new CheatError(`Unknown stance "${stanceArg}". Use one of: ${STANCE_LIST.join(", ")}`);
+            }
+            const side = parseFaction(faction, scene.match);
+            const ids = [];
+            for (const entity of scene.world.entities) {
+                if (!entity?.active || entity.destroyed) continue;
+                const unit = entity.getComponent(UnitComponent);
+                if (!unit || !entity.hasComponent(CombatComponent)) continue;
+                if ((unit.playerId ?? unit.faction) !== side) continue;
+                ids.push(entity.id);
+            }
+            if (ids.length === 0) return `No combat units for ${side}`;
+            scene.commandSystem.enqueue(COMMAND_TYPES.STANCE, { entityIds: ids, stance }, { tick: (scene.world.tick ?? 0) + 1, playerId: side });
+            return `Set stance ${stance} for ${ids.length} units of ${side}`;
         }
     },
     herd: {
@@ -397,6 +430,52 @@ export const COMMANDS = {
             }
             scene.checkMatchOutcome?.();
             return `Defeated ${side}${killer ? ` by ${killer}` : ""} (${count} assets lost)`;
+        }
+    },
+    rank: {
+        usage: "rank <0-5|ladder> [a|b|c]",
+        help: "Set veterancy rank (0-5 or 1..5 ladder) on selected or side units",
+        run(scene, [rankArg, faction]) {
+            if (!rankArg) throw new CheatError("Use rank <0-5|ladder> [a|b|c]");
+            const lower = rankArg.toLowerCase();
+            const isLadder = lower === "ladder";
+            const fixedRank = isLadder ? null : parseNumber(rankArg, { name: "rank", min: 0, max: 5, integer: true });
+            const side = parseFaction(faction, scene.match);
+            const selected = faction === undefined && scene.selectionSystem?.selectedEntities
+                ? Array.from(scene.selectionSystem.selectedEntities).filter((e) => {
+                    const u = e?.getComponent?.(UnitComponent);
+                    const hp = e?.getComponent?.(HealthComponent);
+                    return u && e.active && !e.destroyed && (!hp || !hp.isDead) && (u.playerId ?? u.faction) === side;
+                })
+                : [];
+            const targets = selected.length > 0
+                ? selected
+                : Array.from(scene.world?.entities || []).filter((e) => {
+                    const u = e?.getComponent?.(UnitComponent);
+                    const hp = e?.getComponent?.(HealthComponent);
+                    return u && e.active && !e.destroyed && (!hp || !hp.isDead) && (u.playerId ?? u.faction) === side;
+                });
+            if (targets.length === 0) {
+                throw new CheatError(`No living units found for ${side}`);
+            }
+            const rules = scene.services?.gameData?.rules?.veterancy;
+            const emotionSystem = scene.emotionSystem ?? null;
+            for (let i = 0; i < targets.length; i++) {
+                const nextRank = isLadder ? (i % 5) + 1 : fixedRank;
+                setEntityVeterancyRank(targets[i], nextRank, {
+                    rules,
+                    emotionSystem,
+                    grantThresholdXp: true
+                });
+            }
+            if (isLadder && selected.length === 0) {
+                scene.selectionSystem?.selectOnly?.(targets.slice(-5));
+            }
+            scene.selectionSystem?.refreshVisuals?.();
+            scene.baseControls?.refresh?.();
+            return isLadder
+                ? `Set ${targets.length} unit(s) of ${side} across ranks 1-5`
+                : `Set ${targets.length} unit(s) of ${side} to rank ${fixedRank}`;
         }
     }
 };
