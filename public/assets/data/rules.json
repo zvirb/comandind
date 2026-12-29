@@ -633,5 +633,10 @@
       "middlePoiShare": 0.34,
       "maxSideSpread": 0.1
     }
-  }
+  },
+  "winScaling": [
+    { "maxSides": 2, "farShoresNeeded": 1, "townsOnMap": 3, "townsNeeded": 2, "prizesOnMap": 3, "prizesNeeded": 2 },
+    { "maxSides": 4, "farShoresNeeded": 2, "townsOnMap": 5, "townsNeeded": 3, "prizesOnMap": 5, "prizesNeeded": 3 },
+    { "maxSides": 8, "farShoresNeeded": 3, "townsOnMap": 7, "townsNeeded": 4, "prizesOnMap": 7, "prizesNeeded": 4 }
+  ]
 }
