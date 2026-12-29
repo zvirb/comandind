@@ -2675,6 +2675,58 @@
       "factionC"
     ]
   },
+  "volatile-sapper": {
+    "name": "GEC Volatile Charge Sapper",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 290,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 10,
+    "health": 75,
+    "speed": 14,
+    "turnRate": 8,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "hypergolic-flask",
+    "sight": 5,
+    "volatility": {
+      "deathDamage": 65,
+      "deathRadius": 1.9,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.14
+    },
+    "spriteId": "c-1950-volatile-sapper",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#d97706"
+    },
+    "voiceSet": "gec-sapper",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "tooltip": {
+      "role": "Throws unstable hypergolic glass flasks with heavy blast splash; explodes violently if killed",
+      "strongAgainst": "Bunkers, clustered infantry and light vehicles",
+      "weakAgainst": "Snipers, long-range rifle fire and tight friendly formations"
+    },
+    "description": "Carries cushioned brass racks of pressurized amber-and-cyan hypergolic flasks launched from a spigot carbine; bursts violently if hit critically or killed.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
