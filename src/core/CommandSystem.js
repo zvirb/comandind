@@ -38,7 +38,7 @@ import {
 } from "../game/matchState.js";
 import {
     getLivingAllies,
-    isEmptyCapturableBuilding,
+    isCapturableBuilding,
     isEngineerEntity,
     isSideOut,
     surrenderSide
@@ -1645,11 +1645,12 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.CAPTURE: {
         const target = world.getEntityById(payload.targetId);
-        if (!isEmptyCapturableBuilding(target)) {
-            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
-        }
         const engineers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
             .filter((entity) => isEngineerEntity(entity, context.unitDefs) && (!enforceOwnership || sideOf(entity) === commandSide));
+        const captorDesc = engineers[0] ?? { playerId: commandSide, faction: commandSide, team: null };
+        if (!isCapturableBuilding(target, captorDesc)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
+        }
         if (engineers.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_engineers" };
         }

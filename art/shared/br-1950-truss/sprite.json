@@ -1,0 +1,46 @@
+{
+  "size": [
+    144,
+    144
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 2,
+  "facingIds": [
+    0,
+    2
+  ],
+  "team": false,
+  "animations": {
+    "end": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "span": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "pier": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "fallen": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1
+}
