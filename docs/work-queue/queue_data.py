@@ -9461,6 +9461,12 @@ RUN_CHOICES = [
         "why": "Copies need several times the memory on very large maps, and one that falls behind would show a different battle.",
     },
     {
+        "date": "2026-12-29", "job": "UI26", "question": "How should an extra window draw the battle?",
+        "chose": "Let each popup paint the latest visible unit frames over terrain drawn by the original window",
+        "instead_of": ["Draw every window synchronously on each frame in the original window"],
+        "why": "This reuses the terrain cache and lets a slow popup skip old frames. The first GPU test with one extra window measured 74 FPS versus 48.5. Two extra windows still need performance work.",
+    },
+    {
         "date": "2026-12-27", "job": "UI12", "question": "Do W, A, S and D scroll the map or give orders?",
         "chose": "Orders and build tabs; the arrows, the screen edge and the middle button scroll",
         "instead_of": ["WASD scrolls, as today"],

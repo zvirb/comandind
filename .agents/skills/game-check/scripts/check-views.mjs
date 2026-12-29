@@ -54,6 +54,26 @@ export async function checkViews(page, out, note) {
     await child.keyboard.press("p");
     assert.ok(await page.evaluate(() => window.game.sceneManager.current.match.paused), "Pause from popup");
     await child.keyboard.press("p");
+    // Simulate a covered host by withholding its RAF requests. The popup still
+    // has a real independent browser clock. Restore even on assertion failure.
+    const wakeTicks = await page.evaluate(async () => {
+        const loop = window.game.gameLoop;
+        const raf = window.requestAnimationFrame;
+        const before = loop.getTickCount();
+        cancelAnimationFrame(loop.rafId);
+        window.requestAnimationFrame = callback => callback === loop.loop ? 0 : raf.call(window, callback);
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        try {
+            await new Promise(resolve => setTimeout(resolve, 1200));
+            return loop.getTickCount() - before;
+        } finally {
+            delete document.hidden;
+            window.requestAnimationFrame = raf;
+            cancelAnimationFrame(loop.rafId);
+            loop.rafId = raf.call(window, loop.loop);
+        }
+    });
+    assert.ok(wakeTicks > 0, "Visible popup must advance a host without RAF");
     const unit = await page.evaluate(() => {
         const scene = window.game.sceneManager.current;
         const [v] = scene.battleViews.views;
@@ -66,8 +86,15 @@ export async function checkViews(page, out, note) {
             window.lastViewOrder = command;
             old?.(command);
         };
-        return { id: entity.id, ...point };
+        return { id: entity.id, childPoint: v.camera.worldToScreen(pos.x, pos.y), ...point };
     });
+    await child.locator("canvas").first().click({ position: unit.childPoint });
+    assert.ok(await page.evaluate(id => {
+        const selection = window.game.sceneManager.current.selectionSystem;
+        const hit = [...selection.selectedEntities].some(e => e.id === id);
+        selection.clearSelection();
+        return hit;
+    }, unit.id), "Popup selection shared with primary");
     await page.mouse.click(unit.x, unit.y);
     assert.ok(await page.evaluate(id => [...window.game.sceneManager.current.selectionSystem.selectedEntities].some(e => e.id === id), unit.id), "Select on primary");
     await child.locator("canvas").first().click({ button: "right", position: { x: 390, y: 235 } });
@@ -143,5 +170,5 @@ frames[0].save(root / "windows.gif", save_all=True, append_images=frames[1:], du
         const info = gl.getExtension("WEBGL_debug_renderer_info");
         return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unavailable";
     });
-    return { renderer, spawned, samples };
+    return { renderer, wakeTicks, spawned, samples };
 }
