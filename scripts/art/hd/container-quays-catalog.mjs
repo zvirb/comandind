@@ -35,6 +35,24 @@ export const CONTAINER_QUAY_SPECS = Object.freeze([
         team: true,
         cameo: true,
         animations: CONTAINER_QUAY_ANIMS
+    },
+    {
+        id: "b-container-quay",
+        faction: "factionB",
+        name: "NALF Breakers' Wharf",
+        variant: "nalf-breakers-wharf",
+        footprint: Object.freeze([8, 5]),
+        size: Object.freeze([320, 288]),
+        anchor: Object.freeze([0.5, 0.56]),
+        facings: 4,
+        ppm: 18.0,
+        deckColor: "#6B553E",
+        wallColor: "#544842",
+        craneColor: "#8A4A2E",
+        accentColor: "#B35424",
+        team: true,
+        cameo: true,
+        animations: CONTAINER_QUAY_ANIMS
     }
 ]);
 
