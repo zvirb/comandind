@@ -518,7 +518,31 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     "n-1950-yard-washing-snow": Object.freeze({ name: "Backyard washing line (snow)", width: 1, height: 1, headroomTiles: 1.4, facings: 4 }),
     "n-1950-yard-coal-bunker-snow": Object.freeze({ name: "Backyard coal bunker and dustbin (snow)", width: 1, height: 1, headroomTiles: 1.3, facings: 4 }),
     "n-1950-yard-vegetables-snow": Object.freeze({ name: "Backyard vegetable patch (snow)", width: 1, height: 1, headroomTiles: 1.3, facings: 4 }),
-    "n-1950-yard-bicycle-snow": Object.freeze({ name: "Backyard bicycle by wall (snow)", width: 1, height: 1, headroomTiles: 1.3, facings: 4 })
+    "n-1950-yard-bicycle-snow": Object.freeze({ name: "Backyard bicycle by wall (snow)", width: 1, height: 1, headroomTiles: 1.3, facings: 4 }),
+    // CV26: 1950s places of the story (Storyboard I: Panels 1.5, 2.4, 3.3, 4.7)
+    "n-1950-harvester-loading-bay": Object.freeze({
+        name: "Harvester crystal loading bay",
+        width: 3,
+        height: 2,
+        headroomTiles: 2.8,
+        facings: 4,
+        extraAnims: Object.freeze({ "night-crystal": Object.freeze({ frames: 2, fps: 4, loop: true }) })
+    }),
+    "n-1950-annex-entrance": Object.freeze({
+        name: "Geneva annex villa & bunker entrance",
+        width: 2,
+        height: 2,
+        headroomTiles: 2.6,
+        facings: 8
+    }),
+    "n-1950-switching-hall": Object.freeze({
+        name: "Switching Hall & switchgear yard",
+        width: 4,
+        height: 3,
+        headroomTiles: 3.1,
+        facings: 4,
+        extraAnims: Object.freeze({ "going-dark": Object.freeze({ frames: 4, fps: 2, loop: false }) })
+    })
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
