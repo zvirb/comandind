@@ -90,17 +90,17 @@ export function isCliffLikeTile(tile) {
  */
 export function tileToMaterialIndex(tile) {
     if (typeof tile === 'number') {
-        if (tile === TERRAIN.WATER) return 0;
+        if (tile === TERRAIN.WATER || tile === TERRAIN.BRIDGE) return 0;
         if (tile === TERRAIN.SHORE) return 1;
         if (tile === TERRAIN.EARTH) return 3;
-        if (tile === TERRAIN.ROAD || tile === TERRAIN.BRIDGE) return 4;
+        if (tile === TERRAIN.ROAD) return 4;
         return 2;
     }
     if (typeof tile === 'string') {
-        if (tile.startsWith('water-')) return 0;
+        if (tile.startsWith('water-') || tile.startsWith('bridge-')) return 0;
         if (tile.startsWith('shore-')) return 1;
         if (tile.startsWith('dirt-')) return 3;
-        if (tile.startsWith('road-') || tile.startsWith('bridge-')) return 4;
+        if (tile.startsWith('road-')) return 4;
     }
     return 2;
 }

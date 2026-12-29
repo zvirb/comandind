@@ -158,6 +158,7 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
         // Only the way from the centre through a start is paved; the others are open lanes that begin at the ring
         paved: i === 0,
         from: i === 0 ? 0 : ringRadius,
+        to: i === 0 ? min(cornerDistance - 10, start + 22) : Infinity,
         stops: [0, ringRadius, start, size * 0.28, cornerDistance,
             ...plan.fields.filter((field) => field.along === along).map(({ r }) => r)]
     }));
@@ -175,6 +176,8 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
     const layered = (f, u, v, scale) => (f(u / scale, v / scale) + 0.5 * f(2 * u / scale, 2 * v / scale + 50)) / 1.5;
 
     const terrain = [];
+    const roadDist = new Float32Array(width * height);
+    const clearingMask = new Uint8Array(width * height);
     for (let y = 0; y < height; y++) {
         const row = new Array(width);
         for (let x = 0; x < width; x++) {
@@ -182,19 +185,26 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
             const r = sqrt(u * u + v * v);
 
             let road = abs(r - ringRadius - noise.detail(u / 40, v / 40 + 300) * 5);
-            let lane = road;
+            let unpavedLane = Infinity;
             for (const way of roads) {
                 const [c, s] = way.along;
                 if (r < way.from || c * u + s * v < 0) continue;
                 const distance = abs((c * v - s * u) * way.side - wander(way, r));
-                lane = min(lane, distance);
-                if (way.paved) road = min(road, distance);
+                if (way.paved && r <= way.to) road = min(road, distance);
+                else unpavedLane = min(unpavedLane, distance);
             }
+            const lane = min(road, unpavedLane);
             const lakes = layered(noise.elevation, u, v, 70);
-            const open = lane < LANE || clearings.some(([a, b, radius]) => (u - a) ** 2 + (v - b) ** 2 < radius * radius);
-            if (road < ROAD) row[x] = "road-1";
-            else if (!open && lakes > look.water) row[x] = "water-1";
-            else if (!open && lakes > look.water - 0.07) row[x] = "shore-1";
+            const inClearing = clearings.some(([a, b, radius]) => (u - a) ** 2 + (v - b) ** 2 < radius * radius);
+            const unpavedOpen = unpavedLane < LANE;
+            const waterHere = !inClearing && !unpavedOpen && lakes > look.water;
+            const shoreHere = !inClearing && !unpavedOpen && lakes > look.water - 0.07;
+            const open = lane < LANE || inClearing;
+            roadDist[y * width + x] = road;
+            if (inClearing) clearingMask[y * width + x] = 1;
+            if (road < ROAD) row[x] = waterHere ? "bridge-1" : "road-1";
+            else if (waterHere) row[x] = "water-1";
+            else if (shoreHere) row[x] = "shore-1";
             else if (!open && abs(noise.moisture(u / 60, v / 60)) < 0.05
                 && noise.moisture(u / 35 + 700, v / 35) > 0) row[x] = "rock-1";
             else if (!open && layered(noise.temperature, u, v, 34) > look.trees) row[x] = "tree-1";
@@ -202,6 +212,68 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
         }
         terrain.push(row);
         onRow((y + 1) / height);
+    }
+    const origBridge = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (terrain[y][x] === "bridge-1") origBridge[y * width + x] = 1;
+        }
+    }
+    const isCenter = new Uint8Array(width * height);
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            let ok = 1;
+            for (let dy = -1; dy <= 1 && ok; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (terrain[y + dy][x + dx] === "water-1") {
+                        ok = 0;
+                        break;
+                    }
+                }
+            }
+            isCenter[y * width + x] = ok;
+        }
+    }
+    const throughCovered = new Uint8Array(width * height);
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            if (!isCenter[y * width + x]) continue;
+            const horiz = x > 1 && x < width - 2 && isCenter[y * width + (x - 1)] && isCenter[y * width + (x + 1)];
+            const vert = y > 1 && y < height - 2 && isCenter[(y - 1) * width + x] && isCenter[(y + 1) * width + x];
+            if (horiz) {
+                throughCovered[(y - 1) * width + x] = 1;
+                throughCovered[y * width + x] = 1;
+                throughCovered[(y + 1) * width + x] = 1;
+            }
+            if (vert) {
+                throughCovered[y * width + (x - 1)] = 1;
+                throughCovered[y * width + x] = 1;
+                throughCovered[y * width + (x + 1)] = 1;
+            }
+        }
+    }
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            const idx = y * width + x;
+            if (!origBridge[idx] || throughCovered[idx] || clearingMask[idx] || roadDist[idx] >= 0.95) continue;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (terrain[y + dy][x + dx] === "water-1") {
+                        terrain[y + dy][x + dx] = "bridge-1";
+                    }
+                }
+            }
+        }
+    }
+    // Convert any isolated single water tile left by a diagonal bridge shoulder into shore
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            if (terrain[y][x] !== "water-1") continue;
+            if (terrain[y - 1][x] !== "water-1" && terrain[y + 1][x] !== "water-1"
+                && terrain[y][x - 1] !== "water-1" && terrain[y][x + 1] !== "water-1") {
+                terrain[y][x] = "shore-1";
+            }
+        }
     }
     return terrain;
 }
