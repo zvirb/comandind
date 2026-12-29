@@ -218,6 +218,21 @@ describe("trade", () => {
         });
     });
 
+    test("rebalances overflowing diesel or concrete at Tier 3+ even while unit orders remain active", () => {
+        economist.baseSystem.currentTierOf = () => 3;
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+
+        jest.spyOn(economist, "stockOf").mockReturnValue({ food: 12, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 200, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "diesel", receiveType: "steel", baseId: 7 }
+        });
+
+        economist.stockOf.mockReturnValue({ food: 24, steel: 10, concrete: 160, "dirty-energy": 8, diesel: 30, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "concrete", receiveType: "steel", baseId: 7 }
+        });
+    });
+
     test("burns diesel when energy runs short, and buys diesel when there is none", () => {
         expect(trade({ "dirty-energy": 5, diesel: 2 })).toEqual({ type: "convert_energy", payload: { mode: "dirty", baseId: 7 } });
         expect(trade({ "dirty-energy": 5, steel: 40 })).toEqual({

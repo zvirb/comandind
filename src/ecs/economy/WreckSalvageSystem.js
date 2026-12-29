@@ -104,6 +104,11 @@ export class WreckSalvageSystem extends System {
         this._entitiesById = new Map();
     }
 
+    matchesEntity(entity) {
+        return entity.hasComponent(TransformComponent)
+            && (entity.hasComponent(WreckComponent) || entity.hasComponent(UnitComponent));
+    }
+
     getScrapCredits(side) {
         return this.scrapCreditsBySide.get(side) ?? 0;
     }

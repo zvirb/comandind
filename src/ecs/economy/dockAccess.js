@@ -18,6 +18,7 @@ import { areSidesEnemies, sideOf } from "../combat/targeting.js";
 import { FuelComponent } from "../supply/fuel.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { chooseDropoff, distanceToEdge, driveTo } from "./haulage.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** The lane where others drive up to the dock and wait in line, in tiles from the dock's middle. */
 const LANE_HALF_WIDTH = 3;
@@ -94,7 +95,7 @@ export function isDockPointBlocked(dockPoint, vehicle, world, tileSize = 48) {
     const viewerSide = sideOf(vehicle);
     const limit = DOCK_BLOCK_RADIUS_TILES * tileSize;
     const limitSq = limit * limit;
-    for (const other of world.entities) {
+    for (const other of getWorldEntityPools(world)?.blockerCandidates ?? world.entities) {
         if (!other || other === vehicle || !other.active || other.destroyed) continue;
         if (!isUnmovableBlockerFor(other, viewerSide, world)) continue;
         const ot = other.getComponent(TransformComponent);
@@ -297,8 +298,9 @@ export function waitBesideDock(vehicle, component, building, dock, tileSize, now
     const onBadTile = isBadIdleParkTile(tileMap, at.x, at.y, size, tileSize, { forbidRoad: true });
     const world = vehicle.world;
     const taken = [];
-    if (world?.entities) {
-        for (const other of world.entities) {
+    const moverPool = getWorldEntityPools(world)?.movers ?? world?.entities;
+    if (moverPool) {
+        for (const other of moverPool) {
             if (!other || other === vehicle || !other.active || other.destroyed) continue;
             const om = other.getComponent(MovementComponent);
             const ot = other.getComponent(TransformComponent);

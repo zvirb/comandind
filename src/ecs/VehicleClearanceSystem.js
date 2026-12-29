@@ -34,6 +34,7 @@ import {
     zoneAtWorldPoint
 } from "./keepClearZones.js";
 import { FuelComponent } from "./supply/fuel.js";
+import { getWorldEntityPools } from "./worldPools.js";
 
 /** Idle delay before a vehicle with no standing order leaves a keep-clear zone. */
 export const KEEP_CLEAR_IDLE_MS = 3000;
@@ -222,24 +223,19 @@ export class VehicleClearanceSystem extends System {
         const tileSize = this.getTileSize();
         const nav = this.pathfinding?.nav ?? null;
         let zones = null;
+        const pools = getWorldEntityPools(world);
         const getZones = () => (zones ??= collectKeepClearZones({
             world,
             tileMap: this.tileMap,
             harvesterAISystem: this.harvesterAISystem,
             nav,
-            entities: this.pathfinding?.entities ?? world.entities
+            entities: pools?.zoneOwners ?? world.entities
         }));
 
         const vehicles = [...this.entities]
             .filter((entity) => entity && entity.active && !entity.destroyed && !entity.getComponent(HealthComponent)?.isDead)
             .sort((a, b) => a.id - b.id);
-        const blockerPool = [...vehicles];
-        for (const e of this.pathfinding?.entities ?? world.entities) {
-            if (!e || !e.active || e.destroyed) continue;
-            const w = e.getComponent("WreckComponent");
-            if (w && !w.isAir && !w.isNaval && !w.towedById) blockerPool.push(e);
-        }
-        this._blockerPool = blockerPool;
+        this._blockerPool = pools?.blockerCandidates ?? [...vehicles];
 
         for (const entity of vehicles) {
             const unit = entity.getComponent(UnitComponent);

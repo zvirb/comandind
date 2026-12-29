@@ -16,6 +16,7 @@ import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placeme
 import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** From a point to the nearest place between two others. */
 export const distanceToSegment = (p, a, b) => {
@@ -76,7 +77,7 @@ export const isPumpingRig = (entity, rule) => {
  */
 export function linesOf(world, faction) {
     const lines = new Map();
-    for (const entity of world.entities) {
+    for (const entity of getWorldEntityPools(world)?.linePosts ?? world.entities) {
         if (!isAlive(entity)) continue;
         const post = entity.getComponent(LinePostComponent);
         const owner = entity.getComponent(BuildingComponent);

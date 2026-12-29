@@ -27,6 +27,7 @@ import {
     computeDockGeometry
 } from "./economy/RefineryDockQueue.js";
 import { resolveDockApproachDir } from "./economy/haulage.js";
+import { getWorldEntityPools } from "./worldPools.js";
 
 const ZONE_PRIORITY = Object.freeze({
     dock: 7,
@@ -285,7 +286,7 @@ export function collectKeepClearZones({ world, tileMap = null, harvesterAISystem
     const tileSize = tileMap?.tileSize ?? DEFAULT_TILE_SIZE;
     const tileWidth = tileMap?.width ?? 0;
     const tileHeight = tileMap?.height ?? 0;
-    const entityPool = entities ?? world?.entities;
+    const entityPool = entities ?? getWorldEntityPools(world)?.zoneOwners ?? world?.entities;
 
     if (entityPool) {
         for (const entity of entityPool) {
@@ -547,8 +548,9 @@ export function findClearParkingSpot({
     const startComp = layer && startIdx >= 0 ? layer.componentOf(startIdx) : -1;
 
     const taken = [];
-    if (world?.entities) {
-        for (const other of world.entities) {
+    const moverPool = getWorldEntityPools(world)?.movers ?? world?.entities;
+    if (moverPool) {
+        for (const other of moverPool) {
             if (!other || other === entity || !other.active || other.destroyed) continue;
             const om = other.getComponent(MovementComponent);
             const ot = other.getComponent(TransformComponent);

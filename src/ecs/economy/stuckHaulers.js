@@ -18,6 +18,7 @@ import { HealthComponent, MovementComponent, TransformComponent, UnitComponent }
 import { areSidesEnemies, sideOf } from "../combat/targeting.js";
 import { FuelComponent, hasPower } from "../supply/fuel.js";
 import { distanceToEdge } from "./haulage.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** Without getting anywhere for this long a vehicle is stuck. */
 export const STUCK_MS = 30000;
@@ -78,7 +79,7 @@ export function withoutAvoided(candidates, vehicle, now, isReachable) {
  * (unpacked builder/mine, ground wreck, stranded unit, enemy, or stationary foreign unit).
  */
 export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSize = DEFAULT_TILE_SIZE, ignoreEntityId = null, candidates = null) {
-    const pool = candidates ?? world?.entities;
+    const pool = candidates ?? getWorldEntityPools(world)?.blockerCandidates ?? world?.entities;
     if (!entity || !pool) return null;
     const at = entity.getComponent(TransformComponent);
     const movement = entity.getComponent(MovementComponent);

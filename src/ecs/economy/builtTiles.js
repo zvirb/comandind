@@ -9,6 +9,7 @@ import { BuildingComponent, TransformComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { LinePostComponent, crosses } from "./NetworkLines.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** An unpacked mine is about 2.7 by 1.7 tiles: its own tile and one on every side. */
 const MINE_REACH_TILES = 1;
@@ -36,7 +37,11 @@ export function builtTiles(world, map, { crystals = false } = {}) {
         for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) take(tx, ty);
     };
     const { tileSize } = map;
-    for (const entity of world.entities) {
+    const pools = getWorldEntityPools(world);
+    const entityIter = pools
+        ? (crystals ? [...pools.zoneOwners, ...pools.resourceNodes] : pools.zoneOwners)
+        : world.entities;
+    for (const entity of entityIter) {
         if (!entity.active || entity.destroyed) continue;
         const at = entity.getComponent(TransformComponent);
         if (!at) continue;

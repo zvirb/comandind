@@ -157,12 +157,12 @@ export class BaseBuildingSystem extends System {
      */
     yardOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
-        const faction = this.factionOf(side);
         const all = this.match.construction;
-        const producerType = headquartersIdForFaction(this.buildingDefs, faction);
         if (!all[side]) {
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side] = { queue: new ProductionQueue({ faction: side, producerType }), ready: [], readyEntries: [] };
         } else if (!(all[side].queue instanceof ProductionQueue)) { // from a saved match
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side].queue = Object.assign(new ProductionQueue({ faction: side, producerType }), all[side].queue);
         }
         this.syncReadyEntries(side, all[side]);
@@ -277,7 +277,14 @@ export class BaseBuildingSystem extends System {
     /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
     hasMapSea() {
         if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
-        return hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+        const { terrain, width, height } = this.tileMap;
+        const cached = this._seaCache;
+        if (cached && cached.terrain === terrain && cached.width === width && cached.height === height) {
+            return cached.value;
+        }
+        const value = hasSea({ tiles: terrain, width });
+        this._seaCache = { terrain, width, height, value };
+        return value;
     }
 
     /** What the side can build, with what is missing for the rest. */
@@ -561,7 +568,7 @@ export class BaseBuildingSystem extends System {
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
         if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
-            const dock = overlappingRefineryDock(check.footprint, this.world?.entities, this.tileMap.tileSize);
+            const dock = overlappingRefineryDock(check.footprint, this.entities, this.tileMap.tileSize);
             if (dock) {
                 const { tx, ty } = check.footprint;
                 const cells = check.cells.map((row, dy) => row.map((free, dx) => {
@@ -944,6 +951,7 @@ export class BaseBuildingSystem extends System {
         for (const capability of Object.keys(queues)) {
             const unitQueue = this.unitQueueOf(faction, capability);
             if (unitQueue.length === 0) continue;
+            if (!unitQueue.items.some((entry) => entry.payer !== null && entry.payer !== undefined)) continue;
             const standingIds = new Set(this.producersOf(faction, capability).map(({ id }) => id));
             const kept = [];
             for (const entry of unitQueue.items) {
@@ -1210,13 +1218,26 @@ export class BaseBuildingSystem extends System {
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
-        this.navalRepairs?.step(this.world, {
-            tileMap: this.tileMap,
-            match: this.match,
-            rules: this.rules,
-            unitDefs: this.unitDefs,
-            dt: deltaTime
-        });
+        if (this.navalRepairs) {
+            let hasNavalYard = this.navalRepairs.queues.size > 0;
+            if (!hasNavalYard) {
+                for (const e of this.entities) {
+                    if (e.active && !e.destroyed && e.getComponent(BuildingComponent)?.buildingType === "naval-yard") {
+                        hasNavalYard = true;
+                        break;
+                    }
+                }
+            }
+            if (hasNavalYard) {
+                this.navalRepairs.step(this.world, {
+                    tileMap: this.tileMap,
+                    match: this.match,
+                    rules: this.rules,
+                    unitDefs: this.unitDefs,
+                    dt: deltaTime
+                });
+            }
+        }
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
             this.updateTierResearch(faction, deltaTime * 1000);
