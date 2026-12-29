@@ -81,6 +81,7 @@ function hasIn(collection, x, y) {
 
 function getElevation(map, x, y) {
     if (!map) return 0;
+    if (typeof map.getHeight === "function") return Number(map.getHeight(x, y)) || 0;
     if (typeof map.elevationAt === "function") return Number(map.elevationAt(x, y)) || 0;
     if (map.elevations && typeof map.elevations === "object") {
         return Number(map.elevations[tileKey(x, y)]) || 0;

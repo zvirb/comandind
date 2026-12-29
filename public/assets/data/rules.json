@@ -192,6 +192,16 @@
       "tiles": 512
     }
   ],
+  "terrainHeight": {
+    "minLevel": -3,
+    "maxLevel": 6,
+    "tiers": [
+      { "maxMapSide": 96, "maxLevels": 4, "minHeight": -2, "maxHeight": 1 },
+      { "maxMapSide": 192, "maxLevels": 6, "minHeight": -2, "maxHeight": 3 },
+      { "maxMapSide": 384, "maxLevels": 8, "minHeight": -3, "maxHeight": 4 },
+      { "maxMapSide": 1024, "maxLevels": 10, "minHeight": -3, "maxHeight": 6 }
+    ]
+  },
   "supply": {
     "fuel": {
       "factionA": "diesel",

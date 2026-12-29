@@ -216,7 +216,7 @@ export class VisibilityGrid {
             return { offsets: circleOffsets(r), custom: false };
         }
         const obsElev = tileElevationOf(this.tileMap, cx, cy);
-        const bonus = (r > 0 && obsElev > 0) ? this.highGroundBonusTiles : 0;
+        const bonus = (r > 0 && obsElev > -3) ? this.highGroundBonusTiles : 0;
         const maxR = r + bonus;
         const baseRSq = r * r;
         const maxRSq = maxR * maxR;

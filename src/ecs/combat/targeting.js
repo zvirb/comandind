@@ -214,7 +214,7 @@ export function distanceToEdge(fromX, fromY, { x, y, halfW, halfH }) {
  * from elevated terrain such as a bolide crater rim (M17).
  */
 export function elevationRangeBonus(attacker, target, tileMap = null, rimRangeBonusTiles = 1) {
-    if (!tileMap || (typeof tileMap.getElevation !== "function" && !tileMap.elevation) || !rimRangeBonusTiles) return 0;
+    if (!tileMap || (typeof tileMap.getHeight !== "function" && typeof tileMap.getElevation !== "function" && !tileMap.terrainHeight && !tileMap.elevation) || !rimRangeBonusTiles) return 0;
     if (isAirEntity(attacker)) return 0;
     const tileSize = tileMap.tileSize || 48;
     const aPos = attacker.getComponent(TransformComponent);

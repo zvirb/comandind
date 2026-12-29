@@ -58,11 +58,13 @@ export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
         if (at && tileSize > 0) {
             const tx = Math.floor(at.x / tileSize);
             const ty = Math.floor(at.y / tileSize);
-            const elev = typeof map.getElevation === "function"
-                ? map.getElevation(tx, ty)
-                : (map.elevation && tx >= 0 && ty >= 0 && tx < map.width && ty < map.height
-                    ? map.elevation[ty * map.width + tx]
-                    : 0);
+            const elev = typeof map.getHeight === "function"
+                ? map.getHeight(tx, ty)
+                : (typeof map.getElevation === "function"
+                    ? map.getElevation(tx, ty)
+                    : ((map.terrainHeight ?? map.elevation) && tx >= 0 && ty >= 0 && tx < map.width && ty < map.height
+                        ? (map.terrainHeight ?? map.elevation)[ty * map.width + tx]
+                        : 0));
             bonus = elev > 0 ? rimRangeBonusTiles : 0;
         }
     }
@@ -207,7 +209,7 @@ export class RadarContacts {
                     .map((entity) => entity.id)
             );
         } else {
-            const hasElev = Boolean(map && (typeof map.getElevation === "function" || map.elevation));
+            const hasElev = Boolean(map && (typeof map.getHeight === "function" || typeof map.getElevation === "function" || map.terrainHeight || map.elevation));
             if (this.grid?.width !== width || this.grid?.height !== height) {
                 this.grid = new VisibilityGrid(width, height, { tileMap: map, highGroundBonusTiles: rimBonus });
             } else if (this.grid.tileMap !== map) {
