@@ -7,6 +7,7 @@
 import { TILE, buildingFrame } from "../../src/theme/art.js";
 import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { CAMEO_SPEC, FACTION_PREFIXES, getSheetLayout, spriteJsonForCameo } from "./unitCatalog.js";
+import { TOWN_GATHERING_CATALOG_ENTRIES } from "./hd/civilian-town-gathering-catalog.mjs";
 
 export { CAMEO_SPEC, FACTION_PREFIXES, TILE, spriteJsonForCameo };
 
@@ -542,7 +543,9 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
         headroomTiles: 3.1,
         facings: 4,
         extraAnims: Object.freeze({ "going-dark": Object.freeze({ frames: 4, fps: 2, loop: false }) })
-    })
+    }),
+    // CV38: 1950s places where a town gathers and makes things (green, desert, snow)
+    ...TOWN_GATHERING_CATALOG_ENTRIES
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));
