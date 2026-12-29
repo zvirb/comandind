@@ -448,10 +448,11 @@ export class UnitMovementSystem extends System {
             }
             
             // Move towards target
-            const effectiveSpeed = typeof this.world?.getSpeedMultiplier === "function"
+            const hasSpeedFn = typeof this.world?.getSpeedMultiplier === "function";
+            const baseSpeed = hasSpeedFn
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed;
-            const speed = effectiveSpeed * deltaTime;
+            const speed = baseSpeed * deltaTime;
             velocity.vx = (dx / distance) * speed;
             velocity.vy = (dy / distance) * speed;
             

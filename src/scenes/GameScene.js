@@ -48,6 +48,7 @@ import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
+import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
@@ -706,6 +707,7 @@ export class GameScene {
                 t.layout = layouts[i];
                 initTownPopulation(t);
                 initTownBuilder(t);
+                initTownServices(t, { climate });
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -2861,6 +2863,7 @@ export class GameScene {
                 commandSystem: this.commandSystem
             });
             stepAllTownPopulations(this.match, deltaTime);
+            stepAllTownServices(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             stepAllTownBuilders(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
