@@ -32,5 +32,6 @@ export const STANCE_WORDS = Object.freeze({
     aggressive: { label: "Aggressive", action: "stanceAggressive", text: "Aggressive: they go after every enemy they notice, and stay where the fight ends." },
     guard: { label: "Guard", action: "stanceGuard", text: "On guard: they fight whoever comes near their place, and leave the rest alone." },
     return_fire: { label: "Return fire", action: "stanceReturnFire", text: "Return fire: they shoot only at those who shot at them." },
-    hold: { label: "Hold", action: "hold", text: "Holding position until the next order." }
+    hold: { label: "Hold", action: "hold", text: "Holding position until the next order." },
+    hold_fire: { label: "Hold fire", action: "holdFire", text: "Holding fire: they stay quiet until you tell them to shoot." }
 });

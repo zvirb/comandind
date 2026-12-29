@@ -46,7 +46,9 @@ test("reads a key press by its place on the keyboard, with the modifiers", () =>
     expect(meaning({ code: "Minus", key: "?", shiftKey: true })).toBe("keyList"); // where ? lies on a German keyboard
     expect(keys.match({ code: "Digit3", key: "3", ctrlKey: true })).toEqual({ id: "setGroup", index: 2 });
     expect(meaning({ code: "ArrowLeft", key: "ArrowLeft", shiftKey: true })).toBe("scrollLeft");
-    expect(meaning({ code: "KeyX", key: "x" })).toBeNull(); // kept for scatter
+    expect(meaning({ code: "KeyX", key: "x" })).toBe("scatter");
+    expect(meaning({ code: "KeyL", key: "l" })).toBe("patrol");
+    expect(meaning({ code: "KeyY", key: "y" })).toBe("holdFire");
     expect(meaning({ code: "KeyX", key: "x" }, ["helping", "match"])).toBe("mapMark");
     for (const code of ["Delete", "End", "F5", "F11", "F12"]) expect(meaning({ code, key: code })).toBeNull();
 });

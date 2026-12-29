@@ -835,6 +835,31 @@
           }
         }
       }
+    },
+    "winScaling": {
+      "type": "array",
+      "description": "What changes with the number of sides for alternate win conditions (GM27).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "maxSides",
+          "farShoresNeeded",
+          "townsOnMap",
+          "townsNeeded",
+          "prizesOnMap",
+          "prizesNeeded"
+        ],
+        "properties": {
+          "maxSides": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "farShoresNeeded": { "type": "integer", "minimum": 1 },
+          "townsOnMap": { "type": "integer", "minimum": 1 },
+          "townsNeeded": { "type": "integer", "minimum": 1 },
+          "prizesOnMap": { "type": "integer", "minimum": 1 },
+          "prizesNeeded": { "type": "integer", "minimum": 1 }
+        }
+      }
     }
   }
 }

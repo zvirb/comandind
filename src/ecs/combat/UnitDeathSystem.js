@@ -13,6 +13,7 @@
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent } from "../air/AirUnits.js";
+import { detonateVolatile } from "./volatility.js";
 
 export const DEFAULT_WRECK_DURATION_MS = 20000;
 export const DEFAULT_MAX_WRECKS = 60;
@@ -152,6 +153,9 @@ export class UnitDeathSystem extends System {
             if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) {
                 continue;
             }
+
+            // Ensure volatile units (e.g. GEC Volatile Charge Sapper) burst even on non-projectile kills.
+            detonateVolatile(this.world, entity, this.world?.tileMap?.tileSize ?? 48);
 
             const unitDef = lookupDef(this.unitDefs, unit.unitType);
             const info = classifyUnitDeath(unit.unitType, unitDef, health);

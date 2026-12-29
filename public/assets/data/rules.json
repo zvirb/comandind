@@ -260,16 +260,55 @@
   "unitSpeedScale": 2.8,
   "vehicleHandling": {
     "weights": {
-      "light": { "turnRate": 240, "turretTraverseRate": 360, "accelTime": 0.25, "brakeTime": 0.2 },
-      "medium": { "turnRate": 140, "turretTraverseRate": 200, "accelTime": 0.45, "brakeTime": 0.3 },
-      "heavy": { "turnRate": 90, "turretTraverseRate": 130, "accelTime": 0.7, "brakeTime": 0.45 },
-      "naval": { "turnRate": 45, "turretTraverseRate": 110, "accelTime": 1.2, "brakeTime": 1.0 },
-      "air": { "turnRate": 160, "accelTime": 0.6, "brakeTime": 0.8 }
+      "light": {
+        "turnRate": 240,
+        "turretTraverseRate": 360,
+        "accelTime": 0.25,
+        "brakeTime": 0.2
+      },
+      "medium": {
+        "turnRate": 140,
+        "turretTraverseRate": 200,
+        "accelTime": 0.45,
+        "brakeTime": 0.3
+      },
+      "heavy": {
+        "turnRate": 90,
+        "turretTraverseRate": 130,
+        "accelTime": 0.7,
+        "brakeTime": 0.45
+      },
+      "naval": {
+        "turnRate": 45,
+        "turretTraverseRate": 110,
+        "accelTime": 1.2,
+        "brakeTime": 1
+      },
+      "air": {
+        "turnRate": 160,
+        "accelTime": 0.6,
+        "brakeTime": 0.8
+      }
     },
     "factions": {
-      "factionA": { "turnRate": 0.9, "turretTraverseRate": 1, "accelTime": 1.15, "brakeTime": 1.15 },
-      "factionB": { "turnRate": 1.2, "turretTraverseRate": 1.15, "accelTime": 0.75, "brakeTime": 0.75 },
-      "factionC": { "turnRate": 1.285, "turretTraverseRate": 1.3, "accelTime": 0.67, "brakeTime": 0.73 }
+      "factionA": {
+        "turnRate": 0.9,
+        "turretTraverseRate": 1,
+        "accelTime": 1.15,
+        "brakeTime": 1.15
+      },
+      "factionB": {
+        "turnRate": 1.2,
+        "turretTraverseRate": 1.15,
+        "accelTime": 0.75,
+        "brakeTime": 0.75
+      },
+      "factionC": {
+        "turnRate": 1.285,
+        "turretTraverseRate": 1.3,
+        "accelTime": 0.67,
+        "brakeTime": 0.73
+      }
     }
   },
   "combat": {
@@ -282,10 +321,12 @@
     "targetMoveAccuracy": 0.76,
     "treeBlockChance": 0.22,
     "flankArmour": {
-      "armourTypes": ["heavy"],
+      "armourTypes": [
+        "heavy"
+      ],
       "frontArcDeg": 120,
       "sideArcDeg": 270,
-      "frontMultiplier": 1.0,
+      "frontMultiplier": 1,
       "sideMultiplier": 1.25,
       "rearMultiplier": 1.5
     }
@@ -415,7 +456,8 @@
       ],
       "perSecond": 0.5,
       "rigs": [
-        "oil-rig"
+        "oil-rig",
+        "offshore-oil-rig"
       ],
       "rigPerSecond": 0.45
     },
@@ -577,12 +619,54 @@
     "killSharePermille": 500,
     "outOfCombatDelayMs": 5000,
     "ranks": [
-      { "rank": 0, "costMultiplierPermille": 0, "damageBonusPercent": 0, "reloadSpeedupPercent": 0, "maxHpBonusPercent": 0, "selfHealPerSecond": 0 },
-      { "rank": 1, "costMultiplierPermille": 1000, "damageBonusPercent": 6, "reloadSpeedupPercent": 4, "maxHpBonusPercent": 6, "selfHealPerSecond": 0 },
-      { "rank": 2, "costMultiplierPermille": 2500, "damageBonusPercent": 12, "reloadSpeedupPercent": 8, "maxHpBonusPercent": 12, "selfHealPerSecond": 0 },
-      { "rank": 3, "costMultiplierPermille": 4500, "damageBonusPercent": 18, "reloadSpeedupPercent": 12, "maxHpBonusPercent": 18, "selfHealPerSecond": 1 },
-      { "rank": 4, "costMultiplierPermille": 7000, "damageBonusPercent": 24, "reloadSpeedupPercent": 16, "maxHpBonusPercent": 24, "selfHealPerSecond": 2 },
-      { "rank": 5, "costMultiplierPermille": 10000, "damageBonusPercent": 30, "reloadSpeedupPercent": 20, "maxHpBonusPercent": 30, "selfHealPerSecond": 4 }
+      {
+        "rank": 0,
+        "costMultiplierPermille": 0,
+        "damageBonusPercent": 0,
+        "reloadSpeedupPercent": 0,
+        "maxHpBonusPercent": 0,
+        "selfHealPerSecond": 0
+      },
+      {
+        "rank": 1,
+        "costMultiplierPermille": 1000,
+        "damageBonusPercent": 6,
+        "reloadSpeedupPercent": 4,
+        "maxHpBonusPercent": 6,
+        "selfHealPerSecond": 0
+      },
+      {
+        "rank": 2,
+        "costMultiplierPermille": 2500,
+        "damageBonusPercent": 12,
+        "reloadSpeedupPercent": 8,
+        "maxHpBonusPercent": 12,
+        "selfHealPerSecond": 0
+      },
+      {
+        "rank": 3,
+        "costMultiplierPermille": 4500,
+        "damageBonusPercent": 18,
+        "reloadSpeedupPercent": 12,
+        "maxHpBonusPercent": 18,
+        "selfHealPerSecond": 1
+      },
+      {
+        "rank": 4,
+        "costMultiplierPermille": 7000,
+        "damageBonusPercent": 24,
+        "reloadSpeedupPercent": 16,
+        "maxHpBonusPercent": 24,
+        "selfHealPerSecond": 2
+      },
+      {
+        "rank": 5,
+        "costMultiplierPermille": 10000,
+        "damageBonusPercent": 30,
+        "reloadSpeedupPercent": 20,
+        "maxHpBonusPercent": 30,
+        "selfHealPerSecond": 4
+      }
     ]
   },
   "shortageWarnings": {
@@ -618,20 +702,37 @@
   },
   "acrossTheWater": {
     "mapSizes": [
-      { "maxPlayers": 2, "tiles": 384 },
-      { "maxPlayers": 4, "tiles": 512 },
-      { "maxPlayers": 8, "tiles": 768 }
+      {
+        "maxPlayers": 2,
+        "tiles": 384
+      },
+      {
+        "maxPlayers": 4,
+        "tiles": 512
+      },
+      {
+        "maxPlayers": 8,
+        "tiles": 768
+      }
     ],
     "seaCrossingMinutes": {
       "min": 2,
       "max": 3
     },
-    "waterCoverageRange": [0.35, 0.5],
+    "waterCoverageRange": [
+      0.35,
+      0.5
+    ],
     "resourceShares": {
       "homeShare": 0.5,
       "middleShare": 0.5,
       "middlePoiShare": 0.34,
       "maxSideSpread": 0.1
     }
-  }
+  },
+  "winScaling": [
+    { "maxSides": 2, "farShoresNeeded": 1, "townsOnMap": 3, "townsNeeded": 2, "prizesOnMap": 3, "prizesNeeded": 2 },
+    { "maxSides": 4, "farShoresNeeded": 2, "townsOnMap": 5, "townsNeeded": 3, "prizesOnMap": 5, "prizesNeeded": 3 },
+    { "maxSides": 8, "farShoresNeeded": 3, "townsOnMap": 7, "townsNeeded": 4, "prizesOnMap": 7, "prizesNeeded": 4 }
+  ]
 }
