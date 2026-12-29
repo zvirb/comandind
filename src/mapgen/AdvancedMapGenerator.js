@@ -24,6 +24,7 @@ import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerr
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
+import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
 
@@ -267,10 +268,24 @@ class AdvancedMapGenerator {
             });
         }
         this.onProgress(0.8);
+
+        // Compute deterministic per-tile water depth including open-water sandbanks (M46)
+        const flatTerrain = new Uint8Array(config.width * config.height);
+        for (let y = 0; y < config.height; y++) {
+            const row = finalizedMap[y] || [];
+            for (let x = 0; x < config.width; x++) {
+                flatTerrain[y * config.width + x] = tileKind(row[x]) === TILE_KINDS.WATER ? 0 : 2;
+            }
+        }
+        const waterDepth = computeWaterDepth(flatTerrain, config.width, config.height, {
+            seed: config.seed ?? 1,
+            addSandbanks: true
+        });
         
         // Step 6: Create complete result
         return {
             terrain: finalizedMap,
+            waterDepth: waterDepth,
             resources: resources,
             startingPositions: startingPositions,
             stripMines: stripMines,

@@ -50,7 +50,7 @@ test("the army goes to the start a scout did not come back from, until it has se
     finder.scout({ ...look, units: [unit(1)], simTimeMs: 0 });
     expect(finder.targets([], never)).toEqual([]);
     finder.scout({ ...look, units: [unit(2)], simTimeMs: 60000, isLost: (id) => id === 1 });
-    expect(finder.targets([passerby], never)).toMatchObject([{ id: 5 }, { id: "start-80,80", type: "hq", x: 80.5 * 48, y: 80.5 * 48 }]);
+    expect(finder.targets([passerby], never)).toMatchObject([{ id: 5 }, { id: "start-80,80", type: "hq", isBuilding: true, x: 80.5 * 48, y: 80.5 * 48 }]);
     expect(finder.targets([], () => true)).toEqual([]);
     finder.remember([hq], never);
     expect(finder.targets([], never)).toMatchObject([{ id: 9 }]);
@@ -121,5 +121,29 @@ describe("vehicles out of sight (AI42)", () => {
         expect(finder.searchPlace(never, () => true, 20000).id).toBe(first.id);
         expect(finder.searchPlace(never, () => true, 25000).id).not.toBe(first.id);
         expect(new EnemyFinder().searchPlace(never, never, 0)).toBeNull();
+    });
+
+    test("exhausting rings around one lead preserves a distant lead and clamps search points to map bounds", () => {
+        const finder = new EnemyFinder({ starts: [{ x: 10, y: 10 }] });
+        finder.leads = [
+            { id: "near-builder", x: 100 * 48, y: 100 * 48, untilMs: Infinity },
+            { id: "near-truck", x: 130 * 48, y: 100 * 48, untilMs: Infinity }
+        ];
+        const looked = new Set();
+        let sawDistant = false;
+        for (let i = 0; i < 200; i++) {
+            const place = finder.searchPlace((x, y) => looked.has(`${x},${y}`), () => true, 0);
+            if (!place) break;
+            looked.add(place.id.slice("search-".length));
+            if (Math.hypot(place.x / 48 - 100, place.y / 48 - 100) <= 5) sawDistant = true;
+        }
+        expect(sawDistant).toBe(true);
+        expect(finder.leads).toEqual([]);
+
+        // With bounds, a lead near the east border clamps ring-1 east search onto tx=254 instead of skipping out of bounds
+        const edge = new EnemyFinder();
+        edge.leads = [{ id: "near-edge-builder", x: 252.5 * 48, y: 128.5 * 48, untilMs: Infinity }];
+        const edgePlace = edge.searchPlace((tx, ty) => tx === 252 && ty === 128, () => true, 0, { width: 256, height: 256 });
+        expect(edgePlace).toMatchObject({ id: "search-254,128" });
     });
 });

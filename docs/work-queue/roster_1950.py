@@ -914,6 +914,11 @@ SHARED_1950 = {
         "B": ("Night Market", "Stalls under patched awnings against a mud-brick wall, a big hanging scale, lorries with their sides down as counters, strings of lamps and stacked cans."),
         "C": ("Commodity House", "A small banking hall in slate-ivory stone with a large clock and a lit price board in the window, and behind it a spotless loading yard with numbered doors."),
     },
+    "supply-depot": {
+        "A": ("Quartermaster Supply Depot", "Concrete loading apron with two corrugated steel transit bays, an overhead crane rail, painted convoy lanes and a dispatch office with a pale blue flag."),
+        "B": ("Convoy Staging Yard", "Camouflaged netted yard with sandbagged lorry pens, corrugated crate and drum sheds, a timber loading ramp and hand-painted route boards."),
+        "C": ("Alpine Logistics Hub", "Slate-ivory modernist dispatch hall with numbered roller bays, a glazed routing-board room, an electric pallet hoist and a covered loading apron."),
+    },
     "substation": {
         "A": ("Transformer Yard", "Grey ribbed transformers on concrete behind a wire fence, under a steel gantry."),
         "B": ("Pole Transformers", "Three drum transformers on a timber frame, a switch box and a hand-painted warning sign."),
@@ -1015,7 +1020,7 @@ def buildings_page():
         }[f], ""]
         o += _table(["Row", "Building", "Size", "Tier", "What it does", "Look", "Real model"],
                     [(f"W{i:02d}", f"**{b['name']}**", f"{b['w']}x{b['h']}", b["tier"], b["job"], b["look"], b["basis"]) for i, b in enumerate(BUILDINGS_1950[f], 1) if b])
-    o += ["## Power lines and railways", ""] + _table(["", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in (("substation", "Substation"), ("pylon", "Pylon"), ("rail-station", "Railway station"))])
+    o += ["## Power lines, railways and logistics", ""] + _table(["", "UNCC", "NALF", "GEC"], [[n] + [f"**{SHARED_1950[k][f][0]}.** {SHARED_1950[k][f][1]}" for f in "ABC"] for k, n in (("substation", "Substation"), ("pylon", "Pylon"), ("rail-station", "Railway station"), ("supply-depot", "Supply depot"))])
     return "\n".join(o)
 
 

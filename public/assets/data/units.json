@@ -930,6 +930,231 @@
       "fillSeconds": 10
     }
   },
+  "gunboat": {
+    "name": "Patrol gunboat",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 540,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 300,
+    "speed": 28,
+    "size": {
+      "length": 3,
+      "width": 1
+    },
+    "armour": "naval",
+    "weapon": "gunboat-gun",
+    "hasTurret": true,
+    "description": "Fast, cheap coastal patrol boat for near-shore fights and convoy escort.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "landing-craft": {
+    "name": "Landing craft",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 720,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "health": 580,
+    "speed": 14,
+    "size": {
+      "length": 5,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "landing-craft-gun",
+    "hasTurret": true,
+    "description": "Carries soldiers, vehicles or a builder across open water and lands directly on shore beaches.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "frigate": {
+    "name": "Escort frigate",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 1180,
+    "costs": {
+      "food": 5,
+      "concrete": 0,
+      "steel": 28,
+      "diesel": 16,
+      "copper": 14,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 1
+    },
+    "health": 680,
+    "speed": 22,
+    "size": {
+      "length": 5,
+      "width": 2
+    },
+    "armour": "naval",
+    "weapon": "frigate-gun",
+    "hasTurret": true,
+    "standIn": {
+      "unit": "gunboat",
+      "tint": "#8ea8c4"
+    },
+    "description": "Anti-air and anti-ship fleet escort protecting landing craft and convoys.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "cruiser": {
+    "name": "Bombardment cruiser",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 4,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 2450,
+    "costs": {
+      "food": 8,
+      "concrete": 6,
+      "steel": 56,
+      "diesel": 32,
+      "copper": 26,
+      "crystal": 10,
+      "dirty-energy": 4,
+      "clean-energy": 2
+    },
+    "health": 1650,
+    "speed": 12,
+    "size": {
+      "length": 8,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "cruiser-gun",
+    "hasTurret": true,
+    "standIn": {
+      "unit": "gunboat",
+      "tint": "#7388a0"
+    },
+    "description": "Slow capital warship that shells shore defences and enemy fleets from long range.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "aircraft-carrier": {
+    "name": "Aircraft carrier",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 4,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 2900,
+    "costs": {
+      "food": 10,
+      "concrete": 8,
+      "steel": 64,
+      "diesel": 36,
+      "copper": 30,
+      "crystal": 12,
+      "dirty-energy": 4,
+      "clean-energy": 3
+    },
+    "health": 1500,
+    "speed": 11,
+    "size": {
+      "length": 10,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": "carrier-defence-gun",
+    "hasTurret": true,
+    "standIn": {
+      "unit": "landing-craft",
+      "tint": "#92a4b8"
+    },
+    "description": "Slow floating airfield with light point-defence guns; relies on escort ships.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
+  "container-ship": {
+    "name": "Container ship",
+    "class": "vehicle",
+    "movementClass": "naval",
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 6,
+      "concrete": 0,
+      "steel": 42,
+      "diesel": 22,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "health": 1300,
+    "speed": 11,
+    "size": {
+      "length": 12,
+      "width": 3
+    },
+    "armour": "naval",
+    "weapon": null,
+    "standIn": {
+      "unit": "landing-craft",
+      "tint": "#c49a6c"
+    },
+    "description": "Unarmed bulk cargo vessel hauling materials between container quays across the sea.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",

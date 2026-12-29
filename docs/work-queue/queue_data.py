@@ -241,12 +241,17 @@ Q("Q85", "How should GitHub Pages deploys (R01, R06) and the 2050 era toggle (EX
    "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0"], 3,
   "Friends get a version that was chosen and played first (Markus, 28 Dec 2026), can try 2050 early with a clear Preview badge, and semver tags mark releases and allow a way back.",
   deps=["Q40"], blocks=["EX01", "R01", "R06", "R10", "R12"])
+Q("Q86", "How should inter-base supply depots and multi-modal routing work?",
+  ["Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
+   "One shared neutral depot building with no upgrades and road-only trucks"], 0,
+  "Markus, 29 Dec 2026: factions need named supply depots with travel-mode upgrades; depots automatically work out the route to other bases (including trucks onto ships across seas/rivers), prefer faster trains over trucks, and let trucks haul goods to a train station so trains move them faster.",
+  blocks=["EC75", "EC76", "GA-B27", "GB-B27", "GC-B27", "SA-B27", "SB-B27", "SC-B27"])
 Q("Q87", "Which sides field flamethrowers and crystal-seeding chemical sprayers?",
   ["UN (UNCC / NCZM) gets Flamethrowers (burns crystal & bunkers); Geneva (GEC / GOS) gets Chemical Sprayers (seeds crystal fast on dead organic things, slowly on ground, 0 vehicle damage)",
    "UN gets Flamethrowers; Front (NALF / ERF) gets Chemical Sprayers; Geneva stays precision/chemical-mortar only",
    "UN gets Flamethrowers; both Geneva and Front get their own Chemical Sprayer variants"], 0,
   "Matches quarantine-fire UN doctrine vs Geneva's Cherenkovite cultivation while keeping the Front focused on petrol bombs, converted civilian vehicles and acoustic reclamation.",
-  blocks=["AB10", "AB11", "AB33", "GV111", "SA-V06", "GA-V29", "SA-V29", "SC-V13", "GC-V15", "SC-V15", "GA-X35", "SA-X45", "GC-X06", "SC-X21", "GC-X29", "SC-X46", "EX23"])
+  blocks=["AB10", "AB11", "AB33", "GV113", "SA-V06", "GA-V29", "SA-V29", "SC-V13", "GC-V15", "SC-V15", "GA-X35", "SA-X45", "GC-X06", "SC-X21", "GC-X29", "SC-X46", "EX23"])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
@@ -1903,13 +1908,13 @@ J("AB32", "New 1950s soldier tactical roles: braced MG suppression, petrol bombs
   gate="Deterministic unit tests covering tripod brace/suppression, petrol-bomb fire ignition, rifle-grenade/mortar wall clearance, flash-smoke reveal/debuff, foot spotter accuracy bonuses, Wadi Runner concealment, Wadi Sharpshooter vs hero bounds, foot AA and foot wire-missile loss on move; GIF.")
 J("AB33", "UN flamethrowers and Geneva Cherenkovite chemical sprayers: fast crystal bloom on organic deaths, slow ground seeding and zero vehicle damage",
   "Unit behaviour", "src/ecs, src/ecs/combat, src/ecs/economy, public/assets/data", "M",
-  ["C02", "C05", "C20", "EC01", "EC09", "AB10", "AB11", "SA-V06", "SA-V29", "SC-V13", "SC-V15", "GV111"],
+  ["C02", "C05", "C20", "EC01", "EC09", "AB10", "AB11", "SA-V06", "SA-V29", "SC-V13", "SC-V15", "GV113"],
   read=[SOLDIERS_VEH, "docs/gameplay/units-1950.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
   goal="Implement Markus's Q87 flamethrower vs Cherenkovite chemical-sprayer rules: UN flamethrowers burn crystal, bunkers and vehicles, while Geneva's chemical sprayers deal 0 damage to vehicles, rapidly spawn new Cherenkovite crystal fields wherever organic things die, and slowly seed crystal on sprayed ground.",
   do=["UN flamethrowers (`UNCC Crystal Burner` `SA-V06` and Tier 3 `Flame Tank` `SA-V29`, extended to 2050 `NCZM Purge Flamethrower Trooper` `SA-X45` in `EX23`): stream flame warhead bypassing `C13` wall cover and `C14` prone reduction, clearing garrisons (`U25`), damaging vehicles and flammable structures (`C20`), igniting dry grass/woods (`M32`, `M33`), and burning back live Cherenkovite tiles plus wet ground-seeding residue into temporary scorched earth (`90 s` nucleation lock).",
       "Geneva Cherenkovite chemical sprayers (`GEC Alpine Hazmat Trooper` `SC-V13` and Tier 3 `Pressurized Chemical Projector` `SC-V15`, extended to 2050 `GOS Bio-Crystal Seeder` `SC-X21` and `Autonomous Chemical Sprayer` `SC-X46` in `EX23`): add `chem-sprayer` damage rules dealing **`0` damage** to closed vehicles, tanks, hovercraft, drones, aircraft and ships (`light`, `heavy`, `hover`, `drone`, `aircraft`, `naval`), while dealing full chemical damage to unprotected soldiers, open-top emplacement crews, building/bunker garrisons (`U25`), farm/wild animals, crops and trees (sealed hazmat units take `0`; spraying in towns causes `GM05` trust loss).",
-      "Fast organic-death crystal bloom (`~2-4 s`, `rules.json`): whenever any organic entity (soldier, townsperson, animal, tree, bush or crop tile) dies from `chem-sprayer` damage or while coated in active Cherenkovite spray, nucleate its tile within `2-4 s` into a live, regrowing, harvestable cyan-blue Cherenkovite crystal field tile (`EC01`, `GV111`).",
-      "Slow ground crystal seeding (`~30-45 s`, `rules.json`): spraying unpaved passable earth, grass, mud or sand accumulates wet cyan Cherenkovite seed residue (`GV111`) that matures after `30-45 s` into a new regrowing Cherenkovite crystal tile (blocked on water, paved roads, intact building footprints and scorched firebreaks, and respecting the `EC29` map crystal-coverage cap; `UN` flamethrowers burn wet residue off and `GEC Foam Tender` `AB14` washes unhardened residue clear).",
+      "Fast organic-death crystal bloom (`~2-4 s`, `rules.json`): whenever any organic entity (soldier, townsperson, animal, tree, bush or crop tile) dies from `chem-sprayer` damage or while coated in active Cherenkovite spray, nucleate its tile within `2-4 s` into a live, regrowing, harvestable cyan-blue Cherenkovite crystal field tile (`EC01`, `GV113`).",
+      "Slow ground crystal seeding (`~30-45 s`, `rules.json`): spraying unpaved passable earth, grass, mud or sand accumulates wet cyan Cherenkovite seed residue (`GV113`) that matures after `30-45 s` into a new regrowing Cherenkovite crystal tile (blocked on water, paved roads, intact building footprints and scorched firebreaks, and respecting the `EC29` map crystal-coverage cap; `UN` flamethrowers burn wet residue off and `GEC Foam Tender` `AB14` washes unhardened residue clear).",
       "Persist wet seed-residue timers and organic-bloom queues in `SaveLoad.js` and `hashSimState` for lockstep/replay determinism."],
   gate="Deterministic tests verify 0 damage from chemical sprayers against every closed vehicle class, lethal damage to soldiers/garrisons/animals/trees, fast 2-4 s harvestable Cherenkovite crystal bloom on organic deaths, slow 30-45 s ground crystal seeding, UN flamethrower sterilisation of both live crystal and wet residue, coverage-cap compliance and save/load/replay parity; GIF.")
 J("AI58", "Computer players field mixed soldier squads, commandeer town vehicles, refit Front cars/vans/pickups and play flamethrowers vs chemical sprayers",
@@ -5430,12 +5435,21 @@ TRADE_ART = {
 }
 for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
     FACTION_BUILDINGS[_fk] += [("trade-depot", f"{_name} trading building (works by orders)", [])]
+# Faction-named supply depots with travel-mode upgrades & automatic multi-modal routing (Markus, 29 Dec 2026). Appended last, so no id moves.
+SUPPLY_DEPOT_ART = {
+    "supply-depot": [
+        "3x3 tiles: a concrete or netted loading apron wide enough for two goods trucks, faction-specific transit bays/pens/dispatch hall, a dispatch office and marked staging lanes where the game draws queued crates, drums and pallets.",
+        "Visual states: dispatching (lamps, animated gantry/loader/clerk, moving dispatch board), idle (quiet yard), unpowered. Leave clear edge room on two sides for modular travel-mode upgrade parts of EC75 (rail spur pad, ferry ramp marker, air-freight pad)."
+    ],
+}
+for _fk, _name in (("A", "UNCC"), ("B", "NALF"), ("C", "GEC")):
+    FACTION_BUILDINGS[_fk] += [("supply-depot", f"{_name} supply depot (routes goods between bases)", ["Q86"])]
 # Size against the unit's first 48-unit render (Markus, 26 Dec 2026). The new vehicles are measured against the first harvester.
 ROLE_NOTE = {"food-harvester": "wheat and animals", "mine-truck": "hauls metal from mine to refinery", "mobile-mine": "unpacks on a metal seam",
              "oil-rig": "unpacks on an oil seep on land", "offshore-oil-rig": "drives into the sea and unpacks on an oil seep",
              "tanker-barge": "brings offshore oil to the refinery over sea and land", "supply-truck": "refuels vehicles in the field",
              "gunboat": "smallest warship", "landing-craft": "lands an army on a beach", "frigate": "anti-air ship", "cruiser": "biggest gun ship", "aircraft-carrier": "an airfield that sails",
-             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself",
+             "oil-tanker": "oil rig to refinery", "cargo-truck": "hauls goods between bases, with a body for each kind", "container-ship": "biggest ship, carries every material between quays", "container-quay": "container ships load here", "trade-depot": "trades by itself", "supply-depot": "routes and upgrades inter-base supply",
              "train": "carries goods between bases", "rail-station": "trains load here", "substation": "carries power on", "pylon": "holds high voltage wires", "farm": "wheat, then livestock",
              "petrochem": "plastics and the oil rig technologies", "naval-yard": "makes and repairs ships", "pier": "loads and unloads"}
 BARGES = ["offshore-oil-rig", "tanker-barge"]
@@ -5543,7 +5557,7 @@ for fk, fname in FACTIONS:
           do=["Build-up stages, idle/active animation, damaged and heavily damaged states, destroyed rubble.",
               "Team-colour mask; footprint matches the stats row.", "Production cameo icon.", f"Register frames under sprite id `{fk.lower()}-{bid}` via `npm run atlas`."]
              + ([f"Footprint {BIG_FOOTPRINTS[bid]} tiles (Q56), with a door, dock or pad that visibly fits the biggest vehicle using it."] if bid in BIG_FOOTPRINTS else [])
-             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, [])
+             + DOCK_ART.get(bid, []) + POWER_ART.get(bid, []) + RAIL_ART.get(bid, []) + TRADE_ART.get(bid, []) + SUPPLY_DEPOT_ART.get(bid, [])
              + ([f"1950s look: {look} See docs/gameplay/buildings-1950.md.", ERA_1950] if look else []),
           gate="`?debug=roster` shows every state; footprint lines up with the grid; screenshot in PR.")
         if bid not in SHARED_BUILDINGS and bid not in SHARED_1950:
@@ -5557,7 +5571,8 @@ for fk, fname in FACTIONS:
              + (["It stands on the coast: which tiles are land and which are water comes from NV01 (docs/gameplay/ships-and-docks.md). Naval yard: tier 1 on maps with a sea."] if bid in DOCK_ART else [])
              + (["First numbers are in buildings.json (EC21). Keep `powerRange`, `buildMenu` and the footprint; the price of a line is `lines` in rules.json."] if bid in POWER_ART else [])
              + (["First numbers are in buildings.json (EC22). Keep the footprint; the price of a track is `lines` in rules.json."] if bid in RAIL_ART else [])
-             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else []),
+             + (["First numbers come with EC63: 3x3 tiles, tier 2, paid in food, concrete and steel, a little power. Keep the rate and the rules of trading in rules.json."] if bid in TRADE_ART else [])
+             + (["First numbers come with EC75: 3x3 tiles, tier 1, unlocks road convoys and faction travel-mode upgrades (rail transfer spur, ferry/sea-link dispatch, air-freight dispatch)."] if bid in SUPPLY_DEPOT_ART else []),
           gate="Schema valid; tests check prerequisites and production lists.")
 
     # The 1950s base game, from roster_1950.py
@@ -5849,8 +5864,8 @@ J("GV110", "Modular workshop attack-kit layers and conversion animations for Fro
   do=["Follow `docs/gameplay/working-animations.md`: render the 9 Attack Kits of `AB31` as separate aligned 16-facing upper/turret layers (`C15`) over `b-1950-road-car`, `b-1950-panel-van` and `b-1950-pickup-truck` (cut-roof twin-LMG ring + radiator slats, rear recoilless rifle + desert net, boot clockwork satchel rig, van sliding/rear firing shutters closed -> snapping open, van rear mine/drum roller chute, van 4-rail crate-rocket rack, pickup 360-deg 12.7 mm DShK pedestal + boiler-plate cab shutters, pickup 106 mm recoilless pintle + sandbags, pickup 82 mm mortar bed) plus DS10 kit cameos.",
       "Add an `8`-frame workshop/mechanic refit overlay (jack stands, oxy-acetylene torch sparks, bolted steel plate going on) and keep base civilian sprites untouched. 2050 ERF kit overlays (`EX23`) follow after `QA11`."],
   gate="All 9 modified combinations and refit frames preview cleanly in `?debug=roster` at 16 facings with 0 clipped cells and clear silhouettes at 100% and 50% zoom; screenshots in PR.")
-GFX_IDS.append("GV111")
-J("GV111", "Effects: Cherenkovite sprayer mist, rapid organic-to-crystal bloom and slow ground seeding", "Graphics: shared",
+GFX_IDS.append("GV113")
+J("GV113", "Effects: Cherenkovite sprayer mist, rapid organic-to-crystal bloom and slow ground seeding", "Graphics: shared",
   "art/shared, scripts/art/hd/fx", "M", ["DS-OK", "F09", "GT09", "GV04"],
   read=[SOLDIERS_VEH, "docs/design-system/effects.md", "docs/design-system/terrain-art-spec.md"],
   goal="Render pressurized cyan-blue Cherenkovite sprayer streams, rapid organic-death crystal bloom sequences and slow ground-nucleation overlays for AB33 (never neon green).",
@@ -7275,7 +7290,7 @@ EX("EX08", "2050 GOS (factionC) complete wheeled/tracked/winged roster integrati
    gate="`?debug=roster` (2050 GOS) shows every unit/building with 0 clipped cells; schema, zero-coil/zero-pod audit & VRAM report in PR.", decisions=["Q54", "Q80"])
 J("EX23", "2050 tactical soldier abilities, NCZM flamethrowers, GOS chemical sprayers and ERF converted utility vehicles", "2050 expansion",
   "src/ecs, src/ecs/combat, src/ecs/economy, public/assets/data, art/units", "M",
-  ["QA11", "EX01", "EX02", "EX09", "EX10", "AB31", "AB32", "AB33", "GV110", "GV111"],
+  ["QA11", "EX01", "EX02", "EX09", "EX10", "AB31", "AB32", "AB33", "GV110", "GV113"],
   read=[SOLDIERS_VEH, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/expansion-2050/storyboard-2050-reclamation-war.md"],
   goal="Extend AB31, AB32 and AB33 into the 2050 Reclamation War (after QA11): 12 new 2050 soldiers, NCZM Purge Flamethrower vs GOS crystal-seeding Chemical Sprayers (`Q87`), and ERF's convertible Basin Utility Car, Coastal Commercial Van and 4x4 Utility Pickup.",
   do=["Wire 2050 infantry, flame & chemical-seeding mechanics: `NCZM Exo-Braced Autocannon Gunner` (suppression + anti-FPV airburst), `NCZM Purge Flamethrower Trooper` (`SA-X45`, burns back Yellow/Amber crystal & GOS seed residue, clears bunkers and hurts vehicles), `NCZM NBC Trauma Medic` (pale-blue stripe, zero red cross; heals & clears Yellow/Amber corrosion), `NCZM/GOS` laser & relay spotters (extending `EX09` UGV relay radius on foot), `ERF Foot FPV Operator` (2-spool `fiber-optic` jam-proof micro-FPV strikes), `ERF Portable Acoustic- & Smoke-Mortar Gunner`, `ERF Thermal-Cloak Marksman`, `ERF Heavy C-UAS & MANPADS Gunner`, `GOS Smart-LMG Contractor`, `GOS Portable HPM Rifle Specialist` (`2.0x` vs unhardened drones), and `GOS Bio-Crystal Seeder` (`SC-X21`) + `Autonomous Chemical Sprayer` (`SC-X46`, `0` vehicle damage, fast `2-4 s` Yellow Cherenkovite crystal bloom where organics die & slow `30-45 s` ground seeding).",
@@ -7791,6 +7806,7 @@ ANSWERS = {
     "Q83": "MIT License",
     "Q84": "Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10",
     "Q85": "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0",
+    "Q86": "Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
     "Q87": "UN (UNCC / NCZM) gets Flamethrowers (burns crystal & bunkers); Geneva (GEC / GOS) gets Chemical Sprayers (seeds crystal fast on dead organic things, slowly on ground, 0 vehicle damage)",
     "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
@@ -10396,6 +10412,25 @@ J("EC74", "Sea route: landing craft that supply a beach by themselves", "Economy
       "A sunk craft leaves crates that float for two minutes; any ship can fish them out (EC28).",
       "Container ships (NV16) use the same routes between quays, undersea pipe and cable (EC21, EC22) take over diesel and power once both ends have a base, and the list of routes (UI51) shows them all."],
   gate="Tests: marks reached and not passed, several craft, mixed loads, beach under fire, dump lost with goods under way, convoy, way round, crates, no craft left, saves and replays. Table: goods a minute over 60, 120 and 200 tiles with 1, 2 and 4 craft, by beach, pier and towed harbour. GIF of a route.")
+J("EC75", "Supply depot: faction depots, travel-mode upgrades and base-to-base supply dispatch", "Economy",
+  "src/ecs/economy, src/ecs/building, src/ui, public/assets/data", "M", ["EC22", "EC68", "B20"], decisions=["Q86"],
+  read=["docs/gameplay/buildings-1950.md", "docs/gameplay/power-and-transport.md", "docs/gameplay/buildings-from-parts.md", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: give every faction its own named Supply Depot with upgrades that unlock different travel modes for supplying other bases.",
+  do=["Add the `supply-depot` building (3x3 tiles, tier 1) with faction-specific names and looks per `docs/gameplay/buildings-1950.md`: UNCC **Quartermaster Supply Depot**, NALF **Convoy Staging Yard**, GEC **Alpine Logistics Hub**.",
+      "Base capability (unlocked on build): **Road Convoy** dispatch sends cargo trucks from the depot's base to supply another friendly base using `EC68` orders (`Bring <material> from <base> to <base>, keep <N> there`).",
+      "Travel-mode upgrades (data-driven in `rules.json` / `buildings.json`, built as depot upgrades or modular `B20` parts): (1) **Rail Transfer Spur** (tier 1/2 — lets depot trucks feed and collect at railway stations and coordinate with trains), (2) **Ferry & Sea-Link Dispatch** (unlocks with a naval dock or pier — coordinates truck-on-ship river/sea embarkation), (3) **Air-Freight Dispatch** (tier 3 with airfield — UNCC Heavy Airlift Pad, NALF Bush-Strip Drop Yard, GEC Mountain Cargo Helipad).",
+      "Faction identity perks matching each side's philosophy: UNCC armoured convoy capacity and durability, NALF cheaper dispersed staging and faster loading, GEC computerised dispatch board for faster route recalculation and tighter scheduling.",
+      "Unpowered or destroyed depots pause new dispatches and cleanly fall back to any surviving depot or direct base link. Computer players build a Supply Depot when running two or more bases."],
+  gate="Tests: faction names, upgrade unlocks and prerequisites, road-convoy dispatch and orders, unpowered/destroyed fallback, computer player build logic, saves and replays. Screenshot of the depot panel with upgrades listed.")
+J("EC76", "Automatic multi-modal supply routing: prefer trains, truck-to-station feeder and truck-on-ship crossings", "Economy",
+  "src/ecs/economy, src/ecs/supply, src/ecs/movement, src/ui, public/assets/data", "M", ["EC75", "EC42", "EC74", "U09"], decisions=["Q86"],
+  read=["docs/gameplay/power-and-transport.md", "src/ecs/economy/TransportSystem.js", "src/ecs/economy/NetworkLines.js", "src/game/lineOrders.js"],
+  goal="Markus, 29 Dec 2026: Supply Depots automatically work out the best route to another base (including putting trucks onto ships to cross seas/rivers), prefer faster trains over cars/trucks, and use trucks to haul materials to a train station so trains carry them faster.",
+  do=["Build a deterministic multi-modal route planner connecting a source Supply Depot to any friendly destination base across unlocked depot modes (road, rail, river/sea ferry, air freight) using travel speeds and transfer times from `rules.json`.",
+      "**Train preference and truck-to-station feeder:** score candidate routes by estimated end-to-end delivery time. Because trains travel faster than cars and trucks, prefer rail routes whenever faster. When a source depot or destination base is not directly beside a station (or a railway covers only the middle stretch), automatically route depot trucks to haul materials to the nearest connected railway station, hand off to the train for the rail leg, and dispatch a truck for the last mile if needed.",
+      "**Truck-on-ship river and sea crossings:** when water separates source and destination (or a bridge is down) and the depot has Ferry & Sea-Link Dispatch plus a friendly vehicle-carrying ship or landing craft, route the loaded truck to the embarkation pier/beach, board the truck onto the ship (`U09`), sail across the river or sea, disembark the truck on the far shore, and drive to the destination base.",
+      "Recompute routes automatically when a bridge, track segment, station, pier, or ship is lost or captured; track goods in transit so nothing is double-sent across legs; show the chosen multi-modal route legs on the depot card and route overlay."],
+  gate="Deterministic tests: fastest-route selection (train preferred over pure road truck), truck -> station -> train -> truck handoff, truck boarding ship -> river/sea crossing -> disembark -> delivery, automatic reroute when track/bridge/ship is lost, no double-sending, computer player usage, saves and replays. Headless benchmark comparing pure-road vs rail-feeder delivery times, plus GIF of a multi-modal delivery.")
 J("GM41", "Across the water: a skirmish in which the attack has to be shipped", "Game modes", "src/game, src/ui, public/assets/data", "M", ["M66", "M68", "EC74", "NV09", "NV19", "AI56", "UI32", "GM01", "GM02"],
   read=[WATER, "src/ui/skirmishSetupModel.js", "src/game/winConditions.js", "docs/design-system/screen-flows.md"],
   goal="Markus, 29 Dec 2026: \"add a skirmish game mode that encourages expansive play ... large maps with large seperating seas or large rivers\". It puts the maps, the landing, the supplies and the computer players together into something you choose in the setup.",
@@ -10698,7 +10733,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
-               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
+               "offshore-oil-rig": 3, "tanker-barge": 3, "frigate": 3, "cruiser": 4, "aircraft-carrier": 4, "container-ship": 3, "container-quay": 3, "trade-depot": 2, "supply-depot": 1, "oil-tanker": 2, "cargo-truck": 1, "substation": 2, "pylon": 2,
                "train": 1, "rail-station": 1}
 DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNITS_1950), ("W", BUILDINGS_1950)) for f in "ABC"
              for i, entry in enumerate(lists[f], 1) if entry}
@@ -10709,7 +10744,20 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+_HOLD_UNTIL_ROSTER = {
+    "reason": "Markus, 29 Dec 2026: complete all units, vehicles, buildings and resources before in-game balance testing",
+    "until": "ST-ALL",
+}
+HOLDS = {
+    "AI42": _HOLD_UNTIL_ROSTER,
+    "B18": _HOLD_UNTIL_ROSTER,
+    "QA06": _HOLD_UNTIL_ROSTER,
+    "QA03": _HOLD_UNTIL_ROSTER,
+    "QA19": _HOLD_UNTIL_ROSTER,
+    "QA20": _HOLD_UNTIL_ROSTER,
+    "QA21": _HOLD_UNTIL_ROSTER,
+    "EM08": _HOLD_UNTIL_ROSTER,
+}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {

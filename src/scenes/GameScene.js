@@ -40,7 +40,8 @@ import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.j
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
-import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
     captureCampaignCarryOver,
@@ -722,8 +723,8 @@ export class GameScene {
                 dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
-                humanPlayerId: this.playerId,
-                humanPlayerFaction: this.playerFaction,
+                humanPlayerId: this.localPlayer?.isHuman === false ? null : this.playerId,
+                humanPlayerFaction: this.localPlayer?.isHuman === false ? null : this.playerFaction,
                 seed: this.mapSeed ?? 1,
                 buildOrders: gameData.buildOrders || null,
                 applyStartingBonus: !saved
@@ -754,10 +755,18 @@ export class GameScene {
         this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
         this.nextAutosaveSimMs = (this.world?.simTimeMs ?? 0) + AUTOSAVE_INTERVAL_MS;
+        this.nextMemoryCheckpointSimMs = (this.world?.simTimeMs ?? 0) + MEMORY_CHECKPOINT_INTERVAL_MS;
         this.autosaveInFlight = false;
         this.autosaveQuotaWarned = false;
         this._closeAutosaveDone = false;
+        this._injectedFault = null;
         this.saveLoadDialog = null;
+        if (!saved && !params._isCrashRecovery) {
+            this.services.crashRecovery?.resetForNewMatch?.();
+        } else if (params._isCrashRecovery) {
+            this.services.crashRecovery?.notifyResumedOnMatch?.();
+            if (params._recoveryNotice) this.showNotice(params._recoveryNotice);
+        }
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
@@ -2473,7 +2482,57 @@ export class GameScene {
         }
     }
 
+    captureMemoryCheckpoint() {
+        if (!this.world || !this.match || !this.services.crashRecovery) return null;
+        const { camera } = this.services;
+        const grid = this.terrainRenderer?.grid;
+        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        const checkpoint = captureFastCheckpoint({
+            world: this.world,
+            match: this.match,
+            commandSystem: this.commandSystem,
+            seed: this.mapSeed,
+            tileMap: this.tileMap,
+            stripMines: grid?.stripMines,
+            dieselSeeps: grid?.dieselSeeps,
+            marineOilSeeps: grid?.marineOilSeeps,
+            bolideCraters: grid?.bolideCraters,
+            meta: {
+                params: {
+                    playerId,
+                    playerFaction,
+                    biome: this.mapBiome,
+                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+                    mapId: this.params?.mapId || null,
+                    winCondition,
+                    superweapons: superweaponsEnabled,
+                    players: matchPlayers,
+                    timeOfDay: this.match?.timeOfDay || "cycle"
+                },
+                features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                view: {
+                    x: camera.x + camera.screenWidth / camera.scale / 2,
+                    y: camera.y + camera.screenHeight / camera.scale / 2
+                }
+            }
+        });
+        return this.services.crashRecovery.recordMemoryCheckpoint({
+            checkpoint,
+            ...this.getSaveMetadata()
+        });
+    }
+
+    injectFault({ phase = "step", mode = "once", message = "Synthetic test fault" } = {}) {
+        this._injectedFault = { phase, mode, message };
+    }
+
     update(deltaTime) {
+        if (this._injectedFault?.phase === "step") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         const { camera, performanceMonitor } = this.services;
         camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
@@ -2550,6 +2609,24 @@ export class GameScene {
             this.nextAutosaveSimMs = this.world.simTimeMs + AUTOSAVE_INTERVAL_MS;
             this.triggerAutosave("periodic");
         }
+        if (
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && this.isSinglePlayerMatch()
+            && !this.match.paused
+            && !isSideOut(this.match, this.playerId)
+            && this.services.crashRecovery
+            && this.world.simTimeMs >= this.nextMemoryCheckpointSimMs
+        ) {
+            this.nextMemoryCheckpointSimMs = this.world.simTimeMs + MEMORY_CHECKPOINT_INTERVAL_MS;
+            try {
+                this.captureMemoryCheckpoint();
+            } catch (err) {
+                log.warn("In-memory recovery checkpoint failed:", err);
+            }
+        }
         if (this.world && !this.ending && this.matchStats) {
             this.matchStats.sample({
                 simTimeMs: this.world.simTimeMs,
@@ -2574,6 +2651,11 @@ export class GameScene {
     }
 
     render(interpolation) {
+        if (this._injectedFault?.phase === "render") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());

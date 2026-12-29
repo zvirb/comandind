@@ -10,12 +10,12 @@ import { SERVICE_VEHICLE_SPECS } from "../scripts/art/hd/service-vehicles-catalo
 
 const REQUIRED_ANIMS = ["parked", "driving", "working", "crashed", "burnt"];
 
-describe("GV46 1950s service vehicles", () => {
-    test("catalog defines all 23 service vehicles across airport, town works, and others with team: false", () => {
-        expect(SERVICE_VEHICLE_SPECS).toHaveLength(23);
-        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "airport")).toHaveLength(6);
-        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "town-works")).toHaveLength(9);
-        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "others")).toHaveLength(8);
+describe("GV46 / GV105 1950s service vehicles", () => {
+    test("catalog defines all 30 service vehicles across airport, town works, and others with team: false", () => {
+        expect(SERVICE_VEHICLE_SPECS).toHaveLength(30);
+        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "airport")).toHaveLength(7);
+        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "town-works")).toHaveLength(10);
+        expect(SERVICE_VEHICLE_SPECS.filter((s) => s.group === "others")).toHaveLength(13);
         for (const spec of SERVICE_VEHICLE_SPECS) {
             expect(spec.team).toBe(false);
         }
