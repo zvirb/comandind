@@ -16,6 +16,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | To show | Page |
 |---|---|
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
+| Training | `tutorial` starts the tutorial from Main Menu |
 | A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
@@ -24,6 +25,8 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |
 | Animal art | `"roster?view=animals&anim=walk"` |
 | Design system parts | `"ui?section=hud"` |
+
+For a full training play-through, use `node .agents/skills/game-check/scripts/record-gif.mjs --tutorial --duration-ms 1600 --out <new-folder>/training.gif`. This runs the same orders as the tutorial regression.
 
 For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
 
