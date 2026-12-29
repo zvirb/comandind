@@ -194,7 +194,7 @@ export class BaseControls {
             const tctx = thumb.getContext?.("2d");
             if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
             if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
-            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
+            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind, { preselect: true })) });
             node.id = `${kind}-btn`;
             node.classList.add("base-line__btn");
             node.prepend(thumb);
@@ -1035,17 +1035,17 @@ export class BaseControls {
         return [];
     }
 
-    beginLine(kind) {
+    beginLine(kind, { preselect: shouldPreselect = false } = {}) {
         const { entity } = this.card();
         const units = this.selectedUnits();
         const rule = this.base.rules.lines[kind];
         let preselect = null;
-        if (entity && rule) {
+        if (shouldPreselect && entity && rule && !this.kindOf(entity)?.page) {
             const b = entity.getComponent(BuildingComponent);
             if (b && !b.constructing && canEndLine(b, rule.ends, this.base.buildingDefs, b.faction)) {
                 preselect = entity;
             }
-        } else if (units.length === 1 && rule && isPumpingRig(units[0], rule)) {
+        } else if (shouldPreselect && units.length === 1 && rule && isPumpingRig(units[0], rule)) {
             preselect = units[0];
         }
         this.endTool();
