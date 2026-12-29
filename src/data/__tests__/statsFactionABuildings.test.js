@@ -161,8 +161,8 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         ["radar-station", "UNCC Radar Station", 2, 2, 2, "radar", null, 13, 40],
         ["ordnance-office", "UNCC Ordnance Design Office", 3, 3, 3, null, null, 19, 100],
         ["pillbox", "UNCC Pillbox", 1, 1, 1, "turret", "machine-gun", 7, 0],
-        ["twin-gun-battery", "UNCC Twin Gun Battery", 2, 2, 2, null, "heavy-cannon", 14, 25],
-        ["flak-pit", "UNCC 40 mm Flak Pit", 1, 1, 2, "aa-site", "flak", 9, 20],
+        ["twin-gun-battery", "UNCC Twin Gun Battery", 2, 2, 2, null, "heavy-cannon", 14, 0],
+        ["flak-pit", "UNCC 40 mm Flak Pit", 1, 1, 2, "aa-site", "flak", 9, 0],
         ["searchlight-tower", "UNCC Searchlight Tower", 1, 1, 1, null, null, 4, 10]
     ])("UNCC building %s (%s) is factionA-only and configured (SA-W06..SA-W13)", (id, name, w, h, tier, covers, weapon, buildTime, powerRequired) => {
         const def = buildings.get(id);

@@ -35,6 +35,7 @@ import {
 } from "../data/gameData.js";
 import { colorOfSide, factionOfSide, resolvePlayer } from "../game/players.js";
 import { sideOf } from "./combat/targeting.js";
+import { resolveDefenceTargeting } from "./building/baseDefences.js";
 import { toFixed } from "../core/fixedPoint.js";
 import {
     ResourceNodeComponent,
@@ -441,10 +442,12 @@ export class EntityFactory {
 
         if (buildingInfo.damage && buildingInfo.damage > 0) {
             const combat = this.createCombat(buildingInfo);
-            if (buildingInfo.id === "turret" || hasBuildingCapability(buildingInfo, "turret") || buildingInfo.hasTurret !== false) {
-                combat.hasTurret = true;
-                combat.turretTraverseRate = buildingInfo.turretTraverseRate ?? 200;
-            }
+            const targeting = resolveDefenceTargeting(buildingInfo);
+            combat.canAttackGround = targeting.canAttackGround;
+            combat.canAttackAir = targeting.canAttackAir;
+            combat.hasTurret = targeting.hasTurret;
+            combat.turretTraverseRate = targeting.turretTraverseRate;
+            combat.fireArcDeg = targeting.fireArcDeg;
             entity.addComponent(combat);
             const ai = new AIComponent("guard");
             ai.spawnX = x;

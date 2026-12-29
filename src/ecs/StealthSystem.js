@@ -32,6 +32,7 @@ import {
 } from "./Component.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { areSidesEnemies, sideOf, teamKeyForSide } from "./combat/targeting.js";
+import { isHiddenAmbushDefence } from "./building/baseDefences.js";
 
 export const STEALTH_KINDS = Object.freeze({
     MIRAGE: "mirage",
@@ -93,7 +94,7 @@ export function getStealthKind(entity, unitDefs = null, buildingDefs = null) {
     if (MIRAGE_IDS.has(id) || def?.abilities?.mirageStealth === true) {
         return STEALTH_KINDS.MIRAGE;
     }
-    if (INFILTRATOR_IDS.has(id) || def?.abilities?.infiltratorStealth === true || def?.abilities?.hiddenBuilding === true) {
+    if (INFILTRATOR_IDS.has(id) || def?.abilities?.infiltratorStealth === true || def?.abilities?.hiddenBuilding === true || (!isUnit && isHiddenAmbushDefence(def, id))) {
         return STEALTH_KINDS.INFILTRATOR;
     }
     if (isUnit && (CROUCH_IDS.has(id) || def?.abilities?.crouchStealth === true)) {
