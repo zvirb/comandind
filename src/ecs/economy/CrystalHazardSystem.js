@@ -13,12 +13,15 @@
 import { HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
+import { getWorldEntityPools } from "../worldPools.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 export const DEFAULT_CRYSTAL_HAZARD_RULES = Object.freeze({
     damagePerTile: 1,
     richDamagePerTile: 2,
     maxStepTiles: 16,
+    sicknessPerToxinDamage: 1,
+    maxSicknessFraction: 0.6,
     sealedUnitIds: Object.freeze(["hazmat-trooper"])
 });
 
@@ -93,9 +96,11 @@ function bresenhamSteps(x0, y0, x1, y1) {
  */
 export function indexLiveCrystalTiles(world, tileSize = DEFAULT_TILE_SIZE) {
     const live = new Map();
-    if (!world?.getEntitiesWith) return live;
+    const candidates = getWorldEntityPools(world)?.resourceNodes
+        ?? (world?.getEntitiesWith ? world.getEntitiesWith(ResourceNodeComponent, TransformComponent) : null);
+    if (!candidates) return live;
     const size = tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE;
-    for (const entity of world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {
+    for (const entity of candidates) {
         if (!entity?.active || entity.destroyed) continue;
         const node = entity.getComponent(ResourceNodeComponent);
         if (!node || node.resourceType !== "crystal" || node.depleted || node.currentAmount <= 0) continue;
@@ -139,6 +144,27 @@ export function canHealUnit(entity) {
 }
 
 /**
+ * Pure helper: apply Cherenkovite toxin sickness ceiling to an unprotected soldier (AB20).
+ * Vehicles, aircraft, ships, embarked troops and sealed-suit infantry always return 0.
+ */
+export function applyCrystalToxinSickness(entity, toxinDamage, {
+    unitDefs = null,
+    hazardRules = DEFAULT_CRYSTAL_HAZARD_RULES,
+    sicknessPerToxinDamage = hazardRules?.sicknessPerToxinDamage ?? 1,
+    maxSicknessFraction = hazardRules?.maxSicknessFraction ?? 0.6
+} = {}) {
+    const unit = entity?.getComponent?.(UnitComponent);
+    const health = entity?.getComponent?.(HealthComponent);
+    if (!unit || !health || health.isDead) return 0;
+    if (unit.embarkedInId !== null && unit.embarkedInId !== undefined) return 0;
+    if (isCrystalImmune(entity, unitDefs, hazardRules)) return 0;
+    const dmg = Math.max(0, Number(toxinDamage) || 0);
+    const scale = Math.max(0, Number(sicknessPerToxinDamage) || 0);
+    if (dmg <= 0 || scale <= 0) return 0;
+    return health.addCrystalSickness(dmg * scale, maxSicknessFraction);
+}
+
+/**
  * Deterministic ECS system applying Cherenkovite toxin damage to unprotected
  * infantry crossing live crystal tiles and suppressing healing for everyone
  * standing inside live crystal.
@@ -163,12 +189,29 @@ export class CrystalHazardSystem extends System {
             this.rules.sealedUnitIds = [...rules.sealedUnitIds];
         }
         this.onDamage = typeof onDamage === "function" ? onDamage : null;
+        this._liveCrystalMap = new Map();
     }
 
     update(deltaTime) {
-        if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
+        if (!Number.isFinite(deltaTime) || deltaTime <= 0 || this.entities.size === 0) return;
 
-        const crystalTiles = indexLiveCrystalTiles(this.world, this.tileSize);
+        const crystalMap = this._liveCrystalMap;
+        crystalMap.clear();
+        const size = this.tileSize > 0 ? this.tileSize : DEFAULT_TILE_SIZE;
+        const candidates = getWorldEntityPools(this.world)?.resourceNodes
+            ?? (this.world?.getEntitiesWith ? this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent) : []);
+        for (const nodeEntity of candidates) {
+            if (!nodeEntity?.active || nodeEntity.destroyed) continue;
+            const node = nodeEntity.getComponent(ResourceNodeComponent);
+            if (!node || node.resourceType !== "crystal" || node.depleted || node.currentAmount <= 0) continue;
+            const pos = nodeEntity.getComponent(TransformComponent);
+            if (!pos) continue;
+            const key = Math.floor(pos.y / size) * 65536 + Math.floor(pos.x / size);
+            const prev = crystalMap.get(key) ?? 0;
+            const code = node.rich ? 2 : 1;
+            if (code > prev) crystalMap.set(key, code);
+        }
+
         const ordered = [...this.entities]
             .filter((entity) => entity?.active && !entity.destroyed)
             .sort((a, b) => a.id - b.id);
@@ -187,12 +230,12 @@ export class CrystalHazardSystem extends System {
                 continue;
             }
 
-            const tx = Math.floor(pos.x / this.tileSize);
-            const ty = Math.floor(pos.y / this.tileSize);
-            const hazardHere = crystalTiles.size > 0 ? (crystalTiles.get(tileKey(tx, ty)) ?? null) : null;
+            const tx = Math.floor(pos.x / size);
+            const ty = Math.floor(pos.y / size);
+            const hazardCode = crystalMap.size > 0 ? (crystalMap.get(ty * 65536 + tx) ?? 0) : 0;
 
             // Nobody heals inside live Cherenkovite (even when stationary or in sealed suits).
-            unit.inCrystalHazard = hazardHere !== null;
+            unit.inCrystalHazard = hazardCode > 0;
 
             if (unit.crystalLastTileX === null || unit.crystalLastTileY === null
                 || unit.crystalLastTileX === undefined || unit.crystalLastTileY === undefined) {
@@ -203,18 +246,25 @@ export class CrystalHazardSystem extends System {
 
             if (tx !== unit.crystalLastTileX || ty !== unit.crystalLastTileY) {
                 const dist = Math.hypot(tx - unit.crystalLastTileX, ty - unit.crystalLastTileY);
-                if (crystalTiles.size > 0 && dist <= this.rules.maxStepTiles
+                if (crystalMap.size > 0 && dist <= this.rules.maxStepTiles
                     && !isCrystalImmune(entity, this.unitDefs, this.rules)) {
                     const steps = bresenhamSteps(unit.crystalLastTileX, unit.crystalLastTileY, tx, ty);
                     for (const [sx, sy] of steps) {
                         if (health.isDead) break;
-                        const stepHazard = crystalTiles.get(tileKey(sx, sy));
-                        if (!stepHazard) continue;
-                        const dmg = stepHazard.rich ? this.rules.richDamagePerTile : this.rules.damagePerTile;
+                        const stepCode = crystalMap.get(sy * 65536 + sx) ?? 0;
+                        if (stepCode === 0) continue;
+                        const isRich = stepCode === 2;
+                        const dmg = isRich ? this.rules.richDamagePerTile : this.rules.damagePerTile;
                         if (!Number.isFinite(dmg) || dmg <= 0) continue;
                         const applied = health.takeDamage(dmg, null, "crystal-toxin");
+                        if (applied > 0 && !health.isDead) {
+                            applyCrystalToxinSickness(entity, applied, {
+                                unitDefs: this.unitDefs,
+                                hazardRules: this.rules
+                            });
+                        }
                         if (applied > 0 && this.onDamage) {
-                            this.onDamage({ entity, amount: applied, rich: stepHazard.rich, tx: sx, ty: sy });
+                            this.onDamage({ entity, amount: applied, rich: isRich, tx: sx, ty: sy });
                         }
                     }
                 }

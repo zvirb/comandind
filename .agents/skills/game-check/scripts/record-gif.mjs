@@ -24,6 +24,9 @@ Options:
   --tutorial            play all training objectives from the menu through victory
   --setup <js-file>     optional JS file exporting an async fn body evaluated on the game page
   --look <x,y>          centre the camera on tile x,y
+  --zoom <n>            camera zoom (0.25 to 4)
+  --climate <name>      temperate, desert, winter, or wetland (default temperate)
+  --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice)
   --cheat <cmd>         repeatable cheat command run before setup/capture
   --seed <number>       map seed (default 1)
   --size <WxH>          viewport size (default 1280x720)
@@ -124,6 +127,9 @@ async function main() {
             tutorial: { type: "boolean" },
             setup: { type: "string" },
             look: { type: "string" },
+            zoom: { type: "string" },
+            climate: { type: "string", default: "temperate" },
+            "clean-hud": { type: "boolean", default: false },
             cheat: { type: "string", multiple: true, default: [] },
             seed: { type: "string", default: "1" },
             size: { type: "string", default: "1280x720" },
@@ -133,6 +139,12 @@ async function main() {
     });
     const o = parsed.values;
     if (!o.out) throw new Error("--out <file.gif> is required");
+    if (!["temperate", "desert", "winter", "wetland"].includes(o.climate)) {
+        throw new Error(`--climate must be temperate, desert, winter or wetland, got "${o.climate}"`);
+    }
+    if (o.zoom !== undefined && !(Number(o.zoom) >= 0.25 && Number(o.zoom) <= 4)) {
+        throw new Error(`--zoom must be 0.25 to 4, got "${o.zoom}"`);
+    }
     const root = resolve(o.root ?? join(dirname(fileURLToPath(import.meta.url)), "../../../.."));
     const dist = join(root, "dist");
     if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is missing; run npm run build first");
@@ -172,9 +184,9 @@ async function main() {
         const url = `http://127.0.0.1:${server.address().port}/${o.tutorial ? "" : "?debug=1"}`;
         await page.goto(url, { waitUntil: "load" });
         await waitForScene(page, "menu");
-        await page.evaluate((mapSeed) => {
-            Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome: "temperate" });
-        }, Number(o.seed));
+        await page.evaluate(([mapSeed, mapBiome]) => {
+            Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome });
+        }, [Number(o.seed), o.climate]);
         if (o.tutorial) {
             await page.getByRole("button", { name: "Tutorial", exact: true }).click();
         } else {
@@ -184,6 +196,18 @@ async function main() {
         }
         await waitForScene(page, "game");
 
+        if (o["clean-hud"]) {
+            await page.addStyleTag({ content: "#navigation-controls, #performance-monitor, #security-notice { display: none !important; }" });
+        }
+
+        if (o.zoom !== undefined) {
+            await page.evaluate((z) => {
+                const scene = window.game.sceneManager.current;
+                scene.services?.camera?.setScale?.(z);
+                scene.services?.camera?.updateStagePosition?.();
+            }, Number(o.zoom));
+        }
+
         if (o.look) {
             const [tx, ty] = o.look.split(",").map(Number);
             await page.evaluate(([x, y]) => {
@@ -192,6 +216,8 @@ async function main() {
                 const ts = scene.tileMap.tileSize;
                 camera.centerOn((x + 0.5) * ts, (y + 0.5) * ts);
                 camera.setPosition(camera.targetX, camera.targetY);
+                if (camera.bounds) camera.applyBounds();
+                camera.updateStagePosition();
             }, [tx, ty]);
         }
 

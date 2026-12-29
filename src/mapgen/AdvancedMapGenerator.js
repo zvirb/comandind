@@ -271,6 +271,10 @@ class AdvancedMapGenerator {
                 carveIslandsSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
             }
         }
+        // Step 3c: Wetland & jungle winding river channel, fords, thick woods, and 3-wide builder routes (M37)
+        if (config.climate === 'wetland') {
+            this.applyWetlandEffects(processedTerrain, config, startingPositions);
+        }
         
         // Step 4: Place resources
         const resources = this.generateResources(config, processedTerrain, startingPositions);
@@ -763,6 +767,9 @@ class AdvancedMapGenerator {
             case 'winter':
                 this.applyArcticEffects(terrain);
                 break;
+            case 'wetland':
+                this.applyWetlandEffects(terrain, config, this.generateStartingPositions(config, terrain));
+                break;
             case 'volcanic':
                 this.applyVolcanicEffects(terrain, this.createSeededRNG((config.seed ?? 0) + 31));
                 break;
@@ -1008,6 +1015,12 @@ class AdvancedMapGenerator {
                 else if (noise > 0.0) return 'sand-8';
                 else if (noise > -0.3) return 'sand-7';
                 else return 'sand-8';
+
+            case 'wetland':
+                if (noise > 0.35) return 'sand-2';
+                else if (noise > 0.05) return 'dirt-1';
+                else if (noise > -0.25) return 'dirt-2';
+                else return 'sand-2';
                 
             case 'volcanic':
                 if (noise > 0.4) return 'dirt-7';
@@ -1309,6 +1322,143 @@ class AdvancedMapGenerator {
                 } else if (terrain[y][x].startsWith('dirt-')) {
                     terrain[y][x] = 'sand-8'; // Convert dirt to icy terrain
                 }
+            }
+        }
+    }
+
+    /**
+     * Wetland & jungle post-processing (M37):
+     *   - Winding brown river channel navigable far inland by small boats
+     *   - Firm islands around every starting position
+     *   - Thick jungle tree clusters away from bases and roads
+     *   - Shallow fords / bridges and guaranteed 3-tile-wide builder routes between all starts
+     */
+    applyWetlandEffects(terrain, config = {}, startingPositions = []) {
+        const h = terrain.length;
+        const w = h > 0 ? terrain[0].length : 0;
+        if (w < 8 || h < 8) return;
+        const rng = createRngFn((config.seed ?? this.config.seed ?? 1) + 73);
+        const starts = Array.isArray(startingPositions) ? startingPositions : [];
+
+        const distToNearestStart = (x, y) => {
+            let best = Infinity;
+            for (const s of starts) {
+                const d = Math.hypot(x - s.x, y - s.y);
+                if (d < best) best = d;
+            }
+            return best;
+        };
+
+        // 1. Keep firm ground islands (radius 7) around every starting position
+        for (const s of starts) {
+            const sx = Math.round(s.x);
+            const sy = Math.round(s.y);
+            for (let y = Math.max(0, sy - 7); y <= Math.min(h - 1, sy + 7); y++) {
+                for (let x = Math.max(0, sx - 7); x <= Math.min(w - 1, sx + 7); x++) {
+                    const d = Math.hypot(x - sx, y - sy);
+                    if (d <= 6.2) {
+                        const cur = terrain[y][x];
+                        if (cur.startsWith('water-') || cur.startsWith('shore-') || cur.startsWith('rock-') || cur.startsWith('tree-')) {
+                            terrain[y][x] = d <= 3.5 ? 'sand-2' : 'dirt-1';
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Carve a winding navigable brown river channel reaching deep inland for small boats
+        const riverPhase = rng() * Math.PI * 2;
+        const riverHalfWidth = 1.4;
+        const shoreWidth = riverHalfWidth + 0.9;
+        const minX = 2;
+        const maxX = w - 3;
+        for (let y = 0; y < h; y++) {
+            const t = y / Math.max(1, h - 1);
+            const wave = Math.sin(t * Math.PI * 2.5 + riverPhase) * (w * 0.14)
+                + Math.sin(t * Math.PI * 5.0 + riverPhase * 1.7) * (w * 0.04);
+            const cx = Math.max(minX + 2, Math.min(maxX - 2, Math.round(w * 0.5 + wave)));
+            for (let x = Math.max(0, cx - Math.ceil(shoreWidth)); x <= Math.min(w - 1, cx + Math.ceil(shoreWidth)); x++) {
+                if (distToNearestStart(x, y) < 8) continue;
+                const cur = terrain[y][x];
+                if (cur.startsWith('road-') || cur.startsWith('bridge-')) {
+                    if (Math.abs(x - cx) <= riverHalfWidth) terrain[y][x] = 'bridge-1';
+                    continue;
+                }
+                const dist = Math.abs(x - cx);
+                if (dist <= riverHalfWidth) {
+                    terrain[y][x] = 'water-1';
+                } else if (dist <= shoreWidth && !cur.startsWith('water-')) {
+                    terrain[y][x] = 'shore-1';
+                }
+            }
+        }
+
+        // 3. Carve guaranteed shallow fords across the river (every ~16 tiles)
+        const fordStep = Math.max(10, Math.floor(h / 4));
+        for (let y = fordStep; y < h - 4; y += fordStep) {
+            for (let dy = -1; dy <= 1; dy++) {
+                const ry = y + dy;
+                if (ry < 0 || ry >= h) continue;
+                for (let x = 0; x < w; x++) {
+                    if (terrain[ry][x] === 'water-1') {
+                        terrain[ry][x] = 'shore-1';
+                    }
+                }
+            }
+        }
+
+        // 4. Add thick jungle tree clusters away from bases, roads, and rivers
+        const clusters = Math.max(4, Math.min(18, Math.floor((w * h) / 1400)));
+        for (let i = 0; i < clusters; i++) {
+            const cx = Math.floor(4 + rng() * Math.max(1, w - 8));
+            const cy = Math.floor(4 + rng() * Math.max(1, h - 8));
+            const r = 2 + Math.floor(rng() * 3);
+            for (let y = Math.max(1, cy - r); y <= Math.min(h - 2, cy + r); y++) {
+                for (let x = Math.max(1, cx - r); x <= Math.min(w - 2, cx + r); x++) {
+                    if (distToNearestStart(x, y) < 9) continue;
+                    const cur = terrain[y][x];
+                    if (cur.startsWith('water-') || cur.startsWith('shore-') || cur.startsWith('road-') || cur.startsWith('bridge-') || cur.startsWith('rock-')) continue;
+                    if (Math.hypot(x - cx, y - cy) <= r && rng() < 0.62) {
+                        terrain[y][x] = 'tree-1';
+                    }
+                }
+            }
+        }
+
+        // 5. Guarantee a 3-tile-wide firm/road/bridge builder corridor connecting every start to start[0]
+        const carveBuilderCorridor = (a, b) => {
+            let x = Math.max(1, Math.min(w - 2, Math.round(a.x)));
+            let y = Math.max(1, Math.min(h - 2, Math.round(a.y)));
+            const tx = Math.max(1, Math.min(w - 2, Math.round(b.x)));
+            const ty = Math.max(1, Math.min(h - 2, Math.round(b.y)));
+            const stamp = (px, py) => {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const nx = px + dx;
+                        const ny = py + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        const cur = terrain[ny][nx];
+                        if (cur.startsWith('water-')) {
+                            terrain[ny][nx] = 'bridge-1';
+                        } else if (!cur.startsWith('bridge-')) {
+                            terrain[ny][nx] = 'road-1';
+                        }
+                    }
+                }
+            };
+            while (x !== tx) {
+                stamp(x, y);
+                x += x < tx ? 1 : -1;
+            }
+            while (y !== ty) {
+                stamp(x, y);
+                y += y < ty ? 1 : -1;
+            }
+            stamp(tx, ty);
+        };
+        if (starts.length >= 2) {
+            for (let i = 1; i < starts.length; i++) {
+                carveBuilderCorridor(starts[0], starts[i]);
             }
         }
     }

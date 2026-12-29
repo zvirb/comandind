@@ -53,7 +53,7 @@ The biome changes looks only. It never changes speed or cover, so a map plays th
 
 ## 4. Cliffs and water
 
-- **Cliffs** are one tile high: a light top edge, a dark striped face and a shadow at the foot. They always block. A gap or ramp in the line shows the way through. Pit walls are cliffs too (`M51`). Planned: cliffs from large matching pieces, 1 to 2 tiles tall ([cliffs and slopes](../gameplay/cliffs-and-slopes.md), `M52`, `GV68`).
+- **Cliffs** form automatically at height steps (`Δh !== 0`) across the signed `terrainHeight` scale (up to 10 land levels `-3..+6`, maximum span determined by map size per `Q89` and `Q90`), with vertical screen lift (`M69`) and a light top edge, a dark striped face and a shadow at the foot. They always block ground units. A gap or ramp in the line shows the way through. Pit walls are cliffs too (`M51`), and negative pit levels stay reserved for mobile mines and haul trucks. Planned: stepped terrain generation (`M70`), height sculpting brushes (`M71`), and cliffs from large stackable matching pieces ([cliffs and slopes](../gameplay/cliffs-and-slopes.md), `M52`, `GV68`).
 - **Water** is darker than any ground, with short light waves that move slowly. It always blocks ground units.
 - Blocking ground must be clear in greyscale, from its edge and its darkness.
 

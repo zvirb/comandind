@@ -36,6 +36,11 @@ export const GROUND_CHANNEL_INDEX = Object.freeze({
 });
 export const GROUND_FORMAT_VERSION = 1;
 
+let trackStoreDeserializer = null;
+export function registerTrackStoreDeserializer(fn) {
+    trackStoreDeserializer = fn;
+}
+
 const CHANNEL_COUNT = GROUND_CHANNELS.length;
 const BLOCK_BYTE_SIZE = CHANNEL_COUNT * GROUND_BLOCK_TILES; // 5120 bytes per allocated block
 const ALL_ROWS_MASK = 0xffffffff >>> 0;
@@ -171,6 +176,8 @@ export class GroundState {
         this.decayRates = normalizeDecayRates(decayRates);
         this.clearedDirtyBlocks = new Map();
         this.scanCursor = 0;
+        this.namedCursors = new Map();
+        this.trackStore = null;
         this._blockCount = 0;
         this._hasDirty = false;
 
@@ -197,6 +204,9 @@ export class GroundState {
         this._hasDirty = false;
         this.clearedDirtyBlocks.clear();
         this.scanCursor = 0;
+        if (this.namedCursors) this.namedCursors.clear();
+        else this.namedCursors = new Map();
+        if (this.trackStore) this.trackStore.clearAll();
     }
 
     get blockCount() {
@@ -230,6 +240,32 @@ export class GroundState {
             entry.rows[ry] |= dirtyRows[ry];
         }
         entry.rowMask = (entry.rowMask | mask) >>> 0;
+        this.dirtyWords[slot >> 5] |= (1 << (slot & 31));
+        this._hasDirty = true;
+        return true;
+    }
+
+    /** Mark a single tile dirty for chunk redraw without modifying channel values (M23). */
+    markDirtyTile(tx, ty) {
+        if (!this.inBounds(tx, ty)) return false;
+        const bx = tx >> GROUND_BLOCK_SHIFT;
+        const by = ty >> GROUND_BLOCK_SHIFT;
+        const slot = by * this.blockCols + bx;
+        const lx = tx & GROUND_BLOCK_MASK;
+        const ly = ty & GROUND_BLOCK_MASK;
+        const block = this.blockGrid[slot];
+        if (block) {
+            block.dirtyRows[ly] |= (1 << lx);
+            block.dirtyRowMask = (block.dirtyRowMask | (1 << ly)) >>> 0;
+        } else {
+            let entry = this.clearedDirtyBlocks.get(slot);
+            if (!entry) {
+                entry = { rows: new Uint32Array(GROUND_BLOCK_SIZE), rowMask: 0 };
+                this.clearedDirtyBlocks.set(slot, entry);
+            }
+            entry.rows[ly] |= (1 << lx);
+            entry.rowMask = (entry.rowMask | (1 << ly)) >>> 0;
+        }
         this.dirtyWords[slot >> 5] |= (1 << (slot & 31));
         this._hasDirty = true;
         return true;
@@ -407,6 +443,9 @@ export class GroundState {
         if ((tx | 0) !== tx || (ty | 0) !== ty || tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) return false;
         const slot = (ty >> GROUND_BLOCK_SHIFT) * this.blockCols + (tx >> GROUND_BLOCK_SHIFT);
         const block = this.blockGrid[slot];
+        if (this.trackStore) {
+            this.trackStore.clearTileByIndex(ty * this.width + tx, tx, ty, this.tileMap?.tileSize || 48);
+        }
         if (!block) return false;
 
         const lx = tx & GROUND_BLOCK_MASK;
@@ -504,6 +543,7 @@ export class GroundState {
                 }
             }
         }
+        this.trackStore?.clearFootprint?.(x0, y0, x1, y1, this.tileMap?.tileSize || 48, this.width);
         return cleared;
     }
 
@@ -540,16 +580,21 @@ export class GroundState {
         }
         this._blockCount = 0;
         this.scanCursor = 0;
+        this.namedCursors.clear();
+        if (this.trackStore) this.trackStore.clearAll();
     }
 
     /** Remove any channel marks no longer allowed by the tile's current terrain. */
     sanitizeTile(tx, ty) {
         if (!this.tileMap || !this.inBounds(tx, ty)) return false;
+        const terrainId = this.tileMap.terrain[ty * this.width + tx];
+        if (this.trackStore && !canChannelMarkTerrain(terrainId, 4)) {
+            this.trackStore.clearTileByIndex(ty * this.width + tx, tx, ty, this.tileMap.tileSize || 48);
+        }
         const slot = (ty >> GROUND_BLOCK_SHIFT) * this.blockCols + (tx >> GROUND_BLOCK_SHIFT);
         const block = this.blockGrid[slot];
         if (!block) return false;
 
-        const terrainId = this.tileMap.terrain[ty * this.width + tx];
         const lx = tx & GROUND_BLOCK_MASK;
         const ly = ty & GROUND_BLOCK_MASK;
         const local = (ly << GROUND_BLOCK_SHIFT) | lx;
@@ -593,10 +638,13 @@ export class GroundState {
         crystalDecay,
         wornDecay,
         maxBlocks = this.maxBlocksPerStep,
-        visitor = null
+        visitor = null,
+        cursorKey = null
     } = {}) {
+        const useNamed = typeof cursorKey === "string" && cursorKey.length > 0;
         if (this._blockCount === 0 || this.totalBlocks === 0) {
-            this.scanCursor = 0;
+            if (useNamed) this.namedCursors.delete(cursorKey);
+            else this.scanCursor = 0;
             return 0;
         }
 
@@ -612,12 +660,15 @@ export class GroundState {
 
         const decays = [d0, d1, d2, d3, d4];
         const limit = Math.min(this._blockCount, Math.max(1, Math.trunc(maxBlocks)));
+        let cursor = useNamed ? (this.namedCursors.get(cursorKey) ?? 0) : this.scanCursor;
         let visited = 0;
 
         while (visited < limit && this._blockCount > 0) {
-            const slot = this._nextActiveSlot(this.scanCursor);
+            const slot = this._nextActiveSlot(cursor);
             if (slot < 0) break;
-            this.scanCursor = (slot + 1) % this.totalBlocks;
+            cursor = (slot + 1) % this.totalBlocks;
+            if (useNamed) this.namedCursors.set(cursorKey, cursor);
+            else this.scanCursor = cursor;
             const block = this.blockGrid[slot];
             visited++;
 
@@ -668,6 +719,7 @@ export class GroundState {
 
         if (this._blockCount === 0) {
             this.scanCursor = 0;
+            this.namedCursors.clear();
         }
         return visited;
     }
@@ -772,6 +824,16 @@ export class GroundState {
         };
 
         mixStr(`${this.width}x${this.height}:${this.scanCursor}:`);
+        if (this.namedCursors.size > 0) {
+            const keys = [...this.namedCursors.keys()].sort();
+            for (let ki = 0; ki < keys.length; ki++) {
+                const k = keys[ki];
+                mixStr(`${k}=${this.namedCursors.get(k)},`);
+            }
+        }
+        if (this.trackStore?.hasCrossings?.()) {
+            this.trackStore.hashCrossings(mixStr);
+        }
         const words = this.activeWords;
         for (let wi = 0; wi < words.length; wi++) {
             let word = words[wi];
@@ -822,7 +884,7 @@ export class GroundState {
                 blocks.push({ bx: block.bx, by: block.by, channels });
             }
         }
-        return {
+        const json = {
             version: GROUND_FORMAT_VERSION,
             width: this.width,
             height: this.height,
@@ -831,6 +893,15 @@ export class GroundState {
             decayRates: { ...this.decayRates },
             blocks
         };
+        if (this.namedCursors.size > 0) {
+            json.namedCursors = Object.fromEntries(
+                [...this.namedCursors.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            );
+        }
+        if (this.trackStore && !this.trackStore.isEmpty()) {
+            json.tracks = this.trackStore.toJSON();
+        }
+        return json;
     }
 
     /** Restore sparse ground state from JSON into this instance. */
@@ -901,6 +972,18 @@ export class GroundState {
 
         const rawCursor = Math.max(0, Math.trunc(Number(data.scanCursor) || 0));
         this.scanCursor = this.totalBlocks === 0 ? 0 : rawCursor % this.totalBlocks;
+        this.namedCursors.clear();
+        if (data.namedCursors && typeof data.namedCursors === "object" && this.totalBlocks > 0) {
+            for (const [key, value] of Object.entries(data.namedCursors)) {
+                if (typeof key !== "string" || key.length === 0) continue;
+                const rawNamed = Math.max(0, Math.trunc(Number(value) || 0));
+                this.namedCursors.set(key, rawNamed % this.totalBlocks);
+            }
+        }
+        if (this.trackStore) this.trackStore.clearAll();
+        if (data.tracks && typeof trackStoreDeserializer === "function") {
+            this.trackStore = trackStoreDeserializer(data.tracks, this);
+        }
         return this;
     }
 
@@ -923,6 +1006,9 @@ export class GroundState {
         const oldWords = this.activeWords;
         const oldCols = this.blockCols;
         const oldCursor = this.scanCursor;
+        const oldNamed = new Map(this.namedCursors);
+        const oldTracks = this.trackStore;
+        this.trackStore = null;
         const oldW = shift.oldWidth;
         const oldH = shift.oldHeight;
         const dx = shift.dx;
@@ -965,6 +1051,11 @@ export class GroundState {
                 const oby = Math.floor(oldCursor / oldCols);
                 const obx = oldCursor - oby * oldCols;
                 this.scanCursor = ((oby + dby) * this.blockCols + (obx + dbx)) % this.totalBlocks;
+                for (const [key, oldC] of oldNamed.entries()) {
+                    const nby = Math.floor(oldC / oldCols);
+                    const nbx = oldC - nby * oldCols;
+                    this.namedCursors.set(key, ((nby + dby) * this.blockCols + (nbx + dbx)) % this.totalBlocks);
+                }
             }
         } else {
             for (let wi = 0; wi < oldWords.length; wi++) {
@@ -992,6 +1083,15 @@ export class GroundState {
                     }
                 }
             }
+        }
+
+        if (oldTracks && !oldTracks.isEmpty()) {
+            this.trackStore = oldTracks.cloneShifted(shift, this, incomingGround?.trackStore || null);
+        } else if (incomingGround?.trackStore && !incomingGround.trackStore.isEmpty()) {
+            this.trackStore = incomingGround.trackStore.cloneShifted(
+                { oldWidth: this.width, oldHeight: this.height, width: this.width, height: this.height, dx: 0, dy: 0 },
+                this
+            );
         }
 
         if (incomingGround instanceof GroundState && incomingGround._blockCount > 0) {

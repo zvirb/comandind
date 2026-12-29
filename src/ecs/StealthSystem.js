@@ -32,6 +32,7 @@ import {
 } from "./Component.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { areSidesEnemies, sideOf, teamKeyForSide } from "./combat/targeting.js";
+import { isHiddenAmbushDefence } from "./building/baseDefences.js";
 
 export const STEALTH_KINDS = Object.freeze({
     MIRAGE: "mirage",
@@ -60,13 +61,17 @@ export const CIVILIAN_DISGUISE_IDS = Object.freeze(new Set(["road-car", "panel-v
 
 export const DETECTOR_RADII_TILES = Object.freeze({
     "searchlight-tower": 7,
+    "guard-tower": 8,
+    "scaffold-guard-tower": 7,
+    "alpine-guard-tower": 9,
     "listening-post": 8,
     "rangefinder-car": 7,
     "patrol-car": 5,
     "wadi-runner": 5,
     "survey-engineer": 4,
     "facility-shock-guard": 4,
-    "field-engineer": 3
+    "field-engineer": 3,
+    "breaching-tank": 3
 });
 
 function lookupDef(defs, id) {
@@ -93,7 +98,7 @@ export function getStealthKind(entity, unitDefs = null, buildingDefs = null) {
     if (MIRAGE_IDS.has(id) || def?.abilities?.mirageStealth === true) {
         return STEALTH_KINDS.MIRAGE;
     }
-    if (INFILTRATOR_IDS.has(id) || def?.abilities?.infiltratorStealth === true || def?.abilities?.hiddenBuilding === true) {
+    if (INFILTRATOR_IDS.has(id) || def?.abilities?.infiltratorStealth === true || def?.abilities?.hiddenBuilding === true || (!isUnit && isHiddenAmbushDefence(def, id))) {
         return STEALTH_KINDS.INFILTRATOR;
     }
     if (isUnit && (CROUCH_IDS.has(id) || def?.abilities?.crouchStealth === true)) {
@@ -251,7 +256,7 @@ export class StealthSystem extends System {
                     x: pos.x,
                     y: pos.y,
                     radiusPx: radiusTiles * this.tileSize,
-                    minesOnly: info.id === "field-engineer"
+                    minesOnly: info.id === "field-engineer" || info.id === "breaching-tank"
                 });
             }
             if (info.isUnit && (info.comp.unitClass === "infantry" || entity.getComponent?.(MovementComponent)?.movementClass === "infantry")) {
@@ -395,7 +400,13 @@ export class StealthSystem extends System {
 
         if (this._isDetectedByEnemy(target, entityTypeId(target)?.id, pos, viewerSide)) return true;
 
-        // Adjacent enemy infantry reveal any hidden unit or building.
+        // Buried mines are revealed only by mine detectors, never ordinary infantry.
+        const targetId = entityTypeId(target)?.id;
+        if (targetId === "minefield" || target.hasComponent?.("MinefieldComponent")) {
+            return false;
+        }
+
+        // Adjacent enemy infantry reveal any other hidden unit or building.
         const viewerTeamKey = teamKeyForSide(viewerSide, this.world);
         const adjPx = this.rules.adjacentInfantryTiles * this.tileSize;
         for (const inf of this._infantry) {

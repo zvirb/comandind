@@ -21,9 +21,11 @@ import {
     canUnitPanic,
     computePanicLine,
     doesUnitFeel,
+    isCouncilTentBuildingType,
     stepEmotionState
 } from "./emotionDefaults.js";
 import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
+import { hasFriendlyWallCommanderAura } from "../combat/specialistsAndHeroes.js";
 
 /**
  * Simulates per-unit fear, anger, pride, loyalty, and panic deterministically
@@ -183,6 +185,42 @@ export class EmotionSystem extends System {
             if (sys?.tileMap && typeof sys.tileMap.isPassable === "function") return sys.tileMap;
         }
         return null;
+    }
+
+    _collectCouncilTents(rules) {
+        if (!(rules.councilTent?.radiusTiles > 0)) return null;
+        let tentsBySide = null;
+        for (const other of this.world.entities) {
+            if (!other || !other.active || other.destroyed) continue;
+            const b = other.getComponent(BuildingComponent);
+            const bt = other.getComponent(TransformComponent);
+            if (!b || !bt || b.constructing || b.selling) continue;
+            const bh = other.getComponent(HealthComponent);
+            if (bh && (bh.isDead || bh.currentHealth <= 0)) continue;
+            if (!isCouncilTentBuildingType(b.buildingType, rules)) continue;
+            const bSide = b.playerId ?? b.faction;
+            if (!bSide) continue;
+            if (!tentsBySide) tentsBySide = new Map();
+            let list = tentsBySide.get(bSide);
+            if (!list) {
+                list = [];
+                tentsBySide.set(bSide, list);
+            }
+            list.push({ x: bt.x, y: bt.y });
+        }
+        return tentsBySide;
+    }
+
+    _isNearCouncilTent(side, tr, tentsBySide, radiusPx) {
+        if (!tentsBySide || side === null || !tr || radiusPx <= 0) return false;
+        const tents = tentsBySide.get(side);
+        if (!tents) return false;
+        for (let j = 0; j < tents.length; j++) {
+            if (Math.hypot(tr.x - tents[j].x, tr.y - tents[j].y) <= radiusPx) {
+                return true;
+            }
+        }
+        return false;
     }
 
     _recoverFromPanic(entity, emotion, simNow, r) {
@@ -382,6 +420,11 @@ export class EmotionSystem extends System {
         }
 
         // 2. Apply queued events and 0.5 s ambient feeling updates.
+        const councilTentRadiusPx = (r.councilTent?.radiusTiles ?? 0) * tileSize;
+        const councilTentsBySide = feeling.length > 0 && councilTentRadiusPx > 0
+            ? this._collectCouncilTents(r)
+            : null;
+
         for (let i = 0; i < feeling.length; i++) {
             const entity = feeling[i];
             const emotion = entity.getComponent(EmotionComponent);
@@ -435,12 +478,16 @@ export class EmotionSystem extends System {
                     });
                 }
 
+                const nearCouncilTent = this._isNearCouncilTent(side, tr, councilTentsBySide, councilTentRadiusPx);
+                const nearWallCommander = hasFriendlyWallCommanderAura(entity, this.world, tileSize);
                 this._applyState(emotion, stepEmotionState(emotion, {
                     enemyHealth,
                     friendHealth,
                     calmFriends,
                     enemiesNear,
-                    inTransport: emotion.inTransport
+                    inTransport: emotion.inTransport,
+                    nearCouncilTent,
+                    nearWallCommander
                 }, r));
             }
         }
@@ -453,7 +500,14 @@ export class EmotionSystem extends System {
             if (emotion.panickingUntilMs > simNow) continue;
             if (simNow < emotion.panicCooldownUntilMs) continue;
             if (emotion.inTransport) continue;
-            if (emotion.fear <= computePanicLine(emotion.loyalty, r)) continue;
+            const nearCouncilTent = this._isNearCouncilTent(
+                sideOf(entity),
+                entity.getComponent(TransformComponent),
+                councilTentsBySide,
+                councilTentRadiusPx
+            );
+            const nearWallCommander = hasFriendlyWallCommanderAura(entity, this.world, tileSize);
+            if (emotion.fear <= computePanicLine(emotion.loyalty, r, { nearCouncilTent, nearWallCommander })) continue;
             if (!canUnitPanic(entity, r)) continue;
 
             const ac = entity.getComponent(AircraftComponent);

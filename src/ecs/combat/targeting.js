@@ -6,11 +6,12 @@ import {
     UnitComponent
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
-import { teamOfSide } from "../../game/players.js";
+import { getDiplomacyRelation, teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
 import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
+import { soldierRangeBonusPx, soldierTargetDamageMultiplier } from "./soldierTactics.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -85,17 +86,37 @@ export function teamKeyOf(entity) {
     return teamKeyForSide(side, entity?.world, owner?.team);
 }
 
-/** True iff two sides belong to opposing teams (or distinct FFA slots). */
+/** True iff two sides are hostile under pair-wise diplomacy overrides or opposing teams. */
 export function areSidesEnemies(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "hostile") return true;
+    if (rel === "allied" || rel === "neutral") return false;
     const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
     const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
     return keyA !== null && keyB !== null && keyA !== keyB;
 }
 
+/** True iff two sides are allied under pair-wise diplomacy overrides or shared team membership. */
+export function areSidesAllied(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    if (sideA === sideB) return true;
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "allied") return true;
+    if (rel === "neutral" || rel === "hostile") return false;
+    const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
+    const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
+    return keyA !== null && keyA === keyB;
+}
+
 export function areEnemies(a, b) {
-    const keyA = teamKeyOf(a);
-    const keyB = teamKeyOf(b);
-    return keyA !== null && keyB !== null && keyA !== keyB;
+    const ownerA = a?.getComponent?.(UnitComponent) ?? a?.getComponent?.(BuildingComponent);
+    const ownerB = b?.getComponent?.(UnitComponent) ?? b?.getComponent?.(BuildingComponent);
+    return areSidesEnemies(sideOf(a), sideOf(b), a?.world ?? b?.world ?? null, ownerA?.team, ownerB?.team);
 }
 
 /**
@@ -112,6 +133,7 @@ export function isAirTarget(entity) {
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */
 export function canWeaponHitAir(combat) {
     if (!combat) return false;
+    if (combat.weapon?.wireGuided === true || combat.weapon?.id === "wire-atgm") return false;
     if (combat.weapon && Array.isArray(combat.weapon.targets)) {
         return combat.weapon.targets.includes("air") && combat.canAttackAir !== false;
     }
@@ -136,7 +158,7 @@ export function canReach(combat, entity) {
  * Health one shot takes off a target; 0 when the weapon cannot hurt it.
  * `share` is the part of the weapon's damage that arrives (area damage).
  */
-export function hitOn(combat, target, share = 1) {
+export function hitOn(combat, target, share = 1, attacker = null) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
     if (target.getComponent(BuildingComponent)?.buried) return 0;
@@ -165,6 +187,11 @@ export function hitOn(combat, target, share = 1) {
     if (damage > 0 && unit?.isProne === true && !isFlameStreamWeapon(combat.weapon) && !isChemicalSprayerWeapon(combat.weapon)) {
         const proneMult = Number.isFinite(unit.proneDamageMultiplier) ? unit.proneDamageMultiplier : 0.6;
         damage = Math.max(1, Math.round(damage * proneMult));
+    }
+    const resolvedAttacker = attacker ?? combat.attacker ?? null;
+    if (damage > 0 && resolvedAttacker) {
+        const mult = soldierTargetDamageMultiplier(resolvedAttacker, target);
+        if (mult !== 1) damage = Math.max(1, Math.round(damage * mult));
     }
     return damage;
 }
@@ -246,6 +273,11 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
             tileMap,
             tileSize,
             speedThresholdPx
+        })
+        + soldierRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize
         });
     return distance <= range + bonus && distance >= minRange;
 }

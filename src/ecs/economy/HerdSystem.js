@@ -13,6 +13,7 @@
 
 import { AnimalComponent, FarmComponent } from "../ResourceComponents.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { isRunningSilentBattery } from "../supply/crystalBattery.js";
 import { System } from "../System.js";
 import { deliverAt } from "../../game/baseStocks.js";
 import {
@@ -418,6 +419,7 @@ export class HerdSystem extends System {
                 if (entity.getComponent(MovementComponent)?.movementClass === "air") return false;
                 const unit = entity.getComponent(UnitComponent);
                 if (unit?.unitType === "food-harvester") return false;
+                if (unit?.abilities?.silentToWildlife === true || isRunningSilentBattery(entity)) return false;
                 for (const comp of entity.components.values()) {
                     if (comp?.constructor?.name === "FoodHarvesterComponent") return false;
                 }

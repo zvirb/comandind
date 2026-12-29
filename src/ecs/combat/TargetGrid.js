@@ -1,6 +1,7 @@
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { AnimalComponent } from "../ResourceComponents.js";
 import { distanceToEdge, halfSize, sideOf, teamKeyOf } from "./targeting.js";
+import { getPoolsForEntitiesSet } from "../worldPools.js";
 
 const CELL = 256; // pixels; a little over five tiles
 
@@ -21,7 +22,8 @@ export class TargetGrid {
         this.teamOfSide = new Map(); // side id -> team key ("team:<n>" | "side:<id>")
         this.size = 0;
         this.largestHalf = 0; // a building's edge can be in range when its centre is not
-        for (const entity of entities) {
+        const pool = getPoolsForEntitiesSet(entities)?.damageableTargets ?? entities;
+        for (const entity of pool) {
             if (!entity.active || !entity.hasComponent(HealthComponent)) continue;
             const transform = entity.getComponent(TransformComponent);
             const side = sideOf(entity);

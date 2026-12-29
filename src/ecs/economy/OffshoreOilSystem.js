@@ -244,7 +244,12 @@ export class OffshoreOilSystem extends System {
             if (barge) barges.push(entity);
 
             const bldg = entity.getComponent?.(BuildingComponent);
-            if (bldg && !bldg.constructing && (bldg.buildingType === "refinery" || bldg.buildingType === "pier" || bldg.isDropoff)) {
+            if (bldg && !bldg.constructing && (
+                bldg.buildingType === "refinery"
+                || bldg.buildingType === "pier"
+                || bldg.buildingType === "container-quay"
+                || bldg.isDropoff
+            )) {
                 refineries.push(entity);
             }
         }
@@ -308,7 +313,10 @@ export class OffshoreOilSystem extends System {
                 if (!ref) continue;
                 const refPos = ref.getComponent(TransformComponent);
                 if (Math.hypot(refPos.x - bPos.x, refPos.y - bPos.y) <= this.dropoffRadiusPx) {
-                    if (this.match) {
+                    const refBldg = ref.getComponent(BuildingComponent);
+                    if (refBldg?.buildingType === "container-quay" && this.world?.containerQuaySystem) {
+                        this.world.containerQuaySystem.depositToStacks(ref, barge.cargoType || "diesel", barge.cargoAmount);
+                    } else if (this.match) {
                         deliverAt(this.match, side, refPos.x, refPos.y, barge.cargoType || "diesel", barge.cargoAmount);
                     }
                     barge.cargoAmount = 0;

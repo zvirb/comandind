@@ -138,6 +138,9 @@ function valuesOf(defs) {
 }
 
 function factionPrefix(factionId) {
+    if (factionId === "factionA") return "a";
+    if (factionId === "factionB") return "b";
+    if (factionId === "factionC") return "c";
     const match = /^faction([A-Z])$/.exec(factionId || "");
     return match ? match[1].toLowerCase() : null;
 }
@@ -192,8 +195,21 @@ export function roleOf(idOrDef, defs = null, factionId = null, kind = null) {
     return id;
 }
 
+const bareBuildingCapCache = new Map();
+const bareUnitCapCache = new Map();
+
 /** Capabilities of a building definition or id. */
 export function buildingCapabilitiesOf(idOrDef, buildingDefs = null) {
+    if (buildingDefs === null && typeof idOrDef === "string") {
+        let cached = bareBuildingCapCache.get(idOrDef);
+        if (!cached) {
+            const covers = coveredIdOf({ id: idOrDef }, null, "buildings");
+            const role = covers || idOrDef;
+            cached = DEFAULT_BUILDING_CAPABILITIES[role] ?? DEFAULT_BUILDING_CAPABILITIES[idOrDef] ?? EMPTY;
+            bareBuildingCapCache.set(idOrDef, cached);
+        }
+        return cached;
+    }
     const { id, def } = lookup(buildingDefs, idOrDef);
     if (Array.isArray(def?.capabilities)) return def.capabilities;
     const covers = coveredIdOf(def ?? (id ? { id } : null), null, "buildings");
@@ -208,6 +224,16 @@ export function hasBuildingCapability(idOrDef, capability, buildingDefs = null) 
 
 /** Capabilities of a unit definition or id. */
 export function unitCapabilitiesOf(idOrDef, unitDefs = null) {
+    if (unitDefs === null && typeof idOrDef === "string") {
+        let cached = bareUnitCapCache.get(idOrDef);
+        if (!cached) {
+            const covers = coveredIdOf({ id: idOrDef }, null, "units");
+            const role = covers || idOrDef;
+            cached = DEFAULT_UNIT_CAPABILITIES[role] ?? DEFAULT_UNIT_CAPABILITIES[idOrDef] ?? EMPTY;
+            bareUnitCapCache.set(idOrDef, cached);
+        }
+        return cached;
+    }
     const { id, def } = lookup(unitDefs, idOrDef);
     if (Array.isArray(def?.capabilities)) return def.capabilities;
     const covers = coveredIdOf(def ?? (id ? { id } : null), null, "units");
@@ -276,6 +302,8 @@ export function replacedIdsForFaction(defs, factionId, kind = null) {
     return replaced;
 }
 
+const rosterMapCache = new WeakMap();
+
 /**
  * Effective definitions available to `factionId`, with any shared stand-in
  * removed once the faction has its own entry covering that stand-in.
@@ -286,6 +314,32 @@ export function replacedIdsForFaction(defs, factionId, kind = null) {
  * @returns {object[]}
  */
 export function rosterForFaction(defs, factionId, kind = null) {
+    if (defs instanceof Map) {
+        let byKey = rosterMapCache.get(defs);
+        if (!byKey) {
+            byKey = new Map();
+            rosterMapCache.set(defs, byKey);
+        }
+        const key = `${factionId || ""}:${kind || ""}`;
+        const hit = byKey.get(key);
+        if (hit && hit.values.length === defs.size) {
+            let i = 0;
+            let same = true;
+            for (const val of defs.values()) {
+                if (hit.values[i++] !== val) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return [...hit.list];
+        }
+        const values = [...defs.values()];
+        const available = values.filter((def) => isAvailableToFaction(def, factionId));
+        const replaced = replacedIdsForFaction(available, factionId, kind);
+        const list = available.filter((def) => !replaced.has(def.id));
+        byKey.set(key, { values, list });
+        return [...list];
+    }
     const available = valuesOf(defs).filter((def) => isAvailableToFaction(def, factionId));
     const replaced = replacedIdsForFaction(available, factionId, kind);
     return available.filter((def) => !replaced.has(def.id));

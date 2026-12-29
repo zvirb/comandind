@@ -1,0 +1,42 @@
+{
+    "regions": ["temperate", "desert", "winter"],
+    "mapSizes": {
+        "small": 64,
+        "medium": 96,
+        "large": 128
+    },
+    "starts": {
+        "five-carts": {
+            "label": "Five carts of refugees",
+            "people": 20,
+            "buildings": 0,
+            "resources": { "food": 120, "water": 100, "timber": 80, "concrete": 40, "steel": 10, "goods": 15, "money": 150 }
+        },
+        "village": {
+            "label": "A village",
+            "people": 34,
+            "buildings": 8,
+            "resources": { "food": 220, "water": 100, "timber": 140, "concrete": 90, "steel": 25, "goods": 40, "money": 260 }
+        },
+        "ruins": {
+            "label": "A town in ruins",
+            "people": 16,
+            "buildings": 3,
+            "resources": { "food": 90, "water": 60, "timber": 60, "concrete": 110, "steel": 40, "goods": 10, "money": 100 }
+        }
+    },
+    "natureLevels": {
+        "calm": { "label": "Calm", "eventChance": 0.15, "severity": 0.6 },
+        "normal": { "label": "Normal", "eventChance": 0.35, "severity": 1.0 },
+        "harsh": { "label": "Harsh", "eventChance": 0.65, "severity": 1.45 }
+    },
+    "endModes": ["open", "timed", "goal"],
+    "speeds": [0.5, 1, 2, 4],
+    "hintSteps": [
+        { "id": "well", "label": "Dig a well", "tip": "Every camp needs clean water before families settle." },
+        { "id": "garden", "label": "Plant a town garden", "tip": "Start growing food close to home." },
+        { "id": "woodcutter", "label": "Build a woodcutter's hut", "tip": "Timber builds your first houses and fires." },
+        { "id": "first-street", "label": "Draw your first street", "tip": "Mark its sides for homes and shops; people build along it." },
+        { "id": "hall", "label": "Raise a village hall", "tip": "A hall unlocks plans and leads your growing town." }
+    ]
+}

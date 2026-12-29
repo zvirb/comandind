@@ -80,6 +80,11 @@ export class MatchSounds {
         if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
     }
 
+    /** Incoming falling whistle for stratospheric railway gun shells (AB12). */
+    shellWhistled({ x, y }) {
+        this.audio.play("weapon-bomb", { at: { x, y }, carries: true });
+    }
+
     shotLanded({ type, weapon, x, y, attackerSide, hits = [] }) {
         const sound = impactSound(weapon);
         // Bullets hit with the shot itself: quieter, so that the gun stays in front

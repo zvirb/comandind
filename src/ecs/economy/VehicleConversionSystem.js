@@ -21,6 +21,7 @@ import { addFactionResource, getFactionResources } from "../../game/matchState.j
 import { areSidesEnemies, sideOf } from "../combat/targeting.js";
 import { STANCES, normalizeStance } from "../combat/stances.js";
 import { damageAgainst } from "../combat/damage.js";
+import { hasFriendlyRaidLeaderAura } from "../combat/specialistsAndHeroes.js";
 
 export const DEFAULT_CONVERSION_RULES = Object.freeze({
     workshopSeconds: 8,
@@ -211,6 +212,27 @@ export function discountedKitCost(kit, availableScrap = 0, rules = DEFAULT_CONVE
 }
 
 /**
+ * Resolve town commandeering profile for `soldier` (Wadi Runner commandeers instantaneously
+ * from slightly farther away with half the neutral-town trust penalty).
+ */
+export function getCommandeerProfile(soldier, rules = DEFAULT_CONVERSION_RULES) {
+    const unit = soldier?.getComponent?.(UnitComponent);
+    const fast = Boolean(unit?.abilities?.fastCommandeer === true || unit?.unitType === "wadi-runner");
+    if (fast) {
+        return {
+            durationMs: 0,
+            reachTiles: 2.2,
+            trustPenalty: Math.floor(rules.commandeerTrustPenalty * 0.5)
+        };
+    }
+    return {
+        durationMs: 1500,
+        reachTiles: 1.2,
+        trustPenalty: rules.commandeerTrustPenalty
+    };
+}
+
+/**
  * Commandeer an unoccupied parked or abandoned civilian town vehicle (TW05 / AB31).
  */
 export function commandeerTownVehicle({
@@ -231,12 +253,13 @@ export function commandeerTownVehicle({
     const unitType = CIVILIAN_BODY_TO_UNIT[parkedVehicle.kind ?? parkedVehicle.body];
     if (!unitType) return { ok: false, reason: "not_commandeer_able" };
 
+    const profile = getCommandeerProfile(soldier);
     const isFree = Boolean(
         town?.abandoned === true
         || town?.protectedBy === side
         || (Number(town?.trust?.[side]) || 0) >= 50
     );
-    const trustDelta = isFree ? 0 : -DEFAULT_CONVERSION_RULES.commandeerTrustPenalty;
+    const trustDelta = isFree ? 0 : -profile.trustPenalty;
     if (town && trustDelta !== 0) {
         town.trust ??= {};
         town.trust[side] = Math.max(-100, (Number(town.trust[side]) || 0) + trustDelta);
@@ -268,7 +291,14 @@ export function commandeerTownVehicle({
             soldier.active = false;
         }
     }
-    return { ok: true, unitType, trustDelta, vehicle: spawned };
+    return {
+        ok: true,
+        unitType,
+        trustDelta,
+        durationMs: profile.durationMs,
+        fastCommandeer: profile.durationMs === 0,
+        vehicle: spawned
+    };
 }
 
 /**
@@ -572,21 +602,17 @@ export class VehicleConversionSystem extends System {
         return true;
     }
 
-    /** Raid Leader (`GB-V22`) speed and reload aura for converted Attack Kit vehicles. */
+    /** Raid Leader (`GB-V22`) speed and reload aura for cars, raiders and converted Attack Kit vehicles. */
     getRaidLeaderAuraMultipliers(vehicle) {
-        const unit = vehicle?.getComponent?.(UnitComponent);
-        if (!unit?.attackKitId) return { speed: 1, reload: 1 };
-        const side = sideOf(vehicle);
-        const radiusPx = this.rules.raidLeaderAuraRadiusTiles * this.tileSize;
-        for (const entity of this.entities) {
-            if (!entity?.active || entity.destroyed) continue;
-            const other = entity.getComponent(UnitComponent);
-            if (other?.unitType === "raid-leader" && sideOf(entity) === side && this._dist(vehicle, entity) <= radiusPx) {
-                return {
-                    speed: this.rules.raidLeaderSpeedMultiplier,
-                    reload: this.rules.raidLeaderReloadMultiplier
-                };
-            }
+        if (hasFriendlyRaidLeaderAura(vehicle, this.world, this.tileSize, {
+            raidLeaderRadiusTiles: this.rules.raidLeaderAuraRadiusTiles,
+            raidLeaderSpeedMultiplier: this.rules.raidLeaderSpeedMultiplier,
+            raidLeaderReloadMultiplier: this.rules.raidLeaderReloadMultiplier
+        })) {
+            return {
+                speed: this.rules.raidLeaderSpeedMultiplier,
+                reload: this.rules.raidLeaderReloadMultiplier
+            };
         }
         return { speed: 1, reload: 1 };
     }

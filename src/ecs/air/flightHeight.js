@@ -25,7 +25,7 @@ const PARKED_SHADOW = 5;
 
 const lifts = new WeakMap(); // entity -> px
 
-export const flightKindOf = (unit) => (unit?.isAirship ? "airship" : unit?.unitType === "bomber" ? "bomber" : "air");
+export const flightKindOf = (unit) => (unit?.isAirship ? "airship" : (unit?.unitType === "bomber" || unit?.unitType === "heavy-bomber") ? "bomber" : "air");
 
 /** How many px higher on the screen than its place on the ground something is shown: 0 for all that doesn't fly. */
 export const liftOf = (entity) => (entity ? lifts.get(entity) ?? 0 : 0);

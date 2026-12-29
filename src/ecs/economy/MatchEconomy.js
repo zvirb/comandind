@@ -13,15 +13,20 @@ import { BuildingComponent, TransformComponent, UnitComponent } from "../Compone
 import { HarvesterComponent, ResourceNodeComponent } from "../ResourceComponents.js";
 import { HerdSystem } from "./HerdSystem.js";
 import { HarvesterAISystem } from "../HarvesterAISystem.js";
+import { VehicleClearanceSystem } from "../VehicleClearanceSystem.js";
 import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
+import { scaleUnloadDurationMs } from "./cargoSteps.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
+import { seedInitialCrystalGround } from "../../map/crystalGround.js";
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
+import { CrystalSicknessSystem } from "./CrystalSicknessSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
 import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
+import { HaulageCrateSystem } from "./HaulageCrateSystem.js";
 import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
@@ -44,6 +49,7 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
     [DEPLOY_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
+    [DEPLOY_REASONS.OCCUPIED_DOCK]: "Leave the refinery dock clear for harvesters and trucks.",
     [DEPLOY_REASONS.PRODUCTION_IN_PROGRESS]: "The headquarters is still building something."
 });
 
@@ -104,6 +110,12 @@ export class MatchEconomy {
             rules: miningRules,
             defaultUnloadDurationMs: miningRules?.truck?.unloadMs
         });
+        this.clearanceSystem = new VehicleClearanceSystem(world, {
+            tileMap,
+            pathfinding,
+            harvesterAISystem: this.harvesterSystem,
+            onNotice: (side, message) => this.onRefused?.(side, message)
+        });
         const minDim = Math.min(tileMap.width || 0, tileMap.height || 0);
         const startClearRadiusTiles = minDim >= 96
             ? 10
@@ -123,7 +135,15 @@ export class MatchEconomy {
         });
         this.crystalHazardSystem = new CrystalHazardSystem(world, {
             tileSize,
-            unitDefs: entityFactory?.gameData?.units ?? null
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
+        });
+        this.crystalSicknessSystem = new CrystalSicknessSystem(world, {
+            match,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            buildingDefs: entityFactory?.gameData?.buildings ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
         });
         this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
             tileMap,
@@ -158,6 +178,13 @@ export class MatchEconomy {
                 entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
             )
         });
+        this.haulageCrateSystem = new HaulageCrateSystem(world, {
+            match,
+            tileMap,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            rules: entityFactory?.gameData?.rules?.convoyRaiding ?? null
+        });
         this.vehicleConversionSystem = new VehicleConversionSystem(world, {
             match,
             tileMap,
@@ -175,10 +202,13 @@ export class MatchEconomy {
             this.harvesterSystem,
             this.foodHarvesterSystem,
             this.truckSystem,
+            this.clearanceSystem,
             this.fieldSystem,
             this.crystalHazardSystem,
+            this.crystalSicknessSystem,
             this.chemicalResidueSystem,
             this.wreckSalvageSystem,
+            this.haulageCrateSystem,
             this.vehicleConversionSystem,
             this.herds
         ]) world.addSystem(system);
@@ -193,6 +223,7 @@ export class MatchEconomy {
             if (node) nodes.set(this.tileMap.index(Math.trunc(node.x), Math.trunc(node.y)), node);
         }
         this.addCrystals(nodes);
+        seedInitialCrystalGround(this.tileMap, this.world);
         for (const tree of this.terrain.grid.blossomTrees || []) {
             const entity = this.world.createEntity();
             entity.addComponent(new TransformComponent((tree.x + 0.5) * tileSize, (tree.y + 0.5) * tileSize));
@@ -273,11 +304,26 @@ export class MatchEconomy {
     }
 
     /** The map grew by `shift` and the renderer already has its new grid: use the moved mines and the new crystals. */
-    grow({ dx, dy, oldWidth, oldHeight }) {
+    grow(shift) {
+        const { dx, dy, oldWidth, oldHeight, newFeatures = null } = shift;
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
+        this.haulageCrateSystem?.shiftPosition?.(shift);
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
+        seedInitialCrystalGround(this.tileMap, this.world);
+        if (newFeatures?.wildHerds?.length) {
+            this.herds.populate(newFeatures.wildHerds, this.tileMap.biome || "temperate");
+        }
+        if (newFeatures?.blossomTrees?.length) {
+            const { tileSize } = this.tileMap;
+            for (const tree of newFeatures.blossomTrees) {
+                const entity = this.world.createEntity();
+                entity.addComponent(new TransformComponent((tree.x + 0.5) * tileSize, (tree.y + 0.5) * tileSize));
+                entity.addComponent(new BlossomTreeComponent({ ...tree, tileSize }));
+                this.world.refreshEntity(entity);
+            }
+        }
     }
 
     /** After a saved match was put back into the world: the ground its buildings stand on, and its crystals. */
@@ -323,8 +369,11 @@ export class MatchEconomy {
             const queue = queueOf(comp.homeRefineryId);
             if (!queue) continue;
             const startTime = Number.isFinite(comp.unloadStartTime) ? comp.unloadStartTime : now;
+            const durationMs = comp.cargoState
+                ? scaleUnloadDurationMs(comp.unloadTime, comp.cargoState.unloadInitialLoad || comp.currentLoad, comp.maxCapacity)
+                : comp.unloadTime;
             const req = queue.requestDock(entity.id, comp.carriedResourceType || "crystal", startTime, {
-                durationMs: comp.unloadTime
+                durationMs
             });
             if (req.status === "docked" && queue.active) {
                 queue.active.progress = comp.unloadProgress ?? queue.active.progress;
@@ -334,8 +383,11 @@ export class MatchEconomy {
         for (const { entity, comp } of queued.sort((a, b) => (a.comp.dockQueueSlot ?? 0) - (b.comp.dockQueueSlot ?? 0) || a.entity.id - b.entity.id)) {
             const queue = queueOf(comp.homeRefineryId);
             if (!queue) continue;
+            const durationMs = comp.cargoState
+                ? scaleUnloadDurationMs(comp.unloadTime, comp.cargoState.unloadInitialLoad || comp.currentLoad, comp.maxCapacity)
+                : comp.unloadTime;
             queue.requestDock(entity.id, comp.carriedResourceType || "crystal", now, {
-                durationMs: comp.unloadTime
+                durationMs
             });
         }
     }

@@ -66,7 +66,7 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
     eligibility: Object.freeze({
         classes: Object.freeze(["infantry", "vehicle", "air", "naval"]),
         neverPanicCapabilities: Object.freeze(["commando", "hero"]),
-        neverPanicUnitIds: Object.freeze(["commando"]),
+        neverPanicUnitIds: Object.freeze(["commando", "wall-commander", "raid-leader", "alpine-marksman"]),
         excludedUnitIds: Object.freeze(["landmine", "sea-mine"]),
         pauseInTransport: true,
         excludeUnpackedRigs: true
@@ -81,6 +81,18 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
         hqLostDelta: -80,
         zeroFoodIntervalMs: 10000,
         zeroFoodDelta: -15
+    }),
+    councilTent: Object.freeze({
+        buildingIds: Object.freeze(["council-tent"]),
+        radiusTiles: 8,
+        fearFadeBonus: 10,
+        panicLineBonus: 45
+    }),
+    wallCommander: Object.freeze({
+        unitIds: Object.freeze(["wall-commander"]),
+        radiusTiles: 6,
+        fearFadeBonus: 16,
+        panicLineBonus: 65
     })
 });
 
@@ -126,13 +138,31 @@ export function createInitialEmotionState({ unitId = 1, rank = 0, rules = DEFAUL
     };
 }
 
+/** Whether `buildingType` is a Council Tent structure that steadies nearby units (AB21). */
+export function isCouncilTentBuildingType(buildingType, rules = DEFAULT_EMOTION_RULES) {
+    if (typeof buildingType !== "string" || buildingType.length === 0) return false;
+    const ids = resolveRules(rules).councilTent?.buildingIds;
+    return Array.isArray(ids) && ids.includes(buildingType);
+}
+
 /**
  * Panic threshold line: `650 + loyalty * 0.3` (`650` at 0, `830` at 600, `950` at 1000).
+ * When `options.nearCouncilTent` is true, raises the line by `councilTent.panicLineBonus`
+ * (non-stacking, capped below `bounds.max` so regular units can still panic at max fear).
  */
-export function computePanicLine(loyalty, rules = DEFAULT_EMOTION_RULES) {
+export function computePanicLine(loyalty, rules = DEFAULT_EMOTION_RULES, options = {}) {
     const r = resolveRules(rules);
     const clampedLoyalty = clampEmotion(loyalty, r);
-    return r.thresholds.panicBase + Math.trunc((clampedLoyalty * r.thresholds.panicLoyaltyPermille) / 1000);
+    const base = r.thresholds.panicBase + Math.trunc((clampedLoyalty * r.thresholds.panicLoyaltyPermille) / 1000);
+    let bonus = 0;
+    if (options?.nearCouncilTent) {
+        bonus += Math.max(0, Math.trunc(Number(r.councilTent?.panicLineBonus) || 0));
+    }
+    if (options?.nearWallCommander) {
+        bonus += Math.max(0, Math.trunc(Number(r.wallCommander?.panicLineBonus) || 0));
+    }
+    if (bonus <= 0) return base;
+    return Math.min(Math.max(base, r.bounds.max - 1), base + bonus);
 }
 
 /**
@@ -281,6 +311,12 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     const reliefPerFriend = enemiesNear ? r.step.calmFriendFearReliefEnemyNear : r.step.calmFriendFearRelief;
     const calmRelief = calmFriends * reliefPerFriend;
     const fearFade = enemiesNear ? r.step.fearFadeEnemyNear : r.step.fearFadeClear;
+    const tentFadeBonus = context.nearCouncilTent
+        ? Math.max(0, Math.trunc(Number(r.councilTent?.fearFadeBonus) || 0))
+        : 0;
+    const commanderFadeBonus = context.nearWallCommander
+        ? Math.max(0, Math.trunc(Number(r.wallCommander?.fearFadeBonus) || 0))
+        : 0;
 
     const restPride = restingPrideForRank(current.rank, r);
     let nextPride = current.pride;
@@ -291,7 +327,7 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     }
 
     return {
-        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade, r),
+        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade - tentFadeBonus - commanderFadeBonus, r),
         anger: clampEmotion(current.anger - r.step.angerFade, r),
         pride: clampEmotion(nextPride, r),
         loyalty: current.loyalty,
