@@ -85,6 +85,17 @@ export {
 } from "./FoodHarvesterSystem.js";
 export { DEFAULT_POLLUTION_CYCLE_MS, PollutionSystem } from "./PollutionSystem.js";
 export {
+    OFFSHORE_RIG_UNIT_ID,
+    TANKER_BARGE_UNIT_ID,
+    OFFSHORE_HAUL_RESOURCES,
+    OffshoreRigComponent,
+    TankerBargeComponent,
+    canUnpackOffshoreRig,
+    unpackOffshoreRig,
+    triggerOffshoreOilSlick,
+    OffshoreOilSystem
+} from "./OffshoreOilSystem.js";
+export {
     DEFAULT_CRYSTAL_HAZARD_RULES,
     isInfantryUnit,
     isCrystalImmune,
