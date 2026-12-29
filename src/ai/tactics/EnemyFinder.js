@@ -20,8 +20,8 @@ const LEAD_MS = 90000;
 /** How long a unit out of sight is remembered. Its worth as a target fades to nothing until then. */
 export const UNIT_MEMORY_MS = 240000;
 /** The search around a lost trail: rings this many tiles apart, this many of them. */
-const RING_TILES = 9;
-const RINGS = 4;
+const RING_TILES = 5;
+const RINGS = 7;
 /** A place of the search that can't be reached in this long is left out. */
 const SEARCH_STEP_MS = 25000;
 /** A start that no scout got to in this long is somewhere for the army as well: enough for a drive across the largest map. */
@@ -122,7 +122,24 @@ export class EnemyFinder {
                     tx = Math.max(1, Math.min(bounds.width - 2, tx));
                     ty = Math.max(1, Math.min(bounds.height - 2, ty));
                 }
-                if (isVisible(tx, ty) || !canStand(tx, ty)) continue;
+                if (!canStand(tx, ty)) {
+                    const sx0 = Math.floor(search.x / tileSize);
+                    const sy0 = Math.floor(search.y / tileSize);
+                    const steps = Math.max(Math.abs(tx - sx0), Math.abs(ty - sy0));
+                    let snapped = null;
+                    for (let k = steps - 1; k >= 1; k--) {
+                        const nx = Math.round(sx0 + ((tx - sx0) * k) / steps);
+                        const ny = Math.round(sy0 + ((ty - sy0) * k) / steps);
+                        if (canStand(nx, ny) && !isVisible(nx, ny)) {
+                            snapped = [nx, ny];
+                            break;
+                        }
+                    }
+                    if (!snapped) continue;
+                    [tx, ty] = snapped;
+                } else if (isVisible(tx, ty)) {
+                    continue;
+                }
                 return { id: `search-${tx},${ty}`, type: "unit", x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize, health: 1, maxHealth: 1 };
             }
             first += places;

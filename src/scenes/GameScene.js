@@ -32,6 +32,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
@@ -560,6 +561,13 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.pierSystem);
+        this.containerQuaySystem = new ContainerQuaySystem(this.world, {
+            match: this.match,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.containerQuaySystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
@@ -1368,6 +1376,7 @@ export class GameScene {
                 } : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -1416,6 +1425,7 @@ export class GameScene {
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
+        if (meta?.harvesterAI) this.economy?.harvesterSystem?.restoreFromJSON?.(meta.harvesterAI);
         this.economy?.restore();
         this.dayNight?.refreshNow();
         if (isSideOut(this.match, this.playerId)) {

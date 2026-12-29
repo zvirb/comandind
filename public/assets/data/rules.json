@@ -535,7 +535,8 @@
     "railway": {
       "name": "Railway",
       "ends": [
-        "rail-station"
+        "rail-station",
+        "container-quay"
       ],
       "post": "rail",
       "ground": "land",

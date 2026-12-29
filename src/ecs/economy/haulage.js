@@ -64,20 +64,27 @@ function pickCrystalApproachDir(entity, x, y, tileSize) {
     return dy >= 0 ? "south" : "north";
 }
 
+/** Resolve the cardinal dock approach side of a drop-off building without mutating it. */
+export function resolveDockApproachDir(entity, tileSize = 48) {
+    const building = entity?.getComponent?.(BuildingComponent);
+    if (!building) return "south";
+    if (building.dockApproachDir != null) return building.dockApproachDir;
+    const isHq = building.buildingType === "hq" || building.isHeadquarters;
+    const at = entity.getComponent?.(TransformComponent);
+    if (!isHq && at) {
+        const detected = pickCrystalApproachDir(entity, at.x, at.y, tileSize);
+        if (detected) return detected;
+    }
+    return "south";
+}
+
 /** A dock that lies in front of the building, however large that is. */
 export function createDockQueue(entity, { tileSize, unloadDurationMs }) {
     const { x, y } = entity.getComponent(TransformComponent);
     const building = entity.getComponent(BuildingComponent);
-    let approachDir = building.dockApproachDir;
-    if (approachDir == null) {
-        const isHq = building.buildingType === "hq" || building.isHeadquarters;
-        const detected = !isHq ? pickCrystalApproachDir(entity, x, y, tileSize) : null;
-        if (detected) {
-            approachDir = detected;
-            building.dockApproachDir = detected;
-        } else {
-            approachDir = "south";
-        }
+    const approachDir = resolveDockApproachDir(entity, tileSize);
+    if (building.dockApproachDir == null) {
+        building.dockApproachDir = approachDir;
     }
     const depth = approachDir === "east" || approachDir === "west" ? building.footprintWidth : building.footprintHeight;
     return new RefineryDockQueue(entity.id, {

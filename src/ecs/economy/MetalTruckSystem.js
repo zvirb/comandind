@@ -32,6 +32,7 @@ import {
 import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
+import { ContainerQuayComponent, isContainerQuay, quayTotalsByMaterial } from "../building/containerQuay.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
 import {
     CARGO_STEPS,
@@ -48,7 +49,7 @@ import {
     scaleUnloadDurationMs,
     transitionCargoStep
 } from "./cargoSteps.js";
-import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
+import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
@@ -116,6 +117,7 @@ export class MetalTruckComponent extends Component {
             ? [...options.dropoffTypes]
             : [...DEFAULT_DROPOFF_TYPES];
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
+        this.leavingDock = null;
         Object.assign(this, noTrouble());
         this.state = options.state ?? "seeking";
         this.cargoState = createCargoProgressState();
@@ -144,12 +146,50 @@ export class MetalTruckComponent extends Component {
     /** The map grew: the last drive order points at the same ground. */
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
+        if (this.leavingDock) {
+            const p = shift.point({ x: this.leavingDock.x, y: this.leavingDock.y });
+            const d = shift.point({ x: this.leavingDock.dockX, y: this.leavingDock.dockY });
+            this.leavingDock = { ...this.leavingDock, x: p.x, y: p.y, dockX: d.x, dockY: d.y };
+        }
         shiftTrouble(this, shift);
     }
 
     getLoadPercentage() {
         return this.maxCapacity > 0 ? Math.min(1, this.currentLoad / this.maxCapacity) : 0;
     }
+}
+
+/** Landward perimeter pickup point just outside a container quay's footprint (NV17). */
+export function getQuayPickupPoint(quayEntity, tileSize = DEFAULT_TILE_SIZE) {
+    const pos = quayEntity?.getComponent?.(TransformComponent);
+    const b = quayEntity?.getComponent?.(BuildingComponent);
+    if (!pos || !b) return null;
+    const halfW = (b.footprintWidth || 8 * tileSize) / 2;
+    const halfH = (b.footprintHeight || 5 * tileSize) / 2;
+    const facing = Number.isInteger(b.coastalFacing) ? b.coastalFacing : 2;
+    const pad = tileSize * 0.75;
+    if (facing === 0) return { x: pos.x, y: pos.y + halfH + pad };
+    if (facing === 1) return { x: pos.x - halfW - pad, y: pos.y };
+    if (facing === 3) return { x: pos.x + halfW + pad, y: pos.y };
+    return { x: pos.x, y: pos.y - halfH - pad };
+}
+
+/** Pick a stacked material on an out-of-base container quay that `truck` can carry. */
+export function pickQuayMaterialForTruck(quayEntity, truck, rules = null) {
+    if (!isContainerQuay(quayEntity) || !truck) return null;
+    const quay = quayEntity.getComponent?.(ContainerQuayComponent);
+    if (!quay || quay.inBaseReach) return null;
+    const totals = quayTotalsByMaterial(quay);
+    const wanted = truck.currentLoad > 0 && truck.carriedResourceType
+        ? [truck.carriedResourceType]
+        : Object.keys(totals).sort();
+    for (const mat of wanted) {
+        const amount = totals[mat] || 0;
+        if (amount <= 0) continue;
+        if (!truck.acceptsResource(mat) && !canTruckCarryMaterial(truck.unitType, mat, rules)) continue;
+        return { material: mat, amount };
+    }
+    return null;
 }
 
 /**
@@ -449,6 +489,26 @@ export class MetalTruckSystem extends System {
 
         let best = null;
         for (const candidate of this.entities) {
+            if (isContainerQuay(candidate)) {
+                if (sideOf(candidate) !== side) continue;
+                const pick = pickQuayMaterialForTruck(candidate, truck, this.rules);
+                if (!pick) continue;
+                const approach = getQuayPickupPoint(candidate, this.tileSize);
+                if (!approach) continue;
+                const way = Math.hypot(approach.x - at.x, approach.y - at.y);
+                const left = pick.amount - (claimed.get(candidate.id) ?? 0);
+                if (left <= 0) continue;
+                const ready = left >= (truck.maxCapacity - truck.currentLoad) * WORTHWHILE_SHARE;
+                const cost = (ready ? 0 : -left) + way / this.tileSize / TILES_PER_UNIT - 1;
+                const avoided = isAvoided(truck, approach, this.world.simTimeMs ?? 0);
+                if (avoided && !truck.isEmpty()) continue;
+                const better = !best || (avoided !== best.avoided ? best.avoided : ready !== best.ready ? ready
+                    : cost < best.cost || (cost === best.cost && candidate.id < best.candidate.id));
+                if (better && canReach(truckEntity, approach.x, approach.y, this.pathfinding?.nav)) {
+                    best = { candidate, avoided, ready, cost };
+                }
+                continue;
+            }
             if (!canTruckLoadFromExtractor(truckEntity, candidate)) continue;
             const { component: mine, resourceType } = getLandExtractorInfo(candidate);
             if (mine.isSpent?.()) continue;
@@ -551,7 +611,7 @@ export class MetalTruckSystem extends System {
 
     /** Stuck on the way to a refinery or in its line: from the next step on it looks for another one, or another way. */
     _isStuck(entity, truck, refinery, now) {
-        if (!watch(entity, truck, now, { building: refinery, queue: this._getDockQueue(refinery) })) return false;
+        if (!watch(entity, truck, now, { building: refinery, queue: this._getDockQueue(refinery) }, { ignoreEntityId: truck.targetExtractorId })) return false;
         giveUp(entity, truck, refinery.getComponent(TransformComponent), now);
         this._releaseTruckFromQueues(entity.id, now);
         truck.homeRefineryId = null;
@@ -585,6 +645,7 @@ export class MetalTruckSystem extends System {
             this._releaseTruckFromQueues(entity.id, now);
             truck.targetExtractorId = null;
             truck.driveOrder = null;
+            truck.leavingDock = null;
             truck.dockQueueSlot = -1;
             truck.unloadProgress = 0;
             truck.unloadPhase = null;
@@ -598,12 +659,15 @@ export class MetalTruckSystem extends System {
         switch (truck.state) {
         case "seeking":
         case "waiting_for_extractor": {
+            if (stepDockExit(entity, truck, this.tileSize, now)) break;
             const extractor = this.findBestExtractor(entity);
             if (extractor) {
                 truck.targetExtractorId = extractor.id;
                 truck.state = "moving_to_extractor";
-                const etr = extractor.getComponent(TransformComponent);
-                driveTo(truck, move, etr.x, etr.y, now);
+                const goal = isContainerQuay(extractor)
+                    ? getQuayPickupPoint(extractor, this.tileSize)
+                    : extractor.getComponent(TransformComponent);
+                driveTo(truck, move, goal.x, goal.y, now);
             } else if (!truck.isEmpty()) {
                 truck.state = "returning";
             } else {
@@ -613,7 +677,10 @@ export class MetalTruckSystem extends System {
                 const base = this.findNearestRefinery(entity);
                 if (base) {
                     const dock = this._findDock(entity, base) ?? this._getDockQueue(base).geometry;
-                    waitBesideDock(entity, truck, base, dock, this.tileSize, now);
+                    waitBesideDock(entity, truck, base, dock, this.tileSize, now, {
+                        nav: this.pathfinding?.nav,
+                        tileMap: this.pathfinding?.tileMap
+                    });
                 } else {
                     move.stop();
                 }
@@ -623,16 +690,22 @@ export class MetalTruckSystem extends System {
 
         case "moving_to_extractor": {
             const extractor = truck.targetExtractorId ? this.world.getEntityById(truck.targetExtractorId) : null;
-            if (!canTruckLoadFromExtractor(entity, extractor) || getLandExtractorInfo(extractor).component.isSpent?.()) {
+            const isQuay = isContainerQuay(extractor);
+            const quayPick = isQuay && sideOf(extractor) === sideOf(entity)
+                ? pickQuayMaterialForTruck(extractor, truck, this.rules)
+                : null;
+            if (isQuay ? !quayPick : (!canTruckLoadFromExtractor(entity, extractor) || getLandExtractorInfo(extractor).component.isSpent?.())) {
                 truck.targetExtractorId = null;
                 move.stop();
                 truck.state = !truck.isEmpty() ? "returning" : "seeking";
                 break;
             }
-            const etr = extractor.getComponent(TransformComponent);
-            const dist = Math.hypot(tr.x - etr.x, tr.y - etr.y);
+            const etr = isQuay ? getQuayPickupPoint(extractor, this.tileSize) : extractor.getComponent(TransformComponent);
+            const dist = isQuay ? distanceToEdge(tr, extractor) : Math.hypot(tr.x - etr.x, tr.y - etr.y);
             const cs = (truck.cargoState ??= createCargoProgressState());
-            const resType = getLandExtractorInfo(extractor)?.resourceType || truck.carriedResourceType || "steel";
+            const resType = isQuay
+                ? (quayPick.material || truck.carriedResourceType || "steel")
+                : (getLandExtractorInfo(extractor)?.resourceType || truck.carriedResourceType || "steel");
             if (dist <= truck.pickupRadius) {
                 move.stop();
                 forgetTrouble(truck, etr);
@@ -643,7 +716,7 @@ export class MetalTruckSystem extends System {
                     fillLevel: computeFillLevel(truck.currentLoad, truck.maxCapacity),
                     reversing: false
                 });
-            } else if (watch(entity, truck, now)) {
+            } else if (watch(entity, truck, now, null, { ignoreEntityId: truck.targetExtractorId })) {
                 giveUp(entity, truck, etr, now);
                 truck.targetExtractorId = null;
                 truck.state = "seeking";
@@ -664,6 +737,40 @@ export class MetalTruckSystem extends System {
         case "loading": {
             const extractor = truck.targetExtractorId ? this.world.getEntityById(truck.targetExtractorId) : null;
             const cs = (truck.cargoState ??= createCargoProgressState());
+            if (isContainerQuay(extractor)) {
+                const quayPick = sideOf(extractor) === sideOf(entity)
+                    ? pickQuayMaterialForTruck(extractor, truck, this.rules)
+                    : null;
+                if (!quayPick || truck.isFull() || !this.world?.containerQuaySystem) {
+                    if (!quayPick) truck.targetExtractorId = null;
+                    move.stop();
+                    truck.state = !truck.isEmpty() ? "returning" : "seeking";
+                    if (truck.state === "returning") {
+                        const fill = computeFillLevel(truck.currentLoad, truck.maxCapacity);
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { fillLevel: fill, reversing: false });
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { fillLevel: fill, reversing: false });
+                    }
+                    break;
+                }
+                if (truck.canLoad(now)) {
+                    const take = Math.min(truck.loadRate, truck.maxCapacity - truck.currentLoad, quayPick.amount);
+                    const taken = this.world.containerQuaySystem.takeFromStacks(extractor, quayPick.material, take);
+                    if (taken > 0) {
+                        truck.currentLoad += taken;
+                        truck.carriedResourceType = quayPick.material;
+                        truck.lastLoadTime = now;
+                    }
+                    const fill = computeFillLevel(truck.currentLoad, truck.maxCapacity);
+                    cs.fillLevel = fill;
+                    cs.cargoType = truck.carriedResourceType || quayPick.material;
+                    if (truck.isFull() || !pickQuayMaterialForTruck(extractor, truck, this.rules)) {
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.CLOSING, { cargoType: cs.cargoType, fillLevel: fill, reversing: false });
+                        transitionCargoStep(this, entity, cs, CARGO_STEPS.DRIVING_LOADED, { cargoType: cs.cargoType, fillLevel: fill, reversing: false });
+                        truck.state = "returning";
+                    }
+                }
+                break;
+            }
             if (!canTruckLoadFromExtractor(entity, extractor)) {
                 truck.targetExtractorId = null;
                 move.stop();
@@ -983,6 +1090,9 @@ export class MetalTruckSystem extends System {
             transitionCargoStep(this, entity, cs, CARGO_STEPS.LEAVING, { cargoType, fillLevel: 0, reversing: false });
 
             forgetTrouble(truck, refinery.getComponent(TransformComponent));
+            const nextExt = this.findBestExtractor(entity);
+            const nextGoal = nextExt?.getComponent(TransformComponent) ?? null;
+            beginDockExit(entity, truck, refinery, queue, this.pathfinding?.nav, this.tileSize, now, nextGoal);
             queue.release(entity.id, now);
             truck.unloadProgress = 0;
             truck.unloadPhase = null;

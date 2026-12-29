@@ -32,6 +32,7 @@ import { sideOf } from "../combat/targeting.js";
 import { FuelComponent, SupplySourceComponent } from "../supply/fuel.js";
 import { takeBaseFuel } from "../supply/SupplySystem.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
+import { ContainerQuayComponent, isContainerQuay, quayTotalsByMaterial } from "../building/containerQuay.js";
 import { distanceToPath, isPumpingRig, linesOf } from "./NetworkLines.js";
 import { buildRailwayCenterline, pointsFromSamples } from "./lineGeometry.js";
 import { isTrainUnderStationRoof } from "./stationTrack.js";
@@ -253,6 +254,22 @@ export class TransportSystem extends System {
         return at ? baseAt(this.match, faction, at.x, at.y, BASE_REACH_TILES * this.tileSize) : null;
     }
 
+    /** Endpoint stock for a railway/line end: a real base, or an out-of-base container quay's physical stacks (NV17). */
+    endpointStockOf(faction, id) {
+        const base = this.baseOf(faction, id);
+        if (base) return base;
+        const ent = this.world.getEntityById(id);
+        if (!isContainerQuay(ent, this.base?.buildingDefs)) return null;
+        const quay = ent.getComponent?.(ContainerQuayComponent);
+        if (!quay) return null;
+        return {
+            isQuay: true,
+            entity: ent,
+            id: ent.id,
+            goods: quayTotalsByMaterial(quay)
+        };
+    }
+
     /** Sum cargo currently carried by active trains belonging to `faction` on `line`. */
     inTransitForLine(faction, line) {
         const a = {};
@@ -290,11 +307,28 @@ export class TransportSystem extends System {
 
     /** What a line should move now, for each material it carries. Above zero runs from its first end to its second. */
     flowsOf(faction, line) {
-        const [a, b] = [this.baseOf(faction, line.from), this.baseOf(faction, line.to)];
+        const [a, b] = [this.endpointStockOf(faction, line.from), this.endpointStockOf(faction, line.to)];
         if (!a || !b || a === b) return { a, b, flows: [] };
         const { mode, stopped, targets } = lineOrder(this.match, faction, line);
-        const needs = [a, b].map((base) => this.base.needOf(faction, base));
         const inTransit = this.inTransitForLine(faction, line);
+
+        // NV17: if one end is an out-of-base container quay, drain its stacks to the connected base.
+        if (a.isQuay !== b.isQuay && line.kind === "railway") {
+            const sign = a.isQuay ? 1 : -1;
+            const quayEnd = a.isQuay ? a : b;
+            const flows = line.rule.carries.filter((type) => !stopped.includes(type)).map((type) => {
+                if (mode === "off") return { type, amount: 0, urgent: false, blockedReason: null };
+                if (mode === "forward" && sign < 0) return { type, amount: 0, urgent: false, blockedReason: null };
+                if (mode === "back" && sign > 0) return { type, amount: 0, urgent: false, blockedReason: null };
+                const sent = a.isQuay ? (inTransit.b[type] || 0) : (inTransit.a[type] || 0);
+                const avail = Math.max(0, (quayEnd.goods[type] || 0) - sent);
+                return { type, amount: sign * avail, urgent: avail > 0, blockedReason: null };
+            });
+            return { a, b, flows };
+        }
+        if (a.isQuay && b.isQuay) return { a, b, flows: [] };
+
+        const needs = [a, b].map((base) => this.base.needOf(faction, base));
         const pipeCarriesDiesel = line.kind === "railway" && this.hasStandingDieselPipeBetween(faction, a, b);
         const flows = line.rule.carries.filter((type) => !stopped.includes(type)).map((type) => {
             const raw = planFlowWithTargets({
@@ -819,9 +853,15 @@ export class TransportSystem extends System {
 
     unload(faction, train, base, entity = null) {
         if (!base) return;
-        atBase(this.match, faction, base, (stock) => {
-            for (const [type, amount] of Object.entries(train.cargo)) addFactionResource(stock, faction, type, amount);
-        });
+        if (base.isQuay && this.world?.containerQuaySystem) {
+            for (const [type, amount] of Object.entries(train.cargo)) {
+                this.world.containerQuaySystem.depositToStacks(base.entity, type, amount);
+            }
+        } else {
+            atBase(this.match, faction, base, (stock) => {
+                for (const [type, amount] of Object.entries(train.cargo)) addFactionResource(stock, faction, type, amount);
+            });
+        }
         train.cargo = {};
         train.wagonLoads = [];
         train.legacyUntypedCargo = false;
@@ -889,6 +929,14 @@ export class TransportSystem extends System {
             return true;
         }
 
+        const takeFromEndpoint = (type, amount) => {
+            if (base.isQuay && this.world?.containerQuaySystem) {
+                return this.world.containerQuaySystem.takeFromStacks(base.entity, type, amount);
+            }
+            atBase(this.match, faction, base, (stock) => addFactionResource(stock, faction, type, -amount));
+            return amount;
+        };
+
         const cars = entity ? this.reconfigureConsistAtStation(faction, entity, line, wanted) : [];
         if (cars.length === 0) {
             // Standalone unit-test fallback (no locomotive entity passed)
@@ -896,9 +944,10 @@ export class TransportSystem extends System {
             for (const { type, amount } of wanted) {
                 const size = Math.min(room, amount, Math.floor(base.goods[type]));
                 if (size < 1) continue;
-                atBase(this.match, faction, base, (stock) => addFactionResource(stock, faction, type, -size));
-                train.cargo[type] = (train.cargo[type] || 0) + size;
-                room -= size;
+                const taken = takeFromEndpoint(type, size);
+                if (taken < 1) continue;
+                train.cargo[type] = (train.cargo[type] || 0) + taken;
+                room -= taken;
             }
             return room < line.rule.train.capacity || ahead.some(({ amount }) => amount <= -1);
         }
@@ -920,12 +969,13 @@ export class TransportSystem extends System {
                     const avail = remaining.get(type) ?? 0;
                     const size = Math.min(room, avail);
                     if (size < 1) continue;
-                    atBase(this.match, faction, base, (stock) => addFactionResource(stock, faction, type, -size));
+                    const taken = takeFromEndpoint(type, size);
+                    if (taken < 1) continue;
                     cc.cargoType = type;
-                    cc.cargoAmount = (cc.cargoAmount || 0) + size;
-                    train.cargo[type] = (train.cargo[type] || 0) + size;
-                    remaining.set(type, avail - size);
-                    room -= size;
+                    cc.cargoAmount = (cc.cargoAmount || 0) + taken;
+                    train.cargo[type] = (train.cargo[type] || 0) + taken;
+                    remaining.set(type, avail - taken);
+                    room -= taken;
                     loadedAny = true;
                     break;
                 }
@@ -1071,7 +1121,7 @@ export class TransportSystem extends System {
         this.applyConsistPoses(entity, cars, poses, line);
 
         if (!step.reachedEnd) return;
-        this.unload(faction, train, this.baseOf(faction, train.heading > 0 ? train.to : train.from), entity);
+        this.unload(faction, train, this.endpointStockOf(faction, train.heading > 0 ? train.to : train.from), entity);
         train.heading = -train.heading;
         train.moving = false;
         train.wait = loadSeconds;

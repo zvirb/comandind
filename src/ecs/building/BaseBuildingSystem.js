@@ -37,12 +37,21 @@ import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
 import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
-import { PLACEMENT_REASONS, evaluateBuildingPlacement, extractFriendlyBuildingFootprints, isNearFriendlyBuilding } from "./placementRules.js";
+import {
+    COAST_REASONS,
+    PLACEMENT_REASONS,
+    evaluateBuildingPlacement,
+    evaluateCoastalPlacement,
+    extractFriendlyBuildingFootprints,
+    isCoastalBuilding,
+    isNearFriendlyBuilding
+} from "./placementRules.js";
 import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./techTree.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { overlappingRefineryDock } from "../keepClearZones.js";
 import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
 import { countLivingHeroesForSide, isHeroUnitId } from "../combat/specialistsAndHeroes.js";
@@ -70,11 +79,17 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
     [PLACEMENT_REASONS.ELEVATION_MISMATCH]: "The ground is not level here.",
     [PLACEMENT_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
+    [PLACEMENT_REASONS.OCCUPIED_DOCK]: "Leave the refinery dock clear for harvesters and trucks.",
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
     [PLACEMENT_REASONS.OTHER_BASE]: "This was built at another base. Place it there, or order one at the headquarters of this base.",
     [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
+    [COAST_REASONS.SHALLOW_WATER]: "Container quays need deep water in front.",
+    [COAST_REASONS.NO_SEA_ACCESS]: "This water does not connect to the open sea.",
+    [COAST_REASONS.CLOSES_CHANNEL]: "Building here would close a water channel.",
+    [COAST_REASONS.BAD_LAND_SIDE]: "The land side must sit on buildable shore.",
+    [COAST_REASONS.BAD_WATER_SIDE]: "The water side must sit in open water.",
     [LINE_REASONS.SAME_END]: "Pick two different buildings for the line.",
     [LINE_REASONS.WRONG_END]: "This line can't end at that building.",
     [LINE_REASONS.TWO_RIGS]: "Lead the pipe to a refinery or headquarters.",
@@ -157,12 +172,12 @@ export class BaseBuildingSystem extends System {
      */
     yardOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
-        const faction = this.factionOf(side);
         const all = this.match.construction;
-        const producerType = headquartersIdForFaction(this.buildingDefs, faction);
         if (!all[side]) {
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side] = { queue: new ProductionQueue({ faction: side, producerType }), ready: [], readyEntries: [] };
         } else if (!(all[side].queue instanceof ProductionQueue)) { // from a saved match
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side].queue = Object.assign(new ProductionQueue({ faction: side, producerType }), all[side].queue);
         }
         this.syncReadyEntries(side, all[side]);
@@ -531,17 +546,19 @@ export class BaseBuildingSystem extends System {
     }
 
     /** Whether a building type may stand here. `yardId` is the headquarters that built it (see `footprintsNear`). */
-    evaluate(faction, buildingType, tx, ty, yardId = null) {
-        return this.checkUnits(faction, buildingType, this.evaluateGround(faction, buildingType, tx, ty, yardId));
+    evaluate(faction, buildingType, tx, ty, yardId = null, facing = null) {
+        return this.checkUnits(faction, buildingType, this.evaluateGround(faction, buildingType, tx, ty, yardId, null, facing));
     }
 
     /** The same without a look at the units there. `site` is the key of the waiting site that asks. */
-    evaluateGround(faction, buildingType, tx, ty, yardId = null, site = null) {
-        const { width, height } = this.buildingDefs.get(buildingType);
+    evaluateGround(faction, buildingType, tx, ty, yardId = null, site = null, facing = null) {
+        const def = this.buildingDefs.get(buildingType);
+        const { width, height } = def;
         const friendlyBuildings = this.footprintsNear(faction, buildingType, yardId);
-        const check = this.refine(buildingType, friendlyBuildings, evaluateBuildingPlacement({
-            tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site
-        }));
+        const ground = isCoastalBuilding(def)
+            ? evaluateCoastalPlacement({ tileMap: this.tileMap, tx, ty, def, facing, friendlyBuildings, site })
+            : evaluateBuildingPlacement({ tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site });
+        const check = this.refine(buildingType, friendlyBuildings, ground);
         return this.explainOtherBase(faction, buildingType, check, yardId);
     }
 
@@ -576,11 +593,23 @@ export class BaseBuildingSystem extends System {
         return isNearFriendlyBuilding({ ...check.footprint, friendlyBuildings }) ? { ...check, reason: PLACEMENT_REASONS.OTHER_BASE } : check;
     }
 
-    /** What the ground itself doesn't tell: tracks and pipes in the way, or a far farm that no harvester can reach. */
+    /** What the ground itself doesn't tell: tracks and pipes in the way, a refinery dock, or a far farm that no harvester can reach. */
     refine(buildingType, friendlyBuildings, check) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
+        if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
+            const dock = overlappingRefineryDock(check.footprint, this.entities, this.tileMap.tileSize);
+            if (dock) {
+                const { tx, ty } = check.footprint;
+                const cells = check.cells.map((row, dy) => row.map((free, dx) => {
+                    const gx = tx + dx;
+                    const gy = ty + dy;
+                    return free && !(gx >= dock.tx && gx < dock.tx + dock.width && gy >= dock.ty && gy < dock.ty + dock.height);
+                }));
+                return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_DOCK, cells };
+            }
+        }
         if (this.buildingDefs.get(buildingType).buildDistance && !this.canDriveTo(check.footprint, friendlyBuildings)) {
             return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
         }
@@ -664,7 +693,7 @@ export class BaseBuildingSystem extends System {
                 : this.startBuilding(faction, order.itemId, order.category, order.buildingId);
         }
         if (type === COMMAND_TYPES.CANCEL_BUILD) return this.cancelBuilding(faction, order.itemId, order.buildingId);
-        if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY, order.buildingId);
+        if (type === COMMAND_TYPES.PLACE_BUILDING) return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY, order.buildingId, order.facing ?? null);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
@@ -820,7 +849,7 @@ export class BaseBuildingSystem extends System {
     }
 
     /** Put down a finished building: the one that headquarters `yardId` made, else the first one that may stand here. */
-    placeBuilding(faction, buildingType, tx, ty, yardId = null) {
+    placeBuilding(faction, buildingType, tx, ty, yardId = null, facing = null) {
         const yard = this.yardOf(faction);
         this.syncReadyEntries(faction, yard);
         const { ready, readyEntries } = yard;
@@ -829,15 +858,18 @@ export class BaseBuildingSystem extends System {
         let refusal = null;
         for (const [index, { itemId, payer, paid, paidByBase }] of readyEntries.entries()) {
             if (itemId !== buildingType || (named && payer !== yardId)) continue;
-            const check = this.evaluate(faction, buildingType, tx, ty, payer);
+            const check = this.evaluate(faction, buildingType, tx, ty, payer, facing);
             if (!check.valid) {
                 refusal ??= check.message ?? check.reason;
                 continue;
             }
             ready.splice(index, 1);
             readyEntries.splice(index, 1);
+            const placement = Number.isInteger(check.facing)
+                ? { ...check.footprint, facing: check.facing }
+                : check.footprint;
             if (this.unitsAt(buildingType, check.footprint).length === 0) {
-                const entity = this.putUp(buildingType, faction, check.footprint);
+                const entity = this.putUp(buildingType, faction, placement);
                 this.progress?.start(entity);
             } else {
                 (yard.sites ??= []).push({
@@ -845,7 +877,7 @@ export class BaseBuildingSystem extends System {
                     payer,
                     paid,
                     ...(paidByBase?.length ? { paidByBase } : {}),
-                    ...check.footprint,
+                    ...placement,
                     since: this.world.simTimeMs
                 });
                 this.reserveSites();
@@ -875,9 +907,9 @@ export class BaseBuildingSystem extends System {
         const yard = this.yardOf(side);
         const now = this.world.simTimeMs;
         for (const site of [...yard.sites]) {
-            const { itemId, payer, paid, paidByBase, tx, ty, since } = site;
+            const { itemId, payer, paid, paidByBase, tx, ty, since, facing = null } = site;
             const units = this.unitsAt(itemId, site);
-            const ground = this.evaluateGround(side, itemId, tx, ty, payer, this.siteKey(side, site));
+            const ground = this.evaluateGround(side, itemId, tx, ty, payer, this.siteKey(side, site), facing);
             const waiting = ground.valid && units.length > 0;
             if (waiting && now - since <= SITE_CLEAR_TIME * 1000) {
                 sendOffSite(units, side, this);
@@ -917,11 +949,12 @@ export class BaseBuildingSystem extends System {
         }
     }
 
-    putUp(buildingType, faction, { tx, ty, width, height }) {
+    putUp(buildingType, faction, { tx, ty, width, height, facing = null }) {
         const { tileSize } = this.tileMap;
         this.tileMap?.ground?.clearRect(tx, ty, width, height);
+        const options = Number.isInteger(facing) ? { facing } : undefined;
         const entity = this.entityFactory.createBuilding(
-            buildingType, (tx + width / 2) * tileSize, (ty + height / 2) * tileSize, faction
+            buildingType, (tx + width / 2) * tileSize, (ty + height / 2) * tileSize, faction, options
         );
         const { bringsUnit } = this.buildingDefs.get(buildingType) ?? {};
         if (entity && bringsUnit) entity.getComponent(BuildingComponent).unitToBring = bringsUnit;
@@ -959,6 +992,7 @@ export class BaseBuildingSystem extends System {
         for (const capability of Object.keys(queues)) {
             const unitQueue = this.unitQueueOf(faction, capability);
             if (unitQueue.length === 0) continue;
+            if (!unitQueue.items.some((entry) => entry.payer !== null && entry.payer !== undefined)) continue;
             const standingIds = new Set(this.producersOf(faction, capability).map(({ id }) => id));
             const kept = [];
             for (const entry of unitQueue.items) {
@@ -1017,9 +1051,13 @@ export class BaseBuildingSystem extends System {
         const unit = localSide === faction && this.entityFactory.createPlayerUnit
             ? this.entityFactory.createPlayerUnit(itemId, spot.x, spot.y, faction)
             : this.entityFactory.createUnit(itemId, spot.x, spot.y, faction);
-        if (unit && isAir && producer) {
+        if (unit && producer) {
             const unitComp = unit.getComponent("UnitComponent");
-            if (unitComp) unitComp.parkedAirfieldId = producer.id;
+            if (isAir && unitComp) {
+                unitComp.parkedAirfieldId = producer.id;
+            } else if (!isAir && !isNaval && unitComp) {
+                unitComp.justBuiltAtMs = this.world?.simTimeMs ?? 0;
+            }
         }
         if (unit && applyRally && producer) {
             applyRallyOrderToSpawnedUnit(unit, producer, {
@@ -1229,13 +1267,26 @@ export class BaseBuildingSystem extends System {
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
-        this.navalRepairs?.step(this.world, {
-            tileMap: this.tileMap,
-            match: this.match,
-            rules: this.rules,
-            unitDefs: this.unitDefs,
-            dt: deltaTime
-        });
+        if (this.navalRepairs) {
+            let hasNavalYard = this.navalRepairs.queues.size > 0;
+            if (!hasNavalYard) {
+                for (const e of this.entities) {
+                    if (e.active && !e.destroyed && e.getComponent(BuildingComponent)?.buildingType === "naval-yard") {
+                        hasNavalYard = true;
+                        break;
+                    }
+                }
+            }
+            if (hasNavalYard) {
+                this.navalRepairs.step(this.world, {
+                    tileMap: this.tileMap,
+                    match: this.match,
+                    rules: this.rules,
+                    unitDefs: this.unitDefs,
+                    dt: deltaTime
+                });
+            }
+        }
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
             const research = this.researchOf(faction);

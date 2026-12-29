@@ -190,6 +190,17 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const queue = Array.isArray(pd.queue) ? pd.queue.join(",") : "";
             mixStr(`PD:${berths};${queue};${pd.lastOwnerSide ?? "n"}|`);
         }
+        const cq = entity.getComponent?.("ContainerQuayComponent");
+        if (cq) {
+            const queue = Array.isArray(cq.queue) ? cq.queue.join(",") : "";
+            const cranes = Array.isArray(cq.cranes)
+                ? cq.cranes.map((c) => `${toFixed(c.progressSec || 0)}:${c.busy ? 1 : 0}:${c.material ?? "n"}`).join(",")
+                : "";
+            const stacks = Array.isArray(cq.stacks)
+                ? cq.stacks.map((s) => `${s.material}=${Math.trunc(Number(s.amount) || 0)}:${s.creditedBaseId ?? "n"}`).join(",")
+                : "";
+            mixStr(`CQ:${cq.berthShipId ?? "n"};${queue};${cq.lastOwnerSide ?? "n"};${cq.craneStyle ?? ""};${cranes};${stacks}|`);
+        }
         const st = entity.getComponent?.("ShipTurretComponent");
         if (st && Array.isArray(st.turrets)) {
             const ts = st.turrets.map((x) => `${x.targetId ?? 0}:${toFixed(x.facing || 0)}:${toFixed(x.cooldown || 0)}`).join(",");
@@ -218,6 +229,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
         }
         const bldg = entity.getComponent?.("BuildingComponent");
+        if (bldg && Number.isInteger(bldg.coastalFacing)) {
+            mixStr(`CF:${bldg.coastalFacing}|`);
+        }
         if (
             bldg
             && (
