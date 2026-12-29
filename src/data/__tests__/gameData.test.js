@@ -26,7 +26,7 @@ const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mi
 const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
-    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier", "petrochem", "trade-depot"];
+    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier", "container-quay", "supply-depot", "petrochem", "trade-depot"];
 
 describe("sizes on the map", () => {
     test("the data and the map agree on the size of a tile", () => {

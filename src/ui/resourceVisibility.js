@@ -225,7 +225,7 @@ export function detectActiveIncomeSources({ world, playerId, transport = null } 
                     }
                 }
                 if (building.buildingType === "petrochem") mark("plastics");
-                if (building.buildingType === "power" || building.buildingType === "dirty-power") mark("dirty-energy");
+                if (building.buildingType === "power" || building.buildingType === "dirty-power" || building.buildingType === "coal-power-station" || building.buildingType === "crystal-power-station") mark("dirty-energy");
                 if (building.buildingType === "power-adv" || building.buildingType === "clean-power" || building.buildingType === "solar" || building.buildingType === "wind" || building.buildingType === "hydro") {
                     mark("clean-energy");
                 }

@@ -103,45 +103,45 @@ test("shows × cancel button on active, waiting, and ready items, hides it on id
     harness.run(0.2);
     harness.controls.select(hq);
 
-    expect(document.querySelector("[data-cancel=power]")).toBeNull();
+    expect(document.querySelector("[data-cancel=coal-power-station]")).toBeNull();
     expect(document.querySelector("[data-cancel=farm]")).toBeNull();
 
     // Queue 1 power plant -> finish it into ready
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     harness.run(5);
-    expect(harness.base.yardOf("factionA").ready).toEqual(["power"]);
-    expect(document.querySelector("[data-building=power]").textContent).toContain("Ready: place it");
-    expect(document.querySelector("[data-cancel=power]")).not.toBeNull();
+    expect(harness.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
+    expect(document.querySelector("[data-building=coal-power-station]").textContent).toContain("Ready: place it");
+    expect(document.querySelector("[data-cancel=coal-power-station]")).not.toBeNull();
     expect(document.querySelector("[data-cancel=farm]")).toBeNull();
 
     // Queue a 2nd power (being made) and a 3rd power (waiting)
-    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
-    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
+    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building", buildingId: hq.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
+    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building", buildingId: hq.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
     harness.run(1.5);
     harness.controls.refresh();
 
-    expect(harness.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(harness.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     expect(harness.base.lineOf("factionA", hq.id)).toHaveLength(2);
     const activeProgressBefore = harness.base.lineOf("factionA", hq.id)[0].progressMs;
 
     // 1st × press cancels waiting copy, preserving active progress and ready copy
-    document.querySelector("[data-cancel=power]").click();
+    document.querySelector("[data-cancel=coal-power-station]").click();
     harness.run(0.2);
-    expect(harness.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(harness.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     expect(harness.base.lineOf("factionA", hq.id)).toHaveLength(1);
     expect(harness.base.lineOf("factionA", hq.id)[0].progressMs).toBeGreaterThanOrEqual(activeProgressBefore);
 
     // 2nd × press cancels the one being made, leaving ready copy
-    document.querySelector("[data-cancel=power]").click();
+    document.querySelector("[data-cancel=coal-power-station]").click();
     harness.run(0.2);
-    expect(harness.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(harness.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     expect(harness.base.lineOf("factionA", hq.id)).toHaveLength(0);
 
     // 3rd × press cancels ready copy and refunds 100% of resources
-    document.querySelector("[data-cancel=power]").click();
+    document.querySelector("[data-cancel=coal-power-station]").click();
     harness.run(0.2);
     expect(harness.base.yardOf("factionA").ready).toEqual([]);
-    expect(document.querySelector("[data-cancel=power]")).toBeNull();
+    expect(document.querySelector("[data-cancel=coal-power-station]")).toBeNull();
     expect(getFactionResources(harness.match, "factionA")).toMatchObject({ concrete: 50, steel: 50 });
 });
 
@@ -152,22 +152,22 @@ test("cancelling a building leaves placing mode via × button, right-click, or C
     harness.controls.select(hq);
 
     // Ready -> enter placing mode -> cancel via × button
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     harness.run(5);
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     expect(harness.controls.tool).toBe("place");
     expect(harness.selectionSystem.toolActive).toBe(true);
 
-    document.querySelector("[data-cancel=power]").click();
+    document.querySelector("[data-cancel=coal-power-station]").click();
     expect(harness.controls.tool).toBeNull();
     expect(harness.selectionSystem.toolActive).toBe(false);
     harness.run(0.2);
     expect(harness.base.yardOf("factionA").ready).toEqual([]);
 
     // Ready again -> enter placing mode -> cancel via right-click on the main item button
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     harness.run(5);
-    const powerBtn = document.querySelector("[data-building=power]");
+    const powerBtn = document.querySelector("[data-building=coal-power-station]");
     powerBtn.click();
     expect(harness.controls.tool).toBe("place");
     powerBtn.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
@@ -177,11 +177,11 @@ test("cancelling a building leaves placing mode via × button, right-click, or C
     expect(harness.base.yardOf("factionA").ready).toEqual([]);
 
     // Ready again -> enter placing mode -> cancel via CANCEL_BUILD command (replay/external)
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     harness.run(5);
-    document.querySelector("[data-building=power]").click();
+    document.querySelector("[data-building=coal-power-station]").click();
     expect(harness.controls.tool).toBe("place");
-    harness.commands.enqueue(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power" }, { tick: harness.world.tick + 1, playerId: "factionA" });
+    harness.commands.enqueue(COMMAND_TYPES.CANCEL_BUILD, { itemId: "coal-power-station" }, { tick: harness.world.tick + 1, playerId: "factionA" });
     harness.run(0.2);
     expect(harness.controls.tool).toBeNull();
     expect(harness.selectionSystem.toolActive).toBe(false);
@@ -195,16 +195,16 @@ test("two headquarters: a ready building is on the card of the one that made it,
     expect(basesOf(harness.match, "factionA")).toHaveLength(2);
 
     // HQ1 builds and finishes a power plant
-    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
+    harness.commands.enqueue(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building", buildingId: hq1.id }, { tick: harness.world.tick + 1, playerId: "factionA" });
     harness.run(5);
     expect(basesOf(harness.match, "factionA").map((b) => b.goods.steel)).toEqual([38, 0]);
 
     // Looking at the other headquarters changes nothing, the card says whose it is
     harness.controls.select(hq2);
-    expect(document.querySelector("[data-cancel=power]")).toBeNull();
+    expect(document.querySelector("[data-cancel=coal-power-station]")).toBeNull();
     harness.controls.select(hq1);
     harness.setView(72, 12);
-    document.querySelector("[data-cancel=power]").click();
+    document.querySelector("[data-cancel=coal-power-station]").click();
     harness.run(0.2);
     expect(harness.base.yardOf("factionA").ready).toEqual([]);
     expect(basesOf(harness.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [0, 0]]);

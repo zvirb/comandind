@@ -847,12 +847,27 @@
       "dirty-energy": 4,
       "clean-energy": 0
     },
+    "buildTime": 18,
     "health": 1150,
     "armour": "wood",
     "power": 0,
     "powerRequired": 25,
     "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 6,
     "buildDistance": 45,
+    "trains": [
+      "gunboat",
+      "landing-craft",
+      "frigate",
+      "cruiser",
+      "aircraft-carrier",
+      "container-ship"
+    ],
+    "unlocks": [
+      "pier",
+      "container-quay"
+    ],
     "terrain": [
       "coast"
     ],
@@ -860,7 +875,20 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Naval Dockyard",
+        "description": "Stone quay with a hammerhead crane, brick plate shop and slipway. Builds and repairs UNCC warships.",
+        "health": 1280,
+        "buildTime": 18,
+        "spriteId": "a-1950-naval-yard",
+        "tooltip": {
+          "role": "Builds and repairs UNCC warships (6x4 coastal)",
+          "weakAgainst": "Bombers and cruisers"
+        }
+      }
+    }
   },
   "pier": {
     "name": "Pier",
@@ -882,11 +910,14 @@
       "dirty-energy": 2,
       "clean-energy": 0
     },
+    "buildTime": 9,
     "health": 750,
     "armour": "concrete",
     "power": 0,
     "powerRequired": 10,
     "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
     "buildDistance": 45,
     "flat": true,
     "terrain": [
@@ -896,7 +927,149 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Pier",
+        "description": "Concrete caissons in line with steel deck, bollards and small crane. Loads ships quickly alongside the coast.",
+        "health": 840,
+        "buildTime": 9,
+        "spriteId": "a-1950-pier",
+        "tooltip": {
+          "role": "Fast coastal loading pier (2x6)",
+          "weakAgainst": "Naval gunfire and bombers"
+        }
+      }
+    }
+  },
+  "container-quay": {
+    "name": "Container quay",
+    "description": "Coastal quay (8x5) with twin cranes for loading bulk container ships.",
+    "width": 8,
+    "height": 5,
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard",
+      "radar"
+    ],
+    "capabilities": [
+      "pier"
+    ],
+    "cost": 1800,
+    "costs": {
+      "food": 4,
+      "concrete": 28,
+      "steel": 32,
+      "diesel": 12,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 1300,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 6,
+    "buildDistance": 45,
+    "effects": {
+      "containerCranes": 2,
+      "containerBerth": true
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Army Port",
+        "description": "Wide concrete quay with twin turning rail cranes, searchlight masts and painted lanes for container ships.",
+        "health": 1450,
+        "buildTime": 23,
+        "spriteId": "a-container-quay",
+        "tooltip": {
+          "role": "Bulk container ship quay (8x5 coastal)",
+          "weakAgainst": "Bombers and bombardment cruisers"
+        }
+      }
+    }
+  },
+  "supply-depot": {
+    "name": "Supply depot",
+    "description": "Inter-base logistics depot that routes road convoys and unlocks travel-mode upgrades.",
+    "width": 3,
+    "height": 3,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "capabilities": [
+      "supply"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 600,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "trains": [
+      "cargo-truck",
+      "supply-truck"
+    ],
+    "unlocks": [
+      "road-convoy",
+      "rail-transfer-spur",
+      "ferry-sea-link",
+      "air-freight-dispatch"
+    ],
+    "effects": {
+      "interBaseRouting": true,
+      "travelModeUpgrades": [
+        "rail-transfer-spur",
+        "ferry-sea-link",
+        "air-freight-dispatch"
+      ]
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Quartermaster Supply Depot",
+        "description": "Marshalling yard that coordinates UNCC road convoys and upgrades rail, ferry and air-freight dispatch.",
+        "health": 700,
+        "buildTime": 8,
+        "tooltip": {
+          "role": "Logistics routing & travel-mode upgrade hub (3x3)",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      }
+    }
   },
   "petrochem": {
     "name": "Petrochemical plant",
@@ -1119,6 +1292,202 @@
     "tooltip": {
       "role": "Trains Liaison Officers; sends relief parcels to towns",
       "weakAgainst": "Artillery and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "coal-power-station": {
+    "name": "UNCC Coal Power Station",
+    "description": "Brick boiler house with twin stubby chimneys and coal heap. Supplies steady dirty power to UNCC bases.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 460,
+    "armour": "wood",
+    "power": 100,
+    "powerRequired": 0,
+    "powerRange": 8,
+    "energyType": "dirty",
+    "pollutionRate": 2,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 4
+    },
+    "sight": 4,
+    "spriteId": "a-1950-coal-power-station",
+    "tooltip": {
+      "role": "Steady dirty power (+100)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "crystal-power-station": {
+    "name": "UNCC Cherenkovite Power Station",
+    "description": "Concrete turbine hall and cooling tower burning Cherenkovite stirred into coal. Produces heavy dirty power with blue smoke.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 800,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 8,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 720,
+    "armour": "concrete",
+    "power": 240,
+    "powerRequired": 0,
+    "powerRange": 12,
+    "energyType": "dirty",
+    "pollutionRate": 3.5,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 5
+    },
+    "sight": 5,
+    "spriteId": "a-1950-crystal-power-station",
+    "effects": {
+      "blueSmoke": true,
+      "crystalStirredCoal": true
+    },
+    "tooltip": {
+      "role": "Heavy dirty power (+240); emits blue smog",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "ore-works": {
+    "name": "UNCC Cherenkovite Works",
+    "description": "Heavy steelworks with covered conveyor, tipping dock and crushing towers. Primary UNCC refinery and cargo drop-off.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 1,
+    "sight": 6,
+    "spriteId": "a-1950-ore-works",
+    "tooltip": {
+      "role": "UNCC refinery & ore drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "hut-camp": {
+    "name": "UNCC Nissen Hut Camp",
+    "description": "Three corrugated steel huts with duckboards and sandbagged gate. Trains UNCC infantry squads.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 560,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-hut-camp",
+    "trains": [
+      "containment-rifleman",
+      "bazooka-soldier",
+      "field-engineer",
+      "crystal-burner",
+      "un-doctor",
+      "wall-commander"
+    ],
+    "tooltip": {
+      "role": "Trains UNCC infantry (3x2)",
+      "weakAgainst": "Flamethrowers, artillery and tanks"
     },
     "terrain": [
       "clear"

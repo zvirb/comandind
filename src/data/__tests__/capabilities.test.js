@@ -139,9 +139,9 @@ describe("F19 capabilities and per-faction rosters", () => {
             expect(replacedIdsForFaction(baseUnits, faction, "units").size).toBe(0);
             expect(startingLoadoutForFaction(baseUnits, faction)).toEqual(["builder", "mobile-mine", "mine-truck"]);
         }
-        expect([...replacedIdsForFaction(baseBuildings, "factionA", "buildings")]).toEqual(["hq"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
-        expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["refinery", "command-post"]);
+        expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "command-post"]);
         for (const faction of ["factionB", "factionC"]) {
             expect(replacedIdsForFaction(baseBuildings, faction, "buildings").size).toBe(0);
             expect(headquartersIdForFaction(baseBuildings, faction)).toBe("hq");
@@ -304,10 +304,10 @@ describe("F19 capabilities and per-faction rosters", () => {
         });
 
         expect(executor.getNextStep({ ownedCounts: { "command-post": 1 }, completedBuildings: new Set(["command-post"]) }))
-            .toMatchObject({ itemId: "power", producer: "command-post" });
+            .toMatchObject({ itemId: "coal-power-station", producer: "command-post" });
         expect(executor.getNextStep({
-            ownedCounts: { "command-post": 1, power: 1 },
-            completedBuildings: new Set(["command-post", "power"])
+            ownedCounts: { "command-post": 1, "coal-power-station": 1 },
+            completedBuildings: new Set(["command-post", "coal-power-station"])
         })).toMatchObject({ itemId: "ore-works", producer: "command-post" });
 
         // Omit barracks for factionA -> executor skips rifle step instead of blocking forever
@@ -322,8 +322,8 @@ describe("F19 capabilities and per-faction rosters", () => {
             techTiers: rulesRaw.techTiers
         });
         expect(skipExecutor.getNextStep({
-            ownedCounts: { "command-post": 1, power: 1, "ore-works": 1 },
-            completedBuildings: new Set(["command-post", "power", "ore-works"])
+            ownedCounts: { "command-post": 1, "coal-power-station": 1, "ore-works": 1 },
+            completedBuildings: new Set(["command-post", "coal-power-station", "ore-works"])
         })).toMatchObject({ itemId: "tank-works", producer: "command-post" });
 
         // ArmyComposer chooses factionA's own units and producers
@@ -331,7 +331,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(getProducerForUnit("main-tank", units, buildings, "factionB")).toBe("factory");
         const mixA = computeDesiredComposition({
             faction: "factionA",
-            completedBuildings: new Set(["command-post", "power", "ore-works", "hut-camp", "tank-works"]),
+            completedBuildings: new Set(["command-post", "coal-power-station", "ore-works", "hut-camp", "tank-works"]),
             unitDefs: units,
             buildingDefs: buildings,
             techTiers: rulesRaw.techTiers

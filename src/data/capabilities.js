@@ -84,7 +84,7 @@ export const DEFAULT_UNIT_CAPABILITIES = Object.freeze({
  */
 export const ROSTER_1950_BUILDING_ROLES = Object.freeze({
     a: Object.freeze({
-        "crystal-power-station": "power-adv",
+        // crystal-power-station (SA-W03) is dirty Tier-2 crystal-coal power, so power-adv remains clean-power stand-in until SA-W26/SA-W27.
         "hut-camp": "barracks",
         "ordnance-office": "tech",
         airbase: "airfield",

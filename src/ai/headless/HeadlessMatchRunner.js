@@ -706,8 +706,9 @@ export function runHeadlessMatch({
 
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
-            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
-            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
+            const completedRoles = new Set([...(completed || [])].map((id) => roleOf(id, gameData.buildings, f, "buildings")));
+            st.hasHeadquarters = Boolean(completed && (completedRoles.has("hq") || completed.has("headquarters")));
+            if (completed && (completedRoles.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }
