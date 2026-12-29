@@ -420,8 +420,17 @@ function drawTransitionTile(ctx, palette, lowMat, highMat, mask, version = 0) {
 
             // Pin boundary to 0.5 along all four tile edges so any matching neighbours join cleanly
             const pin = Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
-            const wobble = (periodicNoise(u * 4, v * 4, 4, pairSeed) - 0.5) * 0.24 * pin;
-            const mix = clamp((bilinear + wobble - 0.5) * 16 + 0.5, 0, 1);
+            let mix;
+            if (isShoreEdge) {
+                const wobble = (periodicNoise(u * 4, v * 4, 4, pairSeed) - 0.5) * 0.24 * pin;
+                mix = clamp((bilinear + wobble - 0.5) * 16 + 0.5, 0, 1);
+            } else {
+                const coarseWobble = (periodicNoise(u * 4, v * 4, 4, pairSeed) - 0.5) * 0.30 * pin;
+                const tuftMottle = (periodicNoise(u * 8, v * 8, 8, pairSeed + 31) - 0.5) * 0.34 * pin
+                    + (hash2D(cx, cy, pairSeed + 67) - 0.5) * 0.22 * pin;
+                const t = clamp((bilinear + coarseWobble + tuftMottle - 0.14) / 0.72, 0, 1);
+                mix = t * t * (3 - 2 * t);
+            }
 
             const lowRgb = sampleMaterialRgb(palette, lowMat, cx, cy);
             const highRgb = sampleMaterialRgb(palette, highMat, cx, cy);
@@ -429,21 +438,14 @@ function drawTransitionTile(ctx, palette, lowMat, highMat, mask, version = 0) {
             let g = lowRgb[1] + (highRgb[1] - lowRgb[1]) * mix;
             let b = lowRgb[2] + (highRgb[2] - lowRgb[2]) * mix;
 
-            // Subtle wet-sand shoreline foam rim or upper-left lip along transitions
-            if (mix > 0.22 && mix < 0.78) {
+            // Keep wet-sand shoreline foam rim on water-shore edges; omit embossed bevel on land transitions
+            if (isShoreEdge && mix > 0.22 && mix < 0.78) {
                 const band = 1 - Math.abs(mix - 0.5) / 0.28;
                 const amt = band * (0.28 + 0.72 * pin);
-                if (isShoreEdge) {
-                    const wet = hexToRgb(palette.waterWave);
-                    r = r + (wet[0] - r) * amt * 0.45;
-                    g = g + (wet[1] - g) * amt * 0.45;
-                    b = b + (wet[2] - b) * amt * 0.45;
-                } else {
-                    const shade = mix > 0.5 ? 1.045 : 0.945;
-                    r = r * (1 - amt * 0.55) + r * shade * (amt * 0.55);
-                    g = g * (1 - amt * 0.55) + g * shade * (amt * 0.55);
-                    b = b * (1 - amt * 0.55) + b * shade * (amt * 0.55);
-                }
+                const wet = hexToRgb(palette.waterWave);
+                r = r + (wet[0] - r) * amt * 0.45;
+                g = g + (wet[1] - g) * amt * 0.45;
+                b = b + (wet[2] - b) * amt * 0.45;
             }
 
             fillCell(ctx, cx, cy, r, g, b);

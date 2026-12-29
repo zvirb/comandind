@@ -37,3 +37,14 @@ export {
     windSmokeLean,
     windTreeSkewX
 } from "./wind.js";
+export {
+    seedSalt,
+    borderHash2D,
+    borderNoise2D,
+    sampleSoftBorder,
+    buildSoftLandCornerGrid,
+    groundMacroFieldAt,
+    groundTileTintAt,
+    sampleBorderNeighbor,
+    collectSoftBorderStamps
+} from "./groundBorder.js";

@@ -10,7 +10,8 @@
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
-import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
+import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
+import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
 import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
 import {
     BIOME_PALETTES,
@@ -34,6 +35,7 @@ import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
 import { renderStripMineChunk } from "./stripMineSurface.js";
+import { renderGroundBorderChunk } from "./groundBorderSurface.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -194,8 +196,28 @@ export class ChunkedTerrainRenderer {
 
     _ensureAutotileGrid() {
         if (!this.autotileGrid && this.grid) {
+            let pitRockSet = null;
+            const mines = this.grid.stripMines;
+            if (mines && mines.length > 0) {
+                const w = this.grid.width;
+                const rampSet = new Set();
+                pitRockSet = new Set();
+                for (let m = 0; m < mines.length; m++) {
+                    const site = mines[m];
+                    for (const rt of site.rampTiles || []) rampSet.add(rt.y * w + rt.x);
+                    for (const pt of site.pitTiles || []) {
+                        const idx = pt.y * w + pt.x;
+                        if ((pt.depth || 1) >= 1 && !rampSet.has(idx)) pitRockSet.add(idx);
+                    }
+                }
+                if (pitRockSet.size === 0) pitRockSet = null;
+            }
             // Bridges are drawn over whatever they cross, trees and crystals over the ground
-            this.autotileGrid = { ...this.grid, cornerGrid: buildCornerGrid(this.grid) };
+            this.autotileGrid = {
+                ...this.grid,
+                cornerGrid: buildSoftLandCornerGrid(this.grid),
+                pitRockSet
+            };
         }
         return this.autotileGrid;
     }
@@ -317,7 +339,7 @@ export class ChunkedTerrainRenderer {
     /** Invalidate only the chunk(s) touching a changed ground-state tile (does not reset autotileGrid). */
     invalidateGroundTile(tx, ty) {
         if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
-        const reach = this.debugGround ? 0 : 1;
+        const reach = this.debugGround ? 0 : 3;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
                 this.invalidateChunk(cx, cy);
@@ -330,18 +352,19 @@ export class ChunkedTerrainRenderer {
         if (!this.tileAtlas?.hasBiome?.(this.biome)) return null;
         const autotileGrid = this._ensureAutotileGrid();
         const tile = resolveAutotileTileAt(autotileGrid, tx, ty);
+        const seed = this.grid.seed ?? 0;
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
             let animName = tile.cliffAnim;
             if (!animName) {
                 const versions = this.tileAtlas.frameCount(this.biome, "ground");
-                const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
+                const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions), seed));
                 return groundTex ? { tile, sprite: new PIXI.Sprite({ texture: groundTex }), waterCutout: null } : null;
             }
             if (this.tileAtlas.frameCount(this.biome, animName, "n-cliffs") === 0) {
                 animName = CLIFF_NAMES[tile.frame] || "south";
             }
             const versions = this.tileAtlas.frameCount(this.biome, animName, "n-cliffs");
-            const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91) * versions) : 0;
+            const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91, seed) * versions) : 0;
             const cliffTex = this.tileAtlas.getSpriteTexture("n-cliffs", this.biome, animName, frame);
             if (cliffTex) return { tile, sprite: new PIXI.Sprite({ texture: cliffTex }), waterCutout: null };
         }
@@ -358,12 +381,12 @@ export class ChunkedTerrainRenderer {
         if (animation === "water" && this.tileAtlas.frameCount(this.biome, "water-still")) animation = "water-still";
         if ((animation === "road" || animation === "earth-road") && this.tileAtlas.frameCount(this.biome, "earth") > 0) {
             const earthVersions = this.tileAtlas.frameCount(this.biome, "earth");
-            const texture = this.tileAtlas.getTexture(this.biome, "earth", plainVersion(tx, ty, earthVersions));
+            const texture = this.tileAtlas.getTexture(this.biome, "earth", plainVersion(tx, ty, earthVersions, seed));
             return texture ? { tile, sprite: new PIXI.Sprite({ texture }), waterCutout: null } : null;
         }
         const versions = this.tileAtlas.frameCount(this.biome, animation);
-        if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions);
-        else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions);
+        if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions, seed);
+        else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions, seed);
         const waterCutout = (this.waterAnimated && animation === "water-shore")
             ? { kind: "shore", frame, versions: Math.max(1, Math.floor(versions / 16)) }
             : null;
@@ -378,16 +401,17 @@ export class ChunkedTerrainRenderer {
 
     /** Soft patches of lighter and darker ground over a whole chunk, so that equal tiles don't look equal. */
     _createPatches(rect, width, height) {
-        if (this.patches?.biome !== this.biome) {
+        const seed = this.grid.seed ?? 0;
+        if (this.patches?.biome !== this.biome || this.patches?.seed !== seed) {
             this.patches?.texture.destroy(true);
             const resource = document.createElement("canvas");
             resource.width = resource.height = PATCH_PX;
             const context = resource.getContext("2d");
             const image = context.createImageData(PATCH_PX, PATCH_PX);
-            image.data.set(patchPixels(this.biome, PATCH_PX));
+            image.data.set(patchPixels(this.biome, PATCH_PX, 0.19, seed));
             context.putImageData(image, 0, 0);
             const source = new PIXI.CanvasSource({ resource, addressMode: "repeat", scaleMode: "linear" });
-            this.patches = { biome: this.biome, texture: new PIXI.Texture({ source }) };
+            this.patches = { biome: this.biome, seed, texture: new PIXI.Texture({ source }) };
         }
         const { tileSize } = this.grid;
         return PATCH_LAYERS.map(({ scale, alpha }) => new PIXI.TilingSprite({
@@ -397,18 +421,50 @@ export class ChunkedTerrainRenderer {
         }));
     }
 
+    /** Build disposable continuous world-space border & macro-tone overlay sprite (M60). */
+    _createGroundBorderSurfaceSprite(rect) {
+        if (typeof document === "undefined") return null;
+        const rendered = renderGroundBorderChunk(this.grid, rect, {
+            biome: this.biome,
+            ground: this.ground,
+            skipWetCore: Boolean(this.ground || this.grid?.wetState)
+        });
+        if (!rendered) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = rendered.width;
+        canvas.height = rendered.height;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) return null;
+        const img = ctx.createImageData(rendered.width, rendered.height);
+        img.data.set(rendered.pixels);
+        ctx.putImageData(img, 0, 0);
+        const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+        const texture = new PIXI.Texture({ source });
+        const sprite = new PIXI.Sprite({ texture });
+        const stepPx = this.grid.tileSize / rendered.sub;
+        sprite.position.set(-stepPx, -stepPx);
+        sprite.setSize(rendered.width * stepPx, rendered.height * stepPx);
+        return { sprite, texture };
+    }
+
     /**
      * Trees and ground details that show in a chunk, also those that reach
      * into it from the tiles around it. The lower on the screen, the later drawn.
      */
     _createPlants(rect) {
         const { tiles, width, height, tileSize } = this.grid;
+        const seed = this.grid.seed ?? 0;
+        const pitRockSet = this._ensureAutotileGrid()?.pitRockSet ?? null;
         const mineTiles = new Set();
         for (const site of this.grid.stripMines || []) {
             for (const pt of site.pitTiles || []) mineTiles.add(`${pt.x},${pt.y}`);
             for (const rt of site.rampTiles || []) mineTiles.add(`${rt.x},${rt.y}`);
         }
         const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? TERRAIN.CLIFF : tiles[y * width + x]);
+        const rockAt = pitRockSet
+            ? (x, y) => x >= 0 && y >= 0 && x < width && y < height && pitRockSet.has(y * width + x)
+            : null;
+        const detailOpts = rockAt ? { seed, rockAt } : { seed };
         const plants = [];
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
             for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
@@ -416,7 +472,7 @@ export class ChunkedTerrainRenderer {
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
                 if (!isWood && mineTiles.has(`${tx},${ty}`)) continue;
                 if (isWood && this.treesStand) continue;
-                for (const plant of isWood ? treesOn(tx, ty, this.biome) : detailsOn(tx, ty, this.biome, terrainAt)) {
+                for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
                     plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
                 }
             }
@@ -441,8 +497,9 @@ export class ChunkedTerrainRenderer {
     treesOnTile(tx, ty) {
         const { tiles, width, tileSize } = this.grid;
         if (tiles[ty * width + tx] !== TERRAIN.TREES || !this.tileAtlas) return [];
+        const seed = this.grid.seed ?? 0;
         const skew = windTreeSkewX(this.wind);
-        return treesOn(tx, ty, this.biome).flatMap(({ animation, pick, x, y, scale, tint }) => {
+        return treesOn(tx, ty, this.biome, seed).flatMap(({ animation, pick, x, y, scale, tint }) => {
             const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
             return art ? [{ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) }] : [];
         });
@@ -673,7 +730,8 @@ export class ChunkedTerrainRenderer {
 
                 if ((t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs) {
                     const versions = this.tileAtlas.frameCount(this.biome, "ground");
-                    const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions)));
+                    const seed = this.grid.seed ?? 0;
+                    const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions), seed));
                     if (groundTex) {
                         const groundSprite = new PIXI.Sprite({ texture: groundTex });
                         groundSprite.position.set(px, py);
@@ -772,7 +830,12 @@ export class ChunkedTerrainRenderer {
         const roadSprites = this._createRoadSprites(rect);
         let plants = [];
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
-            this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
+            const borderSurface = this._createGroundBorderSurfaceSprite(rect);
+            const batch = borderSurface
+                ? [...atlasSprites, borderSurface.sprite, ...this._createPatches(rect, pxW, pxH)]
+                : [...atlasSprites, ...this._createPatches(rect, pxW, pxH)];
+            this._stamp(entry.texture, batch);
+            borderSurface?.texture.destroy(true);
         }
         const wetOverlay = this._createWetGroundOverlay(rect, tileSize);
         if (wetOverlay) {
