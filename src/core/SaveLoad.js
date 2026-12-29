@@ -40,6 +40,7 @@ import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
@@ -188,7 +189,9 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     VolatileComponent,
     OilFireComponent,
     EmotionComponent,
-    TransportComponent
+    TransportComponent,
+    ShipTurretComponent,
+    SinkingShipComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
