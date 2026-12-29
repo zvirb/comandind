@@ -468,6 +468,24 @@
         }
       }
     },
+    "wetland": {
+      "type": "object",
+      "description": "Wetland & jungle region tuning (M37): swamp speeds, jungle push-through, rain, morning mist, and fire suppression.",
+      "additionalProperties": false,
+      "properties": {
+        "swampSpeedMultiplier": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        },
+        "jungleTrackedCost": { "type": "number", "exclusiveMinimum": 0 },
+        "jungleInfantryCost": { "type": "number", "exclusiveMinimum": 0 },
+        "rainMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "mistHours": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 24 } },
+        "mistMaxOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fireSpreadMultiplier": { "type": "number", "minimum": 0, "maximum": 1 },
+        "jungleConcealSpotTiles": { "type": "number", "minimum": 0 }
+      }
+    },
     "supply": {
       "type": "object",
       "description": "Fuel for vehicles, see docs/gameplay/fuel-and-supply.md.",

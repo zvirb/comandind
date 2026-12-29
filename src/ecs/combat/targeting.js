@@ -11,6 +11,7 @@ import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
 import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
+import { soldierRangeBonusPx, soldierTargetDamageMultiplier } from "./soldierTactics.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -137,7 +138,7 @@ export function canReach(combat, entity) {
  * Health one shot takes off a target; 0 when the weapon cannot hurt it.
  * `share` is the part of the weapon's damage that arrives (area damage).
  */
-export function hitOn(combat, target, share = 1) {
+export function hitOn(combat, target, share = 1, attacker = null) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
     if (target.getComponent(BuildingComponent)?.buried) return 0;
@@ -166,6 +167,11 @@ export function hitOn(combat, target, share = 1) {
     if (damage > 0 && unit?.isProne === true && !isFlameStreamWeapon(combat.weapon) && !isChemicalSprayerWeapon(combat.weapon)) {
         const proneMult = Number.isFinite(unit.proneDamageMultiplier) ? unit.proneDamageMultiplier : 0.6;
         damage = Math.max(1, Math.round(damage * proneMult));
+    }
+    const resolvedAttacker = attacker ?? combat.attacker ?? null;
+    if (damage > 0 && resolvedAttacker) {
+        const mult = soldierTargetDamageMultiplier(resolvedAttacker, target);
+        if (mult !== 1) damage = Math.max(1, Math.round(damage * mult));
     }
     return damage;
 }
@@ -247,6 +253,11 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
             tileMap,
             tileSize,
             speedThresholdPx
+        })
+        + soldierRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize
         });
     return distance <= range + bonus && distance >= minRange;
 }

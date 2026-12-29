@@ -67,6 +67,7 @@ import {
     isShellModeUnlocked,
     remanCostOf
 } from "../ecs/combat/indirectDefences.js";
+import { setSoldierAmmoMode, supportsSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
     clearWorkVehiclePark,
@@ -1875,15 +1876,22 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.CONVERT_VEHICLE: {
         const conv = world?.vehicleConversionSystem;
-        if (!conv) {
-            return { ...base, ok: false, affectedIds: [], reason: "missing_conversion_system" };
-        }
         const affectedIds = [];
         const details = [];
+        let sawSoldierAmmo = false;
         for (const id of payload.entityIds || []) {
             const entity = world.getEntityById?.(id);
             if (!entity || !entity.active || entity.destroyed) continue;
             if (enforceOwnership && sideOf(entity) !== commandSide) continue;
+            if (payload.ammoMode && supportsSoldierAmmoModes(entity)) {
+                sawSoldierAmmo = true;
+                if (setSoldierAmmoMode(entity, payload.ammoMode)) {
+                    affectedIds.push(id);
+                    details.push({ id, ammoMode: payload.ammoMode });
+                }
+                continue;
+            }
+            if (!conv) continue;
             if (payload.ammoMode) {
                 const ok = conv.setMortarAmmoMode(entity, payload.ammoMode);
                 if (ok) {
@@ -1897,6 +1905,9 @@ export function executeCommand(command, context = {}) {
                     details.push({ id, ...res });
                 }
             }
+        }
+        if (!conv && !sawSoldierAmmo) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_conversion_system" };
         }
         if (affectedIds.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_eligible_vehicles" };

@@ -59,7 +59,8 @@ export const RANGEFINDER_GUN_TYPES = Object.freeze(new Set([
     "chemical-mortar",
     "twin-drum-tank",
     "squash-head-tank",
-    "hypergolic-casemate"
+    "hypergolic-casemate",
+    "upright-missile-battery"
 ]));
 
 export const SHARED_GEC_RANGEFINDER_ROLES = Object.freeze(new Set([

@@ -76,13 +76,23 @@ const WOODS = {
         { fir: 9, shrub: 1, bare: 0.6 },
         { bare: 6, birch: 3, shrub: 2, fir: 1 },
         { fir: 5, birch: 3, bare: 1, shrub: 1 }
+    ],
+    wetland: [
+        { mangrove: 8, palm: 2, dead: 1 },
+        { giant: 6, palm: 3, mangrove: 2, dead: 0.8 },
+        { mangrove: 5, giant: 3, palm: 2, dead: 1.4 }
     ]
 };
-const LOW = { temperate: "bush", desert: "scrub", winter: "shrub" };
+const LOW = { temperate: "bush", desert: "scrub", winter: "shrub", wetland: "dead" };
 
 /** Colours a tree is multiplied by: a little darker, warmer or cooler than drawn. */
 const LEAF_TINTS = [0xffffff, 0xf2f2ea, 0xe6e8e0, 0xfff4e2, 0xeaf2f0, 0xdcdfd6, 0xf6ead8];
-const TREE_TINTS = { temperate: LEAF_TINTS, desert: LEAF_TINTS, winter: [0xffffff, 0xf0f3f6, 0xe4e9ee, 0xeaf2f8, 0xdadfe4] };
+const TREE_TINTS = {
+    temperate: LEAF_TINTS,
+    desert: LEAF_TINTS,
+    winter: [0xffffff, 0xf0f3f6, 0xe4e9ee, 0xeaf2f8, 0xdadfe4],
+    wetland: [0xffffff, 0xedf2e6, 0xe2ebdc, 0xf0f2e0, 0xd8e4d4, 0xe6e2d2]
+};
 
 const spot = (x, y, salt, reach) => (tileRandom(x, y, salt) - 0.5) * 2 * reach;
 
@@ -132,6 +142,13 @@ const DETAILS = {
         soil: { pebbles: 8, stones: 1.6, drift: 3, tuft: 2, twigs: 1 },
         woodside: { twigs: 4, drift: 4, tuft: 3, log: 0.8, stump: 0.8 },
         beach: { pebbles: 8, drift: 2, stones: 1 }
+    },
+    wetland: {
+        grass: { ferns: 8, moss: 6, reeds: 4, vines: 2, deadlog: 0.6 },
+        meadow: { ferns: 6, reeds: 6, lilypads: 3, moss: 4 },
+        soil: { moss: 7, roots: 5, deadlog: 2, walkway: 0.6 },
+        woodside: { roots: 6, vines: 5, ferns: 5, moss: 4, deadlog: 1.5 },
+        beach: { reeds: 8, lilypads: 5, ford: 2, walkway: 0.8 }
     }
 };
 /** Part of the tiles with something on them, in the barest and in the richest areas. */
@@ -172,7 +189,8 @@ export function detailsOn(x, y, biome, terrainAt) {
 const PATCH_COLORS = {
     temperate: { light: [[178, 165, 104], [136, 152, 92]], dark: [[30, 44, 26], [52, 42, 28]] },
     desert: { light: [[214, 192, 146], [196, 150, 104]], dark: [[92, 60, 38], [84, 72, 50]] },
-    winter: { light: [[214, 224, 232], [198, 206, 210]], dark: [[74, 90, 108], [92, 98, 100]] }
+    winter: { light: [[214, 224, 232], [198, 206, 210]], dark: [[74, 90, 108], [92, 98, 100]] },
+    wetland: { light: [[116, 134, 88], [134, 124, 84]], dark: [[24, 38, 22], [44, 36, 22]] }
 };
 
 /**

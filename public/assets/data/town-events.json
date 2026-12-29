@@ -1,0 +1,36 @@
+{
+    "minIntervalSec": 300,
+    "maxIntervalSec": 600,
+    "events": {
+        "wedding": {
+            "id": "wedding",
+            "label": "Wedding",
+            "hourRange": [9, 17],
+            "placeRoles": ["church", "mosque", "temple", "town-hall"],
+            "weatherAllowed": ["clear", "cloudy"],
+            "durationSec": 90,
+            "people": ["couple", "guests", "musicians", "dancers"],
+            "props": ["bells", "drums", "rice-petals", "decorated-car", "tin-cans"],
+            "effects": {
+                "protectTrustBonus": 4,
+                "shellTrustMultiplier": 2,
+                "moodBonus": 6
+            }
+        },
+        "drunks": {
+            "id": "drunks",
+            "label": "Drunks at night",
+            "hourRange": [22, 4],
+            "placeRoles": ["inn", "cafe", "square"],
+            "weatherAllowed": ["clear", "cloudy", "rain"],
+            "durationSec": 75,
+            "people": ["drunk-1", "drunk-2", "drunk-3"],
+            "props": ["lamp-post", "dustbin", "barking-dog"],
+            "effects": {
+                "truckDelaySec": 5,
+                "triggersTripFlare": true,
+                "distractsNonVeteranGuards": true
+            }
+        }
+    }
+}

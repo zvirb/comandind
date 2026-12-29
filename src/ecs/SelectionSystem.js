@@ -554,16 +554,16 @@ export class SelectionSystem extends System {
      * Handle right mouse button down: immediate attack/hunt on target, or begin
      * click-move / right-drag oriented formation preview over ground (U04 / Q43).
      */
-    handleRightMouseDown(event) {
+    handleRightMouseDown(event, camera = this.camera, canvas = this.canvasElement, visibility = {}) {
         if (this.onPointPicked) {
             this.onPointPicked = null; // changed their mind
             this.pointPickMode = null;
             return;
         }
         if (this.commandsDisabled) return;
-        const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
+        const worldPos = camera.screenToWorld(event.clientX, event.clientY, canvas);
 
-        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey) });
+        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey), ...visibility });
         if (!order) return;
         if (order.kind === "rally") {
             const entityIds = order.producers.map((entity) => entity.id);
@@ -642,7 +642,7 @@ export class SelectionSystem extends System {
     }
 
     /** Commit either a single click-move or a dragged oriented line formation (U04 / Q43). */
-    handleRightMouseUp(event) {
+    handleRightMouseUp(event, camera = this.camera, canvas = this.canvasElement) {
         if (!this.isFormationDragging) return;
         const startScreen = this.formationDragStart;
         const endScreen = { x: event.clientX, y: event.clientY };
@@ -651,12 +651,12 @@ export class SelectionSystem extends System {
         this.cancelFormationDrag();
 
         if (this.selectedEntities.size === 0) return;
-        const startWorld = this.camera.screenToWorld(startScreen.x, startScreen.y, this.canvasElement);
+        const startWorld = camera.screenToWorld(startScreen.x, startScreen.y, canvas);
         const dragDist = Math.hypot(endScreen.x - startScreen.x, endScreen.y - startScreen.y);
 
         if (dragDist >= FORMATION_DRAG_THRESHOLD_PX && this.selectedEntities.size > 1) {
             this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
-            const endWorld = this.camera.screenToWorld(endScreen.x, endScreen.y, this.canvasElement);
+            const endWorld = camera.screenToWorld(endScreen.x, endScreen.y, canvas);
             this.issueCommandToSelected(
                 "move",
                 { x: startWorld.x, y: startWorld.y, endX: endWorld.x, endY: endWorld.y, formation: "line" },
