@@ -770,14 +770,15 @@ export const COMMANDS = {
     },
 
     "mission-demo": {
-        usage: "mission-demo",
-        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals",
-        run(scene) {
+        usage: "mission-demo [finish]",
+        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals; pass finish to show Finish now / Look after my base first",
+        run(scene, args = []) {
             if (typeof scene.activateMissionDemo !== "function") {
                 throw new CheatError("Active scene does not support mission-demo.");
             }
-            const info = scene.activateMissionDemo();
-            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged`;
+            const completeLastGoal = String(args?.[0] || "").toLowerCase() === "finish";
+            const info = scene.activateMissionDemo({ completeLastGoal });
+            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged${completeLastGoal ? " (awaiting finish choice)" : ""}`;
         }
     }
 };

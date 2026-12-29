@@ -91,7 +91,9 @@ import {
 } from "../campaign/missionFile.js";
 import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
 import {
+    getCampaignDefeatAid,
     loadCampaignMissionStart,
+    loadCampaignProgress,
     recordCampaignDefeat,
     recordCampaignVictory,
     saveCampaignActiveMatch,
@@ -187,6 +189,7 @@ import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
 import { animalSpriteId } from "../game/livestock.js";
 import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
+import { button, el } from "../ui/kit/controls.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -896,7 +899,10 @@ export class GameScene {
                 playerSide: this.playerId,
                 rules: gameData?.rules,
                 difficulty: campaignDifficulty,
-                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000)
+                requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
+                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
+                onFinishPrompt: () => this.renderMissionFinishPrompt?.()
             });
             const savedRt = saved?.meta?.missionRuntime;
             if (savedRt) {
@@ -907,6 +913,15 @@ export class GameScene {
                 if (Array.isArray(savedRt.warnedEvents)) {
                     for (const evId of savedRt.warnedEvents) this.missionRuntime.warnedEvents.add(evId);
                 }
+                if (Array.isArray(savedRt.pendingDelayedEvents)) {
+                    for (const entry of savedRt.pendingDelayedEvents) {
+                        if (Array.isArray(entry) && typeof entry[0] === "string" && Number.isFinite(Number(entry[1]))) {
+                            this.missionRuntime.pendingDelayedEvents.set(entry[0], Number(entry[1]));
+                        }
+                    }
+                }
+                this.missionRuntime.awaitingFinishChoice = Boolean(savedRt.awaitingFinishChoice);
+                this.missionRuntime.lookingAfterBase = Boolean(savedRt.lookingAfterBase);
                 if (savedRt.goals && typeof savedRt.goals === "object") {
                     for (const [goalId, gState] of Object.entries(savedRt.goals)) {
                         const target = this.missionRuntime.goalStates.get(goalId);
@@ -918,6 +933,10 @@ export class GameScene {
                         if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
                         if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
                     }
+                }
+                if (this.missionRuntime.awaitingFinishChoice) {
+                    this.missionRuntime.finishPromptEmitted = true;
+                    this.renderMissionFinishPrompt?.();
                 }
             }
             if (!saved && this.missionBriefing.lossSummary) {
@@ -1301,6 +1320,9 @@ export class GameScene {
                     elapsedSeconds: this.missionRuntime.elapsedSeconds,
                     firedEvents: [...this.missionRuntime.firedEvents],
                     warnedEvents: [...this.missionRuntime.warnedEvents],
+                    pendingDelayedEvents: [...this.missionRuntime.pendingDelayedEvents.entries()],
+                    awaitingFinishChoice: Boolean(this.missionRuntime.awaitingFinishChoice),
+                    lookingAfterBase: Boolean(this.missionRuntime.lookingAfterBase),
                     goals: Object.fromEntries(
                         [...this.missionRuntime.goalStates.entries()].map(([id, st]) => [
                             id,
@@ -1763,7 +1785,7 @@ export class GameScene {
     }
 
     /** Set up the CM03 sample mission base damage (1 rubble, 2 damaged) and loss notice for visual verification. */
-    activateMissionDemo() {
+    activateMissionDemo({ completeLastGoal = false } = {}) {
         this.setupCampaignMap({ size: 128, seed: 1951 });
         const gameData = this.services.gameData;
         const mission = loadMissionFile(SAMPLE_TEST_MISSION, {
@@ -1784,7 +1806,7 @@ export class GameScene {
         const briefing = buildMissionBriefing(mission, losses);
         const enemy = (this.match?.players || []).find((p) => p?.id && p.id !== this.playerId && p.type !== "open" && !p.neutral);
         const enemySide = enemy?.id || "factionB";
-        spawnMissionEntities([
+        const spawnedSpotters = spawnMissionEntities([
             { kind: "unit", type: "scout", owner: enemySide, tx: 76, ty: 54, tag: "enemy-spotter" }
         ], {
             world: this.world,
@@ -1805,12 +1827,19 @@ export class GameScene {
             visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
             playerSide: this.playerId,
             rules: gameData?.rules,
-            onMessage: null
+            requireFinishChoice: Boolean(mission.confirmBeforeFinish),
+            onMessage: null,
+            onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
+            onFinishPrompt: () => this.renderMissionFinishPrompt?.()
         });
         this.power?.refresh?.();
         this.baseControls?.refresh?.();
         if (briefing.lossSummary) {
             this.showNotice?.(briefing.lossSummary, 20000);
+        }
+        if (completeLastGoal) {
+            for (const spotter of spawnedSpotters) spotter.active = false;
+            this.missionRuntime.update(0.1);
         }
         return {
             destroyed: losses.destroyed.length,
@@ -2618,6 +2647,91 @@ export class GameScene {
         this.acrossWaterHintEl = null;
     }
 
+    /** Show CM14 Finish now / Look after my base first prompt when all goals are complete. */
+    renderMissionFinishPrompt() {
+        this.removeMissionFinishPrompt();
+        if (!this.missionRuntime?.awaitingFinishChoice || typeof document === "undefined" || !document.body) return;
+        const compact = Boolean(this.missionRuntime.lookingAfterBase);
+        const finishBtn = button({
+            label: "Finish now",
+            kind: "primary",
+            onClick: () => {
+                this.missionRuntime?.finishNow();
+                this.removeMissionFinishPrompt();
+                this.checkMatchOutcome();
+            }
+        });
+        finishBtn.id = "mission-finish-now-btn";
+
+        const baseCareBtn = !compact
+            ? button({
+                label: "Look after my base first",
+                onClick: () => {
+                    this.missionRuntime?.lookAfterBaseFirst();
+                    this.renderMissionFinishPrompt();
+                }
+            })
+            : null;
+        if (baseCareBtn) baseCareBtn.id = "mission-look-after-base-btn";
+
+        const card = el(
+            "aside",
+            {
+                id: "mission-finish-prompt",
+                class: "ui ui-panel",
+                role: "dialog",
+                "aria-label": compact ? "Objectives complete" : "All objectives complete",
+                style: compact
+                    ? [
+                        "position:fixed",
+                        "top:48px",
+                        "right:16px",
+                        "z-index:905",
+                        "display:flex",
+                        "align-items:center",
+                        "gap:10px",
+                        "padding:8px 12px",
+                        "border:1px solid var(--hud-accent,#f59e0b)",
+                        "background:rgba(15,23,42,0.95)",
+                        "color:var(--hud-ink-primary,#f2efe6)",
+                        "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
+                    ].join(";")
+                    : [
+                        "position:fixed",
+                        "top:58px",
+                        "left:50%",
+                        "transform:translateX(-50%)",
+                        "z-index:905",
+                        "max-width:min(34rem,calc(100vw - 2rem))",
+                        "display:flex",
+                        "flex-direction:column",
+                        "gap:10px",
+                        "padding:14px 18px",
+                        "border:1px solid var(--hud-accent,#f59e0b)",
+                        "background:rgba(15,23,42,0.96)",
+                        "color:var(--hud-ink-primary,#f2efe6)",
+                        "box-shadow:0 12px 32px rgba(0,0,0,0.55)"
+                    ].join(";")
+            },
+            compact
+                ? el("span", { style: "font:600 0.8125rem/1.2 var(--font-display,sans-serif);letter-spacing:0.04em;text-transform:uppercase;color:var(--hud-accent,#f59e0b);" }, "Objectives complete")
+                : el(
+                    "div",
+                    { style: "display:flex;flex-direction:column;gap:4px;" },
+                    el("div", { style: "font:700 1rem/1.2 var(--font-display,sans-serif);letter-spacing:0.05em;text-transform:uppercase;color:var(--hud-accent,#f59e0b);" }, "All objectives complete"),
+                    el("div", { style: "font:400 0.8125rem/1.35 var(--font-ui,sans-serif);color:var(--hud-ink-secondary,#cbd5e1);" }, "Your base and ranked veterans carry over to the next mission. Finish now, or take time to repair and gather first.")
+                ),
+            el("div", { style: "display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;" }, baseCareBtn, finishBtn)
+        );
+        document.body.appendChild(card);
+        this.missionFinishPromptEl = card;
+    }
+
+    removeMissionFinishPrompt() {
+        if (this.missionFinishPromptEl) this.missionFinishPromptEl.remove();
+        this.missionFinishPromptEl = null;
+    }
+
     /** Place player-controlled units in a block at the centre of the view (optional tile offset). */
     spawnUnits(unitId, count, faction, offsetTiles = null) {
         const { camera } = this.services;
@@ -2762,7 +2876,19 @@ export class GameScene {
         this.autosaveInFlight = true;
         try {
             const payload = this.saveMatch();
-            const meta = await saveAutosave({ payload, reason, ...this.getSaveMetadata() });
+            const saveMeta = this.getSaveMetadata();
+            const meta = await saveAutosave({ payload, reason, ...saveMeta });
+            if (this.params?.campaign) {
+                saveCampaignActiveMatch({
+                    campaignId: this.params.campaign.campaignId,
+                    missionNumber: this.params.campaign.missionNumber,
+                    payload,
+                    playTimeMs: saveMeta.playTimeMs,
+                    tick: saveMeta.tick,
+                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                    difficulty: this.campaignDifficulty || "normal"
+                }).catch(() => {});
+            }
             this.autosaveQuotaWarned = false;
             this.inGameMenu?.setHasSave(true);
             return meta;
@@ -3416,6 +3542,7 @@ export class GameScene {
             ...(carryOver ? { carryOver } : {})
         };
         if (this.params?.campaign) {
+            this.removeMissionFinishPrompt();
             const { campaignId, missionNumber } = this.params.campaign;
             if (outcome === "won") {
                 recordCampaignVictory({
@@ -3425,7 +3552,25 @@ export class GameScene {
                     difficulty: this.campaignDifficulty || "normal"
                 }).catch(() => {});
             } else if (outcome === "lost") {
-                recordCampaignDefeat({ campaignId, missionNumber }).catch(() => {});
+                const activeGoalId = this.missionRuntime
+                    ? ([...this.missionRuntime.goalStates.values()].find((s) => !s.goal.optional && !s.done)?.goal.id || details.reason || "mission")
+                    : (details.reason || "mission");
+                const snap = loadCampaignProgress();
+                const entry = snap.campaigns?.[campaignId];
+                if (entry) {
+                    const key = `${missionNumber}:${activeGoalId}`;
+                    entry.lossCountsByPlace = {
+                        ...(entry.lossCountsByPlace || {}),
+                        [key]: (Number(entry.lossCountsByPlace?.[key]) || 0) + 1
+                    };
+                    payload.defeatAid = getCampaignDefeatAid(snap, {
+                        campaignId,
+                        missionNumber,
+                        placeKey: activeGoalId,
+                        mission: this.mission
+                    });
+                }
+                recordCampaignDefeat({ campaignId, missionNumber, placeKey: activeGoalId }).catch(() => {});
             }
         }
         this.result = payload;
@@ -4115,6 +4260,7 @@ export class GameScene {
         }
         this.removeNotice();
         this.removeAcrossWaterHint();
+        this.removeMissionFinishPrompt();
         this.acrossWaterHints = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;

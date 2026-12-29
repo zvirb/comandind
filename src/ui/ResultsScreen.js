@@ -273,6 +273,22 @@ const RESULTS_CSS = `
     text-transform: uppercase;
     color: var(--hud-ink-secondary);
 }
+.results-defeat-aid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: var(--border-hairline) solid var(--hud-accent);
+    background: rgba(232, 157, 36, 0.12);
+    color: var(--hud-ink-primary);
+    flex-wrap: wrap;
+}
+.results-defeat-aid__text {
+    font: 500 0.8125rem/1.35 var(--font-ui);
+    flex: 1 1 18rem;
+}
 @media (max-width: 780px) {
     .results-graphs { grid-template-columns: 1fr; }
 }
@@ -589,7 +605,37 @@ export class ResultsScreen {
                 : this.playAgainBtn
         );
 
-        const card = panel(null, header, tabBar, this.bodyEl, footer);
+        let defeatAidEl = null;
+        const defeatAid = outcome === "lost" && this.params.defeatAid?.showAid ? this.params.defeatAid : null;
+        if (defeatAid) {
+            const lower = defeatAid.lowerDifficulty || null;
+            const lowerBtn = lower
+                ? button({
+                    label: `Lower to ${CAMPAIGN_DIFFICULTY_LABELS[lower]} from here on`,
+                    kind: "primary",
+                    onClick: () => {
+                        this.onDifficultyChange?.(lower);
+                        const triggerSpan = this.root?.querySelector("#results-difficulty-control button span");
+                        const triggerBtn = this.root?.querySelector("#results-difficulty-control button");
+                        if (triggerSpan) triggerSpan.textContent = CAMPAIGN_DIFFICULTY_LABELS[lower];
+                        if (triggerBtn) triggerBtn.setAttribute("aria-label", `Difficulty: ${CAMPAIGN_DIFFICULTY_LABELS[lower]}`);
+                        lowerBtn.textContent = `Lowered to ${CAMPAIGN_DIFFICULTY_LABELS[lower]}`;
+                        lowerBtn.disabled = true;
+                    }
+                })
+                : null;
+            if (lowerBtn) lowerBtn.id = "results-lower-difficulty-btn";
+            defeatAidEl = el(
+                "div",
+                { class: "results-defeat-aid", id: "results-defeat-aid", role: "note" },
+                defeatAid.hint
+                    ? el("span", { class: "results-defeat-aid__text" }, `Hint: ${defeatAid.hint}`)
+                    : null,
+                lowerBtn
+            );
+        }
+
+        const card = panel(null, header, defeatAidEl, tabBar, this.bodyEl, footer);
         card.classList.add("results-panel");
 
         this.returnBar = el(

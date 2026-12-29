@@ -840,6 +840,7 @@ export const SAMPLE_TEST_MISSION = Object.freeze({
     introduces: ["radar-station"],
     autosaveOnGoal: true,
     confirmBeforeFinish: true,
+    allowSaveAnytime: true,
     briefing: {
         title: "Operation Sector Watch",
         location: "Marsa Zarqa Perimeter",
@@ -868,6 +869,7 @@ export const SAMPLE_TEST_MISSION = Object.freeze({
             where: "North-east ridge approach.",
             why: "Stop them ranging more shells onto the damaged base.",
             approaches: ["Armor push along the main road", "Flank with infantry across the ridge"],
+            hint: "Repair the two damaged power plants first so radar comes back online, then push up the main road with armour or flank along the north-east ridge.",
             targetTag: "enemy-spotter"
         }
     ],
