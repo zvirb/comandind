@@ -301,7 +301,10 @@
     "jungleTrackedCost": 2.2,
     "jungleInfantryCost": 1.3,
     "rainMultiplier": 1.8,
-    "mistHours": [5, 9],
+    "mistHours": [
+      5,
+      9
+    ],
     "mistMaxOpacity": 0.42,
     "fireSpreadMultiplier": 0.25,
     "jungleConcealSpotTiles": 2.5
@@ -534,7 +537,10 @@
         "copper",
         "concrete",
         "food",
-        "crystal"
+        "crystal",
+        "diesel",
+        "plastics",
+        "helium"
       ],
       "train": {
         "unit": "train",
@@ -961,6 +967,134 @@
       "durationSeconds": 18,
       "rechargeSeconds": 24,
       "minActivateShare": 0.2
+    }
+  },
+  "materialTransport": {
+    "steel": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-flatbed",
+      "wagon": "flat-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "copper": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-flatbed",
+      "wagon": "flat-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "concrete": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-closed-hopper",
+      "wagon": "closed-hopper-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "auger",
+      "unloadMethod": "auger",
+      "onHit": "crates"
+    },
+    "diesel": {
+      "extractor": "oil-tanker",
+      "truck": "oil-tanker",
+      "wagon": "tank-wagon",
+      "seaBox": "tank-frame",
+      "loadMethod": "hose",
+      "unloadMethod": "hose",
+      "onHit": "fire"
+    },
+    "helium": {
+      "extractor": "oil-tanker-bottles",
+      "truck": "oil-tanker-bottles",
+      "wagon": "tube-wagon",
+      "seaBox": "bottle-frame",
+      "loadMethod": "hose",
+      "unloadMethod": "hose",
+      "onHit": "vent"
+    },
+    "crystal": {
+      "extractor": "harvester",
+      "truck": "goods-truck-shielded",
+      "wagon": "shielded-wagon",
+      "seaBox": "shielded-box",
+      "loadMethod": "shielded-crane",
+      "unloadMethod": "shielded-crane",
+      "onHit": "crystal-leak"
+    },
+    "food": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-cooled",
+      "wagon": "cooled-wagon",
+      "seaBox": "cooled-box",
+      "loadMethod": "hands-crane",
+      "unloadMethod": "hands-crane",
+      "onHit": "crates"
+    },
+    "plastics": {
+      "extractor": "goods-truck-closed",
+      "truck": "goods-truck-closed",
+      "wagon": "closed-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "iron-ore": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "copper-ore": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "stone": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "grain": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-closed-hopper",
+      "wagon": "closed-hopper-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "animals": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-slatted",
+      "wagon": "stock-wagon",
+      "seaBox": "slatted-box",
+      "loadMethod": "ramp",
+      "unloadMethod": "ramp",
+      "onHit": "animals-scatter"
+    },
+    "crates": {
+      "extractor": "goods-truck-closed",
+      "truck": "goods-truck-closed",
+      "wagon": "closed-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "hands-crane",
+      "unloadMethod": "hands-crane",
+      "onHit": "crates"
     }
   }
 }
