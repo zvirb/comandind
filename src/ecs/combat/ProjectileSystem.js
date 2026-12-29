@@ -12,7 +12,13 @@ import {
 } from "../Component.js";
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { areSidesEnemies, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import { areSidesEnemies, canReach, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import {
+    adjustSquashHeadSplashDamage,
+    checkWireGuidanceLink,
+    hasActiveWireMissile,
+    isWireGuidedWeapon
+} from "./squashHeadAndWireMissile.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -60,6 +66,11 @@ export function createProjectileRecord() {
         blockedBy: null,
         blocker: null,
         missed: false,
+        wireGuided: false,
+        wireBroken: false,
+        wireBreakReason: null,
+        launchAttackerX: 0,
+        launchAttackerY: 0,
         active: false,
         weapon: null,
         attacker: null,
@@ -103,6 +114,11 @@ export function resetProjectileRecord(p) {
     p.blockedBy = null;
     p.blocker = null;
     p.missed = false;
+    p.wireGuided = false;
+    p.wireBroken = false;
+    p.wireBreakReason = null;
+    p.launchAttackerX = 0;
+    p.launchAttackerY = 0;
     p.active = false;
     p.weapon = null;
     p.attacker = null;
@@ -355,6 +371,11 @@ export class ProjectileSystem extends System {
         if (!startTransform || !targetTransform) return null;
 
         const weapon = combat.weapon || null;
+        const wireGuided = isWireGuidedWeapon(weapon, attacker);
+        if (wireGuided) {
+            if (!canReach(combat, target)) return null;
+            if (hasActiveWireMissile(this, attacker.id)) return null;
+        }
         const type = weapon?.projectile?.type ?? PROJECTILES.INSTANT;
         const unitType = attacker.getComponent(UnitComponent)?.unitType ?? null;
         const trajectory = weaponTrajectory(weapon, unitType);
@@ -522,19 +543,21 @@ export class ProjectileSystem extends System {
 
         this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
-        const scatter = computeGuidanceScatter({
-            attacker,
-            targetX: tx,
-            targetY: ty,
-            weapon,
-            projectileType: type,
-            craters,
-            tileSize: this.tileSize,
-            shotSeq: projectileId,
-            rules: this.anomalyRules
-        });
-        const scatterX = scatter.dx + (missScatter.missed ? missScatter.dx : moveScatter.dx);
-        const scatterY = scatter.dy + (missScatter.missed ? missScatter.dy : moveScatter.dy);
+        const scatter = wireGuided
+            ? { dx: 0, dy: 0 }
+            : computeGuidanceScatter({
+                attacker,
+                targetX: tx,
+                targetY: ty,
+                weapon,
+                projectileType: type,
+                craters,
+                tileSize: this.tileSize,
+                shotSeq: projectileId,
+                rules: this.anomalyRules
+            });
+        const scatterX = wireGuided ? 0 : (scatter.dx + (missScatter.missed ? missScatter.dx : moveScatter.dx));
+        const scatterY = wireGuided ? 0 : (scatter.dy + (missScatter.missed ? missScatter.dy : moveScatter.dy));
         const aimX = tx + scatterX;
         const aimY = ty + scatterY;
 
@@ -556,7 +579,12 @@ export class ProjectileSystem extends System {
         p.startElevation = startElevation;
         p.blockedBy = null;
         p.blocker = null;
-        p.missed = missScatter.missed;
+        p.missed = wireGuided ? false : missScatter.missed;
+        p.wireGuided = wireGuided;
+        p.wireBroken = false;
+        p.wireBreakReason = null;
+        p.launchAttackerX = startTransform.x;
+        p.launchAttackerY = startTransform.y;
         p.active = true;
         p.weapon = weapon;
         p.attacker = attacker;
@@ -639,10 +667,28 @@ export class ProjectileSystem extends System {
                 && !isAirEntity(p.target);
 
             if (p.type === PROJECTILES.HOMING) {
-                const targetAlive = isTargetAlive(p.target, p.targetId);
+                if (p.wireGuided) {
+                    const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
+                    const link = checkWireGuidanceLink(p, {
+                        world: this.world,
+                        tileMap: this.tileMap,
+                        tileSize: this.tileSize,
+                        obstacleLookup: this._obstacleLookup(),
+                        speedThresholdPx
+                    });
+                    if (!link.intact) {
+                        p.wireBroken = true;
+                        p.wireBreakReason = link.reason;
+                        p.missed = true;
+                        p.z = 0;
+                        hitEntity = null;
+                        impacted = true;
+                    }
+                }
+                const targetAlive = !impacted && isTargetAlive(p.target, p.targetId);
                 let edgeDist = Infinity;
 
-                if (targetAlive) {
+                if (!impacted && targetAlive) {
                     const tr = p.target.getComponent(TransformComponent);
                     if (tr) {
                         p.targetX = tr.x + p.scatterX;
@@ -659,7 +705,9 @@ export class ProjectileSystem extends System {
                 const dy = p.targetY - p.y;
                 const dist = Math.hypot(dx, dy);
 
-                if (
+                if (impacted) {
+                    // Wire broke mid-flight: missile falls short at its current position.
+                } else if (
                     (!p.missed && targetAlive && edgeDist <= step + HOMING_HIT_RADIUS) ||
                     dist <= step ||
                     p.elapsed >= p.maxFlightSeconds
@@ -875,7 +923,7 @@ export class ProjectileSystem extends System {
         let flankMultiplier = 1;
         const bypassWall = shot.blockedBy === "wall" && isFlameStreamWeapon(shot.weapon);
         if (shot.weapon?.splash && (!shot.blockedBy || bypassWall)) {
-            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
+            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire, directTarget: hitEntity });
             if (damageScale !== 1) {
                 found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
             }
@@ -883,7 +931,8 @@ export class ProjectileSystem extends System {
             const flank = directionalArmourMultiplier(shot, hitEntity, this.combatRules);
             flankZone = flank.zone;
             flankMultiplier = flank.multiplier;
-            found = [{ target: hitEntity, damage: hitOn(shot, hitEntity, damageScale * flankMultiplier) }];
+            const rawDamage = hitOn(shot, hitEntity, damageScale * flankMultiplier);
+            found = [{ target: hitEntity, damage: adjustSquashHeadSplashDamage(shot, hitEntity, rawDamage, hitEntity) }];
         } else if (shot.missed && !shot.blockedBy && shot.type === PROJECTILES.BALLISTIC) {
             const blastTiles = this.combatRules?.missedShellBlastRadiusTiles ?? DEFAULT_ACCURACY_RULES.missedShellBlastRadiusTiles;
             const syntheticShot = {
@@ -983,6 +1032,9 @@ export class ProjectileSystem extends System {
             blocked: Boolean(shot.blockedBy),
             blockedBy: shot.blockedBy ?? null,
             blocker: shot.blocker ?? null,
+            wireGuided: Boolean(shot.wireGuided),
+            wireBroken: Boolean(shot.wireBroken),
+            wireBreakReason: shot.wireBreakReason ?? null,
             x: shot.x,
             y: shot.y,
             attacker: shot.attacker,
