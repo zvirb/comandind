@@ -1375,7 +1375,7 @@ export function executeCommand(command, context = {}) {
             return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
         }
         const candidates = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
-            .filter((entity) => canCarryUnit(target, entity, context.unitDefs));
+            .filter((entity) => canCarryUnit(target, entity, context.unitDefs, world));
         if (candidates.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_eligible_passengers" };
         }

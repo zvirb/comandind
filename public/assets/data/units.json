@@ -1020,6 +1020,13 @@
       "strongAgainst": "Unfortified beaches",
       "weakAgainst": "Coastal guns and cruisers"
     },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry",
+        "vehicle"
+      ]
+    },
     "description": "Carries soldiers, vehicles or a builder across open water and lands directly on shore beaches.",
     "factions": [
       "factionA",
@@ -1507,6 +1514,325 @@
       "weakAgainst": "Anti-tank weapons and artillery"
     },
     "description": "Cuts up tank wrecks on the battlefield and hauls reclaimed steel and copper back to base.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "crystal-burner": {
+    "name": "UNCC Crystal Burner",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 6,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 120,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "flamethrower",
+    "sight": 5,
+    "spriteId": "a-1950-crystal-burner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#d98236"
+    },
+    "voiceSet": "uncc-flamer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "burnsCrystal": true,
+      "clearsBunkers": true,
+      "fireResistant": true
+    },
+    "tooltip": {
+      "role": "Short-range asbestos-suit flamethrower; burns Cherenkovite & bunkers",
+      "strongAgainst": "Crystal fields, infantry, garrisons and light timber",
+      "weakAgainst": "Snipers, tanks and long-range artillery"
+    },
+    "description": "Heavy asbestos-suit trooper carrying twin napalm tanks. Burns back live Cherenkovite crystal fields, wet seed residue and garrisoned bunkers.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "machine-gunner": {
+    "name": "UNCC Heavy Machine-Gun Crew",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 220,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 130,
+    "speed": 10,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "heavy-mg",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.6,
+      "movingDispersionTiles": 1.2
+    },
+    "spriteId": "a-1950-machine-gunner",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#5c768d"
+    },
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "deployableHmg": {
+        "setupSeconds": 1.5,
+        "suppression": true
+      }
+    },
+    "tooltip": {
+      "role": "Tripod .30 MG team; suppresses squads and light cars",
+      "strongAgainst": "Infantry rushes and unarmoured vehicles",
+      "weakAgainst": "Mortars, tanks and flanking raiders"
+    },
+    "description": "Two-soldier crew with a belt-fed tripod heavy machine gun. Slow to reposition, deadly when braced behind walls or inside blockhouses.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "rifle-grenadier": {
+    "name": "UNCC Rifle Grenadier",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 210,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 90,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "rifle-grenade",
+    "sight": 5,
+    "spriteId": "a-1950-rifle-grenadier",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#6f8660"
+    },
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "smokeGrenade": true,
+      "clearsBunkers": true
+    },
+    "tooltip": {
+      "role": "Spigot frag & smoke rifle-grenadier; arcs over walls",
+      "strongAgainst": "Trenches, bunkers and clustered infantry",
+      "weakAgainst": "Fast raiders and heavy tanks"
+    },
+    "description": "Rifleman equipped with a cup-discharger for fragmentation and smoke rifle-grenades, clearing cover and walls at medium range.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "trench-mortar": {
+    "name": "UNCC Trench Mortar Soldier",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 4,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 95,
+    "speed": 11,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "trench-mortar-shell",
+    "sight": 5,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "movingCooldownMultiplier": 1.8,
+      "movingDispersionTiles": 1.5
+    },
+    "spriteId": "a-1950-trench-mortar",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#6d7c8d"
+    },
+    "voiceSet": "uncc-artillery",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "spotterRangeBonus": 1.5
+    },
+    "tooltip": {
+      "role": "Indirect 81 mm infantry mortar; extends range with spotters",
+      "strongAgainst": "Static defences, walls and massed infantry",
+      "weakAgainst": "Close-in raiders and counter-battery fire"
+    },
+    "description": "Carries a battalion 81 mm mortar tube. Reaches 9 tiles when guided by a Radio Spotter or Spotter Plane.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "radio-spotter": {
+    "name": "UNCC Radio Spotter",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 260,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 2,
+      "copper": 5,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 80,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "spotter-carbine",
+    "sight": 9,
+    "spriteId": "a-1950-radio-spotter",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#4a8ab5"
+    },
+    "voiceSet": "uncc-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "artillerySpotter": {
+        "radiusTiles": 9,
+        "tightensDispersion": 0.55
+      }
+    },
+    "tooltip": {
+      "role": "Forward observer; lifts fog & tightens artillery spread",
+      "strongAgainst": "Long-range scouting and fire direction",
+      "weakAgainst": "Direct combat"
+    },
+    "description": "Backpack valve radio operator with field glasses. Calls accurate fire for mortars, howitzers, rocket batteries and naval guns.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "flame-tank": {
+    "name": "UNCC Flame Tank",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "radar"
+    ],
+    "cost": 1150,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 30,
+      "diesel": 18,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 680,
+    "speed": 18,
+    "weight": "heavy",
+    "size": {
+      "length": 2,
+      "width": 1.4
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "tank-flamethrower",
+    "hasTurret": true,
+    "sight": 6,
+    "fuel": {
+      "range": 260,
+      "shots": 45,
+      "tank": 3
+    },
+    "spriteId": "a-1950-flame-tank",
+    "standIn": {
+      "unit": "main-tank",
+      "tint": "#c96f32"
+    },
+    "voiceSet": "uncc-tank",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "burnsCrystal": true,
+      "clearsBunkers": true,
+      "fireImmune": true
+    },
+    "tooltip": {
+      "role": "Heavy armoured flame tank; burns crystal, bunkers & vehicles",
+      "strongAgainst": "Crystal fields, infantry, buildings and light armour",
+      "weakAgainst": "Long-range anti-tank guns and bombers"
+    },
+    "description": "Cast-hull quarantine tank mounting a pressurized flame projector. Sterilises Cherenkovite fields and flushes fortified lines.",
     "factions": [
       "factionA"
     ]
