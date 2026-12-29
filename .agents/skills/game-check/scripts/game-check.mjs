@@ -29,6 +29,8 @@ Options:
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
+  --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
+  --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
@@ -64,7 +66,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -92,6 +94,7 @@ function options() {
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
+    if (o.click.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--click needs the game page");
     if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
     if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
     pages.forEach((p, i) => { p.file = `${(o.name[i] ?? p.raw).replace(/\.png$/, "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "")}.png`; });
@@ -291,7 +294,15 @@ async function openPage(page, target, o) {
                     const scene = window.game.sceneManager.current;
                     const steps = Math.round(seconds * 15);
                     for (let i = 0; i < steps; i++) scene.update(1 / 15);
+                    scene.render?.(0);
                 }, Number(o.advance));
+            }
+            if (o["clean-hud"]) {
+                await page.addStyleTag({ content: "#navigation-controls, #performance-monitor, #security-notice { display: none !important; }" });
+            }
+            for (const selector of o.click) {
+                await page.locator(selector).first().click()
+                    .catch((error) => { throw new Error(`Could not click "${selector}": ${error.message.split("\n")[0]}`); });
             }
         }
     }
