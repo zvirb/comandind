@@ -194,6 +194,15 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (sk) {
             mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
         }
+        const ac = entity.getComponent?.("AircraftComponent");
+        if (ac) {
+            mixStr(`AC:${ac.aircraftId},${ac.flightMode ?? "r"},${ac.state},${Math.trunc(ac.ammo || 0)},${toFixed(ac.ammoProgress || 0)},${toFixed(ac.heading || 0)},${toFixed(ac.loiterAngle || 0)},${ac.homePadId ?? 0},${ac.interceptTargetId ?? 0},${ac.escortTargetId ?? 0}|`);
+        }
+        const hp = entity.getComponent?.("HelipadComponent");
+        if (hp) {
+            const docked = Array.isArray(hp.dockedAircraftIds) ? hp.dockedAircraftIds.join(",") : "";
+            mixStr(`HP:${hp.faction},${hp.capacity},${toFixed(hp.runwayLength || 0)},${docked}|`);
+        }
         mixStr(";");
     }
 
