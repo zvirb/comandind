@@ -16,7 +16,8 @@ import {
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
-import { getLatestSaveMeta, loadMatchSlot } from "../core/saveStore.js";
+import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
+import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
@@ -80,6 +81,7 @@ export class MainMenuScene extends ScreenScene {
     createScreen() {
         const app = this.services.application;
         this.settingsOverlay = null;
+        this.loadDialog = null;
         this.disposed = false;
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
             onContinue: async () => {
@@ -92,6 +94,7 @@ export class MainMenuScene extends ScreenScene {
                     mapName: record.mapName
                 });
             },
+            onLoad: (trigger) => this.openLoadDialog(menu, trigger),
             onMapEditor: () => this.go(SCENES.EDITOR),
             onReport: this.services.reportProblem,
             onSettings: () => {
@@ -109,14 +112,49 @@ export class MainMenuScene extends ScreenScene {
                 this.settingsOverlay.show();
             }
         });
-        getLatestSaveMeta().then((meta) => {
-            if (!this.disposed && meta) menu.setContinueSave(meta);
+        listSaveMetas().then((metas) => {
+            if (!this.disposed) menu.setSaves(metas);
         }).catch(() => {});
         return menu;
     }
 
+    openLoadDialog(menu, trigger = null) {
+        if (this.loadDialog?.isOpen()) return;
+        this.loadDialog = new SaveLoadDialog({
+            mode: "load",
+            trigger,
+            listSlots: () => listSaveMetas(),
+            onLoadSlot: async (slotId) => {
+                const record = await loadMatchSlot({ slotId });
+                if (!record?.payload) throw new Error("Saved game could not be found.");
+                if (this.disposed) return;
+                this.loadDialog?.close();
+                this.loadDialog = null;
+                this.go(SCENES.LOADING, {
+                    savedMatch: record.payload,
+                    biome: record.biome,
+                    playerFaction: record.faction,
+                    mapName: record.mapName
+                });
+            },
+            onDeleteSlot: async (slotId) => {
+                await deleteMatchSlot({ slotId });
+                const metas = await listSaveMetas();
+                if (!this.disposed) menu.setSaves(metas);
+            },
+            onClose: () => {
+                this.loadDialog = null;
+            }
+        });
+        this.loadDialog.open();
+    }
+
     exit() {
         this.disposed = true;
+        if (this.loadDialog) {
+            this.loadDialog.destroy();
+            this.loadDialog = null;
+        }
         if (this.settingsOverlay) {
             this.settingsOverlay.destroy();
             this.settingsOverlay = null;

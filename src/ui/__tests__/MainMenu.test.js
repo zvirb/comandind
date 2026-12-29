@@ -92,4 +92,30 @@ describe("MainMenu (UI06)", () => {
         expect(labels).toContain("Campaign");
         menu.destroy();
     });
+
+    test("wires Load game button and Continue metadata via setSaves (UI20)", () => {
+        const onLoad = jest.fn();
+        const onContinue = jest.fn();
+        const menu = new MainMenu(null, null, jest.fn(), { onLoad, onContinue });
+        menu.show();
+
+        const loadBtn = document.getElementById("mainmenu-load-btn");
+        expect(loadBtn).not.toBeNull();
+        expect(loadBtn.getAttribute("aria-disabled")).toBe("true");
+
+        menu.setSaves([
+            { id: "slot-1", name: "Evening Match", mapName: "Four Corners", playTimeMs: 120000, savedAt: new Date(2026, 11, 29, 12, 0).getTime() }
+        ]);
+        const enabledLoadBtn = document.getElementById("mainmenu-load-btn");
+        expect(enabledLoadBtn.getAttribute("aria-disabled")).toBeNull();
+        enabledLoadBtn.click();
+        expect(onLoad).toHaveBeenCalledTimes(1);
+
+        const cont = document.getElementById("mainmenu-continue-btn");
+        expect(cont.textContent).toContain("Evening Match");
+        expect(cont.textContent).toContain("Four Corners");
+        cont.click();
+        expect(onContinue).toHaveBeenCalledTimes(1);
+        menu.destroy();
+    });
 });

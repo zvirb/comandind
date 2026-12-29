@@ -248,6 +248,7 @@ export class MainMenu {
         campaignEnabled = false,
         continueMeta = null,
         onContinue = null,
+        onLoad = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
@@ -259,6 +260,8 @@ export class MainMenu {
         this.onStartGame = onStartGame;
         this.continueMeta = continueMeta;
         this.onContinue = onContinue;
+        this.onLoad = onLoad;
+        this.hasSaves = Boolean(continueMeta);
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
@@ -269,6 +272,7 @@ export class MainMenu {
         this.root = null;
         this.stackEl = null;
         this.continueBtn = null;
+        this.loadBtn = null;
         this.primaryBtn = null;
         this.creditsOverlay = null;
         installTheme(this.doc);
@@ -303,6 +307,10 @@ export class MainMenu {
         });
 
         const stackChildren = [this.primaryBtn];
+        if (typeof this.onLoad === "function") {
+            this.loadBtn = this.buildLoadButton();
+            stackChildren.push(this.loadBtn);
+        }
         // Campaign remains hidden until CM04 lands.
         if (this.campaignEnabled) {
             stackChildren.push(button({
@@ -380,12 +388,40 @@ export class MainMenu {
         this.doc.body.appendChild(this.root);
     }
 
+    buildLoadButton() {
+        const btn = button({
+            label: "Load game",
+            wide: true,
+            disabled: !this.hasSaves,
+            disabledReason: !this.hasSaves ? "No saved games yet." : undefined,
+            onClick: () => this.onLoad?.(this.loadBtn)
+        });
+        btn.id = "mainmenu-load-btn";
+        return btn;
+    }
+
+    setSaves(metas = []) {
+        const list = Array.isArray(metas) ? metas : [];
+        this.hasSaves = list.length > 0;
+        this.setContinueSave(list[0] || null);
+        this.updateLoadButton();
+    }
+
+    updateLoadButton() {
+        if (!this.loadBtn || !this.stackEl) return;
+        const next = this.buildLoadButton();
+        this.stackEl.replaceChild(next, this.loadBtn);
+        this.loadBtn = next;
+    }
+
     setContinueSave(meta) {
         this.continueMeta = meta || null;
+        this.hasSaves = Boolean(this.continueMeta);
         if (this.continueBtn?.parentNode) {
             this.continueBtn.parentNode.removeChild(this.continueBtn);
             this.continueBtn = null;
         }
+        this.updateLoadButton();
         if (!this.continueMeta || !this.stackEl || typeof this.onContinue !== "function") return;
         const metaText = formatContinueMeta(this.continueMeta);
         const btn = el(
