@@ -329,6 +329,7 @@ export class UnitComponent extends Component {
         this.sight = 4; // vision range
         this.outOfReachReaction = null; // active U63 reaction state
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
+        this.embarkedInId = null; // transport entity id while carried (U09)
     }
 
     shiftPosition(shift) {

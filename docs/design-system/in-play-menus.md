@@ -55,7 +55,7 @@ One window runs the match, the others are views of it with their own camera. Sel
 
 ## 6. Big map
 
-A click on the radar, or `M`, opens it over most of the window; the match goes on. Left click goes to a place and closes it, right click sends units. It shows what the radar may show, and resource sites, lines and names besides. See `UI27`.
+An **Expand** button on the radar panel's header, or `M`, opens it over most of the window (clicking or dragging on the radar map itself always moves the camera at once so quick navigation is never interrupted; Markus, 29 December 2026, `UI68`); the match goes on. Left click on the big map goes to a place and closes it, right click sends units. It shows what the radar may show, and resource sites, lines and names besides. See `UI27`, `UI68`.
 
 ## 7. Menu
 

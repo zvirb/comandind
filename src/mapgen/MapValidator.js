@@ -30,6 +30,7 @@ import {
     isMarineSeepAmphibiouslyReachable,
     isTileReachableByGround
 } from '../map/mapFeatures.js';
+import { validateSeaConnectivity } from './SeaMapBuilder.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -98,7 +99,7 @@ class MapValidator {
         
         // Accessibility validation  
         if (this.options.validateAccessibility) {
-            this.validateAccessibility(terrain, startingPositions);
+            this.validateAccessibility(terrain, startingPositions, metadata);
         } else {
             this.results.accessibility.valid = true;
         }
@@ -108,6 +109,21 @@ class MapValidator {
             this.validateBalance(terrain, resources, startingPositions);
         } else {
             this.results.balance.valid = true;
+        }
+
+        // Sea & straight-shore validation (NV08)
+        if (metadata?.waterMode === 'coast' || metadata?.waterMode === 'islands') {
+            const sea = validateSeaConnectivity(terrain, startingPositions, {
+                waterMode: metadata.waterMode
+            });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                shores: sea.shores,
+                seaComponentSize: sea.seaComponentSize
+            };
+        } else {
+            this.results.sea = { valid: true, issues: [] };
         }
         
         // Performance validation
@@ -388,7 +404,7 @@ class MapValidator {
     /**
      * Validate map accessibility and connectivity
      */
-    validateAccessibility(terrain, startingPositions) {
+    validateAccessibility(terrain, startingPositions, metadata = null) {
         const issues = [];
         const accessibilityAnalysis = {
             connectedAreas: 0,
@@ -402,7 +418,8 @@ class MapValidator {
         accessibilityAnalysis.connectedAreas = connectedRegions.length;
         
         // Check if all starting positions are connected and have a buildable 5x5 HQ pad (AI34)
-        if (startingPositions.length > 1) {
+        // Islands maps intentionally separate starts by open sea (NV08).
+        if (startingPositions.length > 1 && metadata?.waterMode !== 'islands') {
             const connectivity = this.checkStartingPositionConnectivity(
                 terrain, startingPositions, connectedRegions
             );

@@ -26,7 +26,7 @@ const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mi
 const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
-    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier"];
+    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier", "petrochem", "trade-depot"];
 
 describe("sizes on the map", () => {
     test("the data and the map agree on the size of a tile", () => {
@@ -143,16 +143,16 @@ describe("public/assets/data placeholder files", () => {
         }
     });
 
-    test("buildings are keyed by roster role id with footprints", () => {
+    test("buildings include all shared roster role ids with valid footprints", () => {
         const buildings = normalizeDefinitions(readData("buildings"));
-        expect([...buildings.keys()].sort()).toEqual([...BUILDING_ROLES].sort());
+        expect([...buildings.keys()]).toEqual(expect.arrayContaining(BUILDING_ROLES));
         for (const b of buildings.values()) {
             expect(b.width).toBeGreaterThanOrEqual(1);
             expect(b.height).toBeGreaterThanOrEqual(1);
         }
     });
 
-    test("every unit and building is available to all three factions", () => {
+    test("shared roles are available to all three factions and faction entries use valid faction ids", () => {
         for (const def of normalizeDefinitions(readData("units")).values()) {
             if (NEUTRAL_UNIT_ROLES.includes(def.id)) {
                 expect(def.factions).toEqual(["neutral"]);
@@ -164,7 +164,12 @@ describe("public/assets/data placeholder files", () => {
             }
         }
         for (const def of normalizeDefinitions(readData("buildings")).values()) {
-            expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            if (BUILDING_ROLES.includes(def.id)) {
+                expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            } else {
+                expect(def.factions.length).toBeGreaterThanOrEqual(1);
+                for (const f of def.factions) expect(FACTION_IDS).toContain(f);
+            }
         }
     });
 
