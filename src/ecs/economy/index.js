@@ -84,3 +84,13 @@ export {
     FoodHarvesterSystem
 } from "./FoodHarvesterSystem.js";
 export { DEFAULT_POLLUTION_CYCLE_MS, PollutionSystem } from "./PollutionSystem.js";
+export {
+    DEFAULT_CRYSTAL_HAZARD_RULES,
+    isInfantryUnit,
+    isCrystalImmune,
+    indexLiveCrystalTiles,
+    crystalHazardAt,
+    isEntityOnCrystal,
+    canHealUnit,
+    CrystalHazardSystem
+} from "./CrystalHazardSystem.js";

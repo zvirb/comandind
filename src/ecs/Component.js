@@ -330,6 +330,9 @@ export class UnitComponent extends Component {
         this.outOfReachReaction = null; // active U63 reaction state
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
         this.embarkedInId = null; // transport entity id while carried (U09)
+        this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
+        this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
+        this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage
     }
 
     shiftPosition(shift) {
