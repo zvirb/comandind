@@ -125,7 +125,7 @@ function nearestDropoffTile(world, side, fallbackTx, fallbackTy, tileSize) {
         const tx = t.x / tileSize;
         const ty = t.y / tileSize;
         const d = Math.hypot(tx - fallbackTx, ty - fallbackTy);
-        if (b.buildingType === "refinery" && d < bestRefDist) {
+        if (b.isDropoff && !b.isHeadquarters && d < bestRefDist) {
             bestRefDist = d;
             bestRefinery = { tx, ty };
         } else if ((b.isHeadquarters || b.buildingType === "hq") && d < bestHqDist) {

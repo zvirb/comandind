@@ -130,7 +130,8 @@ function hasCompleted(completedBuildings, id, buildingDefs = null, faction = nul
     }
     if (!buildingDefs) return false;
     return ownedBuildingIds(completedBuildings).some((ownedId) => {
-        const def = lookupDef(buildingDefs, ownedId);
+        const rawDef = lookupDef(buildingDefs, ownedId);
+        const def = rawDef && !rawDef.id ? { ...rawDef, id: ownedId } : rawDef;
         return roleOf(def ?? ownedId, buildingDefs, faction, "buildings") === id
             || coveredIdOf(def ?? { id: ownedId }, faction, "buildings") === id;
     });

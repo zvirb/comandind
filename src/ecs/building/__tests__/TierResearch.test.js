@@ -465,7 +465,7 @@ describe("B10: tier research rules", () => {
             const startBtn = document.querySelector("[data-research-tier='2']");
             expect(startBtn).not.toBeNull();
             expect(startBtn.disabled).toBe(true);
-            expect(box.textContent).toContain("Needs refinery and vehicle factory");
+            expect(box.textContent).toContain("Needs uncc cherenkovite works and vehicle factory");
 
             // Locked Tier 2 building cameo names tier 2 research once prereqs stand.
             game.put("refinery", 12, 10);
