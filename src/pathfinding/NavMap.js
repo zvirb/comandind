@@ -122,11 +122,24 @@ class ClassGrid {
         const hasReserved = map.reserved.size > 0;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
+                const tx = i - y * width;
                 const isDeck = !this.air && !this.naval && (map.flags[i] & TILE_FLAGS.DECK) !== 0;
                 const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
                     || (map.buildingGrid[i] !== 0 && !isDeck)
-                    || (hasReserved && map.isReserved(i - y * width, y)));
-                cost[i] = blocked ? 0 : (isDeck ? Math.round(1.0 * COST_SCALE) : this.terrainCost[map.terrain[i]]);
+                    || (hasReserved && map.isReserved(tx, y)));
+                if (blocked) {
+                    cost[i] = 0;
+                    continue;
+                }
+                const raw = isDeck ? Math.round(1.0 * COST_SCALE) : this.terrainCost[map.terrain[i]];
+                if (raw === 0) {
+                    cost[i] = 0;
+                    continue;
+                }
+                const mult = !this.air && !this.naval && typeof map.getGroundSpeedMultiplier === "function"
+                    ? map.getGroundSpeedMultiplier(tx, y, this.movementClass)
+                    : 1;
+                cost[i] = mult >= 0.999 ? raw : Math.min(254, Math.max(1, Math.round(raw / Math.max(0.15, mult))));
             }
         }
     }
@@ -155,6 +168,27 @@ class ClassGrid {
         const top = Math.max(0, y0 - MAX_WIDTH + 1);
         this.refreshClearRows(left, top, x1, y1);
         return { left, top };
+    }
+
+    /** Recompute soft-ground traversal costs only (passability & clearance stay untouched, M20). */
+    refreshCosts(x0, y0, x1, y1) {
+        if (this.air || this.naval) return;
+        const { map } = this.nav;
+        const { width } = map;
+        const { cost } = this;
+        for (let y = y0; y <= y1; y++) {
+            for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
+                if (cost[i] === 0) continue;
+                const tx = i - y * width;
+                const isDeck = (map.flags[i] & TILE_FLAGS.DECK) !== 0;
+                const raw = isDeck ? Math.round(1.0 * COST_SCALE) : this.terrainCost[map.terrain[i]];
+                if (raw === 0) continue;
+                const mult = typeof map.getGroundSpeedMultiplier === "function"
+                    ? map.getGroundSpeedMultiplier(tx, y, this.movementClass)
+                    : 1;
+                cost[i] = mult >= 0.999 ? raw : Math.min(254, Math.max(1, Math.round(raw / Math.max(0.15, mult))));
+            }
+        }
     }
 }
 
@@ -266,6 +300,19 @@ export class NavLayer {
             if (s + this.cols < this.sectors.length) nodes.add(s + this.cols);
         }
         this.rebuild(relabel, borders, nodes);
+    }
+
+    /** Rebuild internal portal distances only for sectors touching x0..x1, y0..y1 (soft-ground cost updates, M20). */
+    refreshCosts(x0, y0, x1, y1) {
+        const sy0 = (y0 / SECTOR) | 0;
+        const sy1 = (y1 / SECTOR) | 0;
+        const sx0 = (x0 / SECTOR) | 0;
+        const sx1 = (x1 / SECTOR) | 0;
+        for (let sy = sy0; sy <= sy1; sy++) {
+            for (let sx = sx0; sx <= sx1; sx++) {
+                this.linkSector(sy * this.cols + sx);
+            }
+        }
     }
 
     rebuild(relabel, borders, nodes) {
@@ -645,6 +692,21 @@ export class NavMap {
         let reach = { left, top };
         for (const grid of this.grids.values()) reach = grid.refresh(left, top, right, bottom);
         for (const layer of this.layers.values()) layer.refresh(reach.left, reach.top, right, bottom);
+    }
+
+    /**
+     * Refresh traversal costs only (e.g. ground turned wet/muddy or dried, M20)
+     * without bumping `this.version`, so existing moving routes are not all replanned.
+     */
+    refreshCosts(x0, y0, x1, y1) {
+        const { width, height } = this.map;
+        const left = Math.max(0, x0);
+        const top = Math.max(0, y0);
+        const right = Math.min(width - 1, x1);
+        const bottom = Math.min(height - 1, y1);
+        if (left > right || top > bottom) return;
+        for (const grid of this.grids.values()) grid.refreshCosts(left, top, right, bottom);
+        for (const layer of this.layers.values()) layer.refreshCosts(left, top, right, bottom);
     }
 
     /**

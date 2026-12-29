@@ -251,6 +251,33 @@
     ],
     "engineerReach": 1.5
   },
+  "wetGround": {
+    "rainToWetSeconds": 60,
+    "dryToNormalSeconds": 180,
+    "sunToCrackedSeconds": 240,
+    "mudDrySeconds": 180,
+    "churnPerSecond": {
+      "wheeled": 36,
+      "tracked": 48,
+      "infantry": 8
+    },
+    "mudSpeedMultiplier": {
+      "wheeled": 0.42,
+      "infantry": 0.78,
+      "tracked": 0.85,
+      "amphibious": 0.85,
+      "ship": 1.0,
+      "air": 1.0
+    },
+    "wetSpeedMultiplier": {
+      "wheeled": 0.86,
+      "infantry": 0.94,
+      "tracked": 0.96,
+      "amphibious": 0.96,
+      "ship": 1.0,
+      "air": 1.0
+    }
+  },
   "smog": {
     "clearMinutes": 10,
     "smogPerDirt": 2.1,
