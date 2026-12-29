@@ -1,0 +1,324 @@
+{
+  "size": [
+    216,
+    216
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "d1-south-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-south-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-south-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-west-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-west-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-east-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-east-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-north-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-north-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-slant-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-slant-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-slant-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-slant-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-outer-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-outer-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-outer-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-outer-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-inner-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-inner-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-inner-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-inner-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-end-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-end-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-gap-ew": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-ramp-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-ramp-north": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-ramp-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-ramp-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-terrace-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-terrace-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d1-terrace-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-south-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-south-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-south-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-west-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-west-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-east-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-east-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-north-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-north-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-slant-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-slant-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-slant-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-slant-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-outer-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-outer-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-outer-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-outer-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-inner-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-inner-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-inner-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-inner-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-end-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-end-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-gap-ew": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-ramp-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-ramp-north": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-ramp-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-ramp-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-terrace-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-terrace-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "d2-terrace-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}
