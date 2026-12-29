@@ -12,7 +12,7 @@ import {
 } from "../Component.js";
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { areSidesEnemies, hitOn, halfSize, distanceToEdge, sideOf, teamKeyForSide } from "./targeting.js";
+import { areSidesEnemies, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -780,7 +780,8 @@ export class ProjectileSystem extends System {
         let found;
         let flankZone = "front";
         let flankMultiplier = 1;
-        if (shot.weapon?.splash && !shot.blockedBy) {
+        const bypassWall = shot.blockedBy === "wall" && isFlameStreamWeapon(shot.weapon);
+        if (shot.weapon?.splash && (!shot.blockedBy || bypassWall)) {
             found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
             if (damageScale !== 1) {
                 found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
@@ -809,6 +810,9 @@ export class ProjectileSystem extends System {
             const health = target.getComponent(HealthComponent);
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
             if (applied > 0) {
+                if (isChemicalSprayerWeapon(shot.weapon)) {
+                    health.chemSprayCoatedUntilMs = (this.world?.simTimeMs ?? 0) + 6000;
+                }
                 this.world?.buildingFireSystem?.handleWeaponHit?.(target, shot);
                 recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
                 notifyOutOfReachHit({

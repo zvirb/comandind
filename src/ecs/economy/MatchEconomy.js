@@ -128,7 +128,9 @@ export class MatchEconomy {
         this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
             tileMap,
             tileSize,
+            match,
             unitDefs: entityFactory?.gameData?.units ?? null,
+            sprayerRules: entityFactory?.gameData?.rules?.cherenkoviteSprayer ?? null,
             onSpawnResidue: ({ tx, ty, amount, maxAmount }) => {
                 const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: 0 });
                 const node = entity?.getComponent?.(ResourceNodeComponent);
@@ -139,6 +141,12 @@ export class MatchEconomy {
                 this.drawCrystal(tx, ty, false);
                 return entity;
             },
+            onSpawnCrystal: ({ tx, ty, amount, maxAmount }) => {
+                const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: CRYSTAL_VARIANTS.green.regrowPerSecond });
+                this.drawCrystal(tx, ty, false);
+                return entity;
+            },
+            onDrawCrystal: (tx, ty, rich) => this.drawCrystal(tx, ty, rich),
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
