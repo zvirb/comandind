@@ -26,6 +26,7 @@ import {
     terrainTintAt
 } from "../game/dayNight.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 
 const LIGHT_TEX_W = 128;
 const LIGHT_TEX_H = 64;
@@ -210,7 +211,40 @@ export class NightLookSystem extends System {
                 );
             }
 
-            if (isShadedLampVehicle(entity)) {
+            if (entity.hasComponent(TrainComponent)) {
+                const pos = transform.getInterpolated(interpolation);
+                if (!this.isOnScreen(pos.x, pos.y)) continue;
+                const heading = Number.isFinite(pos.rotation) ? pos.rotation : (spriteComp.heading ?? 0);
+                const noseDist = this.tileSize * 0.92;
+                const tailDist = this.tileSize * 0.95;
+                // Warm locomotive headlamp cone ahead
+                this.nextSprite(
+                    this.coneTexture,
+                    pos.x + Math.cos(heading) * noseDist,
+                    pos.y + Math.sin(heading) * noseDist,
+                    this.tileSize * 2.1,
+                    this.tileSize * 0.85,
+                    {
+                        rotation: heading,
+                        tint: LIGHT_COLORS.headlamp,
+                        alpha: 0.42 * darkness,
+                        anchorX: 0.05,
+                        anchorY: 0.5
+                    }
+                );
+                // Red tail-lamp glow behind
+                this.nextSprite(
+                    this.glowTexture,
+                    pos.x - Math.cos(heading) * tailDist,
+                    pos.y - Math.sin(heading) * tailDist,
+                    this.tileSize * 0.34,
+                    this.tileSize * 0.34,
+                    {
+                        tint: 0xff4a36,
+                        alpha: 0.30 * darkness
+                    }
+                );
+            } else if (isShadedLampVehicle(entity)) {
                 const pos = transform.getInterpolated(interpolation);
                 if (!this.isOnScreen(pos.x, pos.y)) continue;
                 const heading = spriteComp.heading ?? pos.rotation ?? 0;

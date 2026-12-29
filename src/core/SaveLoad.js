@@ -106,7 +106,8 @@ function extractSavePayload(data) {
         marineOilSeeps: data.marineOilSeeps ?? [],
         bolideCraters: data.bolideCraters ?? [],
         meta: data.meta ?? null,
-        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {})
+        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {}),
+        ...(data.navalRepairs ? { navalRepairs: data.navalRepairs } : {})
     };
 }
 
@@ -332,6 +333,13 @@ export function serializeMatch({
     const pfSystem = Array.isArray(world.systems)
         ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
         : null;
+    const repairOwner = Array.isArray(world.systems)
+        ? world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.toJSON === "function")
+        : null;
+    const serializedRepairs = repairOwner ? repairOwner.navalRepairs.toJSON() : null;
+    const navalRepairs = serializedRepairs && Object.keys(serializedRepairs.queues || {}).length > 0
+        ? clonePlain(serializedRepairs)
+        : null;
     const payload = {
         version: SAVE_FORMAT_VERSION,
         seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
@@ -350,6 +358,7 @@ export function serializeMatch({
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
+        ...(navalRepairs ? { navalRepairs } : {}),
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
@@ -510,6 +519,14 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         }
     }
 
+    // Restore per-naval-yard docking repair queues (NV04 / NV09)
+    if (data.navalRepairs && Array.isArray(world.systems)) {
+        const repairOwner = world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.restoreFromJSON === "function");
+        if (repairOwner) {
+            repairOwner.navalRepairs.restoreFromJSON(data.navalRepairs);
+        }
+    }
+
     return {
         version: data.version,
         envelope: data.envelope ? clonePlain(data.envelope) : null,
@@ -524,6 +541,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         tileMap,
         groundState: restoredGround,
         pathfinding: data.pathfinding ? clonePlain(data.pathfinding) : null,
+        navalRepairs: data.navalRepairs ? clonePlain(data.navalRepairs) : null,
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],
@@ -573,6 +591,13 @@ export function captureFastCheckpoint({
     const pfSystem = Array.isArray(world.systems)
         ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
         : null;
+    const repairOwner = Array.isArray(world.systems)
+        ? world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.toJSON === "function")
+        : null;
+    const serializedRepairs = repairOwner ? repairOwner.navalRepairs.toJSON() : null;
+    const navalRepairs = serializedRepairs && Object.keys(serializedRepairs.queues || {}).length > 0
+        ? clonePlain(serializedRepairs)
+        : null;
 
     return {
         version: SAVE_FORMAT_VERSION,
@@ -601,6 +626,7 @@ export function captureFastCheckpoint({
         } : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
+        ...(navalRepairs ? { navalRepairs } : {}),
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
@@ -642,6 +668,7 @@ export function materializeCheckpoint(checkpoint) {
         } : null,
         groundState: checkpoint.groundState ?? null,
         pathfinding: checkpoint.pathfinding ?? null,
+        ...(checkpoint.navalRepairs ? { navalRepairs: checkpoint.navalRepairs } : {}),
         stripMines: checkpoint.stripMines ?? [],
         dieselSeeps: checkpoint.dieselSeeps ?? [],
         marineOilSeeps: checkpoint.marineOilSeeps ?? [],
