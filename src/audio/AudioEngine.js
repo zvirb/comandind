@@ -80,6 +80,14 @@ export class AudioEngine {
         return this.settings.muted;
     }
 
+    hasSound(id) {
+        return this.sounds.has(id);
+    }
+
+    getBusOf(id) {
+        return this.sounds.get(id)?.bus ?? null;
+    }
+
     /** Update DS18 ducking flags (e.g. voice or P0 alert active). */
     setDucking({ voiceActive, alertActive } = {}) {
         if (voiceActive !== undefined) this.ducking.voiceActive = Boolean(voiceActive);

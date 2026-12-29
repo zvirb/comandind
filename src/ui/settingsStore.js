@@ -41,6 +41,7 @@ export const SETTINGS_TABS = Object.freeze([
 export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
 export const COLOR_VISION_MODES = Object.freeze(["off", "deuteranopia", "protanopia", "tritanopia", "grey"]);
 export const HEALTH_BAR_MODES = Object.freeze(["smart", "always", "damaged"]);
+export const SHORTAGE_WARNING_MODES = Object.freeze(["voice", "text", "off"]);
 
 /** Every key that a player can change, by action (core/keyMap.js). */
 export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
@@ -52,7 +53,7 @@ export function defaultSection(section) {
     case "hotkeys":
         return { ...DEFAULT_HOTKEYS };
     case "sound":
-        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES } };
+        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice" };
     case "display":
         return { uiScale: 1, quality: "high", showFps: false };
     case "accessibility":
@@ -87,7 +88,8 @@ export function createSettings(raw = {}) {
     }
     const sound = {
         muted: Boolean(s.muted),
-        volumes
+        volumes,
+        shortageWarnings: SHORTAGE_WARNING_MODES.includes(s.shortageWarnings) ? s.shortageWarnings : "voice"
     };
 
     const d = src.display || {};

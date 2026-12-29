@@ -22,7 +22,7 @@ Options:
   --root <folder> game checkout (default: the one this script is in)
   --help
 
-PNG and GIF, up to 10 MB each. It never force-pushes or removes a picture. If someone else pushes
+PNG, GIF and WebM, up to 10 MB each. It never force-pushes or removes a picture. If someone else pushes
 first, it fetches and tries again.
 
 Output: JSON with each picture's status (new, replaced, unchanged) and the Markdown for the pull request.
@@ -32,7 +32,7 @@ const BRANCH = "pr-screenshots";
 const REF = `refs/heads/${BRANCH}`;
 const TRIES = 6;
 const MAX_BYTES = 10 * 1024 * 1024;
-const KINDS = [[/\.png$/i, "89504e470d0a1a0a"], [/\.gif$/i, "47494638"]];
+const KINDS = [[/\.png$/i, "89504e470d0a1a0a"], [/\.gif$/i, "47494638"], [/\.webm$/i, "1a45dfa3"]];
 
 class CannotRun extends Error {}
 
@@ -51,7 +51,7 @@ function options() {
     const shots = positionals.map((file, i) => {
         const name = basename(file);
         const kind = KINDS.find(([ending]) => ending.test(name));
-        if (!kind) throw new CannotRun(`${name} is not a .png or .gif`);
+        if (!kind) throw new CannotRun(`${name} is not a .png, .gif or .webm`);
         if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new CannotRun(`Rename "${name}": use only letters, numbers, dots, dashes and underscores`);
         if (!existsSync(file) || !statSync(file).isFile()) throw new CannotRun(`There is no picture at ${file}`);
         const data = readFileSync(file);
@@ -132,7 +132,9 @@ function main() {
         console.log(JSON.stringify({
             result: published ? "published" : "dry-run", ...(published ? {} : { next: "Nothing was pushed. Look at each picture, then add --push" }), commit,
             pictures: o.shots.map((s) => ({ path: s.path, status: s.status, bytes: s.data.length })),
-            markdown: o.shots.map((s) => `![${s.alt}](${link(s)})`).join("\n\n")
+            markdown: o.shots.map((s) => (/\.webm$/i.test(s.path)
+                ? `[${s.alt}](${link(s)})`
+                : `![${s.alt}](${link(s)})`)).join("\n\n")
         }, null, 2));
     } finally { rmSync(repo, { recursive: true, force: true, maxRetries: 5 }); }
 }

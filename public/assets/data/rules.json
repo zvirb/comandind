@@ -584,5 +584,30 @@
       { "rank": 4, "costMultiplierPermille": 7000, "damageBonusPercent": 24, "reloadSpeedupPercent": 16, "maxHpBonusPercent": 24, "selfHealPerSecond": 2 },
       { "rank": 5, "costMultiplierPermille": 10000, "damageBonusPercent": 30, "reloadSpeedupPercent": 20, "maxHpBonusPercent": 30, "selfHealPerSecond": 4 }
     ]
+  },
+  "shortageWarnings": {
+    "scanIntervalMs": 1000,
+    "depletionHorizonSec": 120,
+    "depletionWindowSec": 30,
+    "minBurnPerMin": 1.5,
+    "recoveryMargin": {
+      "default": 12,
+      "food": 12,
+      "concrete": 15,
+      "steel": 15,
+      "diesel": 12,
+      "copper": 10,
+      "crystal": 8,
+      "plastics": 8,
+      "helium": 6,
+      "dirty-energy": 6,
+      "clean-energy": 3,
+      "power": 15,
+      "ammo": 1
+    },
+    "recoveryHoldSec": 30,
+    "reminderAfterSec": 300,
+    "minGapBetweenWarningsSec": 8,
+    "underAttackWindowSec": 12
   }
 }

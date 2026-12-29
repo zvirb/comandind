@@ -35,8 +35,8 @@ const factionOf = (entity) => {
 const placeOf = (entity) => entity.getComponent(TransformComponent);
 
 export class MatchSounds {
-    constructor({ audio, world, faction, selection = null, power = null, repairs = null, isOnFoot = () => false, random = Math.random }) {
-        Object.assign(this, { audio, world, faction, selection, power, repairs, isOnFoot, random });
+    constructor({ audio, world, faction, selection = null, power = null, repairs = null, shortageManaged = false, isOnFoot = () => false, random = Math.random }) {
+        Object.assign(this, { audio, world, faction, selection, power, repairs, shortageManaged, isOnFoot, random });
         this.battle = new BattleHeat();
         this.lookedAt = audio.now();
         this.selected = null; // the first of the selected things, and how many
@@ -149,7 +149,7 @@ export class MatchSounds {
 
     hearPower() {
         const total = this.power?.powerOf(this.faction)?.total;
-        if (total && total.totalConsumed > total.totalProduced && total.totalProduced > 0) this.audio.alarm("ui-low-power");
+        if (!this.shortageManaged && total && total.totalConsumed > total.totalProduced && total.totalProduced > 0) this.audio.alarm("ui-low-power");
         if (!this.power) return;
         const radar = hasWorkingRadar(this.power.entities, this.faction);
         if (radar && this.radarOn === false) this.audio.play("ui-radar");
