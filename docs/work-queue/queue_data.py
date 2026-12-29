@@ -10093,6 +10093,12 @@ RUN_CHOICES = [
         "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
         "why": "U15 requires XP from both damage and kills while DS20 calibrates the five rank thresholds to 1.0x target cost per kill; a 50/50 split preserves exact solo-kill thresholds while rewarding units that deal heavy damage without landing the last shot.",
     },
+    {
+        "date": "2026-12-29", "job": "CM01", "question": "What per-resource cap bounds the 25% campaign stockpile carry-over in rules.json?",
+        "chose": "200 units per resource (reached at 800 banked), stored at campaign.carryOver.stockpileCap alongside stockpileShare: 0.25 in rules.json",
+        "instead_of": ["100 units per resource", "500 units per resource"],
+        "why": "200 units matches one full resource field (180-250 in rules.json), rewarding players who finish a mission with healthy reserves while keeping the next mission's opening economy meaningful.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
