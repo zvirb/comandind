@@ -77,14 +77,22 @@ export class PathfindingSystem extends System {
         this.crowd.shiftPosition(shift);
         if (!this.nav) return;
         const layers = [...this.nav.layers.keys()];
-        this.nav = new NavMap(this.tileMap);
+        if (shift.preparedNav) {
+            this.nav = shift.preparedNav;
+            for (const key of layers) {
+                const [movementClass, width] = key.split(":");
+                this.nav.layer(movementClass, Number(width));
+            }
+        } else {
+            const changedTiles = shift.allChangedTiles || [
+                ...(shift.seam?.changed || []),
+                ...(shift.waterSeam?.changed || [])
+            ];
+            this.nav.grow(this.tileMap, shift, { changedTiles });
+        }
         this.planner = new RoutePlanner(this.nav);
         this.crowd.setNav(this.nav);
         this.knots.setNav(this.nav);
-        for (const key of layers) {
-            const [movementClass, width] = key.split(":");
-            this.nav.layer(movementClass, Number(width));
-        }
         for (const [id, { x0, y0, x1, y1 }] of this.footprints) {
             this.footprints.set(id, { x0: x0 + shift.dx, y0: y0 + shift.dy, x1: x1 + shift.dx, y1: y1 + shift.dy });
         }
@@ -97,6 +105,37 @@ export class PathfindingSystem extends System {
             if (plan.path.length === 0) plan.stale = true;
             plan.path = shift.path(plan.path);
         }
+    }
+
+    /** Time-sliced async map-grow update for PathfindingSystem (CM02). */
+    async shiftPositionAsync(shift, { maxSliceMs = 12, onProgress = () => {}, yieldSlice = null } = {}) {
+        if (this.nav && !shift.preparedNav) {
+            const changedTiles = shift.allChangedTiles || [
+                ...(shift.seam?.changed || []),
+                ...(shift.waterSeam?.changed || [])
+            ];
+            await this.nav.growAsync(this.tileMap, shift, {
+                changedTiles,
+                maxSliceMs,
+                onProgress,
+                yieldSlice
+            });
+            shift.preparedNav = this.nav;
+        }
+        this.shiftPosition(shift);
+    }
+
+    /** Replace the navigation graph cleanly when resetting the map (e.g. campaign-map cheat). */
+    resetMap(tileMap) {
+        this.tileMap = tileMap;
+        this.nav = tileMap ? new NavMap(tileMap) : null;
+        this.planner = tileMap ? new RoutePlanner(this.nav) : null;
+        this.crowd.setNav(this.nav);
+        this.knots.setNav(this.nav);
+        this.footprints.clear();
+        this.plans.clear();
+        this.groupOrders.clear();
+        this.groups.clear();
     }
 
     /** Buildings are tracked too: they block the ground they stand on. */
