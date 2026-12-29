@@ -19,7 +19,10 @@ import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { findFreeGround } from "../building/unitExit.js";
 import { bodyRadius } from "../../pathfinding/Crowd.js";
-import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TERRAIN } from "../../map/TileMap.js";
+
+const BEACH_LAND_TERRAINS = new Set([TERRAIN.SHORE, TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+export const DEFAULT_BEACH_LAND_RADIUS_TILES = 3;
 
 export const DEFAULT_LOAD_RADIUS_TILES = 1.75;
 export const DEFAULT_UNLOAD_RADIUS_TILES = 1.5;
@@ -38,6 +41,94 @@ function unitClassOf(entity, unitDefs = null) {
     if (movement?.movementClass === "infantry") return "infantry";
     if (movement?.movementClass === "air") return "air";
     return "vehicle";
+}
+
+/**
+ * Cargo space units consumed inside a transport (NV05):
+ * infantry = 1, light vehicle = 2, heavy vehicle = 3, builder/MCV = 6.
+ */
+export function cargoWeightOf(entity, unitDefs = null) {
+    const unit = entity?.getComponent?.(UnitComponent);
+    const def = lookupUnitDef(unitDefs, unit?.unitType);
+    const cls = unitClassOf(entity, unitDefs);
+    if (cls === "infantry") return 1;
+    const unitId = String(unit?.unitType || "");
+    const isBuilder = Boolean(def?.deploysTo)
+        || (Array.isArray(def?.capabilities) && def.capabilities.includes("builder"))
+        || /builder|mcv/i.test(unitId);
+    if (isBuilder) return 6;
+    const move = entity?.getComponent?.(MovementComponent);
+    const isHeavy = (Array.isArray(def?.capabilities) && def.capabilities.includes("heavy"))
+        || (Number(move?.navWidth ?? def?.navWidth) || 1) >= 2
+        || def?.armour === "heavy";
+    if (isHeavy) return 3;
+    return 2;
+}
+
+/** Total cargo slots currently occupied inside `transportComp`. */
+export function usedCargoCapacity(world, transportComp, unitDefs = null) {
+    if (!transportComp) return 0;
+    if (!world) return transportComp.passengerIds.length;
+    let total = 0;
+    for (const id of transportComp.passengerIds) {
+        const passenger = world.getEntityById?.(id);
+        total += passenger ? cargoWeightOf(passenger, unitDefs) : 1;
+    }
+    return total;
+}
+
+/**
+ * Find a free land/shore tile within `maxRadiusTiles` of `(originX, originY)`
+ * where a disembarking unit fits without overlapping others (NV05).
+ */
+export function findBeachLandSpot({
+    tileMap,
+    nav = null,
+    movement = null,
+    originX,
+    originY,
+    taken = [],
+    maxRadiusTiles = DEFAULT_BEACH_LAND_RADIUS_TILES
+} = {}) {
+    if (!tileMap) return null;
+    const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
+    const size = Math.max(1, Math.ceil(movement?.navWidth || 1));
+    const layer = nav && movement ? nav.layer(movement.movementClass, size) : null;
+    const radius = movement ? bodyRadius(movement, tileSize) : tileSize * 0.4;
+    const cx = Math.round(originX / tileSize - size / 2);
+    const cy = Math.round(originY / tileSize - size / 2);
+    let best = null;
+    let bestDistSq = Infinity;
+
+    for (let dy = -maxRadiusTiles; dy <= maxRadiusTiles; dy++) {
+        for (let dx = -maxRadiusTiles; dx <= maxRadiusTiles; dx++) {
+            const ax = cx + dx;
+            const ay = cy + dy;
+            if (!tileMap.inBounds(ax, ay)) continue;
+            let allLand = true;
+            for (let sy = 0; sy < size && allLand; sy++) {
+                for (let sx = 0; sx < size; sx++) {
+                    if (!tileMap.inBounds(ax + sx, ay + sy)
+                        || !BEACH_LAND_TERRAINS.has(tileMap.getTerrain(ax + sx, ay + sy))
+                        || tileMap.getBuildingAt(ax + sx, ay + sy) !== 0) {
+                        allLand = false;
+                        break;
+                    }
+                }
+            }
+            if (!allLand) continue;
+            if (layer && !layer.fits(ax, ay)) continue;
+            const spot = { x: (ax + size / 2) * tileSize, y: (ay + size / 2) * tileSize };
+            const distSq = (spot.x - originX) * (spot.x - originX) + (spot.y - originY) * (spot.y - originY);
+            if (distSq >= bestDistSq) continue;
+            if (taken.some((o) => (o.x - spot.x) * (o.x - spot.x) + (o.y - spot.y) * (o.y - spot.y) < (o.r + radius) * (o.r + radius))) {
+                continue;
+            }
+            bestDistSq = distSq;
+            best = spot;
+        }
+    }
+    return best;
 }
 
 function distanceBetween(a, b) {
@@ -85,7 +176,7 @@ export class TransportComponent extends Component {
 /**
  * Return true if `passenger` may currently board `transport`.
  */
-export function canCarryUnit(transport, passenger, unitDefs = null) {
+export function canCarryUnit(transport, passenger, unitDefs = null, world = null) {
     if (!transport || !passenger || transport === passenger) return false;
     if (!transport.active || transport.destroyed || !passenger.active || passenger.destroyed) return false;
 
@@ -102,12 +193,18 @@ export function canCarryUnit(transport, passenger, unitDefs = null) {
     const passengerHealth = passenger.getComponent?.(HealthComponent);
     if (passengerHealth?.isDead) return false;
 
+    // Ships never board other transports.
+    if (passenger.getComponent?.(MovementComponent)?.movementClass === "naval") return false;
+
     const tSide = sideOf(transport);
     const pSide = sideOf(passenger);
     if (tSide && pSide && tSide !== pSide) return false;
 
     const cls = unitClassOf(passenger, unitDefs);
     if (!transportComp.allowedClasses.includes(cls)) return false;
+
+    const used = world ? usedCargoCapacity(world, transportComp, unitDefs) : transportComp.passengerIds.length;
+    if (used + cargoWeightOf(passenger, unitDefs) > transportComp.capacity) return false;
 
     return true;
 }
@@ -116,7 +213,7 @@ export function canCarryUnit(transport, passenger, unitDefs = null) {
  * Embark `passenger` into `transport`.
  */
 export function boardPassenger(world, transport, passenger, { unitDefs = null } = {}) {
-    if (!canCarryUnit(transport, passenger, unitDefs)) {
+    if (!canCarryUnit(transport, passenger, unitDefs, world)) {
         return { ok: false, reason: "cannot_board" };
     }
     const transportComp = transport.getComponent(TransportComponent);
@@ -191,7 +288,17 @@ export function unloadPassengers(world, transport, {
         if (!pUnit || pHealth?.isDead || !pPos) continue;
 
         let spot = null;
-        if (nav && pMove) {
+        const isNavalTransport = transport.getComponent?.(MovementComponent)?.movementClass === "naval";
+        if (isNavalTransport && nav?.map) {
+            spot = findBeachLandSpot({
+                tileMap: nav.map,
+                nav,
+                movement: pMove,
+                originX,
+                originY,
+                taken
+            });
+        } else if (nav && pMove) {
             spot = findFreeGround({ nav, movement: pMove, x: originX, y: originY, taken });
         } else {
             const angle = (Math.PI * 2 * i) / Math.max(1, ids.length);
@@ -225,6 +332,11 @@ export function unloadPassengers(world, transport, {
     transportComp.passengerIds = remainingIds;
     if (remainingIds.length === 0) {
         transportComp.unloadTarget = null;
+    }
+
+    const isNavalTransport = transport.getComponent?.(MovementComponent)?.movementClass === "naval";
+    if (unloadedIds.length === 0 && remainingIds.length > 0 && isNavalTransport) {
+        return { ok: false, unloadedIds, remainingIds, reason: "beach_full" };
     }
 
     return { ok: unloadedIds.length > 0, unloadedIds, remainingIds };
