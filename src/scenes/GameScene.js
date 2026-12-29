@@ -40,6 +40,7 @@ import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { Tutorial } from "../game/Tutorial.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
@@ -778,6 +779,10 @@ export class GameScene {
                 keyMap: this.keyMap
             });
         }
+        if (params.tutorial) {
+            if (!saved) this.base.markTierResearched(this.playerId, 2);
+            this.tutorial = new Tutorial(camera, params.trainingProgress);
+        }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
             const skirmishAI = new SkirmishMatchAI({
                 world: this.world,
@@ -1044,6 +1049,7 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
@@ -2399,6 +2405,7 @@ export class GameScene {
             });
         }
         this.inGameMenu.open();
+        this.tutorial?.openedMenu();
         listSaveMetas().then((metas) => {
             this.inGameMenu?.setHasSave(metas.length > 0);
         }).catch(() => {});
@@ -2615,6 +2622,10 @@ export class GameScene {
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
     checkMatchOutcome() {
         if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
+        if (this.tutorial) {
+            if (this.tutorial.update(this)) this.endMatch("won", { winner: this.playerId, reason: "tutorial" });
+            return null;
+        }
         const verdict = evaluateMatchOutcome({
             world: this.world,
             match: this.match,
@@ -2758,6 +2769,7 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
@@ -3285,6 +3297,8 @@ export class GameScene {
     }
 
     exit() {
+        this.tutorial?.destroy();
+        this.tutorial = null;
         const { inputHandler, camera } = this.services;
 
         this.cleanupContextListeners?.();
