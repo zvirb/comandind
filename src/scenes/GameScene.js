@@ -77,6 +77,13 @@ import {
     captureCampaignCarryOver,
     deserializeCampaignCarryOver
 } from "../campaign/carryOver.js";
+import {
+    SAMPLE_TEST_MISSION,
+    applyMissionBaseDamage,
+    buildMissionBriefing,
+    loadMissionFile
+} from "../campaign/missionFile.js";
+import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
@@ -781,6 +788,60 @@ export class GameScene {
                 seed
             });
         }
+        if (params.mission) {
+            this.mission = loadMissionFile(params.mission, {
+                carryOver: carryData,
+                buildingDefs: gameData?.buildings,
+                unitDefs: gameData?.units,
+                playerSide: this.playerId
+            });
+            this.missionLosses = applyMissionBaseDamage({
+                world: this.world,
+                tileMap: this.tileMap,
+                mission: this.mission,
+                playerSide: this.playerId,
+                entityFactory: this.entityFactory,
+                buildingDefs: gameData?.buildings,
+                unitDefs: gameData?.units,
+                rules: gameData?.rules
+            });
+            this.missionBriefing = buildMissionBriefing(this.mission, this.missionLosses);
+            if (this.mission.grow && this.tileMap) {
+                const nextGround = this.mission.grow.ground
+                    ?? this.mission.grow.mapFile
+                    ?? generateCampaignGround({
+                        width: this.tileMap.width * 2,
+                        height: this.tileMap.height * 2,
+                        seed: this.mission.grow.seed ?? 1,
+                        biome: this.mission.grow.biome ?? this.mapBiome ?? "temperate",
+                        tileSize: this.tileMap.tileSize
+                    });
+                this.growMap(this.mission.grow.direction, nextGround);
+            }
+            if (Array.isArray(this.mission.spawns) && this.mission.spawns.length > 0) {
+                spawnMissionEntities(this.mission.spawns, {
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    entityFactory: this.entityFactory,
+                    defaultOwner: this.playerId,
+                    rules: gameData?.rules
+                });
+            }
+            this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+            this.missionRuntime = new MissionRuntime(this.mission, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+                playerSide: this.playerId,
+                rules: gameData?.rules,
+                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000)
+            });
+            if (this.missionBriefing.lossSummary) {
+                this.showNotice?.(this.missionBriefing.lossSummary, 10000);
+            }
+        }
         if (!params.christmas && !isSpriteTest()) {
             const initialAssets = collectSideAssets(this.world, {
                 buildingDefs: gameData?.buildings,
@@ -1334,6 +1395,7 @@ export class GameScene {
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         this.shortcuts?.shiftPosition(shift);
+        this.missionRuntime?.shiftPosition?.(shift);
         return shift;
     }
 
@@ -1579,6 +1641,63 @@ export class GameScene {
         this.power?.refresh?.();
         this.baseControls?.refresh?.();
         return generated;
+    }
+
+    /** Set up the CM03 sample mission base damage (1 rubble, 2 damaged) and loss notice for visual verification. */
+    activateMissionDemo() {
+        this.setupCampaignMap({ size: 128, seed: 1951 });
+        const gameData = this.services.gameData;
+        const mission = loadMissionFile(SAMPLE_TEST_MISSION, {
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            playerSide: this.playerId
+        });
+        const losses = applyMissionBaseDamage({
+            world: this.world,
+            tileMap: this.tileMap,
+            mission,
+            playerSide: this.playerId,
+            entityFactory: this.entityFactory,
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            rules: gameData?.rules
+        });
+        const briefing = buildMissionBriefing(mission, losses);
+        const enemy = (this.match?.players || []).find((p) => p?.id && p.id !== this.playerId && p.type !== "open" && !p.neutral);
+        const enemySide = enemy?.id || "factionB";
+        spawnMissionEntities([
+            { kind: "unit", type: "scout", owner: enemySide, tx: 76, ty: 54, tag: "enemy-spotter" }
+        ], {
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            defaultOwner: enemySide,
+            rules: gameData?.rules
+        });
+        this.mission = mission;
+        this.missionLosses = losses;
+        this.missionBriefing = briefing;
+        this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+        this.missionRuntime = new MissionRuntime(mission, {
+            world: this.world,
+            match: this.match,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            playerSide: this.playerId,
+            rules: gameData?.rules,
+            onMessage: null
+        });
+        this.power?.refresh?.();
+        this.baseControls?.refresh?.();
+        if (briefing.lossSummary) {
+            this.showNotice?.(briefing.lossSummary, 20000);
+        }
+        return {
+            destroyed: losses.destroyed.length,
+            damaged: losses.damaged.length,
+            lossSummary: briefing.lossSummary
+        };
     }
 
     /** Ships and docks of the sides in the match, once its map has grown to the sea. */
@@ -2984,6 +3103,32 @@ export class GameScene {
         if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
         if (this.tutorial) {
             if (this.tutorial.update(this)) this.endMatch("won", { winner: this.playerId, reason: "tutorial" });
+            return null;
+        }
+        if (this.missionRuntime) {
+            const nowMs = this.world.simTimeMs ?? 0;
+            const dtSec = Math.max(0, (nowMs - (this._lastMissionSimMs ?? nowMs)) / 1000);
+            this._lastMissionSimMs = nowMs;
+            const result = this.missionRuntime.update(dtSec);
+            if (result.status === "won") {
+                this.endMatch("won", { winner: this.playerId, reason: result.reason || "mission-goals" });
+                return null;
+            }
+            if (result.status === "lost") {
+                this.endMatch("lost", { winner: null, reason: result.reason || "mission-failed" });
+                return null;
+            }
+            const assets = collectSideAssets(this.world, {
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units
+            }).get(this.playerId) || { vitalBuildings: 0, hqs: 0, mcvs: 0, units: 0 };
+            const defeated = this.missionRuntime.mission.allowNoBase
+                ? (assets.vitalBuildings === 0 && assets.units === 0)
+                : (assets.vitalBuildings === 0 && assets.mcvs === 0);
+            if (defeated) {
+                this.endMatch("lost", { winner: null, reason: "base-lost" });
+                return null;
+            }
             return null;
         }
         const verdict = evaluateMatchOutcome({
