@@ -196,12 +196,21 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         }
         const ac = entity.getComponent?.("AircraftComponent");
         if (ac) {
-            mixStr(`AC:${ac.aircraftId},${ac.flightMode ?? "r"},${ac.state},${Math.trunc(ac.ammo || 0)},${toFixed(ac.ammoProgress || 0)},${toFixed(ac.heading || 0)},${toFixed(ac.loiterAngle || 0)},${ac.homePadId ?? 0},${ac.interceptTargetId ?? 0},${ac.escortTargetId ?? 0}|`);
+            const carrierTag = ac.homeCarrierId !== null && ac.homeCarrierId !== undefined ? `,c${ac.homeCarrierId}` : "";
+            const fuelTag = ac.fuel !== null && ac.fuel !== undefined ? `,f${toFixed(ac.fuel)}` : "";
+            mixStr(`AC:${ac.aircraftId},${ac.flightMode ?? "r"},${ac.state},${Math.trunc(ac.ammo || 0)},${toFixed(ac.ammoProgress || 0)},${toFixed(ac.heading || 0)},${toFixed(ac.loiterAngle || 0)},${ac.homePadId ?? 0},${ac.interceptTargetId ?? 0},${ac.escortTargetId ?? 0}${carrierTag}${fuelTag}|`);
         }
         const hp = entity.getComponent?.("HelipadComponent");
         if (hp) {
             const docked = Array.isArray(hp.dockedAircraftIds) ? hp.dockedAircraftIds.join(",") : "";
             mixStr(`HP:${hp.faction},${hp.capacity},${toFixed(hp.runwayLength || 0)},${docked}|`);
+        }
+        const cd = entity.getComponent?.("CarrierDeckComponent");
+        if (cd) {
+            const emb = Array.isArray(cd.embarkedAircraftIds) ? cd.embarkedAircraftIds.join(",") : "";
+            const asg = Array.isArray(cd.assignedAircraftIds) ? cd.assignedAircraftIds.join(",") : "";
+            const op = cd.activeOp ? `${cd.activeOp.kind}:${cd.activeOp.aircraftId}:${toFixed(cd.activeOp.remainingSec || 0)}` : "n";
+            mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
         }
         mixStr(";");
     }

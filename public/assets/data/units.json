@@ -1341,7 +1341,14 @@
     },
     "abilities": {
       "floatingAirfield": true,
-      "aircraftCapacity": 6
+      "aircraftCapacity": 6,
+      "allowedAircraft": [
+        "jet-fighter",
+        "ground-attack-plane",
+        "spotter-plane",
+        "tandem-helicopter",
+        "air"
+      ]
     },
     "tooltip": {
       "role": "Floating airfield carrying 4-6 planes (10x3)",
@@ -1371,6 +1378,17 @@
           "role": "UNCC fleet carrier (10x3)",
           "strongAgainst": "Long-range air projection",
           "weakAgainst": "Cruisers and torpedo craft"
+        },
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 6,
+          "allowedAircraft": [
+            "jet-fighter",
+            "ground-attack-plane",
+            "spotter-plane",
+            "tandem-helicopter",
+            "air"
+          ]
         }
       },
       "factionB": {
@@ -1383,7 +1401,10 @@
         "voiceSet": "nalf-naval",
         "abilities": {
           "floatingAirfield": true,
-          "aircraftCapacity": 4
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "armed-trainer"
+          ]
         },
         "tooltip": {
           "role": "NALF converted merchant carrier (10x3)",
@@ -1401,7 +1422,11 @@
         "voiceSet": "gec-naval",
         "abilities": {
           "floatingAirfield": true,
-          "aircraftCapacity": 4
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "turboprop-strike",
+            "air"
+          ]
         },
         "tooltip": {
           "role": "GEC turboprop carrier (10x3)",

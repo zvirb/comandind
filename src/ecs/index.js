@@ -120,7 +120,11 @@ export {
     HelipadComponent,
     AircraftComponent,
     canWeaponHitAircraft,
-    AirUnitSystem
+    AirUnitSystem,
+    resolveCarrierDeckSpec,
+    CarrierDeckComponent,
+    getCarrierDeckSummary,
+    CarrierSystem
 } from "./air/index.js";
 export {
     REFUEL_COMMAND,

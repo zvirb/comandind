@@ -9,3 +9,9 @@ export {
     canWeaponHitAircraft,
     AirUnitSystem
 } from "./AirUnits.js";
+export {
+    resolveCarrierDeckSpec,
+    CarrierDeckComponent,
+    getCarrierDeckSummary,
+    CarrierSystem
+} from "./CarrierSystem.js";

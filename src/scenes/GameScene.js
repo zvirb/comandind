@@ -12,6 +12,7 @@ import {
     BuildingDamageSystem,
     NavalCombatSystem,
     AirUnitSystem,
+    CarrierSystem,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -465,6 +466,11 @@ export class GameScene {
         this.world.addSystem(this.navalCombatSystem);
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
+        this.carrierSystem = new CarrierSystem(this.world, {
+            unitDefs: gameData.units,
+            airUnitSystem: this.airUnitSystem
+        });
+        this.world.addSystem(this.carrierSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -3421,6 +3427,7 @@ export class GameScene {
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
+        this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;
         this.stealthSystem = null;
