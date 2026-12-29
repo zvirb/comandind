@@ -70,7 +70,7 @@ export const ROSTER_1950 = {
             "air-defence-missile-site": { "name": "Air Defence Missile Site", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
             "battleship-turret": { "name": "Battleship Turret", "width": 3, "height": 3, "headroomTiles": 1.6, "facings": 1, "covers": null },
             "dragons-teeth": { "name": "Dragon's Teeth", "width": 1, "height": 1, "headroomTiles": 0.5, "facings": 1, "covers": null },
-            "guard-tower": { "name": "Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.0, "facings": 1, "covers": null }
+            "guard-tower": { "name": "Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.6, "facings": 1, "covers": null }
         }
     },
     "b": {
@@ -142,7 +142,7 @@ export const ROSTER_1950 = {
             "fuel-drum-trap": { "name": "Fuel Drum Trap", "width": 1, "height": 1, "headroomTiles": 0.2, "facings": 1, "covers": null },
             "torpedo-boathouse": { "name": "Torpedo Boathouse", "width": 2, "height": 3, "headroomTiles": 1.3, "facings": 4, "covers": null },
             "buried-tank": { "name": "Buried Tank", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null },
-            "scaffold-guard-tower": { "name": "Scaffold Guard Tower", "width": 1, "height": 1, "headroomTiles": 1.9, "facings": 1, "covers": null }
+            "scaffold-guard-tower": { "name": "Scaffold Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.5, "facings": 1, "covers": null }
         }
     },
     "c": {
@@ -211,7 +211,7 @@ export const ROSTER_1950 = {
             "upright-missile-battery": { "name": "Upright Missile Battery", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null },
             "harbour-mine-station": { "name": "Harbour Mine Station", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
             "rising-turret": { "name": "Rising Turret", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null },
-            "alpine-guard-tower": { "name": "Alpine Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.1, "facings": 1, "covers": null }
+            "alpine-guard-tower": { "name": "Alpine Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.7, "facings": 1, "covers": null }
         }
     }
 };

@@ -256,7 +256,7 @@ Q("Q88", "Which 1950s guard towers should we add to the queue?",
   ["(Recommended) Add a 1x1 elevated 1950s Guard Tower to UNCC (and asymmetric equivalents for NALF and GEC) in the queue",
    "Add a 1950s Guard Tower (and Advanced Guard Tower) for UNCC only in the queue",
    "Add both a T1 Guard Tower and a T2/T3 Advanced Guard Tower for all three 1950s factions in the queue"], 0,
-  "Markus, 29 Dec 2026: 2050 already has the NCZM Guard Tower (`turret`) and Advanced Guard Tower (`aa-site`), while the 1950s roster had Pillboxes and an unarmed Searchlight Tower without elevated gun watchtowers.",
+  "Markus, 29 Dec 2026: 2050 already has the NCZM Guard Tower (`turret`) and Advanced Guard Tower (`aa-site`), while the 1950s roster had Pillboxes and an unarmed Searchlight Tower without elevated gun watchtowers. They must all be tall, improve viewing at distance, and identify enemies at night with searchlights and/or flares.",
   blocks=[])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
@@ -5726,14 +5726,16 @@ for fk, fname in FACTIONS:
         _is_gun_anchor_1950 = bid in ("pillbox", "twin-gun-battery", "flak-pit", "searchlight-tower", "garrison-blockhouse", "guard-tower",
                                       "dug-in-gun", "quad-gun-pit", "mortar-nest", "log-bunker", "buried-tank", "scaffold-guard-tower",
                                       "autocannon-pillbox", "oerlikon-flak-post", "hypergolic-casemate", "wire-guided-post", "rising-turret", "alpine-guard-tower")
+        _is_guard_tower_1950 = bid in ("guard-tower", "scaffold-guard-tower", "alpine-guard-tower")
         J(sid, f"{fname} stats and config: {name}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["F19", "DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"],
           goal=f"Data entry for the {name} (`{bid}`, {b['w']}x{b['h']} tiles, tier {b['tier']}): no art. {b['job']}",
-          read=["docs/gameplay/buildings-1950.md"] + ([WALLS] if (_is_wall_1950 or _is_gun_anchor_1950) else []),
+          read=["docs/gameplay/buildings-1950.md"] + ([WALLS] if (_is_wall_1950 or _is_gun_anchor_1950) else []) + (["docs/gameplay/flares-gas-smog-and-fire.md"] if _is_guard_tower_1950 else []),
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
               "What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.", "Tooltip text."]
              + (["Configure `wallFamily`, `maxWallSpanTiles` (`8`), corner-post vs per-section costs, and separate dedicated `3x1`/`1x3` gate entry (`blast-gate`, `barricade-gate` or `perimeter-gate` where applicable) per `docs/gameplay/walls-and-gates.md` (`B06`)."] if _is_wall_1950 else [])
-             + (["Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors."] if _is_gun_anchor_1950 else []),
+             + (["Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors."] if _is_gun_anchor_1950 else [])
+             + (["Tall watchtower (`headroomTiles` >= 2.5): grant extended long-distance `sight` over walls and wire night-time enemy identification/illumination (`searchlight: true` and/or white flare illumination `U28` per faction)."] if _is_guard_tower_1950 else []),
           gate="Schema valid; tests check prerequisites, production lists and that only its own faction can build it.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):

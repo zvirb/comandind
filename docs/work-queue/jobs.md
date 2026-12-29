@@ -901,7 +901,7 @@ A. (Recommended) Add a 1x1 elevated 1950s Guard Tower to UNCC (and asymmetric eq
 B. Add a 1950s Guard Tower (and Advanced Guard Tower) for UNCC only in the queue
 C. Add both a T1 Guard Tower and a T2/T3 Advanced Guard Tower for all three 1950s factions in the queue
 
-Why the recommendation: Markus, 29 Dec 2026: 2050 already has the NCZM Guard Tower (`turret`) and Advanced Guard Tower (`aa-site`), while the 1950s roster had Pillboxes and an unarmed Searchlight Tower without elevated gun watchtowers.
+Why the recommendation: Markus, 29 Dec 2026: 2050 already has the NCZM Guard Tower (`turret`) and Advanced Guard Tower (`aa-site`), while the 1950s roster had Pillboxes and an unarmed Searchlight Tower without elevated gun watchtowers. They must all be tall, improve viewing at distance, and identify enemies at night with searchlights and/or flares.
 
 **Markus's answer:** (Recommended) Add a 1x1 elevated 1950s Guard Tower to UNCC (and asymmetric equivalents for NALF and GEC) in the queue
 
@@ -18467,7 +18467,7 @@ _Queue position 1004 · size M · area art/buildings/a-1950-dragons-teeth_
 
 ## GA-W34 | Faction A 1950s graphics: UNCC Guard Tower
 
-**Goal:** The UNCC Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Elevated steel watchtower with a shielded machine-gun platform. Sees further and shoots over walls and Dragon's Teeth; reaches further than a Pillbox. Look: Bolted olive-drab lattice steel tower on four concrete footings, with an armoured observation cab, sandbagged parapet, twin .50-calibre machine guns on a ring mount and a small pale-blue pennant. Real model: Cold War border guard towers and Korean War perimeter watchtowers.
+**Goal:** The UNCC Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Tall steel watchtower with a shielded machine-gun platform and a roof-mounted searchlight. Improves long-distance sight over walls and Dragon's Teeth, reaches further than a Pillbox, and sweeps its searchlight at night to spot and identify enemies. Look: Tall bolted olive-drab lattice steel tower on four concrete footings, with a high armoured observation cab, sandbagged parapet, twin .50-calibre machine guns, a swivelling roof searchlight and a small pale-blue pennant. Real model: Cold War border guard towers and Korean War perimeter watchtowers.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -21202,7 +21202,7 @@ _Queue position 1131 · size M · area art/buildings/b-1950-buried-tank_
 
 ## GB-W33 | Faction B 1950s graphics: NALF Scaffold Guard Tower
 
-**Goal:** The NALF Scaffold Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Cheap elevated timber-and-pipe watchtower with a heavy machine gun and spotter slit. Sees further over dunes and walls than a Dug-in Gun, though shells and fire break it quickly. Look: Cross-braced timber and welded scaffold-pipe tower wrapped in camouflage netting and sandbags at the platform, a corrugated tin roof, a ladder and a pintle-mounted heavy machine gun. Real model: Improvised desert and border watchtowers of the 1940s and 1950s.
+**Goal:** The NALF Scaffold Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Cheap, tall timber-and-pipe watchtower with a heavy machine gun, spotter slit and white flare launcher. Improves long-distance sight over dunes and walls, and fires flares at night to light up and identify enemies without grid power; shells and fire break it quickly. Look: Tall cross-braced timber and welded scaffold-pipe tower wrapped in camouflage netting and sandbags at the high platform, a corrugated tin roof, a long ladder, a pintle-mounted heavy machine gun and a flare rack. Real model: Improvised desert and border watchtowers of the 1940s and 1950s.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -24156,7 +24156,7 @@ _Queue position 1320 · size M · area art/buildings/c-1950-rising-turret_
 
 ## GC-W32 | Faction C 1950s graphics: GEC Alpine Guard Tower
 
-**Goal:** The GEC Alpine Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Precast concrete observation and light autocannon tower. Sees further and fires over perimeter walls; links its optical sights to nearby Geneva guns. Look: Slim precast slate-ivory concrete column with a cantilevered octagonal armoured cupola, narrow tinted rangefinder slits, a single 20 mm gun barrel and an external steel service ladder. Real model: Swiss Alpine border observation and fortress guard towers, 1950s.
+**Goal:** The GEC Alpine Guard Tower of the 1950s base game (1x1 tiles, tier 1), graphics only. Tall precast concrete observation and 20 mm autocannon tower with a focused arc searchlight and signal flares. Improves long-distance sight over perimeter walls, spots and identifies enemies at night, and links its optical sights to nearby Geneva guns. Look: Tall slim precast slate-ivory concrete column with a high cantilevered octagonal armoured cupola, narrow tinted rangefinder slits, a single 20 mm gun barrel, a compact arc searchlight, flare tubes and an external steel service ladder. Real model: Swiss Alpine border observation and fortress guard towers, 1950s.
 
 **Read first:** `docs/gameplay/buildings-1950.md`; `docs/design-system/faction-identity-sheets.md`; `docs/expansion-2050/storyboard-1950-first-war.md`
 
@@ -26310,11 +26310,11 @@ _Queue position 1427 · size S · area public/assets/data/buildings.json_
 
 ## SA-W34 | Faction A stats and config: UNCC Guard Tower
 
-**Goal:** Data entry for the UNCC Guard Tower (`guard-tower`, 1x1 tiles, tier 1): no art. Elevated steel watchtower with a shielded machine-gun platform. Sees further and shoots over walls and Dragon's Teeth; reaches further than a Pillbox.
+**Goal:** Data entry for the UNCC Guard Tower (`guard-tower`, 1x1 tiles, tier 1): no art. Tall steel watchtower with a shielded machine-gun platform and a roof-mounted searchlight. Improves long-distance sight over walls and Dragon's Teeth, reaches further than a Pillbox, and sweeps its searchlight at night to spot and identify enemies.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`
+**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`; `docs/gameplay/flares-gas-smog-and-fire.md`
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
@@ -26322,6 +26322,7 @@ _Queue position 1427 · size S · area public/assets/data/buildings.json_
 3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
 4. Tooltip text.
 5. Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors.
+6. Tall watchtower (`headroomTiles` >= 2.5): grant extended long-distance `sight` over walls and wire night-time enemy identification/illumination (`searchlight: true` and/or white flare illumination `U28` per faction).
 
 **Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
 
@@ -28508,11 +28509,11 @@ _Queue position 1516 · size S · area public/assets/data/buildings.json_
 
 ## SB-W33 | Faction B stats and config: NALF Scaffold Guard Tower
 
-**Goal:** Data entry for the NALF Scaffold Guard Tower (`scaffold-guard-tower`, 1x1 tiles, tier 1): no art. Cheap elevated timber-and-pipe watchtower with a heavy machine gun and spotter slit. Sees further over dunes and walls than a Dug-in Gun, though shells and fire break it quickly.
+**Goal:** Data entry for the NALF Scaffold Guard Tower (`scaffold-guard-tower`, 1x1 tiles, tier 1): no art. Cheap, tall timber-and-pipe watchtower with a heavy machine gun, spotter slit and white flare launcher. Improves long-distance sight over dunes and walls, and fires flares at night to light up and identify enemies without grid power; shells and fire break it quickly.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`
+**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`; `docs/gameplay/flares-gas-smog-and-fire.md`
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
@@ -28520,6 +28521,7 @@ _Queue position 1516 · size S · area public/assets/data/buildings.json_
 3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
 4. Tooltip text.
 5. Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors.
+6. Tall watchtower (`headroomTiles` >= 2.5): grant extended long-distance `sight` over walls and wire night-time enemy identification/illumination (`searchlight: true` and/or white flare illumination `U28` per faction).
 
 **Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
 
@@ -30640,11 +30642,11 @@ _Queue position 1640 · size S · area public/assets/data/buildings.json_
 
 ## SC-W32 | Faction C stats and config: GEC Alpine Guard Tower
 
-**Goal:** Data entry for the GEC Alpine Guard Tower (`alpine-guard-tower`, 1x1 tiles, tier 1): no art. Precast concrete observation and light autocannon tower. Sees further and fires over perimeter walls; links its optical sights to nearby Geneva guns.
+**Goal:** Data entry for the GEC Alpine Guard Tower (`alpine-guard-tower`, 1x1 tiles, tier 1): no art. Tall precast concrete observation and 20 mm autocannon tower with a focused arc searchlight and signal flares. Improves long-distance sight over perimeter walls, spots and identifies enemies at night, and links its optical sights to nearby Geneva guns.
 
 **Decisions this job follows:** Q49, Q59 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`
+**Read first:** `docs/gameplay/buildings-1950.md`; `docs/gameplay/walls-and-gates.md`; `docs/gameplay/flares-gas-smog-and-fire.md`
 
 **Do:**
 1. Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.
@@ -30652,6 +30654,7 @@ _Queue position 1640 · size S · area public/assets/data/buildings.json_
 3. What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.
 4. Tooltip text.
 5. Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors.
+6. Tall watchtower (`headroomTiles` >= 2.5): grant extended long-distance `sight` over walls and wire night-time enemy identification/illumination (`searchlight: true` and/or white flare illumination `U28` per faction).
 
 **Gate:** Schema valid; tests check prerequisites, production lists and that only its own faction can build it.
 
