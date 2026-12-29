@@ -829,6 +829,57 @@
             "stockpileShare": { "type": "number", "minimum": 0, "maximum": 1 },
             "stockpileCap": { "type": "integer", "minimum": 0 }
           }
+        },
+        "difficulty": {
+          "type": "object",
+          "required": ["easy", "normal", "hard", "brutal"],
+          "additionalProperties": false,
+          "properties": {
+            "easy": {
+              "type": "object",
+              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "additionalProperties": false,
+              "properties": {
+                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "normal": {
+              "type": "object",
+              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "additionalProperties": false,
+              "properties": {
+                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "hard": {
+              "type": "object",
+              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "additionalProperties": false,
+              "properties": {
+                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "brutal": {
+              "type": "object",
+              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "additionalProperties": false,
+              "properties": {
+                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            }
+          }
         }
       }
     },
