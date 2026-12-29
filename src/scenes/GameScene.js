@@ -57,6 +57,7 @@ import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.js";
+import { initTownRequests, stepAllTownRequests } from "../game/townRequests.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
@@ -744,6 +745,7 @@ export class GameScene {
                 initTownServices(t, { climate });
                 initTownMood(t);
                 initTownInfluence(t);
+                initTownRequests(t);
                 initTownGathering(t);
                 initTownTech(t, { match: this.match, startingSize: t.size });
                 initTownResidents(t, { seed });
@@ -2928,6 +2930,7 @@ export class GameScene {
             stepAllTownServices(this.match, deltaTime);
             stepAllTownMoods(this.match, deltaTime);
             stepAllTownInfluence(this.match, deltaTime);
+            stepAllTownRequests(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             stepAllTownBuilders(this.match, deltaTime);
             stepAllTownGathering(this.match, deltaTime);
