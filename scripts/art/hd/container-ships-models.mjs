@@ -149,6 +149,7 @@ function createTankerHullGeometry(THREE, length, beam, height) {
 }
 
 export function buildContainerShip(THREE, spec) {
+    if (spec.variant === "nalf-freighter") return buildNalfFreighter(THREE, spec);
     const root = new THREE.Group();
     const hullGroup = new THREE.Group();
     root.add(hullGroup);
@@ -456,6 +457,451 @@ export function buildContainerShip(THREE, spec) {
             hullGroup.rotation.z = 0.12 + phase * 0.34;
             hullGroup.rotation.x = 0.08 + phase * 0.22;
             hullGroup.position.y = -0.20 - phase * 0.95;
+        }
+    }
+
+    return { root, applyPose };
+}
+
+/** Generate a weathered rusty freighter hull texture with bolted patch plates and heavy streaking. */
+function makeRustyHullTexture(THREE, baseHex) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Horizontal strakes and vertical riveted joints
+    ctx.strokeStyle = "rgba(22, 16, 14, 0.38)";
+    ctx.lineWidth = 1.6;
+    for (let y = 14; y < 128; y += 20) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+    }
+    for (let x = 0; x < 256; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke();
+        ctx.fillStyle = "rgba(26, 18, 14, 0.35)";
+        for (let y = 10; y < 128; y += 12) ctx.fillRect(x + 2, y, 2, 2);
+    }
+    // Bolted mismatched repair patches
+    const patches = [[18, 28, 34, 22, "#4F4640"], [96, 52, 42, 24, "#7B442E"], [182, 24, 30, 26, "#5C5852"], [144, 72, 36, 20, "#6E3A24"]];
+    for (const [px, py, pw, ph, col] of patches) {
+        ctx.fillStyle = col;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = "rgba(20, 14, 12, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px, py, pw, ph);
+    }
+    // Heavy rust streaks bleeding down from scuppers
+    for (let i = 0; i < 12; i++) {
+        const sx = (i * 23 + 7) % 256;
+        const g = ctx.createLinearGradient(sx, 12, sx, 118);
+        g.addColorStop(0, "rgba(138, 62, 28, 0.45)");
+        g.addColorStop(1, "rgba(88, 38, 18, 0.05)");
+        ctx.fillStyle = g;
+        ctx.fillRect(sx, 12, 5 + (i % 3) * 3, 90);
+    }
+    const gBot = ctx.createLinearGradient(0, 74, 0, 128);
+    gBot.addColorStop(0, "rgba(102, 44, 22, 0)");
+    gBot.addColorStop(1, "rgba(74, 30, 16, 0.52)");
+    ctx.fillStyle = gBot;
+    ctx.fillRect(0, 74, 256, 54);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 1);
+    return tex;
+}
+
+/** Generate a planked timber deck texture laid over holds, with chalked bay outlines & chain lashings. */
+function makePlankedDeckTexture(THREE, deckHex, rows = 6, cols = 3) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = deckHex;
+    ctx.fillRect(0, 0, 256, 512);
+
+    // Individual weathered timber planks running fore-aft
+    const plankW = 8;
+    for (let x = 0; x < 256; x += plankW) {
+        const shade = ((x * 37) % 21) - 10;
+        ctx.fillStyle = shade > 0 ? `rgba(195,168,128,${shade * 0.016})` : `rgba(38,24,14,${-shade * 0.022})`;
+        ctx.fillRect(x, 0, plankW - 1, 512);
+        ctx.strokeStyle = "rgba(32, 20, 12, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+    }
+    // Cross butt-joints & weathered tar lines
+    ctx.strokeStyle = "rgba(36, 22, 12, 0.36)";
+    for (let y = 0; y < 512; y += 26) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+    }
+    // Faded chalk & yellow-ochre deck cargo bay outlines
+    const padX = 20;
+    const padY = 24;
+    const cellW = (256 - padX * 2) / cols;
+    const cellH = (512 - padY * 2) / rows;
+    for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+            const x = padX + col * cellW + 5;
+            const y = padY + r * cellH + 5;
+            const w = cellW - 10;
+            const h = cellH - 10;
+            ctx.strokeStyle = "rgba(232, 214, 174, 0.72)";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([8, 4]);
+            ctx.strokeRect(x, y, w, h);
+            ctx.setLineDash([]);
+
+            // Iron lashing D-rings & timber dunnage bars
+            ctx.fillStyle = "rgba(74, 52, 34, 0.9)";
+            ctx.fillRect(x + 4, y + 8, w - 8, 4);
+            ctx.fillRect(x + 4, y + h - 12, w - 8, 4);
+            ctx.fillStyle = "rgba(204, 134, 48, 0.85)";
+            ctx.fillRect(x - 1, y - 1, 5, 5);
+            ctx.fillRect(x + w - 4, y - 1, 5, 5);
+            ctx.fillRect(x - 1, y + h - 4, 5, 5);
+            ctx.fillRect(x + w - 4, y + h - 4, 5, 5);
+        }
+    }
+    return new THREE.CanvasTexture(c);
+}
+
+/** Fuller, bluff-bowed tramp freighter hull profile (-Z = bow, +Z = stern). */
+function createFreighterHullGeometry(THREE, length, beam, height) {
+    const halfL = length / 2;
+    const halfB = beam / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -halfL);
+    shape.bezierCurveTo(halfB * 0.62, -halfL * 0.90, halfB * 0.98, -halfL * 0.68, halfB, -halfL * 0.42);
+    shape.lineTo(halfB, halfL * 0.72);
+    shape.bezierCurveTo(halfB * 0.96, halfL * 0.92, halfB * 0.62, halfL * 0.99, 0, halfL);
+    shape.bezierCurveTo(-halfB * 0.62, halfL * 0.99, -halfB * 0.96, halfL * 0.92, -halfB, halfL * 0.72);
+    shape.lineTo(-halfB, -halfL * 0.42);
+    shape.bezierCurveTo(-halfB * 0.98, -halfL * 0.68, -halfB * 0.62, -halfL * 0.90, 0, -halfL);
+
+    const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: height,
+        bevelEnabled: true,
+        bevelThickness: 0.06,
+        bevelSize: 0.05,
+        bevelSegments: 2,
+        curveSegments: 14
+    });
+    // rotateX(-PI/2) maps 2D -y to +z, so rotateY(PI) keeps sharp bow at -z
+    geom.rotateX(-Math.PI / 2);
+    geom.rotateY(Math.PI);
+    return geom;
+}
+
+/**
+ * `b-container-ship` ("NALF Deck-Cargo Freighter"):
+ * Stretched rusty tramp freighter with cut-down stub masts, planked timber deck
+ * laid over raised cargo hold coamings, rusted chain lashings, patched aft
+ * deckhouse with corrugated awnings, twin stumpy funnels, and a heavy salvage
+ * derrick boom.
+ */
+function buildNalfFreighter(THREE, spec) {
+    const root = new THREE.Group();
+    const hullGroup = new THREE.Group();
+    root.add(hullGroup);
+
+    const L = spec.hullLength || 16.0;
+    const B = spec.hullBeam || 4.0;
+    const halfL = L / 2;
+    const halfB = B / 2;
+
+    const hullTex = makeRustyHullTexture(THREE, spec.hullColor);
+    const hullMat = new THREE.MeshStandardMaterial({ map: hullTex, roughness: 0.78, metalness: 0.36 });
+    const bootMat = stdMat(THREE, spec.bootColor, { roughness: 0.86, metalness: 0.14 });
+    const steelDeckMat = stdMat(THREE, "#443A34", { roughness: 0.82, metalness: 0.34 });
+    const plankTex = makePlankedDeckTexture(THREE, spec.deckColor, spec.containerSlots?.rows || 6, spec.containerSlots?.cols || 3);
+    const plankDeckMat = new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.88, metalness: 0.06 });
+    const superMat = stdMat(THREE, spec.superColor, { roughness: 0.76, metalness: 0.16 });
+    const corrugatedMat = stdMat(THREE, "#6D6A62", { roughness: 0.72, metalness: 0.44 });
+    const rustSteel = stdMat(THREE, "#3F2D24", { roughness: 0.82, metalness: 0.48 });
+    const chainMat = stdMat(THREE, "#5A4434", { roughness: 0.74, metalness: 0.65 });
+    const timberMat = stdMat(THREE, "#7B5B3A", { roughness: 0.90, metalness: 0.02 });
+    const canvasMat = stdMat(THREE, "#9E9176", { roughness: 0.94, metalness: 0.02 });
+    const glassMat = stdMat(THREE, "#222E34", { roughness: 0.28, metalness: 0.58 });
+    const teamMat = stdMat(THREE, 0xe0522c, { roughness: 0.52, metalness: 0.20 });
+
+    // ---- 1. Bluff rusty freighter hull + dark red-brown boot ----
+    const boot = new THREE.Mesh(createFreighterHullGeometry(THREE, L * 0.985, B * 0.96, 0.34), bootMat);
+    boot.position.y = -0.05;
+    hullGroup.add(boot);
+
+    const upperHull = new THREE.Mesh(createFreighterHullGeometry(THREE, L, B, 0.92), hullMat);
+    upperHull.position.y = 0.24;
+    hullGroup.add(upperHull);
+
+    const mainDeck = new THREE.Mesh(createFreighterHullGeometry(THREE, L * 0.96, B * 0.92, 0.08), steelDeckMat);
+    mainDeck.position.y = 1.16;
+    hullGroup.add(mainDeck);
+
+    // Tall bluff forecastle with patched bulwarks
+    const focsle = new THREE.Mesh(createFreighterHullGeometry(THREE, L * 0.20, B * 0.93, 0.62), hullMat);
+    focsle.position.set(0, 1.18, -halfL * 0.80);
+    hullGroup.add(focsle);
+
+    // Bow jackstaff & team pennant
+    const jackstaff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.18, 8), rustSteel);
+    jackstaff.position.set(0, 2.34, -halfL * 0.95);
+    hullGroup.add(jackstaff);
+    const pennant = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.44, 0.92), teamMat));
+    pennant.position.set(0, 2.66, -halfL * 0.89);
+    hullGroup.add(pennant);
+
+    // Tyre fenders hung along both rusty flanks (improvised dock protection)
+    for (const sx of [-1, 1]) {
+        const stripe = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, L * 0.44), teamMat));
+        stripe.position.set(sx * (halfB + 0.02), 0.96, -halfL * 0.14);
+        hullGroup.add(stripe);
+        for (const zOff of [-halfL * 0.45, -halfL * 0.15, halfL * 0.18, halfL * 0.46]) {
+            const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 10), rustSteel);
+            tyre.rotation.y = Math.PI / 2;
+            tyre.position.set(sx * (halfB + 0.05), 0.64, zOff);
+            hullGroup.add(tyre);
+        }
+    }
+
+    // ---- 2. Raised cargo hold coamings + EMPTY planked timber cargo deck ----
+    const deckLen = L * 0.59;
+    const deckWid = B * 0.90;
+    const coaming = new THREE.Mesh(new THREE.BoxGeometry(deckWid * 0.94, 0.34, deckLen * 0.96), rustSteel);
+    coaming.position.set(0, 1.38, -halfL * 0.14);
+    hullGroup.add(coaming);
+
+    const plankDeck = new THREE.Mesh(new THREE.BoxGeometry(deckWid, 0.16, deckLen), plankDeckMat);
+    plankDeck.position.set(0, 1.56, -halfL * 0.14);
+    hullGroup.add(plankDeck);
+
+    // Heavy timber side curbs & rusted chain lashings anchored along both rails
+    for (const sx of [-1, 1]) {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, deckLen), timberMat);
+        curb.position.set(sx * (deckWid / 2 - 0.06), 1.70, -halfL * 0.14);
+        hullGroup.add(curb);
+        for (let i = 0; i < 6; i++) {
+            const cz = -halfL * 0.56 + i * (deckLen / 5.5);
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 0.14), rustSteel);
+            post.position.set(sx * (deckWid / 2 + 0.01), 1.66, cz);
+            hullGroup.add(post);
+            // Diagonal chain lashing stub across deck edge
+            const chain = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), chainMat);
+            chain.position.set(sx * (deckWid / 2 - 0.28), 1.66, cz + 0.24);
+            chain.rotation.y = sx * 0.52;
+            hullGroup.add(chain);
+        }
+    }
+
+    // ---- 3. Cut-down stub masts fore & midships (distinct silhouette!) ----
+    const foreMast = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 2.05, 8), rustSteel);
+    foreMast.position.set(0, 2.72, -halfL * 0.74);
+    hullGroup.add(foreMast);
+    const foreCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.10, 8), timberMat);
+    foreCap.position.set(0, 3.74, -halfL * 0.74);
+    hullGroup.add(foreCap);
+    const foreCross = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.08), rustSteel);
+    foreCross.position.set(0, 3.30, -halfL * 0.74);
+    hullGroup.add(foreCross);
+
+    // Midships cut-down twin goalposts flanking empty cargo deck
+    for (const sx of [-1, 1]) {
+        const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 2.15, 8), rustSteel);
+        gp.position.set(sx * (deckWid * 0.48), 2.52, halfL * 0.18);
+        hullGroup.add(gp);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(deckWid * 1.02, 0.14, 0.14), rustSteel);
+    crossBeam.position.set(0, 3.44, halfL * 0.18);
+    hullGroup.add(crossBeam);
+
+    // ---- 4. Crooked patched aft superstructure, corrugated awning & TWIN stumpy funnels ----
+    const aftZ = halfL * 0.56;
+    const aftBase = new THREE.Mesh(new THREE.BoxGeometry(B * 0.88, 1.18, 3.35), superMat);
+    aftBase.position.set(0, 1.78, aftZ);
+    hullGroup.add(aftBase);
+
+    const bridgeBox = new THREE.Mesh(new THREE.BoxGeometry(B * 0.76, 0.78, 2.05), superMat);
+    bridgeBox.position.set(0, 2.74, aftZ - 0.34);
+    hullGroup.add(bridgeBox);
+
+    // Corrugated steel awning roof over aft bridge wings
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(B * 0.94, 0.10, 1.55), corrugatedMat);
+    awning.position.set(0, 3.18, aftZ - 0.34);
+    hullGroup.add(awning);
+
+    // Bridge windows & canvas dodgers
+    const winFront = new THREE.Mesh(new THREE.BoxGeometry(B * 0.68, 0.22, 0.08), glassMat);
+    winFront.position.set(0, 2.86, aftZ - 1.38);
+    hullGroup.add(winFront);
+    for (const sx of [-1, 1]) {
+        const wingBand = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 1.25), teamMat));
+        wingBand.position.set(sx * (B * 0.45), 2.58, aftZ - 0.34);
+        hullGroup.add(wingBand);
+        const tarp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.72), canvasMat);
+        tarp.position.set(sx * (B * 0.41), 3.04, aftZ - 0.34);
+        hullGroup.add(tarp);
+    }
+
+    // Old dented wooden lifeboats hung on iron davits
+    for (const sx of [-1, 1]) {
+        const boat = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.64, 6, 8), stdMat(THREE, "#8B7D6B", { roughness: 0.84, metalness: 0.06 }));
+        boat.rotation.x = Math.PI / 2;
+        boat.position.set(sx * (B * 0.46), 2.38, aftZ + 0.56);
+        hullGroup.add(boat);
+    }
+
+    // Aft stub mast with crooked radar dish
+    const aftMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.65, 8), rustSteel);
+    aftMast.position.set(0, 3.92, aftZ - 0.48);
+    hullGroup.add(aftMast);
+    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.12), rustSteel);
+    radar.position.set(0, 4.74, aftZ - 0.48);
+    hullGroup.add(radar);
+
+    // TWIN stumpy side-by-side soot-stained funnels (unmistakably NOT the UNCC tanker!)
+    const funnelGroup = new THREE.Group();
+    funnelGroup.position.set(0, 2.98, aftZ + 0.72);
+    for (const fx of [-0.58, 0.58]) {
+        const fBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.28, 12), stdMat(THREE, "#5A534E", { roughness: 0.78, metalness: 0.38 }));
+        fBody.position.set(fx, 0.56, 0);
+        fBody.rotation.x = 0.08;
+        funnelGroup.add(fBody);
+        const fBand = addTeam(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.42, 12), teamMat));
+        fBand.position.set(fx, 0.66, 0.01);
+        fBand.rotation.x = 0.08;
+        funnelGroup.add(fBand);
+        const fCap = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.33, 0.24, 12), stdMat(THREE, "#221E1C", { roughness: 0.88, metalness: 0.28 }));
+        fCap.position.set(fx, 1.18, 0.05);
+        fCap.rotation.x = 0.08;
+        funnelGroup.add(fCap);
+    }
+    hullGroup.add(funnelGroup);
+
+    // ---- 5. Patched harbour boom derrick crane (`load` animation) ----
+    const cranePivot = new THREE.Group();
+    cranePivot.position.set(0.95, 1.64, -halfL * 0.42);
+    const cranePost = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.72, 10), rustSteel);
+    cranePost.position.y = 0.86;
+    cranePivot.add(cranePost);
+    const boomGroup = new THREE.Group();
+    boomGroup.position.y = 1.20;
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 2.95), stdMat(THREE, "#A85628", { roughness: 0.74, metalness: 0.34 }));
+    boom.position.set(0, 0.54, 1.22);
+    boom.rotation.x = -0.42;
+    boomGroup.add(boom);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.28, 6), chainMat);
+    cable.position.set(0, 0.50, 2.48);
+    boomGroup.add(cable);
+    const hookBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.10, 0.40), chainMat);
+    hookBar.position.set(0, -0.08, 2.48);
+    boomGroup.add(hookBar);
+    cranePivot.add(boomGroup);
+    hullGroup.add(cranePivot);
+
+    // Lashing crew silhouettes (`load` animation)
+    const crewGroup = new THREE.Group();
+    const crewMat = stdMat(THREE, "#9E3B24", { roughness: 0.82, metalness: 0.04 });
+    const capMat = stdMat(THREE, "#C8B89A", { roughness: 0.72, metalness: 0.05 });
+    for (const [cx, cz] of [[-0.86, -halfL * 0.38], [0.76, -halfL * 0.24], [-0.74, halfL * 0.04]]) {
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.34, 8), crewMat);
+        torso.position.set(cx, 1.80, cz);
+        crewGroup.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), capMat);
+        head.position.set(cx, 2.04, cz);
+        crewGroup.add(head);
+    }
+    crewGroup.visible = false;
+    hullGroup.add(crewGroup);
+
+    // ---- 6. Soft foaming bow wave & twin stern wake (`move`) ----
+    const wakeGroup = new THREE.Group();
+    const softWakeMat = stdMat(THREE, "#D8EEF7", { roughness: 0.90, metalness: 0.0, transparent: true, opacity: 0.56 });
+    const faintWakeMat = stdMat(THREE, "#BFE2F0", { roughness: 0.92, metalness: 0.0, transparent: true, opacity: 0.34 });
+    const bowWaveL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 2.4), softWakeMat);
+    bowWaveL.position.set(-1.16, 0.05, -halfL * 0.72);
+    bowWaveL.rotation.y = 0.44;
+    wakeGroup.add(bowWaveL);
+    const bowWaveR = bowWaveL.clone();
+    bowWaveR.position.x = 1.16;
+    bowWaveR.rotation.y = -0.44;
+    wakeGroup.add(bowWaveR);
+    const propWash = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 1.16, 2.2, 10), faintWakeMat);
+    propWash.rotation.x = Math.PI / 2;
+    propWash.scale.set(1.0, 1.0, 0.08);
+    propWash.position.set(0, 0.04, halfL + 0.96);
+    wakeGroup.add(propWash);
+    for (const sx of [-1, 1]) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 2.1), softWakeMat);
+        rib.position.set(sx * 0.92, 0.05, halfL + 0.80);
+        rib.rotation.y = sx * 0.24;
+        wakeGroup.add(rib);
+    }
+    wakeGroup.visible = false;
+    root.add(wakeGroup);
+
+    // ---- 7. Faint funnel wisp (`drift`) + dark death smoke plume (`death`) ----
+    const driftWisp = new THREE.Group();
+    for (let i = 0; i < 2; i++) {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.28 + i * 0.14, 7, 6), stdMat(THREE, "#8B8A84", { roughness: 0.95, metalness: 0, transparent: true, opacity: 0.38 - i * 0.12 }));
+        w.position.set(0.58 + i * 0.18, 4.42 + i * 0.40, aftZ + 0.76 + i * 0.20);
+        driftWisp.add(w);
+    }
+    driftWisp.visible = false;
+    hullGroup.add(driftWisp);
+
+    const smokeGroup = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+        const sMat = stdMat(THREE, "#2B2826", { roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.74 - i * 0.12 });
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.44 + i * 0.16, 8, 6), sMat);
+        puff.position.set(-0.08 * i, 3.60 + i * 0.50, aftZ + 0.48 + i * 0.16);
+        smokeGroup.add(puff);
+    }
+    smokeGroup.visible = false;
+    hullGroup.add(smokeGroup);
+
+    function applyPose(animation, frame, totalFrames = 2) {
+        const phase = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+        const alt = frame % 2 === 0 ? 1 : -1;
+        hullGroup.position.set(0, 0, 0);
+        hullGroup.rotation.set(0, 0, 0);
+        cranePivot.rotation.y = -0.32;
+        boomGroup.rotation.x = 0;
+        crewGroup.visible = false;
+        wakeGroup.visible = false;
+        driftWisp.visible = false;
+        smokeGroup.visible = false;
+
+        if (animation === "idle") {
+            hullGroup.rotation.z = alt * 0.028;
+            hullGroup.position.y = alt * 0.02;
+        } else if (animation === "move") {
+            wakeGroup.visible = true;
+            wakeGroup.scale.set(1 + phase * 0.10, 1, 0.92 + phase * 0.16);
+            hullGroup.rotation.x = -0.015;
+            hullGroup.rotation.z = alt * 0.020;
+        } else if (animation === "load") {
+            crewGroup.visible = true;
+            cranePivot.rotation.y = frame === 0 ? 0.52 : -0.68;
+            boomGroup.rotation.x = frame === 0 ? -0.08 : 0.14;
+        } else if (animation === "deep") {
+            hullGroup.position.y = -0.36 + alt * 0.015;
+            hullGroup.rotation.z = alt * 0.014;
+            wakeGroup.visible = true;
+            wakeGroup.scale.set(1.12, 1, 0.72);
+        } else if (animation === "drift") {
+            driftWisp.visible = true;
+            hullGroup.rotation.z = -0.105 + alt * 0.016;
+            hullGroup.rotation.x = 0.035;
+            hullGroup.position.y = -0.10;
+        } else if (animation === "death") {
+            smokeGroup.visible = true;
+            smokeGroup.scale.setScalar(0.85 + phase * 0.44);
+            hullGroup.rotation.z = -0.12 - phase * 0.34;
+            hullGroup.rotation.x = 0.08 + phase * 0.22;
+            hullGroup.position.y = -0.20 - phase * 0.92;
         }
     }
 

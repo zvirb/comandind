@@ -66,6 +66,34 @@ export const CONTAINER_SHIP_SPECS = Object.freeze([
             slots: Object.freeze(buildContainerSlots({ rows: 6, cols: 3, layers: 3, zStart: -0.56, zEnd: 0.24, xSpan: 0.58, yBase: 0.56, yStep: 0.28 }))
         }),
         animations: CONTAINER_SHIP_ANIMS
+    },
+    {
+        id: "b-container-ship",
+        faction: "factionB",
+        role: "container-ship",
+        name: "NALF Deck-Cargo Freighter",
+        variant: "nalf-freighter",
+        size: Object.freeze([320, 320]),
+        anchor: Object.freeze([0.5, 0.54]),
+        facings: 16,
+        ppm: 13.6,
+        hullLength: 16.0,
+        hullBeam: 4.0,
+        hullColor: "#6B5244",
+        hullLowerColor: "#50392E",
+        deckColor: "#5C4734",
+        bootColor: "#5A241C",
+        superColor: "#9E8C78",
+        accentColor: "#B35424",
+        team: true,
+        cameo: true,
+        containerSlots: Object.freeze({
+            layers: 3,
+            rows: 6,
+            cols: 3,
+            slots: Object.freeze(buildContainerSlots({ rows: 6, cols: 3, layers: 3, zStart: -0.54, zEnd: 0.22, xSpan: 0.60, yBase: 0.54, yStep: 0.28 }))
+        }),
+        animations: CONTAINER_SHIP_ANIMS
     }
 ]);
 
