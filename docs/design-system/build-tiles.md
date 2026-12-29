@@ -45,6 +45,8 @@ If several apply, the first one in this table wins.
 | **Ready** | Built, waiting to be placed or to leave | Green edge and a green band with "Ready". The edge pulses slowly. |
 | **On hold** | The player paused it | Progress stops, amber "On hold" |
 | **In production** | Being built | Colour rises from the bottom like a gauge, with a line at the level and the percentage |
+| **Stopped (shortage)** | Begun, stopped for lack of material (`UI56`) | Thick slanted warning-stripe edge (pulses 3×, stays lit; no pulse under reduced motion), bright picture, centered missing material icons (≥ 28 px, max 3 then `+N`) and `have / need` (`1 / 4`). |
+| **Stopped (no power)** | Begun, stopped for lack of power (`UI56`) | Same slanted warning-stripe edge with a ≥ 28 px bolt icon and `Stopped: no power`. |
 | **Slow production** | Being built on low power | Red edge, red band with "Slow 45%" |
 | **Low power** | Could be built, but slowly | Red edge, red band with "Low power" |
 | **Too expensive** | Missing one or more materials | Picture stays bright enough to read (`brightness(0.96)`). Below the picture, each missing figure alone uses the warning colour with a `2 px` underline bar (no `!` prefix, no orange pill fill). Materials the base has stay quiet white. Ordering is still allowed. |

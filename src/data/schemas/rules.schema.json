@@ -961,6 +961,39 @@
         "crateFloatSeconds": { "type": "number", "minimum": 1 },
         "dangerAvoidRadiusTiles": { "type": "number", "minimum": 1 }
       }
+    },
+    "cherenkoviteSprayer": {
+      "type": "object",
+      "description": "Cherenkovite chemical sprayer organic bloom, slow ground seeding, scorch lock and Foam Tender wash-off rules (AB33 / Q87).",
+      "additionalProperties": false,
+      "required": [
+        "organicBloomMinSeconds",
+        "organicBloomMaxSeconds",
+        "organicBloomSeconds",
+        "organicBloomAmount",
+        "groundSeedMinSeconds",
+        "groundSeedMaxSeconds",
+        "groundSeedSeconds",
+        "groundSeedAmount",
+        "scorchLockSeconds",
+        "maxMapCoverageShare",
+        "foamWashRadiusTiles",
+        "townSprayTrustPenalty"
+      ],
+      "properties": {
+        "organicBloomMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomAmount": { "type": "integer", "minimum": 1 },
+        "groundSeedMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedAmount": { "type": "integer", "minimum": 1 },
+        "scorchLockSeconds": { "type": "number", "minimum": 0 },
+        "maxMapCoverageShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "foamWashRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "townSprayTrustPenalty": { "type": "number", "minimum": 0 }
+      }
     }
   }
 }

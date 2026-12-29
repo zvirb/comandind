@@ -776,3 +776,85 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .build-tooltip__desc { margin: 0; font-size: 11px; color: var(--hud-ink-secondary); line-height: 1.3; }
 .build-tooltip__note { font-size: 11px; color: var(--hud-ink-secondary); font-style: italic; }
 .build-tooltip__note.is-locked { color: var(--status-power-warn); font-style: normal; font-weight: 600; }
+
+/* UI56: Strong slanted-stripe highlight for builds stopped by shortage or no power */
+@keyframes ui-shortage-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px #ffb020, 0 0 12px rgba(255, 176, 32, 0.55); }
+    50% { box-shadow: 0 0 0 4px #ffe066, 0 0 20px rgba(255, 224, 102, 0.85); }
+}
+@keyframes ui-shortage-recovered {
+    0% { box-shadow: 0 0 0 4px #22c55e, 0 0 18px rgba(34, 197, 94, 0.85); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.ui-cameo.is-stopped-shortage,
+.ui-cameo.is-stopped-power {
+    padding: 4px;
+    background: repeating-linear-gradient(-45deg, #ffb020 0 6px, #1e1608 6px 12px);
+    border: 3px solid #ffb020;
+    box-shadow: 0 0 0 2px #ffb020, 0 0 10px rgba(255, 176, 32, 0.5);
+    animation: ui-shortage-pulse 0.6s ease-in-out 3;
+}
+.ui-cameo.is-stopped-shortage .ui-cameo__frame canvas.ui-cameo__art,
+.ui-cameo.is-stopped-power .ui-cameo__frame canvas.ui-cameo__art {
+    filter: brightness(0.92) contrast(1.02);
+}
+.ui-cameo.is-reduced-motion {
+    animation: none !important;
+}
+.ui-cameo.is-recovered {
+    animation: ui-shortage-recovered 0.65s ease-out 1;
+}
+.ui-cameo__shortage-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    pointer-events: none;
+    background: rgba(15, 20, 28, 0.34);
+}
+.ui-cameo__shortage-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+.ui-cameo__shortage-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    background: rgba(15, 20, 28, 0.88);
+    border: 1.5px solid #ffb020;
+    color: #ffe066;
+}
+.ui-cameo__shortage-icon svg {
+    width: 22px;
+    height: 22px;
+}
+.ui-cameo__shortage-more {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #ffb020;
+    color: #141922;
+    font: 800 12px/1 var(--font-mono);
+}
+.ui-cameo__shortage-ratio {
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(15, 20, 28, 0.92);
+    color: #ffe066;
+    font: 700 11px/1.2 var(--font-mono);
+    text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui-cameo.is-stopped-shortage,
+    .ui-cameo.is-stopped-power {
+        animation: none;
+    }
+}

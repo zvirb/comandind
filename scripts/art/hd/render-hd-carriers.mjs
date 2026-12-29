@@ -153,10 +153,10 @@ window.renderCarrier = async (cfg) => {
     pCtx.fillRect(0, 0, pw, ph);
     pCtx.fillStyle = "#E8EEF4";
     pCtx.font = "bold 20px sans-serif";
-    pCtx.fillText(cfg.spec.name + " (" + cfg.spec.id + ") - 10x3 HD PBR Aircraft Carrier (GA-U33)", 24, 34);
+    pCtx.fillText(cfg.spec.name + " (" + cfg.spec.id + ") - 10x3 HD PBR Aircraft Carrier", 24, 34);
     pCtx.font = "13px sans-serif";
     pCtx.fillStyle = "#A8C0D6";
-    pCtx.fillText("16 facings, 6 animations (idle/move/fire/lift/damaged/death), empty angled deck (6 parking spots + launch/landing), team mask, DS10 cameo", 24, 56);
+    pCtx.fillText("16 facings, 6 animations (idle/move/fire/lift/damaged/death), empty flight deck (" + cfg.spec.flightDeck.capacity + " parking spots + launch/landing), team mask, DS10 cameo", 24, 56);
 
     const drawCell = (src, colIdx, rowIdx, dx, dy, dw, dh, label) => {
         pCtx.fillStyle = "#204664";
