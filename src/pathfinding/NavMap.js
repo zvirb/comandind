@@ -100,6 +100,7 @@ class ClassGrid {
         const size = map.width * map.height;
         this.nav = nav;
         this.air = movementClass === "air";
+        this.naval = movementClass === "naval";
         this.terrainCost = new Uint8Array(256);
         this.minCost = 255;
         for (const [terrain, cost] of Object.entries(TERRAIN_COST[movementClass])) {
@@ -119,9 +120,11 @@ class ClassGrid {
         const { cost, clear } = this;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
-                const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0 || map.buildingGrid[i] !== 0
+                const isDeck = !this.air && !this.naval && (map.flags[i] & TILE_FLAGS.DECK) !== 0;
+                const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
+                    || (map.buildingGrid[i] !== 0 && !isDeck)
                     || (map.reserved.size > 0 && map.isReserved(i - y * width, y)));
-                cost[i] = blocked ? 0 : this.terrainCost[map.terrain[i]];
+                cost[i] = blocked ? 0 : (isDeck ? Math.round(1.0 * COST_SCALE) : this.terrainCost[map.terrain[i]]);
             }
         }
         const left = Math.max(0, x0 - MAX_WIDTH + 1);
