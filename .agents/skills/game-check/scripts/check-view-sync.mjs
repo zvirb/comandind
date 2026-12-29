@@ -86,7 +86,8 @@ export async function checkViewSync(page, openPage, note) {
             const prev = scene.commandSystem.onOrder;
             scene.commandSystem.onOrder = order => {
                 prev?.(order);
-                sync.client.queueCommand(order);
+                // AI and civilian orders are generated locally on both peers.
+                if (order.playerId === scene.playerId) sync.client.queueCommand(order);
             };
         });
         await camera.locator("canvas").first().click({ button: "right", position: { x: 365, y: 196 } });
@@ -114,10 +115,10 @@ export async function checkViewSync(page, openPage, note) {
             return { checks, tick: scene.world.tick };
         }, index)));
         assert.equal(connections, 2, "Extra windows must not join the room");
-        assert.equal(match.tick, 45);
-        assert.equal(match.desyncs.length, 0);
+        assert.equal(match.tick, 45, "Server ticks: " + match.tick);
+        assert.equal(match.desyncs.length, 0, "First divergent tick: " + JSON.stringify(match.desyncs[0]));
         const received = match.history.flatMap(step => step.turns.flatMap(turn => turn.commands));
-        assert.equal(received.length, 1);
+        assert.equal(received.length, 1, "Orders in lockstep history: " + JSON.stringify(received).slice(0, 500));
         assert.ok(received[0].payload.entityIds.includes(a.id));
         assert.ok(hashes[0].tick > a.tick, "Simulation advanced");
         assert.deepEqual(hashes[0], hashes[1], "Every network tick must match");
