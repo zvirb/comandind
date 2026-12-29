@@ -279,3 +279,29 @@ test("burns dirty coal while energy is short, and stops once there is plenty", (
     expect(economist.coalOrder({ "dirty-energy": 12 })).toBeNull();
     expect(economist.coalOrder({ "dirty-energy": 16 })?.payload.enabled).toBe(false);
 });
+
+test("after Tier 2 with 3 scouts and surplus concrete/crystal but no copper, trades for copper instead of spamming scouts (AI42)", () => {
+    const yard = addBuilding("hq");
+    ["power", "barracks", "refinery", "factory", "farm"].forEach((type) => addBuilding(type));
+    addMine("mining");
+    addMine("mining");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("food-harvester", new MetalTruckComponent());
+    addUnit("harvester");
+    addUnit("supply-truck");
+    for (let i = 0; i < 3; i++) addUnit("scout");
+    addUnit("oil-rig", new MobileMineComponent({ unitType: "oil-rig", unpacked: true, state: "unpacked" }));
+    economist.executor.isComplete = () => true;
+    economist.executor.getNextStep = () => null;
+    economist.baseSystem.currentTierOf = () => 2;
+    economist.baseSystem.researchedTiersOf = () => [1, 2];
+    economist.stockOf = () => ({ food: 25, concrete: 110, steel: 40, diesel: 40, copper: 0, crystal: 40, "dirty-energy": 12, "clean-energy": 0 });
+    const cmd = economist.nextCommand(yard, 18 * 60000, { seen: null, hasSeam: false, hasSeep: false });
+    expect(cmd).toEqual({
+        type: "trade_resources",
+        payload: expect.objectContaining({ receiveType: "copper", baseId: yard.id })
+    });
+});

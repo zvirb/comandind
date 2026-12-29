@@ -138,6 +138,7 @@ export class FuelSupplyController {
         rallyPoint = null,
         waveState = null,
         waveIds = null,
+        committedIds = null,
         enemyUnits = [],
         enemyTargets = []
     }) {
@@ -240,7 +241,7 @@ export class FuelSupplyController {
         const canIssueTruckMove = (truckId, cooldownMs) => simTimeMs - (this.lastTruckMoveMs.get(truckId) ?? -Infinity) >= cooldownMs;
 
         // An attack is not called off at the enemy's gate with a tank that is still half full: the truck is behind it
-        const isAttacking = (id) => waveState === WAVE_STATES.ATTACKING && waveIds?.has(id);
+        const isAttacking = (id) => Boolean(committedIds?.has(id)) || (waveState === WAVE_STATES.ATTACKING && Boolean(waveIds?.has(id)));
 
         // 2. Send non-stranded combat vehicles back for fuel before they run dry.
         for (const item of combatVehicles) {
