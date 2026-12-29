@@ -565,6 +565,10 @@ BUILDINGS_1950 = {
           "Rows of concrete pyramids that no tank or truck gets over. Soldiers walk through and guns fire over them. They kill nothing: they send tanks round to where your guns wait.",
           "Staggered low pyramids of raw concrete on a flat concrete slab, chipped edges, a little weed between them; joins its neighbours into a belt.",
           "The anti-tank belts of the Second World War"),
+        B("guard-tower", "Guard Tower", 1, 1, 1, 2.0, None,
+          "Elevated steel watchtower with a shielded machine-gun platform. Sees further and shoots over walls and Dragon's Teeth; reaches further than a Pillbox.",
+          "Bolted olive-drab lattice steel tower on four concrete footings, with an armoured observation cab, sandbagged parapet, twin .50-calibre machine guns on a ring mount and a small pale-blue pennant.",
+          "Cold War border guard towers and Korean War perimeter watchtowers"),
     ],
     "B": [
         B("command-trailer", "Mobile Command Trailers", 1, 5, 5, 1.8, "hq",
@@ -696,6 +700,10 @@ BUILDINGS_1950 = {
           "A tank that will never drive again, dug in up to its turret. Any wreck will do, the enemy's too, and it keeps the gun it came with. Hard to hit from the front, cheap, and it can't get away.",
           "Only a patched tank turret with its long gun shows above a bank of earth and sandbags, a net over the back, the hull's outline just visible, spare tracks as extra armour.",
           "Tank turrets on buried bunkers, Italy and Germany 1944 to 1945"),
+        B("scaffold-guard-tower", "Scaffold Guard Tower", 1, 1, 1, 1.9, None,
+          "Cheap elevated timber-and-pipe watchtower with a heavy machine gun and spotter slit. Sees further over dunes and walls than a Dug-in Gun, though shells and fire break it quickly.",
+          "Cross-braced timber and welded scaffold-pipe tower wrapped in camouflage netting and sandbags at the platform, a corrugated tin roof, a ladder and a pintle-mounted heavy machine gun.",
+          "Improvised desert and border watchtowers of the 1940s and 1950s"),
     ],
     "C": [
         B("assay-institute", "Central Assay Institute", 1, 5, 5, 3.0, "hq",
@@ -823,6 +831,10 @@ BUILDINGS_1950 = {
           "A steel dome that lies flat in the ground. It rises, fires two exact shots and sinks again. While it is down, shells and bombs hardly hurt it. Without power it stays down.",
           "A smooth steel dome in a ring of pale concrete flush with the ground; raised, it shows a drum with two short slim barrels. Beside it a small stair hatch and an air vent.",
           "Retracting turrets of the Maginot Line, back in service from 1951"),
+        B("alpine-guard-tower", "Alpine Guard Tower", 1, 1, 1, 2.1, None,
+          "Precast concrete observation and light autocannon tower. Sees further and fires over perimeter walls; links its optical sights to nearby Geneva guns.",
+          "Slim precast slate-ivory concrete column with a cantilevered octagonal armoured cupola, narrow tinted rangefinder slits, a single 20 mm gun barrel and an external steel service ladder.",
+          "Swiss Alpine border observation and fortress guard towers, 1950s"),
     ],
 }
 
@@ -945,7 +957,7 @@ SHARED_1950 = {
 ANSWERS_1950 = [
     ("Aircraft", "Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit, Air Defence Missile Site", "Quad Gun Truck, Heavy Anti-Air Gunner, Flatbed Pickup (MG technical), Swept-Wing Jet, Quad Gun Pit", "Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post"),
     ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery, Dragon's Teeth", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Petrol-Bomb Fighter, Road Car (recoilless/charge), Flatbed Pickup (AT gun), Dug-in Gun, Fuel Drum Trap, Buried Tank", "Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Wire-Guided Anti-Tank Operator, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post, Rising Turret"),
-    ("Soldiers", "Containment Rifleman, Heavy Machine-Gun Crew, Rifle Grenadier, Crystal Burner, Flame Tank, Pillbox, Garrison Blockhouse, Rocket Barrage Battery", "Militia Fighter, Submachine-Gun Raider, Light Machine-Gunner, Wadi Sharpshooter, Mortar Gunner, Wedge Raider Car, Panel Van (shutter gun), Mortar Nest, Log and Earth Bunker, Crate Rockets", "Alpine Security Guard, Fortress Automatic Rifleman, Facility Shock Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Pressurized Chemical Projector, Alpine Marksman"),
+    ("Soldiers", "Containment Rifleman, Heavy Machine-Gun Crew, Rifle Grenadier, Crystal Burner, Flame Tank, Pillbox, Guard Tower, Garrison Blockhouse, Rocket Barrage Battery", "Militia Fighter, Submachine-Gun Raider, Light Machine-Gunner, Wadi Sharpshooter, Mortar Gunner, Wedge Raider Car, Panel Van (shutter gun), Mortar Nest, Log and Earth Bunker, Scaffold Guard Tower, Crate Rockets", "Alpine Security Guard, Fortress Automatic Rifleman, Facility Shock Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Pressurized Chemical Projector, Alpine Marksman, Alpine Guard Tower"),
     ("Buildings", "Siege Howitzer, Trench Mortar Soldier, Breaching Tank, Flame Tank, Four-Engine Bomber", "Rocket Truck, Saboteur, Petrol-Bomb Fighter, Panel Van (crate rockets), Armed Trainer", "Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector (garrisons), Rigid Helium Airship Bomber"),
     ("Enemy artillery", "Counter-Battery Post", "Saboteur, Wadi Sharpshooter, Wedge Raider Car, Road Car (raider)", "Upright Missile Battery"),
     ("Ships, from the shore", "Battleship Turret", "Torpedo Boathouse", "Harbour Mine Station, Upright Missile Battery"),
