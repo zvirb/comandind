@@ -139,6 +139,32 @@
       },
       "description": "Factions whose version of this unit is an airship, and its length and width in tiles. It is clicked and kept apart at that size, flies highest and never touches the ground."
     },
+    "flightMode": {
+      "enum": ["runway", "loiter", "hover", "support-pass"],
+      "description": "Air-layer flight model (U22): runway takeoff/bank/land, loiter orbit circle, hover vertical flight/moor, or single off-map support-pass."
+    },
+    "aircraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Data-driven flight and air-to-air parameters (U22, NV11).",
+      "properties": {
+        "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+        "kind": { "enum": ["runway", "loiter", "hover", "vtol", "transport", "support-pass"] },
+        "altitude": { "type": "number", "exclusiveMinimum": 0 },
+        "maxAmmo": { "type": "integer", "minimum": 0 },
+        "rearmRatePerSec": { "type": "number", "minimum": 0 },
+        "turnRateDegPerSec": { "type": "number", "exclusiveMinimum": 0 },
+        "minRunwayLength": { "type": "number", "minimum": 0 },
+        "loiterRadius": { "type": "number", "exclusiveMinimum": 0 },
+        "cargoCapacity": { "type": "integer", "minimum": 0 },
+        "payloadType": { "type": "string", "minLength": 1 },
+        "canInterceptAir": { "type": "boolean" },
+        "interceptRange": { "type": "number", "minimum": 0 },
+        "airWeaponDamage": { "type": "number", "minimum": 0 },
+        "airWeaponCooldown": { "type": "number", "exclusiveMinimum": 0 },
+        "carrierCapable": { "type": "boolean" }
+      }
+    },
     "turretTraverseRate": {
       "type": "number",
       "exclusiveMinimum": 0,
@@ -405,6 +431,28 @@
             "spriteId": { "type": "string", "minLength": 1 },
             "voiceSet": { "type": "string", "minLength": 1 },
             "abilities": { "type": "object" },
+            "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+            "aircraft": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+                "kind": { "enum": ["runway", "loiter", "hover", "vtol", "transport", "support-pass"] },
+                "altitude": { "type": "number", "exclusiveMinimum": 0 },
+                "maxAmmo": { "type": "integer", "minimum": 0 },
+                "rearmRatePerSec": { "type": "number", "minimum": 0 },
+                "turnRateDegPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "minRunwayLength": { "type": "number", "minimum": 0 },
+                "loiterRadius": { "type": "number", "exclusiveMinimum": 0 },
+                "cargoCapacity": { "type": "integer", "minimum": 0 },
+                "payloadType": { "type": "string", "minLength": 1 },
+                "canInterceptAir": { "type": "boolean" },
+                "interceptRange": { "type": "number", "minimum": 0 },
+                "airWeaponDamage": { "type": "number", "minimum": 0 },
+                "airWeaponCooldown": { "type": "number", "exclusiveMinimum": 0 },
+                "carrierCapable": { "type": "boolean" }
+              }
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
@@ -447,6 +495,28 @@
             "spriteId": { "type": "string", "minLength": 1 },
             "voiceSet": { "type": "string", "minLength": 1 },
             "abilities": { "type": "object" },
+            "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+            "aircraft": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+                "kind": { "enum": ["runway", "loiter", "hover", "vtol", "transport", "support-pass"] },
+                "altitude": { "type": "number", "exclusiveMinimum": 0 },
+                "maxAmmo": { "type": "integer", "minimum": 0 },
+                "rearmRatePerSec": { "type": "number", "minimum": 0 },
+                "turnRateDegPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "minRunwayLength": { "type": "number", "minimum": 0 },
+                "loiterRadius": { "type": "number", "exclusiveMinimum": 0 },
+                "cargoCapacity": { "type": "integer", "minimum": 0 },
+                "payloadType": { "type": "string", "minLength": 1 },
+                "canInterceptAir": { "type": "boolean" },
+                "interceptRange": { "type": "number", "minimum": 0 },
+                "airWeaponDamage": { "type": "number", "minimum": 0 },
+                "airWeaponCooldown": { "type": "number", "exclusiveMinimum": 0 },
+                "carrierCapable": { "type": "boolean" }
+              }
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
@@ -489,6 +559,28 @@
             "spriteId": { "type": "string", "minLength": 1 },
             "voiceSet": { "type": "string", "minLength": 1 },
             "abilities": { "type": "object" },
+            "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+            "aircraft": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "flightMode": { "enum": ["runway", "loiter", "hover", "support-pass"] },
+                "kind": { "enum": ["runway", "loiter", "hover", "vtol", "transport", "support-pass"] },
+                "altitude": { "type": "number", "exclusiveMinimum": 0 },
+                "maxAmmo": { "type": "integer", "minimum": 0 },
+                "rearmRatePerSec": { "type": "number", "minimum": 0 },
+                "turnRateDegPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "minRunwayLength": { "type": "number", "minimum": 0 },
+                "loiterRadius": { "type": "number", "exclusiveMinimum": 0 },
+                "cargoCapacity": { "type": "integer", "minimum": 0 },
+                "payloadType": { "type": "string", "minLength": 1 },
+                "canInterceptAir": { "type": "boolean" },
+                "interceptRange": { "type": "number", "minimum": 0 },
+                "airWeaponDamage": { "type": "number", "minimum": 0 },
+                "airWeaponCooldown": { "type": "number", "exclusiveMinimum": 0 },
+                "carrierCapable": { "type": "boolean" }
+              }
+            },
             "tooltip": {
               "type": "object",
               "additionalProperties": false,
