@@ -10,6 +10,7 @@ import {
     UnitDeathSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
+    NavalCombatSystem,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -27,6 +28,7 @@ import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceCompon
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -454,6 +456,8 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.transportSystem);
+        this.navalCombatSystem = new NavalCombatSystem(this.world);
+        this.world.addSystem(this.navalCombatSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -575,6 +579,12 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
+            this.offshoreOilSystem = new OffshoreOilSystem(this.world, {
+                match: this.match,
+                tileSize: this.tileMap.tileSize,
+                rules: gameData.rules
+            });
+            this.world.addSystem(this.offshoreOilSystem);
             this.supplyOverlay = new SupplyOverlay(application, {
                 supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
@@ -3383,6 +3393,8 @@ export class GameScene {
         this.battleEffects = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;
+        this.navalCombatSystem = null;
+        this.offshoreOilSystem = null;
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;

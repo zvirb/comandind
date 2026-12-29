@@ -171,6 +171,29 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (u && (u.rank > 0 || u.xpMilli > 0 || u.selfHealCarryMilli > 0)) {
             mixStr(`R:${Math.trunc(u.rank || 0)},${Math.trunc(u.xpMilli || 0)},${Math.trunc(u.selfHealCarryMilli || 0)}|`);
         }
+        const tr = entity.getComponent?.("TransportComponent");
+        if (tr) {
+            const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
+            const cargo = tr.cargo && typeof tr.cargo === "object"
+                ? Object.keys(tr.cargo).sort().map((k) => `${k}=${Math.trunc(Number(tr.cargo[k]) || 0)}`).join(",")
+                : "";
+            mixStr(`TR:${pids};${cargo}|`);
+        }
+        const pd = entity.getComponent?.("PierDockComponent");
+        if (pd) {
+            const berths = Array.isArray(pd.berths) ? pd.berths.join(",") : "";
+            const queue = Array.isArray(pd.queue) ? pd.queue.join(",") : "";
+            mixStr(`PD:${berths};${queue};${pd.lastOwnerSide ?? "n"}|`);
+        }
+        const st = entity.getComponent?.("ShipTurretComponent");
+        if (st && Array.isArray(st.turrets)) {
+            const ts = st.turrets.map((x) => `${x.targetId ?? 0}:${toFixed(x.facing || 0)}:${toFixed(x.cooldown || 0)}`).join(",");
+            mixStr(`ST:${ts}|`);
+        }
+        const sk = entity.getComponent?.("SinkingShipComponent");
+        if (sk) {
+            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
+        }
         mixStr(";");
     }
 

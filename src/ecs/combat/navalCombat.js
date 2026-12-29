@@ -208,7 +208,8 @@ export function aimShipTurrets(shipEntity, candidates = []) {
 export class NavalCombatSystem extends System {
     constructor(world, { sinkSeconds = DEFAULT_SINK_SECONDS } = {}) {
         super(world);
-        this.priority = 3.8;
+        // Run before UnitDeathSystem (3.6) so sinking ships stay active until sunk.
+        this.priority = 3.55;
         this.sinkSeconds = sinkSeconds;
     }
 
