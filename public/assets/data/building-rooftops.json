@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "states": ["day", "night"],
+  "soldierSprites": {
+    "factionA": "n-roof-soldier-uncc",
+    "factionB": "n-roof-soldier-nalf",
+    "factionC": "n-roof-soldier-gec"
+  },
+  "buildings": {
+    "n-1950-desert-house-1": {
+      "roofZ": 28,
+      "parapet": "n-roof-parapet-desert",
+      "hatch": { "id": "n-roof-hatch", "pos": [-18, -10] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 14] },
+        { "id": "n-roof-ammo-crate", "pos": [18, 4] }
+      ],
+      "slots": [[-14, 6], [0, 8], [14, 6]]
+    },
+    "n-1950-desert-house-2": {
+      "roofZ": 30,
+      "parapet": "n-roof-parapet-desert",
+      "hatch": { "id": "n-roof-stair-top", "pos": [-20, -10] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [2, 14] },
+        { "id": "n-roof-camo-net", "pos": [0, -2] }
+      ],
+      "slots": [[-16, 6], [0, 8], [16, 6]]
+    },
+    "n-1950-desert-house-3": {
+      "roofZ": 32,
+      "parapet": "n-roof-parapet-desert",
+      "hatch": { "id": "n-roof-hatch", "pos": [18, -10] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [-4, 14] },
+        { "id": "n-roof-ammo-crate", "pos": [-20, 4] }
+      ],
+      "slots": [[-14, 6], [0, 8], [14, 6], [0, -4]]
+    },
+    "a-hq": {
+      "roofZ": 44,
+      "parapet": "n-roof-parapet-hq",
+      "hatch": { "id": "n-roof-stair-top", "pos": [-24, -14] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 18] },
+        { "id": "n-roof-camo-net", "pos": [14, -6] },
+        { "id": "n-roof-ammo-crate", "pos": [-14, 10] }
+      ],
+      "slots": [[-22, 10], [-8, 12], [8, 12], [22, 10]]
+    },
+    "b-hq": {
+      "roofZ": 42,
+      "parapet": "n-roof-parapet-hq",
+      "hatch": { "id": "n-roof-hatch", "pos": [22, -12] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 16] },
+        { "id": "n-roof-camo-net", "pos": [0, 0] }
+      ],
+      "slots": [[-20, 10], [-6, 12], [6, 12], [20, 10]]
+    },
+    "c-hq": {
+      "roofZ": 46,
+      "parapet": "n-roof-parapet-hq",
+      "hatch": { "id": "n-roof-stair-top", "pos": [24, -14] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 18] },
+        { "id": "n-roof-ammo-crate", "pos": [16, 8] }
+      ],
+      "slots": [[-22, 10], [-8, 12], [8, 12], [22, 10]]
+    },
+    "a-barracks": {
+      "roofZ": 34,
+      "parapet": "n-roof-parapet-barracks",
+      "hatch": { "id": "n-roof-hatch", "pos": [-18, -8] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 14] },
+        { "id": "n-roof-ammo-crate", "pos": [16, 8] }
+      ],
+      "slots": [[-16, 8], [0, 10], [16, 8]]
+    },
+    "b-barracks": {
+      "roofZ": 32,
+      "parapet": "n-roof-parapet-barracks",
+      "hatch": { "id": "n-roof-stair-top", "pos": [-16, -8] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 14] },
+        { "id": "n-roof-camo-net", "pos": [0, -2] }
+      ],
+      "slots": [[-14, 8], [0, 10], [14, 8]]
+    },
+    "c-barracks": {
+      "roofZ": 36,
+      "parapet": "n-roof-parapet-barracks",
+      "hatch": { "id": "n-roof-hatch", "pos": [18, -8] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 14] }
+      ],
+      "slots": [[-16, 8], [0, 10], [16, 8]]
+    },
+    "b-1950-log-bunker": {
+      "roofZ": 20,
+      "parapet": "n-roof-parapet-bunker",
+      "hatch": { "id": "n-roof-hatch", "pos": [-14, -6] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 10] },
+        { "id": "n-roof-camo-net", "pos": [0, 0] }
+      ],
+      "slots": [[-10, 4], [10, 4]]
+    },
+    "a-1950-garrison-blockhouse": {
+      "roofZ": 26,
+      "parapet": "n-roof-parapet-bunker",
+      "hatch": { "id": "n-roof-hatch", "pos": [14, -8] },
+      "fortifications": [
+        { "id": "n-roof-sandbags", "pos": [0, 12] },
+        { "id": "n-roof-ammo-crate", "pos": [-14, 6] }
+      ],
+      "slots": [[-12, 6], [0, 8], [12, 6]]
+    }
+  }
+}
