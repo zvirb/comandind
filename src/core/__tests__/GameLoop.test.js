@@ -186,22 +186,62 @@ describe("GameLoop", () => {
             jest.spyOn(console, "warn").mockImplementation(() => {});
         });
 
-        test("an update error stops the loop without rendering", () => {
+        test("an update error stops the loop without rendering and reports onError", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
             update.mockImplementation(() => { throw new Error("boom"); });
-            loop.start();
-            loop.loop(loop.lastTime + STEP_MS * 2);
-            expect(loop.isRunning).toBe(false);
+            safeLoop.start();
+            safeLoop.loop(safeLoop.lastTime + STEP_MS * 2);
+            expect(safeLoop.isRunning).toBe(false);
             expect(render).not.toHaveBeenCalled();
             expect(console.error).toHaveBeenCalled();
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0][1]).toMatchObject({ phase: "step", countAsStep: true });
             expect(jest.getTimerCount()).toBe(0);
         });
 
-        test("a render error stops the loop", () => {
-            render.mockImplementation(() => { throw new Error("boom"); });
-            loop.start();
-            jest.advanceTimersByTime(100);
-            expect(loop.isRunning).toBe(false);
-            expect(render).toHaveBeenCalledTimes(1);
+        test("a render error skips that frame and carries on; a clean frame resets the streak", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
+            let fail = true;
+            render.mockImplementation(() => {
+                if (fail) throw new Error("draw blip");
+            });
+            safeLoop.start();
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.isRunning).toBe(true);
+            expect(safeLoop.consecutiveRenderErrors).toBe(1);
+            expect(onError).not.toHaveBeenCalled();
+
+            fail = false;
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.consecutiveRenderErrors).toBe(0);
+            expect(safeLoop.isRunning).toBe(true);
+            expect(onError).not.toHaveBeenCalled();
+            safeLoop.stop();
+        });
+
+        test("30 consecutive render errors escalate to a step-level crash stop", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
+            render.mockImplementation(() => { throw new Error("persistent gpu fault"); });
+            safeLoop.start();
+            for (let i = 0; i < 29; i++) {
+                const prevRaf = safeLoop.rafId;
+                safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+                if (prevRaf) global.cancelAnimationFrame(prevRaf);
+                expect(safeLoop.isRunning).toBe(true);
+            }
+            expect(onError).not.toHaveBeenCalled();
+
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.isRunning).toBe(false);
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0][1]).toMatchObject({
+                phase: "render",
+                countAsStep: true,
+                consecutiveRenderErrors: 30
+            });
             expect(jest.getTimerCount()).toBe(0);
         });
     });
