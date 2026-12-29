@@ -271,6 +271,114 @@ export function buildServiceVehicle(THREE, _materials, spec) {
         addCyl(THREE, dish, 0.48, 0.08, 0.16, 12, chrome, 0, 0.58, -0.1, Math.PI / 2 - 0.5, 0, 0);
         chassis.add(dish);
         animParts = { swivel: dish, beacon: addCyl(THREE, chassis, 0.08, 0.09, 0.14, 8, blueLamp, 0, 1.74, -0.82) };
+    } else if (k === "airport-bus") {
+        // Wide-body 1950s tarmac passenger bus (no airline badges)
+        const len = 4.42, wid = 1.68;
+        for (const wz of [-len * 0.32, len * 0.30]) {
+            addWheel(THREE, chassis, -wid * 0.48, 0.38, wz, 0.38, 0.20, wheels);
+            addWheel(THREE, chassis, wid * 0.48, 0.38, wz, 0.38, 0.20, wheels);
+        }
+        addBox(THREE, chassis, wid, 1.32, len, body, 0, 1.04, 0);
+        addBox(THREE, chassis, wid + 0.06, 0.24, len - 0.10, accent, 0, 0.84, 0);
+        addBox(THREE, chassis, wid - 0.08, 0.16, len - 0.10, accent, 0, 1.76, 0);
+        addBox(THREE, chassis, wid + 0.04, 0.46, len - 0.38, glass, 0, 1.34, -0.04);
+        addBox(THREE, chassis, wid + 0.08, 0.14, 0.16, chrome, 0, 0.44, -len * 0.5 - 0.06);
+        // Roof luggage rack
+        for (const sx of [-0.62, 0.62]) {
+            addBox(THREE, chassis, 0.06, 0.12, 2.25, chrome, sx, 1.88, 0.35);
+        }
+        for (const sz of [-0.72, 0.35, 1.42]) {
+            addBox(THREE, chassis, 1.28, 0.06, 0.06, chrome, 0, 1.86, sz);
+        }
+        const beacon = addCyl(THREE, chassis, 0.11, 0.12, 0.16, 8, amber, 0, 1.92, -1.55);
+        animParts = { beacon };
+    } else if (k === "water-van") {
+        // Town water works van with twin roof pipes & brass valve box
+        addVanBody(3.05, 1.44, spec.accent);
+        const ironPipe = mat(THREE, "#48525A", 0.55, 0.65);
+        const brass = mat(THREE, "#C8A048", 0.34, 0.78);
+        for (const px of [-0.30, 0.30]) {
+            addCyl(THREE, chassis, 0.095, 0.095, 2.42, 10, ironPipe, px, 1.76, 0.06, Math.PI / 2, 0, 0);
+        }
+        addBox(THREE, chassis, 1.02, 0.08, 0.08, dark, 0, 1.66, -0.68);
+        addBox(THREE, chassis, 1.02, 0.08, 0.08, dark, 0, 1.66, 0.80);
+        addBox(THREE, chassis, 0.48, 0.28, 0.14, brass, 0, 1.02, 1.48);
+    } else if (k === "ice-cart") {
+        // Compact insulated ice delivery truck with pale-cyan ice blocks in open rear bay
+        for (const wz of [-0.92, 0.94]) {
+            addWheel(THREE, chassis, -0.68, 0.30, wz, 0.30, 0.15, wheels);
+            addWheel(THREE, chassis, 0.68, 0.30, wz, 0.30, 0.15, wheels);
+        }
+        addBox(THREE, chassis, 1.38, 0.32, 2.86, dark, 0, 0.46, 0);
+        addBox(THREE, chassis, 1.38, 1.02, 1.02, body, 0, 0.96, -0.90);
+        addBox(THREE, chassis, 1.24, 0.38, 0.14, glass, 0, 1.22, -1.36);
+        addBox(THREE, chassis, 1.38, 0.22, 1.74, accent, 0, 0.72, 0.56);
+        // Side timber rails + rear open bed (no lid so glistening pale-cyan ice blocks read clearly)
+        for (const sx of [-0.66, 0.66]) {
+            addBox(THREE, chassis, 0.08, 0.34, 1.72, accent, sx, 0.96, 0.56);
+        }
+        addBox(THREE, chassis, 1.38, 0.34, 0.08, accent, 0, 0.96, 1.39);
+        const iceMat = new THREE.MeshStandardMaterial({ color: "#C6ECFA", roughness: 0.18, metalness: 0.10, emissive: 0x3b6e84, emissiveIntensity: 0.22 });
+        const iceGroup = new THREE.Group();
+        for (const ix of [-0.28, 0.28]) {
+            for (const iz of [0.16, 0.86]) {
+                addBox(THREE, iceGroup, 0.48, 0.48, 0.56, iceMat, ix, 1.12, iz);
+            }
+        }
+        chassis.add(iceGroup);
+        animParts = { shake: iceGroup };
+    } else if (k === "bread-van") {
+        // Bakery van with rounded cream roof cap & slatted wooden crate rack
+        addVanBody(3.05, 1.44, spec.accent);
+        addCyl(THREE, chassis, 0.68, 0.68, 2.66, 10, cream, 0, 1.62, 0.08, Math.PI / 2, 0, 0).scale.set(1, 1, 0.18);
+        for (const sx of [-0.56, 0.56]) {
+            addBox(THREE, chassis, 0.06, 0.12, 2.02, wood, sx, 1.78, 0.08);
+        }
+        for (const sz of [-0.62, 0.08, 0.78]) {
+            addBox(THREE, chassis, 0.96, 0.18, 0.52, wood, 0, 1.82, sz);
+        }
+    } else if (k === "beer-cart") {
+        // Brewery flatbed dray carrying 6 strapped oak barrels
+        addTruckCab(3.85, 1.62);
+        addBox(THREE, chassis, 1.66, 0.16, 2.38, accent, 0, 0.72, 0.68);
+        // Low stake sides
+        for (const sx of [-0.80, 0.80]) {
+            addBox(THREE, chassis, 0.07, 0.26, 2.36, accent, sx, 0.92, 0.68);
+        }
+        const hoopMat = mat(THREE, "#2A2C30", 0.5, 0.65);
+        for (const bx of [-0.38, 0.38]) {
+            for (const bz of [-0.08, 0.66, 1.40]) {
+                addCyl(THREE, chassis, 0.27, 0.27, 0.62, 10, wood, bx, 1.08, bz, 0, 0, Math.PI / 2);
+                for (const hx of [-0.20, 0.20]) {
+                    addCyl(THREE, chassis, 0.28, 0.28, 0.05, 10, hoopMat, bx + hx, 1.08, bz, 0, 0, Math.PI / 2);
+                }
+            }
+        }
+    } else if (k === "newspaper-van") {
+        // Press delivery van with roof rack & tied cream newspaper bundles
+        addVanBody(3.05, 1.44, spec.accent);
+        const twine = mat(THREE, "#8B6C42", 0.9);
+        for (const sz of [-0.55, 0.12, 0.78]) {
+            addBox(THREE, chassis, 0.92, 0.16, 0.52, cream, 0, 1.76, sz);
+            addBox(THREE, chassis, 0.94, 0.04, 0.06, twine, 0, 1.76, sz);
+        }
+        addBox(THREE, chassis, 1.12, 0.24, 0.30, cream, 0, 0.82, 1.48);
+    } else if (k === "removal-lorry") {
+        // Tall Luton cab-over pantechnicon box with hinged rear loading ramp
+        addTruckCab(4.1, 1.66);
+        // Main tall furniture box extending forward over the cab roof
+        addBox(THREE, chassis, 1.72, 1.48, 2.72, body, 0, 1.38, 0.68);
+        addBox(THREE, chassis, 1.72, 0.68, 1.18, body, 0, 1.78, -1.16);
+        // Cream side fascia stripes
+        addBox(THREE, chassis, 1.76, 0.26, 2.48, accent, 0, 1.42, 0.68);
+        addBox(THREE, chassis, 1.76, 0.18, 0.98, accent, 0, 1.78, -1.16);
+        // Hinged rear loading ramp (lowers in `working`)
+        const ramp = new THREE.Group();
+        ramp.position.set(0, 0.64, 2.04);
+        addBox(THREE, ramp, 1.56, 1.18, 0.08, wood, 0, 0.59, 0.04);
+        addBox(THREE, ramp, 1.60, 0.08, 0.10, dark, 0, 1.18, 0.04);
+        chassis.add(ramp);
+        animParts = { ramp };
     }
 
     const origMats = [];
@@ -291,6 +399,8 @@ export function buildServiceVehicle(THREE, _materials, spec) {
         if (animParts.liftSmall) animParts.liftSmall.position.y = anim === "working" ? 0.44 + Math.abs(s) * 0.18 : 0.44;
         if (animParts.stairGroup) animParts.stairGroup.position.y = anim === "working" ? 0.12 + Math.abs(s) * 0.16 : 0;
         if (animParts.pulse) animParts.pulse.visible = anim === "working";
+        if (animParts.shake) animParts.shake.position.x = anim === "working" ? Math.sin(phase * 2) * 0.05 : 0;
+        if (animParts.ramp) animParts.ramp.rotation.x = anim === "working" ? 0.95 + Math.abs(s) * 0.25 : 0;
         if (animParts.beacon && animParts.beacon.material?.emissiveIntensity !== undefined) {
             animParts.beacon.material.emissiveIntensity = anim === "working" || anim === "driving" ? 0.5 + Math.abs(s) * 1.1 : 0.15;
         }
