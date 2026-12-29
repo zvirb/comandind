@@ -6118,5 +6118,486 @@
       "weakAgainst": "Detector patrols, searchlights and direct tank duels once revealed"
     },
     "description": "Low wedge desert ambush car fitted with reversible sun-glare slats, sand-painted disruptive nets and exhaust oil-smoke baffles; stays concealed until it opens fire."
+  },
+  "rocket-truck": {
+    "name": "NALF Rocket Truck",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 980,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 20,
+      "diesel": 22,
+      "copper": 14,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 13,
+    "health": 210,
+    "speed": 26,
+    "weight": "medium",
+    "turnRate": 125,
+    "sight": 7,
+    "size": {
+      "length": 2.0,
+      "width": 1.2
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "rocket-salvo",
+    "hasTurret": false,
+    "fireArcDeg": 45,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "movingCooldownMultiplier": 1.6,
+      "movingDispersionTiles": 1.1
+    },
+    "fuel": {
+      "range": 260,
+      "shots": 24,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "artillery",
+    "spriteId": "b-1950-rocket-truck",
+    "voiceSet": "nalf-artillery",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fullRackSalvo": {
+        "rails": 16,
+        "spreadRadiusTiles": 2.8,
+        "mustDisplaceToReload": true
+      },
+      "shootAndScoot": true
+    },
+    "tooltip": {
+      "role": "Katyusha-style 16-rail rocket truck; dumps its whole rack over a wide area, then moves to reload (2.0x1.2)",
+      "strongAgainst": "Massed infantry, soft bases and clustered defences",
+      "weakAgainst": "Fast raiders, counter-battery fire and aircraft"
+    },
+    "description": "Surplus lorry fitted with a sloped rack of sixteen rocket rails over the cab and hinged steel shutters across the windscreen; fires a saturating salvo and displaces to reload."
+  },
+  "quad-gun-truck": {
+    "name": "NALF Quad Gun Truck",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 620,
+    "costs": {
+      "food": 4,
+      "concrete": 3,
+      "steel": 15,
+      "diesel": 16,
+      "copper": 10,
+      "crystal": 3,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 205,
+    "speed": 28,
+    "weight": "light",
+    "turnRate": 145,
+    "sight": 8,
+    "size": {
+      "length": 1.7,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "quad-14-5mm",
+    "hasTurret": true,
+    "turretTraverseRate": 300,
+    "fuel": {
+      "range": 290,
+      "shots": 160,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "aa",
+    "spriteId": "b-1950-quad-gun-truck",
+    "voiceSet": "nalf-raider-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "openTop": true,
+      "openTopTurret": true
+    },
+    "tooltip": {
+      "role": "Fast truck mounting quadruple 14.5 mm heavy machine guns against aircraft and soldiers (1.7x1.1)",
+      "strongAgainst": "Spotter planes, bombers, helicopters and exposed infantry",
+      "weakAgainst": "Tanks, artillery and close explosives"
+    },
+    "description": "Light desert truck carrying a rotating square of four thin 14.5 mm barrels and an exposed gunner seat bolted to the bed."
+  },
+  "smoke-truck": {
+    "name": "NALF Smoke Truck",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 540,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 13,
+      "diesel": 18,
+      "copper": 8,
+      "crystal": 2,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 7.5,
+    "health": 230,
+    "speed": 27,
+    "weight": "light",
+    "turnRate": 140,
+    "sight": 6,
+    "size": {
+      "length": 1.7,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 320,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "special-2",
+    "spriteId": "b-1950-smoke-truck",
+    "voiceSet": "nalf-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "smokeScreenGenerator": {
+        "wallLengthTiles": 6,
+        "radiusTiles": 2.2,
+        "durationSeconds": 18,
+        "blocksSight": true,
+        "blocksDirectFire": true
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed oil-smoke boiler truck that lays a dense screen blocking sight and direct fire (1.7x1.1)",
+      "strongAgainst": "Covering retreats, road crossings and ambush setups",
+      "weakAgainst": "Any combat unit that closes in (unarmed)"
+    },
+    "description": "Small desert truck carrying a smoking boiler, fat chimney stack, side oil canisters and a whip aerial to lay a wall of smoke nobody can see or shoot straight through."
+  },
+  "decoy-truck": {
+    "name": "NALF Decoy Truck",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 480,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 11,
+      "diesel": 14,
+      "copper": 6,
+      "crystal": 2,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 215,
+    "speed": 28,
+    "weight": "light",
+    "turnRate": 145,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 340,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-decoy-truck",
+    "voiceSet": "nalf-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "unfoldsCanvasDecoys": {
+        "decoyUnitType": "salvaged-tank",
+        "maxActiveDecoys": 3,
+        "deploySeconds": 3.5,
+        "collapsesOnFirstHit": true
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed truck that unfolds painted-canvas Salvaged Tank decoys to fool enemy scouts and fire (1.8x1.1)",
+      "strongAgainst": "Drawing artillery shells, airstrikes and enemy scouts off real columns",
+      "weakAgainst": "Any combat unit that discovers the real truck (unarmed)"
+    },
+    "description": "Light workshop truck stacked with rolled painted canvas and folding timber frames; its dummies look like Salvaged Tanks from afar until hit."
+  },
+  "swept-wing-jet": {
+    "name": "NALF Swept-Wing Jet",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 1320,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 22,
+      "diesel": 26,
+      "copper": 18,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 16,
+    "health": 175,
+    "speed": 61,
+    "turnRate": 140,
+    "sight": 9,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "mig15-cannon",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 138,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 140,
+      "minRunwayLength": 4,
+      "payloadType": "cannon",
+      "canInterceptAir": true,
+      "interceptRange": 300,
+      "airWeaponDamage": 42,
+      "airWeaponCooldown": 0.8,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "air",
+    "spriteId": "b-1950-swept-wing-jet",
+    "voiceSet": "nalf-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "airSuperiorityInterceptor": true,
+      "sweptWingClimbAdvantage": true
+    },
+    "tooltip": {
+      "role": "MiG-15 swept-wing interceptor; fastest fighter in the sky but scarce and land-based only",
+      "strongAgainst": "Enemy fighters, heavy bombers, helicopters and spotter planes",
+      "weakAgainst": "Ground targets (air-to-air only) and heavy flak belts"
+    },
+    "description": "Round-nosed swept-wing jet fighter with bubble canopy, short fuselage and tall fin; climbs faster and hits harder than straight-wing jets, though never in large numbers."
+  },
+  "armed-trainer": {
+    "name": "NALF Armed Trainer",
+    "class": "air",
+    "tier": 2,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 3,
+      "concrete": 2,
+      "steel": 12,
+      "diesel": 16,
+      "copper": 9,
+      "crystal": 2,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7.5,
+    "health": 135,
+    "speed": 38,
+    "turnRate": 110,
+    "sight": 9,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "trainer-rockets",
+    "flightMode": "loiter",
+    "aircraft": {
+      "flightMode": "loiter",
+      "kind": "loiter",
+      "altitude": 116,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 110,
+      "minRunwayLength": 2,
+      "loiterRadius": 68,
+      "cargoCapacity": 0,
+      "payloadType": "rocket",
+      "canInterceptAir": true,
+      "interceptRange": 190,
+      "airWeaponDamage": 18,
+      "airWeaponCooldown": 1.0,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-armed-trainer",
+    "voiceSet": "nalf-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roughStripOperation": true,
+      "rocketAndGunPodLoiter": true
+    },
+    "tooltip": {
+      "role": "Cheap T-6 two-seat trainer with gun pods and four wing rockets; flies off any dirt strip or merchant carrier",
+      "strongAgainst": "Scouting, light ground raids, spotter planes and supply convoys",
+      "weakAgainst": "Jet fighters and flak batteries"
+    },
+    "description": "Two-seat straight-wing propeller school plane fitted with long glazed canopy, underwing gun pods and four rocket rails; cheap enough to fly from rough strips and converted merchant carriers."
+  },
+  "cargo-plane": {
+    "name": "NALF Propeller Cargo Plane",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 1240,
+    "costs": {
+      "food": 5,
+      "concrete": 4,
+      "steel": 22,
+      "diesel": 26,
+      "copper": 15,
+      "crystal": 4,
+      "dirty-energy": 1,
+      "clean-energy": 2
+    },
+    "buildTime": 16,
+    "health": 295,
+    "speed": 34,
+    "turnRate": 62,
+    "sight": 8,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "side-door-bombs",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 134,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 62,
+      "minRunwayLength": 3,
+      "cargoCapacity": 1,
+      "payloadType": "bomb",
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionB"
+    ],
+    "covers": "bomber",
+    "spriteId": "b-1950-cargo-plane",
+    "voiceSet": "nalf-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "airstripVehicleDelivery": true,
+      "sideDoorBombRoll": true
+    },
+    "tooltip": {
+      "role": "Patched Dakota twin-prop freighter that flies in bought vehicles or rolls bombs out its side door",
+      "strongAgainst": "Delivering foreign armour to smugglers' strips and emergency bombing",
+      "weakAgainst": "Jet interceptors and anti-air guns"
+    },
+    "description": "Twin-engine tail-wheel cargo plane with rounded nose, patched skin and an open side door; normally delivers purchased vehicles, and rolls improvised bombs out in a pinch."
+  },
+  "raid-leader": {
+    "name": "NALF Raid Leader",
+    "class": "infantry",
+    "tier": 4,
+    "prerequisites": [
+      "barracks",
+      "tech"
+    ],
+    "cost": 1350,
+    "costs": {
+      "food": 8,
+      "concrete": 0,
+      "steel": 13,
+      "diesel": 6,
+      "copper": 13,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 17,
+    "health": 195,
+    "speed": 16,
+    "turnRate": 380,
+    "sight": 9,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "raid-leader-smg",
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-raid-leader",
+    "voiceSet": "nalf-hero",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "heroLimit": 1,
+      "uniquePerPlayer": true,
+      "raidPackAura": {
+        "radiusTiles": 6,
+        "speedMultiplier": 1.18,
+        "reloadMultiplier": 0.82
+      }
+    },
+    "tooltip": {
+      "role": "NALF hero commander (limit 1); nearby cars and raiders drive and reload faster",
+      "strongAgainst": "Coordinating fast flank raids and fighting close-range infantry",
+      "weakAgainst": "Sharpshooters, artillery barrages and heavy tanks"
+    },
+    "description": "Veteran raid leader in leather flying jacket, goggles pushed up on a headscarf and throat microphone carrying a short submachine gun; drives nearby cars and raiders faster and sharper."
   }
 }
