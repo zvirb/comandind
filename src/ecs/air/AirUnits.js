@@ -248,6 +248,21 @@ export const AIRCRAFT_SPECS = Object.freeze({
         airWeaponCooldown: 0.8,
         carrierCapable: false
     }),
+    "heavy-bomber": Object.freeze({
+        id: "heavy-bomber",
+        name: "Four-Engine Bomber",
+        faction: "factionA",
+        kind: "runway",
+        flightMode: FLIGHT_MODES.RUNWAY,
+        speed: 140,
+        turnRateDegPerSec: 50,
+        maxAmmo: 4,
+        rearmRatePerSec: 1.5,
+        altitude: 152,
+        minRunwayLength: 6,
+        payloadType: "bomb",
+        carrierCapable: false
+    }),
     "four-engine-bomber": Object.freeze({
         id: "four-engine-bomber",
         name: "Four-Engine Bomber",
@@ -280,6 +295,21 @@ export const AIRCRAFT_SPECS = Object.freeze({
         interceptRange: 240,
         airWeaponDamage: 28,
         airWeaponCooldown: 0.95,
+        carrierCapable: true
+    }),
+    "transport-helicopter": Object.freeze({
+        id: "transport-helicopter",
+        name: "Tandem-Rotor Helicopter",
+        faction: "factionA",
+        kind: "hover",
+        flightMode: FLIGHT_MODES.HOVER,
+        speed: 135,
+        maxAmmo: 0,
+        rearmRatePerSec: 0,
+        altitude: 102,
+        minRunwayLength: 0,
+        cargoCapacity: 6,
+        payloadType: "transport",
         carrierCapable: true
     }),
     "tandem-helicopter": Object.freeze({

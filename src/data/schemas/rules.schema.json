@@ -28,11 +28,25 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "id": { "const": "resource" },
-        "name": { "type": "string", "minLength": 1 },
-        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-        "valuePerLoad": { "type": "integer", "minimum": 1 },
-        "fieldAmount": { "type": "integer", "minimum": 1 }
+        "id": {
+          "const": "resource"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "valuePerLoad": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fieldAmount": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "resources": {
@@ -53,175 +67,560 @@
       "properties": {
         "food": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "food" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "food"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "concrete": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "concrete" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "concrete"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "steel": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "steel" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "steel"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "diesel": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "diesel" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "diesel"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "tradeTier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "From this tier on it shows and can be traded, when that is before `tier`."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "copper": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "copper" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "copper"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "tradeTier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "From this tier on it shows and can be traded, when that is before `tier`."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "crystal": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "crystal" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "tradeTier": { "type": "integer", "minimum": 1, "maximum": 4, "description": "From this tier on it shows and can be traded, when that is before `tier`." },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "crystal"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "tradeTier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "From this tier on it shows and can be traded, when that is before `tier`."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "plastics": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "plastics" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "plastics"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "helium": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "helium" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "helium"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "dirty-energy": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "dirty-energy" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "dirty-energy"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         },
         "clean-energy": {
           "type": "object",
-          "required": ["id", "name", "kind", "tier", "color", "valuePerLoad", "fieldAmount"],
+          "required": [
+            "id",
+            "name",
+            "kind",
+            "tier",
+            "color",
+            "valuePerLoad",
+            "fieldAmount"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "const": "clean-energy" },
-            "name": { "type": "string", "minLength": 1 },
-            "kind": { "enum": ["commodity", "energy"] },
-            "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-            "valuePerLoad": { "type": "integer", "minimum": 1 },
-            "fieldAmount": { "type": "integer", "minimum": 1 },
-            "regrows": { "type": "boolean" },
-            "requiresMine": { "type": "boolean" },
-            "pollutionPerLoad": { "type": "number" }
+            "id": {
+              "const": "clean-energy"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "commodity",
+                "energy"
+              ]
+            },
+            "tier": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "valuePerLoad": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fieldAmount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regrows": {
+              "type": "boolean"
+            },
+            "requiresMine": {
+              "type": "boolean"
+            },
+            "pollutionPerLoad": {
+              "type": "number"
+            }
           }
         }
       }
@@ -242,95 +641,264 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "food": { "type": "integer", "minimum": 0 },
-        "concrete": { "type": "integer", "minimum": 0 },
-        "steel": { "type": "integer", "minimum": 0 },
-        "diesel": { "type": "integer", "minimum": 0 },
-        "copper": { "type": "integer", "minimum": 0 },
-        "crystal": { "type": "integer", "minimum": 0 },
-        "plastics": { "type": "integer", "minimum": 0 },
-        "helium": { "type": "integer", "minimum": 0 },
-        "dirty-energy": { "type": "integer", "minimum": 0 },
-        "clean-energy": { "type": "integer", "minimum": 0 }
+        "food": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "concrete": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "diesel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copper": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crystal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plastics": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "helium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dirty-energy": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clean-energy": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "techTiers": {
       "type": "object",
       "description": "Buildings required to start each tier's research at the headquarters, plus duration and unlocked-tier resource costs (Q59, Q74). Tier 1 is always open.",
-      "required": ["2", "3", "4"],
+      "required": [
+        "2",
+        "3",
+        "4"
+      ],
       "additionalProperties": false,
       "properties": {
         "2": {
           "type": "object",
-          "required": ["buildings", "seconds", "costs"],
+          "required": [
+            "buildings",
+            "seconds",
+            "costs"
+          ],
           "additionalProperties": false,
           "properties": {
-            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-            "seconds": { "type": "integer", "minimum": 1 },
+            "buildings": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "x-ref": "buildings"
+              }
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             }
           }
         },
         "3": {
           "type": "object",
-          "required": ["buildings", "seconds", "costs"],
+          "required": [
+            "buildings",
+            "seconds",
+            "costs"
+          ],
           "additionalProperties": false,
           "properties": {
-            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-            "seconds": { "type": "integer", "minimum": 1 },
+            "buildings": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "x-ref": "buildings"
+              }
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             }
           }
         },
         "4": {
           "type": "object",
-          "required": ["buildings", "seconds", "costs"],
+          "required": [
+            "buildings",
+            "seconds",
+            "costs"
+          ],
           "additionalProperties": false,
           "properties": {
-            "buildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-            "seconds": { "type": "integer", "minimum": 1 },
+            "buildings": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "x-ref": "buildings"
+              }
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
             "costs": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 },
-                "plastics": { "type": "integer", "minimum": 0 },
-                "helium": { "type": "integer", "minimum": 0 },
-                "dirty-energy": { "type": "integer", "minimum": 0 },
-                "clean-energy": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plastics": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "helium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dirty-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "clean-energy": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             }
           }
@@ -342,24 +910,87 @@
       "description": "Lines that join places of a network, by kind. See src/ecs/economy/NetworkLines.js.",
       "additionalProperties": {
         "type": "object",
-        "required": ["name", "ends", "post", "maxTiles", "maxSpan", "postEvery", "costPerPost", "ground"],
+        "required": [
+          "name",
+          "ends",
+          "post",
+          "maxTiles",
+          "maxSpan",
+          "postEvery",
+          "costPerPost",
+          "ground"
+        ],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "minLength": 1 },
-          "ends": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-          "post": { "type": "string", "x-ref": "buildings", "description": "The building that stands along the line." },
-          "maxTiles": { "type": "number", "exclusiveMinimum": 0, "description": "Longest line, along its path." },
-          "maxSpan": { "type": "number", "exclusiveMinimum": 0, "description": "Widest gap between two posts, in tiles: what the line can cross." },
-          "postEvery": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from one post to the next." },
-          "costPerPost": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
-          "ground": { "enum": ["land", "water"], "description": "What its posts stand on." },
-          "carries": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Resources it moves between bases. Without it, the line carries power." },
-          "perSecond": { "type": "number", "exclusiveMinimum": 0, "description": "Units a pipe moves in a second." },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ends": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "x-ref": "buildings"
+            }
+          },
+          "post": {
+            "type": "string",
+            "x-ref": "buildings",
+            "description": "The building that stands along the line."
+          },
+          "maxTiles": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Longest line, along its path."
+          },
+          "maxSpan": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Widest gap between two posts, in tiles: what the line can cross."
+          },
+          "postEvery": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Tiles from one post to the next."
+          },
+          "costPerPost": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "ground": {
+            "enum": [
+              "land",
+              "water"
+            ],
+            "description": "What its posts stand on."
+          },
+          "carries": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Resources it moves between bases. Without it, the line carries power."
+          },
+          "perSecond": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Units a pipe moves in a second."
+          },
           "rigs": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "type": "string", "x-ref": "units" },
+            "items": {
+              "type": "string",
+              "x-ref": "units"
+            },
             "description": "Unpacked rigs that can stand at one end. Their pipe runs from the rig's own store to the base at the other end."
           },
           "rigPerSecond": {
@@ -369,14 +1000,36 @@
           },
           "train": {
             "type": "object",
-            "required": ["unit", "capacity", "tilesPerSecond", "loadSeconds", "replaceSeconds"],
+            "required": [
+              "unit",
+              "capacity",
+              "tilesPerSecond",
+              "loadSeconds",
+              "replaceSeconds"
+            ],
             "additionalProperties": false,
             "properties": {
-              "unit": { "type": "string", "x-ref": "units" },
-              "capacity": { "type": "integer", "minimum": 1 },
-              "tilesPerSecond": { "type": "number", "exclusiveMinimum": 0 },
-              "loadSeconds": { "type": "number", "minimum": 0 },
-              "replaceSeconds": { "type": "number", "minimum": 0, "description": "Wait for a new train after one is destroyed." },
+              "unit": {
+                "type": "string",
+                "x-ref": "units"
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "tilesPerSecond": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "loadSeconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "replaceSeconds": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Wait for a new train after one is destroyed."
+              },
               "consist": {
                 "type": "object",
                 "additionalProperties": false,
@@ -386,23 +1039,44 @@
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
-                      "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
-                      "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
-                      "couplerGapTiles": { "type": "number", "minimum": 0 }
+                      "lengthTiles": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "bogieSpacingTiles": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "couplerGapTiles": {
+                        "type": "number",
+                        "minimum": 0
+                      }
                     }
                   },
                   "carriage": {
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
-                      "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
-                      "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
-                      "couplerGapTiles": { "type": "number", "minimum": 0 }
+                      "lengthTiles": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "bogieSpacingTiles": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "couplerGapTiles": {
+                        "type": "number",
+                        "minimum": 0
+                      }
                     }
                   },
                   "defaultCarriages": {
                     "type": "array",
-                    "items": { "type": "string", "minLength": 1 }
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
                   }
                 }
               }
@@ -416,27 +1090,91 @@
       "description": "Transport upgrades that a headquarters builds once. See src/game/upgrades.js.",
       "additionalProperties": {
         "type": "object",
-        "required": ["name", "text", "tier", "costs", "buildTime", "effects"],
+        "required": [
+          "name",
+          "text",
+          "tier",
+          "costs",
+          "buildTime",
+          "effects"
+        ],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "minLength": 1 },
-          "text": { "type": "string", "minLength": 1 },
-          "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
-          "prerequisites": { "type": "array", "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-          "factions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "factions" }, "description": "Left out: every faction." },
-          "costs": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
-          "buildTime": { "type": "number", "exclusiveMinimum": 0 },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "prerequisites": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "x-ref": "buildings"
+            }
+          },
+          "factions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "x-ref": "factions"
+            },
+            "description": "Left out: every faction."
+          },
+          "costs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "buildTime": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "effects": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "speed": { "type": "number", "exclusiveMinimum": 0 },
-              "length": { "type": "number", "exclusiveMinimum": 0 },
-              "trainHealth": { "type": "number", "exclusiveMinimum": 0 },
-              "airPowerTiles": { "type": "number", "exclusiveMinimum": 0 },
-              "buried": { "type": "array", "items": { "type": "string" } },
-              "fuelRange": { "type": "number", "exclusiveMinimum": 0 },
-              "cleanFuelFallback": { "type": "boolean" }
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "length": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "trainHealth": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "airPowerTiles": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "buried": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fuelRange": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "cleanFuelFallback": {
+                "type": "boolean"
+              }
             }
           }
         }
@@ -448,52 +1186,158 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["maxPlayers", "tiles"],
+        "required": [
+          "maxPlayers",
+          "tiles"
+        ],
         "additionalProperties": false,
         "properties": {
-          "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 8 },
-          "tiles": { "type": "integer", "minimum": 128, "maximum": 1024 }
+          "maxPlayers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "tiles": {
+            "type": "integer",
+            "minimum": 128,
+            "maximum": 1024
+          }
         }
       }
     },
     "repair": {
       "type": "object",
       "description": "Repairs by button, engineer and repair bay (Q46). Seconds are from no health to full.",
-      "required": ["costShare", "paidIn", "buildingSeconds", "vehicleSeconds", "engineerSeconds", "bays", "bayReach", "engineers", "engineerReach"],
+      "required": [
+        "costShare",
+        "paidIn",
+        "buildingSeconds",
+        "vehicleSeconds",
+        "engineerSeconds",
+        "bays",
+        "bayReach",
+        "engineers",
+        "engineerReach"
+      ],
       "additionalProperties": false,
       "properties": {
-        "costShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of the recipe that a full repair costs." },
-        "paidIn": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["concrete", "steel", "copper", "plastics"] }, "description": "Only these parts of the recipe: a repair takes no food, fuel or energy." },
-        "buildingSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A building with its repair button on." },
-        "vehicleSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A vehicle at a repair bay." },
-        "engineerSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "A building with an engineer beside it, which is free." },
-        "bays": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-        "bayReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the bay's edge." },
-        "engineers": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "units" } },
-        "engineerReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the building's edge." }
+        "costShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of the recipe that a full repair costs."
+        },
+        "paidIn": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "concrete",
+              "steel",
+              "copper",
+              "plastics"
+            ]
+          },
+          "description": "Only these parts of the recipe: a repair takes no food, fuel or energy."
+        },
+        "buildingSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A building with its repair button on."
+        },
+        "vehicleSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A vehicle at a repair bay."
+        },
+        "engineerSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A building with an engineer beside it, which is free."
+        },
+        "bays": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "x-ref": "buildings"
+          }
+        },
+        "bayReach": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiles from the bay's edge."
+        },
+        "engineers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "x-ref": "units"
+          }
+        },
+        "engineerReach": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiles from the building's edge."
+        }
       }
     },
     "wetGround": {
       "type": "object",
       "description": "Wet ground, mud and dry ground timings and movement multipliers (M20).",
-      "required": ["rainToWetSeconds", "dryToNormalSeconds", "sunToCrackedSeconds", "mudDrySeconds", "churnPerSecond", "mudSpeedMultiplier", "wetSpeedMultiplier"],
+      "required": [
+        "rainToWetSeconds",
+        "dryToNormalSeconds",
+        "sunToCrackedSeconds",
+        "mudDrySeconds",
+        "churnPerSecond",
+        "mudSpeedMultiplier",
+        "wetSpeedMultiplier"
+      ],
       "additionalProperties": false,
       "properties": {
-        "rainToWetSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "dryToNormalSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "sunToCrackedSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "mudDrySeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "rainToWetSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dryToNormalSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sunToCrackedSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mudDrySeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "churnPerSecond": {
           "type": "object",
-          "additionalProperties": { "type": "number", "minimum": 0 }
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "mudSpeedMultiplier": {
           "type": "object",
-          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
         },
         "wetSpeedMultiplier": {
           "type": "object",
-          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
         }
       }
     },
@@ -502,15 +1346,44 @@
       "description": "Shelled crater rainwater and burnt ground regrowth timings and caps (M21).",
       "additionalProperties": false,
       "properties": {
-        "grassRegrowthSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "earthWeatherSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "rockWeatherSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "rainRegrowthMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "dampRegrowthMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "craterRainFillSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "craterDryMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "sandRockBurnCap": { "type": "number", "minimum": 0, "maximum": 255 },
-        "bareEarthBurnCap": { "type": "number", "minimum": 0, "maximum": 255 }
+        "grassRegrowthSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "earthWeatherSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rockWeatherSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rainRegrowthMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dampRegrowthMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "craterRainFillSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "craterDryMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sandRockBurnCap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "bareEarthBurnCap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255
+        }
       }
     },
     "crystalGround": {
@@ -533,32 +1406,95 @@
       "properties": {
         "swampSpeedMultiplier": {
           "type": "object",
-          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
         },
-        "jungleTrackedCost": { "type": "number", "exclusiveMinimum": 0 },
-        "jungleInfantryCost": { "type": "number", "exclusiveMinimum": 0 },
-        "rainMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-        "mistHours": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 24 } },
-        "mistMaxOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
-        "fireSpreadMultiplier": { "type": "number", "minimum": 0, "maximum": 1 },
-        "jungleConcealSpotTiles": { "type": "number", "minimum": 0 }
+        "jungleTrackedCost": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "jungleInfantryCost": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rainMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mistHours": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          }
+        },
+        "mistMaxOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fireSpreadMultiplier": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "jungleConcealSpotTiles": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "supply": {
       "type": "object",
       "description": "Fuel for vehicles, see docs/gameplay/fuel-and-supply.md.",
-      "required": ["fuel", "baseBuildings", "baseRadius", "fillSeconds", "loadSeconds", "emergencyShare", "airDrop"],
+      "required": [
+        "fuel",
+        "baseBuildings",
+        "baseRadius",
+        "fillSeconds",
+        "loadSeconds",
+        "emergencyShare",
+        "airDrop"
+      ],
       "additionalProperties": false,
       "properties": {
         "fuel": {
           "type": "object",
           "description": "What each faction's vehicles run on.",
-          "required": ["factionA", "factionB", "factionC"],
+          "required": [
+            "factionA",
+            "factionB",
+            "factionC"
+          ],
           "additionalProperties": false,
           "properties": {
-            "factionA": { "enum": ["diesel", "dirty-energy", "clean-energy"] },
-            "factionB": { "enum": ["diesel", "dirty-energy", "clean-energy"] },
-            "factionC": { "enum": ["diesel", "dirty-energy", "clean-energy"] }
+            "factionA": {
+              "enum": [
+                "diesel",
+                "dirty-energy",
+                "clean-energy"
+              ]
+            },
+            "factionB": {
+              "enum": [
+                "diesel",
+                "dirty-energy",
+                "clean-energy"
+              ]
+            },
+            "factionC": {
+              "enum": [
+                "diesel",
+                "dirty-energy",
+                "clean-energy"
+              ]
+            }
           }
         },
         "fuelEfficiency": {
@@ -566,119 +1502,327 @@
           "description": "Baseline vehicle fuel range multiplier per faction (1 = standard, 1.35 = +35% efficiency).",
           "additionalProperties": false,
           "properties": {
-            "factionA": { "type": "number", "exclusiveMinimum": 0 },
-            "factionB": { "type": "number", "exclusiveMinimum": 0 },
-            "factionC": { "type": "number", "exclusiveMinimum": 0 }
+            "factionA": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "factionB": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "factionC": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         },
-        "baseBuildings": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" } },
-        "baseRadius": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the building's edge." },
-        "fillSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time an empty vehicle takes at the base." },
-        "loadSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time an empty supply truck takes to load." },
-        "emergencyShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Speed of the free fuel a base gives when the stockpile has none." },
+        "baseBuildings": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "x-ref": "buildings"
+          }
+        },
+        "baseRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiles from the building's edge."
+        },
+        "fillSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Time an empty vehicle takes at the base."
+        },
+        "loadSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Time an empty supply truck takes to load."
+        },
+        "emergencyShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Speed of the free fuel a base gives when the stockpile has none."
+        },
         "airDrop": {
           "type": "object",
-          "required": ["from", "waitSeconds", "cost", "stock", "radius", "fillSeconds", "lastsSeconds"],
+          "required": [
+            "from",
+            "waitSeconds",
+            "cost",
+            "stock",
+            "radius",
+            "fillSeconds",
+            "lastsSeconds"
+          ],
           "additionalProperties": false,
           "properties": {
-            "from": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "buildings" }, "description": "Any one of these lets a side call a drop." },
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "x-ref": "buildings"
+              },
+              "description": "Any one of these lets a side call a drop."
+            },
             "waitSeconds": {
               "type": "object",
-              "required": ["hq", "airfield"],
+              "required": [
+                "hq",
+                "airfield"
+              ],
               "additionalProperties": false,
               "properties": {
-                "hq": { "type": "number", "minimum": 0 },
-                "airfield": { "type": "number", "minimum": 0 }
+                "hq": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "airfield": {
+                  "type": "number",
+                  "minimum": 0
+                }
               }
             },
             "cost": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "food": { "type": "integer", "minimum": 0 },
-                "concrete": { "type": "integer", "minimum": 0 },
-                "steel": { "type": "integer", "minimum": 0 },
-                "diesel": { "type": "integer", "minimum": 0 },
-                "copper": { "type": "integer", "minimum": 0 },
-                "crystal": { "type": "integer", "minimum": 0 }
+                "food": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "concrete": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "steel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "diesel": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "copper": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "crystal": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             },
-            "stock": { "type": "number", "exclusiveMinimum": 0 },
-            "radius": { "type": "number", "exclusiveMinimum": 0 },
-            "fillSeconds": { "type": "number", "exclusiveMinimum": 0 },
-            "lastsSeconds": { "type": "number", "exclusiveMinimum": 0 }
+            "stock": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fillSeconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "lastsSeconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         }
       }
     },
     "smog": {
       "type": "object",
-      "required": ["clearMinutes", "smogPerDirt", "airTiles", "corrosionStopsAt"],
+      "required": [
+        "clearMinutes",
+        "smogPerDirt",
+        "airTiles",
+        "corrosionStopsAt"
+      ],
       "additionalProperties": false,
       "description": "How the match-wide smog fills and clears (PollutionSystem).",
       "properties": {
-        "clearMinutes": { "type": "number", "minimum": 1, "description": "Minutes in which wind and rain take away about two thirds of the smog." },
-        "smogPerDirt": { "type": "number", "exclusiveMinimum": 0, "description": "Where smog settles for each point of pollutionRate that runs all the time, on a map of airTiles." },
-        "airTiles": { "type": "integer", "minimum": 1, "description": "Map size in tiles for which smogPerDirt holds. Four times the map takes four times the dirt." },
-        "corrosionStopsAt": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of a building's health that smog never eats into." }
+        "clearMinutes": {
+          "type": "number",
+          "minimum": 1,
+          "description": "Minutes in which wind and rain take away about two thirds of the smog."
+        },
+        "smogPerDirt": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Where smog settles for each point of pollutionRate that runs all the time, on a map of airTiles."
+        },
+        "airTiles": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Map size in tiles for which smogPerDirt holds. Four times the map takes four times the dirt."
+        },
+        "corrosionStopsAt": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of a building's health that smog never eats into."
+        }
       }
     },
     "dirtyPowerTrickle": {
       "type": "object",
-      "required": ["secondsPerDirtyEnergy", "amount", "pollutionPerUnit"],
+      "required": [
+        "secondsPerDirtyEnergy",
+        "amount",
+        "pollutionPerUnit"
+      ],
       "additionalProperties": false,
       "description": "Slow trickle of dirty-energy stored by each running dirty power plant (EC39).",
       "properties": {
-        "secondsPerDirtyEnergy": { "type": "number", "exclusiveMinimum": 0 },
-        "amount": { "type": "integer", "minimum": 1 },
-        "pollutionPerUnit": { "type": "number", "minimum": 0 }
+        "secondsPerDirtyEnergy": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pollutionPerUnit": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "cleanPowerTrickle": {
       "type": "object",
-      "required": ["secondsPerCleanEnergy", "slowestShare"],
+      "required": [
+        "secondsPerCleanEnergy",
+        "slowestShare"
+      ],
       "additionalProperties": false,
       "description": "Clean energy that each running clean power plant stores by itself. It is slower by the share of dirty power that its side still makes.",
       "properties": {
-        "secondsPerCleanEnergy": { "type": "number", "exclusiveMinimum": 0 },
-        "slowestShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "The share of full speed that is left however much dirty power there is." }
+        "secondsPerCleanEnergy": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "slowestShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "The share of full speed that is left however much dirty power there is."
+        }
       }
     },
     "mining": {
       "type": "object",
-      "required": ["digRate", "digIntervalMs", "storeCapacity", "referencePatchAmount", "referenceSeepAmount", "crystalFieldUnits", "minRichness", "maxRichness", "truck", "rigFire"],
+      "required": [
+        "digRate",
+        "digIntervalMs",
+        "storeCapacity",
+        "referencePatchAmount",
+        "referenceSeepAmount",
+        "crystalFieldUnits",
+        "minRichness",
+        "maxRichness",
+        "truck",
+        "rigFire"
+      ],
       "additionalProperties": false,
       "description": "Endless mining and oil-seep yield-per-minute tuning (EC23).",
       "properties": {
-        "digRate": { "type": "number", "exclusiveMinimum": 0, "description": "Standard units dug per minute on a reference patch." },
-        "digIntervalMs": { "type": "number", "exclusiveMinimum": 0 },
-        "storeCapacity": { "type": "integer", "minimum": 1 },
-        "referencePatchAmount": { "type": "number", "exclusiveMinimum": 0 },
-        "referenceSeepAmount": { "type": "number", "exclusiveMinimum": 0 },
-        "crystalFieldUnits": { "type": "number", "exclusiveMinimum": 0, "description": "How much of a crystal field makes one crystal in the stock: a harvester carries 700, prices are 1 to 8 crystals." },
-        "minRichness": { "type": "number", "exclusiveMinimum": 0 },
-        "maxRichness": { "type": "number", "exclusiveMinimum": 0 },
+        "digRate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Standard units dug per minute on a reference patch."
+        },
+        "digIntervalMs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "storeCapacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "referencePatchAmount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "referenceSeepAmount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "crystalFieldUnits": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How much of a crystal field makes one crystal in the stock: a harvester carries 700, prices are 1 to 8 crystals."
+        },
+        "minRichness": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxRichness": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "truck": {
           "type": "object",
-          "required": ["capacity", "loadRate", "loadIntervalMs", "unloadMs"],
+          "required": [
+            "capacity",
+            "loadRate",
+            "loadIntervalMs",
+            "unloadMs"
+          ],
           "additionalProperties": false,
           "properties": {
-            "capacity": { "type": "integer", "minimum": 1 },
-            "loadRate": { "type": "integer", "minimum": 1 },
-            "loadIntervalMs": { "type": "number", "minimum": 0 },
-            "unloadMs": { "type": "number", "minimum": 0 }
+            "capacity": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loadRate": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loadIntervalMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unloadMs": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         },
         "rigFire": {
           "type": "object",
-          "required": ["seconds", "radius", "damagePerSecond", "edgeDamage"],
+          "required": [
+            "seconds",
+            "radius",
+            "damagePerSecond",
+            "edgeDamage"
+          ],
           "additionalProperties": false,
           "description": "The fire a destroyed oil rig leaves (EC51): how long, how many tiles around, and what it does to things in the middle and at the edge.",
           "properties": {
-            "seconds": { "type": "number", "exclusiveMinimum": 0 },
-            "radius": { "type": "number", "exclusiveMinimum": 0 },
-            "damagePerSecond": { "type": "number", "minimum": 0 },
-            "edgeDamage": { "type": "number", "minimum": 0, "maximum": 1 }
+            "seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "edgeDamage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         }
       }
@@ -690,21 +1834,41 @@
     },
     "vehicleHandling": {
       "type": "object",
-      "required": ["weights", "factions"],
+      "required": [
+        "weights",
+        "factions"
+      ],
       "additionalProperties": false,
       "description": "How heavy vehicles feel: degrees they turn a second, seconds to full speed and to a stop. `factions` multiplies these.",
       "properties": {
         "weights": {
           "type": "object",
-          "required": ["light", "medium", "heavy", "air"],
+          "required": [
+            "light",
+            "medium",
+            "heavy",
+            "air"
+          ],
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "turnRate": { "type": "number", "exclusiveMinimum": 0 },
-              "turretTraverseRate": { "type": "number", "exclusiveMinimum": 0 },
-              "accelTime": { "type": "number", "exclusiveMinimum": 0 },
-              "brakeTime": { "type": "number", "exclusiveMinimum": 0 }
+              "turnRate": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "turretTraverseRate": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "accelTime": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "brakeTime": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
             }
           }
         },
@@ -714,10 +1878,22 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "turnRate": { "type": "number", "exclusiveMinimum": 0 },
-              "turretTraverseRate": { "type": "number", "exclusiveMinimum": 0 },
-              "accelTime": { "type": "number", "exclusiveMinimum": 0 },
-              "brakeTime": { "type": "number", "exclusiveMinimum": 0 }
+              "turnRate": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "turretTraverseRate": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "accelTime": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "brakeTime": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
             }
           }
         }
@@ -728,17 +1904,56 @@
       "additionalProperties": false,
       "description": "Turret traverse, casemate fire arc, stationary fire, directional flank armour (C15), and accuracy/cover rules (C22).",
       "properties": {
-        "defaultCasemateArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-        "turretFireToleranceDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 180 },
-        "movingSpeedThresholdPx": { "type": "number", "minimum": 0 },
-        "accuracyEnabled": { "type": "boolean" },
-        "farAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "minDistanceAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "shooterMoveAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "targetMoveAccuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "treeBlockChance": { "type": "number", "minimum": 0, "maximum": 1 },
-        "strayBulletHitRadiusPx": { "type": "number", "minimum": 0 },
-        "missedShellBlastRadiusTiles": { "type": "number", "minimum": 0 },
+        "defaultCasemateArcDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 360
+        },
+        "turretFireToleranceDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 180
+        },
+        "movingSpeedThresholdPx": {
+          "type": "number",
+          "minimum": 0
+        },
+        "accuracyEnabled": {
+          "type": "boolean"
+        },
+        "farAccuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minDistanceAccuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shooterMoveAccuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "targetMoveAccuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "treeBlockChance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "strayBulletHitRadiusPx": {
+          "type": "number",
+          "minimum": 0
+        },
+        "missedShellBlastRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "flankArmour": {
           "type": "object",
           "additionalProperties": false,
@@ -746,13 +1961,33 @@
             "armourTypes": {
               "type": "array",
               "uniqueItems": true,
-              "items": { "type": "string", "x-ref": "armour" }
+              "items": {
+                "type": "string",
+                "x-ref": "armour"
+              }
             },
-            "frontArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-            "sideArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
-            "frontMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-            "sideMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-            "rearMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+            "frontArcDeg": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 360
+            },
+            "sideArcDeg": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 360
+            },
+            "frontMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sideMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rearMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         }
       }
@@ -775,22 +2010,74 @@
       "description": "Deterministic day/night cycle and lighting rules (M16).",
       "additionalProperties": false,
       "properties": {
-        "dayMinutes": { "type": "number", "exclusiveMinimum": 0 },
-        "duskMinutes": { "type": "number", "exclusiveMinimum": 0 },
-        "nightMinutes": { "type": "number", "exclusiveMinimum": 0 },
-        "dawnMinutes": { "type": "number", "exclusiveMinimum": 0 },
-        "nightSightShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "clearMoonSightShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "litThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "litViewTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "airLitViewTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "shadedLampSpotTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "clearMoonVehicleSpotTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "offRoadNightSpeedShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "baseLightMarginTiles": { "type": "number", "minimum": 0 },
-        "townLightMarginTiles": { "type": "number", "minimum": 0 },
-        "fireLightTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "searchlightTiles": { "type": "number", "exclusiveMinimum": 0 }
+        "dayMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "duskMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "nightMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dawnMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "nightSightShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "clearMoonSightShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "litThreshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "litViewTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airLitViewTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "shadedLampSpotTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "clearMoonVehicleSpotTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "offRoadNightSpeedShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "baseLightMarginTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "townLightMarginTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fireLightTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "searchlightTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       }
     },
     "bolideAnomaly": {
@@ -798,25 +2085,49 @@
       "description": "Magnetic compass/instrument anomaly rules inside bolide impact craters (M17).",
       "additionalProperties": false,
       "properties": {
-        "radiusTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "rimRangeBonusTiles": { "type": "number", "minimum": 0 },
-        "radarJitterTiles": { "type": "number", "minimum": 0 },
-        "ballisticScatterTiles": { "type": "number", "minimum": 0 },
-        "homingScatterTiles": { "type": "number", "minimum": 0 },
+        "radiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rimRangeBonusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "radarJitterTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ballisticScatterTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "homingScatterTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "opticalImmuneFactions": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "x-ref": "factions" }
+          "items": {
+            "type": "string",
+            "x-ref": "factions"
+          }
         },
         "opticalImmuneUnits": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "opticalImmuneBuildings": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -825,10 +2136,23 @@
       "description": "Five-rank unit veterancy XP split, thresholds, stat bonuses, and self-repair (U15 / Q27).",
       "additionalProperties": false,
       "properties": {
-        "maxRank": { "type": "integer", "minimum": 1, "maximum": 10 },
-        "damageSharePermille": { "type": "integer", "minimum": 0 },
-        "killSharePermille": { "type": "integer", "minimum": 0 },
-        "outOfCombatDelayMs": { "type": "integer", "minimum": 0 },
+        "maxRank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "damageSharePermille": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "killSharePermille": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outOfCombatDelayMs": {
+          "type": "integer",
+          "minimum": 0
+        },
         "ranks": {
           "type": "array",
           "minItems": 1,
@@ -844,12 +2168,30 @@
             ],
             "additionalProperties": false,
             "properties": {
-              "rank": { "type": "integer", "minimum": 0 },
-              "costMultiplierPermille": { "type": "integer", "minimum": 0 },
-              "damageBonusPercent": { "type": "integer", "minimum": 0 },
-              "reloadSpeedupPercent": { "type": "integer", "minimum": 0 },
-              "maxHpBonusPercent": { "type": "integer", "minimum": 0 },
-              "selfHealPerSecond": { "type": "integer", "minimum": 0 }
+              "rank": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "costMultiplierPermille": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "damageBonusPercent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reloadSpeedupPercent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maxHpBonusPercent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "selfHealPerSecond": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           }
         }
@@ -860,18 +2202,45 @@
       "description": "Thresholds and throttling for unified shortage warnings (EC52).",
       "additionalProperties": false,
       "properties": {
-        "scanIntervalMs": { "type": "integer", "minimum": 100 },
-        "depletionHorizonSec": { "type": "number", "minimum": 1 },
-        "depletionWindowSec": { "type": "number", "minimum": 1 },
-        "minBurnPerMin": { "type": "number", "minimum": 0 },
+        "scanIntervalMs": {
+          "type": "integer",
+          "minimum": 100
+        },
+        "depletionHorizonSec": {
+          "type": "number",
+          "minimum": 1
+        },
+        "depletionWindowSec": {
+          "type": "number",
+          "minimum": 1
+        },
+        "minBurnPerMin": {
+          "type": "number",
+          "minimum": 0
+        },
         "recoveryMargin": {
           "type": "object",
-          "additionalProperties": { "type": "number", "minimum": 0 }
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
-        "recoveryHoldSec": { "type": "number", "minimum": 0 },
-        "reminderAfterSec": { "type": "number", "minimum": 0 },
-        "minGapBetweenWarningsSec": { "type": "number", "minimum": 0 },
-        "underAttackWindowSec": { "type": "number", "minimum": 0 }
+        "recoveryHoldSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reminderAfterSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "minGapBetweenWarningsSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "underAttackWindowSec": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "campaign": {
@@ -881,60 +2250,143 @@
       "properties": {
         "carryOver": {
           "type": "object",
-          "required": ["stockpileShare", "stockpileCap"],
+          "required": [
+            "stockpileShare",
+            "stockpileCap"
+          ],
           "additionalProperties": false,
           "properties": {
-            "stockpileShare": { "type": "number", "minimum": 0, "maximum": 1 },
-            "stockpileCap": { "type": "integer", "minimum": 0 }
+            "stockpileShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "stockpileCap": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "difficulty": {
           "type": "object",
-          "required": ["easy", "normal", "hard", "brutal"],
+          "required": [
+            "easy",
+            "normal",
+            "hard",
+            "brutal"
+          ],
           "additionalProperties": false,
           "properties": {
             "easy": {
               "type": "object",
-              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "required": [
+                "attackSizeMultiplier",
+                "attackTimeMultiplier",
+                "timeLimitMultiplier",
+                "startingResourcesMultiplier"
+              ],
               "additionalProperties": false,
               "properties": {
-                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+                "attackSizeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attackTimeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "timeLimitMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "startingResourcesMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             },
             "normal": {
               "type": "object",
-              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "required": [
+                "attackSizeMultiplier",
+                "attackTimeMultiplier",
+                "timeLimitMultiplier",
+                "startingResourcesMultiplier"
+              ],
               "additionalProperties": false,
               "properties": {
-                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+                "attackSizeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attackTimeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "timeLimitMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "startingResourcesMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             },
             "hard": {
               "type": "object",
-              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "required": [
+                "attackSizeMultiplier",
+                "attackTimeMultiplier",
+                "timeLimitMultiplier",
+                "startingResourcesMultiplier"
+              ],
               "additionalProperties": false,
               "properties": {
-                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+                "attackSizeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attackTimeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "timeLimitMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "startingResourcesMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             },
             "brutal": {
               "type": "object",
-              "required": ["attackSizeMultiplier", "attackTimeMultiplier", "timeLimitMultiplier", "startingResourcesMultiplier"],
+              "required": [
+                "attackSizeMultiplier",
+                "attackTimeMultiplier",
+                "timeLimitMultiplier",
+                "startingResourcesMultiplier"
+              ],
               "additionalProperties": false,
               "properties": {
-                "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
-                "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+                "attackSizeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attackTimeMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "timeLimitMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "startingResourcesMultiplier": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             }
           }
@@ -946,30 +2398,74 @@
       "description": "Building and object fire propagation, fuel explosions, and extinguishing rules (C20).",
       "additionalProperties": false,
       "properties": {
-        "burnDamagePerSecondShare": { "type": "number", "minimum": 0, "maximum": 1 },
-        "surfaceBurnoutSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "fuelAlarmSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "fuelExplosionDamage": { "type": "number", "minimum": 0 },
-        "fuelExplosionRadiusTiles": { "type": "number", "minimum": 0 },
-        "spreadRadiusTiles": { "type": "number", "minimum": 0 },
-        "downwindSpreadRadiusTiles": { "type": "number", "minimum": 0 },
-        "gapStopTiles": { "type": "number", "minimum": 0 },
-        "roadBlocksSpread": { "type": "boolean" },
+        "burnDamagePerSecondShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "surfaceBurnoutSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fuelAlarmSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fuelExplosionDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fuelExplosionRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "downwindSpreadRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gapStopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "roadBlocksSpread": {
+          "type": "boolean"
+        },
         "spreadExposurePerSecond": {
           "type": "object",
-          "additionalProperties": { "type": "number", "minimum": 0 }
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "windSpreadBoost": {
           "type": "object",
-          "additionalProperties": { "type": "number", "minimum": 0 }
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "extinguishPerSecond": {
           "type": "object",
-          "additionalProperties": { "type": "number", "minimum": 0 }
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "objectFlammability": {
           "type": "object",
-          "additionalProperties": { "type": "string", "enum": ["none", "low", "high", "fuel"] }
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "high",
+              "fuel"
+            ]
+          }
         }
       }
     },
@@ -977,45 +2473,94 @@
       "type": "object",
       "description": "Large ocean-crossing skirmish mode settings (M66, GM41).",
       "additionalProperties": false,
-      "required": ["mapSizes", "seaCrossingMinutes", "waterCoverageRange"],
+      "required": [
+        "mapSizes",
+        "seaCrossingMinutes",
+        "waterCoverageRange"
+      ],
       "properties": {
         "mapSizes": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["maxPlayers", "tiles"],
+            "required": [
+              "maxPlayers",
+              "tiles"
+            ],
             "additionalProperties": false,
             "properties": {
-              "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 8 },
-              "tiles": { "type": "integer", "minimum": 128, "maximum": 1024 }
+              "maxPlayers": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "tiles": {
+                "type": "integer",
+                "minimum": 128,
+                "maximum": 1024
+              }
             }
           }
         },
         "seaCrossingMinutes": {
           "type": "object",
-          "required": ["min", "max"],
+          "required": [
+            "min",
+            "max"
+          ],
           "additionalProperties": false,
           "properties": {
-            "min": { "type": "number", "exclusiveMinimum": 0 },
-            "max": { "type": "number", "exclusiveMinimum": 0 }
+            "min": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "max": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         },
         "waterCoverageRange": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
-          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "resourceShares": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["homeShare", "middleShare", "middlePoiShare", "maxSideSpread"],
+          "required": [
+            "homeShare",
+            "middleShare",
+            "middlePoiShare",
+            "maxSideSpread"
+          ],
           "properties": {
-            "homeShare": { "type": "number", "minimum": 0, "maximum": 1 },
-            "middleShare": { "type": "number", "minimum": 0, "maximum": 1 },
-            "middlePoiShare": { "type": "number", "minimum": 0, "maximum": 1 },
-            "maxSideSpread": { "type": "number", "minimum": 0, "maximum": 1 }
+            "homeShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "middleShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "middlePoiShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxSideSpread": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         }
       }
@@ -1036,12 +2581,31 @@
           "prizesNeeded"
         ],
         "properties": {
-          "maxSides": { "type": "integer", "minimum": 1, "maximum": 8 },
-          "farShoresNeeded": { "type": "integer", "minimum": 1 },
-          "townsOnMap": { "type": "integer", "minimum": 1 },
-          "townsNeeded": { "type": "integer", "minimum": 1 },
-          "prizesOnMap": { "type": "integer", "minimum": 1 },
-          "prizesNeeded": { "type": "integer", "minimum": 1 }
+          "maxSides": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "farShoresNeeded": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "townsOnMap": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "townsNeeded": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prizesOnMap": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prizesNeeded": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     },
@@ -1064,33 +2628,91 @@
         "burnRadiusTiles"
       ],
       "properties": {
-        "capacity": { "type": "integer", "minimum": 1 },
-        "footprint": { "type": "integer", "minimum": 1, "maximum": 8 },
-        "minSpacingTiles": { "type": "number", "minimum": 0 },
-        "refuelRadiusTiles": { "type": "number", "minimum": 0 },
-        "repairRadiusTiles": { "type": "number", "minimum": 0 },
-        "fieldWorksRadiusTiles": { "type": "number", "minimum": 0 },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "footprint": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "minSpacingTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "refuelRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "repairRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fieldWorksRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "fieldWorksAllowed": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "repairHpPerSec": { "type": "number", "minimum": 0 },
-        "repairSteelPerHp": { "type": "number", "minimum": 0 },
-        "burnDamagePerDiesel": { "type": "number", "minimum": 0 },
-        "burnDamagePerOther": { "type": "number", "minimum": 0 },
-        "burnRadiusTiles": { "type": "number", "minimum": 0 }
+        "repairHpPerSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "repairSteelPerHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burnDamagePerDiesel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burnDamagePerOther": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burnRadiusTiles": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "genevaPowerContract": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["freePeriodSec", "foodPerMin", "copperPerMin", "freeTrustPerMin", "cutoffTrustPenalty"],
+      "required": [
+        "freePeriodSec",
+        "foodPerMin",
+        "copperPerMin",
+        "freeTrustPerMin",
+        "cutoffTrustPenalty"
+      ],
       "properties": {
-        "freePeriodSec": { "type": "number", "minimum": 0 },
-        "foodPerMin": { "type": "number", "minimum": 0 },
-        "copperPerMin": { "type": "number", "minimum": 0 },
-        "freeTrustPerMin": { "type": "number", "minimum": 0 },
-        "cutoffTrustPenalty": { "type": "number", "minimum": 0 }
+        "freePeriodSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "foodPerMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "copperPerMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "freeTrustPerMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cutoffTrustPenalty": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "seaRoute": {
@@ -1106,12 +2728,30 @@
         "dangerAvoidRadiusTiles"
       ],
       "properties": {
-        "craftCapacity": { "type": "integer", "minimum": 1 },
-        "beachUnloadSeconds": { "type": "number", "minimum": 1 },
-        "pierUnloadSeconds": { "type": "number", "minimum": 1 },
-        "towedHarbourUnloadSeconds": { "type": "number", "minimum": 1 },
-        "crateFloatSeconds": { "type": "number", "minimum": 1 },
-        "dangerAvoidRadiusTiles": { "type": "number", "minimum": 1 }
+        "craftCapacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "beachUnloadSeconds": {
+          "type": "number",
+          "minimum": 1
+        },
+        "pierUnloadSeconds": {
+          "type": "number",
+          "minimum": 1
+        },
+        "towedHarbourUnloadSeconds": {
+          "type": "number",
+          "minimum": 1
+        },
+        "crateFloatSeconds": {
+          "type": "number",
+          "minimum": 1
+        },
+        "dangerAvoidRadiusTiles": {
+          "type": "number",
+          "minimum": 1
+        }
       }
     },
     "cherenkoviteSprayer": {
@@ -1133,18 +2773,55 @@
         "townSprayTrustPenalty"
       ],
       "properties": {
-        "organicBloomMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "organicBloomMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "organicBloomSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "organicBloomAmount": { "type": "integer", "minimum": 1 },
-        "groundSeedMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "groundSeedMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "groundSeedSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "groundSeedAmount": { "type": "integer", "minimum": 1 },
-        "scorchLockSeconds": { "type": "number", "minimum": 0 },
-        "maxMapCoverageShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "foamWashRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "townSprayTrustPenalty": { "type": "number", "minimum": 0 }
+        "organicBloomMinSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "organicBloomMaxSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "organicBloomSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "organicBloomAmount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "groundSeedMinSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groundSeedMaxSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groundSeedSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groundSeedAmount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scorchLockSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxMapCoverageShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "foamWashRadiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "townSprayTrustPenalty": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "workVehicles": {
@@ -1152,14 +2829,179 @@
       "description": "Shared work-vehicle decision intervals, flee/avoid timers and danger thresholds (U30).",
       "additionalProperties": false,
       "properties": {
-        "thinkIntervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "fleeWaitSeconds": { "type": "number", "minimum": 0 },
-        "avoidDangerSeconds": { "type": "number", "minimum": 0 },
-        "stuckSeconds": { "type": "number", "exclusiveMinimum": 0 },
-        "avoidBlockedSeconds": { "type": "number", "minimum": 0 },
-        "dangerRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
-        "lowHealthRepairRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "safeDetourMaxRatio": { "type": "number", "exclusiveMinimum": 0 }
+        "thinkIntervalSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fleeWaitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "avoidDangerSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "avoidBlockedSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dangerRadiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lowHealthRepairRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "safeDetourMaxRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "genevaFieldTech": {
+      "type": "object",
+      "description": "Geneva Computing Truck aura and Alpine Half-Track crystal battery rules (AB19).",
+      "additionalProperties": false,
+      "properties": {
+        "computingTruck": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "radiusTiles",
+            "rangeBonusTiles",
+            "dispersionMultiplier",
+            "accuracyBonus",
+            "reloadMultiplier",
+            "velocityMultiplier"
+          ],
+          "properties": {
+            "radiusTiles": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rangeBonusTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dispersionMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "accuracyBonus": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "reloadMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 2
+            },
+            "velocityMultiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "crystalBattery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "durationSeconds",
+            "rechargeSeconds",
+            "minActivateShare"
+          ],
+          "properties": {
+            "durationSeconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rechargeSeconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minActivateShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "materialTransport": {
+      "type": "object",
+      "description": "Single material transport table mapping haulable materials to truck, wagon, sea box, loading method, and hit hazard (EC56).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extractor",
+          "truck",
+          "wagon",
+          "seaBox",
+          "loadMethod",
+          "unloadMethod",
+          "onHit"
+        ],
+        "properties": {
+          "extractor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "truck": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wagon": {
+            "enum": [
+              "tank-wagon",
+              "open-hopper-wagon",
+              "closed-hopper-wagon",
+              "flat-wagon",
+              "cooled-wagon",
+              "stock-wagon",
+              "shielded-wagon",
+              "tube-wagon",
+              "closed-wagon"
+            ]
+          },
+          "seaBox": {
+            "enum": [
+              "open-box",
+              "closed-box",
+              "tank-frame",
+              "bottle-frame",
+              "shielded-box",
+              "cooled-box",
+              "slatted-box"
+            ]
+          },
+          "loadMethod": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unloadMethod": {
+            "type": "string",
+            "minLength": 1
+          },
+          "onHit": {
+            "enum": [
+              "crates",
+              "fire",
+              "crystal-leak",
+              "animals-scatter",
+              "vent"
+            ]
+          }
+        }
       }
     }
   }
