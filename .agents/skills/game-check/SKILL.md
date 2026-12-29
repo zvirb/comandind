@@ -29,6 +29,8 @@ For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skill
 
 For a WebM video with live WebAudio sound (for jobs that ask for video with sound), use `node .agents/skills/game-check/scripts/record-video.mjs --out <file.webm> --seconds 6 --fps 6 --cheat "<cmd>" --mid-cheat "<cmd>" --mid-click "<selector>"`.
 
+For testing named save slots, autosave, page reload, and Main Menu load in a real browser, use `node .agents/skills/game-check/scripts/check-save-load.mjs --out <folder>`.
+
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
 
 ## Reading the result

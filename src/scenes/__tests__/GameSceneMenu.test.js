@@ -127,3 +127,48 @@ test("saving and restoring a match reproduces the exact same simulation state ha
     createdB.scene.enter({ savedMatch: savedJson });
     expect(hashSimState(createdB.scene.world)).toBe(expectedHash);
 });
+
+test("periodic 5-minute autosave triggers without altering sim hash and saves on pagehide (UI20)", async () => {
+    const autosaveSpy = jest.spyOn(saveStore, "saveAutosave").mockResolvedValue({ id: "autosave-1", kind: "autosave" });
+    const stashSpy = jest.spyOn(saveStore, "stashUnloadAutosave").mockReturnValue(true);
+
+    const mapData = loadHandmadeMapData("four-corners");
+    const created = createScene();
+    scene = created.scene;
+    scene.enter({ mapData, seed: 42, playerFaction: "factionA" });
+
+    // Before 5 minutes -> no periodic autosave
+    scene.world.simTimeMs = saveStore.AUTOSAVE_INTERVAL_MS - 1000;
+    scene.update(1 / 15);
+    expect(autosaveSpy).not.toHaveBeenCalled();
+
+    // Crossing 5 minutes -> capture baseline hash before autosave triggers, compare against control scene
+    const snapshotBeforeAutosave = scene.saveMatch();
+    scene.world.simTimeMs = saveStore.AUTOSAVE_INTERVAL_MS;
+    scene.update(1 / 15);
+    await new Promise((r) => setTimeout(r, 15));
+    expect(autosaveSpy).toHaveBeenCalledTimes(1);
+    expect(autosaveSpy.mock.calls[0][0].reason).toBe("periodic");
+    const hashAfterAutosaveTick = hashSimState(scene.world);
+
+    // pagehide triggers close autosave stash with exact deterministic payload
+    window.dispatchEvent(new Event("pagehide"));
+    expect(stashSpy).toHaveBeenCalledTimes(1);
+    const savedPayload = stashSpy.mock.calls[0][0].payload;
+    scene.exit();
+
+    // Control world advancing the identical tick without autosaving must match hash identically
+    const control = createScene();
+    scene = control.scene;
+    control.scene.enter({ savedMatch: snapshotBeforeAutosave });
+    control.scene.nextAutosaveSimMs = Number.POSITIVE_INFINITY;
+    control.scene.world.simTimeMs = saveStore.AUTOSAVE_INTERVAL_MS;
+    control.scene.update(1 / 15);
+    expect(hashSimState(control.scene.world)).toBe(hashAfterAutosaveTick);
+    control.scene.exit();
+
+    const createdRestored = createScene();
+    scene = createdRestored.scene;
+    createdRestored.scene.enter({ savedMatch: savedPayload });
+    expect(hashSimState(createdRestored.scene.world)).toBe(hashAfterAutosaveTick);
+});

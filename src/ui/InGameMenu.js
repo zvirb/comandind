@@ -16,6 +16,8 @@ export class InGameMenu {
         onResume = () => {},
         onSave = null,
         onLoad = null,
+        onOpenSaveDialog = null,
+        onOpenLoadDialog = null,
         onSettings = () => {},
         onRestart = () => {},
         onSurrender = () => {},
@@ -32,6 +34,8 @@ export class InGameMenu {
         this.onResume = onResume;
         this.onSave = onSave;
         this.onLoad = onLoad;
+        this.onOpenSaveDialog = onOpenSaveDialog;
+        this.onOpenLoadDialog = onOpenLoadDialog;
         this.onSettings = onSettings;
         this.onRestart = onRestart;
         this.onSurrender = onSurrender;
@@ -156,13 +160,23 @@ export class InGameMenu {
         const saveBtn = makeBtn({
             id: "ingame-menu-save",
             label: "Save game",
-            onClick: () => this.runSaveAction(this.onSave, "Game saved.")
+            onClick: () => {
+                if (typeof this.onOpenSaveDialog === "function") {
+                    this.onOpenSaveDialog(saveBtn);
+                    return;
+                }
+                this.runSaveAction(this.onSave, "Game saved.");
+            }
         });
         this.loadBtn = makeBtn({
             id: "ingame-menu-load",
             label: "Load game",
             disabled: !this.hasSave,
             onClick: async () => {
+                if (typeof this.onOpenLoadDialog === "function") {
+                    this.onOpenLoadDialog(this.loadBtn);
+                    return;
+                }
                 if (this.busy || typeof this.onLoad !== "function") return;
                 this.busy = true;
                 try {
