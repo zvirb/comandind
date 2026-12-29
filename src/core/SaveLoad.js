@@ -343,6 +343,7 @@ export function serializeMatch({
             rngSeed: world.seed ?? null,
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
+            ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
             entities
         },
         match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match), waveLandings: serializeWaveLandings(match) } : null,
@@ -510,6 +511,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         }
     }
 
+    // Restore wet Cherenkovite seed residue, scorch locks and organic bloom queues (AB33)
+    if (world.chemicalResidueSystem && typeof world.chemicalResidueSystem.loadFromJSON === "function") {
+        world.chemicalResidueSystem.loadFromJSON(data.world?.chemicalResidue ?? null);
+    }
+
     return {
         version: data.version,
         envelope: data.envelope ? clonePlain(data.envelope) : null,
@@ -585,6 +591,7 @@ export function captureFastCheckpoint({
             rngSeed: world.seed ?? null,
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
+            ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
             entities
         },
         match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,

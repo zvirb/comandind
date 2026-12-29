@@ -159,6 +159,9 @@ export class UnitDeathSystem extends System {
 
             const unitDef = lookupDef(this.unitDefs, unit.unitType);
             const info = classifyUnitDeath(unit.unitType, unitDef, health);
+            if ((health.chemSprayCoatedUntilMs ?? 0) > nowMs && info.isInfantry) {
+                this.world?.chemicalResidueSystem?.notifyCoatedOrganicDeath?.(entity, transform.x, transform.y);
+            }
             const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;

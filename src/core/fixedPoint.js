@@ -181,6 +181,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     if (world?.wind) {
         mixStr(`W:${world.wind.directionIndex},${world.wind.strengthIndex};`);
     }
+    if (world?.chemicalResidueSystem?.hasActiveState?.()) {
+        mixStr(`CR:${world.chemicalResidueSystem.hash()};`);
+    }
 
     return (hash >>> 0).toString(16).padStart(8, "0");
 }
