@@ -45,9 +45,11 @@ import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
+import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
 import { initTownWork, stepAllTownWork } from "../game/townWork.js";
+import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
@@ -705,7 +707,9 @@ export class GameScene {
                 t.layout = layouts[i];
                 initTownPopulation(t);
                 initTownWork(t);
+                initTownServices(t, { climate });
                 initTownResidents(t, { seed });
+                initTownReaction(t);
             });
             this.match.neutralTowns = towns;
             this.match.civilianSide = createCivilianSide({
@@ -2850,6 +2854,9 @@ export class GameScene {
                 hourOfDay: this.dayNight?.hour ?? 12,
                 weather: "sunny"
             });
+            stepTownReactions(this.match, deltaTime, {
+                simTimeMs: (this.world?.tick || 0) * 16
+            });
             stepCivilianSide(this.match, {
                 simSec: (this.world.simTimeMs || 0) / 1000,
                 tick: this.world.tick || 0,
@@ -2857,6 +2864,7 @@ export class GameScene {
             });
             stepAllTownPopulations(this.match, deltaTime);
             stepAllTownWork(this.match, deltaTime);
+            stepAllTownServices(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();

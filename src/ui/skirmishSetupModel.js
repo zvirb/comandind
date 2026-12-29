@@ -23,6 +23,9 @@ import {
 } from "../mapgen/index.js";
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
 import { buildAlliancesFromPlayers } from "../game/acrossTheWaterMode.js";
+import { EXTRA_WIN_CONDITIONS, normalizeExtraWinConditions } from "../game/winClocks.js";
+
+export { EXTRA_WIN_CONDITIONS };
 
 export const DEFAULT_SKIRMISH_MODE = "normal";
 export const SKIRMISH_MODES = Object.freeze([
@@ -261,6 +264,7 @@ export function createDefaultSkirmishSetup({
     speedId,
     startingMaterials,
     winCondition,
+    extraWinConditions = [],
     timeOfDay,
     superweapons = true,
     christmas = false
@@ -310,6 +314,7 @@ export function createDefaultSkirmishSetup({
         speedId: validSpeedId,
         startingMaterials: validMaterials,
         winCondition: validWin,
+        extraWinConditions: normalizeExtraWinConditions(extraWinConditions),
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         christmas: Boolean(christmas)
@@ -658,6 +663,7 @@ export function buildMatchLaunchParams(setup, {
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
+        extraWinConditions: normalizeExtraWinConditions(setup.extraWinConditions),
         timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
             ? setup.timeOfDay
             : DEFAULT_TIME_OF_DAY,

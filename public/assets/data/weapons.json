@@ -936,5 +936,185 @@
     "splash": null,
     "warhead": "small-arms",
     "trajectory": "direct"
+  },
+  "kit-twin-gun": {
+    "name": "Twin raider light machine guns",
+    "damage": 13,
+    "range": 4.2,
+    "accurateRange": 3.2,
+    "minRange": 0,
+    "reload": 0.55,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "kit-recoilless-57": {
+    "name": "57 mm recoilless ambush rifle",
+    "damage": 40,
+    "range": 5.2,
+    "accurateRange": 4.2,
+    "minRange": 0,
+    "reload": 2.4,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.4,
+      "wood": 0.9,
+      "light": 1.2,
+      "heavy": 1.35,
+      "concrete": 0.75
+    },
+    "trajectory": "direct"
+  },
+  "kit-clockwork-charge": {
+    "name": "Clockwork satchel charge car",
+    "damage": 240,
+    "range": 2,
+    "accurateRange": 2,
+    "minRange": 0,
+    "reload": 10,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": {
+      "radius": 2.2,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 1.4,
+      "wood": 1.5,
+      "light": 1.3,
+      "heavy": 1.15,
+      "concrete": 1.65
+    },
+    "trajectory": "direct"
+  },
+  "kit-shutter-hmg": {
+    "name": "Concealed shutter-port HMG",
+    "damage": 14,
+    "range": 4.8,
+    "accurateRange": 3.8,
+    "minRange": 0,
+    "reload": 0.5,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "kit-crate-rocket": {
+    "name": "Concealed crate rocket",
+    "damage": 48,
+    "range": 6.5,
+    "accurateRange": 5,
+    "minRange": 1.5,
+    "reload": 0.85,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 10
+    },
+    "splash": {
+      "radius": 1.6,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
+  },
+  "kit-dshk-technical": {
+    "name": "12.7 mm technical pedestal MG",
+    "damage": 15,
+    "range": 5.5,
+    "accurateRange": 4.2,
+    "minRange": 0,
+    "reload": 0.55,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 22
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "none": 1.2,
+      "wood": 0.5,
+      "light": 0.8,
+      "heavy": 0.25,
+      "aircraft": 1.35,
+      "naval": 0.35
+    },
+    "trajectory": "direct"
+  },
+  "kit-recoilless-106": {
+    "name": "106 mm recoilless AT gun",
+    "damage": 58,
+    "range": 6,
+    "accurateRange": 4.8,
+    "minRange": 0,
+    "reload": 2.6,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 21
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.35,
+      "wood": 0.95,
+      "light": 1.25,
+      "heavy": 1.45,
+      "concrete": 0.85
+    },
+    "trajectory": "direct"
+  },
+  "kit-scoot-mortar": {
+    "name": "Bed-mounted 82 mm mortar",
+    "damage": 38,
+    "range": 7.5,
+    "accurateRange": 5.8,
+    "minRange": 2,
+    "reload": 2.6,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 8
+    },
+    "splash": {
+      "radius": 1.4,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
   }
 }
