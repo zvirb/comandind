@@ -26,12 +26,15 @@ All sound runs through Web Audio gain/compressor buses exposed cleanly in Settin
 |---|---|---|---|---|
 | **Master** | `0 dB` (`80%` slider) | `-1.0 dBFS` limiter | — | Final safety limiter, mute toggle |
 | **World SFX** | `-3 dB` | `-3 dBFS` | Ducked `-4 dB` under P0 alerts | Weapons, explosions, engines, footsteps, construction |
+| **Nature & animals** | `-9 dB` | `-6 dBFS` | Ducked `-6 dB` under voices/alerts | Mastered open-source wildlife, livestock, birds & sea calls (`-18 LUFS`, `<= -1.5 dBTP`, max 5 voices, fog-of-war safe, quiet 30 s after shots) |
 | **UI SFX** | `-6 dB` | `-8 dBFS` | Never ducked | Clicks, build tabs, placement snaps, toggles |
 | **Voices & Announcer** | `0 dB` | `-2 dBFS` | Ducks Music `-6 dB`, World `-3 dB` | Unit acks (`AU04`) and announcer alerts (`AU05`) |
 | **Music** | `-12 dB` | `-10 dBFS` | Ducked `-6 dB` during alerts | Adaptive procedural score (`AU06`) |
 
 ### Polyphony & throttle rules (`AU07`)
 - **Max simultaneous World SFX voices:** `24` (oldest lowest-priority distant sound stolen first).
+- **Max simultaneous Nature & animals voices:** `5` (quietest/lowest-priority/oldest evicted first; silent under fog and for `30 s` after nearby gunfire/explosions).
+- **Animal mastering pipeline:** Curated CC0, Public Domain (including US NPS/NOAA), and CC-BY field recordings are mastered offline by [`scripts/audio/master-animals.mjs`](../../scripts/audio/master-animals.mjs) (`-18 LUFS`, true peak `<= -1.5 dBTP`, size-class high-pass, gentle denoise, 14 kHz rolloff, Opus 32 kbps `.ogg` + AAC 48 kbps `.m4a`) under `public/assets/audio/animals/` with full attribution in `CREDITS.md`.
 - **Per-weapon minimum retrigger interval:** `65 ms` (prevents machine-gun/flak clipping in big battles).
 - **Distance attenuation:** Full level inside camera viewport; gentle stereo pan across horizontal screen position; sounds outside `1.5×` viewport radius culled or dropped `-18 dB`.
 
