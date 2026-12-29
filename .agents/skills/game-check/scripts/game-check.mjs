@@ -15,7 +15,7 @@ const HELP = `game-check: open the built game in a headless browser, check for e
 Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...]
 
 Pages (default: menu game). Add a query string for options, quoted in the shell:
-  menu, credits, settings, campaign   add ?skin=factionB to simulate the last side played; campaign supports ?tab=front|geneva&demo=progress|unlocked
+  menu, credits, settings, campaign   add ?skin=factionB to simulate the last side played; campaign supports ?tab=front|geneva&demo=progress|unlocked&difficulty=easy|normal|hard|brutal&open-difficulty=1
   tutorial              opens the training skirmish from the main menu
   setup, game           clicks through the real menus; game waits for the sprites to load
   roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
@@ -273,6 +273,9 @@ async function openPage(page, target, o) {
             if (mission && /^[1-4]$/.test(mission)) {
                 await page.locator(`[data-mission="${mission}"]`).click();
             }
+            if (cParams.get("open-difficulty") === "1") {
+                await page.locator("#campaign-difficulty-control button").click();
+            }
         } else if (target.page === "tutorial") {
             await clickButton(page, "Tutorial");
             await waitForScene(page, "game", o.ms);
@@ -422,24 +425,27 @@ async function check(browser, target, base, o) {
         if (skin) await page.addInitScript(side => localStorage.setItem("lastFaction", side), skin);
         if (target.page === "campaign") {
             const demo = urlParams.get("demo");
+            const diffParam = ["easy", "normal", "hard", "brutal"].includes(urlParams.get("difficulty"))
+                ? urlParams.get("difficulty")
+                : null;
             if (demo === "progress" || demo === "unlocked") {
                 const payload = demo === "progress"
                     ? {
                         version: 1,
                         selectedCampaignId: "front",
                         campaigns: {
-                            un: { unlocked: true, unlockedMission: 4, currentMission: 4, completedMissions: [1, 2, 3, 4], completed: true, hasActiveSave: false, activeMission: null, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true }, 3: { mapSize: 512, hasSavedMatch: true }, 4: { mapSize: 1024, hasSavedMatch: true } } },
-                            front: { unlocked: true, unlockedMission: 2, currentMission: 2, completedMissions: [1], completed: false, hasActiveSave: true, activeMission: 2, activePlayTimeMs: 425000, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true } } },
-                            geneva: { unlocked: false, unlockedMission: 0, currentMission: 1, completedMissions: [], completed: false, hasActiveSave: false, activeMission: null, savedStarts: {} }
+                            un: { unlocked: true, unlockedMission: 4, currentMission: 4, difficulty: "normal", completedMissions: [1, 2, 3, 4], wonDifficultyByMission: { 1: "normal", 2: "normal", 3: "hard", 4: "hard" }, completed: true, hasActiveSave: false, activeMission: null, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true }, 3: { mapSize: 512, hasSavedMatch: true }, 4: { mapSize: 1024, hasSavedMatch: true } } },
+                            front: { unlocked: true, unlockedMission: 2, currentMission: 2, difficulty: diffParam || "hard", completedMissions: [1], wonDifficultyByMission: { 1: "normal" }, completed: false, hasActiveSave: true, activeMission: 2, activePlayTimeMs: 425000, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true } } },
+                            geneva: { unlocked: false, unlockedMission: 0, currentMission: 1, difficulty: "normal", completedMissions: [], wonDifficultyByMission: {}, completed: false, hasActiveSave: false, activeMission: null, savedStarts: {} }
                         }
                     }
                     : {
                         version: 1,
                         selectedCampaignId: "geneva",
                         campaigns: {
-                            un: { unlocked: true, unlockedMission: 4, currentMission: 4, completedMissions: [1, 2, 3, 4], completed: true, hasActiveSave: false, activeMission: null, savedStarts: {} },
-                            front: { unlocked: true, unlockedMission: 4, currentMission: 4, completedMissions: [1, 2, 3, 4], completed: true, hasActiveSave: false, activeMission: null, savedStarts: {} },
-                            geneva: { unlocked: true, unlockedMission: 3, currentMission: 3, completedMissions: [1, 2], completed: false, hasActiveSave: false, activeMission: null, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true }, 3: { mapSize: 512, hasCarryOver: true } } }
+                            un: { unlocked: true, unlockedMission: 4, currentMission: 4, difficulty: "normal", completedMissions: [1, 2, 3, 4], wonDifficultyByMission: { 1: "normal", 2: "normal", 3: "normal", 4: "normal" }, completed: true, hasActiveSave: false, activeMission: null, savedStarts: {} },
+                            front: { unlocked: true, unlockedMission: 4, currentMission: 4, difficulty: "hard", completedMissions: [1, 2, 3, 4], wonDifficultyByMission: { 1: "normal", 2: "hard", 3: "hard", 4: "hard" }, completed: true, hasActiveSave: false, activeMission: null, savedStarts: {} },
+                            geneva: { unlocked: true, unlockedMission: 3, currentMission: 3, difficulty: diffParam || "hard", completedMissions: [1, 2], wonDifficultyByMission: { 1: "normal", 2: "hard" }, completed: false, hasActiveSave: false, activeMission: null, savedStarts: { 1: { mapSize: 128, hasSavedMatch: true }, 2: { mapSize: 256, hasSavedMatch: true }, 3: { mapSize: 512, hasCarryOver: true } } }
                         }
                     };
                 await page.addInitScript((data) => localStorage.setItem("cit.campaign.progress.v1", JSON.stringify(data)), payload);

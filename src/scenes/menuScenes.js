@@ -7,10 +7,12 @@ import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
 import { getNextCampaignId } from "../campaign/campaignCatalog.js";
+import { normalizeCampaignDifficulty } from "../campaign/campaignDifficulty.js";
 import {
     loadCampaignContinue,
     loadCampaignMissionStart,
-    loadCampaignProgress
+    loadCampaignProgress,
+    setCampaignDifficulty
 } from "../campaign/campaignStore.js";
 import { deserializeCampaignCarryOver } from "../campaign/carryOver.js";
 import { FIRST_CAMPAIGN_MAP_SIZE } from "../map/growMap.js";
@@ -217,16 +219,20 @@ export class CampaignScene extends ScreenScene {
     createScreen(params = {}) {
         this.disposed = false;
         const progress = loadCampaignProgress();
+        const rules = this.services.gameData?.rules || null;
         return new CampaignScreen(progress, {
             initialCampaignId: params?.selectedCampaignId || null,
             initialMissionNumber: params?.selectedMissionNumber || null,
             onBack: () => this.go(SCENES.MENU),
-            onContinue: async ({ campaignId }) => {
-                const launch = await loadCampaignContinue({ campaignId });
+            onDifficultyChange: ({ campaignId, difficulty }) => {
+                setCampaignDifficulty({ campaignId, difficulty });
+            },
+            onContinue: async ({ campaignId, difficulty }) => {
+                const launch = await loadCampaignContinue({ campaignId, difficulty, rules });
                 if (!this.disposed) this.go(SCENES.LOADING, launch);
             },
-            onStartMission: async ({ campaignId, missionNumber }) => {
-                const launch = await loadCampaignMissionStart({ campaignId, missionNumber });
+            onStartMission: async ({ campaignId, missionNumber, difficulty }) => {
+                const launch = await loadCampaignMissionStart({ campaignId, missionNumber, difficulty, rules });
                 if (!this.disposed) this.go(SCENES.LOADING, launch);
             }
         });
@@ -574,17 +580,32 @@ export class ResultsScene extends ScreenScene {
     createScreen(params) {
         if (params?.campaign) {
             const { campaignId, missionNumber } = params.campaign;
+            const rules = this.services.gameData?.rules || null;
+            let restartDifficulty = normalizeCampaignDifficulty(params.campaign.difficulty || "normal");
             return new ResultsScreen(params, {
                 onCampaign: () => this.choose(SCENES.CAMPAIGN, { selectedCampaignId: campaignId }),
+                onDifficultyChange: (nextDifficulty) => {
+                    restartDifficulty = normalizeCampaignDifficulty(nextDifficulty);
+                    setCampaignDifficulty({ campaignId, difficulty: restartDifficulty });
+                },
                 onPlayAgain: async () => {
                     this.services.audio?.click();
                     if (params.outcome === "lost") {
-                        const launch = await loadCampaignMissionStart({ campaignId, missionNumber });
+                        const launch = await loadCampaignMissionStart({
+                            campaignId,
+                            missionNumber,
+                            difficulty: restartDifficulty,
+                            rules
+                        });
                         this.go(SCENES.LOADING, launch);
                         return;
                     }
                     if (params.outcome === "won" && missionNumber < 4) {
-                        const launch = await loadCampaignMissionStart({ campaignId, missionNumber: missionNumber + 1 });
+                        const launch = await loadCampaignMissionStart({
+                            campaignId,
+                            missionNumber: missionNumber + 1,
+                            rules
+                        });
                         this.go(SCENES.LOADING, launch);
                         return;
                     }
