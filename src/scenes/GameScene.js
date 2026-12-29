@@ -8,6 +8,7 @@ import {
     CombatSystem,
     ProjectileSystem,
     UnitDeathSystem,
+    UnitTransportSystem,
     BuildingDamageSystem,
     AISystem,
     SelectionSystem,
@@ -184,6 +185,7 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerId = FACTION_IDS[0];
@@ -419,6 +421,12 @@ export class GameScene {
             veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
+        this.transportSystem = new UnitTransportSystem(this.world, {
+            unitDefs: gameData.units,
+            getNav: () => this.pathfindingSystem?.nav,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.transportSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -871,6 +879,7 @@ export class GameScene {
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
+                this.transportSystem?.handleTransportDeath(death.entity);
                 effects.unitDied(death);
                 this.vehicleLooks?.notifyUnitDeath(death);
                 if (!death.isInfantry) {
@@ -2490,6 +2499,7 @@ export class GameScene {
                     unitDefs: this.services.gameData?.units,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
+                    tileSize: this.tileMap?.tileSize,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
                     onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
                     onPostDefeatChoice: ({ side, role }) => {
@@ -2977,6 +2987,7 @@ export class GameScene {
         this.repairs = null;
         this.battleEffects = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
         this.dayNight = null;
         this.nightLook = null;
         this.windSystem = null;

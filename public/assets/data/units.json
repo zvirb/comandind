@@ -462,6 +462,12 @@
       "range": 280,
       "shots": 120,
       "tank": 2
+    },
+    "transport": {
+      "capacity": 5,
+      "allowedClasses": [
+        "infantry"
+      ]
     }
   },
   "light-tank": {

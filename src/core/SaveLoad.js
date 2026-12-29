@@ -39,6 +39,7 @@ import { VolatileComponent } from "../ecs/combat/volatility.js";
 import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { TileMap } from "../map/TileMap.js";
@@ -184,7 +185,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     AircraftComponent,
     VolatileComponent,
     OilFireComponent,
-    EmotionComponent
+    EmotionComponent,
+    TransportComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
