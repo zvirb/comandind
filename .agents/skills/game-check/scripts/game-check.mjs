@@ -16,6 +16,7 @@ Usage: node .agents/skills/game-check/scripts/game-check.mjs [options] [page ...
 
 Pages (default: menu game). Add a query string for options, quoted in the shell:
   boot, menu, credits, settings   add ?skin=factionB to simulate the last side played
+  tutorial              opens the training skirmish from the main menu
   setup, game           clicks through the real menus; game waits for the sprites to load
   roster                unit viewer   "roster?faction=factionC&view=facings&team=2"
                         view: overview, facings, silhouette, buildings, animals; anim: idle, move, fire, death (animals: graze, idle, walk, run, death); team: 0-7
@@ -53,7 +54,7 @@ Options:
 
 Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
 
-const PAGES = ["boot", "credits", "settings", "menu", "setup", "game", "roster", "ui"];
+const PAGES = ["boot", "credits", "settings", "menu", "setup", "tutorial", "game", "roster", "ui"];
 const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
     ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
@@ -253,6 +254,10 @@ async function openPage(page, target, o) {
         await page.evaluate(() => Promise.all(document.body.getAnimations().map(a => a.finished)));
         if (target.page === "credits" || target.page === "settings") {
             await clickButton(page, target.page === "credits" ? "Credits and licences" : "Settings");
+        } else if (target.page === "tutorial") {
+            await clickButton(page, "Tutorial");
+            await waitForScene(page, "game", o.ms);
+            await page.locator(".field-training").waitFor();
         } else if (target.page !== "menu") {
             // The setup screen keeps a seed that is already chosen; without one it picks at random.
             await page.evaluate(([mapSeed, mapBiome]) => { Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome }); }, [Number(o.seed), o.climate]);

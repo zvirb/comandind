@@ -1116,5 +1116,26 @@
     },
     "warhead": "high-explosive",
     "trajectory": "ballistic"
+  },
+  "hypergolic-flask": {
+    "name": "Pressurized hypergolic glass flask",
+    "damage": 44,
+    "range": 4.2,
+    "accurateRange": 3.4,
+    "minRange": 0.8,
+    "reload": 2.1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9.5
+    },
+    "splash": {
+      "radius": 1.35,
+      "edgeDamage": 0.55
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
   }
 }

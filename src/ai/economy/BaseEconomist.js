@@ -706,14 +706,17 @@ export class BaseEconomist {
         if (lowPower) wanted.push(canBuildAdvPower && (owned[powerAdvId] || 0) < 2 ? "power-adv" : "power");
         if ((stock.food || 0) < FOOD_TO_FARM) wanted.push("farm");
         const barracksId = resolveForFaction("barracks", "buildings", faction, baseSystem.buildingDefs);
-        if (hasFactory && barracksId && (owned[barracksId] || 0) === 0) wanted.push("barracks");
+        const hasBarracks = [...completed].some((id) => hasBuildingCapability(id, "build-infantry", baseSystem.buildingDefs))
+            || Boolean(barracksId && (owned[barracksId] || 0) > 0);
+        if (hasFactory && barracksId && !hasBarracks) wanted.push("barracks");
         if (hasFactory && techReady) {
             wanted.push("power-adv");
             wanted.push("radar");
             wanted.push("repair");
             wanted.push("airfield");
             wanted.push("tech");
-            if (completed.has("tech")) wanted.push("superweapon");
+            const techId = resolveForFaction("tech", "buildings", faction, baseSystem.buildingDefs);
+            if (completed.has("tech") || (techId && completed.has(techId))) wanted.push("superweapon");
         }
         if (this.profile.maxFactories > 1 && combatVehicles >= 5) {
             wanted.push("barracks");
@@ -730,7 +733,7 @@ export class BaseEconomist {
             if (role === "farm" && (owned[itemId] || 0) >= farmCap) continue;
             if (role === "power-adv" && (owned[itemId] || 0) >= (lowPower ? 2 : 1)) continue;
             if ((role === "radar" || role === "repair" || role === "airfield" || role === "tech" || role === "superweapon") && (owned[itemId] || 0) >= 1) continue;
-            if (role === "barracks" && (owned[itemId] || 0) >= 1) continue;
+            if (role === "barracks" && ((owned[itemId] || 0) >= 1 || hasBarracks)) continue;
             if (role === "factory" && (owned[itemId] || 0) >= this.profile.maxFactories) continue;
             if (!baseSystem.optionsOf(playerId).some(({ id, unlocked }) => id === itemId && unlocked)) continue;
             const roleKeep = (role === "farm" || role === "power-adv") && (owned[itemId] || 0) === 0 ? {} : keep;

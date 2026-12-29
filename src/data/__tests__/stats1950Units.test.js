@@ -191,13 +191,14 @@ describe("Stats: 1950s NALF road vehicles (SB-V31, SB-V32, SB-V33)", () => {
     });
 });
 
-describe("Stats: 1950s GEC units (SC-V13, SC-V15, SC-V28, SC-V29, SC-V30, SC-V31)", () => {
+describe("Stats: 1950s GEC units (SC-V06, SC-V13, SC-V15, SC-V28, SC-V29, SC-V30, SC-V31)", () => {
     const raw = loadAll();
     const units = normalizeDefinitions(raw.units);
     const buildings = normalizeDefinitions(raw.buildings);
 
     test.each([
         ["hazmat-trooper", "GEC Alpine Hazmat Trooper", "infantry", "none", 2, "chem-sprayer-lance"],
+        ["volatile-sapper", "GEC Volatile Charge Sapper", "infantry", "none", 2, "hypergolic-flask"],
         ["chemical-projector", "GEC Pressurized Chemical Projector", "vehicle", "light", 3, "chem-sprayer-jet"],
         ["automatic-guard", "GEC Fortress Automatic Rifleman", "infantry", "none", 1, "auto-rifle"],
         ["rangefinder-spotter", "GEC Optical Rangefinder Soldier", "infantry", "none", 2, "rangefinder-pistol"],
@@ -253,6 +254,8 @@ describe("Stats: 1950s GEC units (SC-V13, SC-V15, SC-V28, SC-V29, SC-V30, SC-V31
         expect(units.get("hazmat-trooper").abilities?.seedsCrystal).toBeDefined();
         expect(units.get("chemical-projector").abilities?.seedsCrystal).toBeDefined();
         expect(units.get("chemical-projector").volatility?.deathDamage).toBeGreaterThan(0);
+        expect(units.get("volatile-sapper").volatility?.deathDamage).toBeGreaterThan(0);
+        expect(units.get("volatile-sapper").volatility?.deathRadius).toBeGreaterThan(1);
         expect(units.get("rangefinder-spotter").sight).toBeGreaterThanOrEqual(10);
     });
 });

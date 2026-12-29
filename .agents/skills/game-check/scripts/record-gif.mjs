@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Records a short animated GIF from the built game in headless Chromium.
 // Captures PNG frames into <out>/frames/ and assembles them with Python Pillow.
+import { playTraining } from "./play-training.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -20,6 +21,7 @@ Options:
   --step-ms <ms>        real delay between frames in ms (default 300)
   --duration-ms <ms>    frame duration inside output GIF in ms (default 180)
   --max-width <px>      resize frames down to this max width for compact GIFs (default 800)
+  --tutorial            play all training objectives from the menu through victory
   --setup <js-file>     optional JS file exporting an async fn body evaluated on the game page
   --look <x,y>          centre the camera on tile x,y
   --cheat <cmd>         repeatable cheat command run before setup/capture
@@ -119,6 +121,7 @@ async function main() {
             "step-ms": { type: "string", default: "300" },
             "duration-ms": { type: "string", default: "180" },
             "max-width": { type: "string", default: "800" },
+            tutorial: { type: "boolean" },
             setup: { type: "string" },
             look: { type: "string" },
             cheat: { type: "string", multiple: true, default: [] },
@@ -143,7 +146,7 @@ async function main() {
     const [, widthStr, heightStr] = /^(\d+)x(\d+)$/.exec(o.size) || [];
     const width = Number(widthStr || 1280);
     const height = Number(heightStr || 720);
-    const frameCount = Math.max(2, Number(o.frames) || 18);
+    const frameCount = o.tutorial ? 15 : Math.max(2, Number(o.frames) || 18);
     const stepMs = Math.max(0, Number(o["step-ms"]) || 300);
     const durationMs = Math.max(40, Number(o["duration-ms"]) || 180);
     const maxWidth = Math.max(160, Number(o["max-width"]) || 800);
@@ -166,15 +169,19 @@ async function main() {
             if (r.status() >= 400 && p !== "/favicon.ico") errors.push(`http: ${r.status()} ${p}`);
         });
 
-        const url = `http://127.0.0.1:${server.address().port}/?debug=1`;
+        const url = `http://127.0.0.1:${server.address().port}/${o.tutorial ? "" : "?debug=1"}`;
         await page.goto(url, { waitUntil: "load" });
         await waitForScene(page, "menu");
         await page.evaluate((mapSeed) => {
             Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome: "temperate" });
         }, Number(o.seed));
-        await page.getByRole("button", { name: "Skirmish", exact: true }).click();
-        await waitForScene(page, "setup");
-        await page.getByRole("button", { name: "Start match", exact: true }).click();
+        if (o.tutorial) {
+            await page.getByRole("button", { name: "Tutorial", exact: true }).click();
+        } else {
+            await page.getByRole("button", { name: "Skirmish", exact: true }).click();
+            await waitForScene(page, "setup");
+            await page.getByRole("button", { name: "Start match", exact: true }).click();
+        }
         await waitForScene(page, "game");
 
         if (o.look) {
@@ -202,6 +209,9 @@ async function main() {
             setupResult = await page.evaluate(new Function("return (async () => {\n" + setupCode + "\n})();"));
         }
 
+        if (o.tutorial) {
+            await page.evaluate(new Function("window.__gifStepHook = (" + playTraining.toString() + ")(window.game.sceneManager.current)"));
+        }
         const framePaths = [];
         for (let i = 0; i < frameCount; i++) {
             await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -212,6 +222,7 @@ async function main() {
                 await page.evaluate((step) => {
                     window.__gifStepHook?.(step);
                 }, i);
+                if (o.tutorial && i === 13) await waitForScene(page, "results");
                 await page.waitForTimeout(stepMs);
             }
         }
