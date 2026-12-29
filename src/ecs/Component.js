@@ -566,6 +566,11 @@ export class AIComponent extends Component {
         this.trailX = 0;
         this.trailY = 0;
         this.trailUntil = 0; // later than this it doesn't set out for that place any more
+        // Escort and looping patrol state (U24)
+        this.escortTargetId = null;
+        this.patrolLegs = null;
+        this.patrolIndex = 0;
+        this.patrolDirection = 1;
     }
     
     /** Guard this place from now on, instead of going back to the old one. */
@@ -579,6 +584,9 @@ export class AIComponent extends Component {
         this.spawnY += shift.y;
         this.trailX += shift.x;
         this.trailY += shift.y;
+        if (Array.isArray(this.patrolLegs)) {
+            this.patrolLegs = this.patrolLegs.map((leg) => shift.point(leg));
+        }
     }
 
     /**
