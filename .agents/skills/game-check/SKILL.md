@@ -16,6 +16,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | To show | Page |
 |---|---|
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
+| Training | `tutorial` starts the tutorial from Main Menu |
 | A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Battlefield windows | `game --check-views --out <folder>` checks shared orders, pause and window lifecycle and samples FPS and heap with 500 units. Add `--native-gl` for the default browser GPU backend. |
 | Battlefield window sync | Run `game --check-view-sync` separately to compare two online-mode clients using a test-only loopback WebSocket relay, including host reload and reopening. |
@@ -26,6 +27,8 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |
 | Animal art | `"roster?view=animals&anim=walk"` |
 | Design system parts | `"ui?section=hud"` |
+
+For a full training play-through, use `node .agents/skills/game-check/scripts/record-gif.mjs --tutorial --duration-ms 1600 --out <new-folder>/training.gif`. This runs the same orders as the tutorial regression.
 
 For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
 

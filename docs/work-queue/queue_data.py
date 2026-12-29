@@ -7943,6 +7943,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-29", "job": "UI14", "question": "How does the first lesson cover power lines in a short skirmish?",
+        "chose": "A solo UNCC exercise on land seed 5 with Tier 2 researched and enough starting materials to build the base. Resume after the pause menu to win",
+        "instead_of": ["Wait for normal research", "Give the player a finished base"],
+        "why": "Substations need Tier 2, which takes 13 minutes. The player still unpacks, builds, connects the grid and trains units with normal orders.",
+    },
+    {
         "date": "2026-12-29", "job": "B06", "question": "How far can one automatic wall span reach between two segments, and what happens when two existing segments are equally close?",
         "chose": "Up to 8 in-between tiles (`maxWallSpanTiles: 8` in `rules.json`, tunable per barrier), joining automatically only when one single eligible segment within range is strictly closer than any other; on a distance tie or beyond 8 tiles it places the segment without guessing so the player can lead the wall by non-click drag",
         "instead_of": ["Join to every segment in range at once, which shuts base streets by accident", "Break ties arbitrarily by entity id", "Allow unlimited single-span wall lengths across the map"],

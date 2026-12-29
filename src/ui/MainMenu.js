@@ -22,10 +22,10 @@ const MAIN_MENU_CSS = `
     inset: 0;
     z-index: 480;
     display: flex;
-    align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    overflow: hidden;
+    overflow-y: auto;
+    align-items: safe center;
     background: var(--color-void);
 }
 .mainmenu-overlay[hidden] { display: none; }
@@ -252,6 +252,7 @@ export class MainMenu {
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
+        onTutorial = null,
         onSettings = null,
         onReport = null,
         doc = document
@@ -266,6 +267,7 @@ export class MainMenu {
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
+        this.onTutorial = onTutorial;
         this.onSettings = onSettings;
         this.onReport = onReport;
 
@@ -343,6 +345,7 @@ export class MainMenu {
                 disabled: typeof this.onMapEditor !== "function",
                 onClick: () => this.onMapEditor?.()
             }),
+            button({ label: "Tutorial", wide: true, onClick: () => this.onTutorial?.(), disabled: !this.onTutorial }),
             button({
                 label: "Settings",
                 wide: true,
