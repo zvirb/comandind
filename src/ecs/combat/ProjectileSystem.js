@@ -30,6 +30,7 @@ import {
     weaponAccurateRange
 } from "./accuracy.js";
 import { recordIncomingFire } from "./stances.js";
+import { notifyOutOfReachHit } from "./outOfReachReaction.js";
 import { getUnitCombatModifiers } from "./veterancy.js";
 
 /**
@@ -806,6 +807,19 @@ export class ProjectileSystem extends System {
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
             if (applied > 0) {
                 recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
+                notifyOutOfReachHit({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    target,
+                    attacker: shot.attacker,
+                    attackerId: shot.attackerId,
+                    attackerSide: shot.attackerSide,
+                    hitX: shot.x,
+                    hitY: shot.y,
+                    shotVx: Number.isFinite(shot.vx) ? shot.vx : (shot.x - (shot.startX ?? shot.x)),
+                    shotVy: Number.isFinite(shot.vy) ? shot.vy : (shot.y - (shot.startY ?? shot.y)),
+                    simTimeMs: this.world?.simTimeMs ?? 0
+                });
             }
             const targetSide = sideOf(target);
             if (
