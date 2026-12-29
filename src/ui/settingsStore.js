@@ -241,6 +241,7 @@ export const SETTING_READERS = Object.freeze({
     "sound.volumes.nature": "GameAudio.applySettings -> AudioEngine.setVolume('nature')",
     "sound.volumes.voice": "GameAudio.applySettings -> AudioEngine.setVolume('voice')",
     "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
+    "sound.shortageWarnings": "GameScene.applySettings -> shortageMode (playShortageAudio)",
     "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
     "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
     "accessibility.colorVision": "applyTheme + theme/colors palettes + ResourceBar + players + SelectionSystem",
