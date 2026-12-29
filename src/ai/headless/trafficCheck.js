@@ -64,7 +64,7 @@ import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
 import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
-import { TrainComponent, TransportSystem } from "../../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent, TransportSystem } from "../../ecs/economy/TransportSystem.js";
 import { distanceToEdge } from "../../ecs/economy/haulage.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { SupplySystem } from "../../ecs/supply/SupplySystem.js";
@@ -198,7 +198,7 @@ function isMobileGroundUnit(entity) {
     if (!unit || !move || !pos) return false;
     if (unit.canMove === false || entity.deployed) return false;
     if (move.movementClass === "air" || entity.getComponent(AircraftComponent)) return false;
-    if (entity.getComponent(TrainComponent)) return false;
+    if (entity.getComponent(TrainComponent) || entity.getComponent(TrainCarComponent)) return false;
     if (move.speed <= 0) return false;
     const mine = entity.getComponent(MobileMineComponent);
     if (mine?.unpacked) return false;

@@ -13,6 +13,7 @@ import {
     CommandComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { attachSplitTrainCarMask, resolveTrainCarSprite } from "../rendering/trainCarArt.js";
 import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import {
     FACTION_IDS,
@@ -48,6 +49,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { TrainCarComponent, TrainComponent } from "./economy/TransportSystem.js";
 import { TransportComponent } from "./transport/UnitTransportSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent } from "./emotion/EmotionComponent.js";
@@ -148,6 +150,69 @@ export class EntityFactory {
         return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction, teamColor), roundPixels: true });
     }
 
+    /** Build a locomotive or carriage sprite, resolving dedicated split art first and falling back to split-half masking on legacy combined train sheets (EC77). */
+    createTrainCarDisplayObject(unitId, faction, { carRole = "engine", wagonKind = "freight", teamColorOverride = null } = {}) {
+        const def = this.gameData.getUnitInfo?.(unitId);
+        const teamColor = Number.isFinite(teamColorOverride)
+            ? teamColorOverride
+            : this.gameData.getFactionColor(faction);
+        const resolved = resolveTrainCarSprite(
+            faction,
+            carRole,
+            wagonKind,
+            (candidate) => Boolean(this.textureAtlasManager?.getSpriteConfig?.(candidate)),
+            def
+        );
+        if (resolved.spriteId) {
+            const animated = this.textureAtlasManager.createAnimatedSprite(resolved.spriteId, "idle", { teamColor });
+            if (animated) {
+                animated.borrowedTint = standInTint(faction, def, resolved.spriteId);
+                if (animated instanceof AtlasSprite) {
+                    animated.gotoAndStop(0);
+                    if (resolved.mode === "split-half" && resolved.half) {
+                        attachSplitTrainCarMask(animated, resolved.half, resolved.spriteId);
+                    }
+                }
+                return animated;
+            }
+        }
+        return this.createDisplayObject("unit", unitId, faction, teamColorOverride);
+    }
+
+    /** Spawn a unit entity configured for an articulated train locomotive or carriage (EC77). */
+    createTrainCar(unitId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0], { carRole = "engine", wagonKind = "freight" } = {}) {
+        const entity = this.createUnit(unitId, x, y, sideOrFaction);
+        if (!entity || this.headless) return entity;
+        const { faction, teamColor } = this.resolveOwner(sideOrFaction);
+        const spriteComp = entity.getComponent(SpriteComponent);
+        if (!spriteComp) return entity;
+        const oldSprite = spriteComp.sprite ?? spriteComp.texture;
+        const parent = oldSprite?.parent || null;
+        const idx = parent ? parent.children.indexOf(oldSprite) : -1;
+        const nextSprite = this.createTrainCarDisplayObject(unitId, faction, {
+            carRole,
+            wagonKind,
+            teamColorOverride: teamColor
+        });
+        if (parent) {
+            if (oldSprite && oldSprite !== nextSprite) parent.removeChild(oldSprite);
+            if (idx >= 0) parent.addChildAt(nextSprite, idx);
+            else parent.addChild(nextSprite);
+            spriteComp.sprite = nextSprite;
+        } else {
+            spriteComp.sprite = null;
+        }
+        spriteComp.texture = nextSprite;
+        if (oldSprite && oldSprite !== nextSprite) {
+            oldSprite.destroy?.({ children: true, texture: false });
+        }
+        const anchor = this.anchorFor(nextSprite);
+        spriteComp.anchor.x = anchor.x;
+        spriteComp.anchor.y = anchor.y;
+        spriteComp.tint = spriteComp.baseTint = nextSprite.borrowedTint ?? 0xffffff;
+        return entity;
+    }
+
     /** Atlas art sets its own anchor in sprite.json; placeholders are centred. */
     anchorFor(sprite) {
         return sprite instanceof AtlasSprite ? { x: sprite.anchor.x, y: sprite.anchor.y } : { x: 0.5, y: 0.5 };
@@ -230,7 +295,14 @@ export class EntityFactory {
                 Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
             )
             : 0x8d959e;
-        const sprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
+        const trainMeta = entity.getComponent(TrainCarComponent) ?? entity.getComponent(TrainComponent);
+        const sprite = (unit && trainMeta)
+            ? this.createTrainCarDisplayObject(unit.unitType, artFaction, {
+                carRole: trainMeta.carRole || (entity.hasComponent(TrainCarComponent) ? "carriage" : "engine"),
+                wagonKind: trainMeta.wagonKind || "freight",
+                teamColorOverride: ownerColor
+            })
+            : this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor);
         entity.addComponent(this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
         return this.world.refreshEntity(entity);
     }

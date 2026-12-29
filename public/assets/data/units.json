@@ -1401,6 +1401,21 @@
       "radius": 3,
       "fillSeconds": 10
     },
+    "consist": {
+      "engine": {
+        "lengthTiles": 1.45,
+        "bogieSpacingTiles": 0.95,
+        "couplerGapTiles": 0.12
+      },
+      "carriage": {
+        "lengthTiles": 1.4,
+        "bogieSpacingTiles": 0.95,
+        "couplerGapTiles": 0.12
+      },
+      "defaultCarriages": [
+        "freight"
+      ]
+    },
     "movementClass": "tracked",
     "turnRate": 90,
     "buildTime": 10,

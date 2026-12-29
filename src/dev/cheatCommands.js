@@ -18,6 +18,9 @@ import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
+import { TERRAIN } from "../map/TileMap.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -778,6 +781,93 @@ export const COMMANDS = {
             }
             const info = scene.activateMissionDemo();
             return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged`;
+        }
+    },
+
+    traincurve: {
+        usage: "traincurve [a|b|c] [carriages=2] [distanceTiles]",
+        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77)",
+        run(scene, [factionArg, carriagesArg = "2", distArg]) {
+            const side = parseFaction(factionArg, scene.match);
+            const carCount = parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
+            const tileSize = scene.tileMap?.tileSize ?? 48;
+            const cam = scene.services?.camera ?? scene.camera;
+            const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cy = Math.floor(((cam?.y ?? 0) + (cam?.screenHeight ?? 720) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cornerX = Math.max(14, Math.min((scene.tileMap?.width ?? 128) - 10, cx + 1));
+            const cornerY = Math.max(8, Math.min((scene.tileMap?.height ?? 128) - 18, cy - 11));
+            const stAX = cornerX - 10;
+            const stAY = cornerY;
+            const stBX = cornerX + 1;
+            const stBY = cornerY + 9;
+
+            // Clear a tidy grass corridor along the L-shaped railway and both stations
+            for (let y = stAY - 3; y <= stBY + 3; y++) {
+                for (let x = stAX - 2; x <= stBX + 4; x++) {
+                    if (x < 1 || y < 1 || x >= scene.tileMap.width - 1 || y >= scene.tileMap.height - 1) continue;
+                    scene.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                    scene.tileMap.setTree?.(x, y, 0);
+                }
+            }
+            scene.terrainRenderer?.markRegionDirty?.(stAX - 3, stAY - 4, stBX - stAX + 8, stBY - stAY + 8);
+            scene.terrainRenderer?.invalidateChunk?.(Math.floor(cornerX / 16), Math.floor(cornerY / 16));
+
+            // Fund plenty of steel so the line builds cleanly
+            addFactionResource(scene.match, side, "steel", 200);
+            const firstBase = scene.match.bases?.[side]?.[0];
+            if (firstBase?.goods) firstBase.goods.steel = (firstBase.goods.steel ?? 0) + 200;
+            const stA = scene.base.putUp("rail-station", side, { tx: stAX, ty: stAY, width: 3, height: 2 });
+            const stB = scene.base.putUp("rail-station", side, { tx: stBX, ty: stBY, width: 3, height: 2 });
+            const via = [[cornerX, cornerY], [cornerX, stBY]];
+            scene.commandSystem.enqueue(
+                COMMAND_TYPES.BUILD_LINE,
+                { kind: "railway", fromId: stA.id, toId: stB.id, via },
+                { tick: scene.world.tick + 1, playerId: side }
+            );
+            // Step a few ticks so line posts stand and the train consist spawns
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+            const eng = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === stA.id || tr.to === stA.id;
+            });
+            if (!eng) throw new CheatError("Railway train did not spawn.");
+            const train = eng.getComponent(TrainComponent);
+            train.consist = Array(carCount).fill("freight");
+            train.moving = true;
+            train.wait = 0;
+            train.heading = 1;
+            const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === train.from && l.to === train.to);
+            if (line) {
+                scene.transport.ensureConsistCars(side, eng, line);
+                const specs = createConsistSpecs(train.consist, line.rule.train.consist);
+                const totalTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;
+                const bounds = consistTravelBounds(totalTiles, specs);
+                const target = distArg !== undefined
+                    ? Number(distArg)
+                    : Math.min(bounds.maxCenter - 0.5, Math.max(bounds.minCenter + 0.5, 6.2));
+                train.distance = target;
+                scene.transport.runTrain(eng, line, 0);
+            }
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.15);
+                if (typeof cam.centerOn === "function") {
+                    cam.centerOn((cornerX - 1.2) * tileSize, (cornerY + 1.4) * tileSize);
+                }
+                if (typeof cam.setPosition === "function") {
+                    cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                }
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            scene.baseControls?.refresh?.();
+            return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
         }
     }
 };

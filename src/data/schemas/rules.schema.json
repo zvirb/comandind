@@ -376,7 +376,36 @@
               "capacity": { "type": "integer", "minimum": 1 },
               "tilesPerSecond": { "type": "number", "exclusiveMinimum": 0 },
               "loadSeconds": { "type": "number", "minimum": 0 },
-              "replaceSeconds": { "type": "number", "minimum": 0, "description": "Wait for a new train after one is destroyed." }
+              "replaceSeconds": { "type": "number", "minimum": 0, "description": "Wait for a new train after one is destroyed." },
+              "consist": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Two-bogie articulated train consist dimensions in tiles (EC77).",
+                "properties": {
+                  "engine": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
+                      "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
+                      "couplerGapTiles": { "type": "number", "minimum": 0 }
+                    }
+                  },
+                  "carriage": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "lengthTiles": { "type": "number", "exclusiveMinimum": 0 },
+                      "bogieSpacingTiles": { "type": "number", "exclusiveMinimum": 0 },
+                      "couplerGapTiles": { "type": "number", "minimum": 0 }
+                    }
+                  },
+                  "defaultCarriages": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
             }
           }
         }
