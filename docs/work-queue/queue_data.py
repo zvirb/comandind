@@ -1600,15 +1600,27 @@ J("B31", "No plain coloured squares in a match: a stand-in that looks built, and
       "A script lists every unit, building and stage that can appear in a match without a drawing, by side and tier, with the row that draws it. It fails in the tests when something is on no row. The list goes into the docs by itself.",
       "Debug pages keep the plain square with the name, since it is useful there."],
   gate="Tests: nothing that a match can create gives the plain square; the script finds a drawing that was taken away. Screenshot of a base with every missing building of each side, and the list in the PR.")
-J("B32", "Wires that hang from the pylons", "Base building", "src/ui/kit/lineArt.js, src/rendering, src/ecs/building", "S", ["EC22"],
-  read=["src/ui/kit/lineArt.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
-  goal="The yellow wires run from middle to middle of the posts, over the top of everything, and end in the middle of the substation. They should hang from the arms of a pylon.",
-  do=["Each drawing of a pylon and a substation says where wires are fixed, per direction (`wirePoints` in its `sprite.json`). Without it the numbers of today count: 8 px left and right, 14 px up, which the drawings were ordered for (GA-B23).",
+J("B32", "Realistic day and night power lines, pipelines and curved railway tracks", "Base building", "src/ui/kit/lineArt.js, src/ui/BaseControls.js, src/rendering/NightLookSystem.js, src/ecs/economy/TransportSystem.js, src/ecs/economy/NetworkLines.js", "S", ["EC22"],
+  read=["src/ui/kit/lineArt.js", "src/ui/BaseControls.js", "src/rendering/NightLookSystem.js", "src/ecs/economy/TransportSystem.js", "docs/gameplay/power-and-transport.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Train lines, power lines and pipelines look flat, kink at railway corners and stay bright cartoonish colours day and night. Make them read as grounded, realistic 1950s infrastructure by day, dusk and night with smooth tangent-continuous railway curves and overhead pylon wires.",
+  do=["Each drawing of a pylon and a substation says where wires are fixed, per direction (`wirePoints` in its `sprite.json`). Without it the rendered defaults apply: pylon cross-arm tips 8 px left/right and 14 px up, and faction-matched substation overhead gantries on the side each line arrives from.",
       "A pylon turns its arm across the line. The two wires stay side by side in a bend and never cross.",
       "At a substation the wires end at the gantry on the side they come from.",
-      "Order: wires pass above ground, vehicles and low buildings, and below aircraft, smoke and all menus. A thin soft shadow on the ground shows that they hang high.",
-      "Dark metal by day, with a thin light edge so that they can be followed. Yellow only while power is being shown (key O), a line is being laid or is selected. A dead line is grey, and a torn one hangs down from the last pylon."],
-  gate="Tests: end points for 16 directions, bends, both kinds of ends, missing points in the data, drawing order. Screenshots by day, at night, with O, dead and torn, for three sides.")
+      "Order: wires pass above ground, vehicles and low buildings, and below aircraft, smoke and all menus. A thin soft shadow on the ground shows that they hang high and fades out at night.",
+      "Weathered dark steel cable by day with a fine metallic highlight so it can be followed. Yellow signal trace only while power is being shown (key O), a line is being laid or is selected. A dead line is dull grey, and a torn one hangs down from the last standing pylon.",
+      "Shared pure `src/ecs/economy/lineGeometry.js` builds tangent-continuous smooth railway curves (`minRadius ~2.15 tiles`) sweeping cleanly into horizontal 3x2 station East/West track-bed portals (`y + 14 px`), shared identically between `TransportSystem` train travel and `lineArt.js` drawing so rails never split into V-gaps or cross at bends.",
+      "Render railways with bevelled crushed-granite ballast, embankment shadow, creosote sleepers, cast-iron tie plates and continuous offset twin rolled-steel rails; render pipelines with rounded elbows, concrete/steel saddle cradles, 4-band 3D cylindrical shading, bolted flanges and shut-off valves.",
+      "Shade all lines continuously by `dayNight` clock tint and per-tile `getTileLight` (dim cool blue in unlit night, warm glow inside base/town/fire pools), fade ground cast shadows with `clock.sunlight`, and give moving trains warm night headlamps and red tail lamps in `NightLookSystem`."],
+  gate="Tests: end points for 16 directions, bends, both kinds of ends, missing points in the data, drawing order, smooth railway curvature and parallel rail spacing, station portal entry, day/dusk/night tinting and shadow fade, and train headlamps at night. Screenshots by day and at night (with and without O) showing curved rail, gantry-attached power lines and 3D pipelines.")
+J("B38", "Cross-base line and connector buildability: multi-base stockpile waterfall and direct endpoint controls", "Base building", "src/ecs/building/BaseBuildingSystem.js, src/game/baseStocks.js, src/ecs/economy/NetworkLines.js, src/ui/BaseControls.js", "S", ["EC22"],
+  read=["src/ecs/building/BaseBuildingSystem.js", "src/game/baseStocks.js", "src/ecs/economy/NetworkLines.js", "src/ui/BaseControls.js", "docs/gameplay/power-and-transport.md"],
+  goal="Ensure players can actually build power lines, pipelines, railways and their base-joining endpoints (`substation`, `rail-station`) even when an expansion base has no stock, resources are split across bases, or friendly walls, ramps or bridges lie on the corridor.",
+  do=["Add `spendAcrossBases` and `refundAcrossBases` in `src/game/baseStocks.js` drawing `STORED_IDS` from preferred bases first then remaining bases in order, keeping `sum(bases.goods) === match.resources[side]` exact.",
+      "Pay `buildLine` orders via `spendAcrossBases` (preferring the paying endpoint base, then the other endpoint base, then remaining bases) while keeping the existing single-base shortage refusal wording.",
+      "Exclude `joinsBases` connector buildings (`substation`, `rail-station`) from single-base stockpile lock: allow global cameo affordability in `BaseControls`, cross-base waterfall staged payments in `BaseBuildingSystem`, and exact per-base refunds on cancel (`paidByBase`). Regular buildings stay strictly local to their HQ's base.",
+      "Give `rail-station` a `12`-tile placement reach around friendly base buildings and allow `joinsBases` connectors near unpacked friendly mines/rigs (`8` tiles). Allow friendly `pipeline`/`railway` spans to cross friendly perimeter walls (`wall` capability) and ground-corridor posts (`blocksGround: false`) to stand on `TERRAIN.BRIDGE` and `TILE_FLAGS.RAMP`.",
+      "Show relevant line-laying buttons directly on `substation`, `rail-station`, `refinery` and unpacked `oil-rig` cards (not only on the HQ Buildings tab), pre-selecting the clicked building or rig as the first endpoint; hide sea lines on landlocked maps."],
+  gate="Tests: empty-to-rich and relay-substation line builds, split-resource line builds with exact resource conservation, global shortage refusal, cross-base connector staged payment and cancel refund while regular buildings stay local, friendly wall crossing, ramp/bridge posts, 12-tile station reach, and pre-anchored endpoint buttons in `BaseControls`.")
 J("B33", "Buildings stand in the same sun as trees and tanks", "Base building", "scripts/art/hd, src/rendering", "M", ["RA04"],
   read=["docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs", "docs/gameplay/second-base-beside-a-pit.jpg"],
   goal="In Markus's picture of 28 Dec 2026 a tree throws a long shadow to the lower right, a truck a middling one, and the headquarters, several times as tall, almost none. The buildings look like stickers.",
@@ -3600,7 +3612,7 @@ J("EC69", "A stopped build at a second base says why nothing comes, and trains l
       "The stopped build and the panel of the line name the reason: `Steel: Headquarters 1 needs its own`, `Copper: 4 on the way, 40 s`, `No line to Headquarters 2`. The warnings of EC52 use the same reasons."],
   gate="Tests: the situation of the picture, each reason, long own list at the giving base, mixed loads, third base without a station, no goods lost or sent twice. Before and after: time until the plant is built. Screenshot of the reason on the build and on the line.")
 J("EC70", "Trains drive into the station, along the platform, and never turn round on the spot", "Economy", "src/ecs/economy/TransportSystem.js, src/ecs/economy/NetworkLines.js, src/ecs/building, src/rendering, src/ui/kit/lineArt.js, src/ui/lineTool.js", "M", ["EC22"],
-  read=["src/ecs/economy/TransportSystem.js", "src/ui/kit/lineArt.js", "docs/gameplay/buildings-from-parts.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  read=["src/ecs/economy/TransportSystem.js", "src/ecs/economy/lineGeometry.js", "src/ui/kit/lineArt.js", "docs/gameplay/buildings-from-parts.md", "docs/gameplay/second-base-beside-a-pit.jpg"],
   goal="Markus, 28 Dec 2026, with a picture: \"the train sits above the train station instead of going into it\" and \"trains also need to be double ended if traveling both ways\". The path of a train ends at the middle point of the station, half a tile beside the row of the track, so the rails kink just before the wall and stop there. The train is drawn on top of the roof, and when it leaves it turns by 180 degrees within one step.",
   do=["A station has a track of its own: a straight bed along its longer side with two ends where a railway may join. The line runs to the nearer end, then along the platform. No kink within 3 tiles of the station; the last curve is outside.",
       "The train stops with its whole length beside the platform, with the engine at the far end, not at the middle point of the building.",
@@ -7943,6 +7955,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-29", "job": "UI14", "question": "How does the first lesson cover power lines in a short skirmish?",
+        "chose": "A solo UNCC exercise on land seed 5 with Tier 2 researched and enough starting materials to build the base. Resume after the pause menu to win",
+        "instead_of": ["Wait for normal research", "Give the player a finished base"],
+        "why": "Substations need Tier 2, which takes 13 minutes. The player still unpacks, builds, connects the grid and trains units with normal orders.",
+    },
+    {
+        "date": "2026-12-29", "job": "B38", "question": "Which bases pay for power lines, pipelines, railways and their base-joining endpoints (`substation`, `rail-station`)?",
+        "chose": "Cross-base stockpile waterfall exclusion (`spendAcrossBases`): draw from the paying endpoint base first, then the other endpoint base, then remaining bases in order, keeping exact per-base conservation. Regular buildings stay strictly local to their HQ's base.",
+        "instead_of": ["Make lines free, which removes the resource cost of long corridors", "Keep single-base payment only, which soft-locks empty expansion bases, relay substations and split-ore Catan layouts"],
+        "why": "Markus asked to make sure building train lines, power lines and pipelines is actually possible and to consider a base building exclusion. Waterfall payment preserves total economy cost while eliminating single-base deadlocks."
+    },
+    {
         "date": "2026-12-29", "job": "B06", "question": "How far can one automatic wall span reach between two segments, and what happens when two existing segments are equally close?",
         "chose": "Up to 8 in-between tiles (`maxWallSpanTiles: 8` in `rules.json`, tunable per barrier), joining automatically only when one single eligible segment within range is strictly closer than any other; on a distance tie or beyond 8 tiles it places the segment without guessing so the player can lead the wall by non-click drag",
         "instead_of": ["Join to every segment in range at once, which shuts base streets by accident", "Break ties arbitrarily by entity id", "Allow unlimited single-span wall lengths across the map"],
@@ -10877,7 +10901,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
          "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
-         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
+         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "B38", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
 

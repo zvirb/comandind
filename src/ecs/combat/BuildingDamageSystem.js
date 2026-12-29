@@ -6,6 +6,7 @@ import {
     HealthComponent,
     TransformComponent
 } from "../Component.js";
+import { isPierBuilding } from "../building/pier.js";
 import { sideOf } from "./targeting.js";
 
 /**
@@ -124,6 +125,7 @@ export class BuildingDamageSystem extends System {
             }
 
             if (health.isDead && !building.destructionHandled) {
+                const wasPier = isPierBuilding(entity);
                 building.destructionHandled = true;
                 building.smoking = false;
                 building.burning = false;
@@ -150,6 +152,10 @@ export class BuildingDamageSystem extends System {
                         sideOf(entity) ?? building.faction
                     ));
                     this.world.refreshEntity(rubbleEntity);
+                }
+
+                if (wasPier) {
+                    this.world?.pierSystem?.handlePierDestroyed?.(this.world, entity);
                 }
 
                 if (this.onDestroy) {

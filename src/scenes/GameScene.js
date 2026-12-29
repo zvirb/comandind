@@ -10,6 +10,7 @@ import {
     UnitDeathSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
+    PierSystem,
     AISystem,
     SelectionSystem,
     TransformComponent,
@@ -40,6 +41,7 @@ import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { Tutorial } from "../game/Tutorial.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
@@ -48,8 +50,11 @@ import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
+import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
+import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
+import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -451,6 +456,11 @@ export class GameScene {
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
+        this.pierSystem = new PierSystem(this.world, {
+            buildingDefs: gameData.buildings,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.pierSystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
@@ -705,7 +715,9 @@ export class GameScene {
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 initTownPopulation(t);
+                initTownWork(t);
                 initTownServices(t, { climate });
+                initTownMood(t);
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -775,6 +787,10 @@ export class GameScene {
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
+        }
+        if (params.tutorial) {
+            if (!saved) this.base.markTierResearched(this.playerId, 2);
+            this.tutorial = new Tutorial(camera, params.trainingProgress);
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
             const skirmishAI = new SkirmishMatchAI({
@@ -1042,6 +1058,7 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
@@ -2397,6 +2414,7 @@ export class GameScene {
             });
         }
         this.inGameMenu.open();
+        this.tutorial?.openedMenu();
         listSaveMetas().then((metas) => {
             this.inGameMenu?.setHasSave(metas.length > 0);
         }).catch(() => {});
@@ -2613,6 +2631,10 @@ export class GameScene {
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
     checkMatchOutcome() {
         if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
+        if (this.tutorial) {
+            if (this.tutorial.update(this)) this.endMatch("won", { winner: this.playerId, reason: "tutorial" });
+            return null;
+        }
         const verdict = evaluateMatchOutcome({
             world: this.world,
             match: this.match,
@@ -2756,6 +2778,7 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
@@ -2861,8 +2884,12 @@ export class GameScene {
                 commandSystem: this.commandSystem
             });
             stepAllTownPopulations(this.match, deltaTime);
+            stepAllTownWork(this.match, deltaTime);
             stepAllTownServices(this.match, deltaTime);
+            stepAllTownMoods(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
+            stepTradeDeliveries(this.match, deltaTime);
+            stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
         }
@@ -3282,6 +3309,8 @@ export class GameScene {
     }
 
     exit() {
+        this.tutorial?.destroy();
+        this.tutorial = null;
         const { inputHandler, camera } = this.services;
 
         this.cleanupContextListeners?.();
@@ -3343,6 +3372,7 @@ export class GameScene {
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;
+        this.pierSystem = null;
         this.windSystem = null;
         this.groundDebug?.destroy();
         this.groundDebug = null;
