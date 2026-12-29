@@ -772,6 +772,22 @@
         "minGapBetweenWarningsSec": { "type": "number", "minimum": 0 },
         "underAttackWindowSec": { "type": "number", "minimum": 0 }
       }
+    },
+    "campaign": {
+      "type": "object",
+      "description": "Campaign progression and inter-mission carry-over rules (CM01 / Q58).",
+      "additionalProperties": false,
+      "properties": {
+        "carryOver": {
+          "type": "object",
+          "required": ["stockpileShare", "stockpileCap"],
+          "additionalProperties": false,
+          "properties": {
+            "stockpileShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "stockpileCap": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
     }
   }
 }

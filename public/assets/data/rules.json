@@ -609,5 +609,11 @@
     "reminderAfterSec": 300,
     "minGapBetweenWarningsSec": 8,
     "underAttackWindowSec": 12
+  },
+  "campaign": {
+    "carryOver": {
+      "stockpileShare": 0.25,
+      "stockpileCap": 200
+    }
   }
 }
