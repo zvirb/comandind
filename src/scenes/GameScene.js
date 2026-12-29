@@ -585,7 +585,8 @@ export class GameScene {
                 reducedMotion,
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
-                faction: this.playerFaction
+                faction: this.playerFaction,
+                keyMap: this.keyMap
             });
             if (typeof document !== "undefined" && document.body) {
                 this.bigMap = new BigMapOverlay({
@@ -705,6 +706,7 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOpenBigMap: () => this.openBigMap(),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -1477,6 +1479,7 @@ export class GameScene {
     /** Write the player's keys on the buttons, also after they were changed in the settings. */
     showKeys() {
         this.resourceBar?.showKeys(this.keyMap);
+        this.minimap?.showKeys?.(this.keyMap);
         this.baseControls?.showKeys();
         this.refreshPostDefeatUi();
         this.christmas?.showKeys(this.keyMap);

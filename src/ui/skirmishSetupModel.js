@@ -12,10 +12,13 @@ import { createSeededRng } from "../core/seededRandom.js";
 import { FACTION_IDS } from "../data/gameData.js";
 import { playerIdForSlot } from "../game/players.js";
 import {
+    DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
+    WATER_MODES,
     getMapSizeForPlayers,
     normalizeSeed,
+    normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
@@ -196,6 +199,7 @@ export function createDefaultSkirmishSetup({
     mapId = RANDOM_MAP_ID,
     seed,
     biome,
+    waterMode = DEFAULT_WATER_MODE,
     speedId,
     startingMaterials,
     winCondition,
@@ -207,6 +211,9 @@ export function createDefaultSkirmishSetup({
     const validBiome = mapEntry.kind === "handmade"
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(biome) ? biome : SKIRMISH_BIOMES[0]);
+    const validWaterMode = mapEntry.kind === "handmade"
+        ? DEFAULT_WATER_MODE
+        : normalizeWaterMode(waterMode);
     const validSpeedId = SPEED_PRESETS.some((p) => p.id === speedId) ? speedId : DEFAULT_SPEED_ID;
     const validMaterials = STARTING_MATERIALS_OPTIONS.some((m) => m.id === startingMaterials)
         ? startingMaterials
@@ -237,6 +244,7 @@ export function createDefaultSkirmishSetup({
         mapId: mapEntry.id,
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
+        waterMode: validWaterMode,
         speedId: validSpeedId,
         startingMaterials: validMaterials,
         winCondition: validWin,
@@ -539,6 +547,9 @@ export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources 
     const biome = isHandmade
         ? mapEntry.biome
         : (SKIRMISH_BIOMES.includes(setup.biome) ? setup.biome : SKIRMISH_BIOMES[0]);
+    const waterMode = isHandmade
+        ? DEFAULT_WATER_MODE
+        : (WATER_MODES.includes(setup.waterMode) ? setup.waterMode : DEFAULT_WATER_MODE);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
     const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
@@ -550,6 +561,7 @@ export function buildMatchLaunchParams(setup, { mapSizes, baseStartingResources 
         mapName: mapEntry.name,
         seed,
         biome,
+        waterMode,
         playerCount: players.length,
         mapPlayerCount,
         mapSize,
