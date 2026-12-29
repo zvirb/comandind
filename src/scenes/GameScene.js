@@ -424,10 +424,17 @@ export class GameScene {
         });
         this.world.addSystem(this.windSystem);
         this.terrainRenderer?.setWind?.(this.windSystem.wind);
-        this.groundSystem = this.tileMap ? new GroundSystem(this.world, this.tileMap.ground) : null;
+        this.groundSystem = this.tileMap
+            ? new GroundSystem(this.world, this.tileMap.ground, {
+                tileMap: this.tileMap,
+                rules: gameData.rules?.wetGround,
+                onAmbientStepChange: () => this.terrainRenderer?.invalidateAll?.()
+            })
+            : null;
         if (this.groundSystem) this.world.addSystem(this.groundSystem);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
+        if (this.groundSystem) this.groundSystem.nav = this.pathfindingSystem.nav;
         this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
             movementClass: movementClassOf(unit),
             navWidth: navWidthOf(unit)

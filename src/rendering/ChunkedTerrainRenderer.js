@@ -27,6 +27,8 @@ import {
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
+import { changedGroundFrame } from "./changedGroundCatalog.js";
+import { WET_STEPS, getWetStepAt } from "../map/wetGround.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
@@ -295,6 +297,13 @@ export class ChunkedTerrainRenderer {
         }
     }
 
+    /** Mark all cached terrain chunks dirty so they redraw (e.g. ambient rain/dry change, M20). */
+    invalidateAll() {
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
     /** Invalidate only the chunk(s) touching a changed ground-state tile (does not reset autotileGrid). */
     invalidateGroundTile(tx, ty) {
         if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
@@ -461,6 +470,101 @@ export class ChunkedTerrainRenderer {
             ground: rendered.hasGround ? make(rendered.groundPixels) : null,
             bridge: rendered.hasBridge ? make(rendered.bridgePixels) : null
         };
+    }
+
+    /**
+     * Render seamless ambient moisture washes (`cracked-dry`, `damp`, `wet`) plus
+     * sparse organic puddles/cracks and soft churned `mud` pools (M20).
+     * Roads receive a cool wet sheen instead of mud.
+     */
+    _createWetGroundOverlay(rect, tileSize) {
+        if (!this.ground && !this.grid?.wetState) return null;
+        const ws = this.ground?.tileMap?.wetState ?? this.grid?.wetState ?? null;
+        const hasOverlayArt = Boolean(this.tileAtlas?.hasSprite?.("changed-ground", this.biome));
+        const hasMarks = Boolean(this.ground && this.ground.blockCount > 0);
+        const ambient = ws?.ambient ?? 85;
+        if (!hasMarks && ambient > 44 && ambient < 120) return null;
+
+        let wash = null;
+        if (!ws?.frozen) {
+            if (ambient <= 44) {
+                const k = 1 - Math.max(0, ambient) / 44;
+                wash = { color: 0xb8965c, alpha: 0.16 + 0.14 * k };
+            } else if (ambient >= 170) {
+                wash = { color: 0x101c24, alpha: 0.28 };
+            } else if (ambient >= 120) {
+                wash = { color: 0x16221c, alpha: 0.13 };
+            }
+        }
+
+        const adapter = {
+            width: this.grid.width,
+            height: this.grid.height,
+            terrain: this.grid.tiles,
+            biome: this.biome,
+            ground: this.ground,
+            wetState: ws
+        };
+        const sprites = [];
+        const wetRoads = [];
+        const mudRects = [];
+        const scale = tileSize / 48;
+        const mapW = this.grid.width;
+
+        for (let ly = 0; ly < rect.height; ly++) {
+            const ty = rect.y0 + ly;
+            for (let lx = 0; lx < rect.width; lx++) {
+                const tx = rect.x0 + lx;
+                const t = this.grid.tiles[ty * mapW + tx];
+                if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
+                const step = getWetStepAt(adapter, tx, ty, ws);
+                if (step === WET_STEPS.NORMAL) continue;
+                if (t === TERRAIN.ROAD) {
+                    if (step === WET_STEPS.WET) {
+                        wetRoads.push({ px: lx * tileSize, py: ly * tileSize });
+                    }
+                    continue;
+                }
+                const h = tileHash(tx, ty);
+                if (step === WET_STEPS.MUD) {
+                    const raw = this.ground ? this.ground.getWet(tx, ty) : 220;
+                    mudRects.push({ px: lx * tileSize, py: ly * tileSize, alpha: raw >= 235 ? 0.44 : 0.28 });
+                    if (hasOverlayArt) {
+                        const tex = this.tileAtlas.getSpriteTexture(
+                            "changed-ground", this.biome, "mud",
+                            changedGroundFrame(raw >= 235 ? 2 : 1, (tx * 7 + ty * 13) & 3)
+                        );
+                        if (tex) {
+                            const s = new PIXI.Sprite({ texture: tex });
+                            s.anchor.set(0.5, 0.5);
+                            s.position.set((lx + 0.5 + (h - 0.5) * 0.14) * tileSize, (ly + 0.5 + ((h * 7) % 1 - 0.5) * 0.14) * tileSize);
+                            s.scale.set(scale * 1.15);
+                            s.alpha = 0.88;
+                            sprites.push(s);
+                        }
+                    }
+                    continue;
+                }
+                if (!hasOverlayArt) continue;
+                // Keep ambient cracks and puddles organic & sparse instead of a repeating tile grid
+                if (step === WET_STEPS.CRACKED_DRY && h < 0.72) continue;
+                if (step === WET_STEPS.WET && h < 0.76) continue;
+                if (step === WET_STEPS.DAMP) continue;
+                const anim = step === WET_STEPS.CRACKED_DRY ? "cracked-dry" : "wet";
+                const strength = step === WET_STEPS.CRACKED_DRY ? (ambient <= 20 ? 2 : 1) : 2;
+                const tex = this.tileAtlas.getSpriteTexture("changed-ground", this.biome, anim, changedGroundFrame(strength, (tx * 7 + ty * 13) & 3));
+                if (!tex) continue;
+                const s = new PIXI.Sprite({ texture: tex });
+                s.anchor.set(0.5, 0.5);
+                s.position.set((lx + 0.5 + (h - 0.5) * 0.16) * tileSize, (ly + 0.5 + ((h * 11) % 1 - 0.5) * 0.16) * tileSize);
+                s.scale.set(scale * (0.95 + (h - 0.5) * 0.2));
+                s.alpha = step === WET_STEPS.CRACKED_DRY ? 0.55 : 0.62;
+                sprites.push(s);
+            }
+        }
+        return wash || sprites.length > 0 || wetRoads.length > 0 || mudRects.length > 0
+            ? { wash, sprites, wetRoads, mudRects }
+            : null;
     }
 
     /**
@@ -641,6 +745,31 @@ export class ChunkedTerrainRenderer {
         let plants = [];
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
+        }
+        const wetOverlay = this._createWetGroundOverlay(rect, tileSize);
+        if (wetOverlay) {
+            if (wetOverlay.wash) {
+                g.clear();
+                g.rect(0, 0, pxW, pxH).fill(wetOverlay.wash);
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (wetOverlay.mudRects.length > 0) {
+                g.clear();
+                for (const { px, py, alpha } of wetOverlay.mudRects) {
+                    g.circle(px + tileSize * 0.5, py + tileSize * 0.5, tileSize * 0.68).fill({ color: 0x322518, alpha });
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (wetOverlay.sprites.length > 0) {
+                this._stamp(entry.texture, wetOverlay.sprites);
+            }
+            if (wetOverlay.wetRoads.length > 0) {
+                g.clear();
+                for (const { px, py } of wetOverlay.wetRoads) {
+                    g.rect(px, py, tileSize, tileSize).fill({ color: 0x0e1820, alpha: 0.22 });
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
         }
         if (roadSprites?.ground) {
             this._stamp(entry.texture, [roadSprites.ground.sprite]);

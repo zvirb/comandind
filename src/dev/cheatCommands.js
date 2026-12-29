@@ -15,6 +15,7 @@ import { isPumpingRig } from "../ecs/economy/NetworkLines.js";
 import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
+import { climateInitialWetState } from "../map/wetGround.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -651,6 +652,46 @@ export const COMMANDS = {
             }
             scene.injectFault({ phase: phase === "draw" ? "render" : "step", mode, message });
             return `Scheduled ${mode} ${phase} fault: ${message}`;
+        }
+    },
+
+    wetground: {
+        usage: "wetground <dry|normal|wet|mud>",
+        help: "Set ambient ground moisture and churn a visible mud patch at camera center (M20)",
+        run(scene, [modeRaw = "normal"]) {
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const mode = modeRaw.toLowerCase();
+            if (!["dry", "normal", "wet", "mud"].includes(mode)) {
+                throw new CheatError(`Expected dry, normal, wet, or mud, got "${modeRaw}"`);
+            }
+            map.wetState ??= climateInitialWetState(map.biome);
+            map.wetState.frozen = false;
+            map.ground?.clearAll?.();
+            if (mode === "dry") {
+                map.wetState.ambient = 10;
+            } else if (mode === "normal") {
+                map.wetState.ambient = 85;
+            } else if (mode === "wet") {
+                map.wetState.ambient = 185;
+            } else {
+                map.wetState.ambient = 185;
+                const cam = scene.services?.camera;
+                const ts = map.tileSize || 48;
+                const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+                const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+                for (let dy = -5; dy <= 5; dy++) {
+                    for (let dx = -7; dx <= 7; dx++) {
+                        if (Math.hypot(dx * 0.85, dy) <= 5.2) {
+                            const val = Math.hypot(dx * 0.85, dy) <= 3.0 ? 245 : 215;
+                            map.ground?.setWet(cx + dx, cy + dy, val);
+                        }
+                    }
+                }
+            }
+            scene.pathfindingSystem?.nav?.refreshCosts?.(0, 0, map.width - 1, map.height - 1);
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Ground moisture set to ${mode} (ambient=${map.wetState.ambient})`;
         }
     }
 };
