@@ -1,6 +1,9 @@
 export {
     AIR_STATES,
+    FLIGHT_MODES,
     AIRCRAFT_SPECS,
+    resolveAircraftSpec,
+    getRunwayLength,
     HelipadComponent,
     AircraftComponent,
     canWeaponHitAircraft,

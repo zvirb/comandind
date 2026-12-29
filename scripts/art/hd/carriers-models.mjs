@@ -177,6 +177,7 @@ function createFlightDeckGeometry(THREE, length, deckBeam) {
 
 export function buildCarrier(THREE, spec) {
     if (spec.variant === "nalf-merchant") return buildNalfMerchantCarrier(THREE, spec);
+    if (spec.variant === "gec-turboprop") return buildGecTurbopropCarrier(THREE, spec);
     const root = new THREE.Group();
     const hullGroup = new THREE.Group();
     root.add(hullGroup);
@@ -762,6 +763,341 @@ function buildNalfMerchantCarrier(THREE, spec) {
             hullGroup.rotation.z = -0.12 - phase * 0.34;
             hullGroup.rotation.x = 0.08 + phase * 0.22;
             hullGroup.position.y = -0.22 - phase * 0.92;
+        }
+    }
+
+    return { root, applyPose };
+}
+
+/** Crisp Swiss-engineered slate-ivory carrier hull texture (no rust or patches). */
+function makeGecCarrierHullTex(THREE, baseHex) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = "#EDE9DD"; ctx.fillRect(0, 0, 256, 18);
+    ctx.fillStyle = "#2C5E72"; ctx.fillRect(0, 18, 256, 6);
+    ctx.strokeStyle = "rgba(22, 28, 34, 0.22)"; ctx.lineWidth = 1.2;
+    for (let y = 42; y < 128; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+    for (let x = 0; x < 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 24); ctx.lineTo(x, 128); ctx.stroke(); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1);
+    return tex;
+}
+
+/** Clean slate-steel flight deck with Swiss precision markings for 4 turboprop strike planes. */
+function makeGecFlightDeckTex(THREE, deckHex, pennant = "03") {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 1024;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = deckHex; ctx.fillRect(0, 0, 512, 1024);
+
+    // Subtle steel expansion plate grid
+    ctx.strokeStyle = "rgba(218, 224, 230, 0.14)"; ctx.lineWidth = 1.5;
+    for (let y = 0; y < 1024; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+    for (let x = 0; x < 512; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1024); ctx.stroke(); }
+
+    // Crisp ivory perimeter line
+    ctx.strokeStyle = "rgba(242, 240, 232, 0.85)"; ctx.lineWidth = 6;
+    ctx.strokeRect(24, 24, 464, 976);
+
+    // Clean straight-tapered recovery strip (slight offset away from starboard island)
+    ctx.fillStyle = "rgba(42, 50, 58, 0.72)";
+    ctx.fillRect(112, 48, 250, 928);
+    ctx.strokeStyle = "rgba(242, 240, 232, 0.90)"; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(116, 48); ctx.lineTo(116, 976);
+    ctx.moveTo(358, 48); ctx.lineTo(358, 976);
+    ctx.stroke();
+
+    // Precision cyan-teal dashed centreline
+    ctx.strokeStyle = "rgba(116, 206, 212, 0.92)"; ctx.lineWidth = 7;
+    ctx.setLineDash([36, 28]);
+    ctx.beginPath(); ctx.moveTo(237, 68); ctx.lineTo(237, 956); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arresting wires
+    ctx.strokeStyle = "rgba(18, 24, 28, 0.92)"; ctx.lineWidth = 5;
+    for (const wy of [650, 710, 770, 830]) {
+        ctx.beginPath(); ctx.moveTo(124, wy); ctx.lineTo(350, wy); ctx.stroke();
+    }
+
+    // Swiss pennant number
+    ctx.fillStyle = "rgba(242, 240, 232, 0.94)";
+    ctx.font = "bold 92px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(pennant, 237, 168);
+
+    // 4 neat turboprop parking squares
+    ctx.strokeStyle = "rgba(200, 164, 78, 0.72)"; ctx.lineWidth = 4;
+    for (const [bx, by] of [[168, 340], [308, 460], [168, 600], [300, 750]]) {
+        ctx.strokeRect(bx - 24, by - 24, 48, 48);
+    }
+    return new THREE.CanvasTexture(c);
+}
+
+/** Trim tapered steel flight deck (shorter and cleaner than Essex/grain-ship). */
+function createGecDeckGeometry(THREE, length, deckBeam) {
+    const halfL = length / 2;
+    const halfW = deckBeam / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(-halfW * 0.56, -halfL * 0.95);
+    shape.lineTo(halfW * 0.56, -halfL * 0.95);
+    shape.lineTo(halfW * 0.80, -halfL * 0.62);
+    shape.lineTo(halfW * 0.82, halfL * 0.84);
+    shape.lineTo(halfW * 0.68, halfL * 0.96);
+    shape.lineTo(-halfW * 0.74, halfL * 0.96);
+    shape.lineTo(-halfW * 0.86, halfL * 0.82);
+    shape.lineTo(-halfW * 0.86, -halfL * 0.58);
+    shape.closePath();
+
+    const geom = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+    geom.rotateX(-Math.PI / 2);
+    geom.rotateY(Math.PI);
+    const pos = geom.attributes.position;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+        uv[i * 2] = (pos.getX(i) + halfW) / (halfW * 2);
+        uv[i * 2 + 1] = 1 - (pos.getZ(i) + halfL) / (halfL * 2);
+    }
+    geom.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    return geom;
+}
+
+/**
+ * `c-aircraft-carrier` ("GEC Turboprop Carrier"):
+ * Short, trim slate-ivory Swiss carrier with clean steel flight deck, sleek
+ * glazed starboard control room, single slim raked funnel, brass lattice radar
+ * mast, flush steel lift, and enclosed twin-flak turrets.
+ */
+function buildGecTurbopropCarrier(THREE, spec) {
+    const root = new THREE.Group();
+    const hullGroup = new THREE.Group();
+    root.add(hullGroup);
+
+    const L = spec.hullLength || 13.6;
+    const B = spec.hullBeam || 3.3;
+    const DB = spec.deckBeam || 4.1;
+    const halfL = L / 2;
+    const halfB = B / 2;
+
+    const hullTex = makeGecCarrierHullTex(THREE, spec.hullColor);
+    const hullMat = new THREE.MeshStandardMaterial({ map: hullTex, roughness: 0.44, metalness: 0.38 });
+    const bootMat = stdMat(THREE, spec.bootColor, { roughness: 0.62, metalness: 0.16 });
+    const deckTex = makeGecFlightDeckTex(THREE, spec.deckColor, spec.pennantNumber || "03");
+    const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.56, metalness: 0.32 });
+    const ivoryMat = stdMat(THREE, spec.superColor, { roughness: 0.42, metalness: 0.14 });
+    const slateTrim = stdMat(THREE, "#2B3742", { roughness: 0.46, metalness: 0.56 });
+    const railMat = stdMat(THREE, "#9AA6B2", { roughness: 0.36, metalness: 0.68 });
+    const brassMat = stdMat(THREE, "#C8A44E", { roughness: 0.32, metalness: 0.80 });
+    const glassMat = stdMat(THREE, "#183446", { roughness: 0.16, metalness: 0.78 });
+    const teamMat = stdMat(THREE, 0x0f766e, { roughness: 0.42, metalness: 0.22 });
+    const flashMat = stdMat(THREE, "#FFE078", { roughness: 0.3, metalness: 0.0, emissive: 0xffaa22, emissiveIntensity: 2.2, transparent: true, opacity: 0.92 });
+    const softWakeMat = stdMat(THREE, "#D8EEF7", { roughness: 0.90, metalness: 0.0, transparent: true, opacity: 0.56 });
+    const faintWakeMat = stdMat(THREE, "#BFE2F0", { roughness: 0.92, metalness: 0.0, transparent: true, opacity: 0.34 });
+
+    // ---- 1. Trim slate-ivory hull + boot ----
+    const boot = new THREE.Mesh(createCarrierHullGeometry(THREE, L * 0.985, B * 0.96, 0.28), bootMat);
+    boot.position.y = -0.04;
+    hullGroup.add(boot);
+
+    const hull = new THREE.Mesh(createCarrierHullGeometry(THREE, L, B, 1.32), hullMat);
+    hull.position.y = 0.20;
+    hullGroup.add(hull);
+
+    // Neat hangar-deck shutters & team sheer stripes
+    for (const sx of [-1, 1]) {
+        const stripe = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, L * 0.42), teamMat));
+        stripe.position.set(sx * (halfB + 0.02), 1.00, 0);
+        hullGroup.add(stripe);
+        for (const hz of [-2.2, 1.4]) {
+            const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 1.45), slateTrim);
+            shutter.position.set(sx * (halfB + 0.01), 0.90, hz);
+            hullGroup.add(shutter);
+        }
+    }
+
+    // ---- 2. Clean steel flight deck ----
+    const flightDeck = new THREE.Mesh(createGecDeckGeometry(THREE, L * 1.01, DB), deckMat);
+    flightDeck.position.y = 1.54;
+    hullGroup.add(flightDeck);
+
+    // Bow pennant
+    const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.92, 8), railMat);
+    jack.position.set(0, 2.02, -halfL * 0.94);
+    hullGroup.add(jack);
+    const pennant = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.72), teamMat));
+    pennant.position.set(0, 2.34, -halfL * 0.89);
+    hullGroup.add(pennant);
+
+    // ---- 3. Flush steel centre-aft aircraft elevator (`lift`) ----
+    const elevator = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.14, 1.62), stdMat(THREE, "#566370", { roughness: 0.48, metalness: 0.52 }));
+    elevator.position.set(-0.08, 1.63, 2.18);
+    hullGroup.add(elevator);
+
+    // ---- 4. Sleek glazed starboard control room, radar mast & slim funnel ----
+    const ctrlZ = -0.35;
+    const ctrlX = DB * 0.28;
+    const ctrlBase = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 2.85), ivoryMat);
+    ctrlBase.position.set(ctrlX, 2.14, ctrlZ);
+    hullGroup.add(ctrlBase);
+
+    // Wide panoramic glazed observation / flight-control cabin
+    const ctrlCab = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.56, 1.48), ivoryMat);
+    ctrlCab.position.set(ctrlX, 2.88, ctrlZ - 0.52);
+    hullGroup.add(ctrlCab);
+    const ctrlGlass = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.28, 1.24), glassMat);
+    ctrlGlass.position.set(ctrlX, 2.94, ctrlZ - 0.54);
+    hullGroup.add(ctrlGlass);
+    const ctrlTrim = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 1.52), brassMat);
+    ctrlTrim.position.set(ctrlX, 3.18, ctrlZ - 0.52);
+    hullGroup.add(ctrlTrim);
+
+    const ctrlBand = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.18, 1.15), teamMat));
+    ctrlBand.position.set(ctrlX, 2.50, ctrlZ - 0.50);
+    hullGroup.add(ctrlBand);
+
+    // Single slim raked ivory funnel
+    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.38, 14), ivoryMat);
+    funnel.scale.set(0.66, 1, 1.30);
+    funnel.rotation.x = 0.16;
+    funnel.position.set(ctrlX, 3.14, ctrlZ + 0.72);
+    hullGroup.add(funnel);
+    const funnelBand = addTeam(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.36, 14), teamMat));
+    funnelBand.scale.set(0.69, 1, 1.33);
+    funnelBand.rotation.x = 0.16;
+    funnelBand.position.set(ctrlX, 3.28, ctrlZ + 0.74);
+    hullGroup.add(funnelBand);
+    const funnelCap = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.22, 14), slateTrim);
+    funnelCap.scale.set(0.67, 1, 1.31);
+    funnelCap.rotation.x = 0.16;
+    funnelCap.position.set(ctrlX, 3.80, ctrlZ + 0.82);
+    hullGroup.add(funnelCap);
+
+    // Tall precision lattice radar mast
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 2.02, 8), railMat);
+    mast.position.set(ctrlX, 4.18, ctrlZ - 0.48);
+    hullGroup.add(mast);
+    const mastCross = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.06), railMat);
+    mastCross.position.set(ctrlX, 4.58, ctrlZ - 0.48);
+    hullGroup.add(mastCross);
+    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.10), brassMat);
+    radar.position.set(ctrlX, 5.14, ctrlZ - 0.48);
+    hullGroup.add(radar);
+
+    // ---- 5. Enclosed twin-flak turrets (`fire`) ----
+    const flashGroup = new THREE.Group();
+    const tubPositions = [
+        [-DB * 0.42, 1.54, -4.1],
+        [DB * 0.38, 1.54, -4.1],
+        [-DB * 0.44, 1.54, 4.0],
+        [DB * 0.40, 1.54, 4.0]
+    ];
+    for (const [tx, ty, tz] of tubPositions) {
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.28, 10), ivoryMat);
+        dome.position.set(tx, ty, tz);
+        hullGroup.add(dome);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.48, 6), slateTrim);
+        barrel.rotation.x = Math.PI / 3;
+        barrel.position.set(tx, ty + 0.22, tz - 0.10);
+        hullGroup.add(barrel);
+        const flash = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), flashMat);
+        flash.position.set(tx, ty + 0.40, tz - 0.24);
+        flashGroup.add(flash);
+    }
+    flashGroup.visible = false;
+    hullGroup.add(flashGroup);
+
+    // ---- 6. Damaged deck crater & smoke (`damaged`) ----
+    const damageGroup = new THREE.Group();
+    const holeRim = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.94, 0.10, 12), stdMat(THREE, "#222426", { roughness: 0.94, metalness: 0.06 }));
+    holeRim.position.set(-0.30, 1.67, -0.50);
+    damageGroup.add(holeRim);
+    const holeCore = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.12, 10), stdMat(THREE, "#101214", { roughness: 0.98, metalness: 0.0 }));
+    holeCore.position.set(-0.30, 1.68, -0.50);
+    damageGroup.add(holeCore);
+    for (let i = 0; i < 4; i++) {
+        const dSmoke = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32 + i * 0.14, 8, 6),
+            stdMat(THREE, "#2C2E30", { roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.72 - i * 0.13 })
+        );
+        dSmoke.position.set(-0.30 + i * 0.10, 2.20 + i * 0.46, -0.50 + i * 0.14);
+        damageGroup.add(dSmoke);
+    }
+    damageGroup.visible = false;
+    hullGroup.add(damageGroup);
+
+    // ---- 7. Soft foaming wake (`move`) ----
+    const wakeGroup = new THREE.Group();
+    const bowL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 2.3), softWakeMat);
+    bowL.position.set(-1.02, 0.05, -halfL * 0.74);
+    bowL.rotation.y = 0.40;
+    wakeGroup.add(bowL);
+    const bowR = bowL.clone();
+    bowR.position.x = 1.02;
+    bowR.rotation.y = -0.40;
+    wakeGroup.add(bowR);
+    const wash = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 1.12, 2.2, 10), faintWakeMat);
+    wash.rotation.x = Math.PI / 2;
+    wash.scale.set(1.0, 1.0, 0.08);
+    wash.position.set(0, 0.04, halfL + 0.94);
+    wakeGroup.add(wash);
+    for (const sx of [-1, 1]) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 2.0), softWakeMat);
+        rib.position.set(sx * 0.84, 0.05, halfL + 0.80);
+        rib.rotation.y = sx * 0.22;
+        wakeGroup.add(rib);
+    }
+    wakeGroup.visible = false;
+    root.add(wakeGroup);
+
+    const deathSmoke = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+        const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(0.42 + i * 0.15, 8, 6),
+            stdMat(THREE, "#252628", { roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.76 - i * 0.13 })
+        );
+        puff.position.set(ctrlX + i * 0.08, 3.60 + i * 0.48, ctrlZ + 0.4 + i * 0.16);
+        deathSmoke.add(puff);
+    }
+    deathSmoke.visible = false;
+    hullGroup.add(deathSmoke);
+
+    function applyPose(animation, frame, totalFrames = 2) {
+        const phase = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+        const alt = frame % 2 === 0 ? 1 : -1;
+        hullGroup.position.set(0, 0, 0);
+        hullGroup.rotation.set(0, 0, 0);
+        elevator.position.y = 1.63;
+        flashGroup.visible = false;
+        damageGroup.visible = false;
+        wakeGroup.visible = false;
+        deathSmoke.visible = false;
+
+        if (animation === "idle") {
+            hullGroup.rotation.z = alt * 0.020;
+            hullGroup.position.y = alt * 0.016;
+        } else if (animation === "move") {
+            wakeGroup.visible = true;
+            wakeGroup.scale.set(1 + phase * 0.09, 1, 0.92 + phase * 0.15);
+            hullGroup.rotation.x = -0.014;
+            hullGroup.rotation.z = alt * 0.014;
+        } else if (animation === "fire") {
+            flashGroup.visible = frame === 0;
+            hullGroup.rotation.z = alt * 0.016;
+        } else if (animation === "lift") {
+            elevator.position.y = frame === 0 ? 1.63 : 0.92;
+        } else if (animation === "damaged") {
+            damageGroup.visible = true;
+            damageGroup.scale.setScalar(0.95 + alt * 0.06);
+            hullGroup.rotation.z = 0.050;
+            hullGroup.position.y = -0.13;
+        } else if (animation === "death") {
+            deathSmoke.visible = true;
+            damageGroup.visible = true;
+            hullGroup.rotation.z = 0.12 + phase * 0.32;
+            hullGroup.rotation.x = 0.08 + phase * 0.20;
+            hullGroup.position.y = -0.20 - phase * 0.90;
         }
     }
 
