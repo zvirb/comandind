@@ -122,7 +122,7 @@ test("nothing stands open without a selection, and each building shows what it m
     expect(shown()).not.toContain("pillbox");
     expect(find("#pipeline-btn").closest("[hidden]")).toBeNull();
     [...document.querySelectorAll("#card-pages [role=tab]")][1].click();
-    expect(shown()).toEqual(expect.arrayContaining(["pillbox", "wall"]));
+    expect(shown()).toEqual(expect.arrayContaining(["pillbox", "blast-wall"]));
     expect(shown()).not.toContain("refinery");
     expect(find("#pipeline-btn").closest("[hidden]")).not.toBeNull();
 

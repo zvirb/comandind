@@ -1,0 +1,326 @@
+/**
+ * UI39 — Panel of a town: mayor, needs, plans and requests.
+ *
+ * Follows DS28 in-play menu rules: movable, closable, hideable/pinnable via
+ * PanelManager, stops pointer propagation, keyboard-accessible, colour-blind
+ * safe, and NEVER pauses the match.
+ */
+
+import { button, el, icon } from "./kit/controls.js";
+import { buildTownPanelViewModel } from "./townPanelModel.js";
+
+function stopProp(event) {
+    event.stopPropagation();
+}
+
+export class TownPanel {
+    constructor({
+        faction = "factionA",
+        viewerSide = "factionA",
+        panelManager = null,
+        doc = typeof document !== "undefined" ? document : null,
+        parent = null,
+        onAccept = null,
+        onRefuse = null,
+        onPlayerRequest = null,
+        onSelectTown = null,
+        onClose = null
+    } = {}) {
+        this.faction = faction;
+        this.viewerSide = viewerSide;
+        this.panelManager = panelManager;
+        this.doc = doc;
+        this.parent = parent || doc?.body || null;
+        this.onAccept = onAccept;
+        this.onRefuse = onRefuse;
+        this.onPlayerRequest = onPlayerRequest;
+        this.onSelectTown = onSelectTown;
+        this.onClose = onClose;
+
+        // UI39 guarantee: no town panel or question ever pauses the match.
+        this.pausesMatch = false;
+
+        this.visible = false;
+        this.hidden = false;
+        this.pinned = false;
+        this.position = { x: 24, y: 64 };
+        this.currentTown = null;
+        this.allTowns = [];
+        this.viewModel = null;
+
+        this.root = null;
+        this._buildDom();
+    }
+
+    _buildDom() {
+        if (!this.doc) return;
+        this.root = el("aside", {
+            id: "town-panel",
+            class: "ui town-panel",
+            role: "region",
+            "aria-label": "Town panel",
+            "data-faction": this.faction,
+            hidden: true,
+            onmousedown: stopProp,
+            onpointerdown: stopProp,
+            onclick: stopProp
+        });
+        this.root.style.position = "fixed";
+        this.root.style.left = `${this.position.x}px`;
+        this.root.style.top = `${this.position.y}px`;
+        if (this.parent) this.parent.appendChild(this.root);
+
+        this.panelManager?.register?.({
+            id: "town",
+            title: "Town",
+            element: this.root,
+            closable: true,
+            resizable: false,
+            onRectChange: (rect) => {
+                if (rect) this.position = { x: rect.x, y: rect.y };
+            },
+            onVisibilityChange: (isClosed) => {
+                this.visible = !isClosed;
+                if (this.root) this.root.hidden = Boolean(isClosed || this.hidden);
+            }
+        });
+    }
+
+    /** Open the panel for a town (and optional list of all towns for multi-request switching). */
+    open(town, allTowns = this.allTowns) {
+        this.allTowns = Array.isArray(allTowns) ? allTowns : [];
+        this.currentTown = town || null;
+        this.visible = Boolean(town);
+        this.hidden = false;
+        if (this.panelManager?.setClosed && this.visible) {
+            this.panelManager.setClosed("town", false);
+        }
+        this.render();
+    }
+
+    update(town, allTowns = this.allTowns) {
+        this.allTowns = Array.isArray(allTowns) ? allTowns : [];
+        if (town) this.currentTown = town;
+        this.render();
+    }
+
+    close() {
+        this.visible = false;
+        if (this.root) this.root.hidden = true;
+        this.panelManager?.setClosed?.("town", true);
+        this.onClose?.();
+    }
+
+    hide() {
+        this.hidden = true;
+        if (this.root) this.root.hidden = true;
+        this.render();
+    }
+
+    show() {
+        this.hidden = false;
+        if (this.currentTown) this.visible = true;
+        this.render();
+    }
+
+    setPinned(pinned) {
+        this.pinned = Boolean(pinned);
+        this.root?.setAttribute("data-pinned", String(this.pinned));
+        this.render();
+    }
+
+    moveTo(x, y) {
+        this.position = { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) };
+        if (this.root?.style) {
+            this.root.style.left = `${this.position.x}px`;
+            this.root.style.top = `${this.position.y}px`;
+        }
+    }
+
+    render() {
+        if (!this.root) return;
+        const vm = buildTownPanelViewModel(this.currentTown, {
+            viewerSide: this.viewerSide,
+            allTowns: this.allTowns
+        });
+        this.viewModel = vm;
+
+        if (!vm || !this.visible || this.hidden) {
+            this.root.hidden = true;
+            return;
+        }
+        this.root.hidden = false;
+        this.root.setAttribute("data-town-id", vm.id);
+        this.root.setAttribute("aria-label", `${vm.name} town panel`);
+        this.root.innerHTML = "";
+
+        // Header (drag handle + pin/hide/close)
+        const header = el(
+            "header",
+            { class: "town-panel__header", "data-drag-handle": "true" },
+            el("span", { class: "town-panel__title" }, vm.name),
+            el(
+                "span",
+                { class: "town-panel__controls" },
+                button({
+                    label: this.pinned ? "Unpin town panel" : "Pin town panel",
+                    iconOnly: true,
+                    iconId: "guard",
+                    pressed: this.pinned,
+                    onClick: () => this.setPinned(!this.pinned)
+                }),
+                button({
+                    label: "Hide town panel",
+                    iconOnly: true,
+                    iconId: "stop",
+                    onClick: () => this.hide()
+                }),
+                button({
+                    label: "Close town panel",
+                    iconOnly: true,
+                    iconId: "attack",
+                    onClick: () => this.close()
+                })
+            )
+        );
+        this.root.appendChild(header);
+
+        // Multi-town alert switcher when several towns ask at once
+        if (vm.askingTowns.length > 1) {
+            const bar = el("div", { class: "town-panel__asking", role: "group", "aria-label": "Towns asking for help" });
+            for (const entry of vm.askingTowns) {
+                const isActive = entry.id === vm.id;
+                bar.appendChild(
+                    el("button", {
+                        type: "button",
+                        class: `town-panel__asking-btn${isActive ? " is-active" : ""}`,
+                        "aria-pressed": String(isActive),
+                        title: entry.requestLabel,
+                        onclick: () => {
+                            const nextTown = this.allTowns.find((t) => t.id === entry.id);
+                            if (nextTown) {
+                                this.open(nextTown, this.allTowns);
+                                this.onSelectTown?.(nextTown);
+                            }
+                        }
+                    }, `! ${entry.name}`)
+                );
+            }
+            this.root.appendChild(bar);
+        }
+
+        // Mayor portrait + temper
+        const portraitHolder = el("div", { class: "town-panel__portrait" });
+        portraitHolder.innerHTML = vm.mayor.portraitSvg;
+        const mayorRow = el(
+            "section",
+            { class: "town-panel__mayor" },
+            portraitHolder,
+            el(
+                "div",
+                { class: "town-panel__mayor-info" },
+                el("div", { class: "town-panel__mayor-name" }, vm.mayor.name),
+                el(
+                    "div",
+                    { class: `town-panel__temper is-${vm.mayor.temperTone}` },
+                    `${vm.mayor.temperSymbol} Mayor: ${vm.mayor.temperLabel}`
+                )
+            )
+        );
+        this.root.appendChild(mayorRow);
+
+        // Core metrics (icons + explicit symbols & values, colour-blind safe)
+        const metricGrid = el("section", { class: "town-panel__metrics", "aria-label": "Town status" });
+        for (const m of Object.values(vm.metrics)) {
+            let iconNode = null;
+            try {
+                iconNode = icon(m.iconId);
+            } catch {
+                iconNode = null;
+            }
+            metricGrid.appendChild(
+                el(
+                    "div",
+                    { class: `town-panel__metric ${m.statusClass}`, "data-metric": m.id },
+                    el("span", { class: "town-panel__metric-icon" }, iconNode),
+                    el("span", { class: "town-panel__metric-label" }, m.label),
+                    el("span", { class: "town-panel__metric-val" }, `${m.valueText} ${m.statusSymbol}`)
+                )
+            );
+        }
+        this.root.appendChild(metricGrid);
+
+        // Current & next build plan with reason
+        const buildBox = el(
+            "section",
+            { class: "town-panel__build", "aria-label": "Build plan" },
+            el("div", { class: "town-panel__build-row" }, el("strong", {}, "Now: "), el("span", {}, vm.buildPlan.current)),
+            el("div", { class: "town-panel__build-row" }, el("strong", {}, "Next: "), el("span", {}, vm.buildPlan.next)),
+            el("div", { class: "town-panel__build-reason" }, vm.buildPlan.reason)
+        );
+        this.root.appendChild(buildBox);
+
+        // Open request from the town (Accept / Refuse)
+        if (vm.openRequest) {
+            const req = vm.openRequest;
+            const reqBox = el(
+                "section",
+                { class: "town-panel__request", role: "group", "aria-label": "Town request" },
+                el("div", { class: "town-panel__request-title" }, `! Request: ${req.label}`),
+                req.cause ? el("div", { class: "town-panel__request-cause" }, req.cause) : null,
+                el(
+                    "div",
+                    { class: "town-panel__request-actions" },
+                    button({
+                        label: "Accept",
+                        kind: "primary",
+                        disabled: !req.canAnswer,
+                        onClick: () => this.onAccept?.(this.currentTown, req)
+                    }),
+                    button({
+                        label: "Refuse",
+                        kind: "danger",
+                        disabled: !req.canAnswer,
+                        onClick: () => this.onRefuse?.(this.currentTown, req)
+                    })
+                )
+            );
+            this.root.appendChild(reqBox);
+        } else {
+            this.root.appendChild(
+                el("section", { class: "town-panel__request is-empty" }, "No open request from this town.")
+            );
+        }
+
+        // Player requests (greyed out with reason when trust is too low)
+        const askSection = el(
+            "section",
+            { class: "town-panel__ask", "aria-label": "Ask the town" },
+            el("div", { class: "town-panel__section-title" }, "Ask the town")
+        );
+        const list = el("div", { class: "town-panel__ask-list" });
+        for (const item of vm.playerRequests) {
+            const row = el(
+                "div",
+                { class: `town-panel__ask-item${item.enabled ? "" : " is-disabled"}` },
+                button({
+                    label: item.label,
+                    wide: true,
+                    disabledReason: item.disabledReason || undefined,
+                    onClick: () => this.onPlayerRequest?.(this.currentTown, item.kind)
+                }),
+                item.disabledReason
+                    ? el("div", { class: "town-panel__ask-reason" }, item.disabledReason)
+                    : null
+            );
+            list.appendChild(row);
+        }
+        askSection.appendChild(list);
+        this.root.appendChild(askSection);
+    }
+
+    destroy() {
+        this.root?.remove?.();
+        this.root = null;
+    }
+}

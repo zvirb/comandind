@@ -128,6 +128,7 @@ function buildPortalCrane(THREE, { craneColor = "#6D7680", darkSteel, teamMat, b
 }
 
 export function buildContainerQuay(THREE, spec) {
+    if (spec.variant === "nalf-breakers-wharf") return buildNalfBreakersWharf(THREE, spec);
     const root = new THREE.Group();
     const quayLen = 11.4; // 8 tiles compressed smoothly into cell framing
     const landDepth = 4.2; // 3 rows on land
@@ -294,6 +295,263 @@ export function buildContainerQuay(THREE, spec) {
         } else if (animation === "ruined") {
             landGroup.visible = false;
             rubbleGroup.visible = true;
+        }
+    }
+
+    return { root, applyPose };
+}
+
+/** Weathered timber plank wharf texture over rubble fill with chalked empty stack bays. */
+function makeTimberWharfTex(THREE, baseHex) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 256);
+
+    // Individual weathered planks running lengthwise
+    for (let y = 0; y < 256; y += 10) {
+        const shade = ((y * 23) % 19) - 9;
+        ctx.fillStyle = shade > 0 ? `rgba(195,164,124,${shade * 0.015})` : `rgba(34,20,10,${-shade * 0.022})`;
+        ctx.fillRect(0, y, 512, 9);
+        ctx.strokeStyle = "rgba(28, 16, 10, 0.42)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    }
+    // Dirt & gravel rubble track behind bays
+    ctx.fillStyle = "rgba(74, 64, 52, 0.62)";
+    ctx.fillRect(0, 10, 512, 52);
+
+    // Chalked empty container bays
+    for (let b = 0; b < 6; b++) {
+        const bx = 22 + b * 78;
+        ctx.strokeStyle = "rgba(232, 212, 168, 0.72)"; ctx.lineWidth = 2.6;
+        ctx.setLineDash([10, 5]);
+        ctx.strokeRect(bx, 74, 64, 90);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(194, 122, 48, 0.85)";
+        ctx.fillRect(bx - 1, 73, 5, 5); ctx.fillRect(bx + 59, 73, 5, 5);
+        ctx.fillRect(bx - 1, 159, 5, 5); ctx.fillRect(bx + 59, 159, 5, 5);
+    }
+
+    // Rusted crane rails along wharf front
+    ctx.fillStyle = "#4A2E20";
+    for (const ry of [190, 206, 224, 240]) ctx.fillRect(0, ry, 512, 4);
+    return new THREE.CanvasTexture(c);
+}
+
+/** Patched mismatched salvaged harbour crane (distinct primer/rust silhouette). */
+function buildSalvagedCrane(THREE, { cabHex, boomHex, darkSteel, teamMat, brassMat, taller = false }) {
+    const group = new THREE.Group();
+    const h = taller ? 1.55 : 1.25;
+    const rustMat = stdMat(THREE, "#4D372C", { roughness: 0.80, metalness: 0.44 });
+    const cabMat = stdMat(THREE, cabHex, { roughness: 0.72, metalness: 0.28 });
+    const boomMat = stdMat(THREE, boomHex, { roughness: 0.68, metalness: 0.36 });
+
+    for (const lx of [-0.54, 0.54]) {
+        for (const lz of [-0.46, 0.46]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, h, 0.18), rustMat);
+            leg.position.set(lx, h / 2, lz);
+            group.add(leg);
+        }
+    }
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.22, 1.18), rustMat);
+    plat.position.y = h + 0.08;
+    group.add(plat);
+
+    const slewing = new THREE.Group();
+    slewing.position.y = h + 0.20;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.88, 1.06), cabMat);
+    cab.position.set(0, 0.44, -0.06);
+    slewing.add(cab);
+    const band = addTeam(new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.22, 0.68), teamMat));
+    band.position.set(0, 0.48, -0.06);
+    slewing.add(band);
+    const cwt = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.52, 0.46), darkSteel);
+    cwt.position.set(0, 0.32, -0.72);
+    slewing.add(cwt);
+
+    const jibPivot = new THREE.Group();
+    jibPivot.position.set(0, 0.74, 0.36);
+    const boomLen = taller ? 3.35 : 2.85;
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, boomLen), boomMat);
+    boom.position.set(0, 0.88, boomLen * 0.40);
+    boom.rotation.x = -0.60;
+    jibPivot.add(boom);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.60, 6), darkSteel);
+    cable.position.set(0, 0.80, boomLen * 0.78);
+    jibPivot.add(cable);
+    const hook = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.22), brassMat);
+    hook.position.set(0, -0.02, boomLen * 0.78);
+    jibPivot.add(hook);
+
+    slewing.add(jibPivot);
+    group.add(slewing);
+    return { group, slewing, jibPivot };
+}
+
+/**
+ * `b-container-quay` ("NALF Breakers' Wharf"):
+ * Timber-and-rubble quay with broken stone retaining wall, tyre fenders, two
+ * patched mismatched salvaged cranes from a bombed port, strings of warm
+ * glowing lamps on crooked wooden poles, and a corrugated salvage shed.
+ */
+function buildNalfBreakersWharf(THREE, spec) {
+    const root = new THREE.Group();
+    const quayLen = 11.2;
+    const landDepth = 4.2;
+    const waterDepth = 2.6;
+
+    const deckTex = makeTimberWharfTex(THREE, spec.deckColor || "#6B553E");
+    const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.90, metalness: 0.06 });
+    const wallMat = stdMat(THREE, spec.wallColor || "#544842", { roughness: 0.92, metalness: 0.08 });
+    const darkSteel = stdMat(THREE, "#342A24", { roughness: 0.78, metalness: 0.46 });
+    const brassMat = stdMat(THREE, "#B88C42", { roughness: 0.44, metalness: 0.68 });
+    const timberMat = stdMat(THREE, "#5A422B", { roughness: 0.94, metalness: 0.02 });
+    const corrugatedMat = stdMat(THREE, "#7A6E62", { roughness: 0.78, metalness: 0.36 });
+    const teamMat = stdMat(THREE, 0xe0522c, { roughness: 0.52, metalness: 0.22 });
+    const warmBulb = stdMat(THREE, "#FFD888", { roughness: 0.3, metalness: 0, emissive: 0xffaa33, emissiveIntensity: 1.7 });
+    const waterBerthMat = stdMat(THREE, "#2B5672", { roughness: 0.28, metalness: 0.22, transparent: true, opacity: 0.48 });
+
+    const landGroup = new THREE.Group();
+    const baseWall = new THREE.Mesh(new THREE.BoxGeometry(quayLen, 0.80, landDepth), wallMat);
+    baseWall.position.set(0, 0.40, -1.30);
+    landGroup.add(baseWall);
+
+    const timberTop = new THREE.Mesh(new THREE.BoxGeometry(quayLen + 0.06, 0.10, landDepth + 0.04), deckMat);
+    timberTop.position.set(0, 0.84, -1.30);
+    landGroup.add(timberTop);
+
+    // Subtle berth water rows (+Z front)
+    const berthWater = new THREE.Mesh(new THREE.BoxGeometry(quayLen, 0.04, waterDepth), waterBerthMat);
+    berthWater.position.set(0, 0.02, 2.08);
+    landGroup.add(berthWater);
+
+    // Timber pilings & hanging black tyre fenders along front edge
+    for (let i = -5; i <= 5; i++) {
+        const fx = i * 1.00;
+        const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.04, 7), timberMat);
+        pile.position.set(fx, 0.46, 0.86);
+        landGroup.add(pile);
+        if (i % 2 !== 0) {
+            const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 10), darkSteel);
+            tyre.position.set(fx, 0.46, 0.94);
+            landGroup.add(tyre);
+        }
+    }
+
+    // Corrugated salvage shed & lean-to on landward right edge (opposite side from UNCC!)
+    const shed = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.96, 1.25), corrugatedMat);
+    shed.position.set(4.15, 1.38, -2.62);
+    landGroup.add(shed);
+    const shedRoof = new THREE.Mesh(new THREE.BoxGeometry(2.30, 0.12, 1.40), darkSteel);
+    shedRoof.position.set(4.15, 1.90, -2.62);
+    shedRoof.rotation.x = 0.12;
+    landGroup.add(shedRoof);
+    const shedStripe = addTeam(new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.22, 1.28), teamMat));
+    shedStripe.position.set(4.15, 1.22, -2.62);
+    landGroup.add(shedStripe);
+
+    // Crooked wooden lamp poles & strings of glowing warm bulbs
+    const poleXs = [-4.9, -1.6, 1.6, 4.9];
+    for (const px of poleXs) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.55, 7), timberMat);
+        pole.position.set(px, 2.12, -2.98);
+        pole.rotation.z = px < 0 ? 0.04 : -0.04;
+        landGroup.add(pole);
+    }
+    for (let i = 0; i < poleXs.length - 1; i++) {
+        const x0 = poleXs[i], x1 = poleXs[i + 1];
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.03, 0.03), darkSteel);
+        wire.position.set((x0 + x1) / 2, 3.22, -2.98);
+        landGroup.add(wire);
+        for (const f of [0.25, 0.5, 0.75]) {
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), warmBulb);
+            bulb.position.set(x0 + (x1 - x0) * f, 3.12, -2.98);
+            landGroup.add(bulb);
+        }
+    }
+
+    // Two patched mismatched salvaged harbour cranes!
+    const craneW = buildSalvagedCrane(THREE, { cabHex: "#8A4A2E", boomHex: "#6B6A5E", darkSteel, teamMat, brassMat, taller: true });
+    craneW.group.position.set(-2.45, 0.88, 0.22);
+    landGroup.add(craneW.group);
+
+    const craneE = buildSalvagedCrane(THREE, { cabHex: "#6D725A", boomHex: "#8F5232", darkSteel, teamMat, brassMat, taller: false });
+    craneE.group.position.set(2.25, 0.88, 0.22);
+    landGroup.add(craneE.group);
+
+    root.add(landGroup);
+
+    // Build scaffolding
+    const buildGroup = new THREE.Group();
+    for (let i = -3; i <= 3; i++) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.75, 0.12), timberMat);
+        post.position.set(i * 1.4, 0.88, -0.8);
+        buildGroup.add(post);
+    }
+    buildGroup.visible = false;
+    root.add(buildGroup);
+
+    // Damage scorch & smoke
+    const dmgGroup = new THREE.Group();
+    const scorch = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.08, 12), stdMat(THREE, "#1E1A18", { roughness: 0.96, metalness: 0.04 }));
+    scorch.position.set(-0.55, 0.92, -1.25);
+    dmgGroup.add(scorch);
+    for (let i = 0; i < 3; i++) {
+        const p = new THREE.Mesh(
+            new THREE.SphereGeometry(0.36 + i * 0.16, 8, 6),
+            stdMat(THREE, "#2B2624", { roughness: 0.95, metalness: 0, transparent: true, opacity: 0.72 - i * 0.14 })
+        );
+        p.position.set(-0.55 + i * 0.12, 1.42 + i * 0.48, -1.25 + i * 0.12);
+        dmgGroup.add(p);
+    }
+    dmgGroup.visible = false;
+    root.add(dmgGroup);
+
+    // Ruined rubble pile
+    const rubbleGroup = new THREE.Group();
+    const rMat = stdMat(THREE, "#4D443C", { roughness: 0.96, metalness: 0.04 });
+    const baseR = new THREE.Mesh(new THREE.BoxGeometry(quayLen * 0.92, 0.26, landDepth * 0.88), stdMat(THREE, "#38302A", { roughness: 0.96, metalness: 0.02 }));
+    baseR.position.set(0, 0.13, -1.30);
+    rubbleGroup.add(baseR);
+    for (const [rx, rz, sx, sy, sz] of [
+        [-3.2, -1.4, 1.5, 0.52, 1.0], [-0.8, -0.7, 1.7, 0.44, 0.9], [1.6, -1.7, 1.6, 0.58, 1.1], [3.4, -0.6, 1.2, 0.40, 0.8]
+    ]) {
+        const chunk = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rMat);
+        chunk.position.set(rx, sy / 2 + 0.16, rz);
+        chunk.rotation.set(0.14, rx * 0.35, -0.10);
+        rubbleGroup.add(chunk);
+    }
+    rubbleGroup.visible = false;
+    root.add(rubbleGroup);
+
+    function applyPose(animation, frame, totalFrames = 2) {
+        const phase = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+        const alt = frame % 2 === 0 ? 1 : -1;
+        landGroup.visible = true; landGroup.scale.set(1, 1, 1);
+        buildGroup.visible = false; dmgGroup.visible = false; rubbleGroup.visible = false;
+        craneW.group.visible = true; craneE.group.visible = true;
+        craneW.group.position.set(-2.45, 0.88, 0.22); craneE.group.position.set(2.25, 0.88, 0.22);
+        craneW.slewing.rotation.y = 0.26; craneE.slewing.rotation.y = -0.32;
+        craneW.jibPivot.rotation.x = 0; craneE.jibPivot.rotation.x = 0;
+
+        if (animation === "build") {
+            buildGroup.visible = true;
+            craneW.group.visible = frame >= 2; craneE.group.visible = frame >= 2;
+            landGroup.scale.y = 0.35 + phase * 0.65;
+        } else if (animation === "idle") {
+            craneW.slewing.rotation.y = alt * 0.16; craneE.slewing.rotation.y = -alt * 0.16;
+        } else if (animation === "active") {
+            craneW.group.position.x = -2.9 + phase * 1.1;
+            craneW.slewing.rotation.y = -0.32 + phase * 1.40;
+            craneW.jibPivot.rotation.x = -0.10 + phase * 0.18;
+            craneE.group.position.x = 2.7 - phase * 1.1;
+            craneE.slewing.rotation.y = 0.32 - phase * 1.40;
+            craneE.jibPivot.rotation.x = 0.08 - phase * 0.18;
+        } else if (animation === "damaged") {
+            dmgGroup.visible = true; dmgGroup.scale.setScalar(0.95 + alt * 0.06);
+            craneW.slewing.rotation.y = 0.58; craneE.jibPivot.rotation.x = 0.26;
+        } else if (animation === "ruined") {
+            landGroup.visible = false; rubbleGroup.visible = true;
         }
     }
 
