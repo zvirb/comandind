@@ -296,6 +296,22 @@ export {
     OffshoreOilSystem
 } from "./economy/OffshoreOilSystem.js";
 export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./economy/SupplyDumpSystem.js";
+export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,
     MIRAGE_IDS,

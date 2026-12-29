@@ -96,6 +96,22 @@ export {
     OffshoreOilSystem
 } from "./OffshoreOilSystem.js";
 export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./SupplyDumpSystem.js";
+export {
     DEFAULT_CRYSTAL_HAZARD_RULES,
     isInfantryUnit,
     isCrystalImmune,
