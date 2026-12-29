@@ -39,10 +39,11 @@ function createExpandIcon(doc = document) {
 }
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
+        this.onOpenView = onOpenView;
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
@@ -283,6 +284,10 @@ export class Minimap {
             return;
         }
         if (event.button === 0) {
+            if (event.ctrlKey && this.onOpenView) {
+                this.onOpenView(minimapPointToWorld(pt.x, pt.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize));
+                return;
+            }
             this.dragging = true;
             this._moveCameraToPoint(pt);
         }
@@ -322,9 +327,13 @@ export class Minimap {
                 return;
             }
         }
-        const ctx = this.ctx;
+        this.drawRadar(this.ctx, this.camera, this.pixelRatio);
+    }
+
+    // A second camera has its own viewport box even if the host panel is closed.
+    drawRadar(ctx, camera, pixelRatio) {
         const size = this.boxSize;
-        ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
         // Letterbox background for non-square maps
         ctx.fillStyle = "#0B0D10";
@@ -337,13 +346,13 @@ export class Minimap {
         }
 
         // Crisp camera viewport box
-        if (this.camera) {
+        if (camera) {
             const box = computeCameraBox(
                 {
-                    x: this.camera.x,
-                    y: this.camera.y,
-                    width: this.camera.screenWidth / this.camera.scale,
-                    height: this.camera.screenHeight / this.camera.scale
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
                 },
                 this.fit,
                 this.grid.width,

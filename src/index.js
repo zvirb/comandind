@@ -172,6 +172,7 @@ class CommandAndIndependentThought {
         const services = {
             application: this.application,
             camera: this.camera,
+            gameLoop: this.gameLoop,
             inputHandler: this.inputHandler,
             gameData: this.gameData,
             textureAtlasManager: this.textureAtlasManager,
