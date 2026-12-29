@@ -2244,6 +2244,15 @@ J("UI27", "Radar that opens into a big map", "Interface", "src/ui", "M", ["DS-OK
       "Shows bases, own units, enemies in sight, alerts and the camera's view as the radar does, by the same rules (RadarContacts, and fog once FW04 is in). With more room it adds resource sites with their icons and what is left, power and transport lines, and names of towns and bases. Each kind can be switched off, and the choice is stored.",
       "Draw the ground again for the size of the big map, once, and only the marks each time. It must open within 100 ms on a map of 1024 x 1024."],
   gate="Tests: click against drag, going to a place at the corners of square and long maps, orders, losing the radar building, no enemy that the radar would hide. Opening time and FPS on 1024 x 1024. Screenshots at 1280 x 720 and 2560 x 1080.")
+# Markus, 29 Dec 2026: "the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly"
+J("UI68", "Fault: expand radar to full-screen map via a button, not by clicking the map itself", "Interface",
+  "src/ui/Minimap.js, src/ui/kit/panelFrame.js, src/ui/__tests__/BigMap.test.js", "S", ["UI27"],
+  read=[MENUS, KEYS, "src/ui/Minimap.js", "src/ui/BigMapOverlay.js", "src/ui/kit/panelFrame.js", "src/ui/__tests__/BigMap.test.js"],
+  goal="Markus, 29 Dec 2026: \"the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly\". Since UI27, left-clicking the small radar opens BigMapOverlay instead of jumping the camera.",
+  do=["In `src/ui/Minimap.js`, make every left-click, tap and drag on the minimap canvas move the camera immediately on `pointerdown` and `pointermove` (`_moveCameraToPoint`), never calling `onOpenBigMap` from canvas clicks or `pointerup`; right-click unit move orders stay as they are.",
+      "Add a dedicated **Expand** button on the Radar panel frame header beside Pin and Close (`createPanelFrame` extra header action, plus a compact corner button fallback when `Minimap` renders without `panelManager`) with `aria-label=\"Expand radar to full-screen map\"`, tooltip hint showing the `M` shortcut, and touch-safe target sizing on phone layouts (`UI62`). Clicking that button (or pressing `M`, or clicking the Radar building card button) opens `BigMapOverlay`.",
+      "Update `src/ui/__tests__/BigMap.test.js` so left-clicking and dragging the minimap canvas both move the camera immediately and never open `BigMapOverlay`, while clicking the Radar panel's Expand button and pressing `M` open `BigMapOverlay`."],
+  gate="`npx jest --runInBand src/ui/__tests__/BigMap.test.js src/scenes/__tests__/GameSceneRadar.test.js` passes; `game-check` confirms clicking around the radar snaps the camera at once without opening the big map, and the Radar header Expand button opens and closes the big map; screenshot of the Radar panel's Expand button in PR.")
 J("UI25", "Auto-hide and three ready-made layouts", "Interface", "src/ui", "S", ["UI24", "UI02", "UI03"],
   read=[MENUS],
   goal="More battlefield for those who want it, without arranging every panel by hand.",
@@ -2259,7 +2268,7 @@ J("UI26", "More browser windows on the same match", "Interface", "src/ui, src/re
   do=["There is one match and one simulation, in the first window. Each extra window is a view: its own camera, zoom and size, the same units, fog, selection and orders. Orders given there go through the same command system (E03).",
       "First try two ways for a day and measure them: (a) the first window draws a second camera into the extra window, (b) the extra window draws by itself from the state it is sent. Take the one that keeps 60 FPS with 500 units and two extra windows, and write the numbers in the PR.",
       "Browsers slow down a window that is covered. The simulation must go on at full speed while any of the windows is visible, and in an online match always.",
-      "Open one from the Menu, or by a click with Ctrl held on the radar or the big map (UI27), which opens it at that place. A plain click there opens the big map or goes to the place. At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
+      "Open one from the Menu, or by a click with Ctrl held on the radar or the big map (UI27), which opens it at that place. A plain click on the radar moves the camera there at once (UI68), and on the big map moves the camera there and closes it (UI27). At most three extra ones. A blocked pop-up gets a plain message, and then the view opens as a panel inside the match (UI24).",
       "An extra window has only the battlefield, a small title and, if wanted, the map or any other panel. Closing it changes nothing. The keys work in every window, pausing stops all of them, and leaving the match by the menu (UI10) closes the extra ones. Closing the first one asks first and closes the others; after a reload they can be opened again.",
       "Extra windows show only what the player may see. Nothing is sent over the network for them."],
   gate="Tests with two real browser windows: different places, selecting in one and ordering in the other, fog, pause, closing in every order, first window covered, online match without desync. FPS and memory with one, two and three windows. GIF of two windows.")
@@ -9259,10 +9268,10 @@ RUN_CHOICES = [
         "why": "M for map is what most players try first, and muting is rare.",
     },
     {
-        "date": "2026-12-27", "job": "UI27", "question": "What does a left click on the small radar do now?",
-        "chose": "It opens the big map; dragging still moves the camera",
-        "instead_of": ["A click moves the camera as before and a button opens the big map"],
-        "why": "Markus asked for the map to open on a click. A click inside the big map goes to that place.",
+        "date": "2026-12-29", "job": "UI68", "question": "What does a left click on the small radar do now?",
+        "chose": "A click or drag on the radar map always moves the camera immediately, and a dedicated Expand button on the radar panel (plus `M`) opens the full-screen big map",
+        "instead_of": ["Opening the big map on a plain left click on the radar canvas, as UI27 chose on 2026-12-27"],
+        "why": "Overruled by Markus on 29 Dec 2026: 'the map expand to full screen should be a button, not clicking on the map itself... it is causing difficulty navigating quickly'.",
     },
     {
         "date": "2026-12-27", "job": "GU-RES", "question": "How do the resource icons look?",
@@ -10607,7 +10616,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
-         "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
+         "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "M59", "UI54", "UI56", "B31", "B32", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
