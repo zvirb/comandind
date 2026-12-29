@@ -490,7 +490,7 @@ const ATTACK_MOVE_CROWD_PX = 192;
  * Combat System - Handles attacking and damage
  */
 export class CombatSystem extends System {
-    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1, combatRules = null } = {}) {
+    constructor(world, projectileSystem = null, { tileMap = null, rimRangeBonusTiles = 1, combatRules = null, spottingEnabled = null } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, CombatComponent];
         this.priority = 3;
@@ -499,6 +499,7 @@ export class CombatSystem extends System {
         this.tileMap = tileMap;
         this.rimRangeBonusTiles = rimRangeBonusTiles;
         this.combatRules = combatRules;
+        this.spottingEnabled = spottingEnabled;
         this.wallLookup = null;
         this.obstacleLookup = null;
     }
@@ -521,7 +522,8 @@ export class CombatSystem extends System {
 
     canFireAt(attacker, target) {
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
-        if (!canArtillerySpotTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
+        const enforceSpotting = this.spottingEnabled ?? Boolean(this.world?.dayNight || this.world?.spottingEnabled);
+        if (enforceSpotting && !canArtillerySpotTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
             return false;
         }
         return hasDirectLineOfFire(attacker, target, {

@@ -89,7 +89,7 @@ function addSpotter(world, unitType, tx, ty, faction = "factionA", { movementCla
 describe("AB02: Spotting for artillery", () => {
     test("artillery fires within own sight but cannot target beyond own sight without a spotter", () => {
         const world = new World();
-        const combat = new CombatSystem(world);
+        const combat = new CombatSystem(world, null, { spottingEnabled: true });
         world.addSystem(combat);
 
         const gun = addArtillery(world, 2, 5, "factionA", 5, 9);
@@ -158,7 +158,7 @@ describe("AB02: Spotting for artillery", () => {
     test("losing or moving the spotter blinds artillery immediately (standalone and DayNightSystem + VisibilityGrid)", () => {
         // 1. Standalone World + CombatSystem
         const world = new World();
-        const combat = new CombatSystem(world);
+        const combat = new CombatSystem(world, null, { spottingEnabled: true });
         world.addSystem(combat);
 
         const gun = addArtillery(world, 2, 5, "factionA", 5, 9);
