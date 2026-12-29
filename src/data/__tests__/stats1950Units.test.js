@@ -149,3 +149,43 @@ describe("Stats: 1950s NALF soldiers (SB-V25, SB-V26, SB-V27, SB-V28, SB-V29, SB
         expect(units.get("wadi-runner").sight).toBeGreaterThanOrEqual(8);
     });
 });
+
+describe("Stats: 1950s NALF road vehicles (SB-V31, SB-V32, SB-V33)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test.each([
+        ["road-car", "NALF Road Car", 4],
+        ["panel-van", "NALF Panel Van", 6],
+        ["pickup-truck", "NALF Flatbed Pickup", 6]
+    ])("NALF road vehicle %s matches roster1950 id, Tier 1 locks, capacity %d and spawns for factionB only", (id, name, capacity) => {
+        expect(ROSTER_1950.b.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionB"]);
+        expect(def.class).toBe("vehicle");
+        expect(def.tier).toBe(1);
+        expect(def.movementClass).toBe("wheeled");
+        expect(def.armour).toBe("light");
+        expect(def.weapon).toBeNull();
+        expect(def.transport?.capacity).toBe(capacity);
+        expect(def.abilities?.roadSpeedBonus).toBe(0.35);
+        expect(def.abilities?.civilianDisguise).toBe(true);
+        expect(def.abilities?.convertibleKits).toHaveLength(3);
+        expect(def.spriteId).toBe(`b-1950-${id}`);
+        expect(def.voiceSet).toBeTruthy();
+        expect(def.tooltip?.role).toBeTruthy();
+
+        for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+
+        expect(rosterForFaction(units, "factionB", "units").map((u) => u.id)).toContain(id);
+        expect(rosterForFaction(units, "factionA", "units").map((u) => u.id)).not.toContain(id);
+        expect(rosterForFaction(units, "factionC", "units").map((u) => u.id)).not.toContain(id);
+
+        const { factory } = makeFactory(units, buildings);
+        const entity = factory.createUnit(id, 240, 240, "factionB");
+        expect(entity.getComponent(UnitComponent).unitType).toBe(id);
+    });
+});

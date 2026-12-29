@@ -2144,6 +2144,210 @@
       "factionB"
     ]
   },
+  "road-car": {
+    "name": "NALF Road Car",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 210,
+    "speed": 32,
+    "weight": "light",
+    "size": {
+      "length": 1.5,
+      "width": 0.95
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 520,
+      "tank": 1.5
+    },
+    "transport": {
+      "capacity": 4,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-road-car",
+    "standIn": {
+      "unit": "scout",
+      "tint": "#8c7a5b"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "twin-gun-raider-car",
+        "recoilless-ambush-car",
+        "clockwork-charge-car"
+      ]
+    },
+    "tooltip": {
+      "role": "Fast civilian road car (4 seats); converts into 3 raider kits",
+      "weakAgainst": "Anti-tank weapons and close patrols spotting disguise"
+    },
+    "description": "Ordinary four-door saloon carrying 4 fighters quickly along roads under civilian cover. Converts at a workshop or by a Salvage Mechanic into a Twin-Gun Raider Car, Recoilless Ambush Car or driver-bailout Clockwork Charge Car.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "panel-van": {
+    "name": "NALF Panel Van",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 260,
+    "speed": 28,
+    "weight": "light",
+    "size": {
+      "length": 1.75,
+      "width": 1.05
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 500,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-panel-van",
+    "standIn": {
+      "unit": "apc",
+      "tint": "#7d8278"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "shutter-gun-ambush-van",
+        "mine-drum-trap-van",
+        "concealed-crate-rocket-van"
+      ]
+    },
+    "tooltip": {
+      "role": "Closed delivery van (6 seats); hides troops and converts into 3 ambush kits",
+      "weakAgainst": "Detectors, tanks and heavy machine guns"
+    },
+    "description": "Ordinary closed delivery van moving 6 fighters or saboteurs unseen along town roads. Converts into a disguised Shutter-Gun Ambush Van, Mine & Drum-Trap Van or Concealed Crate-Rocket Van.",
+    "factions": [
+      "factionB"
+    ]
+  },
+  "pickup-truck": {
+    "name": "NALF Flatbed Pickup",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 2,
+      "concrete": 0,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4.5,
+    "health": 240,
+    "speed": 30,
+    "weight": "light",
+    "size": {
+      "length": 1.75,
+      "width": 1.05
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 6,
+    "fuel": {
+      "range": 520,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "spriteId": "b-1950-pickup-truck",
+    "standIn": {
+      "unit": "apc",
+      "tint": "#9c7e54"
+    },
+    "voiceSet": "nalf-driver",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "roadSpeedBonus": 0.35,
+      "civilianDisguise": true,
+      "passengerWindowFire": true,
+      "convertibleKits": [
+        "heavy-mg-technical",
+        "recoilless-at-gun-truck",
+        "shoot-and-scoot-mortar-truck"
+      ]
+    },
+    "tooltip": {
+      "role": "Civilian flatbed pickup (6 seats); converts into 3 technical kits",
+      "weakAgainst": "Artillery and armoured vehicles"
+    },
+    "description": "Light civilian stake-bed pickup carrying 6 fighters fast and cheaply, built or commandeered in towns. Converts into a Heavy MG Technical, Recoilless AT Gun Truck or Shoot-and-Scoot Mortar Truck.",
+    "factions": [
+      "factionB"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
