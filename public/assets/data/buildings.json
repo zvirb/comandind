@@ -2221,9 +2221,9 @@
     "buildTime": 3,
     "health": 320,
     "armour": "wood",
-    "power": 80,
+    "power": 100,
     "powerRequired": 0,
-    "powerRange": 7,
+    "powerRange": 8,
     "energyType": "dirty",
     "pollutionRate": 1.6,
     "dirtyCoal": {
@@ -2233,7 +2233,7 @@
     "sight": 3,
     "spriteId": "b-1950-generator-pit",
     "tooltip": {
-      "role": "Compact Tier 1 dirty generator (+80)",
+      "role": "Compact Tier 1 dirty generator (+100)",
       "weakAgainst": "Shelling and bombers"
     },
     "terrain": [

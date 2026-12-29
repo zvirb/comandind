@@ -118,7 +118,7 @@ describe("Stats: Faction B buildings (SB-W24, SB-B18, SB-B19, SB-B20, SB-B21, SB
 
     test.each([
         ["command-trailer", "NALF Mobile Command Trailers", 5, 5, 1, "hq", "none", 0, 31],
-        ["generator-pit", "NALF Generator Pit", 1, 1, 1, "power", "dirty", 80, 3],
+        ["generator-pit", "NALF Generator Pit", 1, 1, 1, "power", "dirty", 100, 3],
         ["blueglass-boiler", "NALF Blueglass Boiler", 2, 2, 2, null, "dirty", 210, 9],
         ["crushing-yard", "NALF Crushing Yard", 4, 4, 1, "refinery", "dirty", 0, 25],
         ["tent-camp", "NALF Training Camp", 3, 2, 1, "barracks", "none", 0, 3]
