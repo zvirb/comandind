@@ -16,8 +16,7 @@ import {
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent,
-    VelocityComponent
+    UnitComponent
 } from "../ecs/Component.js";
 import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js";
 import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
@@ -791,13 +790,42 @@ export class SkirmishMatchAI {
                 lastDeployOrderMs: new Map(),
                 lastBuildOrderMs: -Infinity,
                 lastPlaceOrderMs: -Infinity,
-                lastLogisticsMs: -Infinity
+                lastLogisticsMs: -Infinity,
+                pendingShortages: []
             });
         });
     }
 
     get activeCount() {
         return this.controllers.length;
+    }
+
+    /** Receive a silent shortage warning event (EC52) and queue an AI response. */
+    onShortageWarning(event) {
+        if (!event?.side || !event.resource) return;
+        const ctrl = this.controllers.find((c) => c.playerId === event.side);
+        if (!ctrl) return;
+        ctrl.pendingShortages = ctrl.pendingShortages.filter((e) => e.key !== event.key);
+        ctrl.pendingShortages.push(event);
+    }
+
+    _nextShortageCommand(ctrl, yard, stock) {
+        while (ctrl.pendingShortages.length > 0) {
+            const event = ctrl.pendingShortages.shift();
+            if (event.resource === "dirty-energy") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+            }
+            if (event.resource === "power") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+                continue;
+            }
+            if (event.resource === "ammo") continue;
+            const trade = ctrl.economist.tradeForResearch(yard, stock, event.resource);
+            if (trade) return trade;
+        }
+        return null;
     }
 
     setSites({ stripMines, dieselSeeps }) {
@@ -1351,6 +1379,13 @@ export class SkirmishMatchAI {
         }
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
+        const stock = getFactionResources(this.match, ctrl.playerId);
+        const shortageCmd = this._nextShortageCommand(ctrl, yard, stock);
+        if (shortageCmd) {
+            ctrl.lastBuildOrderMs = simTimeMs;
+            this._enqueue(ctrl, shortageCmd.type, shortageCmd.payload, tick);
+            return;
+        }
 
         const compactMap = Math.min(this.tileMap.width, this.tileMap.height) < 96;
         // Refresh expansion site availability periodically once growth starts (AI41).
@@ -1427,7 +1462,6 @@ export class SkirmishMatchAI {
         const maxTier = this.baseSystem?.currentTierOf?.(ctrl.playerId) ?? 4;
         for (const activeYard of yards) {
             const activePos = activeYard.getComponent(TransformComponent);
-            const stock = getFactionResources(this.match, ctrl.playerId);
             let localCounts = null;
             if (yards.length > 1 && activePos) {
                 localCounts = {};

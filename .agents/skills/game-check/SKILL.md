@@ -28,6 +28,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
 
 For base progression screenshots over match minutes (e.g. 5, 10, 20m), use `node .agents/skills/game-check/scripts/base-shots.mjs --seed 5 --minutes 5,10,20 --out <folder>`.
+For a WebM video with live WebAudio sound (for jobs that ask for video with sound), use `node .agents/skills/game-check/scripts/record-video.mjs --out <file.webm> --seconds 6 --fps 6 --cheat "<cmd>" --mid-cheat "<cmd>" --mid-click "<selector>"`.
 
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
 
