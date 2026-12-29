@@ -31,6 +31,7 @@ const BUS_LABELS = Object.freeze({
     master: "Master volume",
     music: "Music volume",
     effects: "World effects",
+    nature: "Nature & animals",
     voice: "Voices & announcer",
     ui: "Interface sounds"
 });
