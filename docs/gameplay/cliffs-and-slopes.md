@@ -32,6 +32,12 @@ This page is the plan. The walls of strip mines are meant to be cliffs, but noth
 
 Water keeps `waterDepth` (`1` shallow, `2` middle, `3` deep) below `0`. Simulation coordinates stay deterministic on the flat 2D grid; the renderer applies `groundLiftAt(tileMap, worldX, worldY)` (`M69`) for visual Y offset and shadows, while aircraft add lookahead terrain clearance (`U67`) so planes rise over tall ridges, operate from plateau airfields, and compress cast shadows over high ground.
 
+## Night light and vision across heights (`M72`)
+
+- **Elevated sources reach further downhill:** positive height drop (`sourceElevation - targetLevel > 0`, including watchtower/searchlight mounts `+1` and aerial flares `+3`) extends light reach downhill (`+1.5` tiles per level, capped in `rules.json`) and extends night sight and beacon spotting distance.
+- **Light stays trapped in valleys and pits:** light is blocked completely across higher cliff/pit walls and behind intervening hill crests using 3D `traceGridRay` height-horizon checks, and sharply attenuated uphill on passable slopes/ramps (`-45%` reach per level of rise, `0` at `rise >= 3`).
+- **Accurate fog and visual pools:** ground observers must have unoccluded 3D sight to spot a valley light from afar (aircraft still spot it from above), remote beacons reveal only the illuminated tiles rather than an unoccluded circle, and `NightLookSystem` renders a terrain-clipped night lightmap plus cliff-clipped headlamp and searchlight cones.
+
 ## How the original games did it, and what we take
 
 | Original games | In our game |
