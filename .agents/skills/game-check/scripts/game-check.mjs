@@ -29,6 +29,7 @@ Options:
                         (a wrong unit name fails and lists the right ones)
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
+  --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --climate <name>      temperate, desert or winter, for setup and game (default temperate)
@@ -61,7 +62,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, look: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, look: text, zoom: text, players: { type: "string", default: "2" }, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -71,6 +72,7 @@ function options() {
     const size = /^(\d+)x(\d+)$/.exec(o.size);
     if (!size) throw new CannotRun(`--size must look like 1280x720, got "${o.size}"`);
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
+    if (o.zoom !== undefined && !(Number(o.zoom) >= 0.25 && Number(o.zoom) <= 4)) throw new CannotRun(`--zoom must be a number from 0.25 to 4, got "${o.zoom}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (!["temperate", "desert", "winter"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert or winter, got "${o.climate}"`);
@@ -85,6 +87,7 @@ function options() {
     });
     if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
+    if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
     if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
     if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
@@ -192,7 +195,7 @@ async function runCheats(page, commands) {
     }
 }
 
-/** Move the match's camera at once to the middle of a tile. */
+/** Move the match's camera at once to the middle of a tile and refresh visible terrain chunks. */
 async function lookAt(page, tile) {
     await page.evaluate(([x, y]) => {
         const scene = window.game.sceneManager.current;
@@ -200,7 +203,27 @@ async function lookAt(page, tile) {
         const size = scene.tileMap.tileSize;
         camera.centerOn((x + 0.5) * size, (y + 0.5) * size);
         camera.setPosition(camera.targetX, camera.targetY);
+        scene.terrainRenderer?.updateViewport?.({
+            x: camera.x,
+            y: camera.y,
+            width: camera.screenWidth / camera.scale,
+            height: camera.screenHeight / camera.scale
+        });
     }, tile.split(",").map(Number));
+}
+
+async function setZoom(page, zoom) {
+    await page.evaluate((z) => {
+        const scene = window.game.sceneManager.current;
+        const { camera } = scene.services;
+        camera.zoom(z);
+        scene.terrainRenderer?.updateViewport?.({
+            x: camera.x,
+            y: camera.y,
+            width: camera.screenWidth / camera.scale,
+            height: camera.screenHeight / camera.scale
+        });
+    }, Number(zoom));
 }
 
 async function openPage(page, target, o) {
@@ -249,6 +272,7 @@ async function openPage(page, target, o) {
                 const { checkScroll } = await import("./check-scroll.mjs");
                 await checkScroll(page);
             }
+            if (o.zoom !== undefined) await setZoom(page, o.zoom);
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
         }
