@@ -12,6 +12,7 @@ import {
     BuildingDamageSystem,
     NavalCombatSystem,
     AirUnitSystem,
+    CarrierSystem,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -63,6 +64,7 @@ import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownIndustry, stepAllTownIndustry } from "../game/townIndustry.js";
 import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
+import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
@@ -466,6 +468,11 @@ export class GameScene {
         this.world.addSystem(this.navalCombatSystem);
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
+        this.carrierSystem = new CarrierSystem(this.world, {
+            unitDefs: gameData.units,
+            airUnitSystem: this.airUnitSystem
+        });
+        this.world.addSystem(this.carrierSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -752,6 +759,7 @@ export class GameScene {
                 initTownIndustry(t);
                 initTownRequests(t);
                 initTownGathering(t);
+                initTownMines(t);
                 initTownTech(t, { match: this.match, startingSize: t.size });
                 initTownResidents(t, { seed });
                 initTownReaction(t);
@@ -2940,6 +2948,7 @@ export class GameScene {
             stepAllTownIndustry(this.match, deltaTime);
             stepAllTownBuilders(this.match, deltaTime);
             stepAllTownGathering(this.match, deltaTime);
+            stepAllTownMines(this.match, deltaTime);
             stepAllTownTech(this.match, deltaTime);
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
@@ -3424,6 +3433,7 @@ export class GameScene {
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
+        this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;
         this.stealthSystem = null;

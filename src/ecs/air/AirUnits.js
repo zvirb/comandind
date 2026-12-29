@@ -485,6 +485,9 @@ export class AircraftComponent extends Component {
 
         this.state = overrides.state ?? AIR_STATES.PARKED;
         this.homePadId = overrides.homePadId ?? null;
+        this.homeCarrierId = overrides.homeCarrierId ?? null;
+        this.fuel = overrides.fuel !== undefined ? Number(overrides.fuel) : null;
+        this.maxFuel = overrides.maxFuel !== undefined ? Number(overrides.maxFuel) : null;
         this.targetX = overrides.targetX ?? null;
         this.targetY = overrides.targetY ?? null;
         this.exitX = overrides.exitX ?? null;
@@ -883,6 +886,10 @@ export class AirUnitSystem {
             } else if (ac.state === AIR_STATES.HOVERING) {
                 // Stationary hover holding altitude until ordered or recalled
             } else if (ac.state === AIR_STATES.RETURNING_TO_PAD) {
+                if (ac.homeCarrierId !== null && ac.homeCarrierId !== undefined) {
+                    // Managed dynamically by CarrierSystem so plane tracks moving carrier
+                    continue;
+                }
                 const padEntity = this._findAvailablePad(entity, ac);
                 if (!padEntity) {
                     // No friendly pad with sufficient runway length available yet; hold airborne.
