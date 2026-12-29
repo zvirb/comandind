@@ -27,6 +27,8 @@ import { setLineFixedWagons } from "../game/lineOrders.js";
 import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WATER_DEPTH } from "../map/TileMap.js";
 import { basesOf } from "../game/baseStocks.js";
+import { SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { sinkDurationForShip } from "../ecs/combat/shipWrecks.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -1054,6 +1056,87 @@ export const COMMANDS = {
             }
             scene.baseControls?.refresh?.();
             return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
+        }
+    },
+    wreckdemo: {
+        usage: "wreckdemo [role] [a|b|c] [style]",
+        help: "Sculpt a shallow harbour mouth and sink a ship (default: UNCC frigate) across the channel with foam, oil, driftwood and crates (NV13)",
+        run(scene, [role = "frigate", faction = "a", style = "sink-break"]) {
+            const side = parseFaction(faction, scene.match);
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const tileSize = map.tileSize || 48;
+            const cx = Math.max(24, Math.floor(map.width / 2) - 24);
+            const cy = Math.max(24, Math.floor(map.height / 2) - 24);
+            const grid = scene.terrainRenderer?.grid;
+
+            // Carve a 5-tile-wide shallow harbour mouth flanked by twin rocky headlands.
+            for (let y = Math.max(0, cy - 20); y <= Math.min(map.height - 1, cy + 20); y++) {
+                for (let x = Math.max(0, cx - 20); x <= Math.min(map.width - 1, cx + 20); x++) {
+                    const dx = x - cx;
+                    const dy = y - cy;
+                    const inHeadland = Math.abs(dy) <= 2 && Math.abs(dx) >= 3;
+                    const tId = inHeadland
+                        ? (Math.abs(dx) === 3 ? TERRAIN.SHORE : TERRAIN.GROUND)
+                        : TERRAIN.WATER;
+                    const depth = tId !== TERRAIN.WATER
+                        ? WATER_DEPTH.NONE
+                        : (Math.abs(dy) <= 4 ? WATER_DEPTH.SHALLOW : (Math.abs(dy) <= 8 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP));
+                    map.setTerrain(x, y, tId);
+                    if (tId === TERRAIN.WATER) map.setWaterDepth?.(x, y, depth);
+                    if (grid?.tiles) {
+                        const idx = y * grid.width + x;
+                        grid.tiles[idx] = tId;
+                        if (grid.waterDepth) grid.waterDepth[idx] = depth;
+                    }
+                }
+            }
+            if (scene.terrainRenderer) {
+                scene.terrainRenderer.autotileGrid = null;
+                scene.terrainRenderer.redrawAll?.(grid ?? scene.terrainRenderer.grid);
+                scene.terrainRenderer.invalidateAll?.();
+            }
+            scene.pathfindingSystem?.nav?.refresh(cx - 20, cy - 20, cx + 20, cy + 20);
+
+            const wx = (cx + 0.5) * tileSize;
+            const wy = (cy + 0.5) * tileSize;
+            const ship = scene.entityFactory.createUnit(role, wx, wy, side);
+            if (!ship) throw new CheatError(`Could not spawn ship "${role}"`);
+            const tr = ship.getComponent(TransformComponent);
+            if (tr) tr.rotation = 0; // Lying broadside East-West across the N-S mouth
+            const hp = ship.getComponent(HealthComponent);
+            if (hp) { hp.currentHealth = 0; hp.isDead = true; }
+            const unit = ship.getComponent(UnitComponent);
+            if (unit) unit.canMove = false;
+            ship.addComponent(new SinkingShipComponent({
+                durationSeconds: Math.min(4.5, sinkDurationForShip(role, scene.gameData?.units)),
+                sinkStyle: style,
+                scuttled: false,
+                initialRotation: 0,
+                shipType: role,
+                faction: side
+            }));
+            scene.world.refreshEntity?.(ship);
+
+            // Spawn a friendly gunboat north of the mouth so the player can see the blocked channel.
+            const gunboat = scene.entityFactory.createUnit("gunboat", wx, (cy - 4.5) * tileSize, side);
+            const gTr = gunboat?.getComponent?.(TransformComponent);
+            if (gTr) gTr.rotation = Math.PI / 2;
+
+            scene.loadSeaArt?.();
+            const cam = scene.services?.camera;
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.1);
+                if (typeof cam.centerOn === "function") cam.centerOn(wx, wy - tileSize * 1.1);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            return `Harbour mouth sculpted at (${cx},${cy}); ${role} sinking (${style}) across channel.`;
         }
     },
     quaydemo: {

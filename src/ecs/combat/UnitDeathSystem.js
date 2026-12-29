@@ -183,7 +183,7 @@ export class UnitDeathSystem extends System {
             const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
-            if (info.leavesWreck && this.world) {
+            if (info.leavesWreck && this.world && unitDef?.movementClass !== "naval") {
                 if (this.world.tileMap?.ground) {
                     const ts = this.world.tileMap.tileSize || 48;
                     const shellRadius = info.wreckClass === WRECK_CLASSES.HEAVY ? 1.45 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 1.05 : 0.75);
