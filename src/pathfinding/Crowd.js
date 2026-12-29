@@ -19,6 +19,7 @@
  * the same answer.
  */
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
@@ -124,10 +125,15 @@ export class Crowd {
      * `onReroute(entity, points)`: the unit has a new route, or needs one from
      * the planner if `points` is null.
      */
-    update(entities, deltaTime, { rankOf, onReroute, speedOf = null, capOf = null }) {
+    update(entities, deltaTime, { rankOf, onReroute, speedOf = null, capOf = null, groupIdOf = null }) {
         this.deltaTime = deltaTime;
         this.onReroute = onReroute;
-        this.collect(entities, rankOf, speedOf, capOf);
+        this.collect(entities, rankOf, speedOf, capOf, groupIdOf);
+        for (const body of this.list) {
+            if (!body.free && body.velocity && (body.entity.deployed || body.unit?.canMove === false)) {
+                body.velocity.vx = body.velocity.vy = 0;
+            }
+        }
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
         for (const body of movers) this.drive(body);
@@ -140,25 +146,73 @@ export class Crowd {
         this.helpStuck(movers);
     }
 
-    collect(entities, rankOf, speedOf = null, capOf = null) {
+    collect(entities, rankOf, speedOf = null, capOf = null, groupIdOf = null) {
         this.list.length = 0;
         this.cells.clear();
         this.largest = 0;
         for (const entity of entities) {
-            const movement = entity.getComponent(MovementComponent);
+            if (!entity.active) continue;
             const transform = entity.getComponent(TransformComponent);
-            if (!movement || !transform || !entity.active) continue;
+            if (!transform) continue;
+            const movement = entity.getComponent(MovementComponent);
+            if (!movement) {
+                const wreck = entity.getComponent("WreckComponent");
+                if (!wreck || wreck.isAir || wreck.isNaval || wreck.towedById) continue;
+                let wBody = this.bodies.get(entity.id);
+                if (!wBody || wBody.entity !== entity) {
+                    wBody = {
+                        entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
+                        yieldTime: 0, yieldHoldTime: 0, backingLane: false, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
+                        isWreck: true, isHauler: false, cargoLoad: 0, knotShift: 0, groupId: null,
+                        post: null, postClear: 0
+                    };
+                    this.bodies.set(entity.id, wBody);
+                }
+                const navW = wreck.wreckClass === "heavy" ? 2 : 1;
+                wBody.isWreck = true;
+                wBody.isHauler = false;
+                wBody.cargoLoad = 0;
+                wBody.knotShift = 0;
+                wBody.groupId = null;
+                wBody.movement = { isMoving: false, path: [], pathIndex: 0, movementClass: "tracked", navWidth: navW };
+                wBody.velocity = null;
+                wBody.unit = null;
+                wBody.transform = transform;
+                wBody.x = transform.x;
+                wBody.y = transform.y;
+                wBody.r = wreck.wreckClass === "heavy" ? this.tileSize * 0.9 : this.tileSize * 0.46;
+                wBody.air = false;
+                wBody.faction = null;
+                wBody.speed = 0;
+                wBody.pace = 0;
+                wBody.free = false;
+                wBody.moving = false;
+                wBody.rank = Infinity;
+                wBody.left = 0;
+                wBody.blocker = null;
+                this.largest = Math.max(this.largest, wBody.r);
+                this.list.push(wBody);
+                this.insert(wBody);
+                continue;
+            }
             let body = this.bodies.get(entity.id);
             if (!body || body.entity !== entity) {
                 body = {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
-                    yieldTime: 0, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
+                    yieldTime: 0, yieldHoldTime: 0, backingLane: false, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
+                    isWreck: false, isHauler: false, cargoLoad: 0, knotShift: 0, groupId: null,
                     post: null, postClear: 0
                 };
                 this.bodies.set(entity.id, body);
             }
             const unit = entity.getComponent(UnitComponent);
             const velocity = entity.getComponent(VelocityComponent);
+            const hauler = entity.getComponent("MetalTruckComponent")
+                ?? entity.getComponent(HarvesterComponent)
+                ?? entity.getComponent("FoodHarvesterComponent");
+            body.isWreck = false;
+            body.isHauler = Boolean(hauler);
+            body.cargoLoad = hauler?.currentLoad ?? 0;
             body.movement = movement;
             body.velocity = velocity;
             body.unit = unit;
@@ -174,7 +228,10 @@ export class Crowd {
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
             // One that lets others pass stands beside their way, and makes room like any other standing unit
             body.moving = movement.isMoving && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
-            body.rank = body.moving ? rankOf(entity) + (this.knots?.rankShift(entity.id) ?? 0) : Infinity;
+            const knotShift = this.knots?.rankShift(entity.id) ?? 0;
+            body.knotShift = body.moving ? knotShift : 0;
+            body.rank = body.moving ? rankOf(entity) + knotShift : Infinity;
+            body.groupId = body.moving && groupIdOf ? groupIdOf(entity) : null;
             body.left = body.moving ? routeLeft(movement, body.x, body.y) : 0;
             body.blocker = null;
             if (!movement.isMoving) {
@@ -262,9 +319,15 @@ export class Crowd {
             if (body.boxed < BOXED_TIME) return;
         } else {
             body.boxed = 0;
+            body.backingLane = false;
         }
         // Started on top of someone: drift apart on the way
         const apart = this.pushOut(body, around);
+        if (!apart && body.yieldHoldTime > 0) {
+            body.yieldHoldTime -= this.deltaTime;
+            this.halt(body);
+            return;
+        }
         if (apart) {
             const x = ux + apart.x;
             const y = uy + apart.y;
@@ -286,7 +349,33 @@ export class Crowd {
             if (this.arrivedBeside(body, blocker)) return;
             if (blocker.movement.isMoving || !sameGoal(body, blocker)) this.askAside(body, blocker, ux, uy);
         }
-        this.slide(body, blocker, ux, uy, step);
+        const slid = this.slide(body, blocker, ux, uy, step);
+        if (!slid && blocker && blocker.moving
+            && body.isHauler && blocker.isHauler
+            && this.obeys(body, blocker)
+            && !(body.groupId !== null && body.groupId === blocker.groupId)
+            && !this.knots?.has(body.id)
+            && !this.knots?.has(blocker.id)
+            && goesFirst(body, blocker) < 0) {
+            const bx = blocker.velocity?.vx ?? 0;
+            const by = blocker.velocity?.vy ?? 0;
+            const bLen = Math.hypot(bx, by);
+            let opposing = false;
+            if (bLen > EPS) {
+                opposing = (ux * (bx / bLen) + uy * (by / bLen)) < -0.6;
+            } else {
+                const bp = blocker.movement?.path?.[blocker.movement.pathIndex];
+                if (bp) {
+                    const px = bp.x - blocker.x;
+                    const py = bp.y - blocker.y;
+                    const pLen = Math.hypot(px, py);
+                    opposing = pLen > EPS && (ux * (px / pLen) + uy * (py / pLen)) < -0.6;
+                }
+            }
+            if (opposing) {
+                this.askAside(body, blocker, ux, uy, body, true);
+            }
+        }
     }
 
     slide(body, blocker, ux, uy, step) {
@@ -323,6 +412,10 @@ export class Crowd {
             body.yieldTime -= this.deltaTime;
             this.stepAside(body);
             return;
+        }
+        body.backingLane = false;
+        if (body.yieldHoldTime > 0) {
+            body.yieldHoldTime = Math.max(0, body.yieldHoldTime - this.deltaTime);
         }
         const touching = [];
         this.near(body, 0, (other) => touching.push(other));
@@ -416,7 +509,13 @@ export class Crowd {
         const turn = body.speed * this.deltaTime * 0.35;
         if (unit && dx * dx + dy * dy > turn * turn) {
             if (hasHandling(body.movement)) {
-                lookAlong(body.movement, dx, dy);
+                const reversing = body.backingLane && body.yieldTime > 0
+                    && (dx * (body.movement.hullX ?? 1) + dy * (body.movement.hullY ?? 0)) < -0.1;
+                if (reversing) {
+                    body.movement.pace = -Math.hypot(body.velocity.vx, body.velocity.vy);
+                } else {
+                    lookAlong(body.movement, dx, dy);
+                }
             } else {
                 unit.facing = Math.atan2(dy, dx);
                 transform.rotation = unit.facing;
@@ -464,13 +563,14 @@ export class Crowd {
     }
 
     /** `asker` is the unit that has to get through; `body` may only be passing its request on. */
-    askAside(body, other, ux, uy, asker = body) {
+    askAside(body, other, ux, uy, asker = body, backingLane = false) {
         if (!this.obeys(body, other)) return;
         if (other.moving) {
-            // On its way too: it backs off only when neither gets on, and the later order gives way
-            if (!body.held && body.yieldTime <= 0) return;
+            // On its way too: it backs off only when neither gets on (or head-on in a lane), and the lower priority gives way
+            if (!backingLane && !body.held && body.yieldTime <= 0) return;
             if (other === asker || goesFirst(other, asker) < 0) return;
             if (this.knots?.isMakingWay(other.id)) return; // it is on its way out already
+            if (backingLane && this.knots?.has(other.id)) return;
         }
         if (other.yieldTime > 0 && other.yieldFor !== asker && goesFirst(other.yieldFor, asker) < 0) return;
         if (!other.moving && !other.post && isOnHold(other)) {
@@ -478,6 +578,7 @@ export class Crowd {
             other.postClear = 0;
         }
         other.yieldTime = other.moving ? BACK_OFF_TIME : YIELD_TIME;
+        if (backingLane) other.backingLane = true;
         other.yieldX = ux;
         other.yieldY = uy;
         other.yieldFor = asker;
@@ -512,10 +613,18 @@ export class Crowd {
             body.around = [];
             this.near(body, step + 1, (other) => body.around.push(other));
         }
-        for (const [cos, sin] of body.yieldFrom === body.yieldFor ? STEP_ASIDE : STEP_AWAY) {
+        const directions = body.backingLane
+            ? [[0, 1], [0, -1], [0.70710678, 0.70710678], [0.70710678, -0.70710678], [1, 0]]
+            : (body.yieldFrom === body.yieldFor ? STEP_ASIDE : STEP_AWAY);
+        for (const [cos, sin] of directions) {
             const s = sin * yieldSide;
             if (this.go(body, (yieldX * cos - yieldY * s) * step, (yieldY * cos + yieldX * s) * step)) {
                 body.strayed = true;
+                if (body.backingLane && cos === 0) {
+                    body.backingLane = false;
+                    body.yieldHoldTime = 1.2;
+                    body.yieldTime = 0;
+                }
                 return true;
             }
         }
@@ -527,7 +636,7 @@ export class Crowd {
             const room = body.r + other.r + step;
             const distance = Math.sqrt(x * x + y * y);
             if (distance < room && distance > EPS && x * yieldX + y * yieldY > -0.3 * distance) {
-                this.askAside(body, other, x / distance, y / distance, body.yieldFor);
+                this.askAside(body, other, x / distance, y / distance, body.yieldFor, body.backingLane && Boolean(other.isHauler));
             }
         }
         return false;
@@ -730,6 +839,12 @@ export class Crowd {
                 hasPath: Boolean(b.path),
                 index: b.index ?? 0,
                 yieldTime: b.yieldTime,
+                yieldHoldTime: b.yieldHoldTime ?? 0,
+                backingLane: Boolean(b.backingLane),
+                isWreck: Boolean(b.isWreck),
+                isHauler: Boolean(b.isHauler),
+                cargoLoad: b.cargoLoad ?? 0,
+                knotShift: b.knotShift ?? 0,
                 yieldX: b.yieldX,
                 yieldY: b.yieldY,
                 yieldForId: b.yieldFor?.id ?? null,
@@ -756,9 +871,70 @@ export class Crowd {
         const entries = Array.isArray(snapshot.bodies) ? snapshot.bodies : [];
         for (const entry of entries) {
             const entity = world.getEntityById(entry.id);
-            const movement = entity?.getComponent(MovementComponent);
             const transform = entity?.getComponent(TransformComponent);
-            if (!entity || !entity.active || !movement || !transform) continue;
+            if (!entity || !entity.active || !transform) continue;
+            const movement = entity.getComponent(MovementComponent);
+            if (!movement) {
+                const wreck = entity.getComponent("WreckComponent");
+                if (!wreck || wreck.isAir || wreck.isNaval || wreck.towedById) continue;
+                const navW = wreck.wreckClass === "heavy" ? 2 : 1;
+                const wx = Number.isFinite(entry.x) ? entry.x : transform.x;
+                const wy = Number.isFinite(entry.y) ? entry.y : transform.y;
+                const wBody = {
+                    entity,
+                    id: entity.id,
+                    side: entry.side ?? 0,
+                    sideTime: entry.sideTime ?? 0,
+                    slow: entry.slow ?? 0,
+                    tries: entry.tries ?? 0,
+                    calm: entry.calm ?? 0,
+                    closest: Infinity,
+                    circling: 0,
+                    spot: null,
+                    mark: Infinity,
+                    path: null,
+                    index: 0,
+                    yieldTime: 0,
+                    yieldHoldTime: 0,
+                    backingLane: false,
+                    yieldX: 0,
+                    yieldY: 0,
+                    yieldFor: null,
+                    yieldFrom: null,
+                    yieldSide: 1,
+                    boxed: 0,
+                    held: false,
+                    strayed: false,
+                    stopped: true,
+                    goalX: null,
+                    goalY: null,
+                    isWreck: true,
+                    isHauler: false,
+                    cargoLoad: 0,
+                    knotShift: 0,
+                    groupId: null,
+                    post: null,
+                    postClear: 0,
+                    movement: { isMoving: false, path: [], pathIndex: 0, movementClass: "tracked", navWidth: navW },
+                    velocity: null,
+                    unit: null,
+                    transform,
+                    x: wx,
+                    y: wy,
+                    r: wreck.wreckClass === "heavy" ? this.tileSize * 0.9 : this.tileSize * 0.46,
+                    air: false,
+                    faction: null,
+                    speed: 0,
+                    pace: 0,
+                    free: false,
+                    moving: false,
+                    rank: Infinity,
+                    left: 0,
+                    blocker: null
+                };
+                this.bodies.set(entity.id, wBody);
+                continue;
+            }
             const unit = entity.getComponent(UnitComponent);
             const velocity = entity.getComponent(VelocityComponent);
             const body = {
@@ -776,6 +952,13 @@ export class Crowd {
                 path: entry.hasPath ? movement.path : null,
                 index: entry.index ?? 0,
                 yieldTime: entry.yieldTime ?? 0,
+                yieldHoldTime: entry.yieldHoldTime ?? 0,
+                backingLane: Boolean(entry.backingLane),
+                isWreck: Boolean(entry.isWreck),
+                isHauler: Boolean(entry.isHauler),
+                cargoLoad: entry.cargoLoad ?? 0,
+                knotShift: entry.knotShift ?? 0,
+                groupId: null,
                 yieldX: entry.yieldX ?? 0,
                 yieldY: entry.yieldY ?? 0,
                 yieldFor: null,
@@ -824,9 +1007,13 @@ export class Crowd {
     }
 }
 
-/** Order of going: the earlier order first, and within one order whoever is nearer to its goal. */
+/** Order of going: knot priority first, then loaded haulers, then earlier order, then nearer to goal. */
 function goesFirst(a, b) {
-    return a.rank - b.rank || a.left - b.left || a.id - b.id;
+    return ((a.knotShift || 0) - (b.knotShift || 0))
+        || ((b.cargoLoad ?? 0) - (a.cargoLoad ?? 0))
+        || (a.rank - b.rank)
+        || (a.left - b.left)
+        || (a.id - b.id);
 }
 
 /** Was the unit told to stay where it is? */

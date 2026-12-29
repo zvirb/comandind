@@ -33,6 +33,7 @@
   "clearMocks": true,
   "restoreMocks": true,
   "verbose": true,
+  "reporters": ["default", "github-actions"],
   "moduleDirectories": ["node_modules", "<rootDir>/src"],
   "extensionsToTreatAsEsm": [".ts"],
   "globals": {

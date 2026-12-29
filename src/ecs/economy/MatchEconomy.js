@@ -13,6 +13,7 @@ import { BuildingComponent, TransformComponent, UnitComponent } from "../Compone
 import { HarvesterComponent, ResourceNodeComponent } from "../ResourceComponents.js";
 import { HerdSystem } from "./HerdSystem.js";
 import { HarvesterAISystem } from "../HarvesterAISystem.js";
+import { VehicleClearanceSystem } from "../VehicleClearanceSystem.js";
 import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
@@ -47,6 +48,7 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
     [DEPLOY_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
+    [DEPLOY_REASONS.OCCUPIED_DOCK]: "Leave the refinery dock clear for harvesters and trucks.",
     [DEPLOY_REASONS.PRODUCTION_IN_PROGRESS]: "The headquarters is still building something."
 });
 
@@ -106,6 +108,12 @@ export class MatchEconomy {
             tileSize,
             rules: miningRules,
             defaultUnloadDurationMs: miningRules?.truck?.unloadMs
+        });
+        this.clearanceSystem = new VehicleClearanceSystem(world, {
+            tileMap,
+            pathfinding,
+            harvesterAISystem: this.harvesterSystem,
+            onNotice: (side, message) => this.onRefused?.(side, message)
         });
         const minDim = Math.min(tileMap.width || 0, tileMap.height || 0);
         const startClearRadiusTiles = minDim >= 96
@@ -186,6 +194,7 @@ export class MatchEconomy {
             this.harvesterSystem,
             this.foodHarvesterSystem,
             this.truckSystem,
+            this.clearanceSystem,
             this.fieldSystem,
             this.crystalHazardSystem,
             this.crystalSicknessSystem,

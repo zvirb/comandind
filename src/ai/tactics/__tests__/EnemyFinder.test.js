@@ -107,9 +107,9 @@ describe("vehicles out of sight (AI42)", () => {
         const looked = new Set();
         for (let place; (place = finder.searchPlace((x, y) => looked.has(`${x},${y}`), () => true, 0));) {
             looked.add(place.id.slice("search-".length));
-            distances.push(Math.round(Math.hypot(place.x / 48 - 100, place.y / 48 - 100) / 9));
+            distances.push(Math.round(Math.hypot(place.x / 48 - 100, place.y / 48 - 100) / 5));
         }
-        expect(distances).toHaveLength(1 + 6 + 12 + 18 + 24);
+        expect(distances).toHaveLength(1 + 6 + 12 + 18 + 24 + 30 + 36 + 42);
         expect(distances).toEqual([...distances].sort((a, b) => a - b));
         expect(finder.leads).toEqual([]);
     });
@@ -131,7 +131,7 @@ describe("vehicles out of sight (AI42)", () => {
         ];
         const looked = new Set();
         let sawDistant = false;
-        for (let i = 0; i < 200; i++) {
+        for (let i = 0; i < 400; i++) {
             const place = finder.searchPlace((x, y) => looked.has(`${x},${y}`), () => true, 0);
             if (!place) break;
             looked.add(place.id.slice("search-".length));
@@ -145,5 +145,17 @@ describe("vehicles out of sight (AI42)", () => {
         edge.leads = [{ id: "near-edge-builder", x: 252.5 * 48, y: 128.5 * 48, untilMs: Infinity }];
         const edgePlace = edge.searchPlace((tx, ty) => tx === 252 && ty === 128, () => true, 0, { width: 256, height: 256 });
         expect(edgePlace).toMatchObject({ id: "search-254,128" });
+    });
+
+    test("impassable ring points snap inward along the ray to the obstacle edge", () => {
+        const finder = new EnemyFinder();
+        finder.leads = [{ id: "near-woods-builder", x: 100.5 * 48, y: 100.5 * 48, untilMs: Infinity }];
+        // Ring 0 is already visible; ring 1 east point (105, 100) is woods, so snap inward to (103, 100).
+        const place = finder.searchPlace(
+            (tx, ty) => tx === 100 && ty === 100,
+            (tx) => tx <= 103,
+            0
+        );
+        expect(place).toMatchObject({ id: "search-103,100" });
     });
 });

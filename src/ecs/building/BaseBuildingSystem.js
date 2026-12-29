@@ -51,6 +51,7 @@ import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./t
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { overlappingRefineryDock } from "../keepClearZones.js";
 import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
 
@@ -77,6 +78,7 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.BLOCKED_TERRAIN]: "You can't build on this ground.",
     [PLACEMENT_REASONS.ELEVATION_MISMATCH]: "The ground is not level here.",
     [PLACEMENT_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
+    [PLACEMENT_REASONS.OCCUPIED_DOCK]: "Leave the refinery dock clear for harvesters and trucks.",
     [PLACEMENT_REASONS.OCCUPIED_UNIT]: "A unit is in the way.",
     [PLACEMENT_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
@@ -169,12 +171,12 @@ export class BaseBuildingSystem extends System {
      */
     yardOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
-        const faction = this.factionOf(side);
         const all = this.match.construction;
-        const producerType = headquartersIdForFaction(this.buildingDefs, faction);
         if (!all[side]) {
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side] = { queue: new ProductionQueue({ faction: side, producerType }), ready: [], readyEntries: [] };
         } else if (!(all[side].queue instanceof ProductionQueue)) { // from a saved match
+            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side].queue = Object.assign(new ProductionQueue({ faction: side, producerType }), all[side].queue);
         }
         this.syncReadyEntries(side, all[side]);
@@ -569,11 +571,23 @@ export class BaseBuildingSystem extends System {
         return isNearFriendlyBuilding({ ...check.footprint, friendlyBuildings }) ? { ...check, reason: PLACEMENT_REASONS.OTHER_BASE } : check;
     }
 
-    /** What the ground itself doesn't tell: tracks and pipes in the way, or a far farm that no harvester can reach. */
+    /** What the ground itself doesn't tell: tracks and pipes in the way, a refinery dock, or a far farm that no harvester can reach. */
     refine(buildingType, friendlyBuildings, check) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
+        if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
+            const dock = overlappingRefineryDock(check.footprint, this.entities, this.tileMap.tileSize);
+            if (dock) {
+                const { tx, ty } = check.footprint;
+                const cells = check.cells.map((row, dy) => row.map((free, dx) => {
+                    const gx = tx + dx;
+                    const gy = ty + dy;
+                    return free && !(gx >= dock.tx && gx < dock.tx + dock.width && gy >= dock.ty && gy < dock.ty + dock.height);
+                }));
+                return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_DOCK, cells };
+            }
+        }
         if (this.buildingDefs.get(buildingType).buildDistance && !this.canDriveTo(check.footprint, friendlyBuildings)) {
             return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
         }
@@ -950,6 +964,7 @@ export class BaseBuildingSystem extends System {
         for (const capability of Object.keys(queues)) {
             const unitQueue = this.unitQueueOf(faction, capability);
             if (unitQueue.length === 0) continue;
+            if (!unitQueue.items.some((entry) => entry.payer !== null && entry.payer !== undefined)) continue;
             const standingIds = new Set(this.producersOf(faction, capability).map(({ id }) => id));
             const kept = [];
             for (const entry of unitQueue.items) {
@@ -1008,9 +1023,13 @@ export class BaseBuildingSystem extends System {
         const unit = localSide === faction && this.entityFactory.createPlayerUnit
             ? this.entityFactory.createPlayerUnit(itemId, spot.x, spot.y, faction)
             : this.entityFactory.createUnit(itemId, spot.x, spot.y, faction);
-        if (unit && isAir && producer) {
+        if (unit && producer) {
             const unitComp = unit.getComponent("UnitComponent");
-            if (unitComp) unitComp.parkedAirfieldId = producer.id;
+            if (isAir && unitComp) {
+                unitComp.parkedAirfieldId = producer.id;
+            } else if (!isAir && !isNaval && unitComp) {
+                unitComp.justBuiltAtMs = this.world?.simTimeMs ?? 0;
+            }
         }
         if (unit && applyRally && producer) {
             applyRallyOrderToSpawnedUnit(unit, producer, {
@@ -1220,13 +1239,26 @@ export class BaseBuildingSystem extends System {
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
-        this.navalRepairs?.step(this.world, {
-            tileMap: this.tileMap,
-            match: this.match,
-            rules: this.rules,
-            unitDefs: this.unitDefs,
-            dt: deltaTime
-        });
+        if (this.navalRepairs) {
+            let hasNavalYard = this.navalRepairs.queues.size > 0;
+            if (!hasNavalYard) {
+                for (const e of this.entities) {
+                    if (e.active && !e.destroyed && e.getComponent(BuildingComponent)?.buildingType === "naval-yard") {
+                        hasNavalYard = true;
+                        break;
+                    }
+                }
+            }
+            if (hasNavalYard) {
+                this.navalRepairs.step(this.world, {
+                    tileMap: this.tileMap,
+                    match: this.match,
+                    rules: this.rules,
+                    unitDefs: this.unitDefs,
+                    dt: deltaTime
+                });
+            }
+        }
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
             const research = this.researchOf(faction);

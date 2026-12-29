@@ -22,7 +22,7 @@ import {
     scaleUnloadDurationMs,
     transitionCargoStep
 } from "./economy/cargoSteps.js";
-import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
+import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./economy/dockAccess.js";
 import { createDockQueue, distanceToEdge, driveTo, dropoffRank, isUnderOrders } from "./economy/haulage.js";
 import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
@@ -365,6 +365,7 @@ export class HarvesterAISystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const now = this.world?.simTimeMs ?? 0;
 
+        if (stepDockExit(entity, harvester, this.tileSize, now)) return;
         if (!harvester.canSearch(now)) return;
 
         const resourceEntity = this.findNearestResourceNode(entity);
@@ -392,7 +393,10 @@ export class HarvesterAISystem extends System {
             const base = this.findNearestRefinery(entity);
             if (base) {
                 const dock = this.findDock(entity, base) ?? this.dockQueues.get(base.id).geometry;
-                waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
+                waitBesideDock(entity, harvester, base, dock, this.tileSize, now, {
+                    nav: this.pathfinding?.nav,
+                    tileMap: this.pathfinding?.tileMap
+                });
             }
         }
 
@@ -776,11 +780,11 @@ export class HarvesterAISystem extends System {
         if (queue) {
             if (!queue.active || queue.active.entityId !== entity.id) {
                 const req = queue.requestDock(
-                entity.id,
-                typeKey,
-                Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
-                { durationMs: effectiveDuration }
-            );
+                    entity.id,
+                    typeKey,
+                    Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
+                    { durationMs: effectiveDuration }
+                );
                 if (req.status === "queued") {
                     harvester.state = "queued_for_dock";
                     harvester.dockQueueSlot = req.slot;
@@ -875,6 +879,9 @@ export class HarvesterAISystem extends System {
         transitionCargoStep(this, entity, cs, CARGO_STEPS.LEAVING, { cargoType: typeKey, fillLevel: 0, reversing: false });
 
         if (queue) {
+            const nextNode = this.findNearestResourceNode(entity);
+            const nextGoal = this.findEntityByResourceComponent(nextNode)?.getComponent(TransformComponent) ?? null;
+            beginDockExit(entity, harvester, refinery, queue, this.pathfinding?.nav, this.tileSize, now, nextGoal);
             queue.release(entity.id, now);
         }
         harvester.unloadProgress = 0;
@@ -897,6 +904,7 @@ export class HarvesterAISystem extends System {
         harvester.targetResourceNode = null;
         harvester.isAtResource = false;
         harvester.driveOrder = null;
+        harvester.leavingDock = null;
         harvester.progress = null;
         for (const queue of this.dockQueues.values()) queue.release(entity.id, this.world.simTimeMs);
         harvester.dockQueueSlot = -1;
@@ -1071,6 +1079,27 @@ export class HarvesterAISystem extends System {
         this.performanceStats.pathfindingRequests = 0;
         this.resourceSpatialGrid.resetStats();
         this.refinerySpatialGrid.resetStats();
+    }
+
+    toJSON() {
+        return {
+            lastUpdate: this.lastUpdate,
+            queueIds: this.harvesterUpdateQueue.map((e) => e.id)
+        };
+    }
+
+    restoreFromJSON(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return;
+        if (Number.isFinite(snapshot.lastUpdate)) {
+            this.lastUpdate = snapshot.lastUpdate;
+        }
+        if (Array.isArray(snapshot.queueIds) && this.world) {
+            this.harvesterUpdateQueue = snapshot.queueIds
+                .map((id) => this.world.getEntityById(id))
+                .filter((e) => e && e.active && !e.destroyed);
+        } else {
+            this.harvesterUpdateQueue = [];
+        }
     }
 
     destroy() {

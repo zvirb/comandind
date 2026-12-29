@@ -46,7 +46,9 @@ export class WreckComponent extends Component {
         rotation = 0,
         createdAtMs = 0,
         durationMs = DEFAULT_WRECK_DURATION_MS,
-        salvageValue = 1
+        salvageValue = 1,
+        isAir = false,
+        isNaval = false
     } = {}) {
         super();
         this.unitType = unitType;
@@ -58,6 +60,8 @@ export class WreckComponent extends Component {
         this.createdAtMs = createdAtMs;
         this.durationMs = durationMs;
         this.salvageValue = salvageValue;
+        this.isAir = Boolean(isAir);
+        this.isNaval = Boolean(isNaval);
     }
 }
 
@@ -202,7 +206,9 @@ export class UnitDeathSystem extends System {
                     rotation: transform.rotation,
                     createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
-                    salvageValue
+                    salvageValue,
+                    isAir: info.isAir,
+                    isNaval: unitDef?.movementClass === "naval"
                 });
                 wreckComp.nextGroundBurnMs = nowMs + 1000;
                 wreckEntity.addComponent(wreckComp);

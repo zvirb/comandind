@@ -199,8 +199,8 @@ export class HarvesterComponent extends Component {
         this.searchCooldown = options.searchCooldown ?? 1000;
         this.lastSearchTime = -this.searchCooldown; // ready to search immediately
 
-        // Movement & dock queue state
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
+        this.leavingDock = null; // lateral dock exit waypoint so departing trucks avoid the waiting line (U45)
         Object.assign(this, noTrouble());
         this.moveToResourceTime = 0;
         this.isAtResource = false;
@@ -215,6 +215,11 @@ export class HarvesterComponent extends Component {
     /** The map grew: the last drive order points at the same ground. */
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
+        if (this.leavingDock) {
+            const p = shift.point({ x: this.leavingDock.x, y: this.leavingDock.y });
+            const d = shift.point({ x: this.leavingDock.dockX, y: this.leavingDock.dockY });
+            this.leavingDock = { ...this.leavingDock, x: p.x, y: p.y, dockX: d.x, dockY: d.y };
+        }
         shiftTrouble(this, shift);
     }
 
