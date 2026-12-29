@@ -2846,6 +2846,61 @@
       "factionC"
     ]
   },
+  "sales-representative": {
+    "name": "GEC Sales Representative",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 70,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "c-1950-sales-representative",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e6d27f"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "powerExhibition": {
+        "demonstratesAppliances": [
+          "electric-light",
+          "cooker",
+          "radio"
+        ],
+        "promotesPowerContract": true,
+        "radiusTiles": 5,
+        "contractDemandBoost": 0.2
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed GEC demonstrator; showcases electric light, cookers and radio on town squares to win power contracts",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Advertises Geneva's power on town squares with a lit sample case of electric light, a cooker and a radio so towns ask for a power contract.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",

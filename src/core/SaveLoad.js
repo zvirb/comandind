@@ -50,6 +50,12 @@ import { CommandQueue } from "./CommandSystem.js";
 import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
 import { restoreCivilianSide, serializeCivilianSide } from "../game/civilianSide.js";
 import { restoreWaveLandings, serializeWaveLandings } from "../ecs/transport/WaveLandingSystem.js";
+import {
+    restoreFloatingCrates,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    serializeSeaRoutes
+} from "../ecs/economy/SeaRouteSystem.js";
 import { TileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -353,7 +359,14 @@ export function serializeMatch({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             entities
         },
-        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match), waveLandings: serializeWaveLandings(match) } : null,
+        match: match ? {
+            ...clonePlain(match),
+            neutralTowns: serializeNeutralTowns(match),
+            civilianSide: serializeCivilianSide(match),
+            ...(serializeWaveLandings(match) ? { waveLandings: serializeWaveLandings(match) } : {}),
+            ...(serializeSeaRoutes(match) ? { seaRoutes: serializeSeaRoutes(match) } : {}),
+            ...(serializeFloatingCrates(match) ? { floatingCrates: serializeFloatingCrates(match) } : {})
+        } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
         tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
@@ -493,6 +506,8 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoreNeutralTowns(match, data.match?.neutralTowns);
         restoreCivilianSide(match, data.match?.civilianSide);
         restoreWaveLandings(match, data.match?.waveLandings);
+        restoreSeaRoutes(match, data.match?.seaRoutes);
+        restoreFloatingCrates(match, data.match?.floatingCrates);
         match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
