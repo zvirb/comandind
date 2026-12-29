@@ -1153,6 +1153,47 @@
         "lowHealthRepairRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "safeDetourMaxRatio": { "type": "number", "exclusiveMinimum": 0 }
       }
+    },
+    "genevaFieldTech": {
+      "type": "object",
+      "description": "Geneva Computing Truck aura and Alpine Half-Track crystal battery rules (AB19).",
+      "additionalProperties": false,
+      "properties": {
+        "computingTruck": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "radiusTiles",
+            "rangeBonusTiles",
+            "dispersionMultiplier",
+            "accuracyBonus",
+            "reloadMultiplier",
+            "velocityMultiplier"
+          ],
+          "properties": {
+            "radiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+            "rangeBonusTiles": { "type": "number", "minimum": 0 },
+            "dispersionMultiplier": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "accuracyBonus": { "type": "number", "minimum": 0, "maximum": 1 },
+            "reloadMultiplier": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 },
+            "velocityMultiplier": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "crystalBattery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "durationSeconds",
+            "rechargeSeconds",
+            "minActivateShare"
+          ],
+          "properties": {
+            "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "rechargeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "minActivateShare": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
     }
   }
 }

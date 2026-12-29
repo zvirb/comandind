@@ -283,19 +283,19 @@ describe("B05: Rally points", () => {
         game.put("tech", 20, 10);
         const airfield = game.put("airfield", 14, 10);
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "air", category: "unit", buildingId: airfield.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "ground-attack-plane", category: "unit", buildingId: airfield.id });
         game.run(0.5);
         expect(game.refused).toEqual([]);
-        const [parked] = game.unitsOf("air");
+        const [parked] = game.unitsOf("ground-attack-plane");
         expect(parked).toBeTruthy();
         expect(parked.getComponent(UnitComponent).parkedAirfieldId).toBe(airfield.id);
         expect(parked.getComponent(MovementComponent).isMoving).toBe(false);
 
         const airRally = { x: 30.5 * T, y: 18.5 * T };
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [airfield.id], ...airRally });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "air", category: "unit", buildingId: airfield.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "ground-attack-plane", category: "unit", buildingId: airfield.id });
         game.run(0.5);
-        const planes = game.unitsOf("air");
+        const planes = game.unitsOf("ground-attack-plane");
         const launched = planes.find((e) => e.id !== parked.id);
         expect(launched).toBeTruthy();
         expect(launched.getComponent(MovementComponent).isMoving).toBe(true);

@@ -280,7 +280,8 @@ describe("B16: unit production in a match", () => {
         for (const id of vehicles) {
             game.order(COMMAND_TYPES.BUILD, { itemId: id, category: "unit" });
         }
-        game.order(COMMAND_TYPES.BUILD, { itemId: "air", category: "unit" });
+        const airId = unitFor("air");
+        game.order(COMMAND_TYPES.BUILD, { itemId: airId, category: "unit" });
         game.order(COMMAND_TYPES.BUILD, { itemId: "bomber", category: "unit" });
 
         game.run(70);
@@ -293,7 +294,7 @@ describe("B16: unit production in a match", () => {
         expect(game.unitsOf(faction, "mine-truck")[0].hasComponent(MetalTruckComponent)).toBe(true);
         expect(game.unitsOf(faction, "mobile-mine")[0].hasComponent(MobileMineComponent)).toBe(true);
 
-        const planes = [...game.unitsOf(faction, "air"), ...game.unitsOf(faction, "bomber")];
+        const planes = [...game.unitsOf(faction, airId), ...game.unitsOf(faction, "bomber")];
         expect(planes).toHaveLength(2);
         const positions = planes.map((p) => p.getComponent(TransformComponent));
         for (const plane of planes) {
@@ -621,7 +622,7 @@ describe("B16: unit production in a match", () => {
         game.controls.select(works);
         expect(listed()).toContain("patrol-car");
         expect(listed()).not.toContain("containment-rifleman");
-        const locked = document.querySelector("[data-unit=heavy-tank]");
+        const locked = document.querySelector("[data-unit=heavy-gun-tank]");
         expect(locked.disabled).toBe(true);
         expect(locked.textContent).toContain("Needs");
     });

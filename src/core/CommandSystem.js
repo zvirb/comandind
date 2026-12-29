@@ -23,6 +23,7 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { setCrystalBatteryMode } from "../ecs/supply/crystalBattery.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
 import { lookupBuildingDef, runningPowerOf } from "../ecs/economy/PowerGrid.js";
@@ -136,7 +137,8 @@ export const COMMAND_TYPES = Object.freeze({
     CONVERT_VEHICLE: "convert_vehicle",
     SET_AUTO_WORK: "set_auto_work",
     DEFENCE_ORDER: "defence_order",
-    SET_BASE_LIGHTS: "set_base_lights"
+    SET_BASE_LIGHTS: "set_base_lights",
+    SET_CRYSTAL_BATTERY: "set_crystal_battery"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -248,6 +250,11 @@ function sanitizePayload(type, rawPayload = {}) {
         if (isNonEmptyString(p.faction)) out.faction = p.faction;
         return out;
     }
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            enabled: Boolean(p.enabled)
+        };
     case COMMAND_TYPES.GUARD: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -554,6 +561,10 @@ export function validateCommand(cmd) {
         if ((!Array.isArray(p.entityIds) || p.entityIds.length === 0) && !isNonEmptyString(p.unitType)) {
             errors.push("entityIds or unitType is required");
         }
+        break;
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        validateEntityIds(p, errors);
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
@@ -1137,6 +1148,16 @@ export function executeCommand(command, context = {}) {
             orders.issueCommand("refuel");
             fuel.returnTo = fuel.driveOrder = null; // it stays there: the player says where it goes next
             affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            if (setCrystalBatteryMode(entity, payload.enabled)) {
+                affectedIds.push(entity.id);
+            }
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }

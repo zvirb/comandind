@@ -31,7 +31,11 @@ import {
     traceDirectFireObstacle
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
-import { effectiveProjectileSpeedTiles, rangefinderAccuracyBonus } from "./rangefinderFireControl.js";
+import {
+    effectiveProjectileSpeedTiles,
+    rangefinderAccuracyBonus,
+    rangefinderDispersionMultiplier
+} from "./rangefinderFireControl.js";
 import { resolveOpenCrewHit } from "./indirectDefences.js";
 import {
     BuildingFireComponent,
@@ -84,6 +88,7 @@ export function createProjectileRecord() {
         blockedBy: null,
         blocker: null,
         missed: false,
+        whistleWarned: false,
         wireGuided: false,
         wireBroken: false,
         wireBreakReason: null,
@@ -133,6 +138,7 @@ export function resetProjectileRecord(p) {
     p.blockedBy = null;
     p.blocker = null;
     p.missed = false;
+    p.whistleWarned = false;
     p.wireGuided = false;
     p.wireBroken = false;
     p.wireBreakReason = null;
@@ -189,6 +195,7 @@ export class ProjectileSystem extends System {
         maxPoolSize = DEFAULT_POOL_MAX_SIZE,
         onImpact = null,
         onFire = null,
+        onWhistle = null,
         friendlyFire = true,
         tileMap = null,
         getCraters = null,
@@ -213,6 +220,7 @@ export class ProjectileSystem extends System {
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
         this.impactListeners = [];
         this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
+        this.onWhistle = typeof onWhistle === "function" ? onWhistle : null;
         this.activeProjectiles = [];
         this.nextProjectileId = 1;
 
@@ -363,7 +371,9 @@ export class ProjectileSystem extends System {
         p.traveled = 0;
         p.elapsed = 0;
         p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
-            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            ? (weapon?.peakHeightPx > 0
+                ? Math.min(weapon.peakHeightPx, Math.max(72, dist * BALLISTIC_ARC_FACTOR))
+                : Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR)))
             : 0;
         p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
         if (dist > 0) {
@@ -377,6 +387,7 @@ export class ProjectileSystem extends System {
         }
         p.x = targetX;
         p.y = targetY;
+        this._checkWhistleWarning(p);
         const impact = this._resolveImpact(p, null);
         this._release(p);
         return { type: PROJECTILES.BALLISTIC, trajectory, hit: true, missed: false, impact };
@@ -447,6 +458,11 @@ export class ProjectileSystem extends System {
             tileMap: this.tileMap,
             tileSize: this.tileSize
         });
+        const rfDispersion = rangefinderDispersionMultiplier(attacker, target, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileSize
+        });
         const isSmokeRound = supportsSoldierAmmoModes(attacker)
             && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke";
         const effectiveDamageScale = isSmokeRound ? damageScale * 0.15 : damageScale;
@@ -459,7 +475,7 @@ export class ProjectileSystem extends System {
             distancePx,
             accurateRangeTiles: accTiles,
             tileSize: this.tileSize,
-            scatterScale: radioSpot.dispersionMultiplier
+            scatterScale: radioSpot.dispersionMultiplier * rfDispersion
         });
         const treeBlockChance = this.combatRules?.treeBlockChance ?? DEFAULT_ACCURACY_RULES.treeBlockChance;
         const strayRadiusPx = this.combatRules?.strayBulletHitRadiusPx ?? DEFAULT_ACCURACY_RULES.strayBulletHitRadiusPx;
@@ -648,7 +664,9 @@ export class ProjectileSystem extends System {
         p.traveled = 0;
         p.elapsed = 0;
         p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
-            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            ? (weapon?.peakHeightPx > 0
+                ? Math.min(weapon.peakHeightPx, Math.max(72, dist * BALLISTIC_ARC_FACTOR))
+                : Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR)))
             : 0;
         p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
 
@@ -665,6 +683,7 @@ export class ProjectileSystem extends System {
         // Zero-distance launch: detonate immediately and recycle cleanly.
         p.x = aimX;
         p.y = aimY;
+        this._checkWhistleWarning(p);
         const hitEntity = !p.missed && isTargetAlive(target, target.id) ? target : null;
         const impact = this._resolveImpact(p, hitEntity);
         this._release(p);
@@ -936,14 +955,39 @@ export class ProjectileSystem extends System {
             }
 
             if (impacted) {
+                this._checkWhistleWarning(p);
                 this._resolveImpact(p, hitEntity);
                 this._release(p);
             } else {
+                this._checkWhistleWarning(p);
                 this.activeProjectiles[writeIdx++] = p;
             }
         }
 
         this.activeProjectiles.length = writeIdx;
+    }
+
+    _checkWhistleWarning(p) {
+        if (!p?.weapon?.stratosphericWhistle || p.whistleWarned) return;
+        const remainingSeconds = p.speedPx > 0 ? Math.max(0, p.totalDistance - p.traveled) / p.speedPx : 0;
+        const leadSeconds = Number.isFinite(p.weapon.whistleLeadSeconds) ? p.weapon.whistleLeadSeconds : 1.35;
+        if (remainingSeconds <= leadSeconds) {
+            p.whistleWarned = true;
+            const ev = {
+                projectileId: p.id,
+                weapon: p.weapon,
+                attacker: p.attacker,
+                attackerId: p.attackerId,
+                attackerSide: p.attackerSide,
+                target: p.target,
+                targetId: p.targetId,
+                x: p.targetX,
+                y: p.targetY,
+                remainingSeconds
+            };
+            this.onWhistle?.(ev);
+            this.world?.onShellWhistle?.(ev);
+        }
     }
 
     /**

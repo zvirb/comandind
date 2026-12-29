@@ -38,6 +38,7 @@ import { colorOfSide, factionOfSide, resolvePlayer } from "../game/players.js";
 import { sideOf } from "./combat/targeting.js";
 import { resolveDefenceTargeting } from "./building/baseDefences.js";
 import { DEFAULT_OPEN_CREW_HEALTH, isOpenCrewDefence } from "./combat/indirectDefences.js";
+import { buildStratosphericWeapon, getStratosphericGunSpec } from "./combat/stratosphericGun.js";
 import { toFixed } from "../core/fixedPoint.js";
 import {
     ResourceNodeComponent,
@@ -49,6 +50,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { CrystalBatteryComponent, shouldCarryCrystalBattery } from "./supply/crystalBattery.js";
 import { TrainCarComponent, TrainComponent } from "./economy/TransportSystem.js";
 import { TransportComponent } from "./transport/UnitTransportSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
@@ -251,6 +253,12 @@ export class EntityFactory {
                     rules: this.gameData.emotions
                 }));
             }
+            if (!entity.hasComponent(CrystalBatteryComponent) && shouldCarryCrystalBattery(unit.unitType, unit.faction, info)) {
+                entity.addComponent(new CrystalBatteryComponent(this.gameData.rules?.genevaFieldTech?.crystalBattery));
+            }
+            if (this.gameData.rules?.genevaFieldTech && !this.world.genevaFieldTech) {
+                this.world.genevaFieldTech = this.gameData.rules.genevaFieldTech;
+            }
         }
         const building = entity.getComponent(BuildingComponent);
         if (building) {
@@ -262,6 +270,25 @@ export class EntityFactory {
             if (building.isWall === undefined) building.isWall = hasBuildingCapability(info, "wall");
             if (building.isAirDrop === undefined) {
                 building.isAirDrop = hasBuildingCapability(info, "air-drop") && !building.isHeadquarters;
+            }
+            const stratSpec = getStratosphericGunSpec(info);
+            if (stratSpec) {
+                building.stratosphericSiegeGun = stratSpec;
+                const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
+                const combat = entity.getComponent(CombatComponent);
+                if (combat) {
+                    const stratWeapon = buildStratosphericWeapon(info.weaponInfo, stratSpec);
+                    combat.damage = stratWeapon.damage;
+                    combat.range = stratSpec.maxRangeTiles * tileSize;
+                    combat.minRange = stratSpec.minRangeTiles * tileSize;
+                    combat.attackSpeed = 1 / stratSpec.reloadSeconds;
+                    combat.weapon = stratWeapon;
+                    combat.canAttackGround = true;
+                    combat.canAttackAir = false;
+                    combat.hasTurret = true;
+                    combat.turretTraverseRate = stratSpec.turretTraverseRate;
+                    combat.fireArcDeg = info.fireArcDeg ?? 360;
+                }
             }
         }
     }
@@ -422,6 +449,12 @@ export class EntityFactory {
                 burnScale: 1 / Math.max(0.1, efficiency)
             }));
         }
+        if (this.gameData.rules?.genevaFieldTech && !this.world.genevaFieldTech) {
+            this.world.genevaFieldTech = this.gameData.rules.genevaFieldTech;
+        }
+        if (shouldCarryCrystalBattery(unitId, faction, unitInfo)) {
+            entity.addComponent(new CrystalBatteryComponent(this.gameData.rules?.genevaFieldTech?.crystalBattery));
+        }
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
         if (unitInfo.transport) entity.addComponent(new TransportComponent(unitInfo.transport));
         if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
@@ -520,14 +553,35 @@ export class EntityFactory {
             entity.addComponent(new FarmComponent(Math.round(x / tileSize - width / 2), Math.round(y / tileSize - height / 2), width, height));
         }
 
-        if (buildingInfo.damage && buildingInfo.damage > 0) {
-            const combat = this.createCombat(buildingInfo);
-            const targeting = resolveDefenceTargeting(buildingInfo);
-            combat.canAttackGround = targeting.canAttackGround;
-            combat.canAttackAir = targeting.canAttackAir;
-            combat.hasTurret = targeting.hasTurret;
-            combat.turretTraverseRate = targeting.turretTraverseRate;
-            combat.fireArcDeg = targeting.fireArcDeg;
+        const stratSpec = getStratosphericGunSpec(buildingInfo);
+        if (stratSpec) {
+            buildingComp.stratosphericSiegeGun = stratSpec;
+        }
+        if (stratSpec || (buildingInfo.damage && buildingInfo.damage > 0)) {
+            let combat;
+            if (stratSpec) {
+                const stratWeapon = buildStratosphericWeapon(buildingInfo.weaponInfo, stratSpec);
+                combat = new CombatComponent(
+                    stratWeapon.damage,
+                    stratSpec.maxRangeTiles * tileSize,
+                    1 / stratSpec.reloadSeconds,
+                    stratWeapon,
+                    stratSpec.minRangeTiles * tileSize
+                );
+                combat.canAttackGround = true;
+                combat.canAttackAir = false;
+                combat.hasTurret = true;
+                combat.turretTraverseRate = stratSpec.turretTraverseRate;
+                combat.fireArcDeg = buildingInfo.fireArcDeg ?? 360;
+            } else {
+                combat = this.createCombat(buildingInfo);
+                const targeting = resolveDefenceTargeting(buildingInfo);
+                combat.canAttackGround = targeting.canAttackGround;
+                combat.canAttackAir = targeting.canAttackAir;
+                combat.hasTurret = targeting.hasTurret;
+                combat.turretTraverseRate = targeting.turretTraverseRate;
+                combat.fireArcDeg = targeting.fireArcDeg;
+            }
             entity.addComponent(combat);
             const ai = new AIComponent("guard");
             ai.spawnX = x;
