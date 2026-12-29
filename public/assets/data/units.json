@@ -2977,7 +2977,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "wire-atgm",
-    "sight": 7,
+    "sight": 8,
     "stationaryFire": {
       "movingCooldownMultiplier": 2.5,
       "movingDispersionTiles": 2.5

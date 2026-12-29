@@ -28,6 +28,11 @@ import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./
 import { getUnitCombatModifiers } from "./combat/veterancy.js";
 import { canArtillerySpotTarget } from "./combat/artillerySpotting.js";
 import {
+    canLaunchWireMissileNow,
+    hasActiveWireMissile,
+    isWireGuidedWeapon
+} from "./combat/squashHeadAndWireMissile.js";
+import {
     getWeaponSalvo,
     hasFriendlyOrNeutralTownInPatch,
     indirectSafetyRadiusPx,
@@ -643,6 +648,16 @@ export class CombatSystem extends System {
             target: combat.target
         });
         const now = combat.simNow();
+        const projectileSystem = this.getProjectileSystem();
+        const isWireGuided = isWireGuidedWeapon(combat.weapon, entity);
+        if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
+            const command = entity.getComponent(CommandComponent);
+            const movement = entity.getComponent(MovementComponent);
+            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !combat.repositioning) {
+                movement.stop();
+            }
+        }
+        const canLaunchWire = canLaunchWireMissileNow(entity, combat, projectileSystem, speedThresholdPx);
 
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
             for (let i = 0; i < combat.turrets.length; i++) {
@@ -658,7 +673,7 @@ export class CombatSystem extends System {
                     const onBearing = inRange
                         && isAngleWithinArc(aimRad, restCenter, mount.fireArcDeg ?? 360)
                         && isAngleWithinArc(aimRad, nextRad, aimToleranceDeg * 2);
-                    if (onBearing && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
+                    if (onBearing && canLaunchWire && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
                         mount.lastAttackTime = now;
                         this.performAttack(entity, combat.target, {
                             mount,
@@ -684,7 +699,7 @@ export class CombatSystem extends System {
                 combat.turretRotation = stepAngleTowards(combat.turretRotation, clamped, combat.turretTraverseRate, deltaTime);
                 const onBearing = isAngleWithinArc(aimRad, restCenter, combat.fireArcDeg ?? 360)
                     && (combat.turretTraverseRate <= 0 || isAngleWithinArc(aimRad, combat.turretRotation, aimToleranceDeg * 2));
-                if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
+                if (inRange && onBearing && canLaunchWire && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
                     this.performAttack(entity, combat.target);
                 }
             } else {
@@ -707,7 +722,7 @@ export class CombatSystem extends System {
                 onBearing = isAngleWithinArc(aimRad, transform.rotation, arcDeg);
             }
             combat.fTurretRotation = transform.fRotation;
-            if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
+            if (inRange && onBearing && canLaunchWire && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
                 this.performAttack(entity, combat.target);
             }
         } else {
@@ -741,6 +756,8 @@ export class CombatSystem extends System {
         const movement = entity.getComponent(MovementComponent);
         if (!movement) return inClearRange;
         if (inClearRange) {
+            if (movement.isMoving) movement.stop();
+        } else if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) {
             if (movement.isMoving) movement.stop();
         } else if (command?.stance === "hold") {
             if (movement.isMoving) movement.stop();
@@ -794,6 +811,7 @@ export class CombatSystem extends System {
             && this.canFireAt(entity, target)
             && autoSafe;
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
+        if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) return target;
         const threat = threatOf(entity, target);
         const cooldownCtx = {
             world: this.world,
@@ -861,6 +879,7 @@ export class CombatSystem extends System {
      * building, wall, or cliff, unless the unit's stance is `hold` (C22).
      */
     repositionForLineOfFire(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
+        if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) return false;
         const movement = entity.getComponent(MovementComponent);
         if (!movement || movement.movementClass === "air") return false;
         const command = entity.getComponent(CommandComponent);

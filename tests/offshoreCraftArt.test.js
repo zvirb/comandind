@@ -7,16 +7,20 @@ import { createCanvas, loadImage } from "canvas";
 import { getSheetLayout } from "../scripts/art/unitCatalog.js";
 
 const CRAFT = [
-    { id: "a-tanker-barge", label: "UNCC Amphibious Tanker (GA-U26)", size: [192, 168], footprint: { length: 2.4, width: 1.6 } }
+    { id: "a-tanker-barge", label: "UNCC Amphibious Tanker (GA-U26)", size: [192, 168], footprint: { length: 2.4, width: 1.6 }, anims: ["idle", "move", "load", "unload", "death"] },
+    { id: "b-offshore-oil-rig", label: "NALF Landing Craft Rig (GB-U27)", size: [224, 224], footprint: { length: 2.6, width: 1.8 }, anims: ["idle", "move", "fire", "death", "deploy", "pump", "harvest"] },
+    { id: "b-tanker-barge", label: "NALF Drum Raft (GB-U28)", size: [192, 168], footprint: { length: 2.4, width: 1.6 }, anims: ["idle", "move", "load", "unload", "death"] },
+    { id: "c-offshore-oil-rig", label: "GEC Pontoon Drilling Barge (GC-U25)", size: [224, 224], footprint: { length: 2.6, width: 1.8 }, anims: ["idle", "move", "fire", "death", "deploy", "pump", "harvest"] },
+    { id: "c-tanker-barge", label: "GEC Pontoon Chemical Tanker (GC-U26)", size: [192, 168], footprint: { length: 2.4, width: 1.6 }, anims: ["idle", "move", "load", "unload", "death"] }
 ];
 
-describe("1950s Amphibious Offshore Craft HD PBR art (GA-U26)", () => {
+describe("1950s Amphibious Offshore Craft HD PBR art (GA-U26, GB-U27/U28, GC-U25/U26)", () => {
     for (const item of CRAFT) {
         const DIR = path.resolve(process.cwd(), "art/units", item.id);
         const CAMEO_DIR = path.resolve(process.cwd(), "art/cameos", `cameo-${item.id}`);
 
         describe(item.label, () => {
-            test("art files, 16 facings, footprint metadata, and 5 animations exist", () => {
+            test("art files, 16 facings, footprint metadata, and required animations exist", () => {
                 for (const f of ["sheet.png", "sheet.team.png", "sprite.json", "draw.js"]) {
                     const p = path.join(DIR, f);
                     expect(fs.existsSync(p)).toBe(true);
@@ -32,7 +36,7 @@ describe("1950s Amphibious Offshore Craft HD PBR art (GA-U26)", () => {
                 expect(meta.team).toBe(true);
                 expect(meta.size).toEqual(item.size);
                 expect(meta.footprintTiles).toEqual(item.footprint);
-                for (const anim of ["idle", "move", "load", "unload", "death"]) {
+                for (const anim of item.anims) {
                     expect(meta.animations[anim]).toBeDefined();
                 }
             });
@@ -71,7 +75,7 @@ describe("1950s Amphibious Offshore Craft HD PBR art (GA-U26)", () => {
                 const tc = createCanvas(teamImg.width, teamImg.height);
                 const tctx = tc.getContext("2d");
                 tctx.drawImage(teamImg, 0, 0);
-                const tdata = tctx.getImageData(fw, fh * 2, fw, fh).data;
+                const tdata = tctx.getImageData(0, fh * 2, fw, fh).data;
                 let teamPixels = 0;
                 for (let i = 0; i < tdata.length; i += 4) {
                     if (tdata[i + 3] > 10 && tdata[i] > 120) teamPixels++;
@@ -86,4 +90,26 @@ describe("1950s Amphibious Offshore Craft HD PBR art (GA-U26)", () => {
             });
         });
     }
+
+    test("all 5 offshore craft have distinct silhouettes and cameos", async () => {
+        const samples = [];
+        for (const item of CRAFT) {
+            const img = await loadImage(path.resolve(process.cwd(), "art/cameos", `cameo-${item.id}`, "idle/0-0.png"));
+            const c = createCanvas(48, 36);
+            const ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0, 48, 36);
+            samples.push({ id: item.id, data: ctx.getImageData(0, 0, 48, 36).data });
+        }
+        for (let i = 0; i < samples.length; i++) {
+            for (let j = i + 1; j < samples.length; j++) {
+                let diff = 0;
+                const a = samples[i].data, b = samples[j].data;
+                for (let k = 0; k < a.length; k += 4) {
+                    const dr = Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]);
+                    if (dr > 36) diff++;
+                }
+                expect(diff).toBeGreaterThan(80);
+            }
+        }
+    });
 });

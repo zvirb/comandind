@@ -10,6 +10,7 @@
     "mapSizes",
     "supply",
     "repair",
+    "wetGround",
     "startingCredits",
     "friendlyFire",
     "tileSize"
@@ -441,6 +442,30 @@
         "bayReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the bay's edge." },
         "engineers": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "x-ref": "units" } },
         "engineerReach": { "type": "number", "exclusiveMinimum": 0, "description": "Tiles from the building's edge." }
+      }
+    },
+    "wetGround": {
+      "type": "object",
+      "description": "Wet ground, mud and dry ground timings and movement multipliers (M20).",
+      "required": ["rainToWetSeconds", "dryToNormalSeconds", "sunToCrackedSeconds", "mudDrySeconds", "churnPerSecond", "mudSpeedMultiplier", "wetSpeedMultiplier"],
+      "additionalProperties": false,
+      "properties": {
+        "rainToWetSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "dryToNormalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "sunToCrackedSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "mudDrySeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "churnPerSecond": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "mudSpeedMultiplier": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        },
+        "wetSpeedMultiplier": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        }
       }
     },
     "supply": {

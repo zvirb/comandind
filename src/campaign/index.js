@@ -23,3 +23,23 @@ export {
     growMap,
     growMapAsync
 } from "../map/growMap.js";
+export {
+    MissionValidationError,
+    SAMPLE_TEST_MISSION,
+    isHqType,
+    isRefineryType,
+    isBuilderType,
+    checkMissionSurvivability,
+    validateMissionFile,
+    loadMissionFile,
+    spawnEntitySpec,
+    applyMissionBaseDamage,
+    formatMissionLossSummary,
+    buildMissionBriefing
+} from "./missionFile.js";
+export {
+    MissionRuntime,
+    spawnMissionEntity,
+    spawnMissionEntities,
+    startCampaignMission
+} from "./missionRuntime.js";
