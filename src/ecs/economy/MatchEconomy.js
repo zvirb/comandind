@@ -178,7 +178,10 @@ export class MatchEconomy {
 
     /** Put the map's crystals, Blossom Trees and wild herds into a new match. `fields` are the map data's lists of nodes. */
     populate(fields = [], biome = "temperate") {
-        this.herds.populate(this.terrain.grid.wildHerds || [], biome);
+        this.herds.populate([
+            ...(this.terrain.grid.wildHerds || []),
+            ...(this.terrain.grid.roamingHerds || [])
+        ], biome);
         const { tileSize } = this.tileMap;
         const nodes = new Map();
         for (const node of fields.flat()) {
