@@ -264,6 +264,15 @@ export {
     killPassengers
 } from "./transport/UnitTransportSystem.js";
 export {
+    DEFAULT_SINK_SECONDS,
+    ShipTurretComponent,
+    SinkingShipComponent,
+    isNavalEntity,
+    canShipEngageTarget,
+    aimShipTurrets,
+    NavalCombatSystem
+} from "./combat/navalCombat.js";
+export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,
     MIRAGE_IDS,
