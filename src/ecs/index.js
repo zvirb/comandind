@@ -263,3 +263,14 @@ export {
     unloadPassengers,
     killPassengers
 } from "./transport/UnitTransportSystem.js";
+export {
+    STEALTH_KINDS,
+    DEFAULT_STEALTH_RULES,
+    MIRAGE_IDS,
+    INFILTRATOR_IDS,
+    CROUCH_IDS,
+    CIVILIAN_DISGUISE_IDS,
+    DETECTOR_RADII_TILES,
+    getStealthKind,
+    StealthSystem
+} from "./StealthSystem.js";

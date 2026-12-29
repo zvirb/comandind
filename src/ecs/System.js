@@ -895,6 +895,7 @@ export class CombatSystem extends System {
         const combat = attacker.getComponent(CombatComponent);
         combat.attack();
         attacker.getComponent(FuelComponent)?.burnShot();
+        this.world?.stealthSystem?.notifyEntityFired(attacker);
         const attackerUnit = attacker.getComponent(UnitComponent);
         if (attackerUnit) {
             attackerUnit.lastCombatMs = this.world?.simTimeMs ?? combat.simNow();
@@ -915,6 +916,7 @@ export class CombatSystem extends System {
             combat.damageType
         );
         if (damage > 0) {
+            this.world?.stealthSystem?.notifyEntityDamaged(target);
             const nowMs = this.world?.simTimeMs ?? combat.simNow();
             const aPos = attacker.getComponent(TransformComponent);
             const tPos = target.getComponent(TransformComponent);

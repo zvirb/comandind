@@ -65,6 +65,7 @@ import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
+import { StealthSystem } from "../ecs/StealthSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
@@ -172,7 +173,8 @@ export class GameScene {
         this.terrainRenderer = null;
         this.minimap = null;
         this.contacts = null; // which enemies the radar map may show
-        this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
+        this.dayNight = null;
+        this.stealthSystem = null; // deterministic day/night cycle and tile lighting (M16)
         this.nightLook = null; // blue night tint and pooled light overlays
         this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
@@ -384,6 +386,12 @@ export class GameScene {
             factions: sidesOfMatch(this.match)
         });
         this.world.addSystem(this.dayNight);
+        this.stealthSystem = new StealthSystem(this.world, {
+            tileSize: gameData.getTileSize(),
+            unitDefs: gameData.units,
+            buildingDefs: gameData.buildings
+        });
+        this.world.addSystem(this.stealthSystem);
         this.windSystem = new WindSystem(this.world, {
             getSeed: () => this.mapSeed ?? 1,
             match: this.match,
@@ -427,6 +435,7 @@ export class GameScene {
             veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
+        this.stealthSystem?.attachProjectileSystem(this.projectileSystem);
         this.transportSystem = new UnitTransportSystem(this.world, {
             unitDefs: gameData.units,
             getNav: () => this.pathfindingSystem?.nav,
@@ -3311,6 +3320,7 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.transportSystem = null;
         this.dayNight = null;
+        this.stealthSystem = null;
         this.nightLook = null;
         this.windSystem = null;
         this.groundDebug?.destroy();
