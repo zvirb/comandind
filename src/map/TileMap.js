@@ -543,6 +543,15 @@ export class TileMap {
     }
 
     toJSON() {
+        const defWet = climateInitialWetState(this.biome);
+        const hasCustomWet = Boolean(
+            this.wetState && (
+                Math.round(this.wetState.ambient) !== defWet.ambient
+                || Boolean(this.wetState.frozen) !== defWet.frozen
+                || (this.wetState.mudDryCarry || 0) !== 0
+                || (this.wetState.churnCarry || 0) !== 0
+            )
+        );
         return {
             version: 1,
             width: this.width,
@@ -553,12 +562,14 @@ export class TileMap {
             elevation: Array.from(this.elevation),
             flags: Array.from(this.flags),
             waterDepth: Array.from(this.waterDepth),
-            wetState: this.wetState ? {
-                ambient: this.wetState.ambient,
-                frozen: Boolean(this.wetState.frozen),
-                mudDryCarry: this.wetState.mudDryCarry || 0,
-                churnCarry: this.wetState.churnCarry || 0
-            } : null
+            ...(hasCustomWet ? {
+                wetState: {
+                    ambient: this.wetState.ambient,
+                    frozen: Boolean(this.wetState.frozen),
+                    mudDryCarry: this.wetState.mudDryCarry || 0,
+                    churnCarry: this.wetState.churnCarry || 0
+                }
+            } : {})
         };
     }
 
