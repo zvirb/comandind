@@ -44,7 +44,7 @@ function ensureLineOrderBucket(match, faction, line) {
     if (!match.lineOrders[side]) match.lineOrders[side] = {};
     const key = lineKey(line);
     if (!match.lineOrders[side][key]) {
-        match.lineOrders[side][key] = { mode: "auto", stopped: [], targets: {}, power: null };
+        match.lineOrders[side][key] = { mode: "auto", stopped: [] };
     }
     return match.lineOrders[side][key];
 }
