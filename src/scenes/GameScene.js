@@ -1200,6 +1200,7 @@ export class GameScene {
         // A copy, because Blossom Trees add crystals to the picture
         return {
             ...grid,
+            seed: this.mapSeed ?? grid.seed ?? 1,
             tiles: grid.tiles.slice(),
             stripMines,
             dieselSeeps,
