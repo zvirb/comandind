@@ -244,7 +244,7 @@ export class OffshoreOilSystem extends System {
             if (barge) barges.push(entity);
 
             const bldg = entity.getComponent?.(BuildingComponent);
-            if (bldg && !bldg.constructing && (bldg.buildingType === "refinery" || bldg.isDropoff)) {
+            if (bldg && !bldg.constructing && (bldg.buildingType === "refinery" || bldg.buildingType === "pier" || bldg.isDropoff)) {
                 refineries.push(entity);
             }
         }
@@ -291,10 +291,20 @@ export class OffshoreOilSystem extends System {
                     bargeEntity.getComponent(MovementComponent)?.setTarget(rPos.x, rPos.y);
                 }
             } else {
-                const ref = refineries.find((e) => {
+                // NV06: pick the nearest friendly refinery or completed pier.
+                let ref = null;
+                let bestDist = Infinity;
+                for (const e of refineries) {
                     const b = e.getComponent(BuildingComponent);
-                    return (b.playerId ?? b.faction) === side;
-                });
+                    if ((b.playerId ?? b.faction) !== side) continue;
+                    const ep = e.getComponent(TransformComponent);
+                    if (!ep) continue;
+                    const d = Math.hypot(ep.x - bPos.x, ep.y - bPos.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        ref = e;
+                    }
+                }
                 if (!ref) continue;
                 const refPos = ref.getComponent(TransformComponent);
                 if (Math.hypot(refPos.x - bPos.x, refPos.y - bPos.y) <= this.dropoffRadiusPx) {

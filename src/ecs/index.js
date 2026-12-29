@@ -161,6 +161,18 @@ export {
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
 export {
+    MAX_PIER_BERTHS,
+    PIER_MOOR_RADIUS_TILES,
+    PIER_BOARD_SPEED_MULTIPLIER,
+    BEACH_BOARD_SECONDS,
+    PIER_BOARD_SECONDS,
+    isPierBuilding,
+    canBuildOrRepairShips,
+    PierDockComponent,
+    getPierBerthSpots,
+    PierSystem
+} from "./building/pier.js";
+export {
     DEFAULT_WRECK_DURATION_MS,
     DEFAULT_MAX_WRECKS,
     WRECK_CLASSES,
