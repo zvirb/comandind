@@ -27,6 +27,7 @@ import { placeMapFeatures } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
+import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -42,6 +43,7 @@ class AdvancedMapGenerator {
             
             // Environment parameters (Genesis Project inspired)
             climate: 'temperate', // 'desert', 'temperate', 'arctic', 'volcanic'
+            waterMode: 'land', // 'land', 'coast', 'islands' (NV08)
             mountainDensity: 0.1, // 0.0 - 1.0
             waterCoverage: 0.15, // 0.0 - 0.5
             forestDensity: 0.2, // 0.0 - 0.5
@@ -225,6 +227,17 @@ class AdvancedMapGenerator {
         
         // Step 3: Generate starting positions
         const startingPositions = this.generateStartingPositions(config, processedTerrain);
+
+        // Step 3b: Carve shared sea / separate islands when requested (NV08)
+        const waterMode = normalizeWaterMode(config.waterMode);
+        if (waterMode === 'coast' || waterMode === 'islands') {
+            const seaRng = createRngFn((config.seed ?? 1) + attempt * 997 + 17);
+            if (waterMode === 'coast') {
+                carveCoastSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            } else {
+                carveIslandsSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            }
+        }
         
         // Step 4: Place resources
         const resources = this.generateResources(config, processedTerrain, startingPositions);
@@ -253,7 +266,7 @@ class AdvancedMapGenerator {
                 stripMines
             })
             : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
-        if (config.algorithm === 'skirmish') {
+        if (config.algorithm === 'skirmish' && waterMode === 'land') {
             connectMapRoads(finalizedMap, {
                 startingPositions,
                 stripMines,
@@ -274,7 +287,7 @@ class AdvancedMapGenerator {
         for (let y = 0; y < config.height; y++) {
             const row = finalizedMap[y] || [];
             for (let x = 0; x < config.width; x++) {
-                flatTerrain[y * config.width + x] = tileKind(row[x]) === TILE_KINDS.WATER ? 0 : 2;
+                flatTerrain[y * config.width + x] = tileKind(row[x]) === 'water' ? 0 : 2;
             }
         }
         const waterDepth = computeWaterDepth(flatTerrain, config.width, config.height, {
@@ -299,6 +312,7 @@ class AdvancedMapGenerator {
                 height: config.height,
                 algorithm: config.algorithm,
                 climate: config.climate,
+                waterMode,
                 playerCount: config.playerCount,
                 seed: config.seed,
                 generationAttempt: attempt,

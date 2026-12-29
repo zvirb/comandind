@@ -4,6 +4,8 @@ import { shiftBolideCrater, shiftMarineOilSeep } from "./mapFeatures.js";
 
 /** Tiles of free ground the largest vehicle needs from side to side: the builder at three times its old size. */
 export const LARGEST_VEHICLE_WIDTH = 3;
+/** Tiles of open water a cruiser needs when keeping a sea connected across a grown map border (NV08). */
+export const CRUISER_SEAM_WIDTH = 4;
 
 /**
  * Double a map in one direction (see TileMap.grow) and make sure the largest
@@ -17,7 +19,8 @@ export const LARGEST_VEHICLE_WIDTH = 3;
 export function growMap(map, direction, ground = null, features = null) {
     const shift = map.grow(direction, ground);
     shift.seam = openSeam(map, shift, LARGEST_VEHICLE_WIDTH);
-    for (const { tx, ty } of shift.seam.changed) {
+    shift.waterSeam = openWaterSeam(map, shift, CRUISER_SEAM_WIDTH);
+    for (const { tx, ty } of [...shift.seam.changed, ...shift.waterSeam.changed]) {
         const idx = map.index(tx, ty);
         if (map.terrain[idx] !== TERRAIN.WATER) {
             map.waterDepth[idx] = 0;
@@ -75,6 +78,56 @@ function openSeam(map, shift, width) {
     }
     if (!best) return { open: false, changed: [] };
     return { open: true, changed: openPass(map, best.at, best.from, best.to + width, best.along, width) };
+}
+
+/** Keep water connected across the grown border when both old and new ground contain water (NV08). */
+function openWaterSeam(map, shift, width) {
+    const layer = new NavMap(map).layer("naval", width);
+    const { inner, outer } = mainGrounds(layer, map, shift, width);
+    if (inner < 0 || outer < 0) return { open: true, changed: [] };
+    if (inner === outer) return { open: true, changed: [] };
+
+    const { dx, dy, oldWidth, oldHeight } = shift;
+    const right = dx + oldWidth;
+    const bottom = dy + oldHeight;
+    const edges = [
+        { sideways: true, seam: dx, low: outer, high: inner, there: dx > 0 },
+        { sideways: true, seam: right, low: inner, high: outer, there: right < map.width },
+        { sideways: false, seam: dy, low: outer, high: inner, there: dy > 0 },
+        { sideways: false, seam: bottom, low: inner, high: outer, there: bottom < map.height }
+    ];
+    let best = null;
+    for (const { sideways, seam, low, high, there } of edges) {
+        if (!there) continue;
+        const at = (out, along) => (sideways ? along * map.width + out : out * map.width + along);
+        const depth = sideways ? map.width : map.height;
+        const start = sideways ? dy : dx;
+        const length = sideways ? oldHeight : oldWidth;
+        for (let along = start; along <= start + length - width; along++) {
+            let from = seam - width;
+            while (from >= 0 && layer.componentOf(at(from, along)) !== low) from--;
+            let to = seam;
+            while (to <= depth - width && layer.componentOf(at(to, along)) !== high) to++;
+            if (from < 0 || to > depth - width) continue;
+            const offCentre = Math.abs(2 * (along - start) + width - length);
+            if (best && (to - from > best.to - best.from
+                || (to - from === best.to - best.from && offCentre >= best.offCentre))) continue;
+            if (hasBuilding(map, at, from, to + width, along, width)) continue;
+            best = { at, from, to, along, offCentre };
+        }
+    }
+    if (!best) return { open: false, changed: [] };
+    const changed = new Set();
+    for (let out = best.from; out < best.to + width; out++) {
+        for (let w = 0; w < width; w++) {
+            const i = best.at(out, best.along + w);
+            if (map.terrain[i] === TERRAIN.WATER && !(map.flags[i] & TILE_FLAGS.IMPASSABLE)) continue;
+            map.terrain[i] = TERRAIN.WATER;
+            map.flags[i] &= ~(TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP);
+            changed.add(i);
+        }
+    }
+    return { open: true, changed: [...changed].map((i) => ({ tx: i % map.width, ty: Math.floor(i / map.width) })) };
 }
 
 /** The largest connected areas a vehicle can reach on the old ground and on the new, or -1. */

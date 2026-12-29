@@ -8,10 +8,12 @@ import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmi
 import { SCENES } from "../core/SceneManager.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
+    DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
     getMapSizeForPlayers,
     normalizeSeed,
+    normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
@@ -207,6 +209,7 @@ export class SkirmishSetupScene extends ScreenScene {
             this.services.skirmishSetup = createDefaultSkirmishSetup({
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
+                waterMode: this.services.waterMode ?? DEFAULT_WATER_MODE,
                 speedId: this.services.speedId,
                 christmas: Boolean(this.services.christmas)
             });
@@ -217,6 +220,7 @@ export class SkirmishSetupScene extends ScreenScene {
         this.services.skirmishSetup = setup;
         this.services.mapSeed = setup.seed;
         this.services.mapBiome = setup.biome;
+        this.services.waterMode = normalizeWaterMode(setup.waterMode);
         this.services.speedId = setup.speedId;
         this.services.christmas = Boolean(setup.christmas);
         this.services.playerCount = setup.slots.filter((s) => s.type !== "open").length;
@@ -381,14 +385,17 @@ export class LoadingScene extends ScreenScene {
                 const playerCount = nextParams.playerCount ?? 2;
                 const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
                 const biome = nextParams.biome ?? "temperate";
+                const waterMode = normalizeWaterMode(nextParams.waterMode ?? this.services.waterMode);
                 this.services.mapSeed = seed;
+                this.services.waterMode = waterMode;
                 nextParams.seed = seed;
                 nextParams.biome = biome;
+                nextParams.waterMode = waterMode;
                 nextParams.playerCount = playerCount;
                 nextParams.mapPlayerCount = mapPlayerCount;
                 try {
                     const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
-                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
+                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome, waterMode }, (done) => {
                         progress.map = done;
                         report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });
