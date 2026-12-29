@@ -42,6 +42,63 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain("command-post");
     });
 
+    test.each([
+        ["coal-power-station", "UNCC Coal Power Station", 2, 2, 1, "power", "dirty", 100],
+        ["crystal-power-station", "UNCC Cherenkovite Power Station", 3, 3, 2, null, "dirty", 240],
+        ["ore-works", "UNCC Cherenkovite Works", 4, 4, 1, "refinery", "dirty", 0],
+        ["hut-camp", "UNCC Nissen Hut Camp", 3, 2, 1, "barracks", "none", 0]
+    ])("UNCC 1950s building %s (%s) is factionA-only and configured correctly", (id, name, w, h, tier, covers, energyType, power) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionA"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.energyType).toBe(energyType);
+        expect(def.power).toBe(power);
+        expect(def.buildTime).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        if (covers) {
+            expect(def.covers).toBe(covers);
+            expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(covers);
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_ONLY_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+    });
+
+    test("docks and supply-depot expose Faction A overrides (SA-B20, SA-B21, SA-B25, SA-B27)", () => {
+        const cases = [
+            ["naval-yard", "UNCC Naval Dockyard", 6, 4, 1, "coast"],
+            ["pier", "UNCC Concrete Pier", 2, 6, 2, "coast"],
+            ["container-quay", "UNCC Army Port", 8, 5, 3, "coast"],
+            ["supply-depot", "UNCC Quartermaster Supply Depot", 3, 3, 1, "clear"]
+        ];
+        for (const [id, name, w, h, tier, terrain] of cases) {
+            const base = buildings.get(id);
+            expect(base).toBeDefined();
+            expect(base.width).toBe(w);
+            expect(base.height).toBe(h);
+            expect(base.tier).toBe(tier);
+            expect(base.terrain).toContain(terrain);
+            const aDef = definitionForFaction(base, "factionA");
+            expect(aDef.name).toBe(name);
+            expect(aDef.buildTime).toBeGreaterThan(0);
+            expect(aDef.sight).toBeGreaterThan(0);
+            expect(aDef.tooltip?.role).toBeTruthy();
+            if (tier === 1) {
+                for (const r of TIER_1_ONLY_RESOURCES) expect(aDef.costs[r] ?? 0).toBe(0);
+            }
+        }
+        expect(buildings.get("container-quay").capabilities).not.toContain("dropoff");
+        expect(buildings.get("supply-depot").unlocks).toHaveLength(4);
+    });
+
     test("civil-affairs-office (SA-W25) is UNCC-only, 2x2, Tier 1, trains liaison-officer", () => {
         const cao = buildings.get("civil-affairs-office");
         expect(cao).toBeDefined();

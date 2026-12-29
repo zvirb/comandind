@@ -306,8 +306,8 @@ test("free and bought trucks still reach a refinery with a building in front of 
         expect([id, valid]).toEqual([id, true]);
         return base.putUp(id, "factionA", footprint);
     };
-    place("power", hx + 2, hy - 4);
-    const refinery = place("refinery", hx + 4, hy - 4);
+    place("coal-power-station", hx + 2, hy - 4);
+    const refinery = place("ore-works", hx + 4, hy - 4);
     place("factory", hx + 4, hy);
     scene.match.instantBuild = true;
     run(1);
@@ -325,7 +325,7 @@ test("a new refinery brings a harvester that fetches crystal without an order", 
     const { base, tileMap: { tileSize } } = scene;
     const hq = find(BuildingComponent).getComponent(TransformComponent);
     const [hx, hy] = [Math.round(hq.x / tileSize), Math.round(hq.y / tileSize)];
-    for (const [id, tx] of [["power", hx + 2], ["refinery", hx + 4]]) {
+    for (const [id, tx] of [["coal-power-station", hx + 2], ["ore-works", hx + 4]]) {
         const { valid, footprint } = base.evaluate("factionA", id, tx, hy - 4);
         expect(valid).toBe(true);
         scene.progress.start(base.putUp(id, "factionA", footprint));

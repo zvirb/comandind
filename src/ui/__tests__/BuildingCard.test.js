@@ -118,7 +118,7 @@ test("nothing stands open without a selection, and each building shows what it m
     expect(shown()).toEqual([]);
 
     game.controls.select(hq);
-    expect(shown()).toContain("refinery");
+    expect(shown()).toContain("ore-works");
     expect(shown()).not.toContain("turret");
     expect(find("#pipeline-btn").closest("[hidden]")).toBeNull();
     [...document.querySelectorAll("#card-pages [role=tab]")][1].click();
@@ -214,7 +214,7 @@ test("a finished building makes the Base icon blink, a click starts placing, and
     const [, second] = twoBases();
     for (const type of ["concrete", "steel"]) deliverAt(game.base.match, "factionA", 64 * T, 12 * T, type, 20);
     game.controls.select(second.hq);
-    find("[data-building=power]").click();
+    find("[data-building=coal-power-station]").click();
     game.run(6);
     game.selection.clearSelection();
     game.run(0.7);
