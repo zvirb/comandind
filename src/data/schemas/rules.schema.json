@@ -1148,6 +1148,48 @@
         "lowHealthRepairRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "safeDetourMaxRatio": { "type": "number", "exclusiveMinimum": 0 }
       }
+    },
+    "materialTransport": {
+      "type": "object",
+      "description": "Single material transport table mapping haulable materials to truck, wagon, sea box, loading method, and hit hazard (EC56).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["extractor", "truck", "wagon", "seaBox", "loadMethod", "unloadMethod", "onHit"],
+        "properties": {
+          "extractor": { "type": "string", "minLength": 1 },
+          "truck": { "type": "string", "minLength": 1 },
+          "wagon": {
+            "enum": [
+              "tank-wagon",
+              "open-hopper-wagon",
+              "closed-hopper-wagon",
+              "flat-wagon",
+              "cooled-wagon",
+              "stock-wagon",
+              "shielded-wagon",
+              "tube-wagon",
+              "closed-wagon"
+            ]
+          },
+          "seaBox": {
+            "enum": [
+              "open-box",
+              "closed-box",
+              "tank-frame",
+              "bottle-frame",
+              "shielded-box",
+              "cooled-box",
+              "slatted-box"
+            ]
+          },
+          "loadMethod": { "type": "string", "minLength": 1 },
+          "unloadMethod": { "type": "string", "minLength": 1 },
+          "onHit": {
+            "enum": ["crates", "fire", "crystal-leak", "animals-scatter", "vent"]
+          }
+        }
+      }
     }
   }
 }
