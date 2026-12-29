@@ -171,6 +171,15 @@ export class UnitDeathSystem extends System {
             if ((health.chemSprayCoatedUntilMs ?? 0) > nowMs && info.isInfantry) {
                 this.world?.chemicalResidueSystem?.notifyCoatedOrganicDeath?.(entity, transform.x, transform.y);
             }
+            if (!info.isInfantry && !info.isAir && unitDef?.movementClass !== "naval") {
+                this.world?.haulageCrateSystem?.onVehicleDestroyed?.(entity, {
+                    x: transform.x,
+                    y: transform.y,
+                    unit,
+                    unitDef,
+                    nowMs
+                });
+            }
             const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
