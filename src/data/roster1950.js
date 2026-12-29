@@ -29,7 +29,12 @@ export const ROSTER_1950 = {
             "wall-commander": { "name": "Wall Commander", "like": "rifle", "covers": null },
             "un-doctor": { "name": "UN Doctor", "like": "engineer", "covers": null },
             "liaison-officer": { "name": "Liaison Officer", "like": "engineer", "covers": null },
-            "wreck-cutter": { "name": "Wreck Cutter", "like": "apc", "covers": null }
+            "wreck-cutter": { "name": "Wreck Cutter", "like": "apc", "covers": null },
+            "machine-gunner": { "name": "Heavy Machine-Gun Crew", "like": "rifle", "covers": null },
+            "rifle-grenadier": { "name": "Rifle Grenadier", "like": "rocket", "covers": null },
+            "trench-mortar": { "name": "Trench Mortar Soldier", "like": "rocket", "covers": null },
+            "radio-spotter": { "name": "Radio Spotter", "like": "rifle", "covers": null },
+            "flame-tank": { "name": "Flame Tank", "like": "main-tank", "covers": null }
         },
         "buildings": {
             "command-post": { "name": "Sector Command Post", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
@@ -92,7 +97,16 @@ export const ROSTER_1950 = {
             "cargo-plane": { "name": "Propeller Cargo Plane", "like": "bomber", "covers": "bomber" },
             "raid-leader": { "name": "Raid Leader", "like": "rifle", "covers": null },
             "street-speaker": { "name": "Street Speaker", "like": "engineer", "covers": null },
-            "scrap-truck": { "name": "Scrap Truck", "like": "scout", "covers": null }
+            "scrap-truck": { "name": "Scrap Truck", "like": "scout", "covers": null },
+            "smg-raider": { "name": "Submachine-Gun Raider", "like": "rifle", "covers": null },
+            "petrol-bomber": { "name": "Petrol-Bomb Fighter", "like": "rocket", "covers": null },
+            "wadi-runner": { "name": "Wadi Runner", "like": "rifle", "covers": null },
+            "lmg-gunner": { "name": "Light Machine-Gunner", "like": "rifle", "covers": null },
+            "wadi-sharpshooter": { "name": "Wadi Sharpshooter", "like": "rifle", "covers": null },
+            "aa-gunner": { "name": "Heavy Anti-Air Gunner", "like": "rocket", "covers": null },
+            "road-car": { "name": "Road Car", "like": "scout", "covers": null },
+            "panel-van": { "name": "Panel Van", "like": "apc", "covers": null },
+            "pickup-truck": { "name": "Flatbed Pickup", "like": "apc", "covers": null }
         },
         "buildings": {
             "command-trailer": { "name": "Mobile Command Trailers", "width": 5, "height": 5, "headroomTiles": 1.8, "facings": 1, "covers": "hq" },
@@ -157,7 +171,11 @@ export const ROSTER_1950 = {
             "sales-representative": { "name": "Sales Representative", "like": "engineer", "covers": null },
             "alloy-reclaimer": { "name": "Alloy Reclaimer", "like": "apc", "covers": null },
             "light-helicopter": { "name": "Light Mountain Helicopter", "like": "air", "covers": null },
-            "four-rotor-lifter": { "name": "Four-Rotor Lifter", "like": "air", "covers": null }
+            "four-rotor-lifter": { "name": "Four-Rotor Lifter", "like": "air", "covers": null },
+            "automatic-guard": { "name": "Fortress Automatic Rifleman", "like": "rifle", "covers": null },
+            "rangefinder-spotter": { "name": "Optical Rangefinder Soldier", "like": "engineer", "covers": null },
+            "wire-missile-operator": { "name": "Wire-Guided Anti-Tank Operator", "like": "rocket", "covers": null },
+            "facility-shock-guard": { "name": "Facility Shock Guard", "like": "rifle", "covers": null }
         },
         "buildings": {
             "assay-institute": { "name": "Central Assay Institute", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
