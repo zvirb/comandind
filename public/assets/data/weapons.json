@@ -897,7 +897,7 @@
   },
   "wire-atgm": {
     "name": "Wire-guided anti-tank missile",
-    "damage": 62,
+    "damage": 78,
     "range": 7.5,
     "accurateRange": 6.8,
     "minRange": 1.5,
@@ -907,16 +907,19 @@
     ],
     "projectile": {
       "type": "homing",
-      "speed": 11
+      "speed": 5.5
     },
     "splash": null,
     "warhead": "armour-piercing",
+    "wireGuided": true,
     "versus": {
-      "none": 0.3,
+      "none": 0.25,
       "wood": 0.95,
-      "light": 1.25,
-      "heavy": 1.45,
-      "concrete": 0.85
+      "light": 1.35,
+      "heavy": 1.55,
+      "concrete": 0.9,
+      "aircraft": 0,
+      "naval": 1.15
     },
     "trajectory": "direct"
   },
@@ -1137,5 +1140,36 @@
     },
     "warhead": "high-explosive",
     "trajectory": "ballistic"
+  },
+  "squash-head-shell": {
+    "name": "105 mm squash-head plastic-explosive shell",
+    "damage": 56,
+    "range": 5.5,
+    "accurateRange": 4.8,
+    "minRange": 0,
+    "reload": 2.4,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 13
+    },
+    "splash": {
+      "radius": 1.0,
+      "edgeDamage": 0.45
+    },
+    "warhead": "high-explosive",
+    "squashHead": true,
+    "versus": {
+      "none": 0.22,
+      "wood": 1.55,
+      "light": 1.18,
+      "heavy": 1.15,
+      "concrete": 1.65,
+      "aircraft": 0,
+      "naval": 1.15
+    },
+    "trajectory": "direct"
   }
 }

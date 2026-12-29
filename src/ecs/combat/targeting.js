@@ -112,6 +112,7 @@ export function isAirTarget(entity) {
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */
 export function canWeaponHitAir(combat) {
     if (!combat) return false;
+    if (combat.weapon?.wireGuided === true || combat.weapon?.id === "wire-atgm") return false;
     if (combat.weapon && Array.isArray(combat.weapon.targets)) {
         return combat.weapon.targets.includes("air") && combat.canAttackAir !== false;
     }

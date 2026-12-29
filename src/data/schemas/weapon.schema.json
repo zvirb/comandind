@@ -122,6 +122,14 @@
       "exclusiveMinimum": 0,
       "maximum": 30,
       "description": "Distance in tiles up to which a stationary shot at a stationary target does not lose accuracy."
+    },
+    "squashHead": {
+      "type": "boolean",
+      "description": "Plastic-explosive squash-head shell: deals strong spall damage to armour and extra demolition damage to bunkers, walls and buildings while dampening splash on nearby soldiers."
+    },
+    "wireGuided": {
+      "type": "boolean",
+      "description": "Steered one slow missile at a time along a wire: tracks moving ground targets accurately while the shooter stays still, alive and keeps sight; falls short if the link breaks, and cannot shoot aircraft."
     }
   }
 }
