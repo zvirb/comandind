@@ -11,6 +11,8 @@ import { AUDIO_BUSES, MIN_WEAPON_RETRIGGER_MS } from "./audioSettings.js";
 import { AudioEngine } from "./AudioEngine.js";
 import { TakesSound } from "./TakesSound.js";
 import { MusicPlayer } from "./music/MusicPlayer.js";
+import { AnimalSoundBank } from "./AnimalSoundBank.js";
+import { ANIMAL_SPECIES_META, hearAnimal, pitchForAnimal, resolveAnimalSound } from "./animalSoundCatalog.js";
 import { hearFrom, priorityOf } from "./soundRules.js";
 import { SOUND_EFFECTS } from "./synth/effects.js";
 import { SoundMaker } from "./synth/SoundMaker.js";
@@ -51,6 +53,7 @@ export class GameAudio {
         this.maker = maker;
         this.seed = seed;
         this.music = null;
+        this.animals = null;
         this.view = null; // () => the part of the map on the screen
         this.faction = null;
         this.freeAt = new Map(); // id -> when it may start again
@@ -71,6 +74,7 @@ export class GameAudio {
         bus.connect(this.output);
         const fade = (level) => bus.gain.setTargetAtTime(level, this.context.currentTime, MUSIC_FADE_SECONDS);
         this.engine.register("music", { bus: "music", loop: true, howl: { volume: fade } });
+        this.animals = new AnimalSoundBank({ context: this.context, destination: this.output, engine: this.engine });
         this.engine.syncAllGains();
         this.music = new MusicPlayer({ context: this.context, destination: bus, make, seed: this.seed });
         return this.makeEffects(make).catch((error) => log.error("Sound effects could not be made:", error));
@@ -127,6 +131,14 @@ export class GameAudio {
         this.engine.setMuted(sound.muted);
     }
 
+    hasSound(id) {
+        return Boolean(this.engine?.hasSound?.(id) || SOUND_EFFECTS[id]);
+    }
+
+    hasVoice(id) {
+        return this.engine?.getBusOf?.(id) === "voice" || this.engine?.getBusOf?.(`announcer-${id}`) === "voice";
+    }
+
     /**
      * Play a sound. With `at` it comes from that spot of the map: from the side
      * it lies on, quieter outside the screen and not at all far away.
@@ -134,7 +146,18 @@ export class GameAudio {
      */
     play(id, { at = null, volume = 1, carries = false } = {}) {
         const effect = SOUND_EFFECTS[id];
-        if (!effect) throw new Error(`Unknown sound: ${id}`);
+        if (!effect) {
+            if (this.engine?.hasSound?.(id) && this.isAudible()) {
+                const isVoice = this.engine.getBusOf?.(id) === "voice";
+                if (isVoice) {
+                    this.engine.setDucking({ voiceActive: true });
+                    setTimeout(() => this.engine.setDucking({ voiceActive: false }), ALERT_DUCK_MS);
+                }
+                return this.engine.play(id, { volumeScale: volume, priority: isVoice ? 95 : 80 }) !== null;
+            }
+            if (this.engine?.hasSound?.(id)) return false;
+            throw new Error(`Unknown sound: ${id}`);
+        }
         const heard = at && this.view ? hearFrom(this.view(), at, { carries }) : { pan: null, gain: 1 };
         if (!heard || !this.isAudible()) return false;
         const now = this.now();
@@ -146,6 +169,27 @@ export class GameAudio {
         else if (this.engine.play(id, how) === null) return false;
         this.freeAt.set(id, Math.max(now, now + waitMs) + (effect.gapMs ?? MIN_WEAPON_RETRIGGER_MS));
         return true;
+    }
+
+    /**
+     * Play a mastered open-source animal or nature call on the capped `nature` bus.
+     * Louder near viewport centre and when zoomed in; silent off-screen or muted.
+     * @returns {boolean} whether it played
+     */
+    playAnimal(speciesOrSpriteId, event = "call", { at = null, zoom = 1, volume = 1, entityId = 0, young = false, priority = 1 } = {}) {
+        if (!this.animals || !this.isAudible()) return false;
+        const resolved = resolveAnimalSound(speciesOrSpriteId);
+        if (!resolved) return false;
+        const heard = at && this.view ? hearAnimal(this.view(), at, { zoom }) : { pan: 0, gain: 1 };
+        if (!heard) return false;
+        const spec = ANIMAL_SPECIES_META[resolved.species];
+        const pitch = pitchForAnimal(entityId, spec?.pitchRange, young ? 1.2 : 1);
+        return this.animals.playSpecies(speciesOrSpriteId, event, {
+            volume: volume * heard.gain,
+            pan: heard.pan,
+            pitch,
+            priority
+        });
     }
 
     /** Sounds that start while the output stands still would all be heard at once later. */
@@ -160,10 +204,14 @@ export class GameAudio {
     /** Short audible sample when a player releases a volume slider (UI29). */
     playSample(bus = "ui") {
         this.engine.unlock();
+        if (bus === "nature" && this.animals?.playSample?.()) {
+            return true;
+        }
         const sampleByBus = {
             master: "ui-click-a",
             music: "ui-upgrade",
             effects: "building-placed",
+            nature: "ui-select",
             voice: "ui-ready",
             ui: CLICKS[this.faction] ?? "ui-click-a"
         };
@@ -197,6 +245,7 @@ export class GameAudio {
 
     leaveMatch() {
         this.engine.stopBus("effects");
+        this.animals?.stopAll();
         Object.assign(this, { faction: null, view: null, muteKeyTaken: () => false });
     }
 
@@ -209,6 +258,7 @@ export class GameAudio {
         clearTimeout(this.duckTimer);
         for (const remove of this.listeners) remove();
         this.listeners = [];
+        this.animals?.destroy();
         this.music?.destroy();
         this.maker?.destroy();
         this.engine.destroy();

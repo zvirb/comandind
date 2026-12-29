@@ -138,7 +138,7 @@ test("the bar turns red when low, and the overlay draws every kind of vehicle", 
     const truck = scene.entityFactory.createPlayerUnit("supply-truck", 400, 400, "factionA");
     select(truck);
     unit("mine-truck").getComponent(FuelComponent).amount = 0;
-    run(0.2);
-    expect(notice()).toMatch(/Mine truck is out of fuel/);
+    run(1.2);
+    expect(document.getElementById("alert-feed")?.textContent ?? "").toMatch(/Vehicles out of fuel|Low on diesel/i);
     scene.supplyOverlay.render(0.5);
 });

@@ -1028,8 +1028,8 @@ E("EC22", "Base stocks, pipelines, undersea lines, railways and transport upgrad
 # ---------------------------------------------------------------- Ships and docks (Markus, 27 Dec 2026: "We need ships as well and a pier and a naval yard")
 # Unit ids: gunboat, landing-craft, frigate, cruiser. Building ids: naval-yard, pier. Their art and stats are per-faction rows below.
 SHIPS_DOC = "docs/gameplay/ships-and-docks.md"
-NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13",): J(
-    id, title, group, area, size, deps, goal=goal, read=[SHIPS_DOC] if id != "NV01" else
+NV = lambda id, title, group, area, size, deps, goal, do, gate, decisions=("Q13",), read=None: J(
+    id, title, group, area, size, deps, goal=goal, read=read or [SHIPS_DOC] if id != "NV01" else
     ["docs/design-system/unit-roles-balance.md", "src/map/TileMap.js", "src/map/mapFeatures.js", "docs/expansion-2050/units-buildings-and-naval-2050.md"],
     do=do, gate=gate, decisions=decisions)
 NV("NV01", "Ship and dock rules and numbers", "Unit behaviour", "docs/gameplay, public/assets/data", "S", ["F08", "C02", "DS20"],
@@ -1083,6 +1083,7 @@ NV("NV08", "Maps with a sea that ships can use", "Map", "src/map, src/mapgen", "
    ["Skirmish setup gets a water choice: `Land` (as now), `Coast` (one shared sea that every start can reach) and `Islands` (starts parted by water, each with its own strip mine, seep and fields).",
     "On `Coast` and `Islands`, every start has a stretch of straight shore that fits a naval yard and a pier within 40 tiles, and channels are wide enough for a cruiser. No bridge cuts the sea.",
     "MapValidator checks this, and that every start has equally good access. A map that grows for the campaign keeps its sea connected.",
+    "These are normal skirmish maps, where the sea is one way among others. The larger maps on which it is the only way (M66, M67) build on this, so keep the shore and channel code usable for any map size.",
     "The minimap shows the sea clearly."],
    "10 seeds for each choice with 2, 4, 6 and 8 players pass the validator; screenshot of each choice.")
 NV("NV09", "Ships and docks run in a real match", "Unit behaviour", "src/scenes, src/ecs", "M",
@@ -2497,7 +2498,7 @@ J("TW04", "Fire brigade that drives out to fires and keeps away from fighting", 
   gate="Tests: finding the worst fire, driving, putting out, refilling, waiting during a fight and going on after it, turning back under fire, helping a trusted base, trust when shot, saves and replays. GIF of an engine that waits for a fight to end and then saves a house.")
 J("TW05", "Cars, buses and carts in towns, and accidents", "Map", "src/game, src/rendering", "M", ["TW02", "TW07", "M30"], read=[TOWN],
   goal="Streets have traffic that fits the place and the hour, and now and then two cars run into each other.",
-  do=["Cars park at homes and shops, and some drive: to work in the morning, to the shops by day, home in the evening. Buses stop at stops, delivery vans at shops, tractors and carts in villages, bicycles everywhere. Numbers come from TW01.",
+  do=["Cars park at homes and shops, and some drive: to work in the morning, to the shops by day, home in the evening. Buses stop at stops, delivery vans at shops, tractors, horse carts and donkey carts (`n-town-veh-donkey-cart`, GV106) in villages and desert towns, bicycles everywhere. Numbers come from TW01.",
       "They keep to the right side of the road, give way at crossings, stop for people, and pull over for military vehicles, so that they never block an army. Tanks can drive over parked cars, which costs a little trust.",
       "Accidents: now and then, at most one per town in about 10 minutes, and more often at night, in rain, on ice and with a drunk in the road (TW06). Tyres squeal, two cars stand crooked with steam and a broken lamp, drivers get out and argue with their hands, a small crowd looks on, and a tow truck clears the road after a minute. Rarely one catches fire, which calls the fire brigade (TW04). Nobody dies in it.",
       "Traffic only slows near an accident. Military vehicles push past. A player's own vehicles never have such accidents by chance.",
@@ -3769,20 +3770,20 @@ J("TW15", "Police: patrols, traffic, thieves and crowds", "Map", "src/game, src/
       "When an army nears, they clear the main road and warn people to go inside. They never shoot at soldiers and are never commanded. Soldiers of a disliked side get stern looks and parking tickets.",
       "A town without police, because its station is destroyed or it is hungry, has more thieves: stores nearby lose a little, and trust grows more slowly until the station stands again."],
   gate="Tests: rounds, crossing, accident, crowd, army coming, station lost and rebuilt, limits by size of town, saves and replays; no army is ever held up. GIF of a crossing with a policeman and of a chase.")
-J("TW16", "Civil flights: airliners, small planes and helicopters", "Map", "src/ecs/air, src/game", "M", ["CV14", "U13", "GM05", "TW13", "GV42", "GV45"], read=[CIVIL, "src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md"],
+J("TW16", "Civil flights: airliners, small planes and helicopters", "Map", "src/ecs/air, src/game", "M", ["CV14", "U13", "GM05", "TW13", "GV42", "GV45", "GV105"], read=[CIVIL, "src/ecs/air/AirUnits.js", "docs/gameplay/civilian-buildings.md"],
   goal="Airports are busy, and a war in the sky has bystanders.",
-  do=["Flights by a timetable: an airliner comes in over the map, lands, rolls to the terminal, stairs and luggage carts come, passengers walk across, fuel lorry, then it starts again. Propellers on gravel, passenger jets only on concrete and only once the story reaches 1952.",
+  do=["Flights by a timetable: an airliner comes in over the map, lands, rolls to the terminal, stairs, luggage carts and the airport passenger bus (`n-svc-airport-bus`, GV105) come out, passengers board/deboard across the apron, fuel lorry tops up, then it starts again. Propellers on gravel, passenger jets only on concrete and only once the story reaches 1952.",
       "Others now and then: mail plane, flying club, crop duster over wheat, flying boat at a harbour, banner plane on feast days, weather balloon.",
       "Danger: flights stop when the airport is shelled, held by force or aircraft fight within 30 tiles. Those in the air turn away, those on the ground stay and passengers run to the hall. Military planes that land (U29) come first; a civil one circles.",
       "Civil aircraft are neutral. Guns never aim at them by themselves, and radar shows them as white dots. Whoever shoots one down on purpose loses trust in every town and is in all newspapers; every side has a warning before such an order is carried out.",
       "They earn the town something: visitors and goods, so a town with a working airport grows trust and supply a little faster. An evacuation flight takes people out of a town that is about to fall.",
       "At most three in view, no part in finding ways of units, and off at the lowest graphics level except for landings."],
   gate="Tests: timetable by size and year, runway kinds, full airport, danger, military first, no aim by itself, warning, trust, evacuation, limits, same seed giving the same flights, saves and replays. GIF of a landing up to the passengers at the terminal.")
-J("TW17", "People at work: town works, station, port, shops and days out", "Map", "src/game, src/rendering", "M", ["TW02", "TW05", "TW13", "GV45", "GV46"], read=[CIVIL, "docs/gameplay/characters-and-civilians.md"],
+J("TW17", "People at work: town works, station, port, shops and days out", "Map", "src/game, src/rendering", "M", ["TW02", "TW05", "TW13", "GV45", "GV46", "GV105", "GV106"], read=[CIVIL, "docs/gameplay/characters-and-civilians.md"],
   goal="Every building has somebody who works there, and somebody mends what breaks.",
   do=["Add the trades of the page to the archetypes of TW13 as further kinds, each with a workplace, hours, one or two activities and a vehicle if it has one. The 24 that exist stay as they are.",
-      "Rounds: milk in the morning, post, rubbish twice a day, water cart in the desert, coal in the cold, snow plough after snow, lamps in the evening.",
-      "Repairs: the line fitters mend a broken power line of the town, plumbers a burst main, the road gang fills shell holes in streets, slowly and only in quiet times. A player who guards them gains trust.",
+      "Rounds: milk (`n-svc-milk-float`) and bread van (`n-svc-bread-van`, GV105) in the morning, newspaper van (`n-svc-newspaper-van`, GV105) from the press office, post (`n-svc-post-van`), rubbish (`n-svc-dust-cart`) twice a day, water cart (`n-svc-water-cart`) in the desert, ice cart (`n-svc-ice-cart`, GV105) on warm days, beer cart (`n-svc-beer-cart`, GV105) between brewery and inns/cafés, removal lorry (`n-svc-removal-lorry`, GV105) on moving-house events and new household arrivals, coal (`n-svc-coal-lorry`) and town fuel/heating-oil tanker (`n-svc-town-fuel-tanker`, GV106) in the cold or to fuel depots, snow plough (`n-svc-snow-plough`) after snow, lamps in the evening.",
+      "Repairs: the line fitters (`n-svc-tower-wagon`) mend a broken power line of the town, plumbers with the water works van (`n-svc-water-van`, GV105) mend a burst main alongside the gas van (`n-svc-gas-van`), the road gang fills shell holes in streets, slowly and only in quiet times. A player who guards them gains trust.",
       "A building with nobody left in it looks closed. Work stops in danger (TW03) and when the town is hungry."],
   gate="Tests: each trade has a place and hours, rounds by weather and climate, repairs, danger, limits on people and vehicles, saves; 60 FPS over a city. GIF of a morning in a town.")
 J("AU22", "Sounds of aircraft going down", "Audio", "src/audio", "S", ["AU14", "C28"], read=["docs/gameplay/aircraft-crashes.md", "docs/design-system/audio-language.md"],
@@ -3932,7 +3933,7 @@ J("TW34", "Work in a town: jobs, skills, and what comes first", "Economy", "src/
 J("TW35", "How civilians gather: wood, stone, scrap, fish and gardens", "Economy", "src/ecs/economy, src/game, src/map, public/assets/data", "L", ["TW34", "EC14", "M50"],
   read=[PLAYTOWN, "docs/gameplay/where-resources-come-from.md", "docs/gameplay/farms-and-herds.md", "src/ecs/economy/haulage.js"],
   goal="Markus, 29 Dec 2026: \"how a civilian population might also collect resources\". A town gathers with hands and carts, from many small places close to home.",
-  do=["The table of the page: woodcutters fell real trees of the map and a cart brings the trunks, quarrymen dig at the rim of a pit, the rag-and-bone cart gathers steel and copper from ruins and wrecks (EC10), fishermen, gardeners and shepherds bring food.",
+  do=["The table of the page: woodcutters fell real trees of the map and a timber cart (`n-svc-timber-cart`, GV106) brings the trunks to the sawmill, quarrymen dig at the rim of a pit, the rag-and-bone cart gathers steel and copper from ruins and wrecks (EC10), fishermen, gardeners and shepherds bring food.",
       "A ruin gives back a quarter of its material: a chain of people passes and cleans bricks. It costs time and no money.",
       "Trees fall one by one, leave a stump and grow again slowly; a tree nursery plants new ones. With none near by the way gets longer, and the hut says so.",
       "A town pit takes up to four quarrymen at the rim of a seam and brings 6 concrete a minute, an army's mine 90. Both can work on one seam, neither closes the other, and a pit never stands where a mobile mine would unpack. It is the first stage only: a mine of the town's own comes with TW44.",
@@ -3991,7 +3992,7 @@ J("TW41", "What a town is known for, and towns that help each other", "Economy",
   goal="No two towns are the same, because each lives from something else.",
   do=["At the step to small town the player picks one of seven livings: farms, harbour, mine, railway, factories, university, holidays. Each needs something on the map, makes its work a quarter better, gives one landmark and has a danger of its own (table of the page).",
       "It can be changed once an hour of match time, slowly and at a price, for the day when the mine closes.",
-      "From big town on a cart of ten settlers founds a second town, at least 25 tiles away. Towns share plans and send each other what is spare, by road, rail or ship, in the way of EC57.",
+      "From big town on a covered settler cart (`n-build-settler-cart`, GV106) of ten settlers founds a second town, at least 25 tiles away. Towns share plans and send each other what is spare, by road, rail or ship, in the way of EC57.",
       "The generator gives every civilian start ground for at least three of the livings."],
   gate="Tests: each living, its need, gain and danger, change, founding, distance, sharing, a cut road between two towns, 5 seeds with three livings each, saves and replays. Headless: no living is more than 15% ahead of the others after two hours.")
 # Markus, 29 Dec 2026, on the rows above: "Build roads, train stations and let them have their own mines".
@@ -4026,6 +4027,14 @@ J("TW44", "The town's own mine: from a small pit to a winding tower", "Economy",
       "Armies can buy the ore, guard the mine or let it be. An army that drives the miners out loses the trust of every town. TW20 stays: a town never becomes the best source of anything.",
       "Towns led by the computer open one mine at most, at the pace of TW31."],
   gate="Tests: patch free, taken by an army, asked for by both at once; each ore, with and without foundry; half the people; no power; water, crack, rescue; no way out for the ore; two mines in a city; saves and replays. On 10 seeds every army has the same metal as before and each mayor one patch within 40 tiles by road. Output per minute beside an army's mine, as a chart. GIF from the gallery to the foundry.")
+J("TW45", "City trams and streetcars: routes, stops, depots, fares and power cuts", "Map", "src/game, src/rendering, src/ecs/economy", "M", ["TW05", "TW37", "GV106", "CV39"],
+  read=[PLAYTOWN, CIVIL, "docs/gameplay/life-in-towns.md"],
+  goal="Big towns and cities run electric streetcars (`n-svc-tram`, GV106) between `n-1950-tram-stop` stops and the `n-1950-tram-depot` (CV39), carrying residents to work and shops without blocking armies.",
+  do=["Route loop: lay embedded street-rail links along 2- or 3-tile paved roads joining a `n-1950-tram-depot` to two or more `n-1950-tram-stop` islands. Trams follow the 16-direction headings along curves.",
+      "Schedule & passengers: dispatch from the depot by hour (more trams at morning and evening peaks, fewer at night, parked in the depot after midnight). Residents step on and off at stops; trams extend service reach along the street network (TW37) and earn small fares (TW36).",
+      "Power & damage: trams run on town electricity (EC21/TW37). In a power cut or blackout they coast to a halt with dark interiors until power returns. They stop and ring their bell for pedestrians, pull clear of junctions and yield to military vehicles so armies are never blocked.",
+      "Danger: when shots fall nearby, trams halt, passengers exit to shelter (TW03) and the depot holds further departures until quiet returns. A damaged tram clears to the depot once repaired or tow-cleared."],
+  gate="Tests: loop routing and 16-direction curve following, peak vs night timetable, passenger pickup/fares, power-cut halt and resume, danger shelter exit, zero military blocking, saves and replays; 60 FPS with 8 trams running. GIF of a tram looping between two stops and a depot.")
 J("GM39", "Build a town: a game mode without an army", "Game modes", "src/game, src/ui, src/scenes, public/assets/data", "M", ["TW35", "TW39", "TW40", "TW42", "TW43", "TW44", "UI64", "UI65", "GM01", "GM02"],
   read=[PLAYTOWN, "docs/design-system/screen-flows.md", "src/ui/skirmishSetupModel.js", "src/game/winConditions.js"],
   goal="Markus, 29 Dec 2026: \"add a gameplay version ... where you can play as the civilian player and construct cities and towns\". This is the first version that can be played, in peace; GM18 is the seat in a war.",
@@ -4342,7 +4351,7 @@ CM("CM02", "Grow the map for each mission", "M", ["CM01", "LM01", "LM03", "HM01"
    "Mission 1 is a square map (its size is Q61). From then on every mission doubles the width and the height, so the map keeps its shape and holds four times the ground: 128, 256, 512 and 1024 tiles a side.",
    ["The mission names the direction the new ground lies in (Q57), one of eight, and `growMap(map, direction, ground)` in src/map/growMap.js does it. If the player started bottom left, `northeast` leaves the old map in the bottom left corner. If the enemy comes from behind a player who started at the bottom, `south` leaves the old map at the middle of the top edge.",
     "`ground` is a whole map of the new size, generated from a seed or read from a map file; its tiles under the old map are not used. Leave out its strip mines, seeps, herds and crystals that touch the old ground, and give the scene the rest. The new ground always brings its own crystal fields, food and strip mine sites.",
-    "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places.",
+    "Blend the seam: ground, water, cliffs and roads run on, and the largest vehicle can cross in at least two places. A mission may later ask for water instead (CM15), so keep opening the way (`openSeam`) a step of its own that can be left out.",
     "Growing to 1024x1024 took 5 to 8 s in a test browser on 27 Dec 2026, nearly all of it route planning data (NavMap). Measured again on real ground that day: 1.7 s from 256 to 512 and 6.4 s from 512 to 1024, 84 to 87% of it NavMap; 2048 took 21 to 30 s. Compute only the new sectors and those along the seam, keep the old ones, and do it in slices or in a worker, with a progress bar. No single pause over 50 ms.",
     "The new ground starts unexplored; the old one stays explored."],
    "Tests: four missions in a row in different directions, corner and edge, with all buildings unmoved; a 1024x1024 map keeps 60 FPS and a unit can be sent from corner to corner; screenshots of the map after each mission.", ["Q57", "Q61"])
@@ -4409,7 +4418,8 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
        ["Read docs/expansion-2050/storyboard-1950-first-war.md (section 'How the campaigns follow the story') and docs/expansion-2050/campaign-scripts-1950-first-war.md for each mission's `growMap` direction, `CM03` base-damage transition, C&C channel-flip briefing cutscene, three-channel live radio cues and rival post-mission newspaper front pages.",
         f"Let the missions suit how the faction plays: {side}.",
         "Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).",
-        "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged."]
+        "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.",
+        "Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later."]
        + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
        "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.", ["Q60"],
        read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE])
@@ -4422,7 +4432,7 @@ A("AI03", "Economy management", "S", ["AI02", "AI41", "EC02", "HM03", "HM04", "E
 A("AI04", "Army composition and counters", "M", ["AI02"], "Builds counters to what it has seen.", "Sim test.")
 A("AI05", "Attack waves and target choice", "M", ["AI04"], "Gathers, attacks weak points, retreats when losing.", "Sim test.")
 A("AI06", "Base defence response", "S", ["AI05"], "Pulls units home when the base is attacked.", "Sim test.")
-A("NV10", "Computer players use ships", "M", ["AI05", "NV09", "NV11"], "On maps with a sea, the opponent builds a naval yard and a pier, embarks airfield-built carrier-capable planes onto its aircraft carrier's deck (`NV11`) once it has one and keeps the carrier behind its frigates, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
+A("NV10", "Computer players use ships", "M", ["AI05", "NV09", "NV11", "AI56"], "On maps with a sea, the opponent builds a naval yard and a pier, embarks airfield-built carrier-capable planes onto its aircraft carrier's deck (`NV11`) once it has one and keeps the carrier behind its frigates, guards its coast and its offshore oil rigs, shells bases from the water and lands an army on a beach. The yard, the landing craft and the landing itself come from AI56: use them, and add the rest here. On `Islands` maps it always does, since there is no other way across. On `Land` maps it never spends on ships.", "Sim test per kind of map.", ["Q13"])
 A("AI07", "Difficulty levels", "S", ["AI06"], "Levels per Q25 differ in reaction time, efficiency and (Brutal) bonuses.", "Win-rate ladder test.", ["Q25"])
 A("AI08", "Headless AI vs AI harness", "M", ["AI01"], "Runs matches headless at max speed and reports winner, length, stats.", "3 seeds finish within 20 game minutes.")
 A("AI09", "Scripted micro: focus fire, retreat, kiting", "M", ["AI05"], "Unit-level tactics for the AI side. Shared fire within a team is U60 and an orderly retreat is U62 (docs/gameplay/teams-and-parade.md), for players and computer players alike: build here only what goes beyond them.", "Sim test.")
@@ -5745,6 +5755,9 @@ GSH = [
     ("GV100", "Animals of the arctic", "For M65, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: ringed seal lying, looking up, slipping into its hole; musk ox with calf, walking, snorting, standing in a ring; arctic fox and arctic hare, white and brown; snowy owl on a stone and in flight; little auks and gulls singly and as a cloud, sitting on a cliff; backs and breath of beluga and narwhal. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV101", "Peaceful animals of the jungle", "For M64, in the manner, light and size of the finished animals (`scripts/art/hd/animals`), 16 directions: two kinds of monkey sitting, climbing, leaping, shouting and running off with a sack; parrots and macaws on a branch, in pairs and as a flock; water buffalo wild, tame, wading, with a cart and a plough; South American and Malayan tapir; capybara family; sloth; heron, stork and kingfisher; turtles on a log, butterflies, fireflies. Walk, run, eat, rest, alarm, fall. No blood.", []),
     ("GV104", "Townspeople who gather: woodcutters, quarrymen, brick chains, carts and gardeners", "For TW35 (docs/gameplay/play-as-civilians.md). 1950s first, on the shared civilian figures, in 8 directions and in the clothes of each region. Felling and sawing a trunk, a tree that falls, planting a young one; pick, barrow and rope hoist at a small pit; miners with lamps who go down, push a tub, come up black, wash and walk home, and a rescue with ropes and stretchers (TW44); a road crew that shovels, rakes and rolls, with a steam roller (TW42); people in a line who pass bricks and knock off the mortar; a rag-and-bone cart with a horse or donkey and one pushed by hand, empty, half and full; casting and hauling a net, mending it; digging, hoeing, picking fruit from a ladder, feeding hens, milking; carrying water with a yoke. Also families who arrive and leave: suitcases, bundles, a full handcart, waiting on a platform, looking for a house number, waving goodbye. At least 3 versions of each; nobody looks ragged or comic.", []),
+    ("GV107", "A beach at work: supply dump, towed harbour, route markers and floating crates", "For EC73, EC74 and NV20 (docs/gameplay/across-the-water.md). Supply dump of 3x3 tiles in the 1950s dress of each side, at five levels from empty to full: crates, drums under nets, boxes, a tent, a signal lamp, a hand crane; being set up, burning, burnt out and blown up. Towed harbour: floating concrete and steel pieces singly, in tow, joined as a pier with a roadway, ramp to the sand and head with a crane; swaying, cracked, sunk with only the top showing; straight pieces in 16 directions. Beach flags for wide, narrow and hidden, a tape lane, tracks and wet marks, beached empty craft. Crates and drums that float. Icons for landing, wave, sea route and minutes of supply, readable without colour. Same sun, shadow and size as the ships and buildings. A 2050 version later.", []),
+    ("GV105", "Missing 1950s service and delivery vehicles: airport bus, bread/newspaper/water vans, ice/beer carts and removal lorry", "Closes the 7 road-vehicle omissions from docs/gameplay/civil-services-and-flights.md left out of GV46 (scripts/art/hd/service-vehicles-catalog.mjs): airport passenger bus (`n-svc-airport-bus`), ice cart (`n-svc-ice-cart`), bread van (`n-svc-bread-van`, used by TW08 'Bread van is late'), beer cart (`n-svc-beer-cart`, pairs with brewery CV38), newspaper van (`n-svc-newspaper-van`, pairs with newspaper office), removal lorry (`n-svc-removal-lorry`, used by TW08 'Moving house'), and water works van (`n-svc-water-van`, completing 'gas and water van' alongside `n-svc-gas-van`). Same format as GV46: under `art/shared/n-svc-<id>/`, 8 directions with `parked`, `driving`, `working`, `crashed` and `burnt` states, `team: false`, 1947-1956 look, HD PBR lighting and camera angle. Zero red cross or red crescent, zero real airline, badge or maker.", ["GV46"]),
+    ("GV106", "Missing 1950s town transit, haulage and rural vehicles: tram, donkey cart, settler wagon, timber cart and town fuel tanker", "Closes the remaining civilian vehicle gaps across docs/gameplay/play-as-civilians.md and docs/gameplay/life-in-towns.md not covered by TW07, GV43, GV46, GV47 or GV104: 1950s electric city tram/streetcar (`n-svc-tram`, matching `n-1950-tram-stop` and CV39 `n-1950-tram-depot`; 16 directions for curved rails, with `parked`, `driving`, `lit` night lamps, `crashed` and `burnt`), donkey cart (`n-town-veh-donkey-cart`, complementing `n-town-veh-horse-cart` for desert and rural streets), covered settler/refugee cart (`n-build-settler-cart`, for founding towns and 'five carts of refugees'), felled-trunk timber cart (`n-svc-timber-cart`, for woodcutters in TW35), and civilian town fuel/heating-oil tanker (`n-svc-town-fuel-tanker`, distinct from airport `n-svc-fuel-lorry` and military tankers). 8 directions for wheeled/cart vehicles and 16 for the tram, `team: false`, 1947-1956 look, HD PBR lighting and camera angle. Zero real brand or maker.", ["TW07"]),
     ("GV102", "Animations: cards, meals, a smoke, flirting, sleeping and camping", "For U65 and TW32. Markus, 29 Dec 2026: \"card games, sit and eat, smoke cigarettes, flirt, sleep/camp\", for soldiers and townspeople. On the shared figures of soldiers and civilians, beside the resting poses of GV40, which stay. Cards: deal, hold, look, slap down, win, lose, throw them away; sitting on a crate, chair and the ground, two to four around one table, crate or helmet; dominoes and backgammon as well. Meals: mess tin, bread, soup from a field kitchen, a table with cloth, picnic, drinking, wiping the mouth. Smoking: strike a match behind the hand, light another's, draw, breathe out, flick, tread out; a thin wisp and a glowing dot at night; cigarette and pipe, no brand names, grown-ups only. Flirting, grown-ups only and harmless: lean on a wall, straighten the hair or cap, offer a flower, laugh, look away, link arms, dance slowly, be turned down. Sleeping: on the back, side, sitting against a wheel, under a blanket, in a hammock; waking slowly and with a start. Camp: bedroll, small tents of the three sides and of civilians in each climate, being put up and taken down, camp fire in three strengths and gone out, kettle, packs, a guard who stamps his feet. 1950s first. In 8 directions; several people around one table are one picture for each seat, so that they can be mixed. At least 3 versions of each scene.", []),
     ("GV103", "Raised and buried stretches of track, pipe and power line, and level crossings", "For EC71 and EC72 (docs/gameplay/power-and-transport.md, Over and under). Track: ramp up in 4 pieces, low bridge of steel or timber on piers high enough for a tank with its gun, ramp down into a cutting, mouth of an underpass with walls, in straight and diagonal directions. The bridge in two layers, above and below, so that a tank under it is hidden only where the deck is, and the deck fades when the player's own unit is below. Pipe: a square arch over the road on two frames, and the two ends where it goes into the earth with a valve and a marker post. Power line: tall pylon for wide spans, a pole where the cable goes down, marker stones. Level crossing with planks, lamp, bell and a bar that comes down. Each whole, damaged, fallen and mended, and being built. The three sides differ a little: UN painted steel and concrete, the Front timber and salvaged girders, Geneva slim and neat. 1950s first. Light, shadow and size like the finished lines (`src/ui/kit/lineArt.js`).", []),
     ("GV88", "Hot springs, thrown blades, pressure pipes and streams at a weir", "For EC60, EC61 and M57 (docs/gameplay/clean-power.md). Hot spring in three climates: pale crust with rings of ochre, blue-green pool and slow steam that leans with the wind, 3x3 tiles, four versions; the same with a station on it. Pressure pipes as pieces that the game lays up a slope or cliff: straight, bend, support, whole, spraying and broken. A rotor blade that spins off and lies on the ground, for both eras. White water below a weir, a wave that runs downstream, wood that drifts. Glow, haze and dead ground round a broken 2050 reactor.", []),
@@ -7240,7 +7253,7 @@ J("EX14", "2050 campaign rules: a shared choice, sabotage unseen, families to mo
       "Rationed supplies: a mission can lower the ammunition and fuel that arrive as time runs."],
   gate="Deterministic tests for each rule: both answers and no answer reach the last missions, an alarm count loses, a bus arrives late, a battery refuses and each way on works, the superweapon fires once and only with its beacon.")
 _EX_CAMPAIGNS = (
-    ("EX15", "A", "Mandate", "The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater", "holding ground with crewed heavy armour and guns, and moving people out of the way", ["EX14", "EX06"]),
+    ("EX15", "A", "Mandate", "The Frozen Line: Crack in the Frost, The Fifty-Kilometre Ash, Chokepoint Gibraltar, Ridge Above the Crater", "holding ground with crewed heavy armour and guns, and moving people out of the way", ["EX14", "EX06", "CM15"]),
     ("EX16", "C", "Syndicate", "Market Correction: Quiet Audit, White Drop, Helios-4 Blackout, Falling Rock", "sabotage and money first, then few, costly machines without crews on wheels, tracks and wings", ["EX15", "EX08"]),
     ("EX17", "B", "Reclamation Front", "Soil and Signal: First Frequency, Glass Thread, Ninety Seconds, Eight Minutes to Dust", "cheap drones, hovercraft and landing craft, on borrowed power", ["EX16", "EX07"]))
 for cid, fk, fname, part, side, cdeps in _EX_CAMPAIGNS:
@@ -7250,6 +7263,7 @@ for cid, fk, fname, part, side, cdeps in _EX_CAMPAIGNS:
       do=["Read the section 'The three campaigns' in Storyboard II and docs/expansion-2050/campaign-scripts-2050-reclamation-war.md for each mission's `growMap` direction, `CM03` base-damage transition, SDR channel-flip briefing cutscene, three-channel live radio cues and rival post-mission media feeds.",
           f"Let the missions suit how the side plays: {side}.",
           "The base, ranked units and part of the stockpile carry over by the same rules as in the First War campaigns (CM01, CM02).",
+          "Where the script puts a sea between the player and the goal (Chokepoint Gibraltar, Helios-4 Blackout, Ninety Seconds), use the water seam, landing and supply goals of CM15.",
           "Give the last mission both versions, for a truth that was told and one that was kept quiet."],
       gate="All 4 missions won in a browser play-through, carrying the base from one to the next, with both versions of the last one; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.",
       decisions=["Q57", "Q58"])
@@ -10086,6 +10100,36 @@ RUN_CHOICES = [
         "why": "A camp of 20 people can't pay for or run a railway, and with a halt the first train still comes early.",
     },
     {
+        "date": "2026-12-29", "job": "GM41", "question": "Is play across the water a mode of its own or only a kind of map?",
+        "chose": "A mode of its own in the setup, with larger maps, richer middle islands and an extra way to win; units, prices and tiers stay the same",
+        "instead_of": ["Only another map choice in the normal skirmish", "A mode with its own units and prices"],
+        "why": "He asked for a mode. The same units keep it balanced with everything else, and the map alone gives no reason to leave home.",
+    },
+    {
+        "date": "2026-12-29", "job": "EC73", "question": "What happens to an army that is cut off from supplies?",
+        "chose": "Nothing beyond what is missing: vehicles run dry, repairs and building stop",
+        "instead_of": ["Units lose health or fight worse over time"],
+        "why": "His fuel rule already does the work, and a hidden penalty is hard to understand.",
+    },
+    {
+        "date": "2026-12-29", "job": "EC74", "question": "How do goods cross the sea before the container ship of tier 3?",
+        "chose": "Landing craft carry 24 goods on a route with the same orders as a railway",
+        "instead_of": ["A new small cargo ship", "Goods only from tier 3 on"],
+        "why": "Basic ships from the start is his answer to Q75, and a craft that does both makes the player choose between more troops and more supplies.",
+    },
+    {
+        "date": "2026-12-29", "job": "GM42", "question": "How is such a match won besides by destroying everybody?",
+        "chose": "By holding a supplied base on a rival's home land for 15 minutes, ticked at the start in this mode",
+        "instead_of": ["Only by destroying everybody", "Points for islands"],
+        "why": "It rewards the landing and the supply line that he asked for, and nobody has to search the islands for the last building.",
+    },
+    {
+        "date": "2026-12-29", "job": "CM16", "question": "How does play across the water change the campaigns?",
+        "chose": "Four of the twelve missions of the First War get a real sea crossing after they are built with a way by land; no new missions, same story",
+        "instead_of": ["Make the campaigns wait for all ships", "Add invasion missions", "Leave the campaigns on land"],
+        "why": "The story already has the freighter to Genoa and the strait before Station One. The first campaign shouldn't wait for some twenty rows of ships.",
+    },
+    {
         "date": "2026-12-28", "job": "U15", "question": "How should veterancy XP split target value between damage dealt and the killing blow?",
         "chose": "50% proportional to damage dealt against target max HP and 50% on the killing blow (1.0x target cost for a solo kill against [1.0, 2.5, 4.5, 7.0, 10.0]x own-cost rank thresholds)",
         "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
@@ -10115,6 +10159,12 @@ RUN_CHOICES = [
         "instead_of": ["Waiting for an oil rig before starting Tier 3 research", "Trading concrete/steel in a pre-order loop", "Leaving hard building caps with unspent thousands"],
         "why": "Baseline matches stalled at 6 building kinds and 89-93% Tier 2 research with steel piling past 750; the tuned rules push all three factions to 13-14 kinds, 11-17 guns, 4 mines, 2 linked bases, and 1.3-2.2 minutes of unused stock at 20 minutes.",
     },
+    {
+        "date": "2026-12-29", "job": "CM01", "question": "What per-resource cap bounds the 25% campaign stockpile carry-over in rules.json?",
+        "chose": "200 units per resource (reached at 800 banked), stored at campaign.carryOver.stockpileCap alongside stockpileShare: 0.25 in rules.json",
+        "instead_of": ["100 units per resource", "500 units per resource"],
+        "why": "200 units matches one full resource field (180-250 in rules.json), rewarding players who finish a mission with healthy reserves while keeping the next mission's opening economy meaningful.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -10130,6 +10180,163 @@ PRIORITY = [
     ["*"],
     ["Foundation", "Multiplayer", "Unit learning (ML)", "Ollama advisor", "2050 expansion", "Release"],
 ]
+
+# ---- Across the water. Markus, 29 Dec 2026: "add a skirmish game mode that encourages expansive play. That is, large maps with large
+# seperating seas or large rivers that mean that attacking an enemy requires better resource management and beach head invasion and base
+# building or logistics considerations to win the skirmish. ... consider how it modifies campaigns as well."
+WATER = "docs/gameplay/across-the-water.md"
+
+J("M66", "Two shores and Islands: large maps parted by an open sea", "Map", "src/mapgen, src/map, public/assets/data", "L", ["NV08", "M46", "LM01"],
+  read=[WATER, "docs/gameplay/sinking-ships.md", "src/mapgen/index.js", "src/mapgen/MapValidator.js", "src/map/mapFeatures.js"],
+  goal="Maps on which nobody reaches a rival by land, and the crossing is long enough to need a plan.",
+  do=["Two kinds: `Two shores` (one sea between two coasts; the sides of an alliance share a coast, sides without one are spread evenly over both) and `Islands` (a large island for each start). Both have smaller islands in the middle, large enough for a second base.",
+      "Sizes in rules.json for this mode: 384 a side for 2 sides, 512 for 3 to 4, 768 for 5 to 8, with 35 to 50% water. The open sea between home shores is as wide as a landing craft sails in 2 to 3 minutes: work the width out from its speed, about 120 tiles, and never store it as a number of its own.",
+      "The coast is mostly cliff, rock and marsh. Each home shore has four to six beaches: wide (4 craft side by side, open way inland), narrow (2, one road through a gap) and hidden (1, a long way round). The map stores each beach with its kind, width and way inland, for the landing plan (NV19) and the computer players.",
+      "Every start has deep water at its own shore for a yard and a pier. The route from each home shore to the next one is about equally long for all.",
+      "The validator refuses a map with a way by land between rivals, a home shore with fewer than four beaches, or one with no way from beach to base for the largest vehicle on its wide beaches."],
+  gate="10 seeds of each kind with 2, 3, 4, 6 and 8 sides, with and without alliances, pass the validator; crossing times differ by at most 10% between sides. A 768 x 768 map is ready in under 30 s with the page still responding, and keeps 60 FPS. Pictures of a whole map of each kind in two climates.")
+J("M67", "Great river: a map cut by a river too wide for a simple bridge", "Map", "src/mapgen, src/map", "M", ["M66", "BR01", "BR02"],
+  read=[WATER, "src/mapgen/SkirmishTerrain.js", "src/mapgen/MapValidator.js"],
+  goal="The same problem inland: everybody sees the other bank, and the few ways over are what the match is about.",
+  do=["A river 16 to 30 tiles wide runs from edge to edge, with bends, side arms, sandbanks and river islands. Three or more sides get a fork, so that each has its own bank.",
+      "Two or three long steel bridges (BR01) for the whole map, never one alone. Three to five narrows of at most 8 tiles, where engineers can lay a pontoon bridge (BR02). Landing craft and gunboats can sail the whole length.",
+      "Banks follow the beach kinds of M66: steep, reeds, or flat enough to land. The current is only for show and doesn't move ships.",
+      "Each side has a stretch of bank for a yard and a pier. All starts are equally far from the nearest bridge and narrows.",
+      "If all bridges have fallen, the map can still be crossed by craft and pontoon: the validator checks it."],
+  gate="10 seeds with 2, 4, 6 and 8 sides pass the validator, also with all bridges gone; ships sail from edge to edge; tanks cross by bridge, pontoon and craft. Pictures of a whole map in two climates.")
+J("M68", "What lies where: home feeds you, the middle makes you strong", "Map", "src/mapgen, public/assets/data", "M", ["M66"],
+  read=[WATER, "docs/gameplay/where-ore-lies.md", "docs/gameplay/where-resources-come-from.md", "src/mapgen/ResourcePlacer.js"],
+  goal="A reason to leave home. If all goods lay beside the start, both sides would sit behind their sea.",
+  do=["Home has everything for tier 1 and enough diesel, copper and crystal to research and use tier 2. Nobody can be starved out at home, and seams don't run dry (EC46).",
+      "The rich ground lies in the middle, on islands or river islands: copper mountains, oil, large crystal fields, by the rules of `where-ore-lies.md`. About half of all copper, diesel and crystal of the map is there. A side that holds none reaches tier 3 about 20 minutes later than one that holds its share.",
+      "One middle island in three has something else worth a landing: a neutral town with a harbour, an old airfield or a lighthouse.",
+      "Each side has a middle place that is nearer to it than to the others, and at least one lies equally near to two rivals.",
+      "The shares are numbers in rules.json, and a check prints for each map what every side has at home, near and far."],
+  gate="Table for 10 seeds of each kind: goods at home, near and contested per side, at most 10% apart. Headless on 4 seeds: a computer player held to its home reaches tier 2 but falls behind one that takes its middle place.")
+NV("NV18", "Ships have a tank", "Unit behaviour", "src/ecs/supply, src/ecs, public/assets/data", "S", ["NV07", "FU01"],
+   "A fleet far from home needs a harbour. Without fuel for ships, warships could wait off a rival's shore for ever.",
+   ["By the rules of docs/gameplay/fuel-and-supply.md, with numbers in units.json: a full tank lasts for about four crossings of 120 tiles, less at full fire. All sides burn diesel, Geneva with its better engines.",
+    "Ships fill at a naval yard, at a pier and at a towed harbour (NV20) out of the stock of that base. With nothing left there they fill for free at a quarter of the speed, as vehicles do.",
+    "Below a quarter an idle ship goes home by itself and one on orders warns. An empty ship drifts at a tenth of its speed and can still shoot; another ship can tow it. So nobody is stuck at sea for good.",
+    "This holds on every map with a sea. Aircraft on a carrier use the ship's own store (NV11)."],
+   "Tests: burning, filling at each place, empty stock, going home, drifting and towing, saves and replays; no ship is stranded in 4 headless matches on a coast map.")
+NV("NV19", "Landing in waves: one order for a whole invasion", "Unit behaviour", "src/ecs, src/core/CommandSystem.js, src/game", "L", ["NV05", "NV07", "U24", "M66"],
+   "Twenty ships and forty units sent one by one arrive one by one, and die that way.",
+   ["`Land here`: select craft, warships and the army, choose a beach. The game proposes waves that can be changed: 1 soldiers and engineers, 2 tanks, 3 guns and repair, 4 supplies and a builder.",
+    "Units drive to the shore or pier and board by wave, those from further away too. The order says what doesn't fit and how many craft are missing.",
+    "Ships gather off the home shore, sail in formation at the pace of the slowest with warships outside, and keep clear of known wrecks (NV14). Warships and aircraft shell the beach first, for a time that the player sets, 0 to 60 seconds.",
+    "Waves land one after the other, each when the beach is free. Units off a ramp move inland at once to make room, take cover and hold until the last wave is ashore. Empty craft go back by themselves for the next load.",
+    "Under fire the player decides beforehand: land anyway, take the second beach, or turn back when more than a third of the craft are lost. It can be called off until the ramps drop. `Take them home` does the same the other way round.",
+    "Works across a river, and with helicopters that carry soldiers (U23) as a wave of their own. High waves in a storm (M15) hold a landing back, with a warning first.",
+    "The whole operation is one command with its data, so that it works in saves, replays, online and for computer players."],
+   "Tests: waves in order, too few craft, unit lost while boarding, full beach, second beach, turning back, called off, taken home, river, storm, two landings of allies on one beach, saves in every phase, same result twice. In 10 headless landings against the same guards, waves keep clearly more units alive than craft sent singly. GIF of a landing in four waves.",
+   read=[SHIPS_DOC, WATER, "src/core/CommandSystem.js"])
+NV("NV20", "Towed harbour: a pier where there is no deep water", "Base building", "src/ecs/building, src/ecs, public/assets/data", "M", ["NV06", "BR02", "EC73"],
+   "The beach that is easy to take is rarely one where big ships can unload. In June 1944 the Allies towed their harbours along.",
+   ["From tier 2 a naval yard makes harbour pieces for steel and concrete. A landing craft or any larger ship tows one slowly. Engineers join four to eight of them into a pier from the beach to deeper water, within about two minutes.",
+    "It works as a pier (NV06): two ships at once, three times as fast as a beach, ships fill their tanks. It needs a supply dump or headquarters on the land side. Vehicles up to a tank drive over it; builders and the heaviest still land on the sand.",
+    "Weak: each piece has its own health. A storm (M15) shakes loose pieces on an open shore, after a warning; mending costs one piece. Engineers can take it apart and tow it on.",
+    "Refused where it would close a channel or where a real pier fits, with the reason."],
+   "Tests: towing, joining, each refusal, speed against beach and pier, pieces lost with units on them, storm, taken apart, taken over, routes of ships and vehicles, saves and replays; GIF.",
+   read=[SHIPS_DOC, WATER])
+J("EC73", "Supply dump: an army on a beach lives from what lies there", "Economy", "src/ecs/economy, src/ecs/supply, src/game/baseStocks.js, public/assets/data", "M", ["NV05", "EC22", "FU01"],
+  read=[WATER, "src/game/baseStocks.js", "src/ecs/supply/SupplySystem.js", "docs/gameplay/fuel-and-supply.md"],
+  goal="Between the first soldier ashore and the first headquarters there is nothing today that can hold goods, so a landing has fuel for one tank filling and then stops.",
+  do=["The first craft that lands with goods sets up a dump by itself above the beach, 3 x 3 tiles, in seconds and without a builder. Trucks can set one up inland too. Two dumps lie at least 20 tiles apart.",
+      "It is a small base with its own stock, up to 60 of all goods together: a third kind of depot in `DEPOT_TYPES`. Energy isn't kept there. When a headquarters goes up within reach, the dump becomes part of that base.",
+      "Vehicles within 5 tiles refuel and are slowly repaired out of its stock, and supply trucks load there.",
+      "Engineers build field works within 8 tiles from it: sandbags, walls, light poles, trenches where they exist, and the small guns of tier 1 that need no power. Nothing is made there and no tier is researched. Everything else needs a headquarters (Markus, 28 Dec 2026: a headquarters builds only in its own base).",
+      "Hit, it burns by what is in it: diesel most. Enemy engineers take it with all that lies there. The owner can blow it up or load it again.",
+      "No hidden penalty for being cut off: what is missing can't be used, and that is enough. The panel says how many minutes the diesel lasts at the present use."],
+  gate="Tests: set up by craft and truck, limit, distance, refuel, repair, field works and what is refused, joined with a new base, burnt, taken, blown up, one stock never spent by another base, computer player, saves and replays. Headless: 14 tanks on a beach fight on with two craft that bring diesel and stand still without. GIF.")
+J("EC74", "Sea route: landing craft that supply a beach by themselves", "Economy", "src/game/lineOrders.js, src/ecs/economy, src/ecs, public/assets/data/rules.json", "M", ["EC73", "EC68", "NV06"],
+  read=[WATER, "src/game/lineOrders.js", "docs/gameplay/power-and-transport.md"],
+  goal="Goods across the sea from tier 1 on, long before the container ship (NV16, tier 3).",
+  do=["Click a dump, pier or base and then another across the water, or a craft and then both: that is a sea route, with the orders and panel of EC68 (`Bring diesel from home to the beach, keep 40 there`). A landing that has succeeded offers one.",
+      "Any number of landing craft can be put on a route. Each carries 24 goods, mixed by what is short, builds first. On a beach unloading takes about 30 seconds, at a pier 10. Over 120 tiles that makes about 4 goods a minute for each craft.",
+      "What is under way counts, so nothing is sent twice. A craft that finds the beach under fire waits out of range and says so.",
+      "Convoys: craft wait for each other if the player wants, and warships can be told to go along (U24, U47). A route avoids places where ships were lost, if there is another way.",
+      "A sunk craft leaves crates that float for two minutes; any ship can fish them out (EC28).",
+      "Container ships (NV16) use the same routes between quays, undersea pipe and cable (EC21, EC22) take over diesel and power once both ends have a base, and the list of routes (UI51) shows them all."],
+  gate="Tests: marks reached and not passed, several craft, mixed loads, beach under fire, dump lost with goods under way, convoy, way round, crates, no craft left, saves and replays. Table: goods a minute over 60, 120 and 200 tiles with 1, 2 and 4 craft, by beach, pier and towed harbour. GIF of a route.")
+J("GM41", "Across the water: a skirmish in which the attack has to be shipped", "Game modes", "src/game, src/ui, public/assets/data", "M", ["M66", "M68", "EC74", "NV09", "NV19", "AI56", "UI32", "GM01", "GM02"],
+  read=[WATER, "src/ui/skirmishSetupModel.js", "src/game/winConditions.js", "docs/design-system/screen-flows.md"],
+  goal="Markus, 29 Dec 2026: \"add a skirmish game mode that encourages expansive play ... large maps with large seperating seas or large rivers\". It puts the maps, the landing, the supplies and the computer players together into something you choose in the setup.",
+  do=["`Across the water` stands beside the normal skirmish in the setup, with one sentence on what is different. Choices: Two shores, Islands and, once M67 is in, Great river. The map sizes of the mode come with it. Everything else (sides, colours, levels, materials, way to win) stays.",
+      "All other rules are those of a normal skirmish: same units, prices and tiers. What differs is the map, where goods lie and the numbers for the mode in rules.json.",
+      "Everybody starts with a headquarters' builder, the usual trucks and one landing craft, so that the first look across is possible at once.",
+      "Three short hints, the first time only: the middle islands, the first landing, the first sea route. They can be switched off.",
+      "The statistics at the end add goods shipped, ships and cargo lost, landings tried and held.",
+      "Saves, replays, the setup memory and online lobbies know the mode. Normal skirmish and older saves stay unchanged."],
+  gate="One match of each kind played to the end in the real game against Normal, with pictures of the start, a middle island, the landing, the dump and the end. Tests: every setting with 2, 4 and 8 sides reaches the match, hints once, statistics, saves, replays. 60 FPS on the largest map with 8 sides.")
+J("GM42", "Win on the far shore: hold a supplied base on a rival's home land", "Game modes", "src/game, src/ui, public/assets/data", "S", ["GM41", "GM04", "GM27"],
+  read=[WATER, "docs/gameplay/ways-to-win.md", "src/game/winConditions.js"],
+  goal="A landing that holds has decided the war. Nobody should have to search every island for the last shed afterwards.",
+  do=["Hold a base with a headquarters on the home land of a rival, with a working sea route or bridge to your own home, for 15 minutes. With 2 sides one shore is enough, with 3 or 4 two, with more three; alliances add up theirs. The numbers sit with those of GM27.",
+      "It starts again when that headquarters falls, and pauses while no goods have come through for 3 minutes. A side that has lost its home can't win this way.",
+      "It uses the clock and warnings of GM04. In `Across the water` it is ticked at the start, elsewhere it can be ticked on maps where water parts the starts. The last side standing always wins as well.",
+      "A side whose own home is held by a rival sees on the map where the route runs that it has to cut."],
+  gate="Tests: 2 to 8 sides, alliances, headquarters lost, route cut and mended, both sides on each other's shore at once, home lost, saves in the last minute. Screenshot of the clock and of the marked route.")
+J("AI56", "Computer players that cross the water: look, land, supply, break out", "AI opponent", "src/ai", "L", ["NV09", "NV19", "EC74", "AI42", "AI41"],
+  read=[WATER, "src/ai/tactics/AttackWavePlanner.js", "src/ai/tactics/EnemyFinder.js", "src/ai/economy/BaseEconomist.js", "docs/gameplay/computer-player-styles.md"],
+  goal="Without this the mode is a peaceful one: computer armies only march by land, and turn round at the shore.",
+  do=["If a rival can't be reached by land, it builds a naval yard and landing craft in time, and doesn't pile up tanks that have no way over.",
+      "Expands first: takes its middle place with a small landing, builds a base there and joins it to home by a sea route.",
+      "Looks at beaches with scouts, boats or aircraft, and chooses by guard, width, way inland and distance. It lands with the order of NV19, and only with craft and goods for at least 10 minutes of fighting.",
+      "Ashore: dump, field works, route, then a builder with an escort. It breaks out when the dump is above its mark. If it is being thrown back it takes the army home, waits, and tries another beach.",
+      "Easy: one wave on the nearest beach. Normal: looks first, two waves, one route. Hard: middle island first, warships and aircraft, spare craft. Brutal: a feint on one beach, the landing on another, a towed harbour once NV20 is in.",
+      "Same rules, prices and sight as a player. On maps without water nothing changes. NV10 builds on this for larger ships."],
+  gate="Headless on 6 seeds of Two shores and Islands: every computer player holds a middle place within 30 minutes, tries a landing on a home shore within 75, and has a running route in at least four of five landings that hold. No army stands at the shore for more than 5 minutes without craft on order. Hard beats Normal in at least 7 of 10. GIF.")
+J("AI57", "Computer players that guard a coast and hunt convoys", "AI opponent", "src/ai", "M", ["AI56", "AI06", "NV10"],
+  read=[WATER, "docs/gameplay/base-defences.md", "docs/gameplay/computer-player-styles.md"],
+  goal="Landing must be a risk, and a thin supply line a weakness that an opponent finds.",
+  do=["Watches its beaches with cheap means (tower, patrol boat, a pair of soldiers) by how likely a landing is there, and puts its coast defences (AB29) at the two likeliest.",
+      "Keeps a reserve in the middle that drives to a landing at once, and hits it before the second wave is ashore. It doesn't send everything: a feint can happen.",
+      "When a rival has a base on its land, it weighs what is weaker: the dump, the route or the pier. It sends gunboats, aircraft or its torpedo boathouse against craft that it has seen.",
+      "Its own routes get an escort after the first loss.",
+      "By level as in the table of the page, and by style (AI45): the defender on many guns, the raider on convoys, the tycoon on escorts and spare craft, the schemer on a pact with whoever has the strongest fleet."],
+  gate="Headless on 6 seeds against the attacker of AI56: between a third and two thirds of the landings hold at equal level; a landing without escorts and supplies holds in at most one of five. No knowledge of ships or beaches it hasn't seen.")
+J("UI67", "Landing plan and supplies at a glance", "Interface", "src/ui, src/scenes", "M", ["NV19", "EC74", "UI05"],
+  read=[WATER, "docs/design-system/click-for-options.md", "docs/design-system/in-play-menus.md"],
+  goal="Two questions decide a match across the water: what lands where, and how long does it last there.",
+  do=["Options on the beach itself, by click-for-options: `Land here` opens a small card with the waves as rows of unit pictures that can be dragged, craft needed and there, shelling time, and what to do under fire. Beaches light up by kind and width once they have been seen.",
+      "On a dump or base over the water: goods, minutes they last at the present use, next craft and what it brings. Below 3 minutes it warns once through UI05 and EC52, with a jump to the place.",
+      "Sea routes are dotted lines on the big map and radar with craft as small marks; a cut one is broken and says where. Never by colour alone.",
+      "Works by mouse and by touch (UI61). No window that stays open by itself."],
+  gate="Tests: waves changed by hand reach the order, minutes agree with the use, one warning for each shortage. Screenshots at 1280 x 720, 2560 x 1080 and on a phone; somebody who doesn't know the game lands an army in the first try with the card alone.")
+CM("CM15", "Missions across water: the old base feeds the new front", "M", ["CM02", "CM03", "CM14", "GM41"],
+   "In the campaign the base stays and the map doubles (CM01, CM02). If water may stay water between the old and the new ground, the old base becomes the home that feeds the front. Today `openSeam` in src/map/growMap.js always paves a way across.",
+   ["A mission file says how the new ground joins the old: `land` (as today) or `water`, with its width in crossing minutes and its beaches by kind (M66). For `water` no way is opened by land, and the seas of both parts are joined.",
+    "New goals and events: land at a named beach, hold a dump or base over there for a time, keep a route running, bring a number of goods or one thing over, sink a convoy. Lent ships and off-map convoys as events.",
+    "Nobody is stuck on the wrong side: the loader refuses a mission with `water` where the player has neither yard nor craft given, or no way back.",
+    "Rules for docs/gameplay/mission-rules.md and its checker (CM14): the first crossing of each campaign isn't shot at; a landing that fails costs time and material, never the mission; the briefing shows the sea and the beaches known so far.",
+    "Bases on both sides carry over with their own stocks, and so do ships, piers and routes. The capped share (CM01) counts for all together."],
+   "Tests: growing by `water` in all eight directions, twice in a row, with ships under way before; every new goal won and lost; a file without a way over is refused; carry-over of two bases with a route. One sample mission played in the real game, with pictures of the map before and after growing.",
+   read=[WATER, "src/map/growMap.js", "docs/expansion-2050/campaign-scripts-1950-first-war.md"])
+CM("CM16", "Four missions of the First War go across the sea", "M", ["CM05", "CM06", "CM07", "CM15"],
+   "Four missions already tell of a sea and are first built with a way by land. Put the sea in, without changing the story, the goals or the endings.",
+   ["Geneva 2, Blue Bands: sea between the Alps and the Cyrenaica coast. The night loads leave by a real route north, and steel comes south by the same one. This is Geneva's first crossing, not shot at.",
+    "Geneva 3, Zurich and the Crater: the crater base lives from the thin line by sea to Genoa. The UN and the Front go for the ships.",
+    "UN 4, Hour Four: a strait between the old base and Station One. The two railway guns go over by ship after a beach and a harbour are taken, or the long way round by the coast. Both ways can be won in time.",
+    "Front 4, The Alpine Switch: a small night crossing with fishing boats and few people. No base over there, and no landing under fire.",
+    "Update the map lines in the campaign script. Where the story says something else, follow the story."],
+   "The four missions won and lost in a browser play-through, UN 4 by both ways, carrying the base over from the mission before; the checker of CM14 passes; the runner of QA11 passes for all 12; pictures of each crossing.", ["Q60"],
+   read=[WATER, "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md"])
+J("AU41", "Sounds of a landing and of a beach at work", "Audio", "src/audio, public/assets/audio", "S", ["NV19", "EC73", "AU03"],
+  read=["docs/design-system/audio-language.md", WATER],
+  goal="You hear whether the beach is quiet, fighting or running dry.",
+  do=["Engines of many craft, waves on the hull, ramp on sand, boots in water, shells of the fleet passing overhead, calls of a beach master.",
+      "At work: winch, crates, drums, trucks in sand, gulls when it is quiet. Clanking pieces of the towed harbour, louder in a storm.",
+      "Short lines for each side: ashore, beach is ours, supplies are low over there, convoy attacked, we have to get out. By the limits of AU07 and EC52."],
+  gate="Listening page; a recording of one landing from boarding to break-out; loudness as VO06.")
+J("QA30", "Across the water: landings can work, and matches end", "Quality", "tests/balance", "M", ["GM42", "AI57", "M67", "NV18", "NV20"],
+  read=[WATER, "docs/gameplay/ways-to-win.md"],
+  goal="The danger of such maps is that both sides sit at home for ever, or that whoever lands first always wins. Find out with numbers, and change the data.",
+  do=["At least 20 headless matches for each kind of map with 2 sides, 8 with 4 sides, equal levels, up to 5 game hours.",
+      "Print: first ship, first middle place, first landing on a home shore, landings tried and held, goods shipped and sunk, tiers, end and how it was won.",
+      "Aims: middle place after 15 to 25 minutes, landing on a home shore after 40 to 75, a third to two thirds of the landings hold, no kind of start wins more than 55%, a match lasts 2 to 4 hours and none is open after 5. The far shore wins between a quarter and three quarters of them. A side with twice the army but no route loses more often than it wins.",
+      "A short version in CI, under a minute."],
+  gate="Table and chart for each kind of map before and after tuning. The short version fails when sea routes bring nothing or when beaches can't be landed on.")
 
 # Markus, 28 Dec 2026: "search online for game reviews and find what people have reviewed badly (all RTS games of similar style) and identify the
 # route cause of those faults and add those to the queue as fixes/tests/checks". Complaint, cause and row for each: docs/gameplay/lessons-from-reviews.md.

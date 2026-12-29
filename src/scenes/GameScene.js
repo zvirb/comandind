@@ -25,6 +25,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
+import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -33,12 +34,18 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
+import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import {
+    applyCampaignCarryOver,
+    captureCampaignCarryOver,
+    deserializeCampaignCarryOver
+} from "../campaign/carryOver.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
@@ -219,6 +226,11 @@ export class GameScene {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
         const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
         if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
+        const carryData = !saved && params.carryOver
+            ? (typeof params.carryOver === "string"
+                ? deserializeCampaignCarryOver(params.carryOver).carryOver
+                : (params.carryOver.carryOver ?? params.carryOver))
+            : null;
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
@@ -282,7 +294,7 @@ export class GameScene {
         });
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
-        if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
+        if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
@@ -290,6 +302,19 @@ export class GameScene {
                     this.tileMap.ground.loadFromJSON(saved.groundState);
                 }
                 tileGrid = this.tileGridWith({ ...saved, ...saved.meta.features });
+            } else if (carryData?.ground?.tileMap) {
+                this.tileMap = TileMap.fromJSON(carryData.ground.tileMap);
+                if (carryData.ground.groundState && this.tileMap.ground) {
+                    this.tileMap.ground.loadFromJSON(carryData.ground.groundState);
+                }
+                tileGrid = this.tileGridWith({
+                    stripMines: carryData.ground.stripMines || [],
+                    dieselSeeps: carryData.ground.dieselSeeps || [],
+                    marineOilSeeps: carryData.ground.marineOilSeeps || [],
+                    bolideCraters: carryData.ground.bolideCraters || [],
+                    blossomTrees: carryData.ground.blossomTrees || [],
+                    startingPositions: carryData.ground.startingPositions || this.mapData?.startingPositions || []
+                });
             } else {
                 const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
                 tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
@@ -481,7 +506,7 @@ export class GameScene {
                 }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
-            if (!saved) this.economy.populate(this.mapData.resources, this.mapBiome);
+            if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
@@ -564,6 +589,36 @@ export class GameScene {
 
         if (saved) {
             this.restoreMatch(migratedSave?.migrated ? JSON.stringify(saved) : params.savedMatch);
+        } else if (carryData) {
+            const appliedCarry = applyCampaignCarryOver({
+                carryOver: carryData,
+                world: this.world,
+                match: this.match,
+                entityFactory: this.entityFactory,
+                commandSystem: this.commandSystem,
+                visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+                rules: gameData.rules,
+                keepEnemyBuildings: params.keepEnemyBuildings !== false,
+                playerSide: this.playerId,
+                nav: this.pathfindingSystem?.nav ?? null
+            });
+            if (this.contacts && appliedCarry.visibilityGrid) {
+                this.contacts.grid = appliedCarry.visibilityGrid;
+            }
+            this.economy?.restore();
+            if (camera) {
+                const playerHq = Array.from(this.world.entities).find((entity) => {
+                    const b = entity?.active && entity.getComponent(BuildingComponent);
+                    return b && (b.playerId ?? b.faction) === this.playerId && b.isHeadquarters;
+                });
+                const hqPos = playerHq?.getComponent(TransformComponent);
+                if (hqPos) {
+                    camera.centerOn(hqPos.x, hqPos.y);
+                    camera.setPosition(camera.targetX, camera.targetY);
+                    if (camera.bounds) camera.applyBounds();
+                    camera.updateStagePosition();
+                }
+            }
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
@@ -684,11 +739,13 @@ export class GameScene {
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = subscribeSettings((settings) => this.applySettings(settings));
         this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        this.shortageTracker = new ShortageTracker({ rules: gameData?.rules });
+        this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
-                onJump: (pt) => this.shortcuts?.goTo(pt),
+                onJump: (pt, alert) => this.jumpToAlert(pt, alert),
                 onDismiss: (id) => {
                     this.alertManager?.dismiss(id);
                     this.refreshAlertFeed();
@@ -776,8 +833,10 @@ export class GameScene {
                     if (!target) continue;
                     const owner = target.getComponent?.(UnitComponent) ?? target.getComponent?.(BuildingComponent);
                     const side = owner?.playerId ?? owner?.faction;
-                    if (side !== this.playerId) continue;
+                    if (!side) continue;
                     const at = target.getComponent?.(TransformComponent);
+                    this.shortageTracker?.notifyBaseAttack(side, this.match, at?.x ?? impact.x, at?.y ?? impact.y, this.world.simTimeMs, this.tileMap.tileSize);
+                    if (side !== this.playerId) continue;
                     if (this.isHarvesterEntity(target)) {
                         this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
                         break;
@@ -853,6 +912,18 @@ export class GameScene {
             selection: this.selectionSystem,
             power: this.power,
             repairs: this.repairs,
+            shortageManaged: true,
+            tileMap: this.tileMap,
+            biome: this.mapBiome,
+            isVisible: (tx, ty) => {
+                const mode = this.getLocalSightMode();
+                if (mode.wholeMap) return true;
+                const grid = this.contacts?.grid;
+                if (!grid) return false;
+                return mode.viewerSides.some((side) => grid.isTileVisible(side, tx, ty));
+            },
+            getClock: () => this.dayNight?.getClock?.() ?? null,
+            getZoom: () => camera.scale ?? 1,
             isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         });
         this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);
@@ -891,6 +962,32 @@ export class GameScene {
                     y: camera.y + camera.screenHeight / camera.scale / 2
                 }
             }
+        });
+    }
+
+    /** Capture the won campaign base, veterans, ground, explored areas, and capped stockpile (CM01). */
+    captureCarryOver(options = {}) {
+        const grid = this.terrainRenderer?.grid;
+        const visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        return captureCampaignCarryOver({
+            world: this.world,
+            match: this.match,
+            tileMap: this.tileMap,
+            groundState: this.tileMap?.ground ?? null,
+            stripMines: grid?.stripMines || [],
+            dieselSeeps: grid?.dieselSeeps || [],
+            marineOilSeeps: grid?.marineOilSeeps || [],
+            bolideCraters: grid?.bolideCraters || [],
+            blossomTrees: grid?.blossomTrees || [],
+            startingPositions: grid?.startingPositions || [],
+            visibilityGrid,
+            playerSide: this.playerId,
+            playerFaction: this.playerFaction,
+            rules: this.services.gameData?.rules ?? null,
+            seed: this.mapSeed,
+            biome: this.mapBiome,
+            missionId: this.params?.missionId ?? null,
+            ...options
         });
     }
 
@@ -1265,9 +1362,13 @@ export class GameScene {
         const selection = this.selectionSystem;
         if (!selection || !worldPos) return resolveMatchCursor({});
 
-        const hasSelectedUnits = selection.selectedEntities.size > 0;
+        const selectedActive = [...selection.selectedEntities].filter((e) => e?.active);
+        const hasUnits = selectedActive.some((e) => e.hasComponent?.(UnitComponent));
+        const hasRallyProducers = !hasUnits
+            && selectedRallyProducers(selectedActive, this.playerId, this.services?.gameData?.buildings).length > 0;
+        const hasRightClickActors = hasUnits || hasRallyProducers;
         const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
-        if (hasSelectedUnits) {
+        if (hasRightClickActors) {
             const isPassable = this.tileMap
                 ? (pos) => {
                     const tile = this.tileMap.worldToTile(pos.x, pos.y);
@@ -1423,21 +1524,103 @@ export class GameScene {
         }[reason];
     }
 
-    onSupplyEvent({ type, faction, unitType, reason }) {
+    onSupplyEvent(event) {
+        const { type, faction, reason } = event;
+        if (type === "fuel:low" || type === "fuel:empty" || type === "fuel:no_supply") {
+            this.shortageTracker?.notifySupplyEvent(event, this.match, this.world?.simTimeMs ?? 0);
+            return;
+        }
         if (faction !== this.playerId) return;
-        const sound = { "fuel:empty": "ui-blocked", "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
+        const sound = { "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
         if (sound) this.services.audio?.play(sound);
-        const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
-        const fuel = this.supply.resourceFor(faction) === "diesel" ? "fuel" : "power";
         const message = {
-            "fuel:low": `${name} is low on ${fuel}.`,
-            "fuel:empty": `${name} is out of ${fuel}. Send a supply truck or an air drop.`,
-            "fuel:no_supply": `No ${fuel} to be had. Build a base or send a supply truck.`,
             "air_drop:refused": reason && this.airDropRefusal(reason),
             "air_drop:sent": "Supply plane on its way.",
             "air_drop:landed": "Fuel crate has landed."
         }[type];
         if (message) this.showNotice(message);
+    }
+
+    selectEntitiesByIds(entityIds = []) {
+        if (!this.world || !this.selectionSystem || !Array.isArray(entityIds)) return [];
+        const live = entityIds
+            .map((id) => this.world.getEntityById(id))
+            .filter((e) => e?.active && !e.destroyed);
+        if (live.length > 0 && typeof this.selectionSystem.selectOnly === "function") {
+            this.selectionSystem.selectOnly(live);
+            this.baseControls?.refresh?.();
+        }
+        return live;
+    }
+
+    jumpToAlert(pt, alert = null) {
+        if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
+            this.shortcuts?.goTo(pt);
+        }
+        if (Array.isArray(alert?.entityIds) && alert.entityIds.length > 0) {
+            this.selectEntitiesByIds(alert.entityIds);
+        }
+    }
+
+    stepShortageWarnings() {
+        if (!this.shortageTracker || !this.world || !this.match) return;
+        const events = this.shortageTracker.step({
+            world: this.world,
+            match: this.match,
+            baseSystem: this.base,
+            powerSystem: this.power,
+            repairSystem: this.repairs,
+            supplySystem: this.supply,
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units,
+            tileSize: this.tileMap?.tileSize || DEFAULT_TILE_SIZE
+        });
+        const mode = this.shortageMode ?? "voice";
+        if (!this.alertManager) {
+            this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        }
+        for (const ev of events) {
+            if (ev.side !== this.playerId) {
+                this.skirmishAI?.onShortageWarning?.(ev);
+                continue;
+            }
+            if (mode === "off") continue;
+            if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
+                this.minimap?.addPing({ x: ev.x, y: ev.y });
+                this.shortcuts?.alert({ x: ev.x, y: ev.y, entityIds: ev.entityIds });
+            } else if (ev.entityIds?.length > 0) {
+                this.shortcuts?.alert({ x: null, y: null, entityIds: ev.entityIds });
+            }
+            if (mode === "voice") {
+                playShortageAudio(this.services?.audio, ev, mode);
+            }
+        }
+        if (mode === "off") {
+            this.alertManager.clearShortages();
+            return;
+        }
+        const active = this.shortageTracker.getActiveShortages(this.match, this.playerId);
+        const keepKeys = new Set();
+        for (const ep of active) {
+            keepKeys.add(ep.key);
+            this.alertManager.upsertShortage({
+                key: ep.key,
+                title: ep.title,
+                detail: ep.detail,
+                help: ep.help,
+                iconId: ep.iconId,
+                x: ep.x,
+                y: ep.y,
+                entityIds: ep.entityIds,
+                warningId: ep.warningId,
+                severity: ep.resource === "power" || ep.stopsDefence ? "critical" : "warn"
+            });
+        }
+        for (const entry of [...this.alertManager.active]) {
+            if (entry.kind === "shortage" && !keepKeys.has(entry.dedupeKey)) {
+                this.alertManager.removeByKey(entry.dedupeKey);
+            }
+        }
     }
 
     /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
@@ -1701,6 +1884,7 @@ export class GameScene {
         this.lastColorVision = colorVision;
 
         this.setFpsCounterVisible(Boolean(settings.display?.showFps));
+        this.shortageMode = settings.sound?.shortageWarnings || "voice";
         audio?.applySettings?.(settings);
         if (settings.hotkeys) {
             this.keyMap.use(settings.hotkeys);
@@ -2128,6 +2312,11 @@ export class GameScene {
             world: this.world,
             match: this.match
         }) || null;
+        const carryOver = outcome === "won"
+            && (this.params?.campaign || details.captureCarryOver)
+            && !details.carryOver
+            ? this.captureCarryOver()
+            : details.carryOver;
         const payload = {
             outcome,
             durationMs,
@@ -2138,7 +2327,8 @@ export class GameScene {
             stats,
             battlefieldSnapshot,
             ...summary,
-            ...details
+            ...details,
+            ...(carryOver ? { carryOver } : {})
         };
         this.result = payload;
         if (typeof this.manager?.change === "function") {
@@ -2203,16 +2393,9 @@ export class GameScene {
             this.checkMatchOutcome();
         }
         if (!this.world) return;
+        this.stepShortageWarnings();
         this.updateResourceHud();
         this.refreshAlertFeed();
-        if (this.power) {
-            const total = this.power.powerOf(this.playerId)?.total;
-            const isLow = Boolean(total && total.totalProduced > 0 && total.totalConsumed > total.totalProduced);
-            if (isLow && !this._wasLowPower) {
-                this.emitAlert({ kind: "low-power", detail: `${total.totalConsumed} / ${total.totalProduced} MW` });
-            }
-            this._wasLowPower = isLow;
-        }
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         this.cursorController?.update();
@@ -2406,10 +2589,13 @@ export class GameScene {
         const selectedList = selected ? [...selected] : [];
         const hasFuelSelected = selectedList.some((entity) => entity.hasComponent?.(FuelComponent));
         const airDropInfo = this.supply ? this.supply.airDropStatus(this.playerId) : { base: null, waitMs: 0 };
-        const shortageResources = new Set();
+        const shortageResources = this.shortageMode === "off"
+            ? new Set()
+            : (this.shortageTracker?.getActiveShortageResources(this.match, this.playerId) ?? new Set());
         const yardItems = this.base?.yardOf?.(this.playerId)?.queue?.items || [];
         for (const entry of yardItems) {
             if (!entry.pausedMessage || /power/i.test(entry.pausedMessage)) continue;
+            if (entry.missingResource) shortageResources.add(entry.missingResource);
             for (const rid of entry.missingResources || []) shortageResources.add(rid);
         }
 

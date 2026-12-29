@@ -31,6 +31,7 @@ const BUS_LABELS = Object.freeze({
     master: "Master volume",
     music: "Music volume",
     effects: "World effects",
+    nature: "Nature & animals",
     voice: "Voices & announcer",
     ui: "Interface sounds"
 });
@@ -343,6 +344,24 @@ export class SettingsScreen {
                     this.persistAndNotify();
                 }
             }));
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Shortage warnings"),
+                dropdown({
+                    label: "Shortage warnings",
+                    options: [
+                        { id: "voice", label: "Voice and text" },
+                        { id: "text", label: "Text only" },
+                        { id: "off", label: "Off" }
+                    ],
+                    selected: this.settings.sound.shortageWarnings || "voice",
+                    onSelect: (id) => {
+                        this.settings.sound.shortageWarnings = id;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
             for (const bus of AUDIO_BUSES) {
                 this.bodyEl.appendChild(slider({
                     label: BUS_LABELS[bus],

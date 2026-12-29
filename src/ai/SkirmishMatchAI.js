@@ -402,13 +402,42 @@ export class SkirmishMatchAI {
                 lastBuildOrderMs: -Infinity,
                 lastSecondaryOrderMs: -Infinity,
                 lastPlaceOrderMs: -Infinity,
-                lastLogisticsMs: -Infinity
+                lastLogisticsMs: -Infinity,
+                pendingShortages: []
             });
         });
     }
 
     get activeCount() {
         return this.controllers.length;
+    }
+
+    /** Receive a silent shortage warning event (EC52) and queue an AI response. */
+    onShortageWarning(event) {
+        if (!event?.side || !event.resource) return;
+        const ctrl = this.controllers.find((c) => c.playerId === event.side);
+        if (!ctrl) return;
+        ctrl.pendingShortages = ctrl.pendingShortages.filter((e) => e.key !== event.key);
+        ctrl.pendingShortages.push(event);
+    }
+
+    _nextShortageCommand(ctrl, yard, stock) {
+        while (ctrl.pendingShortages.length > 0) {
+            const event = ctrl.pendingShortages.shift();
+            if (event.resource === "dirty-energy") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+            }
+            if (event.resource === "power") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+                continue;
+            }
+            if (event.resource === "ammo") continue;
+            const trade = ctrl.economist.tradeForResearch(yard, stock, event.resource);
+            if (trade) return trade;
+        }
+        return null;
     }
 
     setSites({ stripMines, dieselSeeps }) {
@@ -1009,6 +1038,12 @@ export class SkirmishMatchAI {
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
         const stock = getFactionResources(this.match, ctrl.playerId);
+        const shortageCmd = this._nextShortageCommand(ctrl, yard, stock);
+        if (shortageCmd) {
+            ctrl.lastBuildOrderMs = simTimeMs;
+            this._enqueue(ctrl, shortageCmd.type, shortageCmd.payload, tick);
+            return;
+        }
         const nearSeamsTaken = !hasNearFreeSeam(this.world, this.stripMines, bases, this.tileMap.tileSize);
         let hasExpansionSite = Boolean(ctrl.expansion.cachedSite);
         if (yards.length < ctrl.economist.weights.maxBases && simTimeMs >= ctrl.economist.weights.expansionDelayMs) {

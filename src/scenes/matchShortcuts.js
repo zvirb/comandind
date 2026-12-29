@@ -158,11 +158,18 @@ export class MatchShortcuts {
     }
 
     /** Something happened that the player may want to look at. */
-    alert({ x, y }) {
+    alert({ x, y, entityIds = null }) {
         const time = this.scene.world.simTimeMs;
-        const same = this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS);
-        if (same) same.time = time;
-        else this.alerts = [{ x, y, time }, ...this.alerts].slice(0, MAX_ALERTS);
+        const ids = Array.isArray(entityIds) && entityIds.length > 0 ? [...entityIds] : null;
+        const same = Number.isFinite(x) && Number.isFinite(y)
+            ? this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS)
+            : null;
+        if (same) {
+            same.time = time;
+            if (ids) same.entityIds = ids;
+        } else {
+            this.alerts = [{ x, y, time, ...(ids ? { entityIds: ids } : {}) }, ...this.alerts].slice(0, MAX_ALERTS);
+        }
         if (!same && this.jump?.kind === "alert") this.jump = null; // the newest one comes first again
     }
 
@@ -180,7 +187,11 @@ export class MatchShortcuts {
             return;
         }
         const index = this.step("alert", this.alerts.length);
-        this.goTo(this.alerts[index], "alert", index);
+        const chosen = this.alerts[index];
+        if (Number.isFinite(chosen.x) && Number.isFinite(chosen.y)) this.goTo(chosen, "alert", index);
+        if (Array.isArray(chosen.entityIds) && chosen.entityIds.length > 0) {
+            this.scene.selectEntitiesByIds?.(chosen.entityIds);
+        }
     }
 
     savePlace(index) {

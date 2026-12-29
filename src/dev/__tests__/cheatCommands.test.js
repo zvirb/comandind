@@ -1,5 +1,5 @@
 import { FuelComponent } from "../../ecs/supply/fuel.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { runCheat, COMMANDS, MAX_SPAWN } from "../cheatCommands.js";
 import { createMatchState } from "../../game/matchState.js";
 
@@ -315,4 +315,45 @@ test("rank sets fixed rank or 1..5 ladder on living units of a side", () => {
     expect(tanks[4].getComponent(HealthComponent).maxHealth).toBe(200);
     expect(runCheat("rank 6 a", localScene).ok).toBe(false);
     expect(runCheat("rank", localScene).ok).toBe(false);
+});
+
+test("rally sets and clears a producer's rally point and selects it", () => {
+    const parts = [
+        new BuildingComponent("factory", "factionA", 500, "factionA"),
+        new TransformComponent(480, 480),
+        new CommandComponent()
+    ];
+    const factory = {
+        id: 42,
+        active: true,
+        destroyed: false,
+        getComponent: (type) => parts.find((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type)) || null
+    };
+    const selectionSystem = { selectOnly: jest.fn() };
+    const commandSystem = { enqueue: jest.fn() };
+    const baseControls = { refresh: jest.fn() };
+    const localScene = {
+        world: { tick: 5, entities: new Set([factory]) },
+        services: { gameData: { getTileSize: () => 48 } },
+        selectionSystem,
+        commandSystem,
+        baseControls
+    };
+
+    expect(runCheat("rally -3,2 factory a", localScene)).toEqual({
+        ok: true,
+        text: "Set rally point for factory (factionA) to (336, 576)"
+    });
+    expect(factory.getComponent(CommandComponent).rallyPoint).toEqual({ x: 336, y: 576 });
+    expect(commandSystem.enqueue).toHaveBeenCalledWith("set_rally", { entityIds: [42], x: 336, y: 576 }, { tick: 6, playerId: "factionA" });
+    expect(selectionSystem.selectOnly).toHaveBeenCalledWith([factory]);
+    expect(baseControls.refresh).toHaveBeenCalled();
+
+    expect(runCheat("rally clear factory a", localScene)).toEqual({
+        ok: true,
+        text: "Cleared rally point for factory (factionA)"
+    });
+    expect(factory.getComponent(CommandComponent).rallyPoint).toBeNull();
+    expect(runCheat("rally bad factory a", localScene).ok).toBe(false);
+    expect(runCheat("rally", localScene).ok).toBe(false);
 });
