@@ -15,7 +15,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 
 | To show | Page |
 |---|---|
-| Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
+| Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`, `campaign` (`?tab=front\|geneva&demo=progress\|unlocked&mission=1..4`). Use e.g. `"menu?skin=factionB"` to set the last side played. |
 | Training | `tutorial` starts the tutorial from Main Menu |
 | A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
