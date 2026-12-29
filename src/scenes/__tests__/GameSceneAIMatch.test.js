@@ -1,13 +1,18 @@
 /**
- * A computer player in a real match without drawing (AI18): it builds, trains and
- * attacks by itself, and beats a player who does nothing (AI42). One map is played here; more with
- * `AI_SEEDS=1,2,3,4,5 npx jest GameSceneAIMatch`.
+ * A computer player in a real match without drawing (AI18, AI41, AI42): it builds,
+ * grows across tech/defences/mines/bases, trains and attacks by itself, and beats a
+ * player who does nothing. Two maps play here by default; more with
+ * `AI_SEEDS=5,6,7 npx jest GameSceneAIMatch`.
  */
 
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { Camera } from "../../core/Camera.js";
-import { BuildingComponent, FuelComponent, UnitComponent } from "../../ecs/index.js";
+import { COMMAND_TYPES } from "../../core/CommandSystem.js";
+import { BuildingComponent, FuelComponent, HealthComponent, UnitComponent } from "../../ecs/index.js";
+import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
+import { basesOf } from "../../game/baseStocks.js";
+import { getFactionResources } from "../../game/matchState.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { GameScene } from "../GameScene.js";
@@ -15,11 +20,16 @@ import { GameScene } from "../GameScene.js";
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const STEP = 1 / 15;
 const MILESTONE_SECONDS = 600;
-const LIMIT_SECONDS = 900;
+const LIMIT_SECONDS = 1200;
 const BEATEN_SECONDS = 720;
 const MAX_STRANDED_SECONDS = 120;
+const MAX_UNUSED_MINUTES = 5;
+const LINE_POSTS = new Set(["pipe", "pylon", "rail", "sea-cable", "sea-pipe"]);
+const CORE_RES = ["food", "concrete", "steel"];
+const TIER2_RES = ["diesel", "copper", "crystal"];
+const ALL_ACTIVE_RES = [...CORE_RES, ...TIER2_RES];
 const FACTIONS = ["factionA", "factionB", "factionC"];
-const SEEDS = (process.env.AI_SEEDS || "5").split(",").map(Number);
+const SEEDS = (process.env.AI_SEEDS || "5,6").split(",").map(Number);
 
 let gameData;
 let scene;
@@ -53,30 +63,60 @@ async function startMatch(seed, faction, human) {
     });
 }
 
-test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes, beats an idle player within 12, and keeps vehicles fuelled for 15 minutes", async (seed) => {
+test.each(SEEDS)("map %i: AI opens, beats idle player within 12m, fuels vehicles, and grows over 20m (AI41)", async (seed) => {
     const faction = FACTIONS[(seed + 2) % 3];
     await startMatch(seed, faction, FACTIONS[(seed + 3) % 3]);
     const orders = jest.spyOn(scene.commandSystem, "enqueue");
+    const aiPlayerId = scene.skirmishAI.controllers[0].playerId;
+
+    // Separate trade inflows/outflows from genuine earned income (matching balanceHarness.js).
+    const tradeIn = Object.fromEntries(ALL_ACTIVE_RES.map((r) => [r, 0]));
+    const tradeOut = Object.fromEntries(ALL_ACTIVE_RES.map((r) => [r, 0]));
+    const earned = Object.fromEntries(ALL_ACTIVE_RES.map((r) => [r, 0]));
+    const prevStock = { ...getFactionResources(scene.match, aiPlayerId) };
+    const origProcessTick = scene.commandSystem.processTick.bind(scene.commandSystem);
+    scene.commandSystem.processTick = (tick, ctx) => {
+        const results = origProcessTick(tick, ctx);
+        for (const res of results || []) {
+            if (!res?.ok || res.playerId !== aiPlayerId) continue;
+            if (res.type === COMMAND_TYPES.TRADE_RESOURCES && res.details) {
+                const { giveType, receiveType, required, ratio, amount } = res.details;
+                const giveAmt = Number(required) || Number(ratio) || 4;
+                const recvAmt = Number(amount) || 1;
+                if (giveType in tradeOut) tradeOut[giveType] += giveAmt;
+                if (receiveType in tradeIn) tradeIn[receiveType] += recvAmt;
+            }
+        }
+        return results;
+    };
+
+    const seenKinds = new Set();
     const count = () => {
-        const counts = { fighting: 0, supplyTrucks: 0 };
+        const counts = { fighting: 0, supplyTrucks: 0, guns: 0, mines: 0, yards: 0 };
         const strandedIds = new Set();
         for (const entity of scene.world.entities) {
-            if (!entity.active || entity.destroyed) continue;
+            if (!entity.active || entity.destroyed || entity.getComponent(HealthComponent)?.isDead) continue;
             const building = entity.getComponent(BuildingComponent);
             const unit = entity.getComponent(UnitComponent);
-            if (building?.faction === faction) counts[building.buildingType] = (counts[building.buildingType] || 0) + 1;
-            if (unit?.faction === faction) {
+            if (building && (building.playerId ?? building.faction) === aiPlayerId) {
+                counts[building.buildingType] = (counts[building.buildingType] || 0) + 1;
+                if (!LINE_POSTS.has(building.buildingType)) seenKinds.add(building.buildingType);
+                if (building.buildingType === "turret" || building.buildingType === "aa-site") counts.guns++;
+                if (building.buildingType === "hq") counts.yards++;
+            }
+            if (unit && (unit.playerId ?? unit.faction) === aiPlayerId) {
                 if (gameData.units.get(unit.unitType)?.weapon) counts.fighting++;
                 if (unit.unitType === "supply-truck") counts.supplyTrucks++;
+                const mine = entity.getComponent(MobileMineComponent);
+                if (mine && mine.unitType !== "oil-rig") counts.mines++;
                 if (entity.getComponent(FuelComponent)?.stranded) strandedIds.add(entity.id);
             }
         }
         return { counts, strandedIds };
     };
-    const aiPlayerId = scene.skirmishAI.controllers[0].playerId;
     const attacks = () => orders.mock.calls.filter(([type, , by]) => type === "attack" && by.playerId === aiPlayerId);
 
-    // The match goes on after the idle player has lost, for the fuel
+    // The match goes on after the idle player has lost, for fuel and 20-minute growth.
     let isBeaten = false;
     let beatenAt = Infinity;
     scene.endMatch = (outcome) => { isBeaten = outcome === "lost"; };
@@ -102,13 +142,81 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
                 if (next > maxStrandedSeconds) maxStrandedSeconds = next;
             }
         }
+        if (seconds % 10 === 0) {
+            const cur = getFactionResources(scene.match, aiPlayerId);
+            for (const r of ALL_ACTIVE_RES) {
+                const c = Number(cur[r]) || 0;
+                const d = c - (Number(prevStock[r]) || 0) - tradeIn[r] + tradeOut[r];
+                if (d > 0) earned[r] += d;
+                prevStock[r] = c;
+                tradeIn[r] = 0;
+                tradeOut[r] = 0;
+            }
+        }
+    }
+
+    const finalCounts = count().counts;
+    const baseCount = Math.max(basesOf(scene.match, aiPlayerId).length, finalCounts.yards);
+    const tier = scene.base.currentTierOf(aiPlayerId);
+    const finalStock = getFactionResources(scene.match, aiPlayerId);
+    const unusedMinutes = {};
+    for (const r of ALL_ACTIVE_RES) {
+        const ratePerMin = earned[r] / (LIMIT_SECONDS / 60);
+        unusedMinutes[r] = ratePerMin > 0 ? Number(((finalStock[r] || 0) / ratePerMin).toFixed(2)) : 0;
+    }
+
+    const standingKinds = Object.fromEntries(
+        Object.entries(finalCounts).filter(([k]) => !["fighting", "supplyTrucks", "guns", "mines", "yards"].includes(k) && !LINE_POSTS.has(k))
+    );
+    if (process.env.VERBOSE_TESTS) {
+        const tr = scene.base.researchOf(aiPlayerId);
+        // eslint-disable-next-line no-console
+        console.log(JSON.stringify({
+            seed,
+            faction,
+            tier,
+            research: tr ? { tier: tr.tier, pct: Math.round((tr.progressMs / tr.buildTimeMs) * 100), paused: tr.paused, missing: tr.missingResource } : null,
+            seenKinds: [...seenKinds].sort(),
+            seenKindCount: seenKinds.size,
+            standingKinds,
+            guns: finalCounts.guns,
+            mines: finalCounts.mines,
+            yards: finalCounts.yards,
+            baseCount,
+            beatenAt,
+            maxStrandedSeconds,
+            finalStock: Object.fromEntries(ALL_ACTIVE_RES.map((r) => [r, Math.round(finalStock[r] || 0)])),
+            earned: Object.fromEntries(ALL_ACTIVE_RES.map((r) => [r, Math.round(earned[r] || 0)])),
+            unusedMinutes
+        }));
     }
 
     expect(milestoneCounts).not.toBeNull();
     expect(milestoneCounts.factory).toBe(1);
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
-    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 }); // none of them twice
+    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 });
     expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
-}, 240000);
+
+    // AI41 20-minute growth gate.
+    expect(seenKinds.size).toBeGreaterThanOrEqual(10);
+    expect(finalCounts.guns).toBeGreaterThanOrEqual(3);
+    expect(finalCounts.mines >= 4 || baseCount >= 2).toBe(true);
+    const totalStock = ALL_ACTIVE_RES.reduce((sum, r) => sum + (Number(finalStock[r]) || 0), 0);
+    const totalEarned = ALL_ACTIVE_RES.reduce((sum, r) => sum + (Number(earned[r]) || 0), 0);
+    const totalUnusedMinutes = totalEarned > 0 ? totalStock / (totalEarned / (LIMIT_SECONDS / 60)) : 0;
+    expect(totalUnusedMinutes).toBeLessThanOrEqual(MAX_UNUSED_MINUTES);
+    for (const r of CORE_RES) {
+        expect(unusedMinutes[r]).toBeLessThanOrEqual(MAX_UNUSED_MINUTES);
+    }
+    if (tier >= 2) {
+        for (const r of TIER2_RES) {
+            if ((earned[r] || 0) >= 200) {
+                expect(unusedMinutes[r]).toBeLessThanOrEqual(MAX_UNUSED_MINUTES);
+            } else {
+                expect(finalStock[r] || 0).toBeLessThanOrEqual(60);
+            }
+        }
+    }
+}, 360000);

@@ -276,4 +276,29 @@ describe("LineNetworkController (AI10)", () => {
         expect(seen.some((p) => p.id === due[0].payload.targetId)).toBe(true);
         world.destroy();
     });
+
+    test("does not queue a duplicate rail-station while one is already constructing at targetBase", () => {
+        const arena = setupDirectLineArena();
+        const { world, match, base, put } = arena;
+        const hq = put("factionA", "hq", 6, 20);
+        const station = put("factionA", "rail-station", 12, 20);
+        station.getComponent(BuildingComponent).constructing = true;
+
+        const targetBase = { id: hq.id, depots: [{ id: hq.id, x: hq.getComponent(TransformComponent).x, y: hq.getComponent(TransformComponent).y }] };
+        const controller = new LineNetworkController({ faction: "factionA", playerId: "factionA", maxGuardsPerLine: 0 });
+        const queued = [];
+        const started = controller._ensureBuildingForBase({
+            baseSystem: base,
+            match,
+            itemId: "rail-station",
+            targetBase,
+            towardPoint: { x: 40 * T, y: 20 * T },
+            anchorPoint: null,
+            simTimeMs: 5000,
+            commands: queued
+        });
+        expect(started).toBe(false);
+        expect(queued).toEqual([]);
+        world.destroy();
+    });
 });

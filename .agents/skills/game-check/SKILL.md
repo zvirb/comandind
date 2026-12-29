@@ -27,6 +27,8 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 
 For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --setup <setup.js>`.
 
+For timed snapshots of a computer player's base over a simulated match (e.g. 5, 10 and 20 minutes) with step-time and building-count stats, use `node .agents/skills/game-check/scripts/match-snapshots.mjs --out <folder> --at 300,600,1200 --seed 5`.
+
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
 
 ## Reading the result

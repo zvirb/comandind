@@ -281,7 +281,7 @@ function pickAffordableEndpointOrder(match, faction, entityA, entityB, costs, vi
     return null;
 }
 
-function buildingsNearBase(world, faction, base, types, tileSize, reachTiles = BASE_REACH_TILES) {
+function buildingsNearBase(world, faction, base, types, tileSize, reachTiles = BASE_REACH_TILES, options = {}) {
     const reachPx = reachTiles * tileSize;
     const typeSet = new Set(types);
     const matched = [];
@@ -289,7 +289,7 @@ function buildingsNearBase(world, faction, base, types, tileSize, reachTiles = B
         if (!isAlive(entity)) continue;
         const b = entity.getComponent(BuildingComponent);
         const t = entity.getComponent(TransformComponent);
-        if (!b || !t || (b.playerId ?? b.faction) !== faction || b.constructing || !typeSet.has(b.buildingType)) continue;
+        if (!b || !t || (b.playerId ?? b.faction) !== faction || (!options.includeConstructing && b.constructing) || !typeSet.has(b.buildingType)) continue;
         const near = base.depots.some((d) => dist(t.x, t.y, d.x, d.y) <= reachPx);
         if (near) matched.push(entity);
     }
@@ -764,19 +764,55 @@ export class LineNetworkController {
 
     _ensureBuildingForBase({ baseSystem, match, itemId, targetBase, towardPoint, anchorPoint, simTimeMs, commands }) {
         const yard = baseSystem.yardOf(this.faction);
+        const tileSize = baseSystem.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+        // Never queue a duplicate hub while one is already constructing at the target base.
+        if (!anchorPoint && targetBase) {
+            const existingHere = buildingsNearBase(
+                baseSystem.world,
+                this.faction,
+                targetBase,
+                [itemId],
+                tileSize,
+                BASE_REACH_TILES,
+                { includeConstructing: true }
+            );
+            if (existingHere.length > 0) return false;
+        }
         // What joins bases may come from any headquarters, the rest only from the one of the target base
         const anywhere = !baseSystem.joinsBases || baseSystem.joinsBases(itemId);
         const madeThere = ({ payer = null }) => anywhere || payer === null || (targetBase?.depots ?? []).some(({ id }) => id === payer);
+        const findSpot = (payer = null) => {
+            let spot = findBuildingPlacementNearBase(baseSystem, this.faction, itemId, targetBase, {
+                towardPoint,
+                anchorPoint,
+                yardId: payer,
+                maxRadius: 16
+            });
+            if (!spot && targetBase) {
+                const reachPx = BASE_REACH_TILES * tileSize;
+                const centers = targetBase.depots?.length ? targetBase.depots : [baseCenter(targetBase)];
+                for (const anchor of baseSystem.world?.entities || []) {
+                    if (!isAlive(anchor)) continue;
+                    const b = anchor.getComponent(BuildingComponent);
+                    const t = anchor.getComponent(TransformComponent);
+                    if (!b || b.constructing || !t || (b.playerId ?? b.faction) !== this.faction) continue;
+                    if (!centers.some((c) => dist(t.x, t.y, c.x, c.y) <= reachPx)) continue;
+                    spot = findBuildingPlacementNearBase(baseSystem, this.faction, itemId, targetBase, {
+                        anchorPoint: { x: t.x, y: t.y },
+                        yardId: payer,
+                        maxRadius: 16
+                    });
+                    if (spot) break;
+                }
+            }
+            return spot;
+        };
         const readyIdx = yard.ready.findIndex((id, index) => id === itemId && madeThere(yard.readyEntries?.[index] ?? {}));
         if (readyIdx >= 0) {
             const payer = yard.readyEntries?.[readyIdx]?.payer ?? null;
             const placeKey = `place:${itemId}`;
             if (!this._canAct(placeKey, simTimeMs)) return false;
-            const spot = findBuildingPlacementNearBase(baseSystem, this.faction, itemId, targetBase, {
-                towardPoint,
-                anchorPoint,
-                yardId: payer
-            });
+            const spot = findSpot(payer);
             if (spot) {
                 this._markAct(placeKey, simTimeMs);
                 commands.push({
@@ -799,7 +835,14 @@ export class LineNetworkController {
         const payingYard = pickPayingYard(baseSystem.world, match, baseSystem, this.faction, def.costs, targetBase, !anywhere);
         if (!payingYard) return false;
 
-        const buildKey = `build:${itemId}`;
+        const noBuildKey = `nobuild:${itemId}:${targetBase?.id ?? "relay"}`;
+        if (!this._canAct(noBuildKey, simTimeMs)) return false;
+        if (!findSpot(payingYard.id)) {
+            this._markAct(noBuildKey, simTimeMs);
+            return false;
+        }
+
+        const buildKey = `build:${itemId}:${targetBase?.id ?? "any"}`;
         if (!this._canAct(buildKey, simTimeMs)) return false;
         this._markAct(buildKey, simTimeMs);
         commands.push({
