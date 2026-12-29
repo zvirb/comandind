@@ -129,6 +129,7 @@ function buildPortalCrane(THREE, { craneColor = "#6D7680", darkSteel, teamMat, b
 
 export function buildContainerQuay(THREE, spec) {
     if (spec.variant === "nalf-breakers-wharf") return buildNalfBreakersWharf(THREE, spec);
+    if (spec.variant === "gec-free-port-quay") return buildGecFreePortQuay(THREE, spec);
     const root = new THREE.Group();
     const quayLen = 11.4; // 8 tiles compressed smoothly into cell framing
     const landDepth = 4.2; // 3 rows on land
@@ -550,6 +551,302 @@ function buildNalfBreakersWharf(THREE, spec) {
         } else if (animation === "damaged") {
             dmgGroup.visible = true; dmgGroup.scale.setScalar(0.95 + alt * 0.06);
             craneW.slewing.rotation.y = 0.58; craneE.jibPivot.rotation.x = 0.26;
+        } else if (animation === "ruined") {
+            landGroup.visible = false; rubbleGroup.visible = true;
+        }
+    }
+
+    return { root, applyPose };
+}
+
+/** Clean 1950s Swiss cut-stone quay texture with rails, truck lanes and NUMBERED empty bays (1-6). */
+function makeGecStoneQuayTex(THREE, baseHex) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 256);
+
+    // Dressed alpine ashlar stone grid
+    ctx.strokeStyle = "rgba(62, 68, 72, 0.22)"; ctx.lineWidth = 1.2;
+    for (let y = 0; y < 256; y += 20) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        const off = ((y / 20) % 2) * 20;
+        for (let x = off; x < 512; x += 40) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke();
+        }
+    }
+
+    // Crisp slate-bordered truck lanes (landward rear)
+    ctx.fillStyle = "rgba(74, 82, 90, 0.62)";
+    ctx.fillRect(0, 12, 512, 48);
+    ctx.strokeStyle = "rgba(238, 240, 234, 0.90)"; ctx.lineWidth = 2.5;
+    ctx.setLineDash([16, 14]);
+    ctx.beginPath(); ctx.moveTo(0, 36); ctx.lineTo(512, 36); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 6 EMPTY marked container stack bays with crisp painted bay numbers (1-6)
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let b = 0; b < 6; b++) {
+        const bx = 22 + b * 78;
+        ctx.fillStyle = "rgba(182, 184, 176, 0.55)";
+        ctx.fillRect(bx, 74, 64, 92);
+        ctx.strokeStyle = "#2A4252"; ctx.lineWidth = 2.6;
+        ctx.strokeRect(bx, 74, 64, 92);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(bx + 3, 77, 58, 86);
+        // Corner twist-lock pads
+        ctx.fillStyle = "#286478";
+        ctx.fillRect(bx - 1, 73, 6, 6); ctx.fillRect(bx + 59, 73, 6, 6);
+        ctx.fillRect(bx - 1, 161, 6, 6); ctx.fillRect(bx + 59, 161, 6, 6);
+        // Bay number painted on stone
+        ctx.fillStyle = "#243844";
+        ctx.font = "bold 36px sans-serif";
+        ctx.fillText(String(b + 1), bx + 32, 120);
+    }
+
+    // Twin precision electric crane rails & inset rail spur
+    ctx.fillStyle = "#2E3A44";
+    for (const ry of [190, 206, 224, 238]) ctx.fillRect(0, ry, 512, 3.5);
+    // Clean cyan-white Swiss coping stripe
+    ctx.fillStyle = "#286478"; ctx.fillRect(0, 246, 512, 5);
+    ctx.fillStyle = "#ECEAE2"; ctx.fillRect(0, 251, 512, 5);
+
+    return new THREE.CanvasTexture(c);
+}
+
+/** Slim 1950s Swiss electric turning level-luffing crane on rails. */
+function buildGecElectricCrane(THREE, { craneColor = "#D4D7DA", darkSteel, teamMat, brassMat, glassMat }) {
+    const group = new THREE.Group();
+    const ivoryMat = stdMat(THREE, craneColor, { roughness: 0.44, metalness: 0.34 });
+    const slateMat = stdMat(THREE, "#4A5660", { roughness: 0.50, metalness: 0.52 });
+
+    // Narrow A-frame electric rail legs (taller & sleeker than UNCC/NALF!)
+    for (const lx of [-0.42, 0.42]) {
+        const frontLeg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.05, 0.11), slateMat);
+        frontLeg.position.set(lx, 1.00, 0.30);
+        frontLeg.rotation.x = -0.10;
+        group.add(frontLeg);
+        const rearLeg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.05, 0.11), slateMat);
+        rearLeg.position.set(lx, 1.00, -0.30);
+        rearLeg.rotation.x = 0.10;
+        group.add(rearLeg);
+        const bogie = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.84), darkSteel);
+        bogie.position.set(lx, 0.08, 0);
+        group.add(bogie);
+    }
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.54, 0.22, 12), slateMat);
+    ring.position.y = 2.06;
+    group.add(ring);
+
+    // Tall slim slewing pillar + glazed operator cabin
+    const slewing = new THREE.Group();
+    slewing.position.y = 2.18;
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.05, 0.72), ivoryMat);
+    pylon.position.set(0, 0.54, -0.06);
+    slewing.add(pylon);
+    const band = addTeam(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.76), teamMat));
+    band.position.set(0, 0.32, -0.06);
+    slewing.add(band);
+    // Glazed operator pod cantilevered forward
+    const opCab = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.52), glassMat);
+    opCab.position.set(0, 0.68, 0.34);
+    slewing.add(opCab);
+    const opRoof = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.58), ivoryMat);
+    opRoof.position.set(0, 0.94, 0.34);
+    slewing.add(opRoof);
+    // Compact brass-trimmed motor counterweight
+    const cwt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.56, 10), brassMat);
+    cwt.rotation.z = Math.PI / 2;
+    cwt.position.set(0, 0.42, -0.58);
+    slewing.add(cwt);
+
+    // Slim precision level-luffing jib boom
+    const jibPivot = new THREE.Group();
+    jibPivot.position.set(0, 0.96, 0.16);
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 3.10), ivoryMat);
+    boom.position.set(0, 0.88, 1.18);
+    boom.rotation.x = -0.66;
+    jibPivot.add(boom);
+    const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.15, 6), brassMat);
+    stay.position.set(0, 1.24, 0.74);
+    stay.rotation.x = 0.88;
+    jibPivot.add(stay);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.85, 6), darkSteel);
+    cable.position.set(0, 0.78, 2.34);
+    jibPivot.add(cable);
+    const spreader = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.20), brassMat);
+    spreader.position.set(0, -0.14, 2.34);
+    jibPivot.add(spreader);
+
+    slewing.add(jibPivot);
+    group.add(slewing);
+    return { group, slewing, jibPivot };
+}
+
+/**
+ * `c-container-quay` ("GEC Free Port Quay"):
+ * Clean 1950s Swiss cut-stone quay with numbered empty container bays (1-6),
+ * central elevated glazed control hut, two slim tall electric turning cranes
+ * on rails, four slender globe-lamp masts, and chrome-capped mooring bollards.
+ */
+function buildGecFreePortQuay(THREE, spec) {
+    const root = new THREE.Group();
+    const quayLen = 11.4;
+    const landDepth = 4.2;
+    const waterDepth = 2.6;
+
+    const deckTex = makeGecStoneQuayTex(THREE, spec.deckColor || "#C4C2B8");
+    const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.62, metalness: 0.12 });
+    const wallMat = stdMat(THREE, spec.wallColor || "#5A626A", { roughness: 0.72, metalness: 0.18 });
+    const ivoryMat = stdMat(THREE, "#E6E4DC", { roughness: 0.46, metalness: 0.22 });
+    const darkSteel = stdMat(THREE, "#2B343C", { roughness: 0.48, metalness: 0.62 });
+    const brassMat = stdMat(THREE, "#C8A44E", { roughness: 0.30, metalness: 0.80 });
+    const glassMat = stdMat(THREE, "#183042", { roughness: 0.16, metalness: 0.78, emissive: 0x265468, emissiveIntensity: 0.28 });
+    const teamMat = stdMat(THREE, 0x286478, { roughness: 0.40, metalness: 0.28 });
+    const globeMat = stdMat(THREE, "#FFF4D6", { roughness: 0.20, metalness: 0.0, emissive: 0xffe4a0, emissiveIntensity: 1.7 });
+    const waterBerthMat = stdMat(THREE, "#265874", { roughness: 0.22, metalness: 0.28, transparent: true, opacity: 0.48 });
+
+    const landGroup = new THREE.Group();
+    const stoneWall = new THREE.Mesh(new THREE.BoxGeometry(quayLen, 0.86, landDepth), wallMat);
+    stoneWall.position.set(0, 0.43, -1.30);
+    landGroup.add(stoneWall);
+
+    const stoneTop = new THREE.Mesh(new THREE.BoxGeometry(quayLen + 0.04, 0.08, landDepth + 0.04), deckMat);
+    stoneTop.position.set(0, 0.88, -1.30);
+    landGroup.add(stoneTop);
+
+    // Subtle 2-row water berth apron (+Z front)
+    const berthWater = new THREE.Mesh(new THREE.BoxGeometry(quayLen, 0.04, waterDepth), waterBerthMat);
+    berthWater.position.set(0, 0.02, 2.08);
+    landGroup.add(berthWater);
+
+    // Clean stone buttresses & chrome-capped bollards along quay coping
+    for (let i = -5; i <= 5; i++) {
+        const fx = i * 1.02;
+        const fender = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.90, 0.16), darkSteel);
+        fender.position.set(fx, 0.45, 0.84);
+        landGroup.add(fender);
+        if (i % 2 === 0) {
+            const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.24, 10), darkSteel);
+            bollard.position.set(fx, 1.02, 0.60);
+            landGroup.add(bollard);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), brassMat);
+            cap.position.set(fx, 1.15, 0.60);
+            landGroup.add(cap);
+        }
+    }
+
+    // Central raised glazed Swiss control hut (distinct center rear landmark!)
+    const hutBase = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.68, 1.12), ivoryMat);
+    hutBase.position.set(0, 1.24, -2.72);
+    landGroup.add(hutBase);
+    const hutBand = addTeam(new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.18, 1.16), teamMat));
+    hutBand.position.set(0, 1.10, -2.72);
+    landGroup.add(hutBand);
+    const hutGlass = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.72, 1.24), glassMat);
+    hutGlass.position.set(0, 1.94, -2.72);
+    landGroup.add(hutGlass);
+    const hutRoof = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.12, 1.48), darkSteel);
+    hutRoof.position.set(0, 2.36, -2.72);
+    landGroup.add(hutRoof);
+    const roofMast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.85, 8), brassMat);
+    roofMast.position.set(0, 2.82, -2.72);
+    landGroup.add(roofMast);
+
+    // Four slender globe-lamp masts evenly spaced along the rear promenade
+    for (const mx of [-5.1, -2.4, 2.4, 5.1]) {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 2.65, 8), ivoryMat);
+        mast.position.set(mx, 2.22, -3.02);
+        landGroup.add(mast);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), globeMat);
+        globe.position.set(mx, 3.60, -3.02);
+        landGroup.add(globe);
+    }
+
+    // Two slim tall electric turning cranes on outer rail stations
+    const craneW = buildGecElectricCrane(THREE, { craneColor: spec.craneColor, darkSteel, teamMat, brassMat, glassMat });
+    craneW.group.position.set(-2.95, 0.92, 0.22);
+    landGroup.add(craneW.group);
+
+    const craneE = buildGecElectricCrane(THREE, { craneColor: spec.craneColor, darkSteel, teamMat, brassMat, glassMat });
+    craneE.group.position.set(2.95, 0.92, 0.22);
+    landGroup.add(craneE.group);
+
+    root.add(landGroup);
+
+    // Build steel framing overlay
+    const buildGroup = new THREE.Group();
+    for (let i = -3; i <= 3; i++) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.80, 0.09), darkSteel);
+        post.position.set(i * 1.4, 0.90, -0.8);
+        buildGroup.add(post);
+    }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.09, 0.09), ivoryMat);
+    bar.position.set(0, 1.56, -0.8);
+    buildGroup.add(bar);
+    buildGroup.visible = false;
+    root.add(buildGroup);
+
+    // Damage scorch & smoke
+    const dmgGroup = new THREE.Group();
+    const scorch = new THREE.Mesh(new THREE.CylinderGeometry(1.00, 1.20, 0.08, 12), stdMat(THREE, "#1E2022", { roughness: 0.96, metalness: 0.04 }));
+    scorch.position.set(0.0, 0.94, -1.25);
+    dmgGroup.add(scorch);
+    for (let i = 0; i < 3; i++) {
+        const p = new THREE.Mesh(
+            new THREE.SphereGeometry(0.34 + i * 0.15, 8, 6),
+            stdMat(THREE, "#2B2F34", { roughness: 0.95, metalness: 0, transparent: true, opacity: 0.72 - i * 0.14 })
+        );
+        p.position.set(i * 0.12, 1.48 + i * 0.46, -1.25 + i * 0.10);
+        dmgGroup.add(p);
+    }
+    dmgGroup.visible = false;
+    root.add(dmgGroup);
+
+    // Ruined stone rubble pile
+    const rubbleGroup = new THREE.Group();
+    const rMat = stdMat(THREE, "#7C7C76", { roughness: 0.92, metalness: 0.08 });
+    const baseR = new THREE.Mesh(new THREE.BoxGeometry(quayLen * 0.92, 0.28, landDepth * 0.88), stdMat(THREE, "#4A4E52", { roughness: 0.94, metalness: 0.06 }));
+    baseR.position.set(0, 0.14, -1.30);
+    rubbleGroup.add(baseR);
+    for (const [rx, rz, sx, sy, sz] of [
+        [-3.6, -1.6, 1.4, 0.50, 1.0], [-0.4, -2.0, 1.9, 0.62, 1.1], [2.4, -0.9, 1.5, 0.46, 0.9], [3.8, -1.7, 1.1, 0.38, 0.8]
+    ]) {
+        const chunk = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rMat);
+        chunk.position.set(rx, sy / 2 + 0.18, rz);
+        chunk.rotation.set(0.10, rx * 0.28, -0.08);
+        rubbleGroup.add(chunk);
+    }
+    rubbleGroup.visible = false;
+    root.add(rubbleGroup);
+
+    function applyPose(animation, frame, totalFrames = 2) {
+        const phase = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+        const alt = frame % 2 === 0 ? 1 : -1;
+        landGroup.visible = true; landGroup.scale.set(1, 1, 1);
+        buildGroup.visible = false; dmgGroup.visible = false; rubbleGroup.visible = false;
+        craneW.group.visible = true; craneE.group.visible = true;
+        craneW.group.position.set(-2.95, 0.92, 0.22); craneE.group.position.set(2.95, 0.92, 0.22);
+        craneW.slewing.rotation.y = 0.20; craneE.slewing.rotation.y = -0.20;
+        craneW.jibPivot.rotation.x = 0; craneE.jibPivot.rotation.x = 0;
+
+        if (animation === "build") {
+            buildGroup.visible = true;
+            craneW.group.visible = frame >= 2; craneE.group.visible = frame >= 2;
+            landGroup.scale.y = 0.35 + phase * 0.65;
+        } else if (animation === "idle") {
+            craneW.slewing.rotation.y = alt * 0.15; craneE.slewing.rotation.y = -alt * 0.15;
+        } else if (animation === "active") {
+            craneW.group.position.x = -3.3 + phase * 1.1;
+            craneW.slewing.rotation.y = -0.35 + phase * 1.45;
+            craneW.jibPivot.rotation.x = -0.10 + phase * 0.18;
+            craneE.group.position.x = 3.3 - phase * 1.1;
+            craneE.slewing.rotation.y = 0.35 - phase * 1.45;
+            craneE.jibPivot.rotation.x = 0.08 - phase * 0.18;
+        } else if (animation === "damaged") {
+            dmgGroup.visible = true; dmgGroup.scale.setScalar(0.95 + alt * 0.06);
+            craneW.slewing.rotation.y = 0.56; craneE.jibPivot.rotation.x = 0.24;
         } else if (animation === "ruined") {
             landGroup.visible = false; rubbleGroup.visible = true;
         }
