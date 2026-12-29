@@ -105,3 +105,13 @@ export {
     computeWreckMetals,
     WreckSalvageSystem
 } from "./WreckSalvageSystem.js";
+export {
+    DEFAULT_CONVERSION_RULES,
+    ATTACK_KITS,
+    isUnmodifiedCivilianVehicle,
+    countsAsArmyUnit,
+    getRoadSpeedBonusMultiplier,
+    discountedKitCost,
+    commandeerTownVehicle,
+    VehicleConversionSystem
+} from "./VehicleConversionSystem.js";
