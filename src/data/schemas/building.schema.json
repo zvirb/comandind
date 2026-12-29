@@ -68,6 +68,11 @@
       "type": "string",
       "x-ref": "armour"
     },
+    "flammability": {
+      "type": "string",
+      "enum": ["none", "low", "high", "fuel"],
+      "description": "How easily this building catches fire and burns (C20)."
+    },
     "weapon": {
       "type": [
         "string",

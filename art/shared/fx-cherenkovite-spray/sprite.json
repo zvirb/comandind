@@ -1,0 +1,10 @@
+{
+  "size": [144, 64],
+  "anchor": [0.06, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "spray-lance": { "frames": 8, "fps": 12, "loop": true },
+    "spray-jet": { "frames": 8, "fps": 12, "loop": true }
+  }
+}

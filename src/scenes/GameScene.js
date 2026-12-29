@@ -10,6 +10,7 @@ import {
     UnitDeathSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
+    BuildingFireSystem,
     PierSystem,
     AISystem,
     SelectionSystem,
@@ -54,6 +55,7 @@ import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
 import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
+import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
@@ -457,6 +459,15 @@ export class GameScene {
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
+        this.buildingFireSystem = new BuildingFireSystem(this.world, {
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules?.fire,
+            tileSize: gameData.getTileSize(),
+            getWind: () => (this.windSystem ? this.windSystem.refresh() : null),
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0
+        });
+        this.world.addSystem(this.buildingFireSystem);
         this.pierSystem = new PierSystem(this.world, {
             buildingDefs: gameData.buildings,
             tileSize: gameData.getTileSize()
@@ -717,6 +728,7 @@ export class GameScene {
                 t.layout = layouts[i];
                 initTownPopulation(t);
                 initTownWork(t);
+                initTownBuilder(t);
                 initTownServices(t, { climate });
                 initTownMood(t);
                 initTownGathering(t);
@@ -2890,6 +2902,7 @@ export class GameScene {
             stepAllTownServices(this.match, deltaTime);
             stepAllTownMoods(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
+            stepAllTownBuilders(this.match, deltaTime);
             stepAllTownGathering(this.match, deltaTime);
             stepTradeDeliveries(this.match, deltaTime);
             stepEnergyConversions(this.match, deltaTime);
@@ -3375,6 +3388,7 @@ export class GameScene {
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;
+        this.buildingFireSystem = null;
         this.pierSystem = null;
         this.windSystem = null;
         this.groundDebug?.destroy();
