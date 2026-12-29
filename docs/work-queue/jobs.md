@@ -4853,14 +4853,14 @@ _Queue position 241 · size L · area src/ecs_
 **Read first:** `src/ecs/air/AirUnits.js`; `src/ecs/supply/fuel.js`; `src/ecs/supply/SupplySystem.js`; `public/assets/data/units.json`; `docs/gameplay/fuel-and-supply.md`
 
 **Do:**
-1. Add `fuel` (`range`, `tank`, and optional `loiterBurnPerSec` / `hoverBurnPerSec` and `reserveRatio`) to every aircraft entry in `public/assets/data/units.json`, and read those fields in `AirUnitSystem` / `AircraftComponent` (no hardcoded fuel ranges). Reuse `FuelComponent` / `SupplySystem` rules and faction fuel efficiency (`supply.fuelEfficiency`, synthetic fuel upgrade) so ground and air share one source of truth.
+1. Add `fuel` (`range`, `tank`, and optional `loiterBurnPerSec` / `hoverBurnPerSec` and `reserveRatio`, default `0.10` = 10% buffer) to every aircraft entry in `public/assets/data/units.json`, and read those fields in `AirUnitSystem` / `AircraftComponent` (no hardcoded fuel ranges). Reuse `FuelComponent` / `SupplySystem` rules and faction fuel efficiency (`supply.fuelEfficiency`, synthetic fuel upgrade) so ground and air share one source of truth.
 2. Burn fuel deterministically while airborne: proportional to distance flown for `runway` and cruising aircraft, plus time-based burn while orbiting (`loiter`) or hovering (`hover`). Stop treating aircraft as flying for free or returning only when ammo hits zero.
-3. Expose one pure helper for round-trip fuel checks: given an aircraft's current position, fuel remaining, burn rate and a candidate target `(x, y)`, compute `fuelToTarget + fuelFromTargetToNearestLandingSite + reserve`. Before accepting any player or AI order (`orderMove`, attack run, patrol, escort, loiter), reject destinations exceeding round-trip fuel capacity and return a clear refusal reason (`out-of-fuel-range`) so aircraft never knowingly fly past the point of no return.
+3. Expose one pure helper for fuel range zones: given an aircraft's current position, fuel remaining, burn rate and a candidate target `(x, y)`, compute three limits: **green** (round-trip to the nearest valid landing site + 10% buffer: `fuelToTarget + fuelFromTargetToNearestLandingSite + 0.10 * roundTrip <= fuelRemaining`), **yellow** (absolute round-trip limit with zero buffer — risk of failing to get back if diverted or delayed), and **red** (absolute one-way trip limit: `fuelToTarget <= fuelRemaining`, where the aircraft runs dry and falls from the sky under `FU03`). Before accepting any player or AI order (`orderMove`, attack run, patrol, escort, loiter), allow green normally, allow yellow with a return-risk warning flag, and reject destinations beyond the yellow absolute round-trip limit with a clear refusal reason (`out-of-fuel-range`) so aircraft never knowingly fly past the point of no return.
 4. Find the nearest valid landing site among friendly airfields/helipads (and carriers `NV11`, helipads `B22`, or civilian airports `U29` once built) with free capacity and a usable runway (`U37`). When airborne fuel drops to the return threshold (bingo fuel), automatically switch to `RETURNING_TO_PAD` and divert to the nearest reachable site if the home pad is lost, full or blocked.
 5. Refuel docked aircraft at their pad/airfield using the same base stockpile rules as `FU01` (`takeBaseFuel`, with the slow free fallback when out of diesel or clean energy). Keep off-map `support-pass` sorties on their own pass budget so they are unaffected by player round-trip refusal.
 6. Persist aircraft `fuel`, `fuelCapacity`, `bingoFuel` and divert state in `SaveLoad.js` and `hashSimState`.
 
-**Gate:** Deterministic unit tests cover: fuel burn in cruise, loiter and hover; range derived from fuel capacity; refusing orders beyond round-trip fuel (and accepting right at the limit); automatic bingo-fuel return and diversion when the home pad is lost; refuelling with and without base stock; off-map passes unaffected; save/load and replay hash parity.
+**Gate:** Deterministic unit tests cover: fuel burn in cruise, loiter and hover; range derived from fuel capacity; green (round-trip + 10% buffer), yellow (absolute round-trip limit) and red (one-way limit) zone math; allowing green and yellow (with warning), refusing orders beyond yellow, and accepting right at the limit; automatic bingo-fuel return and diversion when the home pad is lost; refuelling with and without base stock; off-map passes unaffected; save/load and replay hash parity.
 
 **Starts after:** FU01, U13, U22
 
@@ -10442,18 +10442,19 @@ _Queue position 1589 · size L · area src/campaign_
 
 # Interface
 
-## FU04 | Show aircraft fuel-range ring and out-of-range cursor
+## FU04 | Show aircraft fuel-range rings (green/yellow/red) and out-of-range cursor
 
-**Goal:** Players can see an aircraft's round-trip fuel range before giving an order, and see why a distant order is refused.
+**Goal:** Players can see an aircraft's safe round-trip, absolute round-trip, and one-way fuel limits before giving an order, and see why a distant order is warned or refused.
 
 **Read first:** `src/ui/SupplyOverlay.js`; `src/scenes/gameInput.js`; `docs/gameplay/fuel-and-supply.md`
 
 **Do:**
-1. When aircraft are selected, draw a round range ring (`DS12`) showing the current safe round-trip operating radius computed by the exact same `FU02` helper used by order validation (using the tightest range when multiple aircraft are selected).
-2. When hovering an order destination beyond round-trip fuel capacity, show a clear out-of-range cursor/label (`Out of fuel range`) and surface the refusal reason if clicked.
-3. Show the aircraft fuel bar in the selection panel / unit tooltip using `SupplyOverlay.js` styling, with a distinct low/bingo-fuel warning indicator when nearing return threshold.
+1. When aircraft are selected, draw three concentric round range circles (`DS12`) computed by the exact same `FU02` helper used by order validation (using the tightest limit when multiple aircraft are selected): **green** = safe round-trip limit with a 10% buffer; **yellow** = absolute round-trip limit (risk of failing to get back); **red** = absolute one-way trip limit (maximum distance the aircraft can actually fly before running out of fuel).
+2. Use distinct line styles (solid/dashed/dotted) alongside colour so the three rings remain distinguishable without relying on colour alone.
+3. When hovering an order destination: show the normal cursor inside green, a yellow return-risk warning inside yellow, and a clear out-of-range cursor/label (`Out of fuel range`) beyond yellow (also distinguishing beyond the red one-way limit), surfacing the refusal reason if clicked.
+4. Show the aircraft fuel bar in the selection panel / unit tooltip using `SupplyOverlay.js` styling, with a distinct low/bingo-fuel warning indicator when nearing return threshold.
 
-**Gate:** Tests verify the drawn radius matches `FU02`'s round-trip calculation for full, half-full and mixed selections; screenshot of a selected aircraft with its fuel-range ring and an out-of-range hover warning.
+**Gate:** Tests verify all three drawn ring radii match `FU02`'s green (round-trip + 10% buffer), yellow (absolute round-trip) and red (one-way) calculations for full, half-full and mixed selections; screenshot of a selected aircraft showing the green, yellow and red range circles plus a yellow warning and an out-of-range hover label.
 
 **Starts after:** FU02
 

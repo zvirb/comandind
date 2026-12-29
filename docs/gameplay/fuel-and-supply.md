@@ -21,7 +21,7 @@ flowchart LR
 - All three factions' 1950s vehicles run on diesel (`supply.fuel` in `rules.json`) so Geneva never hits a Tier 1 crystal soft-lock. Geneva's high-efficiency engines get `+35%` range (`supply.fuelEfficiency.factionC = 1.35`).
 - At Tier 3, Geneva's Petrochemical Works unlocks **Synthetic Catalytic Fuel** (`upgrades.synthetic-catalytic-fuel` in `rules.json`), doubling Geneva's fuel range (`2x`, `2.7x` effective) and letting bases refuel Geneva vehicles from `clean-energy` whenever `diesel` runs out.
 - People need none. A mine that is unpacked runs without fuel.
-- **Aircraft (queued: `FU02`–`FU04`):** aircraft burn fuel from their own tank in `units.json`, refuse orders beyond round-trip fuel (there and back to the nearest valid landing site plus a reserve), return automatically at bingo fuel, and fall from the sky (`C27`) if they ever run dry in the air.
+- **Aircraft (queued: `FU02`–`FU04`):** aircraft burn fuel from their own tank in `units.json`, show three fuel range circles (**green**: round-trip with 10% buffer; **yellow**: absolute round-trip limit with risk of failing to return; **red**: absolute one-way trip limit), refuse orders beyond the yellow absolute round-trip limit, return automatically at bingo fuel, and fall from the sky (`C27`) if they ever run dry in the air.
 - An empty vehicle keeps its order and goes on once it has 20% again.
 
 ## Where it comes from
