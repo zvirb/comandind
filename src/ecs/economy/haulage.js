@@ -3,7 +3,7 @@
  * close is close enough, and when the player is driving them.
  */
 
-import { BuildingComponent, CommandComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, CommandComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { REFUEL_COMMAND } from "../supply/fuel.js";
 import { RefineryDockQueue } from "./RefineryDockQueue.js";
@@ -148,12 +148,20 @@ export function driveTo(vehicle, movement, x, y, now) {
 
 /**
  * True while the player's own order counts: the vehicle first goes where it was
- * sent and then picks its work up again.
+ * sent and then picks its work up again. `Stop` sets `parked = true` so the
+ * vehicle stays parked until the player issues a new order (U30).
  */
 export function isUnderOrders(entity, movement) {
+    const unit = entity.getComponent?.(UnitComponent);
+    if (unit?.parked || unit?.autoWorkEnabled === false) return true;
+    const harv = entity.getComponent?.("HarvesterComponent");
+    if (harv?.parked) return true;
+    const mt = entity.getComponent?.("MetalTruckComponent");
+    if (mt?.parked) return true;
     const orders = entity.getComponent(CommandComponent);
     if (!orders?.currentCommand) return false;
     if (orders.currentCommand === REFUEL_COMMAND) return true; // it ends by itself, once the tank is full
+    if (orders.currentCommand === "harvest") return false; // handled directly by Harvester/MetalTruck systems
     if (movement.isMoving) return true;
     orders.clearCommands();
     return false;

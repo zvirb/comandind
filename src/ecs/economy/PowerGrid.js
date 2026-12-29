@@ -16,6 +16,7 @@
  */
 
 import { BuildingComponent, HealthComponent } from "../Component.js";
+import { doesDefenceRequireBasePower, effectiveBuildingPowerRequired } from "../building/baseDefences.js";
 import { getSmogTier } from "../../game/resources.js";
 
 export const POWER_STATES = Object.freeze({
@@ -36,21 +37,17 @@ export function lookupBuildingDef(buildingDefs, buildingType) {
 }
 
 /** True iff a building definition requires clean energy to stay online. */
-export function buildingRequiresCleanEnergy(def) {
+export function buildingRequiresCleanEnergy(def, buildingId = def?.id) {
     if (!def) return false;
+    if (effectiveBuildingPowerRequired(def, buildingId) <= 0) return false;
     if (def.requiresCleanEnergy === true) return true;
-    const req = Number(def.powerRequired) || 0;
-    if (req <= 0) return false;
     if (def.energyType === "clean") return true;
     return Number(def.costs?.["clean-energy"] || 0) > 0;
 }
 
-/** True iff a building definition is a powered defence disabled on low power (Q16). */
-export function isPoweredDefence(def) {
-    if (!def || def.disableOnLowPower === false) return false;
-    const req = Number(def.powerRequired) || 0;
-    if (req <= 0) return false;
-    return Boolean(def.weapon || def.category === "defence");
+/** True iff a building definition is a powered defence disabled on low power (Q16 / B07). */
+export function isPoweredDefence(def, buildingId = def?.id) {
+    return doesDefenceRequireBasePower(def, buildingId);
 }
 
 /** True iff a building generates dirty power and stores a slow dirty-energy trickle while running (EC39). */
@@ -135,7 +132,7 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
 
         const def = lookupBuildingDef(buildingDefs, b.buildingType);
         const produced = Math.max(0, Number(def?.power ?? b.powerOutput) || 0);
-        const consumed = Math.max(0, Number(def?.powerRequired ?? b.powerRequired) || 0);
+        const consumed = effectiveBuildingPowerRequired(def, b.buildingType, b.powerRequired);
         const isCleanProducer = def?.energyType === "clean" || b.energyType === "clean";
 
         if (produced > 0) {
@@ -143,7 +140,7 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
             else dirtyProduced += produced;
         }
         if (consumed > 0) {
-            if (buildingRequiresCleanEnergy(def)) cleanConsumed += consumed;
+            if (buildingRequiresCleanEnergy(def, b.buildingType)) cleanConsumed += consumed;
             else dirtyConsumed += consumed;
         }
     }
@@ -204,11 +201,14 @@ export function isBuildingOnline(buildingDefOrEntity, powerGrid, buildingDefs = 
     if (!powerGrid) {
         return { online: true, reason: "ok", message: "" };
     }
+    const buildingId = buildingDefOrEntity?.getComponent
+        ? buildingDefOrEntity.getComponent(BuildingComponent)?.buildingType
+        : buildingDefOrEntity?.id;
     const def = buildingDefOrEntity?.getComponent
-        ? lookupBuildingDef(buildingDefs, buildingDefOrEntity.getComponent(BuildingComponent)?.buildingType)
+        ? lookupBuildingDef(buildingDefs, buildingId)
         : buildingDefOrEntity;
 
-    if (buildingRequiresCleanEnergy(def) && powerGrid.cleanShortfall > 0) {
+    if (buildingRequiresCleanEnergy(def, buildingId) && powerGrid.cleanShortfall > 0) {
         return {
             online: false,
             reason: "clean-energy-required",
@@ -216,7 +216,7 @@ export function isBuildingOnline(buildingDefOrEntity, powerGrid, buildingDefs = 
         };
     }
 
-    if (isPoweredDefence(def) && powerGrid.lowPower) {
+    if (isPoweredDefence(def, buildingId) && powerGrid.lowPower) {
         return {
             online: false,
             reason: "low-power",

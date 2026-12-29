@@ -12,7 +12,13 @@ import {
 } from "../Component.js";
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
-import { areSidesEnemies, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import { areSidesEnemies, canReach, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import {
+    adjustSquashHeadSplashDamage,
+    checkWireGuidanceLink,
+    hasActiveWireMissile,
+    isWireGuidedWeapon
+} from "./squashHeadAndWireMissile.js";
 import { splashHits } from "./splash.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { checkVolatileCookOff, detonateVolatile } from "./volatility.js";
@@ -26,6 +32,7 @@ import {
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
 import { effectiveProjectileSpeedTiles, rangefinderAccuracyBonus } from "./rangefinderFireControl.js";
+import { resolveOpenCrewHit } from "./indirectDefences.js";
 import {
     DEFAULT_ACCURACY_RULES,
     computeHitChance,
@@ -59,6 +66,11 @@ export function createProjectileRecord() {
         blockedBy: null,
         blocker: null,
         missed: false,
+        wireGuided: false,
+        wireBroken: false,
+        wireBreakReason: null,
+        launchAttackerX: 0,
+        launchAttackerY: 0,
         active: false,
         weapon: null,
         attacker: null,
@@ -102,6 +114,11 @@ export function resetProjectileRecord(p) {
     p.blockedBy = null;
     p.blocker = null;
     p.missed = false;
+    p.wireGuided = false;
+    p.wireBroken = false;
+    p.wireBreakReason = null;
+    p.launchAttackerX = 0;
+    p.launchAttackerY = 0;
     p.active = false;
     p.weapon = null;
     p.attacker = null;
@@ -263,6 +280,86 @@ export class ProjectileSystem extends System {
     }
 
     /**
+     * Launch an arcing ballistic shell or rocket directly at a ground coordinate
+     * `(targetX, targetY)` for bombard orders and barrage salvos (`C29`).
+     */
+    fireAtPoint(attacker, targetX, targetY, combat = attacker?.getComponent(CombatComponent), options = {}) {
+        if (!attacker || !combat || !Number.isFinite(targetX) || !Number.isFinite(targetY)) return null;
+        const startTransform = attacker.getComponent(TransformComponent);
+        if (!startTransform) return null;
+
+        const weapon = combat.weapon || null;
+        const sx = options.originX ?? startTransform.x;
+        const sy = options.originY ?? startTransform.y;
+        const trajectory = weaponTrajectory(weapon, attacker.getComponent(UnitComponent)?.unitType ?? null);
+        const speedTiles = weapon?.projectile?.speed ?? 9;
+        const speedPx = Math.max(1, speedTiles * this.tileSize);
+        const dx = targetX - sx;
+        const dy = targetY - sy;
+        const dist = Math.hypot(dx, dy);
+        const startElevation = hasElevationData(this.tileMap)
+            ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
+            : 0;
+        const { damagePermille } = getUnitCombatModifiers(attacker, this.veterancyRules);
+        const damageScale = (options.damageScale ?? 1) * (damagePermille / 1000);
+
+        this.onFire?.({ type: PROJECTILES.BALLISTIC, weapon, trajectory, attacker, target: null, x: sx, y: sy, targetX, targetY });
+        const p = this.pool.acquire();
+        p.id = this.nextProjectileId++;
+        p.type = PROJECTILES.BALLISTIC;
+        p.trajectory = trajectory;
+        p.startElevation = startElevation;
+        p.blockedBy = null;
+        p.blocker = null;
+        p.missed = false;
+        p.active = true;
+        p.weapon = weapon;
+        p.attacker = attacker;
+        p.attackerId = attacker.id;
+        p.attackerSide = sideOf(attacker);
+        p.target = null;
+        p.targetId = null;
+        p.damage = combat.damage;
+        p.damageScale = damageScale;
+        p.damageType = combat.damageType;
+        p.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround;
+        p.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir;
+        p.x = sx;
+        p.y = sy;
+        p.z = 0;
+        p.startX = sx;
+        p.startY = sy;
+        p.originX = sx;
+        p.originY = sy;
+        p.targetX = targetX;
+        p.targetY = targetY;
+        p.scatterX = 0;
+        p.scatterY = 0;
+        p.speedPx = speedPx;
+        p.totalDistance = dist;
+        p.traveled = 0;
+        p.elapsed = 0;
+        p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
+            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            : 0;
+        p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
+        if (dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.rotation = Math.atan2(ny, nx);
+            p.vx = nx * speedPx;
+            p.vy = ny * speedPx;
+            this.activeProjectiles.push(p);
+            return p;
+        }
+        p.x = targetX;
+        p.y = targetY;
+        const impact = this._resolveImpact(p, null);
+        this._release(p);
+        return { type: PROJECTILES.BALLISTIC, trajectory, hit: true, missed: false, impact };
+    }
+
+    /**
      * Launch a weapon attack from `attacker` toward `target`.
      * Instant weapons deal damage immediately; ballistic and homing weapons
      * acquire a pooled projectile that travels and detonates on arrival.
@@ -274,6 +371,11 @@ export class ProjectileSystem extends System {
         if (!startTransform || !targetTransform) return null;
 
         const weapon = combat.weapon || null;
+        const wireGuided = isWireGuidedWeapon(weapon, attacker);
+        if (wireGuided) {
+            if (!canReach(combat, target)) return null;
+            if (hasActiveWireMissile(this, attacker.id)) return null;
+        }
         const type = weapon?.projectile?.type ?? PROJECTILES.INSTANT;
         const unitType = attacker.getComponent(UnitComponent)?.unitType ?? null;
         const trajectory = weaponTrajectory(weapon, unitType);
@@ -441,19 +543,21 @@ export class ProjectileSystem extends System {
 
         this.onFire?.({ type, weapon, trajectory, attacker, target, x: sx, y: sy, targetX: tx, targetY: ty });
         const craters = this.getCraters ? this.getCraters() : (this.tileMap?.bolideCraters || []);
-        const scatter = computeGuidanceScatter({
-            attacker,
-            targetX: tx,
-            targetY: ty,
-            weapon,
-            projectileType: type,
-            craters,
-            tileSize: this.tileSize,
-            shotSeq: projectileId,
-            rules: this.anomalyRules
-        });
-        const scatterX = scatter.dx + (missScatter.missed ? missScatter.dx : moveScatter.dx);
-        const scatterY = scatter.dy + (missScatter.missed ? missScatter.dy : moveScatter.dy);
+        const scatter = wireGuided
+            ? { dx: 0, dy: 0 }
+            : computeGuidanceScatter({
+                attacker,
+                targetX: tx,
+                targetY: ty,
+                weapon,
+                projectileType: type,
+                craters,
+                tileSize: this.tileSize,
+                shotSeq: projectileId,
+                rules: this.anomalyRules
+            });
+        const scatterX = wireGuided ? 0 : (scatter.dx + (missScatter.missed ? missScatter.dx : moveScatter.dx));
+        const scatterY = wireGuided ? 0 : (scatter.dy + (missScatter.missed ? missScatter.dy : moveScatter.dy));
         const aimX = tx + scatterX;
         const aimY = ty + scatterY;
 
@@ -475,7 +579,12 @@ export class ProjectileSystem extends System {
         p.startElevation = startElevation;
         p.blockedBy = null;
         p.blocker = null;
-        p.missed = missScatter.missed;
+        p.missed = wireGuided ? false : missScatter.missed;
+        p.wireGuided = wireGuided;
+        p.wireBroken = false;
+        p.wireBreakReason = null;
+        p.launchAttackerX = startTransform.x;
+        p.launchAttackerY = startTransform.y;
         p.active = true;
         p.weapon = weapon;
         p.attacker = attacker;
@@ -558,10 +667,28 @@ export class ProjectileSystem extends System {
                 && !isAirEntity(p.target);
 
             if (p.type === PROJECTILES.HOMING) {
-                const targetAlive = isTargetAlive(p.target, p.targetId);
+                if (p.wireGuided) {
+                    const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
+                    const link = checkWireGuidanceLink(p, {
+                        world: this.world,
+                        tileMap: this.tileMap,
+                        tileSize: this.tileSize,
+                        obstacleLookup: this._obstacleLookup(),
+                        speedThresholdPx
+                    });
+                    if (!link.intact) {
+                        p.wireBroken = true;
+                        p.wireBreakReason = link.reason;
+                        p.missed = true;
+                        p.z = 0;
+                        hitEntity = null;
+                        impacted = true;
+                    }
+                }
+                const targetAlive = !impacted && isTargetAlive(p.target, p.targetId);
                 let edgeDist = Infinity;
 
-                if (targetAlive) {
+                if (!impacted && targetAlive) {
                     const tr = p.target.getComponent(TransformComponent);
                     if (tr) {
                         p.targetX = tr.x + p.scatterX;
@@ -578,7 +705,9 @@ export class ProjectileSystem extends System {
                 const dy = p.targetY - p.y;
                 const dist = Math.hypot(dx, dy);
 
-                if (
+                if (impacted) {
+                    // Wire broke mid-flight: missile falls short at its current position.
+                } else if (
                     (!p.missed && targetAlive && edgeDist <= step + HOMING_HIT_RADIUS) ||
                     dist <= step ||
                     p.elapsed >= p.maxFlightSeconds
@@ -794,7 +923,7 @@ export class ProjectileSystem extends System {
         let flankMultiplier = 1;
         const bypassWall = shot.blockedBy === "wall" && isFlameStreamWeapon(shot.weapon);
         if (shot.weapon?.splash && (!shot.blockedBy || bypassWall)) {
-            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire });
+            found = splashHits(shot, this._targetGrid(), { tileSize: this.tileSize, friendlyFire: this.friendlyFire, directTarget: hitEntity });
             if (damageScale !== 1) {
                 found = found.map(({ target, damage }) => ({ target, damage: damage > 0 ? Math.max(1, Math.round(damage * damageScale)) : 0 }));
             }
@@ -802,7 +931,8 @@ export class ProjectileSystem extends System {
             const flank = directionalArmourMultiplier(shot, hitEntity, this.combatRules);
             flankZone = flank.zone;
             flankMultiplier = flank.multiplier;
-            found = [{ target: hitEntity, damage: hitOn(shot, hitEntity, damageScale * flankMultiplier) }];
+            const rawDamage = hitOn(shot, hitEntity, damageScale * flankMultiplier);
+            found = [{ target: hitEntity, damage: adjustSquashHeadSplashDamage(shot, hitEntity, rawDamage, hitEntity) }];
         } else if (shot.missed && !shot.blockedBy && shot.type === PROJECTILES.BALLISTIC) {
             const blastTiles = this.combatRules?.missedShellBlastRadiusTiles ?? DEFAULT_ACCURACY_RULES.missedShellBlastRadiusTiles;
             const syntheticShot = {
@@ -820,7 +950,17 @@ export class ProjectileSystem extends System {
         for (const { target, damage } of found) {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
-            const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            const targetBuilding = target.getComponent?.(BuildingComponent);
+            const crewHit = resolveOpenCrewHit(shot, target, damage);
+            if (crewHit.crewDamage > 0 && targetBuilding) {
+                targetBuilding.crewHealth = Math.max(0, (targetBuilding.crewHealth || 0) - crewHit.crewDamage);
+                if (targetBuilding.crewHealth <= 0 && !targetBuilding.crewEmpty) {
+                    targetBuilding.crewEmpty = true;
+                    targetBuilding.salvoRemaining = 0;
+                    targetBuilding.bombardSpot = null;
+                }
+            }
+            const applied = health.takeDamage(crewHit.pitDamage, shot.damageType) ?? 0;
             if (applied > 0) {
                 if (isChemicalSprayerWeapon(shot.weapon)) {
                     health.chemSprayCoatedUntilMs = (this.world?.simTimeMs ?? 0) + 6000;
@@ -892,6 +1032,9 @@ export class ProjectileSystem extends System {
             blocked: Boolean(shot.blockedBy),
             blockedBy: shot.blockedBy ?? null,
             blocker: shot.blocker ?? null,
+            wireGuided: Boolean(shot.wireGuided),
+            wireBroken: Boolean(shot.wireBroken),
+            wireBreakReason: shot.wireBreakReason ?? null,
             x: shot.x,
             y: shot.y,
             attacker: shot.attacker,

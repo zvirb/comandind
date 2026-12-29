@@ -2744,7 +2744,7 @@
     "armour": "concrete",
     "weapon": "heavy-cannon",
     "power": 0,
-    "powerRequired": 25,
+    "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
     "sight": 8,
@@ -2789,7 +2789,7 @@
     "armour": "concrete",
     "weapon": "flak",
     "power": 0,
-    "powerRequired": 20,
+    "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
     "sight": 7,
@@ -3139,7 +3139,7 @@
     "buildTime": 10,
     "health": 390,
     "armour": "concrete",
-    "weapon": "flak",
+    "weapon": "oerlikon-radar-flak",
     "power": 0,
     "powerRequired": 20,
     "energyType": "none",
@@ -3620,7 +3620,7 @@
     "armour": "concrete",
     "weapon": "heavy-aa-mg",
     "power": 0,
-    "powerRequired": 15,
+    "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
     "sight": 7,
@@ -4280,6 +4280,182 @@
     ],
     "factions": [
       "factionA"
+    ],
+    "flammability": "none"
+  },
+  "guard-tower": {
+    "name": "UNCC Guard Tower",
+    "description": "Tall bolted steel watchtower with a shielded twin .50-calibre machine-gun platform and a roof-mounted searchlight. Improves long-distance sight over walls and sweeps its searchlight at night to spot and identify enemies.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 620,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "heavy-mg",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 11,
+    "spriteId": "a-1950-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "searchlight": true,
+      "revealsHidden": {
+        "radiusTiles": 8
+      }
+    },
+    "tooltip": {
+      "role": "Tall searchlight guard tower with twin heavy MGs (1x1)",
+      "strongAgainst": "Infantry, light cars and night raiders",
+      "weakAgainst": "Tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "scaffold-guard-tower": {
+    "name": "NALF Scaffold Guard Tower",
+    "description": "Cheap, tall timber-and-pipe watchtower with a heavy machine gun, spotter slit and white parachute-flare launcher. Improves long-distance sight over dunes and walls, and fires flares at night to light up and identify enemies without grid power.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 260,
+    "armour": "wood",
+    "weapon": "heavy-mg",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "b-1950-scaffold-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "nightFlare": {
+        "radiusTiles": 9
+      },
+      "revealsHidden": {
+        "radiusTiles": 7
+      }
+    },
+    "tooltip": {
+      "role": "Tall unpowered flare & MG scaffold tower (1x1)",
+      "strongAgainst": "Infantry, light vehicles and night raiders",
+      "weakAgainst": "Shells, tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "alpine-guard-tower": {
+    "name": "GEC Alpine Guard Tower",
+    "description": "Tall precast concrete observation and 20 mm autocannon tower with optical rangefinders, a focused arc searchlight and signal flares. Improves long-distance sight over perimeter walls, spots enemies at night, and links its optical sights to nearby Geneva guns.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 420,
+    "armour": "concrete",
+    "weapon": "light-cannon",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-alpine-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "searchlight": true,
+      "nightFlare": {
+        "radiusTiles": 9
+      },
+      "revealsHidden": {
+        "radiusTiles": 9
+      },
+      "opticalSpotter": {
+        "radiusTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Tall optical-spotter & 20 mm autocannon searchlight tower (1x1)",
+      "strongAgainst": "Infantry, light vehicles and night raiders",
+      "weakAgainst": "Heavy tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
     ],
     "flammability": "none"
   }

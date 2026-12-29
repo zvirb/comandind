@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
+import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
 import { buildCornerGrid, resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
 import {
@@ -27,10 +27,13 @@ import {
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
+import { changedGroundFrame } from "./changedGroundCatalog.js";
+import { WET_STEPS, getWetStepAt } from "../map/wetGround.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
+import { renderStripMineChunk } from "./stripMineSurface.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -73,6 +76,7 @@ export class ChunkedTerrainRenderer {
         this.autotileGrid = null; // the grid with its blended corners, made when first drawn
         this.biome = normalizeBiome(options.biome ?? grid?.biome);
         this.tint = 0xffffff;
+        this.mistOpacity = 0;
         this.quality = options.quality ?? "high";
         this.reducedMotion = Boolean(options.reducedMotion);
         this.waterAnimated = options.waterAnimated !== undefined
@@ -149,6 +153,14 @@ export class ChunkedTerrainRenderer {
         for (const entry of this.chunks.values()) {
             entry.sprite.tint = tint;
         }
+    }
+
+    /** Morning mist opacity over wetland water tiles (M37). */
+    setMistOpacity(opacity = 0) {
+        const clamped = Math.max(0, Math.min(0.85, Number(opacity) || 0));
+        if (Math.abs(clamped - this.mistOpacity) < 0.02) return;
+        this.mistOpacity = clamped;
+        this.invalidateAll();
     }
 
     /** The graphics card dropped its memory and PixiJS has a new context: draw the chunks again. */
@@ -290,6 +302,13 @@ export class ChunkedTerrainRenderer {
         this.wind = wind || null;
         this.waterSurface?.setWind(this.wind);
         this.treeVersion++;
+        for (const key of this.chunks.keys()) {
+            this.dirtyChunks.add(key);
+        }
+    }
+
+    /** Mark all cached terrain chunks dirty so they redraw (e.g. ambient rain/dry change, M20). */
+    invalidateAll() {
         for (const key of this.chunks.keys()) {
             this.dirtyChunks.add(key);
         }
@@ -461,6 +480,119 @@ export class ChunkedTerrainRenderer {
             ground: rendered.hasGround ? make(rendered.groundPixels) : null,
             bridge: rendered.hasBridge ? make(rendered.bridgePixels) : null
         };
+    }
+
+    /** Build disposable procedural strip-mine ramp, rubble, floor, and wall-light sprite (M59). */
+    _createStripMineSurfaceSprite(rect) {
+        if (typeof document === "undefined") return null;
+        const rendered = renderStripMineChunk(this.grid, rect, { biome: this.biome, tileSize: this.grid.tileSize });
+        if (!rendered) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = rendered.width;
+        canvas.height = rendered.height;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) return null;
+        const img = ctx.createImageData(rendered.width, rendered.height);
+        img.data.set(rendered.pixels);
+        ctx.putImageData(img, 0, 0);
+        const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+        const texture = new PIXI.Texture({ source });
+        return { sprite: new PIXI.Sprite({ texture }), texture };
+    }
+
+    /**
+     * Render seamless ambient moisture washes (`cracked-dry`, `damp`, `wet`) plus
+     * sparse organic puddles/cracks and soft churned `mud` pools (M20).
+     * Roads receive a cool wet sheen instead of mud.
+     */
+    _createWetGroundOverlay(rect, tileSize) {
+        if (!this.ground && !this.grid?.wetState) return null;
+        const ws = this.ground?.tileMap?.wetState ?? this.grid?.wetState ?? null;
+        const hasOverlayArt = Boolean(this.tileAtlas?.hasSprite?.("changed-ground", this.biome));
+        const hasMarks = Boolean(this.ground && this.ground.blockCount > 0);
+        const ambient = ws?.ambient ?? 85;
+        if (!hasMarks && ambient > 44 && ambient < 120) return null;
+
+        let wash = null;
+        if (!ws?.frozen) {
+            if (ambient <= 44) {
+                const k = 1 - Math.max(0, ambient) / 44;
+                wash = { color: 0xb8965c, alpha: 0.16 + 0.14 * k };
+            } else if (ambient >= 170) {
+                wash = { color: 0x101c24, alpha: 0.28 };
+            } else if (ambient >= 120) {
+                wash = { color: 0x16221c, alpha: 0.13 };
+            }
+        }
+
+        const adapter = {
+            width: this.grid.width,
+            height: this.grid.height,
+            terrain: this.grid.tiles,
+            biome: this.biome,
+            ground: this.ground,
+            wetState: ws
+        };
+        const sprites = [];
+        const wetRoads = [];
+        const mudRects = [];
+        const scale = tileSize / 48;
+        const mapW = this.grid.width;
+
+        for (let ly = 0; ly < rect.height; ly++) {
+            const ty = rect.y0 + ly;
+            for (let lx = 0; lx < rect.width; lx++) {
+                const tx = rect.x0 + lx;
+                const t = this.grid.tiles[ty * mapW + tx];
+                if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
+                const step = getWetStepAt(adapter, tx, ty, ws);
+                if (step === WET_STEPS.NORMAL) continue;
+                if (t === TERRAIN.ROAD) {
+                    if (step === WET_STEPS.WET) {
+                        wetRoads.push({ px: lx * tileSize, py: ly * tileSize });
+                    }
+                    continue;
+                }
+                const h = tileHash(tx, ty);
+                if (step === WET_STEPS.MUD) {
+                    const raw = this.ground ? this.ground.getWet(tx, ty) : 220;
+                    mudRects.push({ px: lx * tileSize, py: ly * tileSize, alpha: raw >= 235 ? 0.44 : 0.28 });
+                    if (hasOverlayArt) {
+                        const tex = this.tileAtlas.getSpriteTexture(
+                            "changed-ground", this.biome, "mud",
+                            changedGroundFrame(raw >= 235 ? 2 : 1, (tx * 7 + ty * 13) & 3)
+                        );
+                        if (tex) {
+                            const s = new PIXI.Sprite({ texture: tex });
+                            s.anchor.set(0.5, 0.5);
+                            s.position.set((lx + 0.5 + (h - 0.5) * 0.14) * tileSize, (ly + 0.5 + ((h * 7) % 1 - 0.5) * 0.14) * tileSize);
+                            s.scale.set(scale * 1.15);
+                            s.alpha = 0.88;
+                            sprites.push(s);
+                        }
+                    }
+                    continue;
+                }
+                if (!hasOverlayArt) continue;
+                // Keep ambient cracks and puddles organic & sparse instead of a repeating tile grid
+                if (step === WET_STEPS.CRACKED_DRY && h < 0.72) continue;
+                if (step === WET_STEPS.WET && h < 0.76) continue;
+                if (step === WET_STEPS.DAMP) continue;
+                const anim = step === WET_STEPS.CRACKED_DRY ? "cracked-dry" : "wet";
+                const strength = step === WET_STEPS.CRACKED_DRY ? (ambient <= 20 ? 2 : 1) : 2;
+                const tex = this.tileAtlas.getSpriteTexture("changed-ground", this.biome, anim, changedGroundFrame(strength, (tx * 7 + ty * 13) & 3));
+                if (!tex) continue;
+                const s = new PIXI.Sprite({ texture: tex });
+                s.anchor.set(0.5, 0.5);
+                s.position.set((lx + 0.5 + (h - 0.5) * 0.16) * tileSize, (ly + 0.5 + ((h * 11) % 1 - 0.5) * 0.16) * tileSize);
+                s.scale.set(scale * (0.95 + (h - 0.5) * 0.2));
+                s.alpha = step === WET_STEPS.CRACKED_DRY ? 0.55 : 0.62;
+                sprites.push(s);
+            }
+        }
+        return wash || sprites.length > 0 || wetRoads.length > 0 || mudRects.length > 0
+            ? { wash, sprites, wetRoads, mudRects }
+            : null;
     }
 
     /**
@@ -642,6 +774,31 @@ export class ChunkedTerrainRenderer {
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
         }
+        const wetOverlay = this._createWetGroundOverlay(rect, tileSize);
+        if (wetOverlay) {
+            if (wetOverlay.wash) {
+                g.clear();
+                g.rect(0, 0, pxW, pxH).fill(wetOverlay.wash);
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (wetOverlay.mudRects.length > 0) {
+                g.clear();
+                for (const { px, py, alpha } of wetOverlay.mudRects) {
+                    g.circle(px + tileSize * 0.5, py + tileSize * 0.5, tileSize * 0.68).fill({ color: 0x322518, alpha });
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (wetOverlay.sprites.length > 0) {
+                this._stamp(entry.texture, wetOverlay.sprites);
+            }
+            if (wetOverlay.wetRoads.length > 0) {
+                g.clear();
+                for (const { px, py } of wetOverlay.wetRoads) {
+                    g.rect(px, py, tileSize, tileSize).fill({ color: 0x0e1820, alpha: 0.22 });
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+        }
         if (roadSprites?.ground) {
             this._stamp(entry.texture, [roadSprites.ground.sprite]);
             roadSprites.ground.texture.destroy(true);
@@ -691,7 +848,14 @@ export class ChunkedTerrainRenderer {
         this._stamp(entry.texture, plants);
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             if (this.tileAtlas?.hasSprite?.("n-quarry", this.biome)) {
-                this._stamp(entry.texture, this._createStripMineSprites(rect));
+                const { baseSprites, seamSprites } = this._createStripMineSprites(rect, { splitSeams: true });
+                if (baseSprites.length > 0) this._stamp(entry.texture, baseSprites);
+                const pitSurface = this._createStripMineSurfaceSprite(rect);
+                if (pitSurface) {
+                    this._stamp(entry.texture, [pitSurface.sprite]);
+                    pitSurface.texture.destroy(true);
+                }
+                if (seamSprites.length > 0) this._stamp(entry.texture, seamSprites);
             } else {
                 this._drawStripMinesOverlay(g, rect, tileSize);
                 this.renderer.render({ container: g, target: entry.texture, clear: false });
@@ -703,6 +867,13 @@ export class ChunkedTerrainRenderer {
         if (this.debugGround && this.ground && drawGroundDebugChunk(g, this.ground, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
+        if (this.mistOpacity > 0) {
+            const mistSprite = this._createMistSprite(rect, tileSize);
+            if (mistSprite) {
+                this._stamp(entry.texture, [mistSprite.sprite]);
+                mistSprite.texture.destroy(true);
+            }
+        }
         this.dirtyChunks.delete(key);
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
@@ -710,6 +881,107 @@ export class ChunkedTerrainRenderer {
             this.stats.peakCachedChunks = this.chunks.size;
         }
         return entry;
+    }
+
+    /** Smooth, seamless morning mist layer lying over water and damp river banks (M37). */
+    _createMistSprite(rect, tileSize) {
+        if (typeof document === "undefined") return null;
+        const { tiles, width: mapW, height: mapH } = this.grid;
+        const op = this.mistOpacity;
+        const pad = 2;
+        const step = 4; // 4 samples per tile -> silky smooth blurred mist with zero circle seams
+        const sw = rect.width * step;
+        const sh = rect.height * step;
+        const cw = sw + pad * step * 2;
+        const ch = sh + pad * step * 2;
+
+        // Build blurred tile coverage mask (water = 1.0, shore = 0.45) extending `pad` tiles outside chunk
+        const raw = new Float32Array(cw * ch);
+        const startX = rect.x0 - pad;
+        const startY = rect.y0 - pad;
+        for (let py = 0; py < ch; py++) {
+            const ty = Math.max(0, Math.min(mapH - 1, startY + Math.floor(py / step)));
+            const row = ty * mapW;
+            for (let px = 0; px < cw; px++) {
+                const tx = Math.max(0, Math.min(mapW - 1, startX + Math.floor(px / step)));
+                const t = tiles[row + tx];
+                raw[py * cw + px] = t === TERRAIN.WATER ? 1.0 : t === TERRAIN.SHORE ? 0.42 : 0.0;
+            }
+        }
+        // Two fast separable box blurs soften shorelines seamlessly across chunk edges
+        const tmp = new Float32Array(cw * ch);
+        const radius = 5;
+        const blurOnce = (src, dst) => {
+            for (let y = 0; y < ch; y++) {
+                const row = y * cw;
+                for (let x = 0; x < cw; x++) {
+                    let sum = 0;
+                    let cnt = 0;
+                    const x0 = Math.max(0, x - radius);
+                    const x1 = Math.min(cw - 1, x + radius);
+                    for (let ix = x0; ix <= x1; ix++) { sum += src[row + ix]; cnt++; }
+                    tmp[row + x] = sum / cnt;
+                }
+            }
+            for (let x = 0; x < cw; x++) {
+                for (let y = 0; y < ch; y++) {
+                    let sum = 0;
+                    let cnt = 0;
+                    const y0 = Math.max(0, y - radius);
+                    const y1 = Math.min(ch - 1, y + radius);
+                    for (let iy = y0; iy <= y1; iy++) { sum += tmp[iy * cw + x]; cnt++; }
+                    dst[y * cw + x] = sum / cnt;
+                }
+            }
+        };
+        const mask = new Float32Array(cw * ch);
+        blurOnce(raw, mask);
+        blurOnce(mask, raw);
+
+        // Quick exit when chunk has zero visible mist
+        let anyMist = false;
+        const ox = pad * step;
+        const oy = pad * step;
+        for (let py = 0; py < sh && !anyMist; py++) {
+            for (let px = 0; px < sw; px++) {
+                if (raw[(oy + py) * cw + (ox + px)] > 0.02) { anyMist = true; break; }
+            }
+        }
+        if (!anyMist) return null;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) return null;
+        const img = ctx.createImageData(sw, sh);
+        const data = img.data;
+
+        for (let py = 0; py < sh; py++) {
+            const wy = (rect.y0 + (py + 0.5) / step);
+            for (let px = 0; px < sw; px++) {
+                const wx = (rect.x0 + (px + 0.5) / step);
+                const cov = raw[(oy + py) * cw + (ox + px)];
+                if (cov <= 0.01) continue;
+                // Smooth world-space wispy ribbons (coprime to tile size -> zero grid repetition)
+                const wisp = 0.72
+                    + 0.18 * Math.sin(wx * 0.41 + wy * 0.17)
+                    + 0.12 * Math.sin(wx * 0.19 - wy * 0.53 + 1.4)
+                    + 0.08 * Math.cos(wx * 0.87 + wy * 0.71 - 0.8);
+                const alpha = Math.max(0, Math.min(1, cov * op * wisp * 1.15));
+                const idx = (py * sw + px) * 4;
+                data[idx] = 228;
+                data[idx + 1] = 234;
+                data[idx + 2] = 223;
+                data[idx + 3] = Math.round(alpha * 255);
+            }
+        }
+        ctx.putImageData(img, 0, 0);
+        const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+        const texture = new PIXI.Texture({ source });
+        const sprite = new PIXI.Sprite({ texture });
+        sprite.setSize(rect.width * tileSize, rect.height * tileSize);
+        return { sprite, texture };
     }
 
     /** Trees, crystals and bridge decks: the parts that lie on top of the ground. */
@@ -751,15 +1023,16 @@ export class ChunkedTerrainRenderer {
     /**
      * Build 3D quarry sprites (`n-quarry-<biome>`) using DS15 16-corner-mask
      * `bench-m*` / `deep-m*` terraces, 3-stage x 4-lane feathered haul ramps,
-     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04).
+     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04, M59).
      */
-    _createStripMineSprites(rect) {
+    _createStripMineSprites(rect, { splitSeams = false } = {}) {
         const mines = this.grid.stripMines || [];
         const { tileSize } = this.grid;
-        const sprites = [];
+        const baseSprites = [];
+        const seamSprites = [];
         const inRect = (tx, ty) => tx >= rect.x0 && tx < rect.x0 + rect.width && ty >= rect.y0 && ty < rect.y0 + rect.height;
         const inRectMargin = (tx, ty) => tx >= rect.x0 - 1 && tx <= rect.x0 + rect.width && ty >= rect.y0 - 1 && ty <= rect.y0 + rect.height;
-        const pickSprite = (anim, frame, tx, ty, offX = 0, offY = 0) => {
+        const pickSprite = (target, anim, frame, tx, ty, offX = 0, offY = 0) => {
             const count = this.tileAtlas.frameCount(this.biome, anim, "n-quarry");
             if (count <= 0) return;
             const idx = Math.abs(frame) % count;
@@ -768,7 +1041,7 @@ export class ChunkedTerrainRenderer {
             const sprite = new PIXI.Sprite({ texture });
             sprite.position.set((tx - rect.x0) * tileSize + offX, (ty - rect.y0) * tileSize + offY);
             sprite.setSize(tileSize, tileSize);
-            sprites.push(sprite);
+            target.push(sprite);
         };
 
         for (const site of mines) {
@@ -783,34 +1056,7 @@ export class ChunkedTerrainRenderer {
             const rawDepthAt = (x, y) => depthByKey.get(`${x},${y}`) || 0;
             const maskAt = (tx, ty, minDepth) => computeDualCornerMaskAt(rawDepthAt, tx, ty, minDepth);
 
-            const rampByKey = new Map();
-            const haulQueue = new Map();
-            const ramps = Array.isArray(site.ramps) && site.ramps.length > 0
-                ? site.ramps
-                : [{ direction: site.rampDirection || "south", tiles: site.rampTiles || [] }];
-            for (const ramp of ramps) {
-                const dir = ramp.direction || "south";
-                const horiz = dir === "east" || dir === "west";
-                const stepAsc = dir === "north" || dir === "west";
-                const laneCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
-                const stepCoords = [...new Set((ramp.tiles || []).map((t) => (horiz ? t.x : t.y)))].sort((a, b) => (stepAsc ? a - b : b - a));
-                const inX = dir === "west" ? 1 : dir === "east" ? -1 : 0;
-                const inY = dir === "north" ? 1 : dir === "south" ? -1 : 0;
-                for (const t of ramp.tiles || []) {
-                    const lane = Math.max(0, Math.min(3, laneCoords.indexOf(horiz ? t.y : t.x)));
-                    const stepIdx = stepCoords.indexOf(horiz ? t.x : t.y);
-                    const stage = (stepIdx === stepCoords.length - 1 && stepCoords.length >= 2)
-                        ? 2
-                        : (stepIdx === 0 || rawDepthAt(t.x, t.y) === 0 ? 0 : 1);
-                    rampByKey.set(`${t.x},${t.y}`, { direction: dir, lane, stage });
-                    if (stepIdx === stepCoords.length - 1 && (lane === 1 || lane === 2)) {
-                        const hx = t.x + inX;
-                        const hy = t.y + inY;
-                        const haulFrame = dir === "north" ? 0 : dir === "south" ? 1 : dir === "west" ? 2 : 3;
-                        haulQueue.set(`${hx},${hy}`, { tx: hx, ty: hy, frame: haulFrame });
-                    }
-                }
-            }
+            const { rampByKey, haulQueue } = planStripMineRampSteps(site);
 
             // 1. Base terrace and deep floor corner-mask layers (zero stair-step gaps!)
             const xMin = Math.max(rect.x0, site.x);
@@ -824,12 +1070,12 @@ export class ChunkedTerrainRenderer {
                     const v4 = Math.floor(tileRandom(tx, ty, 92) * 4);
                     const v2 = v4 & 1;
                     if (deepMask === 15) {
-                        pickSprite(quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
+                        pickSprite(baseSprites, quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
                     } else {
                         const benchAnim = quarryMaskToAnimation("bench", benchMask);
-                        if (benchAnim) pickSprite(benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
+                        if (benchAnim) pickSprite(baseSprites, benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
                         const deepAnim = quarryMaskToAnimation("deep", deepMask);
-                        if (deepAnim) pickSprite(deepAnim, v2, tx, ty);
+                        if (deepAnim) pickSprite(baseSprites, deepAnim, v2, tx, ty);
                     }
                 }
             }
@@ -838,15 +1084,14 @@ export class ChunkedTerrainRenderer {
             for (const [hk, info] of haulQueue.entries()) {
                 if (rampByKey.has(hk) || !inRect(info.tx, info.ty)) continue;
                 if (maskAt(info.tx, info.ty, 2) === 15) {
-                    pickSprite("haul-track", info.frame, info.tx, info.ty);
+                    pickSprite(baseSprites, "haul-track", info.frame, info.tx, info.ty);
                 }
             }
 
-            // 3. 3-stage x 4-lane feathered haul ramps (mouth / grade / toe)
-            for (const [k, info] of rampByKey.entries()) {
-                const [tx, ty] = k.split(",").map(Number);
-                if (!inRect(tx, ty)) continue;
-                pickSprite(`ramp-${info.direction}`, info.stage * 4 + info.lane, tx, ty);
+            // 3. 3-stage x 4-lane feathered haul ramps (mouth strictly at stepIdx === 0)
+            for (const info of rampByKey.values()) {
+                if (!inRect(info.tx, info.ty)) continue;
+                pickSprite(baseSprites, `ramp-${info.direction}`, info.stage * 4 + info.lane, info.tx, info.ty);
             }
 
             // 4. Embedded mineral seams shifted toward the rock wall on outer bench rims
@@ -879,10 +1124,10 @@ export class ChunkedTerrainRenderer {
                     ? 2
                     : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
                 const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                pickSprite(`seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
+                pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
             }
         }
-        return sprites;
+        return splitSeams ? { baseSprites, seamSprites } : [...baseSprites, ...seamSprites];
     }
 
     /**

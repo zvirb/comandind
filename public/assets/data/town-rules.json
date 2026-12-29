@@ -240,6 +240,16 @@
             "eveningOutdoorMultiplierPercent": 60,
             "gardenMultiplierPercent": 55,
             "petsAndLivestockNote": "Barn cattle and sheep kept indoors in deep snow, mountain dogs, fewer street birds"
+        },
+        "wetland": {
+            "householdMultiplierPercent": 105,
+            "carsMultiplierPercent": 70,
+            "bicyclesMultiplierPercent": 65,
+            "cartsAndPackAnimalsMultiplierPercent": 120,
+            "middayOutdoorMultiplierPercent": 80,
+            "eveningOutdoorMultiplierPercent": 110,
+            "gardenMultiplierPercent": 120,
+            "petsAndLivestockNote": "Ducks and geese along reeds, harbour cats on timber jetties, dogs on raised stone lanes"
         }
     },
     "coastalModifier": {

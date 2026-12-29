@@ -80,7 +80,7 @@ export const AUSTRALIAN_ANIMAL_SPECS = Object.freeze([
         anchor: [0.5, 0.64],
         castShadow: true
     }),
-    spec("n-aus-kookaburra", [68, 68], KOOKABURRA_ANIMS, {
+    spec("n-aus-kookaburra", [60, 60], KOOKABURRA_ANIMS, {
         anchor: [0.5, 0.60],
         castShadow: true,
         shadowAnims: ["idle", "sit", "laugh"]
@@ -664,6 +664,7 @@ function buildKookaburra(THREE) {
         legs.push(lp);
     }
 
+    root.scale.setScalar(0.85);
     return { kind: "kookaburra", root, bodyPivot, headPivot, jawPivot, tailPivot, wings, legs, sausage, restY: 0.50 };
 }
 
@@ -703,11 +704,12 @@ function poseKangaroo(actor, anim, frameIdx, totalFrames, phaseOffset = 0, force
     const mode = forceRole || anim;
 
     if (mode === "idle") {
-        // Bobbing boxing guard
-        actor.bodyPivot.position.y = actor.restHipY + Math.sin(angle) * 0.04;
-        actor.arms[0].rotation.set(-0.35 + Math.sin(angle) * 0.14, 0.18, 0);
-        actor.arms[1].rotation.set(-0.22 - Math.sin(angle) * 0.14, -0.18, 0);
-        actor.tailPivot.rotation.x = 0.08;
+        // Bobbing boxing guard (cos avoids sin(0)==sin(pi)==0 on 2-frame idle loops)
+        const c = Math.cos(angle);
+        actor.bodyPivot.position.y = actor.restHipY + c * 0.04;
+        actor.arms[0].rotation.set(-0.35 + c * 0.14, 0.18, 0);
+        actor.arms[1].rotation.set(-0.22 - c * 0.14, -0.18, 0);
+        actor.tailPivot.rotation.x = 0.08 + c * 0.04;
     } else if (mode === "stand") {
         // Rising tall onto toes & tail
         actor.bodyPivot.position.y = actor.restHipY - 0.14 + p * 0.24;
@@ -727,17 +729,18 @@ function poseKangaroo(actor, anim, frameIdx, totalFrames, phaseOffset = 0, force
         actor.headPivot.rotation.y = -Math.sin(angle) * 0.18;
         actor.tailPivot.rotation.x = 0.12;
     } else if (mode === "kick") {
-        // Lean back braced on massive tail & double-kick hind feet forward
+        // Lean back braced on massive tail & double-kick hind feet forward (distinct chamber vs snap frames)
         const k = Math.sin(p * Math.PI);
-        actor.bodyPivot.position.y = actor.restHipY + 0.06 + k * 0.14;
-        actor.bodyPivot.rotation.x = -0.46 * k;
-        actor.tailPivot.rotation.x = 0.48 * k;
-        actor.neckPivot.rotation.x = 0.34 * k;
-        actor.arms[0].rotation.set(-0.25, 0.2, 0.35 * k);
-        actor.arms[1].rotation.set(-0.25, -0.2, -0.35 * k);
+        const snap = p - 0.5;
+        actor.bodyPivot.position.y = actor.restHipY + 0.06 + k * 0.14 + snap * 0.05;
+        actor.bodyPivot.rotation.x = -0.46 * k - snap * 0.14;
+        actor.tailPivot.rotation.x = 0.48 * k + snap * 0.12;
+        actor.neckPivot.rotation.x = 0.34 * k + snap * 0.10;
+        actor.arms[0].rotation.set(-0.25 - snap * 0.16, 0.2, 0.35 * k);
+        actor.arms[1].rotation.set(-0.25 - snap * 0.16, -0.2, -0.35 * k);
         for (const l of actor.legs) {
-            l.hip.rotation.x = 1.05 * k;
-            l.knee.rotation.x = -0.35 * k;
+            l.hip.rotation.x = 1.05 * k + snap * 0.18;
+            l.knee.rotation.x = -0.35 * k + snap * 0.18;
         }
     } else if (mode === "knockback") {
         // Reeling backward onto tail/rump & shaking head (no injury/blood)
@@ -858,7 +861,7 @@ export function applyAusPose(rig, id, anim, frameIdx, totalFrames) {
         }
 
         if (anim === "idle" || anim === "sit") {
-            rig.bodyPivot.position.y = rig.restY + (anim === "sit" ? -0.05 : 0) + Math.sin(angle) * 0.015;
+            rig.bodyPivot.position.y = rig.restY + (anim === "sit" ? -0.05 : 0) + Math.cos(angle) * 0.018;
             rig.headPivot.rotation.y = frameIdx === 0 ? -0.22 : 0.22;
             for (const w of rig.wings) {
                 w.shoulder.rotation.set(0.14, w.side * -0.28, w.side * -0.96);
@@ -866,13 +869,15 @@ export function applyAusPose(rig, id, anim, frameIdx, totalFrames) {
             }
         } else if (anim === "laugh") {
             // Iconic kookaburra laugh: head thrown far back, bill wide open skyward, tail cocked
-            const shake = Math.sin(angle * 2);
-            rig.bodyPivot.rotation.x = 0.28 + shake * 0.08;
-            rig.headPivot.rotation.x = 0.92 + Math.abs(shake) * 0.24;
-            rig.jawPivot.rotation.x = 0.62 + Math.abs(shake) * 0.22;
-            rig.tailPivot.rotation.x = 0.72 + shake * 0.14;
+            // Alternate chatter sign per frame (sin(angle * 2) is 0 on all 4 frames!) + rising chest swell
+            const chatter = frameIdx % 2 === 0 ? 1 : -1;
+            const swell = Math.sin(((frameIdx + 0.5) / Math.max(1, totalFrames)) * Math.PI);
+            rig.bodyPivot.rotation.x = 0.26 + chatter * 0.09 + swell * 0.05;
+            rig.headPivot.rotation.x = 0.86 + swell * 0.24 + chatter * 0.14;
+            rig.jawPivot.rotation.x = 0.56 + (chatter > 0 ? 0.26 : 0.04) + swell * 0.12;
+            rig.tailPivot.rotation.x = 0.68 + chatter * 0.18 + swell * 0.08;
             for (const w of rig.wings) {
-                w.shoulder.rotation.set(0.14, w.side * -0.20, w.side * (-0.72 - Math.abs(shake) * 0.12));
+                w.shoulder.rotation.set(0.14, w.side * -0.20, w.side * (-0.68 - swell * 0.14 - (chatter > 0 ? 0.08 : 0)));
                 w.wrist.rotation.set(0, 0, w.side * -0.20);
             }
         } else if (anim === "fly" || anim === "steal") {

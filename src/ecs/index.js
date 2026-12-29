@@ -132,6 +132,20 @@ export {
     PollutionSystem
 } from "./economy/index.js";
 export {
+    WORK_DECISION_STEPS,
+    WORK_WAIT_REASONS,
+    WORK_CLICK_ACTIONS,
+    DEFAULT_WORK_VEHICLE_RULES,
+    getWorkVehicleRules,
+    decideWorkVehicleStep,
+    isAutoWorkEnabled,
+    setWorkVehicleParked,
+    clearWorkVehiclePark,
+    setKindAutoWork,
+    isWorkVehicle,
+    resolveWorkClickAction
+} from "./economy/workVehicleRules.js";
+export {
     AIR_STATES,
     FLIGHT_MODES,
     AIRCRAFT_SPECS,

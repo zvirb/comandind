@@ -79,13 +79,14 @@ export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
 /** Side of a map for two players in tiles, unless another size is asked for. Campaign maps start smaller and double (Q57, Q61). */
 export const MAP_AREA_TILES = 256;
 
-/** Q21: Biomes available at launch. */
-export const SKIRMISH_BIOMES = Object.freeze(['temperate', 'desert', 'winter']);
+/** Q21 + M37: Biomes available in skirmish setup. */
+export const SKIRMISH_BIOMES = Object.freeze(['temperate', 'desert', 'winter', 'wetland']);
 
 export const BIOME_LABELS = Object.freeze({
     temperate: 'Temperate',
     desert: 'Desert',
-    winter: 'Winter'
+    winter: 'Winter',
+    wetland: 'Wetland & Jungle'
 });
 
 /** Normalize any seed input to a deterministic non-negative 32-bit integer. */

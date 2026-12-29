@@ -1,0 +1,46 @@
+{
+  "size": [
+    192,
+    168
+  ],
+  "anchor": [
+    0.5,
+    0.52
+  ],
+  "facings": 16,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "move": {
+      "frames": 3,
+      "fps": 6,
+      "loop": true
+    },
+    "load": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "unload": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "death": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 2,
+  "footprintTiles": {
+    "length": 2.4,
+    "width": 1.6
+  }
+}

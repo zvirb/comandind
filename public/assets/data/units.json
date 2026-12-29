@@ -1071,6 +1071,61 @@
       "range": 480,
       "shots": 120,
       "tank": 14
+    },
+    "buildTime": 9,
+    "sight": 7,
+    "voiceSet": "naval-patrol",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "tooltip": {
+      "role": "Fast coastal patrol and escort gunboat (3x1)",
+      "strongAgainst": "Landing craft and coastal raiders",
+      "weakAgainst": "Frigates, cruisers and shore batteries"
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Patrol Gunboat",
+        "description": "Riveted olive-grey coastal gunboat mounting a rapid deck cannon for harbour defence and convoy escort.",
+        "health": 310,
+        "cost": 540,
+        "speed": 28,
+        "spriteId": "a-gunboat",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC coastal patrol gunboat (3x1)",
+          "strongAgainst": "Landing craft and raiders",
+          "weakAgainst": "Frigates and cruisers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Torpedo Boat",
+        "description": "Fast plywood-and-steel coastal raider armed with deck cannon and lashed torpedo tubes.",
+        "health": 270,
+        "cost": 490,
+        "speed": 32,
+        "spriteId": "b-gunboat",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF fast coastal torpedo boat (3x1)",
+          "strongAgainst": "Landing craft and slow freighters",
+          "weakAgainst": "Frigates and shore batteries"
+        }
+      },
+      "factionC": {
+        "name": "GEC Oerlikon Patrol Launch",
+        "description": "High-speed slate-ivory aluminium patrol launch fitted with a stabilized rapid-fire autocannon.",
+        "health": 320,
+        "cost": 590,
+        "speed": 30,
+        "spriteId": "c-gunboat",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC rapid patrol launch (3x1)",
+          "strongAgainst": "Gunboats and landing craft",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      }
     }
   },
   "landing-craft": {
@@ -1223,6 +1278,34 @@
           "strongAgainst": "Bombers and attack planes",
           "weakAgainst": "Capital cruisers"
         }
+      },
+      "factionB": {
+        "name": "NALF Armed Freighter",
+        "description": "Rusty little tramp steamer whose folding deck crates drop open to reveal skyward flak guns and merchant escort fire.",
+        "health": 620,
+        "cost": 1080,
+        "speed": 21,
+        "spriteId": "b-frigate",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF disguised anti-air Q-ship (5x2)",
+          "strongAgainst": "Bombers and gunboats",
+          "weakAgainst": "Capital cruisers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Fire-Control Frigate",
+        "description": "Sleek slate-ivory radar-directed escort frigate mounting twin 35 mm skyward guns and an anti-ship autocannon.",
+        "health": 650,
+        "cost": 1260,
+        "speed": 25,
+        "spriteId": "c-frigate",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC radar-directed AA frigate (5x2)",
+          "strongAgainst": "Aircraft and light craft",
+          "weakAgainst": "Capital cruisers"
+        }
       }
     },
     "fuel": {
@@ -1296,6 +1379,34 @@
           "role": "UNCC bombardment cruiser (8x3)",
           "strongAgainst": "Fortifications and fleets",
           "weakAgainst": "Bombers without frigate cover"
+        }
+      },
+      "factionB": {
+        "name": "NALF Rocket Freighter",
+        "description": "Long cargo ship with open midship holds crammed with angled unguided rocket racks and swivel launchers.",
+        "health": 1520,
+        "cost": 2280,
+        "speed": 13,
+        "spriteId": "b-cruiser",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF rocket bombardment freighter (8x3)",
+          "strongAgainst": "Coastal bases and slow fleets",
+          "weakAgainst": "Bombers without flak escorts"
+        }
+      },
+      "factionC": {
+        "name": "GEC Chemical-Rocket Cruiser",
+        "description": "High-speed slate-ivory cruiser armed with twin rapid-loading 120 mm hypergolic turrets and a stern rack of chemical rockets.",
+        "health": 1480,
+        "cost": 2580,
+        "speed": 15,
+        "spriteId": "c-cruiser",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC fast rocket cruiser (8x3)",
+          "strongAgainst": "Shore fortifications and fleets",
+          "weakAgainst": "Focused bomber strikes"
         }
       }
     },
@@ -1504,6 +1615,32 @@
         "tooltip": {
           "role": "UNCC bulk sea freighter (12x3)",
           "weakAgainst": "Raiders, torpedoes and bombers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Deck-Cargo Freighter",
+        "description": "Patched rusty coastal tramp freighter with timber deck planking and twin stumpy funnels; moves bulk goods cheaply between Breakers' Wharves.",
+        "health": 1180,
+        "cost": 1480,
+        "speed": 12,
+        "spriteId": "b-container-ship",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Box Liner",
+        "description": "Twin-hull Swiss precision cargo liner with numbered grey steel box racks and glazed control bridge; carries every material cleanly between Free Port Quays.",
+        "health": 1420,
+        "cost": 1750,
+        "speed": 12,
+        "spriteId": "c-container-ship",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and bombers"
         }
       }
     },
@@ -2840,7 +2977,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "wire-atgm",
-    "sight": 7,
+    "sight": 8,
     "stationaryFire": {
       "movingCooldownMultiplier": 2.5,
       "movingDispersionTiles": 2.5
@@ -3090,6 +3227,61 @@
     "standIn": {
       "unit": "oil-rig",
       "tint": "#4ea8de"
+    },
+    "buildTime": 24,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreDeploy": true
+    },
+    "tooltip": {
+      "role": "Amphibious rig that unpacks on marine oil seeps (2.8x2)",
+      "weakAgainst": "Gunboats and aircraft"
+    },
+    "description": "Amphibious drilling barge that drives into coastal waters and unpacks permanently on marine oil seeps.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Landing Craft Rig",
+        "description": "Surplus coastal landing craft bolted onto truck axles with a welded pipe drilling derrick in its hold; drives into shallow seas and unpacks on four pipes.",
+        "health": 680,
+        "cost": 1980,
+        "speed": 14,
+        "spriteId": "b-offshore-oil-rig",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Drilling Barge",
+        "description": "Clean twin-pontoon Swiss survey barge with retractable road wheels and lattice steel drill tower; drives into coastal waters and unpacks on marine oil seeps.",
+        "health": 780,
+        "cost": 2250,
+        "speed": 12,
+        "spriteId": "c-offshore-oil-rig",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      },
+      "factionA": {
+        "name": "UNCC Amphibious Drilling Barge",
+        "description": "Heavy riveted steel amphibious barge on oversized wheels with a folding derrick; drives into coastal water and unpacks permanently on marine oil seeps.",
+        "health": 750,
+        "cost": 2200,
+        "speed": 12,
+        "spriteId": "a-offshore-oil-rig",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      }
     }
   },
   "tanker-barge": {
@@ -3131,6 +3323,61 @@
     "standIn": {
       "unit": "mine-truck",
       "tint": "#4ea8de"
+    },
+    "buildTime": 16,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreOilHaulage": true
+    },
+    "tooltip": {
+      "role": "Amphibious crude-oil & helium hauler from sea rigs (2.4x1.6)",
+      "weakAgainst": "Raiders and flak guns"
+    },
+    "description": "Amphibious coastal tanker hauling crude diesel and helium from offshore oil rigs to piers or refineries.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Drum Raft",
+        "description": "Flat amphibious raft on floats and spare wheels stacked with roped oil drums and gas bottles, driven by a noisy outboard engine.",
+        "health": 460,
+        "cost": 1240,
+        "speed": 22,
+        "spriteId": "b-tanker-barge",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil/helium raft (2.4x1.6)",
+          "weakAgainst": "Any warship or gun"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Chemical Tanker",
+        "description": "White-enamel twin-pontoon wheeled amphibian fitted with brass-gauged crude-oil and helium tanks; hauls offshore output cleanly over sea and shore.",
+        "health": 540,
+        "cost": 1460,
+        "speed": 20,
+        "spriteId": "c-tanker-barge",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
+        }
+      },
+      "factionA": {
+        "name": "UNCC Amphibious Tanker",
+        "description": "1952 BARC-style wheeled amphibious lighter with twin riveted crude-oil pressure tanks and rear spherical helium pods; hauls offshore output over sea and shore.",
+        "health": 520,
+        "cost": 1400,
+        "speed": 20,
+        "spriteId": "a-tanker-barge",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
+        }
+      }
     }
   }
 }

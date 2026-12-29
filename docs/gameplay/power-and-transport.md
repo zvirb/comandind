@@ -49,7 +49,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 
 - Planned: goods trucks by road (`EC57`), trains that load at a mine or oil field (`EC58`) and container ships between quays (`NV16`, `NV17`). Which vehicle carries what is in [where resources come from](where-resources-come-from.md).
 - Planned (`EC68`, Markus, 28 Dec 2026): the player sets what a line brings, from which base to which, and how much to keep ready there. Goods then travel before a build runs short. Lines that nobody has set keep a small stock ready at each base.
-- Planned (`EC70`): trains drive into the station along the platform, and go back without turning round.
+- Trains drive into the station along the platform and go back without turning round (`EC70`). Engines and carriages move independently along the rails on two-bogie chords so each car turns corners realistically in turn with couplers joined (`EC77`).
 - They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them (planned: raised and buried stretches, see Over and under).
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
 - **A pipe from an oil rig** (`EC67`) brings what the rig pumps to the base at its other end, up to 90 a minute, and that base pays for it. No tanker comes to that rig while the pipe works. When it is stopped or torn, tankers come again. The pipe is lost with the rig.

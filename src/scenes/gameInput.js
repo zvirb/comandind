@@ -1,7 +1,10 @@
 import { EDGE_SCROLL_MARGIN_PX } from "../core/cameraMath.js";
+import { resolveWorkClickAction } from "../ecs/economy/workVehicleRules.js";
 /**
  * Pure input mapping for the game scene (no DOM, unit tested).
  */
+
+export { resolveWorkClickAction };
 
 export const EDGE_SCROLL_SPEED = 5;
 export const EDGE_THRESHOLD = EDGE_SCROLL_MARGIN_PX;

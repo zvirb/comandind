@@ -100,6 +100,23 @@ export const BIOME_PALETTES = Object.freeze({
         cliffStripe: "#3E454D",
         rampSurface: "#828D97",
         rampEdge: "#4E565E"
+    }),
+    wetland: Object.freeze({
+        water: "#4B4A38",                        // Calm brown still water
+        waterDeep: "#3B3A2B",
+        waterWave: "#626049",
+        shore: "#6A5E46",                        // Mudbank & shallow ford
+        ground: "#4C593C",                       // Mossy firm island ground
+        earth: "#594B38",                        // Wet mud & tangled roots
+        road: "#6E5A42",                         // Weathered wooden walkway planks
+        roadMarking: "#5B4A35",
+        cliff: "#4F4B3E",
+        cliffLip: "#7A7460",
+        cliffTop: "#556144",
+        cliffDark: "#23211B",
+        cliffStripe: "#38342A",
+        rampSurface: "#635542",
+        rampEdge: "#443B2E"
     })
 });
 
@@ -190,13 +207,55 @@ function drawBaseMaterial(ctx, palette, material) {
  * Add subtle interior-only detail (distFromEdge >= 3 macro cells) so all 4
  * plain variants remain 100% seamless with each other and transition tiles.
  */
-function drawPlainVariantDetails(ctx, palette, material, variant) {
+function drawPlainVariantDetails(ctx, palette, material, variant, biomeName = "temperate") {
     const base = hexToRgb(palette[material]);
     const darker = [base[0] * 0.96, base[1] * 0.96, base[2] * 0.96];
     const lighter = [base[0] * 1.04, base[1] * 1.04, base[2] * 1.04];
     const seed = materialSeed(material) + variant * 311 + 17;
     // Of every four versions two are nearly bare and two have more on them
     const amount = [0.35, 0.6, 1, 1.5][variant % 4];
+
+    if (biomeName === "wetland") {
+        if (material === "ground") {
+            // Subtle velvety moss cushions on firm island ground
+            const patches = Math.round(6 * amount);
+            for (let i = 0; i < patches; i++) {
+                const cx = 3 + Math.floor(hash2D(i, variant, seed + 101) * (MACRO_GRID - 8));
+                const cy = 3 + Math.floor(hash2D(variant, i, seed + 107) * (MACRO_GRID - 8));
+                fillCell(ctx, cx, cy, lighter[0], lighter[1] * 1.02, lighter[2]);
+                fillCell(ctx, cx + 1, cy, lighter[0] * 0.99, lighter[1] * 1.01, lighter[2] * 0.98);
+                if (i % 2 === 0 && cy + 1 < MACRO_GRID - 3) {
+                    fillCell(ctx, cx, cy + 1, darker[0], darker[1], darker[2]);
+                }
+            }
+            return;
+        }
+        if (material === "earth") {
+            // Damp mud mottling and short dark root streaks
+            const streaks = Math.round(7 * amount);
+            for (let i = 0; i < streaks; i++) {
+                const cx = 3 + Math.floor(hash2D(i, variant, seed + 113) * (MACRO_GRID - 9));
+                const cy = 3 + Math.floor(hash2D(variant, i, seed + 127) * (MACRO_GRID - 7));
+                const len = 2 + (i % 2);
+                const c = i % 3 === 0 ? darker : lighter;
+                for (let k = 0; k < len; k++) {
+                    fillCell(ctx, cx + k, cy, c[0], c[1], c[2]);
+                }
+            }
+            return;
+        }
+        if (material === "road") {
+            // Subtle weathered wooden walkway plank joints (interior-only so borders stay seamless)
+            const plank = hexToRgb(palette.roadMarking);
+            for (let cy = 4; cy < MACRO_GRID - 4; cy += 4) {
+                for (let cx = 3; cx < MACRO_GRID - 3; cx++) {
+                    const seam = (hash2D(cx, cy, seed + 131) > 0.2);
+                    if (seam) fillCell(ctx, cx, cy, plank[0], plank[1], plank[2]);
+                }
+            }
+            return;
+        }
+    }
 
     if (material === "ground") {
         // Subtle 2x2 / 4x2 olive grass blade tufts
@@ -604,7 +663,7 @@ export function drawTerrainTile(ctx, biomeName, { animation, frame = 0, frames =
 
     if (animation === "shore" || animation === "ground" || animation === "earth" || animation === "road") {
         drawBaseMaterial(ctx, palette, animation);
-        drawPlainVariantDetails(ctx, palette, animation, frame);
+        drawPlainVariantDetails(ctx, palette, animation, frame, biomeName);
         return;
     }
 

@@ -38,7 +38,7 @@ import {
 } from "../game/matchState.js";
 import {
     getLivingAllies,
-    isEmptyCapturableBuilding,
+    isCapturableBuilding,
     isEngineerEntity,
     isSideOut,
     surrenderSide
@@ -62,7 +62,20 @@ import {
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
 import { clearInfantryProne } from "../ecs/combat/InfantrySuppressionSystem.js";
+import {
+    SHELL_MODES,
+    isShellModeUnlocked,
+    remanCostOf
+} from "../ecs/combat/indirectDefences.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
+import {
+    clearWorkVehiclePark,
+    setKindAutoWork,
+    setWorkVehicleParked
+} from "../ecs/economy/workVehicleRules.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import {
     DEFAULT_LOAD_RADIUS_TILES,
     DEFAULT_UNLOAD_RADIUS_TILES,
@@ -118,7 +131,9 @@ export const COMMAND_TYPES = Object.freeze({
     CIVILIAN_ORDER: "civilian_order",
     TOWN_RESEARCH: "town_research",
     TOWN_REQUEST_ACTION: "town_request_action",
-    CONVERT_VEHICLE: "convert_vehicle"
+    CONVERT_VEHICLE: "convert_vehicle",
+    SET_AUTO_WORK: "set_auto_work",
+    DEFENCE_ORDER: "defence_order"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -223,6 +238,13 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.REFUEL:
     case COMMAND_TYPES.SCATTER:
         return { entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const out = { enabled: Boolean(p.enabled) };
+        if (Array.isArray(p.entityIds) && p.entityIds.length > 0) out.entityIds = normalizeEntityIds(p.entityIds);
+        if (isNonEmptyString(p.unitType)) out.unitType = p.unitType;
+        if (isNonEmptyString(p.faction)) out.faction = p.faction;
+        return out;
+    }
     case COMMAND_TYPES.GUARD: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -432,6 +454,14 @@ function sanitizePayload(type, rawPayload = {}) {
         if (isNonEmptyString(p.ammoMode)) out.ammoMode = p.ammoMode;
         return out;
     }
+    case COMMAND_TYPES.DEFENCE_ORDER: {
+        const out = { entityIds: normalizeEntityIds(p.entityIds) };
+        if (isNonEmptyString(p.order)) out.order = p.order;
+        if (isFiniteNum(p.x)) out.x = Math.round(p.x);
+        if (isFiniteNum(p.y)) out.y = Math.round(p.y);
+        if (isNonEmptyString(p.shellMode)) out.shellMode = p.shellMode;
+        return out;
+    }
     case COMMAND_TYPES.HAND_OVER_STORES: {
         const out = {};
         if (typeof p.toSide === "string" && p.toSide.length > 0) out.toSide = p.toSide;
@@ -504,6 +534,12 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.REFUEL:
     case COMMAND_TYPES.SCATTER:
         validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.SET_AUTO_WORK:
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
+        if ((!Array.isArray(p.entityIds) || p.entityIds.length === 0) && !isNonEmptyString(p.unitType)) {
+            errors.push("entityIds or unitType is required");
+        }
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
@@ -655,6 +691,16 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if (!isNonEmptyString(p.kitId) && !isNonEmptyString(p.ammoMode)) {
             errors.push("convert_vehicle requires kitId or ammoMode");
+        }
+        break;
+    case COMMAND_TYPES.DEFENCE_ORDER:
+        validateEntityIds(p, errors);
+        if (!["hold_fire", "free_fire", "bombard", "shell_mode", "reman"].includes(p.order)) {
+            errors.push("defence_order requires order: hold_fire | free_fire | bombard | shell_mode | reman");
+        } else if (p.order === "bombard" && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push("defence_order bombard requires numeric x and y");
+        } else if (p.order === "shell_mode" && !SHELL_MODES.includes(p.shellMode)) {
+            errors.push(`defence_order shellMode must be one of: ${SHELL_MODES.join(", ")}`);
         }
         break;
     case COMMAND_TYPES.HAND_OVER_STORES:
@@ -898,6 +944,7 @@ export function executeCommand(command, context = {}) {
     switch (type) {
     case COMMAND_TYPES.MOVE: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        for (const e of entities) clearWorkVehiclePark(e);
         const steadyEntities = [];
         const affectedIds = [];
         const nav = pathfindingSystem?.nav ?? null;
@@ -1038,6 +1085,7 @@ export function executeCommand(command, context = {}) {
             if (movement) movement.brake(entity.getComponent(VelocityComponent), entity.getComponent(TransformComponent));
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
+            setWorkVehicleParked(entity, true);
             if (ai) {
                 ai.behaviorType = "idle";
                 ai.isOnOrders = false;
@@ -1413,18 +1461,72 @@ export function executeCommand(command, context = {}) {
             const ai = entity.getComponent(AIComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
+            clearWorkVehiclePark(entity);
+            const unit = entity.getComponent(UnitComponent);
+            const harv = entity.getComponent(HarvesterComponent);
+            const mt = entity.getComponent(MetalTruckComponent);
             if (ai) ai.behaviorType = "harvest";
             if (targetEntity && targetEntity.active) {
                 const tPos = targetEntity.getComponent(TransformComponent);
+                const tBldg = targetEntity.getComponent(BuildingComponent);
+                const tRes = targetEntity.getComponent(ResourceNodeComponent);
+                const isRefinery = Boolean(tBldg && !tBldg.constructing && tBldg.isDropoff);
+                if (isRefinery) {
+                    // Explicit click on a refinery unloads immediately, even if half full!
+                    if (harv) {
+                        harv.homeRefineryId = targetEntity.id;
+                        harv.targetResourceNode = null;
+                        harv.state = "returning";
+                    }
+                    if (mt) {
+                        mt.homeRefineryId = targetEntity.id;
+                        mt.refineryChosen = true;
+                        mt.targetExtractorId = null;
+                        mt.state = "returning";
+                    }
+                    if (unit) unit.workOrder = { mode: "unload", targetId: targetEntity.id };
+                } else if (tRes && harv) {
+                    harv.targetResourceNode = tRes;
+                    harv.state = "moving_to_resource";
+                    if (unit) unit.workOrder = { mode: "harvest", targetId: targetEntity.id };
+                } else if (targetEntity.hasComponent(MobileMineComponent) && mt) {
+                    mt.targetExtractorId = targetEntity.id;
+                    mt.state = "moving_to_mine";
+                    if (unit) unit.workOrder = { mode: "mine", targetId: targetEntity.id };
+                } else if (unit) {
+                    unit.workOrder = { mode: "work", targetId: targetEntity.id };
+                }
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { targetId: targetEntity.id }, payload.queued);
             } else {
+                if (unit) unit.workOrder = { mode: "area", x: payload.x, y: payload.y };
                 if (movement) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { x: payload.x, y: payload.y }, payload.queued);
             }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const affectedIds = [];
+        const enabled = Boolean(payload.enabled);
+        if (payload.unitType) {
+            const side = payload.faction || playerId;
+            setKindAutoWork(context?.match, side, payload.unitType, enabled);
+        }
+        if (Array.isArray(payload.entityIds) && payload.entityIds.length > 0) {
+            for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+                const u = entity.getComponent(UnitComponent);
+                if (u) {
+                    u.autoWorkEnabled = enabled;
+                    if (!enabled) u.waitReason = "auto-off";
+                    else if (u.waitReason === "auto-off") u.waitReason = null;
+                }
+                affectedIds.push(entity.id);
+            }
+        }
+        return { ...base, ok: affectedIds.length > 0 || Boolean(payload.unitType), affectedIds };
     }
 
     case COMMAND_TYPES.DEPLOY: {
@@ -1543,11 +1645,12 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.CAPTURE: {
         const target = world.getEntityById(payload.targetId);
-        if (!isEmptyCapturableBuilding(target)) {
-            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
-        }
         const engineers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
             .filter((entity) => isEngineerEntity(entity, context.unitDefs) && (!enforceOwnership || sideOf(entity) === commandSide));
+        const captorDesc = engineers[0] ?? { playerId: commandSide, faction: commandSide, team: null };
+        if (!isCapturableBuilding(target, captorDesc)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
+        }
         if (engineers.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_engineers" };
         }
@@ -1799,6 +1902,80 @@ export function executeCommand(command, context = {}) {
             return { ...base, ok: false, affectedIds: [], reason: "no_eligible_vehicles" };
         }
         emit({ type: COMMAND_TYPES.CONVERT_VEHICLE, tick, playerId: commandSide, affectedIds, kitId: payload.kitId, ammoMode: payload.ammoMode });
+        return { ...base, ok: true, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.DEFENCE_ORDER: {
+        const affectedIds = [];
+        const details = [];
+        for (const id of payload.entityIds || []) {
+            const entity = world.getEntityById?.(id);
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (enforceOwnership && sideOf(entity) !== commandSide) continue;
+            const b = entity.getComponent?.(BuildingComponent);
+            const combat = entity.getComponent?.(CombatComponent);
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!b) continue;
+
+            if (payload.order === "hold_fire") {
+                b.holdFire = true;
+                b.bombardSpot = null;
+                b.salvoRemaining = 0;
+                if (combat) combat.target = null;
+                affectedIds.push(id);
+                details.push({ id, order: "hold_fire" });
+            } else if (payload.order === "free_fire") {
+                b.holdFire = false;
+                b.bombardSpot = null;
+                affectedIds.push(id);
+                details.push({ id, order: "free_fire" });
+            } else if (payload.order === "bombard") {
+                if (!combat || !pos || b.crewEmpty) continue;
+                const halfW = (b.footprintWidth || 0) / 2;
+                const halfH = (b.footprintHeight || 0) / 2;
+                const dx = Math.max(0, Math.abs(payload.x - pos.x) - halfW);
+                const dy = Math.max(0, Math.abs(payload.y - pos.y) - halfH);
+                const dist = Math.hypot(dx, dy);
+                if (dist > combat.range || dist < (combat.minRange || 0)) continue;
+                b.holdFire = false;
+                b.bombardSpot = { x: Math.round(payload.x), y: Math.round(payload.y) };
+                if (combat) combat.target = null;
+                affectedIds.push(id);
+                details.push({ id, order: "bombard", x: b.bombardSpot.x, y: b.bombardSpot.y });
+            } else if (payload.order === "shell_mode") {
+                if (!isShellModeUnlocked(payload.shellMode, b, context.rules ?? world?.rules)) continue;
+                b.shellMode = payload.shellMode;
+                affectedIds.push(id);
+                details.push({ id, order: "shell_mode", shellMode: b.shellMode });
+            } else if (payload.order === "reman") {
+                if (!b.crewEmpty || !(b.crewMaxHealth > 0)) continue;
+                const def = lookupBuildingDef(context.buildingDefs, b.buildingType);
+                const price = remanCostOf(b, def);
+                const owner = sideOf(entity) || commandSide;
+                if (match) {
+                    const useRecipe = Object.keys(price.costs).length > 0 && match.resources?.[owner];
+                    if (useRecipe) {
+                        const pool = getFactionResources(match, owner);
+                        const canAfford = Object.entries(price.costs).every(([res, amt]) => (Number(pool[res]) || 0) >= amt);
+                        if (!canAfford) continue;
+                        for (const [res, amt] of Object.entries(price.costs)) {
+                            addFactionResource(match, owner, res, -amt);
+                        }
+                    } else if (price.credits > 0 && match.credits) {
+                        if ((Number(match.credits[owner]) || 0) < price.credits) continue;
+                        addCredits(match, owner, -price.credits);
+                    }
+                }
+                b.crewEmpty = false;
+                b.crewHealth = b.crewMaxHealth;
+                affectedIds.push(id);
+                details.push({ id, order: "reman", price });
+            }
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_defences" };
+        }
+        emit({ type: COMMAND_TYPES.DEFENCE_ORDER, tick, playerId: commandSide, affectedIds, order: payload.order, shellMode: payload.shellMode });
         return { ...base, ok: true, affectedIds, details };
     }
 

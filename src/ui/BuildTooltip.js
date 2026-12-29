@@ -7,6 +7,7 @@
  * and stays open with 0 ms swap delay while the pointer moves from tile to tile.
  */
 import { buildTimeMs } from "../ecs/building/BaseBuildingSystem.js";
+import { doesDefenceRequireBasePower } from "../ecs/building/baseDefences.js";
 import { ICONS } from "../theme/icons.js";
 import { formatCount } from "../theme/typography.js";
 import { el, icon } from "./kit/controls.js";
@@ -79,6 +80,16 @@ export function describeMatchups(def, gameData = null) {
         .map((e) => e.label);
 
     return { strongAgainst, weakAgainst };
+}
+
+/** Player-facing power requirement label for a defensive building (`B07`). */
+export function describeDefencePowerNote(def) {
+    if (!def?.weapon) return "";
+    if (!doesDefenceRequireBasePower(def, def.id)) {
+        return "Self-powered: keeps firing without base power";
+    }
+    const mw = Math.max(0, Number(def.powerRequired) || 0);
+    return `Radar-predicted: requires ${mw} MW base power`;
 }
 
 /** Concise role label for a buildable unit, building, or upgrade. */
