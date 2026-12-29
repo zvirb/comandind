@@ -1200,6 +1200,19 @@
           "role": "Bulk container ship quay (8x5 coastal)",
           "weakAgainst": "Bombers and bombardment cruisers"
         }
+      },
+      "factionC": {
+        "name": "GEC Free Port Quay",
+        "description": "Precision slate-ivory container terminal (8x5) with twin electric portal cranes and numbered rail spurs for rapid container-ship turnaround.",
+        "cost": 1920,
+        "buildTime": 24,
+        "health": 1450,
+        "sight": 6,
+        "spriteId": "c-container-quay",
+        "tooltip": {
+          "role": "High-speed container port quay (8x5 coastal)",
+          "weakAgainst": "Cruisers and heavy bombers"
+        }
       }
     },
     "flammability": "none"
@@ -1269,6 +1282,19 @@
         "buildTime": 8,
         "tooltip": {
           "role": "Logistics routing & travel-mode upgrade hub (3x3)",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Logistics Hub",
+        "description": "Slate-ivory dispatch hall with numbered roller bays, glazed routing-board room and electric pallet hoist. Coordinates convoys and travel-mode upgrades.",
+        "cost": 680,
+        "buildTime": 9,
+        "health": 680,
+        "sight": 5,
+        "spriteId": "c-supply-depot",
+        "tooltip": {
+          "role": "Precision logistics routing & travel-mode hub (3x3)",
           "weakAgainst": "Raiders and convoy strikes"
         }
       }
@@ -1417,6 +1443,22 @@
         "tooltip": {
           "role": "Automated resource trading yard",
           "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionC": {
+        "name": "GEC Commodity House",
+        "description": "Modernist glass-and-concrete exchange hall with ticker boards and bonded warehouse bays. Executes automated resource trades and dispatches exchange-body lorries.",
+        "cost": 960,
+        "buildTime": 12,
+        "health": 680,
+        "sight": 5,
+        "spriteId": "c-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated Geneva commodity exchange (3x3)",
+          "weakAgainst": "Raiders and artillery"
         }
       }
     },
@@ -1838,5 +1880,263 @@
       "factionC"
     ],
     "flammability": "high"
+  },
+  "assay-institute": {
+    "name": "GEC Central Assay Institute",
+    "description": "Modernist alpine stone-and-ivory institute with curved laboratory wings, precision crane bay, optical rangefinder dome and diesel generator stack. Tier 1 GEC headquarters with no Cherenkovite crystal core.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 31,
+    "health": 1180,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-assay-institute",
+    "unlocks": [
+      "boiler-turbine-house",
+      "power",
+      "alpine-greenhouse",
+      "farm",
+      "exhibition-pavilion",
+      "perimeter-fence",
+      "wall",
+      "naval-yard"
+    ],
+    "tooltip": {
+      "role": "GEC Headquarters & assay build hub (5x5)",
+      "strongAgainst": "Small arms and light raids",
+      "weakAgainst": "Siege artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "boiler-turbine-house": {
+    "name": "GEC Oil-Boiler Turbine House",
+    "description": "Slate-ivory concrete boiler hall with twin slim steel flues, brass pressure manifolds and an exterior fuel-oil day tank. Supplies conventional dirty steam-turbine power at Tier 1.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 420,
+    "armour": "wood",
+    "power": 100,
+    "powerRequired": 0,
+    "powerRange": 8,
+    "energyType": "dirty",
+    "pollutionRate": 1.8,
+    "sight": 4,
+    "spriteId": "c-1950-boiler-turbine-house",
+    "tooltip": {
+      "role": "Conventional Tier 1 dirty turbine power (+100)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "crystal-ring-station": {
+    "name": "GEC Crystal Ring Power Station",
+    "description": "Clean slate-ivory turbine hall around a lossless room-temperature Cherenkovite storage ring with slim cables and white enamel switchgear. Delivers high clean power from little crystal, but bursts violently if destroyed.",
+    "width": 2,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "power-adv",
+    "role": "power-adv",
+    "cost": 720,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 540,
+    "armour": "wood",
+    "power": 260,
+    "powerRequired": 0,
+    "powerRange": 12,
+    "energyType": "clean",
+    "pollutionRate": -1.5,
+    "sight": 5,
+    "spriteId": "c-1950-crystal-ring-station",
+    "effects": {
+      "storedRingBurst": {
+        "deathDamage": 180,
+        "deathRadiusTiles": 3
+      }
+    },
+    "tooltip": {
+      "role": "High-output clean crystal-ring power (+260); bursts if destroyed",
+      "weakAgainst": "Bombers, artillery and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "assay-smelter": {
+    "name": "GEC Mineral Assay & Smelting Works",
+    "description": "Precision stainless fractionation columns, sealed unloading hopper, covered ore tipping dock and glazed control room. Primary GEC refinery where harvesters, metal trucks and oil tankers unload.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 980,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 0.8,
+    "sight": 6,
+    "spriteId": "c-1950-assay-smelter",
+    "tooltip": {
+      "role": "GEC refinery & cargo drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and heavy artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "guard-barracks": {
+    "name": "GEC Alpine Guard Barracks",
+    "description": "Crisp modernist concrete garrison block with ribbon windows, covered muster porch and rifle-range awning. Trains GEC treaty guards, engineers, sappers and hazmat crews.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 520,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-guard-barracks",
+    "trains": [
+      "alpine-guard",
+      "recoilless-guard",
+      "survey-engineer",
+      "automatic-guard",
+      "volatile-sapper",
+      "hazmat-trooper",
+      "rangefinder-spotter",
+      "facility-shock-guard",
+      "wire-missile-operator",
+      "alpine-marksman"
+    ],
+    "tooltip": {
+      "role": "Trains GEC infantry & specialists (2x2)",
+      "weakAgainst": "Artillery, tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
   }
 }
