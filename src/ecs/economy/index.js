@@ -100,3 +100,8 @@ export {
     isCrystalBurnWeapon,
     ChemicalResidueSystem
 } from "./ChemicalResidueSystem.js";
+export {
+    DEFAULT_WRECK_SALVAGE_RULES,
+    computeWreckMetals,
+    WreckSalvageSystem
+} from "./WreckSalvageSystem.js";

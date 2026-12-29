@@ -21,6 +21,7 @@ import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSyst
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
+import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
 export const REFUSAL_MESSAGES = Object.freeze({
@@ -140,6 +141,14 @@ export class MatchEconomy {
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
+        this.wreckSalvageSystem = new WreckSalvageSystem(world, {
+            match,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            onRebuildUnit: ({ unitType, x, y, faction, playerId }) => (
+                entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
+            )
+        });
         for (const system of [
             this.deploySystem,
             this.mineSystem,
@@ -150,6 +159,7 @@ export class MatchEconomy {
             this.fieldSystem,
             this.crystalHazardSystem,
             this.chemicalResidueSystem,
+            this.wreckSalvageSystem,
             this.herds
         ]) world.addSystem(system);
     }
