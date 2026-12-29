@@ -408,7 +408,11 @@ export function runHeadlessMatch({
         match,
         rules: gameData.rules?.wind
     }));
-    world.addSystem(new GroundSystem(world, tileMap.ground));
+    world.addSystem(new GroundSystem(world, tileMap.ground, {
+        tileMap,
+        rules: gameData.rules?.wetGround,
+        battleGroundRules: gameData.rules?.battleGround
+    }));
     world.addSystem(new MovementSystem(world));
     const pathfindingSystem = new PathfindingSystem(world, tileMap);
     pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({

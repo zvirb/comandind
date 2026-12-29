@@ -11,6 +11,7 @@
 
 import { Component, HealthComponent, TransformComponent } from "../Component.js";
 import { LAYERS, canTarget } from "../combat/weapons.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const AIR_STATES = Object.freeze({
     PARKED: "parked",
@@ -933,6 +934,30 @@ export class AirUnitSystem {
                     if (reachedTarget) {
                         ac.payloadDropped = true;
                         ac.ammo = 0;
+                        const map = this.world?.tileMap;
+                        if (map?.ground) {
+                            const ts = map.tileSize || 48;
+                            if (ac.payloadType === "napalm" || ac.payload?.strike === "napalm") {
+                                const cos = Math.cos(ac.heading || 0);
+                                const sin = Math.sin(ac.heading || 0);
+                                const stepPx = 1.1 * ts;
+                                for (let k = -2; k <= 2; k++) {
+                                    applyFireGroundMark(map, t.x + cos * stepPx * k, t.y + sin * stepPx * k, {
+                                        radiusTiles: 1.9,
+                                        intensity: 200,
+                                        tileSize: ts,
+                                        world: this.world
+                                    });
+                                }
+                            } else if (ac.payloadType === "atomic" || ac.payload?.superweapon) {
+                                applyExplosionGroundMark(map, t.x, t.y, {
+                                    isSuperweapon: true,
+                                    radiusTiles: ac.payload?.radiusTiles ?? 6.5,
+                                    tileSize: ts,
+                                    world: this.world
+                                });
+                            }
+                        }
                         this.onPayloadDrop({
                             entity,
                             aircraft: ac,

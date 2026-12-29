@@ -48,3 +48,21 @@ export {
     sampleBorderNeighbor,
     collectSoftBorderStamps
 } from "./groundBorder.js";
+export {
+    SHELL_STAGES,
+    BURN_STAGES,
+    SHELL_CRATER_SMALL_MIN,
+    SHELL_CRATER_LARGE_MIN,
+    BURN_GREY_ASH_MIN,
+    BURN_BLACK_CHAR_MIN,
+    DEFAULT_BATTLE_GROUND_RULES,
+    getShellStage,
+    getBurnStage,
+    classifyWeaponBlast,
+    getWetnessBurnMultiplier,
+    getSurfaceBurnProfile,
+    applyExplosionGroundMark,
+    applyFireGroundMark,
+    isCraterWaterFilled,
+    stepShelledAndBurntGround
+} from "./shelledAndBurntGround.js";

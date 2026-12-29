@@ -58,6 +58,8 @@ import {
 import { recordIncomingFire } from "./stances.js";
 import { notifyOutOfReachHit } from "./outOfReachReaction.js";
 import { getUnitCombatModifiers } from "./veterancy.js";
+import { AircraftComponent } from "../air/AirUnits.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -1096,6 +1098,29 @@ export class ProjectileSystem extends System {
                 y: shot.y,
                 tileSize: this.tileSize,
                 nowMs
+            });
+        }
+
+        const map = this.tileMap ?? this.world?.tileMap ?? null;
+        if (map?.ground && shot.canAttackGround && !(hitEntity && (isAirEntity(hitEntity) || Boolean(hitEntity.getComponent?.(AircraftComponent))))) {
+            const isNapalm = Boolean(shot.weapon?.napalm);
+            const isFire = shot.damageType === "fire" || shot.weapon?.warhead === "fire" || isNapalm;
+            if (isFire) {
+                applyFireGroundMark(map, shot.x, shot.y, {
+                    radiusTiles: isNapalm
+                        ? Math.max(2.2, shot.weapon?.splash?.radius ?? 2.4)
+                        : Math.max(0.95, shot.weapon?.splash?.radius ?? 1.0),
+                    intensity: isNapalm ? 205 : ((shot.damage ?? 0) >= 28 ? 145 : 115),
+                    tileSize: this.tileSize,
+                    world: this.world
+                });
+            }
+            applyExplosionGroundMark(map, shot.x, shot.y, {
+                weapon: shot.weapon,
+                damage: (shot.damage ?? shot.weapon?.damage ?? 0) * damageScale,
+                isSuperweapon: Boolean(shot.weapon?.superweapon),
+                tileSize: this.tileSize,
+                world: this.world
             });
         }
 

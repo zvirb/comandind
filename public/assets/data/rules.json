@@ -278,6 +278,17 @@
       "air": 1.0
     }
   },
+  "battleGround": {
+    "grassRegrowthSeconds": 420,
+    "earthWeatherSeconds": 650,
+    "rockWeatherSeconds": 900,
+    "rainRegrowthMultiplier": 2.5,
+    "dampRegrowthMultiplier": 1.35,
+    "craterRainFillSeconds": 25,
+    "craterDryMultiplier": 0.5,
+    "sandRockBurnCap": 135,
+    "bareEarthBurnCap": 185
+  },
   "wetland": {
     "swampSpeedMultiplier": {
       "wheeled": 0.38,

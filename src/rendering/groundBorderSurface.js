@@ -52,7 +52,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         sunLight: Object.freeze([148, 146, 98]),
         coolShade: Object.freeze([44, 54, 36]),
         wetTint: Object.freeze([54, 58, 52]),
-        burntTint: Object.freeze([44, 40, 36]),
+        burntTint: Object.freeze([24, 21, 19]),
         warmTint: Object.freeze([138, 121, 86]),
         screeMaxAlpha: 0.22
     }),
@@ -64,7 +64,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         sunLight: Object.freeze([196, 172, 130]),
         coolShade: Object.freeze([104, 82, 56]),
         wetTint: Object.freeze([84, 70, 52]),
-        burntTint: Object.freeze([54, 46, 38]),
+        burntTint: Object.freeze([46, 39, 32]),
         warmTint: Object.freeze([172, 148, 108]),
         screeMaxAlpha: 0.17
     }),
@@ -76,7 +76,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         sunLight: Object.freeze([186, 195, 204]),
         coolShade: Object.freeze([96, 108, 120]),
         wetTint: Object.freeze([86, 98, 110]),
-        burntTint: Object.freeze([58, 60, 64]),
+        burntTint: Object.freeze([48, 50, 54]),
         warmTint: Object.freeze([148, 146, 132]),
         screeMaxAlpha: 0.15
     }),
@@ -88,7 +88,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         sunLight: Object.freeze([122, 130, 86]),
         coolShade: Object.freeze([38, 44, 30]),
         wetTint: Object.freeze([48, 52, 42]),
-        burntTint: Object.freeze([40, 36, 32]),
+        burntTint: Object.freeze([22, 20, 18]),
         warmTint: Object.freeze([120, 106, 72]),
         screeMaxAlpha: 0.20
     })
@@ -229,10 +229,12 @@ export function renderGroundBorderChunk(grid, rect, {
     const hasGround = Boolean(ground && ground.blockCount > 0);
     let anyWet = false;
     let anyBurnt = false;
+    let anyShelled = false;
     let anyWorn = false;
     const wetF = hasGround ? new F32(pSize) : null;
     const wetRawF = (hasGround && skipWetCore) ? new F32(pSize) : null;
     const burntF = hasGround ? new F32(pSize) : null;
+    const shelledF = hasGround ? new F32(pSize) : null;
     const wornF = hasGround ? new F32(pSize) : null;
 
     const warming = grid.warming || null;
@@ -321,6 +323,11 @@ export function renderGroundBorderChunk(grid, rect, {
                     anyBurnt = true;
                     burntF[pi] = bv;
                 }
+                const sv = ground.getShelled(tx, ty) / 255;
+                if (sv > 0) {
+                    anyShelled = true;
+                    shelledF[pi] = sv;
+                }
                 const rv = ground.getWorn(tx, ty) / 255;
                 if (rv > 0) {
                     anyWorn = true;
@@ -347,6 +354,7 @@ export function renderGroundBorderChunk(grid, rect, {
     smoothField(openF, tmp, pw, ph);
     if (anyWet) smoothFieldOnce(wetF, tmp, pw, ph);
     if (anyBurnt) smoothFieldOnce(burntF, tmp, pw, ph);
+    if (anyShelled) smoothFieldOnce(shelledF, tmp, pw, ph);
     if (anyWorn) smoothFieldOnce(wornF, tmp, pw, ph);
     if (anyWarm) smoothFieldOnce(warmF, tmp, pw, ph);
 
@@ -429,6 +437,7 @@ export function renderGroundBorderChunk(grid, rect, {
             // Need multi-octave organic noise only when near a border or changed/warmed area
             const wetW = anyWet ? sampleBilinear(wetF, pw, ph, fx, fy) : 0;
             const brnW = anyBurnt ? sampleBilinear(burntF, pw, ph, fx, fy) : 0;
+            const shlW = anyShelled ? sampleBilinear(shelledF, pw, ph, fx, fy) : 0;
             const wrnW = anyWorn ? sampleBilinear(wornF, pw, ph, fx, fy) : 0;
             const wrmW = anyWarm ? sampleBilinear(warmF, pw, ph, fx, fy) : 0;
 
@@ -436,6 +445,7 @@ export function renderGroundBorderChunk(grid, rect, {
                 || rkW > 0.05
                 || wetW > 0.03
                 || brnW > 0.03
+                || shlW > 0.03
                 || wrnW > 0.03
                 || wrmW > 0.03;
 
@@ -472,7 +482,7 @@ export function renderGroundBorderChunk(grid, rect, {
                     }
                 }
 
-                // 5. Shared uneven 1-2 tile border for GroundState (wet, burnt, worn) and PL25 warming
+                // 5. Shared uneven 1-2 tile border for GroundState (wet, shelled, burnt, worn) and PL25 warming
                 const notRoad = rawNotRoad[rawIdx] === 1;
                 if (wetW > 0.03 && notRoad) {
                     const rawHere = wetRawF ? wetRawF[rawIdx] : 0;
@@ -483,10 +493,38 @@ export function renderGroundBorderChunk(grid, rect, {
                         }
                     }
                 }
+                if (shlW > 0.03) {
+                    const shlT = shlW * 1.16 + (organic - 0.50) * 0.68;
+                    if (shlT > 0.20) {
+                        blend(eR * 0.58 + brR * 0.42, eG * 0.58 + brG * 0.42, eB * 0.58 + brB * 0.42, smoothstep(0.20, 0.78, shlT) * 0.50);
+                    }
+                }
                 if (brnW > 0.03) {
-                    const bT = brnW * 1.18 + (organic - 0.50) * 0.70;
-                    if (bT > 0.20) {
-                        blend(brR, brG, brB, smoothstep(0.20, 0.76, bT) * 0.58);
+                    const ashR = brR * 0.38 + 92 * 0.62;
+                    const ashG = brG * 0.38 + 90 * 0.62;
+                    const ashB = brB * 0.38 + 84 * 0.62;
+                    if (brnW >= 0.58) {
+                        // Black char core softening organically into ash skirt
+                        const bT = brnW * 1.18 + (organic - 0.50) * 0.62;
+                        if (bT > 0.22) {
+                            const charK = smoothstep(0.56, 0.84, brnW);
+                            const rMix = ashR + (brR - ashR) * charK;
+                            const gMix = ashG + (brG - ashG) * charK;
+                            const bMix = ashB + (brB - ashB) * charK;
+                            blend(rMix, gMix, bMix, smoothstep(0.22, 0.78, bT) * (0.54 + 0.30 * charK));
+                        }
+                    } else if (brnW >= 0.30) {
+                        // Grey weathered ash stage
+                        const aT = brnW * 1.25 + (organic - 0.50) * 0.66;
+                        if (aT > 0.22) {
+                            blend(ashR, ashG, ashB, smoothstep(0.22, 0.78, aT) * 0.46);
+                        }
+                    } else {
+                        // Patchy green regrowth: higher-frequency noise pokes fresh grass through fading ash
+                        const pT = brnW * 2.1 + (nMid * 0.62 + nFine * 0.38 - 0.52) * 0.92;
+                        if (pT > 0.34) {
+                            blend(ashR, ashG, ashB, smoothstep(0.34, 0.82, pT) * 0.36);
+                        }
                     }
                 }
                 if (wrnW > 0.03 && notRoad) {

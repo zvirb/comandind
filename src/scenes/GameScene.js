@@ -445,6 +445,7 @@ export class GameScene {
             ? new GroundSystem(this.world, this.tileMap.ground, {
                 tileMap: this.tileMap,
                 rules: gameData.rules?.wetGround,
+                battleGroundRules: gameData.rules?.battleGround,
                 onAmbientStepChange: () => this.terrainRenderer?.invalidateAll?.()
             })
             : null;
