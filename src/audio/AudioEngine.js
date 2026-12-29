@@ -126,7 +126,7 @@ export class AudioEngine {
     register(id, { bus = "effects", src = [], loop = false, volume = 1, howl = null, ...rest } = {}) {
         if (!id) throw new Error("Audio sound id is required");
         if (!AUDIO_BUSES.includes(bus) || bus === "master") {
-            throw new Error(`Sound "${id}" must use bus music, effects, voice, or ui (got "${String(bus)}")`);
+            throw new Error(`Sound "${id}" must use bus music, effects, nature, voice, or ui (got "${String(bus)}")`);
         }
         const baseVolume = clampVolume(volume, 1);
         const instance = howl || this.createHowl({

@@ -860,6 +860,17 @@ export class GameScene {
             power: this.power,
             repairs: this.repairs,
             shortageManaged: true,
+            tileMap: this.tileMap,
+            biome: this.mapBiome,
+            isVisible: (tx, ty) => {
+                const mode = this.getLocalSightMode();
+                if (mode.wholeMap) return true;
+                const grid = this.contacts?.grid;
+                if (!grid) return false;
+                return mode.viewerSides.some((side) => grid.isTileVisible(side, tx, ty));
+            },
+            getClock: () => this.dayNight?.getClock?.() ?? null,
+            getZoom: () => camera.scale ?? 1,
             isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         });
         this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);

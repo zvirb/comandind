@@ -16,3 +16,20 @@ export {
 export { AudioEngine } from "./AudioEngine.js";
 export { GameAudio } from "./GameAudio.js";
 export { MatchSounds } from "./MatchSounds.js";
+export { AnimalSoundBank } from "./AnimalSoundBank.js";
+export { AnimalSoundscape } from "./AnimalSoundscape.js";
+export {
+    ALLOWED_ANIMAL_LICENSES,
+    ANIMAL_CATEGORIES,
+    ANIMAL_SPECIES_META,
+    BIOME_AMBIENT_BIRDS,
+    MAX_ANIMAL_VOICES,
+    NON_ANIMAL_SPRITE_IDS,
+    SHOT_QUIET_MS,
+    SPRITE_TO_ANIMAL_SOUND,
+    hearAnimal,
+    isShotQuieted,
+    pickBiomeBird,
+    pitchForAnimal,
+    resolveAnimalSound
+} from "./animalSoundCatalog.js";
