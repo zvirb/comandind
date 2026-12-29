@@ -21,7 +21,7 @@ function makeStarts(count) {
 
 describe("AcrossTheWaterBuilder (M66)", () => {
     test("exports expected kinds and derives sea width from landing craft speed", () => {
-        expect(ACROSS_WATER_KINDS).toEqual(["two-shores", "islands"]);
+        expect(ACROSS_WATER_KINDS).toEqual(["two-shores", "islands", "great-river"]);
         expect(BEACH_KINDS).toEqual(["wide", "narrow", "hidden"]);
         const fullWidth = computeSeaWidthTiles({ landingCraftSpeed: 30, unitSpeedScale: 2.8, tileSize: 48, crossingMinutes: 1.15 });
         expect(fullWidth).toBeGreaterThanOrEqual(115);

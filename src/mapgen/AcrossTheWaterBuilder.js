@@ -16,7 +16,7 @@ import {
 } from "./SeaMapBuilder.js";
 import { createRngFn } from "../core/seededRandom.js";
 
-export const ACROSS_WATER_KINDS = Object.freeze(["two-shores", "islands"]);
+export const ACROSS_WATER_KINDS = Object.freeze(["two-shores", "islands", "great-river"]);
 export const BEACH_KINDS = Object.freeze(["wide", "narrow", "hidden"]);
 export const BEACH_WIDTHS = Object.freeze({
     wide: 8,   // 4 landing craft side by side
