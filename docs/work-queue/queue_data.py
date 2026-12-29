@@ -10548,7 +10548,20 @@ DRAW_TIER.update(_TIER_2050)
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
-HOLDS = {}
+_HOLD_UNTIL_ROSTER = {
+    "reason": "Markus, 29 Dec 2026: complete all units, vehicles, buildings and resources before in-game balance testing",
+    "until": "ST-ALL",
+}
+HOLDS = {
+    "AI42": _HOLD_UNTIL_ROSTER,
+    "B18": _HOLD_UNTIL_ROSTER,
+    "QA06": _HOLD_UNTIL_ROSTER,
+    "QA03": _HOLD_UNTIL_ROSTER,
+    "QA19": _HOLD_UNTIL_ROSTER,
+    "QA20": _HOLD_UNTIL_ROSTER,
+    "QA21": _HOLD_UNTIL_ROSTER,
+    "EM08": _HOLD_UNTIL_ROSTER,
+}
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
