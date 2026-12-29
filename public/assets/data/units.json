@@ -582,7 +582,7 @@
         "factionC"
       ],
       "deathDamage": 40,
-      "deathRadius": 2.0,
+      "deathRadius": 2,
       "cookOffChance": 0,
       "misfireChance": 0
     }
@@ -2702,5 +2702,87 @@
     "factions": [
       "neutral"
     ]
+  },
+  "offshore-oil-rig": {
+    "name": "Offshore oil rig",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 12,
+      "steel": 36,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 6,
+      "clean-energy": 0
+    },
+    "health": 750,
+    "speed": 12,
+    "size": {
+      "length": 2.8,
+      "width": 2
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 260,
+      "tank": 10
+    },
+    "standIn": {
+      "unit": "oil-rig",
+      "tint": "#4ea8de"
+    }
+  },
+  "tanker-barge": {
+    "name": "Tanker barge",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "health": 520,
+    "speed": 20,
+    "size": {
+      "length": 2.4,
+      "width": 1.6
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 320,
+      "tank": 12
+    },
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#4ea8de"
+    }
   }
 }
