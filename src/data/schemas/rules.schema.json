@@ -896,6 +896,18 @@
         "burnDamagePerOther": { "type": "number", "minimum": 0 },
         "burnRadiusTiles": { "type": "number", "minimum": 0 }
       }
+    },
+    "genevaPowerContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["freePeriodSec", "foodPerMin", "copperPerMin", "freeTrustPerMin", "cutoffTrustPenalty"],
+      "properties": {
+        "freePeriodSec": { "type": "number", "minimum": 0 },
+        "foodPerMin": { "type": "number", "minimum": 0 },
+        "copperPerMin": { "type": "number", "minimum": 0 },
+        "freeTrustPerMin": { "type": "number", "minimum": 0 },
+        "cutoffTrustPenalty": { "type": "number", "minimum": 0 }
+      }
     }
   }
 }

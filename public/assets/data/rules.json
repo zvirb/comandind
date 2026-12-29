@@ -748,5 +748,12 @@
     "burnDamagePerDiesel": 4.5,
     "burnDamagePerOther": 1.2,
     "burnRadiusTiles": 4
+  },
+  "genevaPowerContract": {
+    "freePeriodSec": 180,
+    "foodPerMin": 3,
+    "copperPerMin": 2,
+    "freeTrustPerMin": 4,
+    "cutoffTrustPenalty": 18
   }
 }
