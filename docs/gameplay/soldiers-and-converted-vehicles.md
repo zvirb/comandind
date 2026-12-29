@@ -1,12 +1,15 @@
-# Soldiers of the three sides, and the Front's cars, vans and trucks
+# Soldiers of the three sides, the Front's cars, vans and trucks, UN flamethrowers and Geneva chemical sprayers
 
-Markus, 29 Dec 2026: "there are not enough soldier like units in all factions but espetially the liberian front, which also requires regular cars and vans and trucks to get around and modify as attack vehicles (as per the storyboard)".
+Markus, 29 Dec 2026:
+- *"there are not enough soldier like units in all factions but espetially the liberian front, which also requires regular cars and vans and trucks to get around and modify as attack vehicles (as per the storyboard)"*
+- *"i believe we want flame throwers for the UN and chemical sprayers (which generate new crystal fields quickly wherever organic things die and slowly on ground and does not do damage to vehicles)"* (`Q87`: UN gets Flamethrowers; Geneva gets crystal-seeding Chemical Sprayers).
 
-Until now each side had only four fighting soldiers in the 1950s base game (plus one hero and two or three unarmed specialists) and five in 2050, and the Non-Aligned Liberation Front (`NALF`, `ERF` in 2050) built every raider straight out of the factory as an already-armed war machine. In [Storyboard I](../expansion-2050/storyboard-1950-first-war.md) (panels 1.4, 2.2, 3.1 to 3.3, 4.8 and 5.2) and [Storyboard II](../expansion-2050/storyboard-2050-reclamation-war.md) (panels 2.1, 2.4, 2.5 and 3.4), the Front is a movement of displaced families, dockworkers, mechanics, scouts and neighbourhood fighters who move along ordinary roads in everyday cars, delivery vans and flatbed trucks, then bolt stolen and workshop weapons onto them.
+Until now each side had only four fighting soldiers in the 1950s base game (plus one hero and two or three unarmed specialists) and five in 2050, the Non-Aligned Liberation Front (`NALF`, `ERF` in 2050) built every raider straight out of the factory as an already-armed war machine, 2050 `NCZM` had no flamethrower soldier while 1950s `UNCC` had no flame tank, and Geneva's chemical units were described as spraying generic "neutraliser" or burning armour instead of cultivating new Cherenkovite fields. In [Storyboard I](../expansion-2050/storyboard-1950-first-war.md) (panels 1.4, 2.1, 2.2, 3.1 to 3.3, 4.2, 4.8 and 5.2) and [Storyboard II](../expansion-2050/storyboard-2050-reclamation-war.md) (panels 2.1, 2.4, 2.5 and 3.4), the Front moves along ordinary roads in everyday cars, delivery vans and flatbed trucks and bolts workshop weapons onto them, the UN burns back Cherenkovite behind quarantine walls, and Geneva harvests and seeds Cherenkovite for clean power and profit.
 
-This page adds:
-1. **Fourteen new 1950s soldiers** (`4` for UNCC, `6` for NALF, `4` for GEC) and **eleven new 2050 soldiers** (`3` for NCZM, `5` for ERF, `3` for GOS), giving every side a complete infantry line while keeping the Front the deepest and most varied on foot.
-2. **Three regular Tier 1 civilian-bodied vehicles for the Front** in both eras (**Road Car**, **Panel Van** and **Flatbed Pickup** in the 1950s; **Basin Utility Car**, **Coastal Commercial Van** and **4x4 Utility Pickup** in 2050), plus **commandeering parked or abandoned town cars, vans and trucks** (`TW05`, `GV105`) and **modifying any of them into nine asymmetric attack vehicles** at a workshop or in the field.
+This page specifies:
+1. **Fourteen new 1950s soldiers** (`4` for UNCC, `6` for NALF, `4` for GEC) and **twelve new 2050 soldiers** (`4` for NCZM including the **Purge Flamethrower Trooper**, `5` for ERF, `3` for GOS), giving every side a complete infantry line while keeping the Front the deepest and most varied on foot.
+2. **Three regular Tier 1 civilian-bodied vehicles for the Front** in both eras (**Road Car**, **Panel Van** and **Flatbed Pickup** in the 1950s; **Basin Utility Car**, **Coastal Commercial Van** and **4x4 Utility Pickup** in 2050), plus **commandeering parked or abandoned town cars, vans and trucks** (`TW05`, `GV105`) and **modifying any of them into asymmetric attack vehicles** at a workshop or in the field.
+3. **UN Flamethrowers vs Geneva Cherenkovite Chemical Sprayers (`Q87`, `AB33`):** the UN pairs its 1950s **Crystal Burner** with a Tier 3 **Flame Tank** (`GA-V29`) and fields a 2050 **Purge Flamethrower Trooper** (`GA-X35`) to burn back crystal fields, bunkers and vehicles; Geneva's 1950s **Alpine Hazmat Trooper** (`V13`) & **Pressurized Chemical Projector** (`V15`) and 2050 **Bio-Crystal Seeder** (`GC-X06`) & **Autonomous Chemical Sprayer** (`GC-X29`) spray Cherenkovite catalyst mist that **deals zero (`0`) damage to closed vehicles**, kills organic targets, **rapidly generates new harvestable Cherenkovite crystal fields wherever organic things die**, and **slowly generates new crystal fields on sprayed ground**.
 
 ---
 
@@ -18,7 +21,7 @@ Each side's soldiers reflect who they are in the story, never mirrored clones wi
 |---|---|---|---|---|
 | **UN Containment Command (`UNCC`)** | Regular battalions behind concrete walls: heavy tripod weapons, spigot rifle grenades, battalion mortars and backpack wireless observers calling down artillery. | Containment Rifleman, Bazooka Soldier, Field Engineer, Crystal Burner, Wall Commander *(hero)*, UN Doctor, Liaison Officer (`7`) | **Heavy Machine-Gun Crew**, **Rifle Grenadier**, **Trench Mortar Soldier**, **Radio Spotter** (`+4`) | **`11`** |
 | **Non-Aligned Liberation Front (`NALF`)** | Popular militia and wadi guerrillas: submachine-gun stormers from tunnels and vans, glass petrol bombs, ridge runners with compasses, captured light machine guns, hunting-rifle sharpshooters and dockyard heavy AA guns. | Militia Fighter, Recoilless Gunner, Salvage Mechanic, Saboteur, Mortar Gunner, Raid Leader *(hero)*, Street Speaker (`7`) | **Submachine-Gun Raider**, **Petrol-Bomb Fighter**, **Wadi Runner**, **Light Machine-Gunner**, **Wadi Sharpshooter**, **Heavy Anti-Air Gunner** (`+6`) | **`13`** |
-| **Geneva Energetics Commission (`GEC`)** | Small, exact treaty-security cadres guarding passes, laboratories and cooling stations: Swiss automatic riflemen, portable coincidence rangefinders, man-pack wire-guided missiles and flash-smoke facility guards. | Alpine Security Guard, Recoilless AT Guard, Chemical Survey Engineer, Volatile Charge Sapper, Alpine Marksman *(hero)*, Alpine Hazmat Trooper, Sales Representative (`7`) | **Fortress Automatic Rifleman**, **Optical Rangefinder Soldier**, **Wire-Guided Anti-Tank Operator**, **Facility Shock Guard** (`+4`) | **`11`** |
+| **Geneva Energetics Commission (`GEC`)** | Small, exact treaty-security cadres and Basel hazmat teams guarding passes, laboratories and crystal beds: Swiss automatic riflemen, portable coincidence rangefinders, man-pack wire-guided missiles, flash-smoke facility guards and crystal-seeding chemical sprayers. | Alpine Security Guard, Recoilless AT Guard, Chemical Survey Engineer, Volatile Charge Sapper, Alpine Marksman *(hero)*, Alpine Hazmat Trooper, Sales Representative (`7`) | **Fortress Automatic Rifleman**, **Optical Rangefinder Soldier**, **Wire-Guided Anti-Tank Operator**, **Facility Shock Guard** (`+4`) | **`11`** |
 
 ### New 1950s soldiers and numbers to start with
 
@@ -107,14 +110,58 @@ Any unmodified `Road Car`, `Panel Van` or `Flatbed Pickup` can be fitted with on
 
 ---
 
-## 3. Evolution in 2050 (`ERF`, `NCZM`, `GOS`)
+## 3. UN Flamethrowers vs Geneva Cherenkovite Chemical Sprayers (`Q87`, `AB33`)
 
-In 2050 ([units-buildings-and-naval-2050.md](../expansion-2050/units-buildings-and-naval-2050.md), [Storyboard II](../expansion-2050/storyboard-2050-reclamation-war.md)), every side gains modern specialist infantry, and the **Equatorial Reclamation Front (`ERF`)** carries its 1950s workshop tradition into coastal harbour towns (panels 2.1, 2.4, 2.5 and 3.4):
+```mermaid
+flowchart LR
+  subgraph UN["UN Containment Command / 2050 NCZM — Flamethrowers"]
+    UF1["1950s: Crystal Burner (V06, T2 soldier)<br/>& Flame Tank (V29, T3 tracked flame tank)"]
+    UF2["2050: Purge Flamethrower Trooper (GA-X35, T2)<br/>& Thermobaric Purge Bastion (T3)"]
+    UF3["Burns back live Cherenkovite & wet seed residue,<br/>clears bunkers/woods, and damages vehicles & buildings"]
+  end
 
-### 3.1 New 2050 soldiers (`11` total)
+  subgraph GEC["Geneva Energetics Commission / 2050 GOS — Chemical Sprayers"]
+    GC1["1950s: Alpine Hazmat Trooper (V13, T2 soldier)<br/>& Pressurized Chemical Projector (V15, T3 tracked)"]
+    GC2["2050: Bio-Crystal Seeder (GC-X06, T2 soldier)<br/>& Autonomous Chemical Sprayer (GC-X29, T3 tracked)"]
+    GC3["0 damage to closed vehicles!<br/>Fast crystal bloom (2–4 s) wherever organics die;<br/>slow crystal growth (30–45 s) on sprayed ground"]
+  end
 
-- **`NCZM` (`+3`, `5 -> 8` infantry):**
+  UF1 --> UF3
+  UF2 --> UF3
+  GC1 --> GC3
+  GC2 --> GC3
+  UF3 -- "sterilises & burns back" --> GC3
+```
+
+### 3.1 UN Flamethrowers (`UNCC` & `NCZM`)
+
+The UN's quarantine doctrine is fire and concrete:
+- **1950s `UNCC`:** pairs its Tier 2 **`Crystal Burner`** (`V06`, asbestos suit + twin back tanks) with the Tier 3 **`Flame Tank`** (`GA-V29` / `SA-V29`, heavy cast hull modelled on the Churchill Crocodile and Sherman Zippo with armoured flame projector and fuel supply).
+- **2050 `NCZM`:** pairs the new Tier 2 **`Purge Flamethrower Trooper`** (`GA-X35` / `SA-X45`, `a-2050-flamethrower`, sealed NBC firebreak suit with twin insulated fuel-gel tanks and hooded ignition lance) with the Tier 3 **`Thermobaric Purge & CIWS Bastion`** (`a-2050-special-2`) and **`Slag-Burner Firebreak UGV`** (`a-2050-reclamation-rig`).
+- **Battlefield effect:** Flamethrowers bypass wall cover (`C13`) and prone reduction (`C14`), clear building and bunker garrisons (`U25`), ignite flammable structures, grass and woods (`C20`, `M32`, `M33`), **damage vehicles as well as infantry**, and **burn back both grown Cherenkovite crystal tiles and Geneva's wet Cherenkovite ground-seeding residue**, leaving temporary scorched earth where crystal cannot nucleate.
+
+### 3.2 Geneva Cherenkovite Chemical Sprayers (`GEC` & `GOS`)
+
+Geneva never wastes Cherenkovite — it cultivates more of it on the battlefield:
+- **1950s `GEC`:** the Tier 2 **`Alpine Hazmat Trooper`** (`V13`, sealed rubberized hazard suit with brass spray lance) and the Tier 3 tracked **`Pressurized Chemical Projector`** (`V15`, nimble narrow-tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle; volatile cook-off risk if critically hit `AB09`).
+- **2050 `GOS`:** the Tier 2 **`Bio-Crystal Seeder / Hazmat Contractor`** (`GC-X06` / `SC-X21`, `c-2050-grenadier-chem`) and the new Tier 3 **`Autonomous Chemical Sprayer`** (`GC-X29` / `SC-X46`, `c-2050-chem-sprayer`, uncrewed matte-white narrow-tracked UGV with twin recessed cyan-windowed catalyst drums and articulated precision spray boom).
+- **Exact Cherenkovite Seeding Spray rules (`AB33`):**
+  1. **Zero damage to closed vehicles (`0.0×`):** Closed `light`, `heavy`, `hover`, `drone`, `aircraft` and `naval` hulls take **`0` damage** from Cherenkovite chemical sprayers. Geneva's sprayers cannot hurt a buttoned-up tank or APC and must be escorted by `Precision Rangefinder Tanks`, `Recoilless AT Guards` or `Wire-Guided Missiles`.
+  2. **Lethal to organic targets & garrisons:** Deals heavy chemical damage (ignoring `C13` wall cover and `C14` prone reduction; sealed hazmat suits take `0`) to soldiers on foot, crews of open-top emplacements (`Mortar Nest`), soldiers garrisoned inside bunkers or buildings (`U25`, driving them out or killing them inside without wrecking the concrete shell), farm/wild animals, crops, grass and trees. Spraying inside a town severely penalises town trust (`GM05`).
+  3. **Fast crystal field generation wherever organic things die (`~2–4 s`):** Any organic entity — enemy or own unprotected soldier, animal, tree, bush or crop tile — killed by or dying while coated in Cherenkovite chemical spray **rapidly crystallises within `2–4 s` into a live, regrowing, harvestable cyan-blue Cherenkovite crystal tile** (`EC01`, `GV111`), turning an infantry ambush or wooded approach into an immediate resource field for Geneva's `Sealed-Drum Harvesters`.
+  4. **Slow crystal field generation on bare ground (`~30–45 s`):** Spraying passable unpaved earth, grass, mud or sand coats the tile in wet cyan-blue Cherenkovite seed residue (`GV111`) that **slowly nucleates over `30–45 s` into a new regrowing Cherenkovite crystal patch** (respecting paved roads, water, intact building footprints and the `EC29` map crystal-coverage cap). UN flamethrowers burn wet seed residue away at once, and a `Foam Tender` (`AB14`) washes unhardened residue clear before it sets.
+
+---
+
+## 4. Evolution in 2050 (`ERF`, `NCZM`, `GOS`)
+
+In 2050 ([units-buildings-and-naval-2050.md](../expansion-2050/units-buildings-and-naval-2050.md), [Storyboard II](../expansion-2050/storyboard-2050-reclamation-war.md)), every side gains modern specialist infantry, `NCZM` and `GOS` carry forward their flamethrower vs crystal-sprayer rivalry, and the **Equatorial Reclamation Front (`ERF`)** carries its 1950s workshop tradition into coastal harbour towns (panels 2.1, 2.4, 2.5 and 3.4):
+
+### 4.1 New 2050 soldiers (`12` total)
+
+- **`NCZM` (`+4`, `5 -> 9` infantry):**
   - **Exo-Braced Autocannon Gunner** (`T1`, `a-2050-heavy-weapons-squad`): sealed exo-harness heavy gunner firing `20 mm` airburst/kinetic bursts that suppress infantry and clip incoming FPVs.
+  - **Purge Flamethrower Trooper** (`T2`, `a-2050-flamethrower`): sealed NBC firebreak flame trooper who burns back Yellow/Amber Cherenkovite creep and GOS seed residue while clearing bunkers, garrisons and light vehicles.
   - **NBC Trauma Medic** (`T2`, `a-2050-field-medic`): armoured medic with **pale-blue medical stripe** (never a red cross), trauma auto-injectors and spore-neutralising wash.
   - **Laser-Target & C-UAS Spotter** (`T2`, `a-2050-spotter-team`): forward observer painting targets for `MRSI` rail-howitzers and `Orca` passes while spotting low-flying drones.
 - **`ERF` (`+5`, `5 -> 10` infantry — largest 2050 foot roster):**
@@ -123,12 +170,12 @@ In 2050 ([units-buildings-and-naval-2050.md](../expansion-2050/units-buildings-a
   - **Portable Acoustic- & Smoke-Mortar Gunner** (`T2`, `b-2050-mortar-team`): composite `81 mm` mortar soldier lobbing HE, multispectral smoke and Dead-Lattice catalyst shells over ridges.
   - **Thermal-Cloak Marksman** (`T2`, `b-2050-sharpshooter`): regular anti-personnel/anti-sensor marksman wrapped in matte thermal mesh (`U14` camouflage when still).
   - **Heavy C-UAS & MANPADS Gunner** (`T2`, `b-2050-manpads-gunner`): dual-seeker shoulder AA & counter-quadcopter gunner protecting reclamation dishes between Ion Storms.
-- **`GOS` (`+3`, `6 -> 9` infantry):**
+- **`GOS` (`+3`, `6 -> 9` infantry, plus updated `Bio-Crystal Seeder` & new `Autonomous Chemical Sprayer` UGV):**
   - **Smart-LMG Security Contractor** (`T1`, `c-2050-heavy-contractor`): white-slate corporate perimeter heavy gunner guarding substations and coastal hangars.
   - **Laser-Uplink & Target Designator** (`T2`, `c-2050-spotter-operator`): extends unmanned UGV relay radius on foot and paints targets for `Automatic Gun Trucks` and `Strike Drone Jets`.
   - **Portable HPM Rifle Specialist** (`T2`, `c-2050-cuas-specialist`): carries a directional microwave counter-drone rifle (`hpm-cuas`, `2.0x` vs unhardened drones) and short-range vehicle-electronics disruptor.
 
-### 3.2 2050 `ERF` regular cars, vans and pickups (`EX23`)
+### 4.2 2050 `ERF` regular cars, vans and pickups (`EX23`)
 
 - **Basin Utility Car** (`T1`, `b-2050-road-car`, `4` seats) → modifies at `ERF Airstrip` / `Repair Facility` or by `Saboteur Engineer` into **ATGM Recon Car** or **Remote Breach-Charge Car** (uncrewed remote steering once armed).
 - **Coastal Commercial Van** (`T1`, `b-2050-panel-van`, `6` seats, civilian disguise) → modifies into **Pop-Door Fiber-Optic FPV Van** (`3` jam-proof spools under civilian roof), **Concealed Sonic-Mortar Van**, or **Mobile Bypass-Rig & RF-Spoof Van** (Storyboard II panel 2.5).
@@ -136,8 +183,9 @@ In 2050 ([units-buildings-and-naval-2050.md](../expansion-2050/units-buildings-a
 
 ---
 
-## 4. Queue rows
+## 5. Queue rows
 
-- **1950s graphics & stats (`34` rows):** `GA`/`SA-V25`..`V28` (`UNCC`), `GB`/`SB-V25`..`V33` (`NALF` `6` soldiers + `Road Car`, `Panel Van`, `Flatbed Pickup`), `GC`/`SC-V28`..`V31` (`GEC`).
-- **2050 graphics & stats (`28` rows):** `GA-X32`..`X34` & `SA-X42`..`X44` (`NCZM`), `GB-X31`..`X38` & `SB-X42`..`X49` (`ERF` `5` soldiers + `3` utility vehicles), `GC-X26`..`X28` & `SC-X43`..`X45` (`GOS`).
-- **Mechanics, art layers, AI & audio (`6` rows):** `AB31` (regular cars/vans/pickups, commandeering & workshop/field attack conversions), `AB32` (new 1950s soldier tactical abilities), `EX23` (2050 soldier abilities & ERF vehicle conversions, after `QA11`), `GV110` (modular attack-kit overlay sprites & conversion animations), `AI58` (mixed infantry squads, town commandeering & technical refits), `AU42` (weapons, horns, sliding doors & welding conversion audio).
+- **Decision recorded (`1` row):** `Q87` (*UN gets Flamethrowers; Geneva gets crystal-seeding Chemical Sprayers*).
+- **1950s graphics & stats (`36` new rows + updated `SC-V13`, `GC-V15`, `SC-V15`):** `GA`/`SA-V25`..`V29` (`UNCC` `4` soldiers + `Flame Tank`), `GB`/`SB-V25`..`V33` (`NALF` `6` soldiers + `Road Car`, `Panel Van`, `Flatbed Pickup`), `GC`/`SC-V28`..`V31` (`GEC` `4` soldiers, plus updated `Alpine Hazmat Trooper` & `Pressurized Chemical Projector` chemical-sprayer rules).
+- **2050 graphics & stats (`32` new rows + updated `GC-X06`, `SC-X21`):** `GA-X32`..`X35` & `SA-X42`..`X45` (`NCZM`, incl. `Purge Flamethrower Trooper`), `GB-X31`..`X38` & `SB-X42`..`X49` (`ERF` `5` soldiers + `3` utility vehicles), `GC-X26`..`X29` & `SC-X43`..`SC-X46` (`GOS` `3` soldiers + `Autonomous Chemical Sprayer`, plus updated `Bio-Crystal Seeder`).
+- **Mechanics, art layers, AI & audio (`8` rows):** `AB31` (regular cars/vans/pickups, commandeering & workshop/field attack conversions), `AB32` (new 1950s soldier tactical abilities), `AB33` (UN flamethrowers & Geneva Cherenkovite chemical sprayers: fast crystal bloom on organic deaths, slow ground seeding & `0` vehicle damage), `EX23` (2050 soldier abilities, NCZM flamethrower / GOS chemical sprayers & ERF vehicle conversions, after `QA11`), `GV110` (modular attack-kit overlay sprites & conversion animations), `GV111` (Cherenkovite sprayer mist, rapid organic-to-crystal bloom & slow ground-seeding effects), `AI58` (mixed infantry squads, town commandeering, technical refits & flamethrower/chemical-sprayer tactics), `AU42` (weapons, flamethrower/sprayer nozzles, horns, sliding doors & welding conversion audio).

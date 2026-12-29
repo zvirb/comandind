@@ -155,6 +155,11 @@ UNITS_1950 = {
           "Sees far and calls down howitzers, rocket batteries, battleship turrets and railway guns onto what he marks. Carries a short carbine.",
           "Pale blue helmet under camouflage mesh, boxy olive backpack valve wireless with tall whip aerial, brass field glasses in hand and a slung carbine.",
           "Forward artillery observer of story panel 5.2; AN/PRC-10 backpack wireless sets, 1951"),
+        # Markus, 29 Dec 2026 (Q87): UN gets flamethrowers; Geneva gets crystal-seeding chemical sprayers
+        U("flame-tank", "Flame Tank", "vehicle", 3, "main-tank", None,
+          "Burns back Cherenkovite fields and wet seed residue, clears bunkers and woods, and scorches vehicles with a long hull-and-turret flame jet.",
+          "Heavy cast-steel tank hull in olive drab with an armoured flame projector in the turret, insulated fuel pipes along the flank and a squat armoured fuel drum behind the engine deck.",
+          "Churchill Crocodile and Sherman M4A3R3 Zippo flame tanks in Korea"),
     ],
     "B": [
         U("builder", "Camouflaged Workshop Truck", "vehicle", 1, "builder", "builder",
@@ -341,7 +346,7 @@ UNITS_1950 = {
           "Raised narrow-tracked chassis carrying twin high-velocity 35 mm belt-fed autocannons and a compact fire-control computer box with dials.",
           "Swiss Oerlikon twin automatic AA mounts"),
         U("hazmat-trooper", "Alpine Hazmat Trooper", "infantry", 2, "rifle", None,
-          "Sealed chemical-suit specialist immune to Cherenkovite dust; sprays pressurized neutraliser that clears infantry and bunkers.",
+          "Sealed chemical-suit specialist immune to Cherenkovite dust; sprays Cherenkovite catalyst mist that kills soldiers and garrisons, rapidly grows new crystal fields where organic things die, slowly seeds crystal on ground, and does no damage to vehicles.",
           "Rubberized hooded hazard suit with twin breathing bottles and a brass lance spraying pressurized chemical mist.",
           "1950s Basel industrial chemical-hazard response crews"),
         U("casemate-destroyer", "Casemate Tank Destroyer", "vehicle", 3, "special-1", "special-1",
@@ -349,9 +354,9 @@ UNITS_1950 = {
           "Low turretless sloped hull mounting an over-long 105 mm liquid-propellant anti-tank gun, roof periscope rangefinder and pressurized reagent tubes along the engine deck.",
           "Swiss G-13 Hetzer and Nahkampfkanone II tank destroyers"),
         U("chemical-projector", "Pressurized Chemical Projector", "vehicle", 3, "special-2", "special-2",
-          "Sprays burning exothermic Cherenkovite compound over armour and bunkers; violently explosive when hit critically.",
+          "Tracked Cherenkovite chemical sprayer: deals no damage to closed vehicles, kills soldiers, garrisons, animals and woods, rapidly generates new crystal fields where organic things die and slowly seeds crystal on ground; violently explosive when hit critically.",
           "Nimble tracked chassis carrying twin insulated brass-and-cyan reagent tanks and a turreted high-pressure chemical nozzle.",
-          "1950s mechanized flame and chemical-agent projector tanks"),
+          "1950s mechanized chemical-agent sprayer tanks and Basel pressurized tenders"),
         U("chemical-mortar", "Rocket-Assisted Chemical Mortar", "vehicle", 3, "artillery", "artillery",
           "Lobs rocket-boosted Cherenkovite shells from afar, leaving unstable reactive residue; prone to catastrophic cook-off.",
           "Tracked breech-loading siege mortar with hydraulic bracing spades, optical elevation sector and ready racks of cyan-banded rocket shells.",
@@ -935,8 +940,8 @@ SHARED_1950 = {
 ANSWERS_1950 = [
     ("Aircraft", "Twin Flak Tank, Straight-Wing Jet Fighter, 40 mm Flak Pit, Air Defence Missile Site", "Quad Gun Truck, Heavy Anti-Air Gunner, Flatbed Pickup (MG technical), Swept-Wing Jet, Quad Gun Pit", "Oerlikon Twin-Flak Track, Oerlikon Radar Flak Post"),
     ("Tanks", "Line Tank, Heavy Gun Tank, Bazooka Soldier, Twin Gun Battery, Dragon's Teeth", "Ambush Gun, Recoilless Gun Jeep, Recoilless Gunner, Petrol-Bomb Fighter, Road Car (recoilless/charge), Flatbed Pickup (AT gun), Dug-in Gun, Fuel Drum Trap, Buried Tank", "Precision Rangefinder Tank, Casemate Tank Destroyer, Wire-Guided Missile Carrier, Wire-Guided Anti-Tank Operator, Recoilless AT Guard, Gun Chalet, Wire-Guided Missile Post, Rising Turret"),
-    ("Soldiers", "Containment Rifleman, Heavy Machine-Gun Crew, Rifle Grenadier, Crystal Burner, Pillbox, Garrison Blockhouse, Rocket Barrage Battery", "Militia Fighter, Submachine-Gun Raider, Light Machine-Gunner, Wadi Sharpshooter, Mortar Gunner, Wedge Raider Car, Panel Van (shutter gun), Mortar Nest, Log and Earth Bunker, Crate Rockets", "Alpine Security Guard, Fortress Automatic Rifleman, Facility Shock Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Alpine Marksman"),
-    ("Buildings", "Siege Howitzer, Trench Mortar Soldier, Breaching Tank, Four-Engine Bomber", "Rocket Truck, Saboteur, Petrol-Bomb Fighter, Panel Van (crate rockets), Armed Trainer", "Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector, Rigid Helium Airship Bomber"),
+    ("Soldiers", "Containment Rifleman, Heavy Machine-Gun Crew, Rifle Grenadier, Crystal Burner, Flame Tank, Pillbox, Garrison Blockhouse, Rocket Barrage Battery", "Militia Fighter, Submachine-Gun Raider, Light Machine-Gunner, Wadi Sharpshooter, Mortar Gunner, Wedge Raider Car, Panel Van (shutter gun), Mortar Nest, Log and Earth Bunker, Crate Rockets", "Alpine Security Guard, Fortress Automatic Rifleman, Facility Shock Guard, Volatile Charge Sapper, Alpine Hazmat Trooper, Pressurized Chemical Projector, Alpine Marksman"),
+    ("Buildings", "Siege Howitzer, Trench Mortar Soldier, Breaching Tank, Flame Tank, Four-Engine Bomber", "Rocket Truck, Saboteur, Petrol-Bomb Fighter, Panel Van (crate rockets), Armed Trainer", "Rocket-Assisted Chemical Mortar, Squash-Head Tank, Pressurized Chemical Projector (garrisons), Rigid Helium Airship Bomber"),
     ("Enemy artillery", "Counter-Battery Post", "Saboteur, Wadi Sharpshooter, Wedge Raider Car, Road Car (raider)", "Upright Missile Battery"),
     ("Ships, from the shore", "Battleship Turret", "Torpedo Boathouse", "Harbour Mine Station, Upright Missile Battery"),
     ("Finding hidden things", "Searchlight Tower, Field Engineer (mines)", "Radio Listening Post, Wadi Runner", "Rangefinder Recon Car, Chemical Survey Engineer, Facility Shock Guard"),
@@ -945,7 +950,7 @@ ANSWERS_1950 = [
     ("Moving soldiers", "Tracked Troop Carrier, Tandem-Rotor Helicopter", "Road Car, Panel Van, Flatbed Pickup, Troop Truck, Tunnel Entrance", "Alpine Half-Track Carrier, Light Mountain Helicopter"),
     ("Repairs in the field", "Recovery Tank, Field Engineer", "Salvage Mechanic", "Chemical Survey Engineer"),
     ("Its hero", "Wall Commander", "Raid Leader", "Alpine Marksman"),
-    ("Its own trick", "Wall Layer: the cordon moves with the army", "Regular cars, vans and pickups under civilian cover modified into attack vehicles, plus decoys, smoke, mines and glare-slat camouflage", "Small computers, batteries and clean fuel years ahead of everyone, and compounds that sometimes blow up"),
+    ("Its own trick", "Wall Layer and Flamethrowers: the cordon moves with the army, and fire burns crystal back", "Regular cars, vans and pickups under civilian cover modified into attack vehicles, plus decoys, smoke, mines and glare-slat camouflage", "Small computers, batteries and clean fuel years ahead of everyone, chemical sprayers that grow new crystal fields from dead organic matter, and compounds that sometimes blow up"),
 ]
 NAMES = {"A": "UN Containment Command (UNCC)", "B": "Non-Aligned Liberation Front (NALF)", "C": "Geneva Energetics Commission (GEC)"}
 QUOTE = ('Markus, 27 December 2026: "please don\'t try to make the units and buildings match the existing ones, it is more important that they '

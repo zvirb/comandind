@@ -33,7 +33,8 @@ export const ROSTER_1950 = {
             "machine-gunner": { "name": "Heavy Machine-Gun Crew", "like": "rifle", "covers": null },
             "rifle-grenadier": { "name": "Rifle Grenadier", "like": "rocket", "covers": null },
             "trench-mortar": { "name": "Trench Mortar Soldier", "like": "rocket", "covers": null },
-            "radio-spotter": { "name": "Radio Spotter", "like": "rifle", "covers": null }
+            "radio-spotter": { "name": "Radio Spotter", "like": "rifle", "covers": null },
+            "flame-tank": { "name": "Flame Tank", "like": "main-tank", "covers": null }
         },
         "buildings": {
             "command-post": { "name": "Sector Command Post", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
