@@ -1020,6 +1020,13 @@
       "strongAgainst": "Unfortified beaches",
       "weakAgainst": "Coastal guns and cruisers"
     },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry",
+        "vehicle"
+      ]
+    },
     "description": "Carries soldiers, vehicles or a builder across open water and lands directly on shore beaches.",
     "factions": [
       "factionA",
