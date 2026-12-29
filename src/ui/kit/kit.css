@@ -1181,3 +1181,44 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
     .mayor-card__tool-btn,
     .mayor-tile { min-height: 40px; }
 }
+
+/* GM39: Build a town setup dialog & town-only resource bar */
+.town-res-bar {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 44;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 6px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.95));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+}
+.town-res-bar__item { display: inline-flex; gap: 5px; padding: 2px 7px; border: 1px solid rgba(255,255,255,0.08); border-radius: 3px; font-variant-numeric: tabular-nums; }
+.town-res-bar__label { color: var(--hud-ink-secondary, #b7c3cf); font-size: 11px; }
+.town-res-bar__val { font-weight: 700; }
+.bat-setup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 60;
+    width: min(380px, calc(100vw - 24px));
+    padding: 16px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.98));
+    border: 1px solid var(--hud-border, #4a5e72);
+    border-radius: 6px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--hud-ink-primary, #eef3f7);
+}
+.bat-setup__title { margin: 0; font-size: 16px; color: #ffe08a; }
+.bat-setup__row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 12px; }
+.bat-setup__select { padding: 5px 8px; background: #141a20; color: #eef3f7; border: 1px solid #3e4e5e; border-radius: 3px; }
+.bat-setup__actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
