@@ -241,11 +241,18 @@ export class RadarContacts {
     }
 
     /** The map grew: everything on it has moved, see growMap. */
-    shiftPosition({ x, y }) {
+    shiftPosition(shift) {
+        const { x = 0, y = 0, dx = 0, dy = 0, width, height } = shift || {};
         for (const ping of this.pings) {
             ping.x += x;
             ping.y += y;
         }
-        this.grid = null;
+        if (this.grid && Number.isInteger(width) && Number.isInteger(height)) {
+            if (this.grid.width !== width || this.grid.height !== height) {
+                this.grid.resize(width, height, dx, dy);
+            }
+        } else {
+            this.grid = null;
+        }
     }
 }

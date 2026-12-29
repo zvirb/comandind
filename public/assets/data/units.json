@@ -1518,6 +1518,19 @@
           "role": "NALF bulk sea freighter (12x3)",
           "weakAgainst": "Warships and aircraft"
         }
+      },
+      "factionC": {
+        "name": "GEC Box Liner",
+        "description": "Twin-hull Swiss precision cargo liner with numbered grey steel box racks and glazed control bridge; carries every material cleanly between Free Port Quays.",
+        "health": 1420,
+        "cost": 1750,
+        "speed": 12,
+        "spriteId": "c-container-ship",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and bombers"
+        }
       }
     },
     "fuel": {
@@ -2853,7 +2866,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "wire-atgm",
-    "sight": 7,
+    "sight": 8,
     "stationaryFire": {
       "movingCooldownMultiplier": 2.5,
       "movingDispersionTiles": 2.5
@@ -3131,6 +3144,19 @@
           "role": "NALF amphibious offshore oil rig (2.8x2)",
           "weakAgainst": "Gunboats and bombers"
         }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Drilling Barge",
+        "description": "Clean twin-pontoon Swiss survey barge with retractable road wheels and lattice steel drill tower; drives into coastal waters and unpacks on marine oil seeps.",
+        "health": 780,
+        "cost": 2250,
+        "speed": 12,
+        "spriteId": "c-offshore-oil-rig",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
       }
     }
   },
@@ -3200,6 +3226,19 @@
         "tooltip": {
           "role": "NALF amphibious offshore oil/helium raft (2.4x1.6)",
           "weakAgainst": "Any warship or gun"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Chemical Tanker",
+        "description": "White-enamel twin-pontoon wheeled amphibian fitted with brass-gauged crude-oil and helium tanks; hauls offshore output cleanly over sea and shore.",
+        "health": 540,
+        "cost": 1460,
+        "speed": 20,
+        "spriteId": "c-tanker-barge",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
         }
       }
     }

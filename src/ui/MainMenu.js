@@ -252,6 +252,7 @@ export class MainMenu {
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
+        onBuildTown = null,
         onTutorial = null,
         onSettings = null,
         onReport = null,
@@ -267,6 +268,7 @@ export class MainMenu {
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
+        this.onBuildTown = onBuildTown;
         this.onTutorial = onTutorial;
         this.onSettings = onSettings;
         this.onReport = onReport;
@@ -309,6 +311,15 @@ export class MainMenu {
         });
 
         const stackChildren = [this.primaryBtn];
+        if (typeof this.onBuildTown === "function") {
+            const buildTownBtn = button({
+                label: "Build a town",
+                wide: true,
+                onClick: () => this.onBuildTown?.()
+            });
+            buildTownBtn.setAttribute("data-menu-action", "build-town");
+            stackChildren.push(buildTownBtn);
+        }
         if (typeof this.onLoad === "function") {
             this.loadBtn = this.buildLoadButton();
             stackChildren.push(this.loadBtn);

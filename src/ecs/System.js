@@ -28,6 +28,18 @@ import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./
 import { getUnitCombatModifiers } from "./combat/veterancy.js";
 import { canArtillerySpotTarget } from "./combat/artillerySpotting.js";
 import {
+    canLaunchWireMissileNow,
+    hasActiveWireMissile,
+    isWireGuidedWeapon
+} from "./combat/squashHeadAndWireMissile.js";
+import {
+    getWeaponSalvo,
+    hasFriendlyOrNeutralTownInPatch,
+    indirectSafetyRadiusPx,
+    isIndirectDefenceBuilding,
+    meetsSalvoGroupThreshold
+} from "./combat/indirectDefences.js";
+import {
     STANCES,
     canAutoTargetInStance,
     canChaseInStance,
@@ -560,16 +572,44 @@ export class CombatSystem extends System {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
             const building = entity.getComponent(BuildingComponent);
-            // Out of fuel, or a gun without power (see PowerSystem) or still going up
-            if (!hasPower(entity) || building?.powered === false || building?.constructing) {
+            // Out of fuel, or a gun without power (see PowerSystem) or still going up, or held/empty pit (C29)
+            if (!hasPower(entity) || building?.powered === false || building?.constructing || building?.holdFire || building?.crewEmpty) {
                 combat.target = null; // an attack order stays, for when it has fuel again
                 combat.repositioning = false;
+                if (building && (building.holdFire || building.crewEmpty)) building.salvoRemaining = 0;
+                continue;
+            }
+            // C29: continue draining an active barrage salvo before picking a new target.
+            if (building?.salvoRemaining > 0) {
+                this._stepSalvoFire(entity, combat, building);
                 continue;
             }
             // Actively fleeing units stop shooting; cornered panicking units fight back (EM04).
             if (isUnitFleeingInPanic(entity, this.world?.simTimeMs ?? 0)) {
                 combat.target = null;
                 combat.repositioning = false;
+                continue;
+            }
+            // C29: explicit ground-spot bombardment bypasses fog, friendly-fire & group gates.
+            if (building?.bombardSpot) {
+                combat.target = null;
+                combat.repositioning = false;
+                const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+                const now = combat.simNow();
+                const pos = entity.getComponent(TransformComponent);
+                const spot = building.bombardSpot;
+                const dist = pos ? distanceToEdge(spot.x, spot.y, { x: pos.x, y: pos.y, ...halfSize(entity) }) : Infinity;
+                const salvo = getWeaponSalvo(combat.weapon);
+                const cooldownMs = salvo ? Math.round(salvo.reloadSeconds * 1000) : effectiveCooldownMs(entity, combat, speedThresholdPx, { world: this.world, tileMap: this.tileMap, tileSize });
+                if (dist >= (combat.minRange || 0) && dist <= combat.range && combat.canAttack(now, cooldownMs)) {
+                    if (salvo) {
+                        this._startSalvo(entity, combat, building, spot.x, spot.y, salvo, now);
+                    } else {
+                        combat.attack(now);
+                        this.world?.stealthSystem?.notifyEntityFired(entity);
+                        this.getProjectileSystem()?.fireAtPoint?.(entity, spot.x, spot.y, combat);
+                    }
+                }
                 continue;
             }
             const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
@@ -608,6 +648,16 @@ export class CombatSystem extends System {
             target: combat.target
         });
         const now = combat.simNow();
+        const projectileSystem = this.getProjectileSystem();
+        const isWireGuided = isWireGuidedWeapon(combat.weapon, entity);
+        if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
+            const command = entity.getComponent(CommandComponent);
+            const movement = entity.getComponent(MovementComponent);
+            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !combat.repositioning) {
+                movement.stop();
+            }
+        }
+        const canLaunchWire = canLaunchWireMissileNow(entity, combat, projectileSystem, speedThresholdPx);
 
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
             for (let i = 0; i < combat.turrets.length; i++) {
@@ -623,7 +673,7 @@ export class CombatSystem extends System {
                     const onBearing = inRange
                         && isAngleWithinArc(aimRad, restCenter, mount.fireArcDeg ?? 360)
                         && isAngleWithinArc(aimRad, nextRad, aimToleranceDeg * 2);
-                    if (onBearing && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
+                    if (onBearing && canLaunchWire && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
                         mount.lastAttackTime = now;
                         this.performAttack(entity, combat.target, {
                             mount,
@@ -649,7 +699,7 @@ export class CombatSystem extends System {
                 combat.turretRotation = stepAngleTowards(combat.turretRotation, clamped, combat.turretTraverseRate, deltaTime);
                 const onBearing = isAngleWithinArc(aimRad, restCenter, combat.fireArcDeg ?? 360)
                     && (combat.turretTraverseRate <= 0 || isAngleWithinArc(aimRad, combat.turretRotation, aimToleranceDeg * 2));
-                if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
+                if (inRange && onBearing && canLaunchWire && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
                     this.performAttack(entity, combat.target);
                 }
             } else {
@@ -672,7 +722,7 @@ export class CombatSystem extends System {
                 onBearing = isAngleWithinArc(aimRad, transform.rotation, arcDeg);
             }
             combat.fTurretRotation = transform.fRotation;
-            if (inRange && onBearing && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
+            if (inRange && onBearing && canLaunchWire && combat.canAttack(now, cooldownMs) && combat.ammo !== 0) {
                 this.performAttack(entity, combat.target);
             }
         } else {
@@ -707,6 +757,8 @@ export class CombatSystem extends System {
         if (!movement) return inClearRange;
         if (inClearRange) {
             if (movement.isMoving) movement.stop();
+        } else if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) {
+            if (movement.isMoving) movement.stop();
         } else if (command?.stance === "hold") {
             if (movement.isMoving) movement.stop();
         } else if (combat.simNow() >= combat.nextChaseTime) {
@@ -727,14 +779,39 @@ export class CombatSystem extends System {
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
         // Sides first: a dead target's object may already be something else (ObjectPool)
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const targetPos = target?.getComponent?.(TransformComponent);
+        const autoSafe = !isIndirectDefenceBuilding(entity) || (
+            targetPos
+            && !target.getComponent?.(BuildingComponent)?.crewEmpty
+            && !hasFriendlyOrNeutralTownInPatch(
+                entity,
+                targetPos.x,
+                targetPos.y,
+                indirectSafetyRadiusPx(combat.weapon, tileSize),
+                this.targets ?? new TargetGrid(this.world.entities),
+                this.world
+            )
+            && meetsSalvoGroupThreshold(
+                entity,
+                targetPos.x,
+                targetPos.y,
+                getWeaponSalvo(combat.weapon),
+                this.targets ?? new TargetGrid(this.world.entities),
+                tileSize,
+                this.world
+            )
+        );
         const keeps = target?.active
             && areEnemies(entity, target)
             && canSee
             && canAutoTargetInStance(entity, target, combat.simNow())
             && hitOn(combat, target) > 0
             && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)
-            && this.canFireAt(entity, target);
+            && this.canFireAt(entity, target)
+            && autoSafe;
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
+        if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) return target;
         const threat = threatOf(entity, target);
         const cooldownCtx = {
             world: this.world,
@@ -770,13 +847,29 @@ export class CombatSystem extends System {
             if (elev > 0) elevMaxBonus = this.rimRangeBonusTiles * tileSize;
         }
         const totalMaxBonus = elevMaxBonus + maxOptBonus;
+        const isIndirectDef = isIndirectDefenceBuilding(entity);
+        const salvo = isIndirectDef ? getWeaponSalvo(combat.weapon) : null;
+        const safetyRadiusPx = isIndirectDef ? indirectSafetyRadiusPx(combat.weapon, tileSize) : 0;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
+            if (target.getComponent?.(BuildingComponent)?.crewEmpty) return Infinity;
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (!canAutoTargetInStance(entity, target, now)) return Infinity;
+            if (distance < (combat.minRange || 0)) return Infinity;
             const exactBonus = (elevMaxBonus > 0 ? elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles) : 0)
                 + rangefinderRangeBonusPx(entity, target, { world: this.world, tileMap: this.tileMap, tileSize, speedThresholdPx });
             if (distance > range + exactBonus) return Infinity;
             if (!this.canFireAt(entity, target)) return Infinity;
+            if (isIndirectDef) {
+                const tPos = target.getComponent?.(TransformComponent);
+                if (tPos) {
+                    if (hasFriendlyOrNeutralTownInPatch(entity, tPos.x, tPos.y, safetyRadiusPx, this.targets, this.world)) {
+                        return Infinity;
+                    }
+                    if (salvo && !meetsSalvoGroupThreshold(entity, tPos.x, tPos.y, salvo, this.targets, tileSize, this.world)) {
+                        return Infinity;
+                    }
+                }
+            }
             return targetCost(entity, target, distance);
         });
     }
@@ -786,6 +879,7 @@ export class CombatSystem extends System {
      * building, wall, or cliff, unless the unit's stance is `hold` (C22).
      */
     repositionForLineOfFire(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
+        if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) return false;
         const movement = entity.getComponent(MovementComponent);
         if (!movement || movement.movementClass === "air") return false;
         const command = entity.getComponent(CommandComponent);
@@ -917,8 +1011,51 @@ export class CombatSystem extends System {
         return false;
     }
 
+    _startSalvo(entity, combat, building, centerX, centerY, salvo, now) {
+        building.salvoRemaining = salvo.shots;
+        building.salvoCenterX = centerX;
+        building.salvoCenterY = centerY;
+        building.salvoNextShotMs = now;
+        combat.lastAttackTime = now;
+        this.world?.stealthSystem?.notifyEntityFired(entity);
+        this._stepSalvoFire(entity, combat, building, salvo, now);
+    }
+
+    _stepSalvoFire(entity, combat, building, salvoOverride = null, nowOverride = null) {
+        const salvo = salvoOverride ?? getWeaponSalvo(combat.weapon);
+        if (!salvo) {
+            building.salvoRemaining = 0;
+            return;
+        }
+        const projectiles = this.getProjectileSystem();
+        const tileSize = projectiles?.tileSize ?? this.tileMap?.tileSize ?? 48;
+        const spreadR = (salvo.spreadTiles * tileSize) / 2;
+        const intervalMs = Math.max(0, Math.round(salvo.intervalSeconds * 1000));
+        const now = nowOverride ?? combat.simNow();
+        let fired = 0;
+        while (building.salvoRemaining > 0 && now >= building.salvoNextShotMs && fired < 8) {
+            const angle = (this.world?.nextRandom ? this.world.nextRandom() : 0) * Math.PI * 2;
+            const rad = Math.sqrt(this.world?.nextRandom ? this.world.nextRandom() : 0) * spreadR;
+            const tx = building.salvoCenterX + Math.cos(angle) * rad;
+            const ty = building.salvoCenterY + Math.sin(angle) * rad;
+            projectiles?.fireAtPoint?.(entity, tx, ty, combat);
+            building.salvoRemaining--;
+            building.salvoNextShotMs += Math.max(1, intervalMs);
+            fired++;
+        }
+    }
+
     performAttack(attacker, target, options = {}) {
         const combat = attacker.getComponent(CombatComponent);
+        const building = attacker.getComponent(BuildingComponent);
+        const salvo = building ? getWeaponSalvo(combat.weapon) : null;
+        if (salvo && target) {
+            const tPos = target.getComponent(TransformComponent);
+            if (tPos) {
+                this._startSalvo(attacker, combat, building, tPos.x, tPos.y, salvo, combat.simNow());
+                return;
+            }
+        }
         combat.attack();
         recordAutoloaderShot(attacker, combat);
         attacker.getComponent(FuelComponent)?.burnShot();

@@ -103,6 +103,7 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
     const isIndirect = weaponTrajectory(combat.weapon) === TRAJECTORIES.BALLISTIC
         || combat.weapon?.requiresSpotter === true;
     if (!isIndirect) return false;
+    if (entity.hasComponent?.(BuildingComponent)) return true;
     const ts = tileSize > 0 ? tileSize : 48;
     const rangeTiles = (combat.range || 0) / ts;
     return rangeTiles > intrinsicSightTiles(entity);
