@@ -40,6 +40,11 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import {
+    applyCampaignCarryOver,
+    captureCampaignCarryOver,
+    deserializeCampaignCarryOver
+} from "../campaign/carryOver.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
@@ -220,6 +225,11 @@ export class GameScene {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
         const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
         if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
+        const carryData = !saved && params.carryOver
+            ? (typeof params.carryOver === "string"
+                ? deserializeCampaignCarryOver(params.carryOver).carryOver
+                : (params.carryOver.carryOver ?? params.carryOver))
+            : null;
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
@@ -283,7 +293,7 @@ export class GameScene {
         });
 
         // Render generated terrain in cached chunks on the terrain layer (M02)
-        if ((this.mapData || saved?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
+        if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
@@ -291,6 +301,19 @@ export class GameScene {
                     this.tileMap.ground.loadFromJSON(saved.groundState);
                 }
                 tileGrid = this.tileGridWith({ ...saved, ...saved.meta.features });
+            } else if (carryData?.ground?.tileMap) {
+                this.tileMap = TileMap.fromJSON(carryData.ground.tileMap);
+                if (carryData.ground.groundState && this.tileMap.ground) {
+                    this.tileMap.ground.loadFromJSON(carryData.ground.groundState);
+                }
+                tileGrid = this.tileGridWith({
+                    stripMines: carryData.ground.stripMines || [],
+                    dieselSeeps: carryData.ground.dieselSeeps || [],
+                    marineOilSeeps: carryData.ground.marineOilSeeps || [],
+                    bolideCraters: carryData.ground.bolideCraters || [],
+                    blossomTrees: carryData.ground.blossomTrees || [],
+                    startingPositions: carryData.ground.startingPositions || this.mapData?.startingPositions || []
+                });
             } else {
                 const renderTileSize = Math.max(gameData.getTileSize(), DEFAULT_TILE_SIZE);
                 tileGrid = mapDataToTileGrid(this.mapData, renderTileSize);
@@ -482,7 +505,7 @@ export class GameScene {
                 }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
-            if (!saved) this.economy.populate(this.mapData.resources, this.mapBiome);
+            if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
@@ -565,6 +588,36 @@ export class GameScene {
 
         if (saved) {
             this.restoreMatch(migratedSave?.migrated ? JSON.stringify(saved) : params.savedMatch);
+        } else if (carryData) {
+            const appliedCarry = applyCampaignCarryOver({
+                carryOver: carryData,
+                world: this.world,
+                match: this.match,
+                entityFactory: this.entityFactory,
+                commandSystem: this.commandSystem,
+                visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+                rules: gameData.rules,
+                keepEnemyBuildings: params.keepEnemyBuildings !== false,
+                playerSide: this.playerId,
+                nav: this.pathfindingSystem?.nav ?? null
+            });
+            if (this.contacts && appliedCarry.visibilityGrid) {
+                this.contacts.grid = appliedCarry.visibilityGrid;
+            }
+            this.economy?.restore();
+            if (camera) {
+                const playerHq = Array.from(this.world.entities).find((entity) => {
+                    const b = entity?.active && entity.getComponent(BuildingComponent);
+                    return b && (b.playerId ?? b.faction) === this.playerId && b.isHeadquarters;
+                });
+                const hqPos = playerHq?.getComponent(TransformComponent);
+                if (hqPos) {
+                    camera.centerOn(hqPos.x, hqPos.y);
+                    camera.setPosition(camera.targetX, camera.targetY);
+                    if (camera.bounds) camera.applyBounds();
+                    camera.updateStagePosition();
+                }
+            }
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
@@ -892,6 +945,32 @@ export class GameScene {
                     y: camera.y + camera.screenHeight / camera.scale / 2
                 }
             }
+        });
+    }
+
+    /** Capture the won campaign base, veterans, ground, explored areas, and capped stockpile (CM01). */
+    captureCarryOver(options = {}) {
+        const grid = this.terrainRenderer?.grid;
+        const visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        return captureCampaignCarryOver({
+            world: this.world,
+            match: this.match,
+            tileMap: this.tileMap,
+            groundState: this.tileMap?.ground ?? null,
+            stripMines: grid?.stripMines || [],
+            dieselSeeps: grid?.dieselSeeps || [],
+            marineOilSeeps: grid?.marineOilSeeps || [],
+            bolideCraters: grid?.bolideCraters || [],
+            blossomTrees: grid?.blossomTrees || [],
+            startingPositions: grid?.startingPositions || [],
+            visibilityGrid,
+            playerSide: this.playerId,
+            playerFaction: this.playerFaction,
+            rules: this.services.gameData?.rules ?? null,
+            seed: this.mapSeed,
+            biome: this.mapBiome,
+            missionId: this.params?.missionId ?? null,
+            ...options
         });
     }
 
@@ -2133,6 +2212,11 @@ export class GameScene {
             world: this.world,
             match: this.match
         }) || null;
+        const carryOver = outcome === "won"
+            && (this.params?.campaign || details.captureCarryOver)
+            && !details.carryOver
+            ? this.captureCarryOver()
+            : details.carryOver;
         const payload = {
             outcome,
             durationMs,
@@ -2143,7 +2227,8 @@ export class GameScene {
             stats,
             battlefieldSnapshot,
             ...summary,
-            ...details
+            ...details,
+            ...(carryOver ? { carryOver } : {})
         };
         this.result = payload;
         if (typeof this.manager?.change === "function") {
