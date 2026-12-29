@@ -835,6 +835,49 @@ export const COMMANDS = {
         }
     },
 
+    tracks: {
+        usage: "tracks <mud|snow|trail|rain|clear>",
+        help: "Prepare mud patch, frozen snow, worn trail, rain toggle, or clear tracks near camera center (M23)",
+        run(scene, [modeRaw = "mud"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["mud", "snow", "trail", "rain", "clear"].includes(mode)) {
+                throw new CheatError(`Expected mud, snow, trail, rain, or clear, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            if (mode === "clear") {
+                map.ground.clearAll();
+            } else if (mode === "rain") {
+                scene.groundSystem?.setRain?.(1.0);
+                scene.terrainRenderer?.invalidateAll?.();
+                return "Rain enabled (1.0) on groundSystem";
+            } else if (mode === "snow") {
+                map.biome = "winter";
+                map.wetState = { ...(map.wetState || {}), ambient: 85, frozen: true };
+                scene.terrainRenderer?.setBiome?.("winter");
+            } else if (mode === "mud") {
+                for (let dy = -3; dy <= 3; dy++) {
+                    for (let dx = -6; dx <= 6; dx++) {
+                        if ((dx * dx) / 36 + (dy * dy) / 9 <= 1.0) {
+                            map.ground.setWet(cx + dx, cy + dy, 232);
+                        }
+                    }
+                }
+            } else if (mode === "trail") {
+                for (let dx = -5; dx <= 5; dx++) {
+                    map.ground.setWorn(cx + dx, cy, 165);
+                    map.ground.setWorn(cx + dx, cy + 1, 130);
+                }
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Tracks mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
     "campaign-map": {
         usage: "campaign-map [size] [seed]",
         help: "Reset to a generated square campaign map (e.g. 128) with starter base and explored map",

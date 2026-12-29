@@ -205,7 +205,8 @@ export function renderGroundBorderChunk(grid, rect, {
     biome = "temperate",
     ground = null,
     sub = GROUND_BORDER_SUB,
-    skipWetCore = false
+    skipWetCore = false,
+    getWorn = null
 } = {}) {
     const { width: mapW, height: mapH, tiles } = grid;
     if (!tiles || mapW <= 0 || mapH <= 0 || rect.width <= 0 || rect.height <= 0) return null;
@@ -339,7 +340,7 @@ export function renderGroundBorderChunk(grid, rect, {
                     anyCrystal = true;
                     crystalF[pi] = cv;
                 }
-                const rv = ground.getWorn(tx, ty) / 255;
+                const rv = (getWorn ? getWorn(tx, ty) : ground.getWorn(tx, ty)) / 255;
                 if (rv > 0) {
                     anyWorn = true;
                     wornF[pi] = rv;
@@ -504,7 +505,8 @@ export function renderGroundBorderChunk(grid, rect, {
                     if (!(skipWetCore && rawHere >= 0.76)) {
                         const wT = wetW * 1.15 + (organic - 0.50) * 0.66;
                         if (wT > 0.22) {
-                            blend(wtR, wtG, wtB, smoothstep(0.22, 0.78, wT) * 0.42);
+                            const mudK = smoothstep(0.55, 0.88, wetW);
+                            blend(wtR, wtG, wtB, smoothstep(0.22, 0.78, wT) * (0.42 + 0.34 * mudK));
                         }
                     }
                 }
@@ -568,9 +570,14 @@ export function renderGroundBorderChunk(grid, rect, {
                     }
                 }
                 if (wrnW > 0.03 && notRoad) {
-                    const rT = wrnW * 1.16 + (organic - 0.50) * 0.68;
-                    if (rT > 0.22) {
-                        blend(eR, eG, eB, smoothstep(0.22, 0.78, rT) * 0.44);
+                    const rT = wrnW * 1.24 + (organic - 0.50) * 0.54;
+                    if (rT > 0.16) {
+                        const trailK = smoothstep(0.32, 0.68, wrnW);
+                        const trR = biome === "winter" ? 118 : mMin(255, eR * 1.12 + 12);
+                        const trG = biome === "winter" ? 126 : mMin(255, eG * 1.04 + 6);
+                        const trB = biome === "winter" ? 136 : mMin(255, eB * 0.90 + 2);
+                        const alpha = smoothstep(0.16, 0.72, rT) * (0.38 + 0.54 * trailK);
+                        blend(trR, trG, trB, alpha);
                     }
                 }
                 if (wrmW > 0.03) {

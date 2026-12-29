@@ -415,7 +415,8 @@ export function runHeadlessMatch({
         tileMap,
         rules: gameData.rules?.wetGround,
         battleGroundRules: gameData.rules?.battleGround,
-        crystalGroundRules: gameData.rules?.crystalGround
+        crystalGroundRules: gameData.rules?.crystalGround,
+        trackRules: gameData.rules?.tracksAndTrails
     }));
     world.addSystem(new MovementSystem(world));
     const pathfindingSystem = new PathfindingSystem(world, tileMap);

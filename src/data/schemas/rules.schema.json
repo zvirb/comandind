@@ -1399,6 +1399,23 @@
         "burntRecoveryBoost": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
+    "tracksAndTrails": {
+      "type": "object",
+      "description": "Vehicle tracks, footprints, worn trails, fading, rain wash, and snowfall cover rules (M23).",
+      "additionalProperties": false,
+      "properties": {
+        "pieceStepTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 },
+        "maxPiecesPerBlock": { "type": "integer", "minimum": 1, "maximum": 4000 },
+        "mudFootprintMinSoldiers": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "footprintBurstWindowSec": { "type": "number", "exclusiveMinimum": 0 },
+        "trackFadeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "trailFadeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "rainFootprintWashSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "snowCoverSpeedup": { "type": "number", "minimum": 0 },
+        "rainTrailToMudSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "trailWornMin": { "type": "integer", "minimum": 1, "maximum": 255 }
+      }
+    },
     "wetland": {
       "type": "object",
       "description": "Wetland & jungle region tuning (M37): swamp speeds, jungle push-through, rain, morning mist, and fire suppression.",
