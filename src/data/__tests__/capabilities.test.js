@@ -139,7 +139,7 @@ describe("F19 capabilities and per-faction rosters", () => {
             new Set(["rifle", "rocket", "engineer", "scout", "apc", "main-tank", "special-1", "heavy-tank", "artillery", "aa", "special-2", "air", "bomber"])
         );
         expect(startingLoadoutForFaction(baseUnits, "factionA")).toEqual(["builder", "mobile-mine", "mine-truck"]);
-        expect(replacedIdsForFaction(baseUnits, "factionB", "units").size).toBe(0);
+        expect(new Set(replacedIdsForFaction(baseUnits, "factionB", "units"))).toEqual(new Set(["rifle", "rocket", "engineer"]));
         expect(startingLoadoutForFaction(baseUnits, "factionB")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
         expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
@@ -256,7 +256,8 @@ describe("F19 capabilities and per-faction rosters", () => {
         entityFactory.createBuilding("factory", 1200, 720, "factionB");
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "containment-rifleman", category: "unit" })).toBe(false);
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "line-tank", category: "unit" })).toBe(false);
-        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "rifle", category: "unit" })).toBe(true);
+        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "rifle", category: "unit" })).toBe(false);
+        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "militia-fighter", category: "unit" })).toBe(true);
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "main-tank", category: "unit" })).toBe(true);
 
         system.update(1);
@@ -265,7 +266,7 @@ describe("F19 capabilities and per-faction rosters", () => {
             .filter((u) => u && u.faction === faction)
             .map((u) => u.unitType);
         expect(unitTypes("factionA")).toEqual(expect.arrayContaining(["containment-rifleman", "line-tank"]));
-        expect(unitTypes("factionB")).toEqual(expect.arrayContaining(["rifle", "main-tank"]));
+        expect(unitTypes("factionB")).toEqual(expect.arrayContaining(["militia-fighter", "main-tank"]));
         expect(system.yardOf("factionA").ready).toContain("hut-camp");
     });
 

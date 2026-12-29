@@ -8,7 +8,7 @@ import path from "node:path";
 import * as PIXI from "pixi.js";
 import { validateGameData, formatDataError } from "../dataValidation.js";
 import { DATA_FILES, definitionForFaction, normalizeDefinitions } from "../gameData.js";
-import { rosterForFaction } from "../capabilities.js";
+import { replacedIdsForFaction, rosterForFaction } from "../capabilities.js";
 import { ROSTER_1950 } from "../roster1950.js";
 import { World } from "../../ecs/World.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
@@ -252,12 +252,14 @@ describe("Stats: UNCC 1950s harvester, infantry, scout, carrier, line tank and b
         const aRoster = rosterForFaction(units, "factionA", "units").map((u) => u.id);
         const bRoster = rosterForFaction(units, "factionB", "units").map((u) => u.id);
         const cRoster = rosterForFaction(units, "factionC", "units").map((u) => u.id);
+        const bReplaced = new Set(replacedIdsForFaction(units, "factionB", "units"));
+        const cReplaced = new Set(replacedIdsForFaction(units, "factionC", "units"));
         expect(aRoster).toContain(id);
         expect(aRoster).not.toContain(covers);
         expect(bRoster).not.toContain(id);
-        expect(bRoster).toContain(covers);
+        if (!bReplaced.has(covers)) expect(bRoster).toContain(covers);
         expect(cRoster).not.toContain(id);
-        expect(cRoster).toContain(covers);
+        if (!cReplaced.has(covers)) expect(cRoster).toContain(covers);
 
         const { factory } = makeFactory(units, buildings, raw.weapons);
         const entity = factory.createUnit(id, 240, 240, "factionA");
@@ -333,10 +335,12 @@ describe("Stats: UNCC 1950s heavy, support and air units (SA-V11..SA-V18)", () =
         expect(bRoster).not.toContain(id);
         expect(cRoster).not.toContain(id);
         if (covers) {
+            const bReplaced = new Set(replacedIdsForFaction(units, "factionB", "units"));
+            const cReplaced = new Set(replacedIdsForFaction(units, "factionC", "units"));
             expect(def.covers).toBe(covers);
             expect(aRoster).not.toContain(covers);
-            expect(bRoster).toContain(covers);
-            if (covers !== "special-2") expect(cRoster).toContain(covers);
+            if (!bReplaced.has(covers)) expect(bRoster).toContain(covers);
+            if (covers !== "special-2" && !cReplaced.has(covers)) expect(cRoster).toContain(covers);
         }
 
         const { factory } = makeFactory(units, buildings, raw.weapons);
@@ -422,10 +426,12 @@ describe("Stats: UNCC 1950s bomber, helicopter, hero commander and doctor (SA-V1
         expect(bRoster).not.toContain(id);
         expect(cRoster).not.toContain(id);
         if (covers) {
+            const bReplaced = new Set(replacedIdsForFaction(units, "factionB", "units"));
+            const cReplaced = new Set(replacedIdsForFaction(units, "factionC", "units"));
             expect(def.covers).toBe(covers);
             expect(aRoster).not.toContain(covers);
-            expect(bRoster).toContain(covers);
-            expect(cRoster).toContain(covers);
+            if (!bReplaced.has(covers)) expect(bRoster).toContain(covers);
+            if (!cReplaced.has(covers)) expect(cRoster).toContain(covers);
         }
 
         const { factory } = makeFactory(units, buildings, raw.weapons);
