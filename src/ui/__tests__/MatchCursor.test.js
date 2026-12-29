@@ -59,7 +59,7 @@ describe("DS07 match cursor system (UI13)", () => {
         expect(resolveMatchCursor({ mode: "attack-move", modeBlocked: true, explored: true })).toBe("blocked");
 
         // 4. Units selected: right-click order cursors
-        for (const order of ["capture", "attack", "harvest", "enter", "deploy", "waypoint", "blocked", "move"]) {
+        for (const order of ["capture", "attack", "harvest", "enter", "deploy", "waypoint", "blocked", "move", "rally"]) {
             expect(resolveMatchCursor({ hasSelectedUnits: true, rightClickOrder: order })).toBe(order);
         }
         expect(resolveMatchCursor({ hasSelectedUnits: true, shiftKey: true })).toBe("waypoint");
@@ -92,6 +92,11 @@ describe("DS07 match cursor system (UI13)", () => {
             modeBlocked: true,
             explored: false
         })).toBe("target");
+        expect(resolveMatchCursor({
+            hasSelectedUnits: true,
+            rightClickOrder: "rally",
+            explored: false
+        })).toBe("rally");
         expect(resolveMatchCursor({
             hoveredSelectable: true,
             explored: false

@@ -319,10 +319,16 @@ export class UnitComponent extends Component {
         this.selected = false;
         this.facing = 0; // 0-31 for 32 directions
         this.experience = 0;
+        this.xpMilli = 0;
+        this.rank = 0;
         this.veterancy = "rookie"; // rookie, veteran, elite
+        this.selfHealCarryMilli = 0;
+        this.lastCombatMs = -1000000;
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range
+        this.outOfReachReaction = null; // active U63 reaction state
+        this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
         this.justBuiltAtMs = null; // ground vehicle freshly spawned from a producer (U45)
         this.idleInKeepClearSinceMs = null;
         this.assignedPost = null; // { x, y } explicit stand/guard post inside a keep-clear zone
@@ -343,6 +349,12 @@ export class UnitComponent extends Component {
                 : { x: null, y: null };
             this.jamCheck = { ...this.jamCheck, x: p.x, y: p.y, targetX: t.x, targetY: t.y };
         }
+        const r = this.outOfReachReaction;
+        if (!r) return;
+        if (Number.isFinite(r.goalX)) r.goalX += shift.x;
+        if (Number.isFinite(r.goalY)) r.goalY += shift.y;
+        if (Number.isFinite(r.postX)) r.postX += shift.x;
+        if (Number.isFinite(r.postY)) r.postY += shift.y;
     }
 }
 
@@ -396,6 +408,7 @@ export class MovementComponent extends Component {
         this.brakeTime = 0;
         this.pace = 0; // px a second it has now, below 0 when it backs up
         this.braking = false; // slowing to a stop after a Stop order (U36)
+        this.makingWay = false; // on a way of its own to let others pass, or waiting there (see Knots)
         this.arrivalHeading = null; // heading to align to once a group move finishes (U36)
         this.hullX = 1; // where the hull points
         this.hullY = 0;
@@ -423,6 +436,7 @@ export class MovementComponent extends Component {
         this.pathIndex = 0;
         this.isMoving = true;
         this.braking = false;
+        this.makingWay = false;
         this.arrivalHeading = null;
         this.pathPlanned = false;
     }
@@ -444,6 +458,7 @@ export class MovementComponent extends Component {
         this.pathIndex = 0;
         this.isMoving = false;
         this.braking = false;
+        this.makingWay = false;
         this.pathPlanned = false;
     }
 
@@ -456,6 +471,7 @@ export class MovementComponent extends Component {
         this.path = [];
         this.pathIndex = 0;
         this.isMoving = false;
+        this.makingWay = false;
         this.pathPlanned = false;
         this.arrivalHeading = null;
         const velMag = velocity ? Math.hypot(velocity.vx || 0, velocity.vy || 0) : 0;

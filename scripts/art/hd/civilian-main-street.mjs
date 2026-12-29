@@ -7,6 +7,7 @@
  * Zero team colour, zero red cross/crescent (chemist uses pale blue `#A6E1FA`),
  * zero invented real-world brands. Four states: `lit`, `dark`, `damaged`, `ruined`.
  */
+import { buildTerraceHouse } from "/hd/civilian-terrace.mjs";
 import {
     Z_DEPTH_SCALE,
     CIVILIAN_KITS,
@@ -258,41 +259,6 @@ function buildDepartmentStore(THREE, body, parts, kit, seed) {
     parts.nightGlowMeshes.push(sky);
     parts.emissiveMats.push(sky.material);
     parts.baseEmissiveIntensities.push(0.7);
-
-    return { w, d, h, cx: 0, cz };
-}
-
-function buildRowHouse(THREE, body, parts, kit, seed) {
-    const baseY = 0.10;
-    const brickMat = createWallMaterial(THREE, "brick", "#8F5240", { seed, repeatX: 1, repeatY: 2 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: "#CFC6B6", roughness: 0.84 });
-
-    const w = 0.88;
-    const d = 1.42 * Z_DEPTH_SCALE;
-    const h = 1.18;
-    const cz = -0.06 * Z_DEPTH_SCALE;
-
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickMat);
-    shell.position.set(0, baseY + h * 0.5, cz);
-    body.add(shell);
-
-    const fz = cz + d * 0.5;
-    addStairs(THREE, body, { x: -0.22, y: baseY, z: fz + 0.04, width: 0.28, steps: 2, color: "#9C9488" });
-    addDoor(THREE, body, parts, { x: -0.22, y: baseY + 0.25, z: fz + 0.01, width: 0.18, height: 0.30, kit, withLamp: true });
-
-    // Projecting ground bay window
-    const bay = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.14), trimMat);
-    bay.position.set(0.18, baseY + 0.28, fz + 0.06);
-    body.add(bay);
-    addWindow(THREE, body, parts, { x: 0.18, y: baseY + 0.30, z: fz + 0.125, width: 0.24, height: 0.26, kit, withShutters: false });
-
-    for (const wx of [-0.20, 0.20]) {
-        addWindow(THREE, body, parts, { x: wx, y: baseY + 0.82, z: fz + 0.01, width: 0.18, height: 0.24, kit, withShutters: true });
-    }
-
-    const roof = addRoof(THREE, body, { width: w + 0.04, depth: d + 0.04, baseY: baseY + h, kit, seed: seed + 5 });
-    roof.group.position.set(0, baseY + h, cz);
-    addChimney(THREE, body, parts, { x: -0.24, y: roof.topY - 0.10, z: cz - 0.24, height: 0.32, kit });
 
     return { w, d, h, cx: 0, cz };
 }
@@ -581,12 +547,20 @@ const KIND_SPECS = {
     "news-kiosk": { wTiles: 1, hTiles: 1, seed: 1211, build: buildNewsKiosk },
     "flower-stall": { wTiles: 1, hTiles: 1, seed: 1212, build: buildFlowerStall },
     "department-store": { wTiles: 3, hTiles: 3, seed: 1213, build: buildDepartmentStore },
-    "row-house": { wTiles: 1, hTiles: 2, seed: 1214, build: buildRowHouse },
     "flats": { wTiles: 2, hTiles: 2, seed: 1215, build: buildFlats },
     "suburban-house": { wTiles: 2, hTiles: 2, seed: 1216, build: buildSuburbanHouse }
 };
 
 export function buildMainStreetBuilding(THREE, materials, { kind } = {}) {
+    // CV33 requirement 5: `n-1950-row-house` comes from CV33 instead of being drawn twice
+    if (kind === "row-house") {
+        return buildTerraceHouse(THREE, materials, {
+            familyId: "brick-terrace",
+            variantIndex: 0,
+            seed: 1214,
+            snow: false
+        });
+    }
     const spec = KIND_SPECS[kind];
     if (!spec) throw new Error(`Unknown CV12 main street building kind: ${kind}`);
     const kit = CIVILIAN_KITS["european-brick"];

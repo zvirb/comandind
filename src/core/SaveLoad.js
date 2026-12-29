@@ -31,7 +31,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
-import { AnimalComponent, FarmComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
@@ -173,6 +173,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     FoodHarvesterComponent,
     HarvesterComponent,
     FarmComponent,
+    MineComponent,
     AnimalComponent,
     ResourceNodeComponent,
     BlossomTreeComponent,
@@ -478,7 +479,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoredGround = tileMap.ground;
     }
 
-    // Restore PathfindingSystem / Crowd / KnotResolver state if saved (U64)
+    // Restore the routes, the crowd and its knots, if they were saved (U64)
     if (data.pathfinding && Array.isArray(world.systems)) {
         const pfSystem = world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.restoreFromJSON === "function");
         if (pfSystem) {

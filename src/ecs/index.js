@@ -190,6 +190,23 @@ export {
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
 export {
+    DEFAULT_VETERANCY_RULES,
+    VeterancySystem,
+    awardEntityMilliXp,
+    canUnitGainVeterancy,
+    computeCombatAwardMilliXp,
+    computeRankForMilliXp,
+    entityVeterancyValue,
+    formatRankGlyphs,
+    getEntityVeterancyRank,
+    getRankModifiers,
+    getUnitCombatModifiers,
+    rankThresholdMilliXp,
+    resolveVeterancyRules,
+    setEntityVeterancyRank,
+    veterancyTierLabel
+} from "./combat/veterancy.js";
+export {
     STANCES,
     DEFAULT_STANCE,
     STANCE_LIST,
@@ -203,6 +220,25 @@ export {
     stanceAlertRadiusPx,
     stanceChaseLimitPx
 } from "./combat/stances.js";
+export {
+    UNIT_PRODUCER_CAPABILITIES,
+    isUnitProducerBuilding,
+    selectedRallyProducers,
+    isPointOnBuilding,
+    resolveRallyDestination,
+    applyRallyOrderToSpawnedUnit
+} from "./building/rallyPoints.js";
+export {
+    OUT_OF_REACH_ALLY_TILES,
+    GUARD_CLOSE_IN_TILES,
+    HOLD_SIGN_DURATION_MS,
+    hasHoldSign,
+    hasReachableFiringPosition,
+    clearOutOfReachReaction,
+    notifyOutOfReachHit,
+    stepOutOfReachReaction,
+    stepUnarmedOutOfReachReactions
+} from "./combat/outOfReachReaction.js";
 export {
     EmotionComponent,
     EmotionSystem,

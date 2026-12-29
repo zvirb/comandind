@@ -16,8 +16,7 @@ import {
     HealthComponent,
     MovementComponent,
     TransformComponent,
-    UnitComponent,
-    VelocityComponent
+    UnitComponent
 } from "../ecs/Component.js";
 import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js";
 import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
@@ -383,13 +382,42 @@ export class SkirmishMatchAI {
                 lastDeployOrderMs: new Map(),
                 lastBuildOrderMs: -Infinity,
                 lastPlaceOrderMs: -Infinity,
-                lastLogisticsMs: -Infinity
+                lastLogisticsMs: -Infinity,
+                pendingShortages: []
             });
         });
     }
 
     get activeCount() {
         return this.controllers.length;
+    }
+
+    /** Receive a silent shortage warning event (EC52) and queue an AI response. */
+    onShortageWarning(event) {
+        if (!event?.side || !event.resource) return;
+        const ctrl = this.controllers.find((c) => c.playerId === event.side);
+        if (!ctrl) return;
+        ctrl.pendingShortages = ctrl.pendingShortages.filter((e) => e.key !== event.key);
+        ctrl.pendingShortages.push(event);
+    }
+
+    _nextShortageCommand(ctrl, yard, stock) {
+        while (ctrl.pendingShortages.length > 0) {
+            const event = ctrl.pendingShortages.shift();
+            if (event.resource === "dirty-energy") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+            }
+            if (event.resource === "power") {
+                const coal = ctrl.economist.coalOrder(stock);
+                if (coal) return coal;
+                continue;
+            }
+            if (event.resource === "ammo") continue;
+            const trade = ctrl.economist.tradeForResearch(yard, stock, event.resource);
+            if (trade) return trade;
+        }
+        return null;
     }
 
     setSites({ stripMines, dieselSeeps }) {
@@ -742,8 +770,8 @@ export class SkirmishMatchAI {
                 }
             }
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
-                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer }))
-                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer });
+                || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
+                || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps });
             if (spot) {
                 ctrl.lastPlaceOrderMs = simTimeMs;
                 this._enqueue(ctrl, COMMAND_TYPES.PLACE_BUILDING, {
@@ -760,6 +788,12 @@ export class SkirmishMatchAI {
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
         const stock = getFactionResources(this.match, ctrl.playerId);
+        const shortageCmd = this._nextShortageCommand(ctrl, yard, stock);
+        if (shortageCmd) {
+            ctrl.lastBuildOrderMs = simTimeMs;
+            this._enqueue(ctrl, shortageCmd.type, shortageCmd.payload, tick);
+            return;
+        }
         const command = ctrl.economist.nextCommand(yard, simTimeMs, {
             seen: ctrl.scoutIntel.getSeenCounts(simTimeMs),
             hasSeam: chooseSeam(this.world, this.stripMines, stock, yardPos.x, yardPos.y, this.tileMap.tileSize, new Set(), {
