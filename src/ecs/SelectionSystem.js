@@ -10,6 +10,7 @@ import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
+import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
 import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
@@ -492,6 +493,15 @@ export class SelectionSystem extends System {
         canHarvestAt = null
     } = {}) {
         if (!worldPos || this.selectedEntities.size === 0) return null;
+        const hasUnits = [...this.selectedEntities].some((entity) => entity?.active && entity.hasComponent?.(UnitComponent));
+        if (!hasUnits) {
+            const producers = selectedRallyProducers(this.selectedEntities, this.playerFaction);
+            if (producers.length > 0) {
+                const clear = producers.some((p) => isPointOnBuilding(p, worldPos, this.tileSize));
+                return { kind: "rally", producers, clear };
+            }
+            return null;
+        }
         if (typeof isExplored === "function" && !isExplored(worldPos)) {
             return { kind: shiftKey ? "waypoint" : "move", target: null, explored: false };
         }
@@ -537,7 +547,27 @@ export class SelectionSystem extends System {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
 
         const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey) });
-        if (order?.kind === "capture") {
+        if (!order) return;
+        if (order.kind === "rally") {
+            const entityIds = order.producers.map((entity) => entity.id);
+            const rx = order.clear ? null : worldPos.x;
+            const ry = order.clear ? null : worldPos.y;
+            if (this.commandSystem) {
+                this.commandSystem.enqueue(COMMAND_TYPES.SET_RALLY, { entityIds, x: rx, y: ry }, { tick: (this.world?.tick ?? 0) + 1 });
+            } else {
+                for (const producer of order.producers) {
+                    const cmdComp = producer.getComponent(CommandComponent);
+                    if (cmdComp) cmdComp.rallyPoint = order.clear ? null : { x: rx, y: ry };
+                }
+            }
+            if (typeof this.onRallySet === "function") {
+                this.onRallySet(order.clear ? null : { x: rx, y: ry }, order.producers);
+            } else if (!order.clear) {
+                this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            }
+            return;
+        }
+        if (order.kind === "capture") {
             this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;

@@ -33,6 +33,8 @@ import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
+import { prefersReducedMotion } from "../theme/css.js";
+import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
@@ -47,7 +49,7 @@ import { CameoSheet } from "./cameoAtlas.js";
 import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
 import { getFactionResources } from "../game/matchState.js";
 import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
-import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
+import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawReach, markerProgress } from "./kit/worldOverlays.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -105,6 +107,16 @@ export class BaseControls {
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
         this.lineTool = null;
+        this.rallyMarker = null;
+        this.rallyPickTargets = null;
+        this._rallyDrawn = false;
+        this._onRallySet = (point) => {
+            this.rallyMarker = point ? { x: point.x, y: point.y, atMs: this.nowMs() } : null;
+            this.refresh();
+        };
+        if (this.selectionSystem && !this.selectionSystem.onRallySet) {
+            this.selectionSystem.onRallySet = this._onRallySet;
+        }
         this.hoveredBuilding = null;
         this.pointer = null;
         this.frames = 0;
@@ -126,7 +138,8 @@ export class BaseControls {
         application.addToLayer(this.tracks, "buildings");
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
-        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.ghostGraphics];
+        this.rallyGraphics = new PIXI.Graphics();
+        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.rallyGraphics, this.ghostGraphics];
         for (const graphic of this.graphics) {
             graphic.eventMode = "none";
             application.addToLayer(graphic, "effects");
@@ -1142,8 +1155,43 @@ export class BaseControls {
         return stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
     }
 
+    nowMs() {
+        return typeof performance !== "undefined" ? performance.now() : Date.now();
+    }
+
+    toggleRallyPick(producers) {
+        const active = this.selectionSystem?.pointPickMode === "rally" || Boolean(this.rallyPickTargets);
+        if (active) {
+            this.rallyPickTargets = null;
+            if (this.selectionSystem?.pointPickMode === "rally") {
+                this.selectionSystem.onPointPicked = null;
+                this.selectionSystem.pointPickMode = null;
+            }
+            this.refresh();
+            return;
+        }
+        if (typeof this.selectionSystem?.pickPoint === "function") {
+            this.selectionSystem.pickPoint((worldPos) => this.applyPickedRally(producers, worldPos), "rally");
+        } else {
+            this.rallyPickTargets = producers;
+        }
+        this.refresh();
+    }
+
+    applyPickedRally(producers, worldPos) {
+        if (!producers?.length || !worldPos) return;
+        const clear = producers.some((p) => isPointOnBuilding(p, worldPos, this.tileMap.tileSize));
+        this.send(COMMAND_TYPES.SET_RALLY, {
+            entityIds: producers.map((p) => p.id),
+            x: clear ? null : worldPos.x,
+            y: clear ? null : worldPos.y
+        });
+        this.rallyMarker = clear ? null : { x: worldPos.x, y: worldPos.y, atMs: this.nowMs() };
+        this.refresh();
+    }
+
     updateBuildingBox() {
-        const { entity } = this.card();
+        const { entity, group } = this.card();
         const units = this.selectedUnits();
         const panicText = units.length === 1 ? formatUnitPanicStatus(units[0], this.world.simTimeMs) : null;
         const stance = this.stanceOfUnits(units);
@@ -1163,10 +1211,17 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const canTrade = this.canTradeAt(entity);
-        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade]);
+        const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
+        const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
+        const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
+        const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
+        const key = JSON.stringify([
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
+            canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
+        ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canRally;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -1184,6 +1239,39 @@ export class BaseControls {
             }
         }
         if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (canRally) {
+            const targets = group.length > 0 ? group : [entity];
+            const rallyBtn = button({
+                label: pickingRally ? "Click map…" : "Rally point",
+                iconId: "capture",
+                pressed: pickingRally,
+                onClick: () => this.toggleRallyPick(targets)
+            });
+            rallyBtn.id = "rally-btn";
+            rallyBtn.title = "Set where newly built units go. Right-click the ground directly, or right-click this building to clear.";
+            tools.push(rallyBtn);
+            if (hasRally) {
+                const clearBtn = button({
+                    label: "Clear rally",
+                    onClick: () => {
+                        this.rallyPickTargets = null;
+                        if (this.selectionSystem?.pointPickMode === "rally") {
+                            this.selectionSystem.onPointPicked = null;
+                            this.selectionSystem.pointPickMode = null;
+                        }
+                        this.send(COMMAND_TYPES.SET_RALLY, {
+                            entityIds: targets.map((p) => p.id),
+                            x: null,
+                            y: null
+                        });
+                        this.rallyMarker = null;
+                        this.refresh();
+                    }
+                });
+                clearBtn.id = "clear-rally-btn";
+                tools.push(clearBtn);
+            }
+        }
         if (canTrade) {
             const trade = button({ label: "Trade goods", onClick: () => this.onTrade() });
             trade.id = "building-trade-btn";
@@ -1337,6 +1425,19 @@ export class BaseControls {
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
+            if (this.rallyPickTargets) {
+                if (event.button === 0) {
+                    const targets = this.rallyPickTargets;
+                    this.rallyPickTargets = null;
+                    this.applyPickedRally(targets, { x, y });
+                    return;
+                }
+                if (event.button === 2) {
+                    this.rallyPickTargets = null;
+                    this.refresh();
+                    return;
+                }
+            }
             // A line ends at a building, and a click there means the building
             if (event.button === 0) {
                 const onThing = [...this.selectionSystem.selectedEntities].some((entity) => !entity.hasComponent(LinePostComponent));
@@ -1372,6 +1473,15 @@ export class BaseControls {
         if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
             this.endTool();
+            return true;
+        }
+        if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {
+            this.rallyPickTargets = null;
+            if (this.selectionSystem?.pointPickMode === "rally") {
+                this.selectionSystem.onPointPicked = null;
+                this.selectionSystem.pointPickMode = null;
+            }
+            this.refresh();
             return true;
         }
         if (event.key === "Escape" && this.picked) {
@@ -1692,6 +1802,49 @@ export class BaseControls {
         }
     }
 
+    drawRallies() {
+        const selected = selectedRallyProducers(this.selectionSystem.selectedEntities, this.playerId, this.base.buildingDefs);
+        const { entity } = selected.length === 0 ? this.card() : { entity: null };
+        const shown = selected.length > 0
+            ? selected
+            : (entity && isUnitProducerBuilding(entity, this.base.buildingDefs) ? [entity] : []);
+        const pairs = [];
+        for (const producer of shown) {
+            const at = producer.getComponent(TransformComponent);
+            const rally = producer.getComponent(CommandComponent)?.rallyPoint;
+            if (at && rally && Number.isFinite(rally.x) && Number.isFinite(rally.y)) {
+                pairs.push([at, rally]);
+            }
+        }
+        const now = this.nowMs();
+        const reducedMotion = prefersReducedMotion();
+        let progress = null;
+        if (this.rallyMarker) {
+            progress = markerProgress("rally", now - this.rallyMarker.atMs, reducedMotion);
+            if (progress.done) {
+                this.rallyMarker = null;
+                progress = null;
+            }
+        }
+        if (pairs.length === 0 && !this.rallyMarker) {
+            if (this._rallyDrawn) {
+                this.rallyGraphics.clear();
+                this._rallyDrawn = false;
+            }
+            return;
+        }
+        this.rallyGraphics.clear();
+        this._rallyDrawn = true;
+        const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
+        for (const [at, rally] of pairs) {
+            drawOrderPath(this.rallyGraphics, [[at.x, at.y], [rally.x, rally.y]], { kind: "rally", offset });
+            drawRallyFlag(this.rallyGraphics, rally.x, rally.y);
+        }
+        if (this.rallyMarker && progress) {
+            drawMoveMarker(this.rallyGraphics, this.rallyMarker.x, this.rallyMarker.y, progress.size, 1 - progress.t * 0.6);
+        }
+    }
+
     refresh() {
         this.placeDock();
         this.updateLineButtons();
@@ -1704,6 +1857,7 @@ export class BaseControls {
         this.showCard();
         this.drawRange();
         this.drawLines();
+        this.drawRallies();
         this.showDarkBuildings();
     }
 
@@ -1724,6 +1878,7 @@ export class BaseControls {
 
     render(interpolation) {
         this.showProgress(interpolation);
+        if (this._rallyDrawn || this.rallyMarker) this.drawRallies();
     }
 
     shiftPosition(shift) {
@@ -1737,6 +1892,9 @@ export class BaseControls {
         this.buildTooltip = null;
         this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
+        if (this.selectionSystem?.onRallySet === this._onRallySet) {
+            this.selectionSystem.onRallySet = null;
+        }
         this.cameos?.destroy();
         if (this.panelManager) this.panelManager.unregister("build");
         this.frame?.destroy();
