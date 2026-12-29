@@ -44,6 +44,7 @@ import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
+import { TransportComponent } from "./transport/UnitTransportSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent } from "./emotion/EmotionComponent.js";
 import { doesUnitFeel } from "./emotion/emotionDefaults.js";
@@ -340,6 +341,7 @@ export class EntityFactory {
             }));
         }
         if (unitInfo.supply) entity.addComponent(new SupplySourceComponent({ ...unitInfo.supply, stock: unitInfo.supply.capacity }));
+        if (unitInfo.transport) entity.addComponent(new TransportComponent(unitInfo.transport));
         if (unitInfo.volatility && (!unitInfo.volatility.factions || unitInfo.volatility.factions.includes(faction))) {
             entity.addComponent(new VolatileComponent(unitInfo.volatility));
         }

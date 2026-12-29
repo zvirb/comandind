@@ -57,6 +57,14 @@ import {
     setStance
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
+import {
+    DEFAULT_LOAD_RADIUS_TILES,
+    DEFAULT_UNLOAD_RADIUS_TILES,
+    TransportComponent,
+    boardPassenger,
+    canCarryUnit,
+    unloadPassengers
+} from "../ecs/transport/UnitTransportSystem.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -89,7 +97,9 @@ export const COMMAND_TYPES = Object.freeze({
     CAPTURE: "capture",
     POST_DEFEAT_CHOICE: "post_defeat_choice",
     SET_MAP_MARK: "set_map_mark",
-    HAND_OVER_STORES: "hand_over_stores"
+    HAND_OVER_STORES: "hand_over_stores",
+    LOAD_TRANSPORT: "load_transport",
+    UNLOAD_TRANSPORT: "unload_transport"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -102,7 +112,7 @@ const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
-const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
+const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
@@ -330,6 +340,23 @@ function sanitizePayload(type, rawPayload = {}) {
             targetId: p.targetId,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.LOAD_TRANSPORT:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            targetId: p.targetId,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.UNLOAD_TRANSPORT: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            queued: Boolean(p.queued)
+        };
+        if (p.x !== undefined || p.y !== undefined) {
+            out.x = p.x;
+            out.y = p.y;
+        }
+        return out;
+    }
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         return { role: p.role };
     case COMMAND_TYPES.SET_MAP_MARK: {
@@ -498,6 +525,16 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.CAPTURE:
         validateEntityIds(p, errors);
         if (!isPosInt(p.targetId)) errors.push("capture requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.LOAD_TRANSPORT:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.targetId)) errors.push("load_transport requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.UNLOAD_TRANSPORT:
+        validateEntityIds(p, errors);
+        if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push("unload_transport coordinates must both be finite numbers when provided");
+        }
         break;
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         if (!VALID_POST_DEFEAT_ROLES.includes(p.role)) {
@@ -1289,6 +1326,95 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.CAPTURE, tick, playerId: commandSide, targetId: target.id, affectedIds });
         return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
+    }
+
+    case COMMAND_TYPES.LOAD_TRANSPORT: {
+        const target = world.getEntityById(payload.targetId);
+        const transport = target?.getComponent?.(TransportComponent);
+        const tHealth = target?.getComponent?.(HealthComponent);
+        const tPos = target?.getComponent?.(TransformComponent);
+        if (!target || !target.active || target.destroyed || !transport || tHealth?.isDead || !tPos) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_transport" };
+        }
+        if (enforceOwnership && sideOf(target) !== commandSide) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        const candidates = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => canCarryUnit(target, entity, context.unitDefs));
+        if (candidates.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_passengers" };
+        }
+        const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
+        const loadRadiusPx = (transport.loadRadiusTiles || DEFAULT_LOAD_RADIUS_TILES) * tileSize;
+        const affectedIds = [];
+        const boardedIds = [];
+        for (const entity of candidates) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
+            const pos = entity.getComponent(TransformComponent);
+            const dist = pos ? Math.hypot(pos.x - tPos.x, pos.y - tPos.y) : Infinity;
+            if (dist <= loadRadiusPx && transport.hasRoom()) {
+                const res = boardPassenger(world, target, entity, { unitDefs: context.unitDefs });
+                if (res.ok) {
+                    boardedIds.push(entity.id);
+                    affectedIds.push(entity.id);
+                    continue;
+                }
+            }
+            const cmdComp = entity.getComponent(CommandComponent);
+            const move = entity.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.LOAD_TRANSPORT, { targetId: target.id }, Boolean(payload.queued));
+            if (move) move.setTarget(tPos.x, tPos.y);
+            affectedIds.push(entity.id);
+        }
+        const details = { targetId: target.id, boardedIds };
+        emit({ type: COMMAND_TYPES.LOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
+        return { ...base, ok: affectedIds.length > 0, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.UNLOAD_TRANSPORT: {
+        const transports = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => {
+                const t = entity.getComponent?.(TransportComponent);
+                return Boolean(t && t.passengerIds.length > 0);
+            });
+        if (transports.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_loaded_transports" };
+        }
+        const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
+        const hasPoint = isFiniteNum(payload.x) && isFiniteNum(payload.y);
+        const nav = context.pathfindingSystem?.nav ?? null;
+        const affectedIds = [];
+        const unloadedIds = [];
+        for (const entity of transports) {
+            const transport = entity.getComponent(TransportComponent);
+            const tPos = entity.getComponent(TransformComponent);
+            if (!transport || !tPos) continue;
+            const unloadRadiusPx = (transport.unloadRadiusTiles || DEFAULT_UNLOAD_RADIUS_TILES) * tileSize;
+            const dist = hasPoint ? Math.hypot(payload.x - tPos.x, payload.y - tPos.y) : 0;
+            if (!hasPoint || dist <= unloadRadiusPx) {
+                const res = unloadPassengers(world, entity, {
+                    targetX: hasPoint ? payload.x : tPos.x,
+                    targetY: hasPoint ? payload.y : tPos.y,
+                    nav,
+                    tileSize
+                });
+                unloadedIds.push(...res.unloadedIds);
+                affectedIds.push(entity.id);
+            } else {
+                transport.unloadTarget = { x: payload.x, y: payload.y };
+                const cmdComp = entity.getComponent(CommandComponent);
+                const move = entity.getComponent(MovementComponent);
+                if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.UNLOAD_TRANSPORT, { x: payload.x, y: payload.y }, Boolean(payload.queued));
+                if (move) move.setTarget(payload.x, payload.y);
+                affectedIds.push(entity.id);
+            }
+        }
+        const details = { unloadedIds, ...(hasPoint ? { x: payload.x, y: payload.y } : {}) };
+        emit({ type: COMMAND_TYPES.UNLOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
+        return { ...base, ok: affectedIds.length > 0, affectedIds, details };
     }
 
     case COMMAND_TYPES.POST_DEFEAT_CHOICE: {
