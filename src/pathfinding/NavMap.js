@@ -12,7 +12,8 @@
  *
  * Pure integer logic: no PIXI, DOM, clocks or Math.random.
  */
-import { TERRAIN_COST, TILE_FLAGS } from "../map/TileMap.js";
+import { TERRAIN, TERRAIN_COST, TILE_FLAGS } from "../map/TileMap.js";
+import { getJungleMovementCost } from "../map/wetlandRegion.js";
 
 export const SECTOR = 16;
 export const MAX_WIDTH = 8;
@@ -108,6 +109,11 @@ class ClassGrid {
             if (!Number.isFinite(cost)) continue;
             this.terrainCost[terrain] = Math.round(cost * COST_SCALE);
             this.minCost = Math.min(this.minCost, this.terrainCost[terrain]);
+        }
+        const jungleCost = getJungleMovementCost(TERRAIN.TREES, movementClass, map.biome);
+        if (jungleCost !== null) {
+            this.terrainCost[TERRAIN.TREES] = Math.round(jungleCost * COST_SCALE);
+            this.minCost = Math.min(this.minCost, this.terrainCost[TERRAIN.TREES]);
         }
         this.cost = new Uint8Array(size);
         this.clear = new Uint8Array(size);

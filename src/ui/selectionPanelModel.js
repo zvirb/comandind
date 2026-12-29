@@ -10,6 +10,7 @@ import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/economy/VehicleConversionSystem.js";
+import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 
@@ -182,6 +183,20 @@ export function evaluateVehicleKitOptions(units = [], {
     if (unitComps.length !== list.length) return null;
 
     const chassis = unitComps[0].unitType;
+    if (unitComps.every((u) => u.unitType === chassis)) {
+        const ammoModes = getSoldierAmmoModes(list[0]);
+        if (ammoModes.length > 0) {
+            return {
+                mode: "converted",
+                chassis,
+                kitId: "rifle-grenade",
+                kitName: "Spigot Rifle-Grenade",
+                ammoModes,
+                activeAmmoMode: unitComps[0].ammoMode ?? ammoModes[0],
+                kits: []
+            };
+        }
+    }
     if (!FRONT_ROAD_VEHICLE_IDS.has(chassis)) return null;
     if (!unitComps.every((u) => u.unitType === chassis)) return null;
 

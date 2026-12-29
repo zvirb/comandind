@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { getClimateFireSpreadMultiplier } from "../../map/wetlandRegion.js";
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { TargetGrid } from "./TargetGrid.js";
@@ -44,12 +45,13 @@ export function startOilFire(world, { x, y }, rules = {}) {
 
 export class OilFireSystem extends System {
     /** @param {object|null} [options.versus] - what fire does to each armour class (warheads.json) */
-    constructor(world, { tileSize = DEFAULT_TILE_SIZE, versus = null } = {}) {
+    constructor(world, { tileSize = DEFAULT_TILE_SIZE, versus = null, biome = null } = {}) {
         super(world);
         this.requiredComponents = [OilFireComponent, TransformComponent];
         this.priority = 3.55; // after the shots, before UnitDeathSystem buries who died
         this.tileSize = tileSize;
         this.versus = versus;
+        this.biome = biome;
     }
 
     update() {
@@ -69,8 +71,9 @@ export class OilFireSystem extends System {
 
     burn(entity, { radius, edgeDamage, damagePerSecond }, grid) {
         const { x, y } = entity.getComponent(TransformComponent);
-        const area = { radius: radius * this.tileSize, edgeDamage };
-        const damage = damagePerSecond * (BURN_EVERY_MS / 1000);
+        const fireMult = getClimateFireSpreadMultiplier(this.biome ?? this.world?.tileMap?.biome);
+        const area = { radius: radius * this.tileSize * (fireMult < 1 ? Math.max(0.5, fireMult) : 1), edgeDamage };
+        const damage = damagePerSecond * (BURN_EVERY_MS / 1000) * fireMult;
         const flames = {
             damage,
             weapon: this.versus && { damage, versus: this.versus },

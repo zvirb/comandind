@@ -28,17 +28,45 @@
             ],
             "additionalProperties": false,
             "properties": {
-                "maxDrawnPeopleGlobal": { "type": "integer", "minimum": 1, "maximum": 500 },
-                "maxDrawnVehiclesGlobal": { "type": "integer", "minimum": 1, "maximum": 200 },
-                "maxDrawnAnimalsGlobal": { "type": "integer", "minimum": 0, "maximum": 200 },
+                "maxDrawnPeopleGlobal": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                },
+                "maxDrawnVehiclesGlobal": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                },
+                "maxDrawnAnimalsGlobal": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
                 "qualityScalePercent": {
                     "type": "object",
-                    "required": ["low", "medium", "high"],
+                    "required": [
+                        "low",
+                        "medium",
+                        "high"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                        "low": { "type": "integer", "minimum": 1, "maximum": 100 },
-                        "medium": { "type": "integer", "minimum": 1, "maximum": 100 },
-                        "high": { "type": "integer", "minimum": 1, "maximum": 100 }
+                        "low": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "medium": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "high": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
                     }
                 }
             }
@@ -59,22 +87,71 @@
             ],
             "additionalProperties": false,
             "properties": {
-                "mainRoadWidthTiles": { "type": "integer", "minimum": 3, "maximum": 6 },
-                "sideStreetWidthTiles": { "type": "integer", "minimum": 2, "maximum": 4 },
-                "alleyWidthTiles": { "type": "integer", "minimum": 1, "maximum": 2 },
-                "lampSpacingMainTiles": { "type": "integer", "minimum": 2, "maximum": 16 },
-                "lampSpacingSideTiles": { "type": "integer", "minimum": 2, "maximum": 20 },
-                "treeSpacingAvenueTiles": { "type": "integer", "minimum": 2, "maximum": 16 },
-                "benchPerSquareTiles": { "type": "integer", "minimum": 1, "maximum": 32 },
+                "mainRoadWidthTiles": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 6
+                },
+                "sideStreetWidthTiles": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4
+                },
+                "alleyWidthTiles": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2
+                },
+                "lampSpacingMainTiles": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 16
+                },
+                "lampSpacingSideTiles": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 20
+                },
+                "treeSpacingAvenueTiles": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 16
+                },
+                "benchPerSquareTiles": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                },
                 "gardenShareOfHomesPercent": {
                     "type": "object",
-                    "required": ["village", "small-town", "big-town", "major-city"],
+                    "required": [
+                        "village",
+                        "small-town",
+                        "big-town",
+                        "major-city"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                        "village": { "type": "integer", "minimum": 0, "maximum": 100 },
-                        "small-town": { "type": "integer", "minimum": 0, "maximum": 100 },
-                        "big-town": { "type": "integer", "minimum": 0, "maximum": 100 },
-                        "major-city": { "type": "integer", "minimum": 0, "maximum": 100 }
+                        "village": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "small-town": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "big-town": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "major-city": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        }
                     }
                 },
                 "parking": {
@@ -87,24 +164,59 @@
                     ],
                     "additionalProperties": false,
                     "properties": {
-                        "kerbBayLengthTiles": { "type": "integer", "minimum": 1, "maximum": 4 },
-                        "squareMaxParkedCars": { "type": "integer", "minimum": 0, "maximum": 20 },
-                        "cityLotShareOfCarsPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
-                        "kerbShareOfCarsPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+                        "kerbBayLengthTiles": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                        },
+                        "squareMaxParkedCars": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        },
+                        "cityLotShareOfCarsPercent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "kerbShareOfCarsPercent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        }
                     }
                 },
                 "growthModes": {
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "enum": ["organic-radial", "planned-grid", "hybrid-core-and-grid"] }
+                    "items": {
+                        "enum": [
+                            "organic-radial",
+                            "planned-grid",
+                            "hybrid-core-and-grid",
+                            "old-quarter"
+                        ]
+                    }
                 }
             }
         },
         "sizes": {
             "type": "object",
-            "required": ["village", "small-town", "big-town", "major-city"],
-            "propertyNames": { "enum": ["village", "small-town", "big-town", "major-city"] },
+            "required": [
+                "village",
+                "small-town",
+                "big-town",
+                "major-city"
+            ],
+            "propertyNames": {
+                "enum": [
+                    "village",
+                    "small-town",
+                    "big-town",
+                    "major-city"
+                ]
+            },
             "additionalProperties": {
                 "type": "object",
                 "required": [
@@ -121,25 +233,74 @@
                 "properties": {
                     "buildings": {
                         "type": "object",
-                        "required": ["min", "typical", "max"],
+                        "required": [
+                            "min",
+                            "typical",
+                            "max"
+                        ],
                         "additionalProperties": false,
                         "properties": {
-                            "min": { "type": "integer", "minimum": 1, "maximum": 200 },
-                            "typical": { "type": "integer", "minimum": 1, "maximum": 200 },
-                            "max": { "type": "integer", "minimum": 1, "maximum": 200 }
+                            "min": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                            },
+                            "typical": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                            },
+                            "max": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                            }
                         }
                     },
-                    "growthMode": { "enum": ["organic-radial", "planned-grid", "hybrid-core-and-grid"] },
+                    "growthMode": {
+                        "enum": [
+                            "organic-radial",
+                            "planned-grid",
+                            "hybrid-core-and-grid",
+                            "old-quarter"
+                        ]
+                    },
                     "categorySharesPercent": {
                         "type": "object",
-                        "required": ["homes", "shopsAndInns", "workFarmsAndStores", "publicAndFaith", "daysOut"],
+                        "required": [
+                            "homes",
+                            "shopsAndInns",
+                            "workFarmsAndStores",
+                            "publicAndFaith",
+                            "daysOut"
+                        ],
                         "additionalProperties": false,
                         "properties": {
-                            "homes": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "shopsAndInns": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "workFarmsAndStores": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "publicAndFaith": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "daysOut": { "type": "integer", "minimum": 0, "maximum": 100 }
+                            "homes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "shopsAndInns": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "workFarmsAndStores": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "publicAndFaith": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "daysOut": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
                         }
                     },
                     "requiredCounts": {
@@ -168,22 +329,49 @@
                         },
                         "additionalProperties": {
                             "type": "object",
-                            "required": ["min", "max"],
+                            "required": [
+                                "min",
+                                "max"
+                            ],
                             "additionalProperties": false,
                             "properties": {
-                                "min": { "type": "integer", "minimum": 0, "maximum": 100 },
-                                "max": { "type": "integer", "minimum": 0, "maximum": 200 }
+                                "min": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                },
+                                "max": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 200
+                                }
                             }
                         }
                     },
                     "fireBrigade": {
                         "type": "object",
-                        "required": ["stations", "engines", "handPumps"],
+                        "required": [
+                            "stations",
+                            "engines",
+                            "handPumps"
+                        ],
                         "additionalProperties": false,
                         "properties": {
-                            "stations": { "type": "integer", "minimum": 0, "maximum": 10 },
-                            "engines": { "type": "integer", "minimum": 0, "maximum": 20 },
-                            "handPumps": { "type": "integer", "minimum": 0, "maximum": 5 }
+                            "stations": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10
+                            },
+                            "engines": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                            },
+                            "handPumps": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5
+                            }
                         }
                     },
                     "population": {
@@ -196,15 +384,31 @@
                         ],
                         "additionalProperties": false,
                         "properties": {
-                            "storyResidentsPerHome": { "type": "integer", "minimum": 1, "maximum": 200 },
-                            "noonOutdoorTarget": { "type": "integer", "minimum": 1, "maximum": 500 },
+                            "storyResidentsPerHome": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                            },
+                            "noonOutdoorTarget": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 500
+                            },
                             "midnightOutdoorRange": {
                                 "type": "array",
                                 "minItems": 2,
                                 "maxItems": 2,
-                                "items": { "type": "integer", "minimum": 0, "maximum": 100 }
+                                "items": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                }
                             },
-                            "maxDrawnPeople": { "type": "integer", "minimum": 1, "maximum": 200 }
+                            "maxDrawnPeople": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                            }
                         }
                     },
                     "vehicles1950": {
@@ -219,12 +423,36 @@
                         ],
                         "additionalProperties": false,
                         "properties": {
-                            "carsPer10Homes": { "type": "integer", "minimum": 0, "maximum": 50 },
-                            "noonDrivingSharePercent": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "bicycles": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "cartsAndTractors": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "buses": { "type": "integer", "minimum": 0, "maximum": 20 },
-                            "maxDrawnVehicles": { "type": "integer", "minimum": 0, "maximum": 100 }
+                            "carsPer10Homes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                            },
+                            "noonDrivingSharePercent": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "bicycles": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "cartsAndTractors": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "buses": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                            },
+                            "maxDrawnVehicles": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
                         }
                     },
                     "animals1950": {
@@ -238,11 +466,31 @@
                         ],
                         "additionalProperties": false,
                         "properties": {
-                            "dogsAndCats": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "pigeonsAndBirds": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "chickensAndDucks": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "goatsAndDonkeys": { "type": "integer", "minimum": 0, "maximum": 100 },
-                            "maxDrawnAnimals": { "type": "integer", "minimum": 0, "maximum": 100 }
+                            "dogsAndCats": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "pigeonsAndBirds": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "chickensAndDucks": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "goatsAndDonkeys": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            },
+                            "maxDrawnAnimals": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
                         }
                     }
                 }
@@ -250,8 +498,20 @@
         },
         "climates": {
             "type": "object",
-            "required": ["temperate", "desert", "winter"],
-            "propertyNames": { "enum": ["temperate", "desert", "winter"] },
+            "required": [
+                "temperate",
+                "desert",
+                "winter",
+                "wetland"
+            ],
+            "propertyNames": {
+                "enum": [
+                    "temperate",
+                    "desert",
+                    "winter",
+                    "wetland"
+                ]
+            },
             "additionalProperties": {
                 "type": "object",
                 "required": [
@@ -266,40 +526,107 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                    "householdMultiplierPercent": { "type": "integer", "minimum": 10, "maximum": 300 },
-                    "carsMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "bicyclesMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "cartsAndPackAnimalsMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "middayOutdoorMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "eveningOutdoorMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "gardenMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 300 },
-                    "petsAndLivestockNote": { "type": "string", "minLength": 1 }
+                    "householdMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 300
+                    },
+                    "carsMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "bicyclesMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "cartsAndPackAnimalsMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "middayOutdoorMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "eveningOutdoorMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "gardenMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                    },
+                    "petsAndLivestockNote": {
+                        "type": "string",
+                        "minLength": 1
+                    }
                 }
             }
         },
         "coastalModifier": {
             "type": "object",
-            "required": ["minWaterfrontBuildingsBySize", "gullsAndHarbourCatsBonus"],
+            "required": [
+                "minWaterfrontBuildingsBySize",
+                "gullsAndHarbourCatsBonus"
+            ],
             "additionalProperties": false,
             "properties": {
                 "minWaterfrontBuildingsBySize": {
                     "type": "object",
-                    "required": ["village", "small-town", "big-town", "major-city"],
+                    "required": [
+                        "village",
+                        "small-town",
+                        "big-town",
+                        "major-city"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                        "village": { "type": "integer", "minimum": 0, "maximum": 20 },
-                        "small-town": { "type": "integer", "minimum": 0, "maximum": 20 },
-                        "big-town": { "type": "integer", "minimum": 0, "maximum": 20 },
-                        "major-city": { "type": "integer", "minimum": 0, "maximum": 20 }
+                        "village": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        },
+                        "small-town": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        },
+                        "big-town": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        },
+                        "major-city": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        }
                     }
                 },
-                "gullsAndHarbourCatsBonus": { "type": "integer", "minimum": 0, "maximum": 20 }
+                "gullsAndHarbourCatsBonus": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20
+                }
             }
         },
         "eras": {
             "type": "object",
-            "required": ["1950", "2050"],
-            "propertyNames": { "enum": ["1950", "2050"] },
+            "required": [
+                "1950",
+                "2050"
+            ],
+            "propertyNames": {
+                "enum": [
+                    "1950",
+                    "2050"
+                ]
+            },
             "additionalProperties": {
                 "type": "object",
                 "required": [
@@ -313,47 +640,156 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                    "householdMultiplierPercent": { "type": "integer", "minimum": 10, "maximum": 300 },
-                    "carsMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 500 },
-                    "bicyclesMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 500 },
-                    "cartsMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 500 },
-                    "busesMultiplierPercent": { "type": "integer", "minimum": 0, "maximum": 500 },
-                    "electricAndAutonomousSharePercent": { "type": "integer", "minimum": 0, "maximum": 100 },
-                    "dirtyIndustryShareOfWorkPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+                    "householdMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 300
+                    },
+                    "carsMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "bicyclesMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "cartsMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "busesMultiplierPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "electricAndAutonomousSharePercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "dirtyIndustryShareOfWorkPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    }
                 }
             }
         },
         "hourlyOutdoorPercent": {
             "type": "object",
-            "required": ["midnight", "dawn", "morning", "noon", "afternoon", "evening", "night"],
+            "required": [
+                "midnight",
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "evening",
+                "night"
+            ],
             "additionalProperties": false,
             "properties": {
-                "midnight": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "dawn": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "morning": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "noon": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "afternoon": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "evening": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "night": { "type": "integer", "minimum": 0, "maximum": 200 }
+                "midnight": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "dawn": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "morning": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "noon": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "afternoon": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "evening": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "night": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                }
             }
         },
         "weatherOutdoorPercent": {
             "type": "object",
-            "required": ["sunny", "cloudy", "rain", "snow", "heatwave", "storm"],
+            "required": [
+                "sunny",
+                "cloudy",
+                "rain",
+                "snow",
+                "heatwave",
+                "storm"
+            ],
             "additionalProperties": false,
             "properties": {
-                "sunny": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "cloudy": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "rain": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "snow": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "heatwave": { "type": "integer", "minimum": 0, "maximum": 200 },
-                "storm": { "type": "integer", "minimum": 0, "maximum": 200 }
+                "sunny": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "cloudy": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "rain": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "snow": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "heatwave": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                },
+                "storm": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                }
             }
         },
         "conditions": {
             "type": "object",
-            "required": ["normal", "hungry", "dark", "shot-at", "abandoned"],
-            "propertyNames": { "enum": ["normal", "hungry", "dark", "shot-at", "abandoned"] },
+            "required": [
+                "normal",
+                "hungry",
+                "dark",
+                "shot-at",
+                "abandoned"
+            ],
+            "propertyNames": {
+                "enum": [
+                    "normal",
+                    "hungry",
+                    "dark",
+                    "shot-at",
+                    "abandoned"
+                ]
+            },
             "additionalProperties": {
                 "type": "object",
                 "required": [
@@ -368,14 +804,42 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                    "outdoorPeoplePercent": { "type": "integer", "minimum": 0, "maximum": 200 },
-                    "drivingVehiclesPercent": { "type": "integer", "minimum": 0, "maximum": 200 },
-                    "parkedVehiclesPercent": { "type": "integer", "minimum": 0, "maximum": 200 },
-                    "openShopsPercent": { "type": "integer", "minimum": 0, "maximum": 200 },
-                    "animalsOutdoorPercent": { "type": "integer", "minimum": 0, "maximum": 200 },
-                    "queueAtFoodAndHall": { "type": "boolean" },
-                    "streetLampsLit": { "type": "boolean" },
-                    "nightExtraDropPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+                    "outdoorPeoplePercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "drivingVehiclesPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "parkedVehiclesPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "openShopsPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "animalsOutdoorPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "queueAtFoodAndHall": {
+                        "type": "boolean"
+                    },
+                    "streetLampsLit": {
+                        "type": "boolean"
+                    },
+                    "nightExtraDropPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    }
                 }
             }
         },
@@ -396,20 +860,44 @@
                     "minItems": 1,
                     "uniqueItems": true,
                     "items": {
-                        "enum": ["square", "main-street", "residential", "edge", "downwind", "waterfront"]
+                        "enum": [
+                            "square",
+                            "main-street",
+                            "residential",
+                            "edge",
+                            "downwind",
+                            "waterfront"
+                        ]
                     }
                 },
                 "zoneRoles": {
                     "type": "object",
-                    "required": ["square", "main-street", "residential", "edge", "downwind", "waterfront"],
+                    "required": [
+                        "square",
+                        "main-street",
+                        "residential",
+                        "edge",
+                        "downwind",
+                        "waterfront"
+                    ],
                     "propertyNames": {
-                        "enum": ["square", "main-street", "residential", "edge", "downwind", "waterfront"]
+                        "enum": [
+                            "square",
+                            "main-street",
+                            "residential",
+                            "edge",
+                            "downwind",
+                            "waterfront"
+                        ]
                     },
                     "additionalProperties": {
                         "type": "array",
                         "minItems": 1,
                         "uniqueItems": true,
-                        "items": { "type": "string", "minLength": 1 }
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
                     }
                 },
                 "mustBeNear": {
@@ -417,12 +905,26 @@
                     "minItems": 1,
                     "items": {
                         "type": "object",
-                        "required": ["role", "target", "maxDistanceTiles"],
+                        "required": [
+                            "role",
+                            "target",
+                            "maxDistanceTiles"
+                        ],
                         "additionalProperties": false,
                         "properties": {
-                            "role": { "type": "string", "minLength": 1 },
-                            "target": { "type": "string", "minLength": 1 },
-                            "maxDistanceTiles": { "type": "integer", "minimum": 0, "maximum": 64 }
+                            "role": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "target": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "maxDistanceTiles": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 64
+                            }
                         }
                     }
                 },
@@ -431,21 +933,40 @@
                     "minItems": 1,
                     "items": {
                         "type": "object",
-                        "required": ["role", "forbidden", "minDistanceTiles"],
+                        "required": [
+                            "role",
+                            "forbidden",
+                            "minDistanceTiles"
+                        ],
                         "additionalProperties": false,
                         "properties": {
-                            "role": { "type": "string", "minLength": 1 },
-                            "forbidden": { "type": "string", "minLength": 1 },
-                            "minDistanceTiles": { "type": "integer", "minimum": 1, "maximum": 64 }
+                            "role": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "forbidden": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "minDistanceTiles": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 64
+                            }
                         }
                     }
                 },
-                "requireDirtyWorkDownwind": { "type": "boolean" },
+                "requireDirtyWorkDownwind": {
+                    "type": "boolean"
+                },
                 "uniqueLargeRoles": {
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "type": "string", "minLength": 1 }
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
                 }
             }
         },
@@ -474,35 +995,106 @@
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "type": "string", "minLength": 1 }
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
                 },
                 "rebuildWaitStepsSec": {
                     "type": "array",
                     "minItems": 1,
-                    "items": { "type": "integer", "minimum": 0, "maximum": 3600 }
-                },
-                "quietResetSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
-                "repeatedHitThreshold": { "type": "integer", "minimum": 1, "maximum": 20 },
-                "salvagePercent": { "type": "integer", "minimum": 0, "maximum": 100 },
-                "helpCooldownSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
-                "minFoodReserveSec": { "type": "integer", "minimum": 0, "maximum": 3600 },
-                "minSafeSec": { "type": "integer", "minimum": 0, "maximum": 3600 },
-                "reserveHomesCount": { "type": "integer", "minimum": 0, "maximum": 10 },
-                "growthCooldownSecByTemper": {
-                    "type": "object",
-                    "required": ["busy", "balanced", "careful"],
-                    "additionalProperties": false,
-                    "properties": {
-                        "busy": { "type": "integer", "minimum": 60, "maximum": 3600 },
-                        "balanced": { "type": "integer", "minimum": 60, "maximum": 3600 },
-                        "careful": { "type": "integer", "minimum": 60, "maximum": 3600 }
+                    "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3600
                     }
                 },
-                "maxGrowthPercentPerHalfHour": { "type": "integer", "minimum": 1, "maximum": 100 },
-                "halfHourWindowSec": { "type": "integer", "minimum": 300, "maximum": 7200 },
-                "serviceEveryHomes": { "type": "integer", "minimum": 1, "maximum": 20 },
-                "wipeoutReturnQuietSec": { "type": "integer", "minimum": 60, "maximum": 3600 },
-                "maxWipeoutReturns": { "type": "integer", "minimum": 0, "maximum": 10 }
+                "quietResetSec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600
+                },
+                "repeatedHitThreshold": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "salvagePercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "helpCooldownSec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600
+                },
+                "minFoodReserveSec": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600
+                },
+                "minSafeSec": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600
+                },
+                "reserveHomesCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                },
+                "growthCooldownSecByTemper": {
+                    "type": "object",
+                    "required": [
+                        "busy",
+                        "balanced",
+                        "careful"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "busy": {
+                            "type": "integer",
+                            "minimum": 60,
+                            "maximum": 3600
+                        },
+                        "balanced": {
+                            "type": "integer",
+                            "minimum": 60,
+                            "maximum": 3600
+                        },
+                        "careful": {
+                            "type": "integer",
+                            "minimum": 60,
+                            "maximum": 3600
+                        }
+                    }
+                },
+                "maxGrowthPercentPerHalfHour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                "halfHourWindowSec": {
+                    "type": "integer",
+                    "minimum": 300,
+                    "maximum": 7200
+                },
+                "serviceEveryHomes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                },
+                "wipeoutReturnQuietSec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600
+                },
+                "maxWipeoutReturns": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                }
             }
         }
     }

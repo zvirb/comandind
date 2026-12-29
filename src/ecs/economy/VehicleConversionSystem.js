@@ -211,6 +211,27 @@ export function discountedKitCost(kit, availableScrap = 0, rules = DEFAULT_CONVE
 }
 
 /**
+ * Resolve town commandeering profile for `soldier` (Wadi Runner commandeers instantaneously
+ * from slightly farther away with half the neutral-town trust penalty).
+ */
+export function getCommandeerProfile(soldier, rules = DEFAULT_CONVERSION_RULES) {
+    const unit = soldier?.getComponent?.(UnitComponent);
+    const fast = Boolean(unit?.abilities?.fastCommandeer === true || unit?.unitType === "wadi-runner");
+    if (fast) {
+        return {
+            durationMs: 0,
+            reachTiles: 2.2,
+            trustPenalty: Math.floor(rules.commandeerTrustPenalty * 0.5)
+        };
+    }
+    return {
+        durationMs: 1500,
+        reachTiles: 1.2,
+        trustPenalty: rules.commandeerTrustPenalty
+    };
+}
+
+/**
  * Commandeer an unoccupied parked or abandoned civilian town vehicle (TW05 / AB31).
  */
 export function commandeerTownVehicle({
@@ -231,12 +252,13 @@ export function commandeerTownVehicle({
     const unitType = CIVILIAN_BODY_TO_UNIT[parkedVehicle.kind ?? parkedVehicle.body];
     if (!unitType) return { ok: false, reason: "not_commandeer_able" };
 
+    const profile = getCommandeerProfile(soldier);
     const isFree = Boolean(
         town?.abandoned === true
         || town?.protectedBy === side
         || (Number(town?.trust?.[side]) || 0) >= 50
     );
-    const trustDelta = isFree ? 0 : -DEFAULT_CONVERSION_RULES.commandeerTrustPenalty;
+    const trustDelta = isFree ? 0 : -profile.trustPenalty;
     if (town && trustDelta !== 0) {
         town.trust ??= {};
         town.trust[side] = Math.max(-100, (Number(town.trust[side]) || 0) + trustDelta);
@@ -268,7 +290,14 @@ export function commandeerTownVehicle({
             soldier.active = false;
         }
     }
-    return { ok: true, unitType, trustDelta, vehicle: spawned };
+    return {
+        ok: true,
+        unitType,
+        trustDelta,
+        durationMs: profile.durationMs,
+        fastCommandeer: profile.durationMs === 0,
+        vehicle: spawned
+    };
 }
 
 /**
