@@ -79,6 +79,11 @@ import {
     deserializeCampaignCarryOver
 } from "../campaign/carryOver.js";
 import {
+    normalizeCampaignDifficulty,
+    resolveMissionForDifficulty,
+    resolveStartingResourcesForDifficulty
+} from "../campaign/campaignDifficulty.js";
+import {
     SAMPLE_TEST_MISSION,
     applyMissionBaseDamage,
     buildMissionBriefing,
@@ -313,12 +318,24 @@ export class GameScene {
 
         camera.reset();
 
+        const campaignDifficulty = params.campaign
+            ? normalizeCampaignDifficulty(params.campaign.difficulty || "normal")
+            : null;
+        this.campaignDifficulty = campaignDifficulty;
+
         const norm = normalizeMatchPlayers(params.players, {
             playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
             playerId: params.playerId || null
         });
         const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
-        this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
+        const rawPlayers = migratedSave ? migratedSave.players : norm.players;
+        this.matchPlayers = campaignDifficulty
+            ? rawPlayers.map((p) => (
+                p && p.isHuman === false
+                    ? { ...p, type: campaignDifficulty, aiDifficulty: campaignDifficulty }
+                    : p
+            ))
+            : rawPlayers;
         this.matchStats = new MatchStatsTracker({ players: this.matchPlayers });
         this.oresTold = new Set(); // materials whose pit the player was pointed to
         const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
@@ -337,6 +354,18 @@ export class GameScene {
             timeOfDay: params.timeOfDay || "cycle",
             online: Boolean(params.online)
         });
+        if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
+            const scaledPlayerStart = resolveStartingResourcesForDifficulty({
+                baseStartingResources: params.startingResources ?? gameData.rules.startingResources,
+                mission: params.mission || null,
+                difficulty: campaignDifficulty,
+                rules: gameData.rules
+            });
+            this.match.resources[this.playerId] = {
+                ...this.match.resources[this.playerId],
+                ...scaledPlayerStart
+            };
+        }
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
         if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
@@ -808,12 +837,18 @@ export class GameScene {
             });
         }
         if (params.mission) {
-            this.mission = loadMissionFile(params.mission, {
+            const loadedMission = loadMissionFile(params.mission, {
                 carryOver: saved ? null : carryData,
                 buildingDefs: gameData?.buildings,
                 unitDefs: gameData?.units,
                 playerSide: this.playerId
             });
+            this.mission = !saved && campaignDifficulty && loadedMission.resolvedDifficulty !== campaignDifficulty
+                ? resolveMissionForDifficulty(loadedMission, campaignDifficulty, {
+                    rules: gameData?.rules,
+                    playerSide: this.playerId
+                })
+                : loadedMission;
             if (!saved) {
                 this.missionLosses = applyMissionBaseDamage({
                     world: this.world,
@@ -860,6 +895,7 @@ export class GameScene {
                 visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
                 playerSide: this.playerId,
                 rules: gameData?.rules,
+                difficulty: campaignDifficulty,
                 onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000)
             });
             const savedRt = saved?.meta?.missionRuntime;
@@ -867,6 +903,9 @@ export class GameScene {
                 this.missionRuntime.elapsedSeconds = Number(savedRt.elapsedSeconds) || 0;
                 if (Array.isArray(savedRt.firedEvents)) {
                     for (const evId of savedRt.firedEvents) this.missionRuntime.firedEvents.add(evId);
+                }
+                if (Array.isArray(savedRt.warnedEvents)) {
+                    for (const evId of savedRt.warnedEvents) this.missionRuntime.warnedEvents.add(evId);
                 }
                 if (savedRt.goals && typeof savedRt.goals === "object") {
                     for (const [goalId, gState] of Object.entries(savedRt.goals)) {
@@ -893,7 +932,9 @@ export class GameScene {
                     missionNumber: this.params.campaign.missionNumber,
                     savedMatch: startPayload,
                     carryOver: this.params.carryOver || null,
-                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                    difficulty: campaignDifficulty || "normal",
+                    isAutoSnapshot: true
                 }).catch(() => {});
             } catch {
                 // Non-fatal in headless test stubs lacking full serializer state.
@@ -1259,6 +1300,7 @@ export class GameScene {
                 missionRuntime: this.missionRuntime ? {
                     elapsedSeconds: this.missionRuntime.elapsedSeconds,
                     firedEvents: [...this.missionRuntime.firedEvents],
+                    warnedEvents: [...this.missionRuntime.warnedEvents],
                     goals: Object.fromEntries(
                         [...this.missionRuntime.goalStates.entries()].map(([id, st]) => [
                             id,
@@ -2706,7 +2748,8 @@ export class GameScene {
                 payload,
                 playTimeMs: saveMeta.playTimeMs,
                 tick: saveMeta.tick,
-                mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                difficulty: this.campaignDifficulty || "normal"
             });
         }
         return meta;
@@ -2879,7 +2922,8 @@ export class GameScene {
                         payload,
                         playTimeMs: saveMeta.playTimeMs,
                         tick: saveMeta.tick,
-                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                        difficulty: this.campaignDifficulty || "normal"
                     });
                 }
                 this.inGameMenu?.setHasSave(true);
@@ -2902,7 +2946,8 @@ export class GameScene {
                         payload,
                         playTimeMs: saveMeta.playTimeMs,
                         tick: saveMeta.tick,
-                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                        difficulty: this.campaignDifficulty || "normal"
                     });
                 }
                 this.inGameMenu?.setHasSave(true);
@@ -3373,7 +3418,12 @@ export class GameScene {
         if (this.params?.campaign) {
             const { campaignId, missionNumber } = this.params.campaign;
             if (outcome === "won") {
-                recordCampaignVictory({ campaignId, missionNumber, carryOver }).catch(() => {});
+                recordCampaignVictory({
+                    campaignId,
+                    missionNumber,
+                    carryOver,
+                    difficulty: this.campaignDifficulty || "normal"
+                }).catch(() => {});
             } else if (outcome === "lost") {
                 recordCampaignDefeat({ campaignId, missionNumber }).catch(() => {});
             }

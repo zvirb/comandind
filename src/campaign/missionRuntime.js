@@ -17,6 +17,7 @@ import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { generateCampaignGround, growMap } from "../map/growMap.js";
 import { addCredits, addFactionResource, getFactionResources } from "../game/matchState.js";
 import { applyCampaignCarryOver } from "./carryOver.js";
+import { normalizeCampaignDifficulty, resolveMissionForDifficulty } from "./campaignDifficulty.js";
 import {
     applyMissionBaseDamage,
     buildMissionBriefing,
@@ -119,17 +120,23 @@ export class MissionRuntime {
         visibilityGrid = null,
         playerSide = null,
         rules = null,
+        difficulty = null,
         onMessage = null,
         onGoalComplete = null,
         onEvent = null
     } = {}) {
-        this.mission = JSON.parse(JSON.stringify(mission));
+        const cloned = JSON.parse(JSON.stringify(mission));
+        const resolvedSide = playerSide ?? cloned.faction;
+        this.difficulty = difficulty ? normalizeCampaignDifficulty(difficulty) : (cloned.resolvedDifficulty ?? null);
+        this.mission = difficulty && cloned.resolvedDifficulty !== normalizeCampaignDifficulty(difficulty)
+            ? resolveMissionForDifficulty(cloned, difficulty, { rules, playerSide: resolvedSide })
+            : cloned;
         this.world = world;
         this.match = match;
         this.tileMap = tileMap;
         this.entityFactory = entityFactory;
         this.visibilityGrid = visibilityGrid;
-        this.playerSide = playerSide ?? mission.faction;
+        this.playerSide = resolvedSide;
         this.rules = rules;
         this.onMessage = typeof onMessage === "function" ? onMessage : null;
         this.onGoalComplete = typeof onGoalComplete === "function" ? onGoalComplete : null;
@@ -140,6 +147,7 @@ export class MissionRuntime {
         this.elapsedSeconds = 0;
         this.messages = [];
         this.firedEvents = new Set();
+        this.warnedEvents = new Set();
 
         const tileSize = this.tileSize;
         const entities = Array.from(world?.entities || []).filter(isEntityAlive);
@@ -365,12 +373,30 @@ export class MissionRuntime {
         const ts = this.tileSize;
         const entities = Array.from(this.world?.entities || []).filter(isEntityAlive);
 
-        // 1. Timer and enter-area events
+        // 1. Timer warnings, timer events, and enter-area events
         for (const ev of this.mission.events || []) {
             if (ev.once !== false && this.firedEvents.has(ev.id)) continue;
             const tr = ev.trigger;
             if (!tr) continue;
             if (tr.type === "timer") {
+                if (
+                    ev.warningSeconds > 0
+                    && ev.warningMessage
+                    && !this.warnedEvents.has(ev.id)
+                    && this.elapsedSeconds >= Math.max(0, tr.atSeconds - ev.warningSeconds)
+                    && this.elapsedSeconds < tr.atSeconds
+                ) {
+                    this.warnedEvents.add(ev.id);
+                    const warnMsg = {
+                        eventId: `${ev.id}:warning`,
+                        channel: "command",
+                        speaker: "Warning",
+                        text: ev.warningMessage,
+                        timeSeconds: this.elapsedSeconds
+                    };
+                    this.messages.push(warnMsg);
+                    this.onMessage?.(warnMsg);
+                }
                 if (this.elapsedSeconds >= tr.atSeconds) this._fireEvent(ev);
             } else if (tr.type === "enter-area" && tr.area) {
                 const hit = entities.some((e) => {
@@ -384,6 +410,11 @@ export class MissionRuntime {
             }
         }
         if (this.status !== "active") {
+            return { status: this.status, reason: this.endReason, goals: this.getGoals() };
+        }
+        if (Number.isFinite(this.mission.timeLimitSeconds) && this.elapsedSeconds >= this.mission.timeLimitSeconds) {
+            this.status = "lost";
+            this.endReason = "time-limit";
             return { status: this.status, reason: this.endReason, goals: this.getGoals() };
         }
 
@@ -430,18 +461,22 @@ export function startCampaignMission({
     unitDefs = null,
     rules = null,
     playerSide = null,
+    difficulty = null,
     ground = null,
     onMessage = null,
     onGoalComplete = null,
     onEvent = null
 } = {}) {
-    const mission = loadMissionFile(rawMission, {
+    const loadedMission = loadMissionFile(rawMission, {
         carryOver,
         buildingDefs,
         unitDefs,
         playerSide
     });
-    const resolvedSide = playerSide ?? mission.faction;
+    const resolvedSide = playerSide ?? loadedMission.faction;
+    const mission = difficulty
+        ? resolveMissionForDifficulty(loadedMission, difficulty, { rules, playerSide: resolvedSide })
+        : loadedMission;
     let activeTileMap = tileMap;
     let activeVis = visibilityGrid;
 

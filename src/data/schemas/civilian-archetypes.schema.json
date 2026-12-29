@@ -1,0 +1,46 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "CivilianArchetypes",
+    "type": "object",
+    "required": [
+        "regions",
+        "eras",
+        "maxDrawnPeopleGlobal",
+        "bodyBuilds",
+        "idleGestures",
+        "temperaments",
+        "accentFamilies",
+        "regionalClothDyes",
+        "archetypes"
+    ],
+    "properties": {
+        "regions": { "type": "array", "minItems": 4, "items": { "type": "string" } },
+        "eras": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+        "maxDrawnPeopleGlobal": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "bodyBuilds": { "type": "array", "minItems": 3, "items": { "type": "string" } },
+        "idleGestures": { "type": "array", "minItems": 6, "items": { "type": "string" } },
+        "temperaments": { "type": "array", "minItems": 5, "items": { "type": "string" } },
+        "accentFamilies": { "type": "array", "minItems": 6, "items": { "type": "string" } },
+        "regionalClothDyes": {
+            "type": "object",
+            "required": ["desert", "temperate", "winter", "wetland"]
+        },
+        "archetypes": {
+            "type": "array",
+            "minItems": 24,
+            "maxItems": 24,
+            "items": {
+                "type": "object",
+                "required": ["id", "label", "category", "zone", "headwear", "props"],
+                "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "label": { "type": "string", "minLength": 1 },
+                    "category": { "enum": ["homes", "shopsAndInns", "workFarmsAndStores", "publicAndFaith", "daysOut"] },
+                    "zone": { "enum": ["square", "main-street", "residential", "edge", "downwind", "waterfront"] },
+                    "headwear": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                    "props": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                }
+            }
+        }
+    }
+}

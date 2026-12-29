@@ -6,12 +6,17 @@
  * an `Inspect battlefield` toggle.
  */
 
+import {
+    CAMPAIGN_DIFFICULTY_IDS,
+    CAMPAIGN_DIFFICULTY_LABELS,
+    normalizeCampaignDifficulty
+} from "../campaign/campaignDifficulty.js";
 import { STATS_RESOURCE_IDS, buildChartSeries } from "../game/matchStats.js";
 import { ordinalPlace } from "../game/winConditions.js";
 import { ICONS } from "../theme/icons.js";
 import { applyTheme, getTeamColors, installTheme } from "../theme/index.js";
 import { formatClock, formatCount } from "../theme/typography.js";
-import { button, el, icon, panel, tabs } from "./kit/controls.js";
+import { button, dropdown, el, icon, panel, tabs } from "./kit/controls.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "results-screen-styles";
@@ -254,6 +259,20 @@ const RESULTS_CSS = `
     align-items: center;
     gap: var(--space-2);
 }
+.results-footer__right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+.results-difficulty-control .ui-dropdown {
+    min-width: 8.5rem;
+}
+.results-difficulty-label {
+    font: 600 0.75rem/1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hud-ink-secondary);
+}
 @media (max-width: 780px) {
     .results-graphs { grid-template-columns: 1fr; }
 }
@@ -394,6 +413,7 @@ export class ResultsScreen {
         onPlayAgain = () => {},
         onMainMenu = () => {},
         onCampaign = null,
+        onDifficultyChange = null,
         primaryLabel = null,
         campaignLabel = "Campaign",
         doc = document
@@ -402,6 +422,7 @@ export class ResultsScreen {
         this.onPlayAgain = onPlayAgain;
         this.onMainMenu = onMainMenu;
         this.onCampaign = onCampaign;
+        this.onDifficultyChange = onDifficultyChange;
         this.primaryLabel = primaryLabel;
         this.campaignLabel = campaignLabel;
         this.doc = doc;
@@ -541,11 +562,31 @@ export class ResultsScreen {
             onClick: () => this.onPlayAgain?.()
         });
 
+        let difficultyControl = null;
+        if (campaignInfo && outcome === "lost") {
+            const currentDiff = normalizeCampaignDifficulty(campaignInfo.difficulty || "normal");
+            difficultyControl = el(
+                "div",
+                { class: "results-difficulty-control", id: "results-difficulty-control" },
+                dropdown({
+                    label: "Difficulty",
+                    selected: currentDiff,
+                    options: CAMPAIGN_DIFFICULTY_IDS.map((id) => ({
+                        id,
+                        label: CAMPAIGN_DIFFICULTY_LABELS[id]
+                    })),
+                    onSelect: (next) => this.onDifficultyChange?.(normalizeCampaignDifficulty(next))
+                })
+            );
+        }
+
         const footer = el(
             "footer",
             { class: "results-footer" },
             el("div", { class: "results-footer__left" }, mainMenuBtn, campaignBtn, this.inspectBtn),
-            this.playAgainBtn
+            difficultyControl
+                ? el("div", { class: "results-footer__right" }, difficultyControl, this.playAgainBtn)
+                : this.playAgainBtn
         );
 
         const card = panel(null, header, tabBar, this.bodyEl, footer);

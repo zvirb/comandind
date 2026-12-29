@@ -7970,6 +7970,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2026-12-29", "job": "CM13", "question": "How should campaign difficulty scale missions without changing story text, goals or unit stats, and what happens when difficulty is changed before replaying or restarting?",
+        "chose": "Add a shared `campaign.difficulty` table in `public/assets/data/rules.json` (Easy/Normal/Hard/Brutal multipliers for wave size, wave timing, time limits and player starting goods), allow optional per-mission `difficultyOverrides` on top of it, keep AI fair on Easy/Normal/Hard with Brutal-only bonuses via `AIDifficulty.js`, and rebuild from carry-over or fresh start when an auto-snapshotted mission start differs from the chosen difficulty.",
+        "instead_of": ["Duplicate difficulty numbers separately inside every mission JSON file", "Modify unit HP/damage stats per difficulty, which breaks unit readability across skirmish and campaign", "Force players to keep the original difficulty on a saved start after losing"],
+        "why": "CM13 / Q25 specifies Easy, Normal, Hard and Brutal using rules.json numbers, optional per-mission overrides, fair AI except Brutal, unchanged story/goals/unit stats, and switching difficulty between missions or after losing.",
+    },
+    {
         "date": "2026-12-29", "job": "CM04", "question": "What happens to later unlocked missions in a campaign when the player replays an earlier mission from its saved start?",
         "chose": "Later unlocked missions stay unlocked and keep their existing saved starts until overwritten by winning the replayed mission, while each of the three campaigns keeps an isolated progress and save store.",
         "instead_of": ["Lock all later missions as soon as an earlier mission is replayed, erasing progress", "Share one single campaign save slot across UN, Front and Geneva"],
