@@ -331,7 +331,7 @@ export class GameScene {
             : null;
         this.campaignDifficulty = campaignDifficulty;
 
-        const norm = normalizeMatchPlayers(params.players, {
+        const norm = normalizeMatchPlayers(params.players || params.mission?.players, {
             playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
             playerId: params.playerId || null
         });
@@ -957,39 +957,27 @@ export class GameScene {
                 difficulty: campaignDifficulty,
                 requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
                 onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onIntercept: (msg) => {
+                    const kind = msg.channel === "printer"
+                        ? "ring-load-warning"
+                        : (msg.channel === "teletype" ? "teletype-intercept" : "radio-intercept");
+                    this.emitAlert?.({
+                        kind,
+                        title: msg.speaker || (msg.channel === "printer" ? "RING LOAD ABOVE LIMIT" : "Intercept"),
+                        detail: msg.text,
+                        severity: msg.alertSeverity || undefined
+                    });
+                },
+                onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
                 onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
                 onFinishPrompt: () => this.renderMissionFinishPrompt?.()
             });
+            if (this.match?.diplomacy && this.world) {
+                this.world.diplomacy = this.match.diplomacy;
+            }
             const savedRt = saved?.meta?.missionRuntime;
             if (savedRt) {
-                this.missionRuntime.elapsedSeconds = Number(savedRt.elapsedSeconds) || 0;
-                if (Array.isArray(savedRt.firedEvents)) {
-                    for (const evId of savedRt.firedEvents) this.missionRuntime.firedEvents.add(evId);
-                }
-                if (Array.isArray(savedRt.warnedEvents)) {
-                    for (const evId of savedRt.warnedEvents) this.missionRuntime.warnedEvents.add(evId);
-                }
-                if (Array.isArray(savedRt.pendingDelayedEvents)) {
-                    for (const entry of savedRt.pendingDelayedEvents) {
-                        if (Array.isArray(entry) && typeof entry[0] === "string" && Number.isFinite(Number(entry[1]))) {
-                            this.missionRuntime.pendingDelayedEvents.set(entry[0], Number(entry[1]));
-                        }
-                    }
-                }
-                this.missionRuntime.awaitingFinishChoice = Boolean(savedRt.awaitingFinishChoice);
-                this.missionRuntime.lookingAfterBase = Boolean(savedRt.lookingAfterBase);
-                if (savedRt.goals && typeof savedRt.goals === "object") {
-                    for (const [goalId, gState] of Object.entries(savedRt.goals)) {
-                        const target = this.missionRuntime.goalStates.get(goalId);
-                        if (!target || !gState) continue;
-                        target.done = Boolean(gState.done);
-                        target.failed = Boolean(gState.failed);
-                        target.hidden = Boolean(gState.hidden);
-                        target.holdSeconds = Number(gState.holdSeconds) || 0;
-                        if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
-                        if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
-                    }
-                }
+                this.missionRuntime.loadFromJSON(savedRt);
                 if (this.missionRuntime.awaitingFinishChoice) {
                     this.missionRuntime.finishPromptEmitted = true;
                     this.renderMissionFinishPrompt?.();
@@ -1408,27 +1396,7 @@ export class GameScene {
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
-                missionRuntime: this.missionRuntime ? {
-                    elapsedSeconds: this.missionRuntime.elapsedSeconds,
-                    firedEvents: [...this.missionRuntime.firedEvents],
-                    warnedEvents: [...this.missionRuntime.warnedEvents],
-                    pendingDelayedEvents: [...this.missionRuntime.pendingDelayedEvents.entries()],
-                    awaitingFinishChoice: Boolean(this.missionRuntime.awaitingFinishChoice),
-                    lookingAfterBase: Boolean(this.missionRuntime.lookingAfterBase),
-                    goals: Object.fromEntries(
-                        [...this.missionRuntime.goalStates.entries()].map(([id, st]) => [
-                            id,
-                            {
-                                done: st.done,
-                                failed: st.failed,
-                                hidden: st.hidden,
-                                holdSeconds: st.holdSeconds,
-                                initialResource: st.initialResource,
-                                initialTargetCount: st.initialTargetCount
-                            }
-                        ])
-                    )
-                } : null,
+                missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,

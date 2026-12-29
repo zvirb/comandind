@@ -521,6 +521,9 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoreSeaRoutes(match, data.match?.seaRoutes);
         restoreFloatingCrates(match, data.match?.floatingCrates);
         match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
+        if (match.diplomacy && typeof match.diplomacy === "object") {
+            world.diplomacy = match.diplomacy;
+        }
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
     let restoredGround = null;

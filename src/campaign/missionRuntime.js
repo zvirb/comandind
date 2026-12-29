@@ -24,6 +24,26 @@ import {
     loadMissionFile,
     spawnEntitySpec
 } from "./missionFile.js";
+import {
+    UN_BAND_PAINT_VARIANT,
+    applyMissionDiplomacyRules,
+    createConvoyTracker,
+    createPowerRingFinaleState,
+    detonateCoolingCharges,
+    evaluateConvoyGoal,
+    fireRailwayGunOnStationOne,
+    overrideRingLoadHold,
+    recordConvoyCrateRaided,
+    resolveMissionPlayers,
+    restoreConvoys,
+    restorePowerRingFinale,
+    serializeConvoys,
+    serializePowerRingFinale,
+    shiftConvoys,
+    stepConvoys,
+    stepPowerRingFinale,
+    stripPaintVariantFromSide
+} from "./campaignSetpieces.js";
 
 function isEntityAlive(entity) {
     if (!entity || !entity.active || entity.destroyed) return false;
@@ -123,10 +143,12 @@ export class MissionRuntime {
         difficulty = null,
         requireFinishChoice = false,
         onMessage = null,
+        onIntercept = null,
         onGoalComplete = null,
         onEvent = null,
         onAutosave = null,
-        onFinishPrompt = null
+        onFinishPrompt = null,
+        onVisualChange = null
     } = {}) {
         const cloned = JSON.parse(JSON.stringify(mission));
         const resolvedSide = playerSide ?? cloned.faction;
@@ -143,15 +165,18 @@ export class MissionRuntime {
         this.rules = rules;
         this.requireFinishChoice = Boolean(requireFinishChoice);
         this.onMessage = typeof onMessage === "function" ? onMessage : null;
+        this.onIntercept = typeof onIntercept === "function" ? onIntercept : null;
         this.onGoalComplete = typeof onGoalComplete === "function" ? onGoalComplete : null;
         this.onEvent = typeof onEvent === "function" ? onEvent : null;
         this.onAutosave = typeof onAutosave === "function" ? onAutosave : null;
         this.onFinishPrompt = typeof onFinishPrompt === "function" ? onFinishPrompt : null;
+        this.onVisualChange = typeof onVisualChange === "function" ? onVisualChange : null;
 
         this.status = "active";
         this.endReason = null;
         this.elapsedSeconds = 0;
         this.messages = [];
+        this.intercepts = [];
         this.autosaves = [];
         this.firedEvents = new Set();
         this.warnedEvents = new Set();
@@ -159,6 +184,25 @@ export class MissionRuntime {
         this.awaitingFinishChoice = false;
         this.lookingAfterBase = false;
         this.finishPromptEmitted = false;
+
+        if (Array.isArray(this.mission.diplomacy) && this.mission.diplomacy.length > 0) {
+            const target = this.match || this.world;
+            if (target) {
+                applyMissionDiplomacyRules(this.mission.diplomacy, target, {
+                    world: this.world,
+                    onVisualChange: this.onVisualChange
+                });
+                if (this.match && this.world && this.match.diplomacy) {
+                    this.world.diplomacy = this.match.diplomacy;
+                }
+            }
+        }
+        this.convoyTracker = Array.isArray(this.mission.convoys) && this.mission.convoys.length > 0
+            ? createConvoyTracker(this.mission.convoys)
+            : null;
+        this.powerRingFinale = this.mission.powerRingFinale
+            ? createPowerRingFinaleState(this.mission.powerRingFinale)
+            : null;
 
         const tileSize = this.tileSize;
         const entities = Array.from(world?.entities || []).filter(isEntityAlive);
@@ -186,11 +230,14 @@ export class MissionRuntime {
         return this.tileMap?.tileSize ?? this.entityFactory?.gameData?.getTileSize?.() ?? DEFAULT_TILE_SIZE;
     }
 
-    /** Shift all tile coordinates inside goal/event specs when the map grows. */
+    /** Shift all tile coordinates inside goal/event/convoy specs when the map grows. */
     shiftPosition({ dx = 0, dy = 0 } = {}) {
         if (!dx && !dy) return;
         for (const goal of this.mission.goals || []) {
             if (goal.area) goal.area = cloneArea(goal.area, dx, dy);
+        }
+        if (this.convoyTracker) {
+            shiftConvoys(this.convoyTracker, { dx, dy }, this.tileSize);
         }
         for (const ev of this.mission.events || []) {
             if (ev.trigger?.area) ev.trigger.area = cloneArea(ev.trigger.area, dx, dy);
@@ -276,6 +323,18 @@ export class MissionRuntime {
             return progress >= (goal.amount || 1);
         }
         if (goal.type === "bring") {
+            if (goal.mustStandTag || goal.mustStandType) {
+                const standing = entities.filter((e) => {
+                    if (goal.mustStandTag && entityTag(e) !== goal.mustStandTag) return false;
+                    if (goal.mustStandType && entityType(e) !== goal.mustStandType) return false;
+                    return true;
+                }).length;
+                if (standing < (goal.mustStandCount ?? 1)) {
+                    state.failed = true;
+                    state.failReason = "must-stand-destroyed";
+                    return false;
+                }
+            }
             const matched = entities.filter((e) => {
                 if (!e.getComponent?.(UnitComponent)) return false;
                 const wantedSide = goal.targetSide ?? this.playerSide;
@@ -285,6 +344,35 @@ export class MissionRuntime {
                 return entityInArea(e, goal.area, ts);
             }).length;
             return matched >= (goal.count ?? 1);
+        }
+        if (goal.type === "convoy-escort" || goal.type === "convoy-ambush") {
+            const res = evaluateConvoyGoal(this.convoyTracker, goal);
+            if (res.failed) {
+                state.failed = true;
+                state.failReason = res.reason;
+                return false;
+            }
+            return res.done;
+        }
+        if (goal.type === "power-ring-finale") {
+            const finale = this.powerRingFinale;
+            if (!finale) return false;
+            const view = goal.perspective || finale.perspective;
+            if (view === "geneva") {
+                if (finale.genevaObjectiveResolved) return true;
+                if (finale.failedReason) {
+                    state.failed = true;
+                    state.failReason = finale.failedReason;
+                }
+                return false;
+            }
+            if (view === "front") {
+                return Boolean(finale.frontObjectiveResolved);
+            }
+            if (view === "un") {
+                return Boolean(finale.unObjectiveResolved);
+            }
+            return false;
         }
         return false;
     }
@@ -347,12 +435,180 @@ export class MissionRuntime {
                     cmd.commandQueue = [{ type: "attack-move", target: { x: gx, y: gy } }];
                 }
             }
+        } else if (action.type === "intercept") {
+            this._emitIntercept({
+                eventId: event.id,
+                channel: action.channel ?? "radio",
+                speaker: action.speaker ?? "Intercept",
+                text: action.text ?? "",
+                frequency: action.frequency ?? null,
+                classification: action.classification ?? null,
+                alertSeverity: action.alertSeverity ?? "info",
+                timeSeconds: this.elapsedSeconds
+            });
+        } else if (action.type === "set-diplomacy" && action.sideA && action.sideB && action.relation) {
+            const target = this.match || this.world;
+            if (target) {
+                applyMissionDiplomacyRules([{
+                    sideA: action.sideA,
+                    sideB: action.sideB,
+                    relation: action.relation,
+                    stripPaintVariant: action.stripPaintVariant
+                }], target, {
+                    world: this.world,
+                    onVisualChange: this.onVisualChange
+                });
+                if (this.match && this.world && this.match.diplomacy) {
+                    this.world.diplomacy = this.match.diplomacy;
+                }
+            }
+        } else if (action.type === "strip-paint-variant" && action.side) {
+            stripPaintVariantFromSide(
+                this.world,
+                action.side,
+                action.paintVariant ?? UN_BAND_PAINT_VARIANT,
+                { onVisualChange: this.onVisualChange }
+            );
+        } else if (action.type === "override-ring-load") {
+            this.overrideRingLoadHold();
+        } else if (action.type === "detonate-cooling-charges") {
+            this.detonateCoolingCharges();
+        } else if (action.type === "fire-railway-gun") {
+            this.fireRailwayGunOnStationOne();
         } else if (action.type === "win") {
             this.status = "won";
             this.endReason = action.reason ?? event.id;
         } else if (action.type === "lose") {
             this.status = "lost";
             this.endReason = action.reason ?? event.id;
+        }
+    }
+
+    _emitIntercept(entry) {
+        const msg = {
+            eventId: entry.eventId ?? `intercept:${this.intercepts.length + 1}`,
+            channel: entry.channel ?? "radio",
+            speaker: entry.speaker ?? "Intercept",
+            text: entry.text ?? "",
+            frequency: entry.frequency ?? null,
+            classification: entry.classification ?? null,
+            alertSeverity: entry.alertSeverity ?? "info",
+            timeSeconds: entry.timeSeconds ?? this.elapsedSeconds
+        };
+        this.intercepts.push(msg);
+        this.messages.push(msg);
+        this.onIntercept?.(msg);
+        this.onMessage?.(msg);
+    }
+
+    /** Override Geneva's `RING LOAD ABOVE LIMIT` computer hold warning (Panel 5.1). */
+    overrideRingLoadHold() {
+        return overrideRingLoadHold(this.powerRingFinale);
+    }
+
+    /** Attempt to detonate both Valais cooling stations at `04:01:05` (Panel 5.2). */
+    detonateCoolingCharges() {
+        return detonateCoolingCharges(this.powerRingFinale, {
+            world: this.world,
+            tileSize: this.tileSize,
+            elapsedSeconds: this.elapsedSeconds,
+            emitIntercept: (msg) => this._emitIntercept(msg)
+        });
+    }
+
+    /** Attempt to fire the UNCC Stratospheric Railway Gun at Station One (Panel 5.2). */
+    fireRailwayGunOnStationOne() {
+        return fireRailwayGunOnStationOne(this.powerRingFinale, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileSize,
+            elapsedSeconds: this.elapsedSeconds,
+            emitIntercept: (msg) => this._emitIntercept(msg)
+        });
+    }
+
+    /** Record crates recovered from a raided convoy truck (EC28 hook, Panel 2.2). */
+    recordConvoyCrateRaided(convoyId, count = 1) {
+        return recordConvoyCrateRaided(this.convoyTracker, convoyId, count);
+    }
+
+    /** Export deterministic MissionRuntime state for SaveLoad persistence. */
+    toJSON() {
+        return {
+            elapsedSeconds: this.elapsedSeconds,
+            status: this.status,
+            endReason: this.endReason,
+            firedEvents: [...this.firedEvents],
+            warnedEvents: [...this.warnedEvents],
+            pendingDelayedEvents: [...this.pendingDelayedEvents.entries()],
+            awaitingFinishChoice: Boolean(this.awaitingFinishChoice),
+            lookingAfterBase: Boolean(this.lookingAfterBase),
+            goals: Object.fromEntries(
+                [...this.goalStates.entries()].map(([id, st]) => [
+                    id,
+                    {
+                        done: st.done,
+                        failed: st.failed,
+                        failReason: st.failReason ?? null,
+                        hidden: st.hidden,
+                        holdSeconds: st.holdSeconds,
+                        initialResource: st.initialResource,
+                        initialTargetCount: st.initialTargetCount
+                    }
+                ])
+            ),
+            intercepts: this.intercepts.map((i) => ({ ...i })),
+            convoys: serializeConvoys(this.convoyTracker),
+            powerRingFinale: serializePowerRingFinale(this.powerRingFinale)
+        };
+    }
+
+    /** Restore deterministic MissionRuntime state from SaveLoad persistence. */
+    loadFromJSON(savedRt) {
+        if (!savedRt || typeof savedRt !== "object") return;
+        this.elapsedSeconds = Number(savedRt.elapsedSeconds) || 0;
+        if (savedRt.status === "active" || savedRt.status === "won" || savedRt.status === "lost") {
+            this.status = savedRt.status;
+        }
+        this.endReason = savedRt.endReason ?? null;
+        if (Array.isArray(savedRt.firedEvents)) {
+            for (const evId of savedRt.firedEvents) this.firedEvents.add(evId);
+        }
+        if (Array.isArray(savedRt.warnedEvents)) {
+            for (const evId of savedRt.warnedEvents) this.warnedEvents.add(evId);
+        }
+        if (Array.isArray(savedRt.pendingDelayedEvents)) {
+            for (const entry of savedRt.pendingDelayedEvents) {
+                if (Array.isArray(entry) && typeof entry[0] === "string" && Number.isFinite(Number(entry[1]))) {
+                    this.pendingDelayedEvents.set(entry[0], Number(entry[1]));
+                }
+            }
+        }
+        this.awaitingFinishChoice = Boolean(savedRt.awaitingFinishChoice);
+        this.lookingAfterBase = Boolean(savedRt.lookingAfterBase);
+        if (savedRt.goals && typeof savedRt.goals === "object") {
+            for (const [goalId, gState] of Object.entries(savedRt.goals)) {
+                const target = this.goalStates.get(goalId);
+                if (!target || !gState) continue;
+                target.done = Boolean(gState.done);
+                target.failed = Boolean(gState.failed);
+                target.failReason = gState.failReason ?? null;
+                target.hidden = Boolean(gState.hidden);
+                target.holdSeconds = Number(gState.holdSeconds) || 0;
+                if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
+                if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
+            }
+        }
+        if (Array.isArray(savedRt.intercepts)) {
+            this.intercepts = savedRt.intercepts.map((i) => ({ ...i }));
+        }
+        if (savedRt.convoys) {
+            if (!this.convoyTracker) this.convoyTracker = createConvoyTracker([]);
+            restoreConvoys(this.convoyTracker, savedRt.convoys);
+        }
+        if (savedRt.powerRingFinale) {
+            if (!this.powerRingFinale) this.powerRingFinale = createPowerRingFinaleState({});
+            restorePowerRingFinale(this.powerRingFinale, savedRt.powerRingFinale);
         }
     }
 
@@ -437,6 +693,26 @@ export class MissionRuntime {
         const ts = this.tileSize;
         const entities = Array.from(this.world?.entities || []).filter(isEntityAlive);
 
+        if (this.awaitingFinishChoice) {
+            if (this.powerRingFinale) {
+                stepPowerRingFinale(this.powerRingFinale, {
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    tileSize: ts,
+                    deltaSeconds: dt,
+                    elapsedSeconds: this.elapsedSeconds,
+                    emitIntercept: (msg) => this._emitIntercept(msg)
+                });
+            }
+            return {
+                status: "awaiting-finish",
+                awaitingFinishChoice: true,
+                lookingAfterBase: this.lookingAfterBase,
+                reason: "goals-complete",
+                goals: this.getGoals()
+            };
+        }
+
         // 0. Fire any delayed warning events whose warning window has elapsed.
         for (const [evId, fireAt] of [...this.pendingDelayedEvents.entries()]) {
             if (this.elapsedSeconds >= fireAt) {
@@ -476,6 +752,28 @@ export class MissionRuntime {
         if (this.status !== "active") {
             return { status: this.status, reason: this.endReason, goals: this.getGoals() };
         }
+        if (this.convoyTracker) {
+            stepConvoys(this.convoyTracker, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                rules: this.rules,
+                elapsedSeconds: this.elapsedSeconds,
+                deltaSeconds: dt,
+                spawnFn: spawnEntitySpec
+            });
+        }
+        if (this.powerRingFinale) {
+            stepPowerRingFinale(this.powerRingFinale, {
+                world: this.world,
+                tileMap: this.tileMap,
+                tileSize: ts,
+                deltaSeconds: dt,
+                elapsedSeconds: this.elapsedSeconds,
+                emitIntercept: (msg) => this._emitIntercept(msg)
+            });
+        }
         if (
             !this.awaitingFinishChoice
             && Number.isFinite(this.mission.timeLimitSeconds)
@@ -490,7 +788,13 @@ export class MissionRuntime {
         let freshEntities = Array.from(this.world?.entities || []).filter(isEntityAlive);
         for (const state of this.goalStates.values()) {
             if (state.done || state.failed || state.hidden) continue;
-            if (this._evaluateGoal(state, freshEntities, dt)) {
+            const completed = this._evaluateGoal(state, freshEntities, dt);
+            if (state.failed && !state.goal.optional) {
+                this.status = "lost";
+                this.endReason = state.failReason ?? "goal-failed";
+                return { status: this.status, reason: this.endReason, goals: this.getGoals() };
+            }
+            if (completed) {
                 state.done = true;
                 this.onGoalComplete?.(state.goal);
                 // Process goal-done events before checking whether all goals are complete
@@ -551,10 +855,12 @@ export function startCampaignMission({
     requireFinishChoice = false,
     ground = null,
     onMessage = null,
+    onIntercept = null,
     onGoalComplete = null,
     onEvent = null,
     onAutosave = null,
-    onFinishPrompt = null
+    onFinishPrompt = null,
+    onVisualChange = null
 } = {}) {
     const loadedMission = loadMissionFile(rawMission, {
         carryOver,
@@ -639,14 +945,17 @@ export function startCampaignMission({
         rules,
         requireFinishChoice,
         onMessage,
+        onIntercept,
         onGoalComplete,
         onEvent,
         onAutosave,
-        onFinishPrompt
+        onFinishPrompt,
+        onVisualChange
     });
 
     return {
         mission,
+        players: resolveMissionPlayers(mission, { playerId: resolvedSide, difficulty }),
         tileMap: activeTileMap,
         visibilityGrid: activeVis,
         shift,
