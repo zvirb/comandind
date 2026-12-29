@@ -57,6 +57,7 @@ import {
     setStance
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
+import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
     DEFAULT_LOAD_RADIUS_TILES,
     DEFAULT_UNLOAD_RADIUS_TILES,
@@ -788,6 +789,7 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const steadyEntities = [];
         const affectedIds = [];
+        const nav = pathfindingSystem?.nav ?? null;
         for (const entity of entities) {
             if (deferOrderIfPanicking(entity, type, payload)) {
                 affectedIds.push(entity.id);
@@ -797,8 +799,41 @@ export function executeCommand(command, context = {}) {
             if (ai) ai.isOnOrders = true;
             steadyEntities.push(entity);
         }
+        let moveX = payload.x;
+        let moveY = payload.y;
+        const allNaval = nav && steadyEntities.length > 0
+            && steadyEntities.every((e) => e.getComponent(MovementComponent)?.movementClass === "naval");
+        if (allNaval) {
+            const reachable = [];
+            let snapped = false;
+            for (const entity of steadyEntities) {
+                const resolved = resolveNavalMoveGoal(
+                    nav,
+                    entity.getComponent(MovementComponent),
+                    entity.getComponent(TransformComponent),
+                    payload.x,
+                    payload.y
+                );
+                if (resolved.ok) {
+                    reachable.push({ entity, resolved });
+                    if (resolved.snapped) snapped = true;
+                }
+            }
+            if (reachable.length === 0) {
+                return { ...base, ok: false, affectedIds: [], reason: "no_water_route" };
+            }
+            if (steadyEntities.length === 1) {
+                moveX = reachable[0].resolved.x;
+                moveY = reachable[0].resolved.y;
+            } else if (snapped) {
+                moveX = reachable[0].resolved.x;
+                moveY = reachable[0].resolved.y;
+            }
+            steadyEntities.length = 0;
+            for (const { entity } of reachable) steadyEntities.push(entity);
+        }
         if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && steadyEntities.length > 1) {
-            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y, {
+            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, moveX, moveY, {
                 endX: payload.endX,
                 endY: payload.endY,
                 formation: payload.formation,
@@ -812,8 +847,8 @@ export function executeCommand(command, context = {}) {
                     const slot = slotById.get(entity.id);
                     cmdComp.formation = layout?.formation ?? payload.formation ?? null;
                     cmdComp.issueCommand("move", {
-                        x: slot?.x ?? payload.x,
-                        y: slot?.y ?? payload.y,
+                        x: slot?.x ?? moveX,
+                        y: slot?.y ?? moveY,
                         ...(payload.endX !== undefined && { endX: payload.endX, endY: payload.endY }),
                         ...(payload.formation && { formation: payload.formation }),
                         ...(payload.fast && { fast: true })
@@ -826,8 +861,8 @@ export function executeCommand(command, context = {}) {
                 const movement = entity.getComponent(MovementComponent);
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (!movement && !cmdComp) continue;
-                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(payload.x, payload.y);
-                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(moveX, moveY);
+                if (cmdComp) cmdComp.issueCommand("move", { x: moveX, y: moveY }, payload.queued);
                 affectedIds.push(entity.id);
             }
         }

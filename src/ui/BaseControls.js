@@ -987,10 +987,11 @@ export class BaseControls {
     beginPlacing(buildingType, yardId = null) {
         this.endTool();
         this.placingFrom = yardId;
-        const { width, height, range } = this.base.buildingDefs.get(buildingType);
+        const def = this.base.buildingDefs.get(buildingType);
+        const { width, height, range } = def;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
+        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, coastalDef: def });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
@@ -1481,6 +1482,11 @@ export class BaseControls {
         if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
             this.endTool();
+            return true;
+        }
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && this.ghost.coastalDef) {
+            this.ghost.rotate();
+            if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
             return true;
         }
         if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {

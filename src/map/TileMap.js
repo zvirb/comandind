@@ -42,7 +42,8 @@ export const TILE_FLAGS = Object.freeze({
     RAMP: 1,
     IMPASSABLE: 2,
     UNBUILDABLE: 4,
-    RESOURCE_RICH: 8
+    RESOURCE_RICH: 8,
+    DECK: 16
 });
 
 /** Ways a map can grow, as [x, y]: 1 adds the new ground east or south, -1 west or north, 0 on both sides alike. */

@@ -1,6 +1,14 @@
 # Work queue
 
+<<<<<<< HEAD
 Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2261 rows.
+=======
+<<<<<<< HEAD
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2178 rows.
+=======
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2170 rows.
+>>>>>>> 95241ef7 (Queue: unblock essential playable Across the water skirmish slice)
+>>>>>>> fcc5589c (Queue: unblock essential playable Across the water skirmish slice)
 
 | File | What it is |
 |---|---|
