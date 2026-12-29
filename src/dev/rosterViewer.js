@@ -12,6 +12,7 @@
 
 import { ROSTER_1950 } from "../data/roster1950.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
+import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { TEAM_COLORS } from "../theme/colors.js";
 
 const FACTION_META = [
@@ -198,6 +199,10 @@ export async function openRosterViewer() {
             .filter(([id, s]) => s.group === "shared" && id.startsWith("n-animal-"))
             .sort(([a], [b]) => a.localeCompare(b));
         const hasAnimals = animalEntries.length > 0;
+        const civEntries = Object.entries(manifest.sprites)
+            .filter(([id, s]) => s.group === "shared" && id.startsWith("n-civ-"))
+            .sort(([a], [b]) => a.localeCompare(b));
+        const hasCivilians = civEntries.length > 0;
         const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
         const viewItems = [
             ["overview", "Overview"],
@@ -205,6 +210,7 @@ export async function openRosterViewer() {
             ["silhouette", "Silhouette"],
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
+            ...(hasCivilians ? [["civilians", "Civilians"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -295,6 +301,121 @@ export async function openRosterViewer() {
                 list.appendChild(row);
             }
             root.appendChild(list);
+            return;
+        }
+
+        if (state.view === "civilians" && hasCivilians) {
+            const climateFilter = state.civClimate || "all";
+            const animName = ["walk", "idle-watch", "idle-brow", "idle-basket", "idle-talk", "idle-stick", "idle-specs"].includes(state.anim)
+                ? state.anim
+                : "walk";
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Climate",
+                [["all", "All 4"], ["desert", "Desert"], ["temperate", "Temperate"], ["winter", "Winter"], ["wetland", "Wetland"]],
+                climateFilter,
+                (k) => { state.civClimate = k; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Gesture",
+                [["walk", "Walk"], ["idle-watch", "Watch"], ["idle-brow", "Brow"], ["idle-basket", "Basket"], ["idle-talk", "Talk"], ["idle-stick", "Stick"], ["idle-specs", "Specs"]],
+                animName,
+                (k) => { state.anim = k; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            // Scale reference bar beside rifle soldier (GV30 gate)
+            const refId = manifest.sprites["a-1950-rifle"] ? "a-1950-rifle" : (manifest.sprites["a-rifle"] ? "a-rifle" : null);
+            const refRow = document.createElement("div");
+            refRow.style.cssText = "display:flex;align-items:center;gap:12px;background:#1e2421;border:1px solid #c59b38;border-radius:2px;padding:6px 10px;margin-bottom:10px;";
+            if (refId) {
+                const refSprite = manifest.sprites[refId];
+                const ds = refSprite.displayScale || 1;
+                const rc = document.createElement("canvas");
+                rc.width = Math.round(refSprite.size[0] * ds);
+                rc.height = Math.round(refSprite.size[1] * ds);
+                drawCompositeFrame(rc.getContext("2d"), manifest, pages, refSprite, "idle", 3, 0, tintHex, { scale: ds });
+                refRow.appendChild(rc);
+            }
+            const refNote = document.createElement("span");
+            refNote.style.cssText = "font-family:'IBM Plex Mono',monospace;font-size:12px;color:#f5b447;";
+            refNote.textContent = `Scale ref: ${refId || "rifle"} beside GV30 24 civilian archetypes (4 regions, 2-channel cloth-tint masks, zero red cross, fixed HD sun)`;
+            refRow.appendChild(refNote);
+            root.appendChild(refRow);
+
+            const shown = civEntries.filter(([id]) => climateFilter === "all" || id.endsWith(`-${climateFilter}`));
+            const grid = document.createElement("div");
+            grid.className = "rv-grid";
+            grid.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
+            const maskCache = (state._civMaskCache ??= new Map());
+
+            for (const [id, sprite] of shown) {
+                const climate = ["desert", "temperate", "winter", "wetland"].find((c) => id.endsWith(`-${c}`)) || "temperate";
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                head.innerHTML = `<span>${id.replace(/^n-civ-/, "")}</span><span>${climate}</span>`;
+                card.appendChild(head);
+
+                const row = document.createElement("div");
+                row.style.cssText = "display:flex;align-items:center;justify-content:space-around;gap:4px;background:rgba(11,13,16,0.28);border-radius:2px;padding:4px;min-height:60px;";
+                const baseCan = document.createElement("canvas");
+                baseCan.width = sprite.size[0];
+                baseCan.height = sprite.size[1];
+                drawCompositeFrame(baseCan.getContext("2d"), manifest, pages, sprite, animName, 3, 0, tintHex, { scale: 1 });
+                row.appendChild(baseCan);
+
+                // Live 4-dye regional cloth-tint preview swatches using sheet.cloth.png
+                const palettes = REGIONAL_CLOTH_PALETTES[climate] || REGIONAL_CLOTH_PALETTES.temperate;
+                const tintCanvases = palettes.map((pal) => {
+                    const tc = document.createElement("canvas");
+                    tc.width = 48;
+                    tc.height = 48;
+                    tc.title = `${pal.name} (${pal.upper} / ${pal.lower})`;
+                    tc.getContext("2d").drawImage(baseCan, 0, 0);
+                    row.appendChild(tc);
+                    return { tc, pal };
+                });
+
+                const applyMask = (maskImg) => {
+                    const bCtx = baseCan.getContext("2d");
+                    const bData = bCtx.getImageData(0, 0, 48, 48);
+                    const mTmp = document.createElement("canvas");
+                    mTmp.width = 48;
+                    mTmp.height = 48;
+                    const mCtx = mTmp.getContext("2d");
+                    const animOrder = Object.keys(sprite.animations);
+                    let col = 0;
+                    for (const k of animOrder) {
+                        if (k === animName) break;
+                        col += sprite.animations[k].frames[0].length;
+                    }
+                    mCtx.drawImage(maskImg, col * 48, 3 * 48, 48, 48, 0, 0, 48, 48);
+                    const mData = mCtx.getImageData(0, 0, 48, 48).data;
+                    for (const { tc, pal } of tintCanvases) {
+                        const out = applyClothTintPixels(bData.data, mData, pal.upper, pal.lower);
+                        const imgData = tc.getContext("2d").createImageData(48, 48);
+                        imgData.data.set(out);
+                        tc.getContext("2d").putImageData(imgData, 0, 0);
+                    }
+                };
+                if (maskCache.has(id)) {
+                    const cached = maskCache.get(id);
+                    if (cached) applyMask(cached);
+                } else {
+                    loadImage(`/assets/cloth-masks/${id}.png`).then((img) => {
+                        maskCache.set(id, img);
+                        applyMask(img);
+                    }).catch(() => { maskCache.set(id, null); });
+                }
+
+                card.appendChild(row);
+                grid.appendChild(card);
+            }
+            root.appendChild(grid);
             return;
         }
 
