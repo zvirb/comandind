@@ -24,6 +24,7 @@ import {
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -74,7 +75,7 @@ import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
 import { growMap } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
-import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
+import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
@@ -130,7 +131,7 @@ import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
-import { SeepOverlay, seepsForSelection } from "../ui/SeepOverlay.js";
+import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -567,8 +568,16 @@ export class GameScene {
                 entities: this.world.entities,
                 isSeen: (entity) => this.contacts?.shows(entity) ?? true
             });
+            const getSeams = () => seamsForSelection({
+                selected: this.selectionSystem.selectedEntities,
+                stripMines: this.terrainRenderer.grid.stripMines,
+                entities: this.world.entities,
+                world: this.world,
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+            });
+            const getMapDepositHighlights = () => [...getSeeps(), ...getSeams()];
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
-            this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
+            this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, tileSize: this.tileMap.tileSize, reducedMotion });
             if (!this.panelManager && typeof document !== "undefined") {
                 this.panelManager = new PanelManager({
                     faction: this.playerFaction,
@@ -582,7 +591,7 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 isVisible: hasRadar,
                 contacts: this.contacts,
-                getSeeps,
+                getSeeps: getMapDepositHighlights,
                 reducedMotion,
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
@@ -596,7 +605,7 @@ export class GameScene {
                     camera,
                     selectionSystem: this.selectionSystem,
                     contacts: this.contacts,
-                    getSeeps,
+                    getSeeps: getMapDepositHighlights,
                     getAlertPings: () => this.minimap?.alertPings || [],
                     isRadarAvailable: hasRadar,
                     onRadarLost: () => this.showNotice("Radar lost — big map closed."),
@@ -644,8 +653,8 @@ export class GameScene {
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
-                { faction: FACTION_IDS[0], units: ["builder", "main-tank", "main-tank", "scout"] },
-                { faction: FACTION_IDS[1], units: ["builder", "main-tank", "scout"] }
+                { faction: FACTION_IDS[0], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] },
+                { faction: FACTION_IDS[1], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] }
             ];
             for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
                 const start = this.mapData.startingPositions[i];
@@ -724,6 +733,9 @@ export class GameScene {
                     else if (orderId === "airDrop") this.orderAirDrop();
                     else this.shortcuts?.run({ id: orderId });
                 },
+                onSendMine: (resourceType, viewOnly = false) => this.orderMineResource(resourceType, viewOnly),
+                getStripMines: () => this.terrainRenderer?.grid?.stripMines || [],
+                getDieselSeeps: () => this.terrainRenderer?.grid?.dieselSeeps || [],
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
@@ -1544,6 +1556,102 @@ export class GameScene {
         this.selectionSystem.issueCommandToSelected("deploy");
     }
 
+    /** Send selected mobile mine(s) or oil rig(s) to the nearest free deposit of `resourceType` and unpack on arrival (or pan camera when `viewOnly`). */
+    orderMineResource(resourceType, viewOnly = false) {
+        const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+        const stripMines = this.terrainRenderer?.grid?.stripMines || [];
+        const dieselSeeps = this.terrainRenderer?.grid?.dieselSeeps || [];
+        const selected = [...(this.selectionSystem?.selectedEntities || [])].filter((entity) => {
+            const mine = entity?.active && !entity.destroyed ? entity.getComponent(MobileMineComponent) : null;
+            if (!mine || mine.unpacked) return false;
+            return resourceType === "diesel" ? mine.unitType === "oil-rig" : mine.unitType !== "oil-rig";
+        });
+        const refTransform = selected[0]?.getComponent(TransformComponent);
+        const refTx = refTransform ? refTransform.x / tileSize : (this.mapData?.startingPositions?.[0]?.x ?? 0);
+        const refTy = refTransform ? refTransform.y / tileSize : (this.mapData?.startingPositions?.[0]?.y ?? 0);
+
+        let targetTile = null;
+        let distance = 0;
+        let direction = "north";
+
+        if (resourceType === "diesel") {
+            const freeSeeps = seepsForSelection({
+                selected,
+                seeps: dieselSeeps,
+                entities: this.world.entities,
+                isSeen: () => true
+            });
+            let best = null;
+            for (const seep of freeSeeps) {
+                const st = seep.seepTile ?? seep;
+                const d = Math.hypot(st.x - refTx, st.y - refTy);
+                if (!best || d < best.d) best = { st, d };
+            }
+            if (best) {
+                targetTile = { x: best.st.x, y: best.st.y };
+                distance = best.d;
+                direction = compassOf(best.st.x - refTx, best.st.y - refTy);
+            }
+        } else {
+            const pit = nearestFreePit(this.world, stripMines, resourceType, refTx, refTy);
+            if (pit) {
+                const freeSeams = pit.site.seamTiles.filter((seam) => {
+                    if (!seam) return false;
+                    if (pit.site.finite && (seam.depleted || seam.amount <= 0)) return false;
+                    for (const e of this.world.entities) {
+                        if (!e?.active || e.destroyed) continue;
+                        const m = e.getComponent(MobileMineComponent);
+                        if (m?.unpacked && m.stripMineId === pit.site.id && m.pocketId === seam.pocketId) return false;
+                    }
+                    return true;
+                });
+                if (freeSeams.length > 0) {
+                    const anchor = freeSeams[Math.floor(freeSeams.length / 2)];
+                    targetTile = { x: anchor.x, y: anchor.y };
+                    distance = pit.distance;
+                    direction = compassOf(pit.dx, pit.dy);
+                }
+            }
+        }
+
+        const label = resourceType.charAt(0).toUpperCase() + resourceType.slice(1);
+        if (!targetTile) {
+            this.showNotice(`No free ${resourceType} deposit is available right now.`);
+            return;
+        }
+
+        const wx = (targetTile.x + 0.5) * tileSize;
+        const wy = (targetTile.y + 0.5) * tileSize;
+        const camera = this.services?.camera;
+        if (viewOnly) {
+            if (camera) {
+                camera.centerOn(wx, wy);
+                camera.setPosition(camera.targetX, camera.targetY);
+                if (camera.bounds) camera.applyBounds();
+                camera.updateStagePosition();
+                this.terrainRenderer?.updateViewport?.({
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
+                });
+            }
+            this.showNotice(`${label} deposit (~${Math.max(1, Math.round(distance))} tiles ${direction}).`);
+            return;
+        }
+
+        if (selected.length === 0) return;
+        const entityIds = [selected[0].id];
+        const tick = (this.world?.tick ?? 0) + 1;
+        this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds, x: wx, y: wy, queued: false }, { tick });
+        this.commandSystem.enqueue(
+            COMMAND_TYPES.DEPLOY,
+            { entityIds, deployed: true, queued: true, tx: targetTile.x, ty: targetTile.y },
+            { tick: tick + 1 }
+        );
+        this.showNotice(`Sending ${resourceType === "diesel" ? "oil rig" : "mobile mine"} to ${resourceType} seam (~${Math.max(1, Math.round(distance))} tiles ${direction}) to unpack.`);
+    }
+
     /** Send the selected vehicles to the nearest base, supply truck or crate with fuel. */
     orderRefuel() {
         if (!this.supply) return;
@@ -1693,11 +1801,16 @@ export class GameScene {
         }
     }
 
-    /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
+    /** The first time a build or tier research waits for a metal or stone that the player doesn't dig, say where it lies. */
     tellWhereToDig() {
         const yard = this.match.construction?.[this.playerId];
-        if (!yard) return;
-        const resourceType = oreWaitedFor([yard.queue, ...Object.values(yard.unitQueues || {})], this.oresTold);
+        const research = this.match.tierResearch?.[this.playerId];
+        const queues = [
+            ...(yard ? [yard.queue, ...Object.values(yard.unitQueues || {})] : []),
+            ...(research ? [{ items: [research] }] : [])
+        ];
+        if (queues.length === 0) return;
+        const resourceType = oreWaitedFor(queues, this.oresTold);
         if (!resourceType) return;
         this.oresTold.add(resourceType);
         const hint = oreHint({

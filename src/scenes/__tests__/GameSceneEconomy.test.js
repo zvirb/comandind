@@ -13,6 +13,8 @@ import {
 } from "../../ecs/index.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../../ecs/ResourceComponents.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { loadHandmadeMapData } from "../../map/mapPool.js";
+import { seamsForSelection } from "../../ui/SeepOverlay.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { log } from "../../utils/logger.js";
 import { GameScene } from "../GameScene.js";
@@ -336,4 +338,38 @@ test("a new refinery brings a harvester that fetches crystal without an order", 
     harvesters[0].getComponent(HarvesterComponent).maxCapacity = 100; // a short trip
     run(180);
     expect(getFactionResources(scene.match, "factionA").crystal).toBeGreaterThan(0);
+});
+
+test("selecting a mobile mine on a pre-generated map highlights copper seams and one-click Copper button sends it to mine copper", () => {
+    start({ mapData: loadHandmadeMapData("four-corners") });
+    order(unit("builder"));
+    const mineEntity = unit("mobile-mine");
+    scene.selectionSystem.clearSelection();
+    scene.selectionSystem.selectEntity(mineEntity);
+    scene.baseControls.refresh();
+
+    const seams = seamsForSelection({
+        selected: scene.selectionSystem.selectedEntities,
+        stripMines: scene.terrainRenderer.grid.stripMines,
+        entities: scene.world.entities,
+        world: scene.world
+    });
+    expect(seams.some((s) => s.resourceType === "copper" && s.label === "COPPER SEAM")).toBe(true);
+
+    const copperBtn = document.querySelector("[data-mine-resource=copper]");
+    expect(copperBtn).not.toBeNull();
+    expect(copperBtn.textContent).toMatch(/Copper \(\d+t/);
+
+    copperBtn.click();
+    run(60);
+
+    const mine = mineEntity.getComponent(MobileMineComponent);
+    expect(mine.unpacked).toBe(true);
+    expect(mine.resourceType).toBe("copper");
+
+    scene.baseControls.refresh();
+    expect(document.getElementById("mobile-mine-status")?.textContent).toMatch(/Digging Copper/);
+
+    run(120);
+    expect(getFactionResources(scene.match, "factionA").copper).toBeGreaterThan(0);
 });

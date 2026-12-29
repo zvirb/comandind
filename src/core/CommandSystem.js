@@ -306,11 +306,18 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.y !== undefined) out.y = p.y;
         return out;
     }
-    case COMMAND_TYPES.DEPLOY:
-        return {
+    case COMMAND_TYPES.DEPLOY: {
+        const out = {
             entityIds: normalizeEntityIds(p.entityIds),
             deployed: p.deployed === undefined ? true : Boolean(p.deployed)
         };
+        if (p.queued) out.queued = true;
+        if (Number.isInteger(p.tx) && Number.isInteger(p.ty)) {
+            out.tx = p.tx;
+            out.ty = p.ty;
+        }
+        return out;
+    }
     case COMMAND_TYPES.SUPERWEAPON:
         return {
             weaponId: p.weaponId,
@@ -1242,10 +1249,16 @@ export function executeCommand(command, context = {}) {
                 continue;
             }
             const cmdComp = entity.getComponent(CommandComponent);
+            const deployTarget = {
+                deployed: payload.deployed,
+                ...(Number.isInteger(payload.tx) && Number.isInteger(payload.ty) ? { tx: payload.tx, ty: payload.ty } : {})
+            };
             if (cmdComp) {
-                cmdComp.issueCommand("deploy", { deployed: payload.deployed }, false);
+                cmdComp.issueCommand("deploy", deployTarget, Boolean(payload.queued));
             }
-            entity.deployed = payload.deployed;
+            if (!payload.queued) {
+                entity.deployed = payload.deployed;
+            }
             affectedIds.push(entity.id);
             executedIds.push(entity.id);
         }

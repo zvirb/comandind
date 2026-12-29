@@ -132,7 +132,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         throw new Error("mapDataToTileGrid requires a TileMap or generated mapData");
     }
 
-    // M01 TileMap (has Uint8Array `terrain`)
+    // M01 TileMap or Uint8Array-backed playable mapData (M09 / M10 / M11)
     if (mapData.terrain instanceof Uint8Array && Number.isInteger(mapData.width) && Number.isInteger(mapData.height)) {
         const size = mapData.width * mapData.height;
         const richMask = new Uint8Array(size);
@@ -141,17 +141,41 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
                 if (mapData.flags[i] & 8) richMask[i] = 1;
             }
         }
+        const hasResourceOverlay = Array.isArray(mapData.resources) && mapData.resources.length > 0;
+        const tiles = hasResourceOverlay ? new Uint8Array(mapData.terrain) : mapData.terrain;
+        if (hasResourceOverlay) {
+            for (const field of mapData.resources) {
+                if (!Array.isArray(field)) continue;
+                for (const node of field) {
+                    if (!node) continue;
+                    const x = Math.trunc(node.x);
+                    const y = Math.trunc(node.y);
+                    if (x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) continue;
+                    const idx = y * mapData.width + x;
+                    tiles[idx] = TERRAIN.CRYSTAL;
+                    if (node.type === "blue" || node.rich) richMask[idx] = 1;
+                }
+            }
+        }
         return {
             width: mapData.width,
             height: mapData.height,
             tileSize: mapData.tileSize || tileSize,
-            biome: normalizeBiome(mapData.biome),
-            tiles: mapData.terrain,
+            biome: normalizeBiome(mapData.metadata?.climate ?? mapData.biome),
+            tiles,
             waterDepth: mapData.waterDepth instanceof Uint8Array && mapData.waterDepth.length === size
                 ? mapData.waterDepth
                 : computeWaterDepth(mapData.terrain, mapData.width, mapData.height, { addSandbanks: false }),
             richMask,
-            bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : []
+            stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
+            dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
+            marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
+            wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
+            blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
+            bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
+            startingPositions: Array.isArray(mapData.startingPositions)
+                ? mapData.startingPositions.map((p) => ({ ...p }))
+                : []
         };
     }
 

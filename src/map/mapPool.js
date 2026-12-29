@@ -3,66 +3,102 @@
  *
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
  * Each hand-made map serializes through M09's versioned RLE format (`saveMapFile`
- * / `loadMapFile`) so it uses the exact same pipeline as player-saved maps.
+ * / `loadMapFile`) so it uses the exact same pipeline as player-saved maps,
+ * complete with symmetric starter crystal fields, Blossom Trees, steel/concrete/
+ * copper strip mines, diesel seeps, marine oil seeps, wild herds, and bolide craters.
  */
 
-import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "./TileMap.js";
+import { DEFAULT_TILE_SIZE, TileMap } from "./TileMap.js";
 import { loadMapFile, saveMapFile } from "./mapFormat.js";
+import { layoutCatanBoardResources } from "./catanResourceLayout.js";
+import { connectMapRoads } from "./roadNetwork.js";
+import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 
 export const RANDOM_MAP_ID = "random";
 
-/** Fill an axis-aligned rectangle of tiles safely clamped inside the map. */
-function fillRect(tileMap, x0, y0, x1, y1, terrain) {
-    const minX = Math.max(0, Math.min(tileMap.width - 1, Math.trunc(x0)));
-    const maxX = Math.max(0, Math.min(tileMap.width - 1, Math.trunc(x1)));
-    const minY = Math.max(0, Math.min(tileMap.height - 1, Math.trunc(y0)));
-    const maxY = Math.max(0, Math.min(tileMap.height - 1, Math.trunc(y1)));
+const BIOME_GROUND_TILE = Object.freeze({
+    temperate: "sand-2",
+    desert: "sand-5",
+    winter: "sand-7"
+});
+
+const BASE_CLEAR_RADIUS = 12;
+const CENTRAL_ISLAND_EXTRA_RADIUS = 6;
+const previewDepositsCache = new Map();
+
+function hashMapIdSeed(mapId) {
+    let h = 0x811c9dc5;
+    const str = String(mapId || "");
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return (h >>> 0) || 1;
+}
+
+function inBounds(width, height, x, y) {
+    return x >= 0 && x < width && y >= 0 && y < height;
+}
+
+/** Fill an axis-aligned rectangle of tiles safely clamped inside `terrain2d`. */
+function fillRect2d(terrain2d, width, height, x0, y0, x1, y1, tileId) {
+    const minX = Math.max(0, Math.min(width - 1, Math.trunc(x0)));
+    const maxX = Math.max(0, Math.min(width - 1, Math.trunc(x1)));
+    const minY = Math.max(0, Math.min(height - 1, Math.trunc(y0)));
+    const maxY = Math.max(0, Math.min(height - 1, Math.trunc(y1)));
     for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
-            tileMap.setTerrain(x, y, terrain);
+            terrain2d[y][x] = tileId;
         }
     }
 }
 
-/** Fill a filled ellipse safely clamped inside the map. */
-function fillEllipse(tileMap, cx, cy, rx, ry, terrain) {
-    const minX = Math.max(0, Math.floor(cx - rx));
-    const maxX = Math.min(tileMap.width - 1, Math.ceil(cx + rx));
-    const minY = Math.max(0, Math.floor(cy - ry));
-    const maxY = Math.min(tileMap.height - 1, Math.ceil(cy + ry));
+/** Fill a lake ellipse with a 1-tile shore rim safely clamped inside `terrain2d`. */
+function fillLake2d(terrain2d, width, height, cx, cy, rx, ry) {
+    const shoreRx = rx + 1.2;
+    const shoreRy = ry + 1.2;
+    const minX = Math.max(0, Math.floor(cx - shoreRx));
+    const maxX = Math.min(width - 1, Math.ceil(cx + shoreRx));
+    const minY = Math.max(0, Math.floor(cy - shoreRy));
+    const maxY = Math.min(height - 1, Math.ceil(cy + shoreRy));
     const invRx2 = 1 / Math.max(1, rx * rx);
     const invRy2 = 1 / Math.max(1, ry * ry);
+    const invShoreRx2 = 1 / Math.max(1, shoreRx * shoreRx);
+    const invShoreRy2 = 1 / Math.max(1, shoreRy * shoreRy);
     for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
             const dx = x - cx;
             const dy = y - cy;
             if (dx * dx * invRx2 + dy * dy * invRy2 <= 1) {
-                tileMap.setTerrain(x, y, terrain);
+                terrain2d[y][x] = "water-1";
+            } else if (dx * dx * invShoreRx2 + dy * dy * invShoreRy2 <= 1 && terrain2d[y][x] !== "water-1") {
+                terrain2d[y][x] = "shore-1";
             }
         }
     }
 }
 
-/** Paint a crystal deposit cluster (marking rich tiles with flag bit 8). */
-function fillCrystalCluster(tileMap, cx, cy, radius, rich = false) {
-    fillEllipse(tileMap, cx, cy, radius, radius, TERRAIN.CRYSTAL);
-    if (!rich) return;
-    const minX = Math.max(0, Math.floor(cx - radius));
-    const maxX = Math.min(tileMap.width - 1, Math.ceil(cx + radius));
-    const minY = Math.max(0, Math.floor(cy - radius));
-    const maxY = Math.min(tileMap.height - 1, Math.ceil(cy + radius));
+/** Stamp a dry ground island with a 1-tile shore collar where a crystal vault sits inside a lake. */
+function stampIsland2d(terrain2d, width, height, cx, cy, radius, groundTile) {
+    const shoreR = radius + 1.2;
+    const minX = Math.max(0, Math.floor(cx - shoreR));
+    const maxX = Math.min(width - 1, Math.ceil(cx + shoreR));
+    const minY = Math.max(0, Math.floor(cy - shoreR));
+    const maxY = Math.min(height - 1, Math.ceil(cy + shoreR));
     for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
-            if (tileMap.getTerrain(x, y) === TERRAIN.CRYSTAL) {
-                const idx = y * tileMap.width + x;
-                tileMap.flags[idx] |= 8;
+            const d = Math.hypot(x - cx, y - cy);
+            if (d <= radius) {
+                terrain2d[y][x] = groundTile;
+            } else if (d <= shoreR && terrain2d[y][x] === "water-1") {
+                terrain2d[y][x] = "shore-1";
             }
         }
     }
 }
 
 /** Paint a straight road segment of half-width `halfW`, using bridges across water. */
-function paintRoad(tileMap, x0, y0, x1, y1, halfW = 2) {
+function paintRoad2d(terrain2d, width, height, x0, y0, x1, y1, halfW = 2) {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let i = 0; i <= steps; i++) {
         const t = i / steps;
@@ -70,12 +106,12 @@ function paintRoad(tileMap, x0, y0, x1, y1, halfW = 2) {
         const y = Math.round(y0 + (y1 - y0) * t);
         for (let py = y - halfW; py <= y + halfW; py++) {
             for (let px = x - halfW; px <= x + halfW; px++) {
-                if (px < 0 || py < 0 || px >= tileMap.width || py >= tileMap.height) continue;
-                const cur = tileMap.getTerrain(px, py);
-                if (cur === TERRAIN.WATER || cur === TERRAIN.BRIDGE) {
-                    tileMap.setTerrain(px, py, TERRAIN.BRIDGE);
+                if (!inBounds(width, height, px, py)) continue;
+                const cur = terrain2d[py][px];
+                if (cur === "water-1" || cur === "bridge-1") {
+                    terrain2d[py][px] = "bridge-1";
                 } else {
-                    tileMap.setTerrain(px, py, TERRAIN.ROAD);
+                    terrain2d[py][px] = "road-1";
                 }
             }
         }
@@ -170,7 +206,9 @@ export const MAP_POOL = Object.freeze([
             crystals: Object.freeze([
                 Object.freeze({ x: 0.5, y: 0.5, r: 0.048, rich: true }),
                 Object.freeze({ x: 0.24, y: 0.68, r: 0.03, rich: false }),
-                Object.freeze({ x: 0.76, y: 0.32, r: 0.03, rich: false })
+                Object.freeze({ x: 0.76, y: 0.32, r: 0.03, rich: false }),
+                Object.freeze({ x: 0.68, y: 0.24, r: 0.03, rich: false }),
+                Object.freeze({ x: 0.32, y: 0.76, r: 0.03, rich: false })
             ])
         })
     }),
@@ -209,7 +247,9 @@ export const MAP_POOL = Object.freeze([
                 Object.freeze({ x: 0.5, y: 0.1, r: 0.032, rich: false }),
                 Object.freeze({ x: 0.5, y: 0.9, r: 0.032, rich: false }),
                 Object.freeze({ x: 0.24, y: 0.26, r: 0.025, rich: false }),
-                Object.freeze({ x: 0.76, y: 0.74, r: 0.025, rich: false })
+                Object.freeze({ x: 0.76, y: 0.74, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.24, y: 0.74, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.76, y: 0.26, r: 0.025, rich: false })
             ])
         })
     }),
@@ -251,7 +291,11 @@ export const MAP_POOL = Object.freeze([
                 Object.freeze({ x: 0.24, y: 0.24, r: 0.025, rich: false }),
                 Object.freeze({ x: 0.76, y: 0.24, r: 0.025, rich: false }),
                 Object.freeze({ x: 0.24, y: 0.76, r: 0.025, rich: false }),
-                Object.freeze({ x: 0.76, y: 0.76, r: 0.025, rich: false })
+                Object.freeze({ x: 0.76, y: 0.76, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.5, y: 0.24, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.76, y: 0.5, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.5, y: 0.76, r: 0.025, rich: false }),
+                Object.freeze({ x: 0.24, y: 0.5, r: 0.025, rich: false })
             ])
         })
     })
@@ -280,39 +324,106 @@ export function buildHandmadeMapJson(mapId) {
     }
 
     const { width, height, biome, preview } = entry;
-    const tileMap = new TileMap({ width, height, tileSize: DEFAULT_TILE_SIZE, biome });
+    const mapSeed = hashMapIdSeed(entry.id);
+    const groundTile = BIOME_GROUND_TILE[biome] || BIOME_GROUND_TILE.temperate;
+    const terrain2d = Array.from({ length: height }, () => Array(width).fill(groundTile));
 
     for (const lake of preview.water) {
-        fillEllipse(tileMap, lake.x * width, lake.y * height, lake.rx * width, lake.ry * height, TERRAIN.WATER);
+        fillLake2d(terrain2d, width, height, lake.x * width, lake.y * height, lake.rx * width, lake.ry * height);
     }
-    for (const cliff of preview.cliffs) {
-        fillRect(tileMap, cliff.x0 * width, cliff.y0 * height, cliff.x1 * width, cliff.y1 * height, TERRAIN.CLIFF);
-    }
-    for (const road of preview.roads) {
-        paintRoad(tileMap, road.x0 * width, road.y0 * height, road.x1 * width, road.y1 * height, 2);
-    }
+
+    // If a curated crystal vault sits inside a lake (e.g. Frozen Basin's centre), build an island before bridges cross it
     for (const crystal of preview.crystals) {
-        fillCrystalCluster(tileMap, crystal.x * width, crystal.y * height, Math.max(2, Math.round(crystal.r * width)), crystal.rich);
+        const cx = Math.round(crystal.x * width);
+        const cy = Math.round(crystal.y * height);
+        if (inBounds(width, height, cx, cy) && (terrain2d[cy][cx] === "water-1" || terrain2d[cy][cx] === "shore-1")) {
+            stampIsland2d(terrain2d, width, height, cx, cy, 3 + CENTRAL_ISLAND_EXTRA_RADIUS, groundTile);
+        }
+    }
+
+    for (const cliff of preview.cliffs) {
+        fillRect2d(terrain2d, width, height, cliff.x0 * width, cliff.y0 * height, cliff.x1 * width, cliff.y1 * height, "rock-1");
+    }
+
+    for (const road of preview.roads) {
+        paintRoad2d(terrain2d, width, height, road.x0 * width, road.y0 * height, road.x1 * width, road.y1 * height, 2);
     }
 
     const startingPositions = entry.startingPositions.map((p, index) => {
         const x = Math.round(p.x * width);
         const y = Math.round(p.y * height);
-        // Clear non-road obstacles in a 6-tile radius while keeping roads right up to the inner HQ pad.
-        for (let py = y - 6; py <= y + 6; py++) {
-            for (let px = x - 6; px <= x + 6; px++) {
-                if (px < 0 || py < 0 || px >= width || py >= height) continue;
+        for (let py = y - BASE_CLEAR_RADIUS; py <= y + BASE_CLEAR_RADIUS; py++) {
+            for (let px = x - BASE_CLEAR_RADIUS; px <= x + BASE_CLEAR_RADIUS; px++) {
+                if (!inBounds(width, height, px, py)) continue;
+                if (Math.hypot(px - x, py - y) > BASE_CLEAR_RADIUS) continue;
                 const inner = Math.abs(px - x) <= 3 && Math.abs(py - y) <= 3;
-                if (inner || tileMap.getTerrain(px, py) !== TERRAIN.ROAD) {
-                    tileMap.setTerrain(px, py, TERRAIN.GROUND);
+                if (inner || terrain2d[py][px] !== "road-1") {
+                    terrain2d[py][px] = groundTile;
                 }
             }
         }
-        return { x, y, player: index + 1 };
+        return { x, y, player: index + 1, playerId: index };
     });
+
+    const layout = layoutCatanBoardResources(terrain2d, startingPositions, {
+        width,
+        height,
+        biome,
+        seed: mapSeed,
+        previewCrystals: preview.crystals,
+        tileSize: DEFAULT_TILE_SIZE
+    });
+
+    const { resources, stripMines, dieselSeeps, marineOilSeeps, wildHerds, blossomTrees, bolideCraters, hexCells } = layout;
+
+    connectMapRoads(terrain2d, {
+        startingPositions,
+        stripMines,
+        dieselSeeps,
+        wildHerds,
+        blossomTrees,
+        marineOilSeeps,
+        bolideCraters,
+        resources,
+        seed: mapSeed
+    });
+
+    // Keep inner 5x5 HQ pads strictly clear ground after road spurs connect
+    for (const sp of startingPositions) {
+        for (let py = sp.y - 2; py <= sp.y + 2; py++) {
+            for (let px = sp.x - 2; px <= sp.x + 2; px++) {
+                if (inBounds(width, height, px, py)) {
+                    terrain2d[py][px] = groundTile;
+                }
+            }
+        }
+    }
+
+    const grid = mapDataToTileGrid({
+        terrain: terrain2d,
+        resources,
+        stripMines,
+        bolideCraters,
+        biome,
+        metadata: { width, height, climate: biome }
+    }, DEFAULT_TILE_SIZE);
+    const tileMap = TileMap.fromTileGrid(grid);
+
+    previewDepositsCache.set(entry.id, Object.freeze([
+        ...stripMines.map((s) => Object.freeze({ x: s.centerX / width, y: s.centerY / height, resourceType: s.resourceType })),
+        ...dieselSeeps.map((s) => Object.freeze({ x: (s.seepTile?.x ?? s.x) / width, y: (s.seepTile?.y ?? s.y) / height, resourceType: "diesel" })),
+        ...wildHerds.map((h) => Object.freeze({ x: (h.x + 0.5) / width, y: (h.y + 0.5) / height, resourceType: "food" }))
+    ]));
 
     return saveMapFile({
         tileMap,
+        resources,
+        stripMines,
+        dieselSeeps,
+        marineOilSeeps,
+        wildHerds,
+        blossomTrees,
+        bolideCraters,
         startingPositions,
         meta: {
             id: entry.id,
@@ -321,9 +432,24 @@ export function buildHandmadeMapJson(mapId) {
             description: entry.description,
             maxPlayers: entry.maxPlayers,
             biome: entry.biome,
-            climate: entry.biome
+            climate: entry.biome,
+            seed: mapSeed,
+            catanHexCells: hexCells
         }
     });
+}
+
+/**
+ * Return cached normalized `[0..1]` deposit markers (`steel`, `concrete`,
+ * `copper`, `diesel`, `food`) for crisp Skirmish Setup previews.
+ */
+export function getHandmadePreviewDeposits(mapId) {
+    const entry = getMapPoolEntry(mapId);
+    if (entry.kind !== "handmade") return [];
+    if (!previewDepositsCache.has(entry.id)) {
+        buildHandmadeMapJson(entry.id);
+    }
+    return previewDepositsCache.get(entry.id) || [];
 }
 
 /**
@@ -347,6 +473,12 @@ export function loadHandmadeMapData(mapId) {
         resources: loaded.resources,
         stripMines: loaded.stripMines,
         dieselSeeps: loaded.dieselSeeps,
+        marineOilSeeps: loaded.marineOilSeeps,
+        wildHerds: loaded.wildHerds,
+        blossomTrees: loaded.blossomTrees,
+        bolideCraters: loaded.bolideCraters,
+        props: loaded.props,
+        neutralBuildings: loaded.neutralBuildings,
         metadata: {
             ...(loaded.meta || {}),
             width: tileMap.width,

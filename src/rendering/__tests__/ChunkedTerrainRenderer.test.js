@@ -114,6 +114,35 @@ describe("terrainChunkMath (M02)", () => {
         const grid2 = mapDataToTileGrid(tileMap);
         expect(grid2.biome).toBe("desert");
         expect(grid2.tiles[1]).toBe(TERRAIN.ROAD);
+
+        // Uint8Array-backed playable mapData (pre-generated & editor maps) forwards economy layers
+        const pregenLike = {
+            width: 8,
+            height: 8,
+            tileSize: 48,
+            biome: "temperate",
+            terrain: new Uint8Array(64).fill(TERRAIN.GROUND),
+            flags: new Uint8Array(64),
+            resources: [[{ x: 3, y: 3, type: "green" }, { x: 4, y: 4, type: "blue", rich: true }]],
+            stripMines: [{ id: "steel-p0", resourceType: "steel", x: 1, y: 1, width: 2, height: 2 }],
+            dieselSeeps: [{ id: "diesel-p0", x: 5, y: 5 }],
+            marineOilSeeps: [{ id: "marine-oil-p0", x: 6, y: 6, width: 2, height: 2, isMarine: true }],
+            wildHerds: [{ id: "herd-p0", x: 2, y: 5, animalCount: 4 }],
+            blossomTrees: [{ id: "blossom-f0", x: 3, y: 3, fieldIndex: 0 }],
+            bolideCraters: [{ id: "bolide-0", centerX: 4, centerY: 4 }],
+            startingPositions: [{ x: 1, y: 6, player: 1, playerId: 0 }]
+        };
+        const grid3 = mapDataToTileGrid(pregenLike, 48);
+        expect(grid3.tiles[3 * 8 + 3]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.tiles[4 * 8 + 4]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.richMask[4 * 8 + 4]).toBe(1);
+        expect(grid3.stripMines).toHaveLength(1);
+        expect(grid3.dieselSeeps).toHaveLength(1);
+        expect(grid3.marineOilSeeps).toHaveLength(1);
+        expect(grid3.wildHerds).toHaveLength(1);
+        expect(grid3.blossomTrees).toHaveLength(1);
+        expect(grid3.bolideCraters).toHaveLength(1);
+        expect(grid3.startingPositions).toHaveLength(1);
     });
 
     test("computes chunk dimensions and clamps partial edge rects", () => {

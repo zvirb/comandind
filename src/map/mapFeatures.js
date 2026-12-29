@@ -412,24 +412,48 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
         height: startPad * 2 + 1
     }));
 
-    const isClear = (rect, pad = 1) => {
+    const avoidRoads = Boolean(options.avoidRoads);
+    const minStartDist = Number.isFinite(options.minStartDist) && options.minStartDist > 0 ? options.minStartDist : 0;
+    const targetStartDist = Number.isFinite(options.targetStartDist) && options.targetStartDist > 0 ? options.targetStartDist : 22;
+    const overlapsRoadTile = (rect, pad = 0) => {
+        if (!avoidRoads || !Array.isArray(terrain) || terrain.length === 0) return false;
+        const y0 = Math.max(0, rect.y - pad);
+        const y1 = Math.min(height - 1, rect.y + rect.height - 1 + pad);
+        const x0 = Math.max(0, rect.x - pad);
+        const x1 = Math.min(width - 1, rect.x + rect.width - 1 + pad);
+        for (let ty = y0; ty <= y1; ty++) {
+            const row = terrain[ty];
+            if (!row) continue;
+            for (let tx = x0; tx <= x1; tx++) {
+                const t = row[tx];
+                if (typeof t === "string" && (t.startsWith("road-") || t.startsWith("bridge-"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+
+    const isClear = (rect, pad = 1, rejectRoads = false) => {
         if (rect.x < margin || rect.y < margin || rect.x + rect.width > width - margin || rect.y + rect.height > height - margin) {
             return false;
         }
         if (startRects.some((r) => rectsOverlap(r, rect, 1))) return false;
         if (occupiedRects.some((r) => rectsOverlap(r, rect, pad))) return false;
         if (overlapsAnyResource(rect, resources, pad)) return false;
+        if (rejectRoads && overlapsRoadTile(rect, 1)) return false;
         return true;
     };
 
     const marineOilSeeps = [];
     const maxSearch = Math.max(width, height);
+    const roadPasses = avoidRoads ? [true, false] : [false];
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
         const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
         const startRadius = Math.hypot(pos.x - centerX, pos.y - centerY);
-        const bayRadius = Math.min(Math.floor(minDim / 2) - half - margin - 2, Math.round(startRadius) + 22);
+        const bayRadius = Math.min(Math.floor(minDim / 2) - half - margin - 2, Math.round(startRadius) + targetStartDist);
 
         const idealCx = centerX + symRound(Math.cos(baseAngle) * bayRadius);
         const idealCy = centerY + symRound(Math.sin(baseAngle) * bayRadius);
@@ -439,21 +463,45 @@ export function placeMarineOilSeeps(terrain, startingPositions = [], options = {
         let bx = bx0;
         let by = by0;
         let found = false;
-        for (const pad of [1, 0]) {
-            for (let r = 0; r <= maxSearch && !found; r++) {
-                for (let oy = -r; oy <= r && !found; oy++) {
-                    for (let ox = -r; ox <= r && !found; ox++) {
-                        if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                        const cx = clampInt(bx0 + ox, margin, maxBx);
-                        const cy = clampInt(by0 + oy, margin, maxBy);
-                        const cand = { x: cx, y: cy, width: baySize, height: baySize };
-                        if (isClear(cand, pad)) {
-                            bx = cx;
-                            by = cy;
-                            found = true;
+        for (const rejectRoads of roadPasses) {
+            for (const pad of [1, 0]) {
+                for (let r = 0; r <= maxSearch && !found; r++) {
+                    let best = null;
+                    let bestStartDistErr = Infinity;
+                    let bestCenterDist = Infinity;
+                    for (let oy = -r; oy <= r; oy++) {
+                        for (let ox = -r; ox <= r; ox++) {
+                            if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
+                            const cx = clampInt(bx0 + ox, margin, maxBx);
+                            const cy = clampInt(by0 + oy, margin, maxBy);
+                            const distFromStart = Math.hypot(cx + half - pos.x, cy + half - pos.y);
+                            if (minStartDist > 0 && distFromStart < minStartDist) continue;
+                            const cand = { x: cx, y: cy, width: baySize, height: baySize };
+                            if (!isClear(cand, pad, rejectRoads)) continue;
+                            if (!avoidRoads) {
+                                best = { x: cx, y: cy };
+                                break;
+                            }
+                            const startDistErr = Math.abs(distFromStart - targetStartDist);
+                            const centerDist = Math.hypot(cx + half - centerX, cy + half - centerY);
+                            if (
+                                startDistErr < bestStartDistErr - 1e-6
+                                || (Math.abs(startDistErr - bestStartDistErr) <= 1e-6 && centerDist < bestCenterDist - 1e-6)
+                            ) {
+                                bestStartDistErr = startDistErr;
+                                bestCenterDist = centerDist;
+                                best = { x: cx, y: cy };
+                            }
                         }
+                        if (best && !avoidRoads) break;
+                    }
+                    if (best) {
+                        bx = best.x;
+                        by = best.y;
+                        found = true;
                     }
                 }
+                if (found) break;
             }
             if (found) break;
         }
@@ -959,43 +1007,74 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         occupiedRects.push({ x: crater.x, y: crater.y, width: crater.width, height: crater.height });
     }
 
-    const isClear = (rect) => {
+    const avoidRoads = Boolean(options.avoidRoads);
+    const overlapsRoad = (rect, pad = 0) => {
+        if (!avoidRoads || !Array.isArray(terrain) || terrain.length === 0) return false;
+        const y0 = Math.max(0, rect.y - pad);
+        const y1 = Math.min(height - 1, rect.y + rect.height - 1 + pad);
+        const x0 = Math.max(0, rect.x - pad);
+        const x1 = Math.min(width - 1, rect.x + rect.width - 1 + pad);
+        for (let ty = y0; ty <= y1; ty++) {
+            const row = terrain[ty];
+            if (!row) continue;
+            for (let tx = x0; tx <= x1; tx++) {
+                const t = row[tx];
+                if (typeof t === "string" && (t.startsWith("road-") || t.startsWith("bridge-"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+
+    const isClear = (rect, rejectRoads = false, roadPad = 0) => {
         if (rect.x < margin || rect.y < margin || rect.x + rect.width > width - margin || rect.y + rect.height > height - margin) {
             return false;
         }
         if (occupiedRects.some((r) => rectsOverlap(r, rect, 1))) return false;
         if (overlapsAnyResource(rect, resources, 1)) return false;
+        if (rejectRoads && overlapsRoad(rect, roadPad)) return false;
         return true;
     };
 
-    const findFreeSpot = (idealX, idealY, w, h, refPos = null, targetDist = null) => {
+    const findFreeSpot = (idealX, idealY, w, h, refPos = null, targetDist = null, roadPad = 0) => {
         const bx = clampInt(idealX, margin, Math.max(margin, width - w - margin));
         const by = clampInt(idealY, margin, Math.max(margin, height - h - margin));
         const localMaxX = Math.max(margin, width - w - margin);
         const localMaxY = Math.max(margin, height - h - margin);
-        for (let r = 0; r <= 18; r++) {
-            let best = null;
-            let bestDistErr = Infinity;
-            let bestIdealDist = Infinity;
-            for (let oy = -r; oy <= r; oy++) {
-                for (let ox = -r; ox <= r; ox++) {
-                    if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                    const cx = clampInt(bx + ox, margin, localMaxX);
-                    const cy = clampInt(by + oy, margin, localMaxY);
-                    const rect = { x: cx, y: cy, width: w, height: h };
-                    if (!isClear(rect)) continue;
-                    const idealDist = Math.hypot(cx - idealX, cy - idealY);
-                    const distErr = refPos && Number.isFinite(targetDist)
-                        ? Math.abs(Math.hypot(cx + (w - 1) / 2 - refPos.x, cy + (h - 1) / 2 - refPos.y) - targetDist)
-                        : idealDist;
-                    if (distErr < bestDistErr - 1e-6 || (Math.abs(distErr - bestDistErr) <= 1e-6 && idealDist < bestIdealDist)) {
-                        bestDistErr = distErr;
-                        bestIdealDist = idealDist;
-                        best = { x: cx, y: cy };
+        const passes = avoidRoads ? [true, false] : [false];
+        for (const rejectRoads of passes) {
+            for (let r = 0; r <= 18; r++) {
+                let best = null;
+                let bestDistErr = Infinity;
+                let bestIdealDist = Infinity;
+                let bestCenterDist = Infinity;
+                for (let oy = -r; oy <= r; oy++) {
+                    for (let ox = -r; ox <= r; ox++) {
+                        if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
+                        const cx = clampInt(bx + ox, margin, localMaxX);
+                        const cy = clampInt(by + oy, margin, localMaxY);
+                        const rect = { x: cx, y: cy, width: w, height: h };
+                        if (!isClear(rect, rejectRoads, roadPad)) continue;
+                        const idealDist = Math.hypot(cx - idealX, cy - idealY);
+                        const distErr = refPos && Number.isFinite(targetDist)
+                            ? Math.abs(Math.hypot(cx + (w - 1) / 2 - refPos.x, cy + (h - 1) / 2 - refPos.y) - targetDist)
+                            : idealDist;
+                        const centerDist = Math.hypot(cx + (w - 1) / 2 - centerX, cy + (h - 1) / 2 - centerY);
+                        if (
+                            distErr < bestDistErr - 1e-6
+                            || (Math.abs(distErr - bestDistErr) <= 1e-6 && idealDist < bestIdealDist - 1e-6)
+                            || (Math.abs(distErr - bestDistErr) <= 1e-6 && Math.abs(idealDist - bestIdealDist) <= 1e-6 && centerDist < bestCenterDist - 1e-6)
+                        ) {
+                            bestDistErr = distErr;
+                            bestIdealDist = idealDist;
+                            bestCenterDist = centerDist;
+                            best = { x: cx, y: cy };
+                        }
                     }
                 }
+                if (best) return best;
             }
-            if (best) return best;
         }
         return { x: bx, y: by };
     };
@@ -1020,11 +1099,11 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         occupiedRects.push({ x: dPos.x, y: dPos.y, width: 3, height: 3 });
         clearRect(terrain, { x: dPos.x, y: dPos.y, width: 3, height: 3 }, "sand-1");
 
-        // 2. Wild herd (2x2 open passable grazing spot)
+        // 2. Wild herd (2x2 open passable grazing spot, 1-tile clear margin around it)
         const hAngle = baseAngle - Math.PI * 0.78;
         const hIdealX = pos.x + symRound(Math.cos(hAngle) * herdDist) - 1;
         const hIdealY = pos.y + symRound(Math.sin(hAngle) * herdDist) - 1;
-        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2, pos, herdDist);
+        const hPos = findFreeSpot(hIdealX, hIdealY, 2, 2, pos, herdDist, 1);
         const herd = createWildHerd({ id: `herd-p${pid}`, x: hPos.x, y: hPos.y, ownerPlayerId: pid });
         wildHerds.push(herd);
         occupiedRects.push({ x: hPos.x, y: hPos.y, width: 2, height: 2 });
@@ -1054,7 +1133,8 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
             width,
             height,
             resources,
-            occupiedRects
+            occupiedRects,
+            avoidRoads
         })
         : [];
 

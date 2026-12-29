@@ -377,11 +377,21 @@ export class BigMapOverlay {
                 ctx.arc(at.x, at.y, 4.5, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
-                if (Number.isFinite(site.remaining)) {
+                const typeLabel = site.resourceType === "copper"
+                    ? "Copper"
+                    : site.resourceType === "steel"
+                        ? "Steel"
+                        : site.resourceType === "concrete"
+                            ? "Concrete"
+                            : "";
+                const labelText = Number.isFinite(site.remaining)
+                    ? `${typeLabel ? `${typeLabel} ` : ""}${Math.round(site.remaining)}`
+                    : typeLabel;
+                if (labelText) {
                     ctx.fillStyle = "#F2EFE6";
                     ctx.font = "600 10px monospace";
                     ctx.textAlign = "center";
-                    ctx.fillText(String(Math.round(site.remaining)), at.x, at.y - 8);
+                    ctx.fillText(labelText, at.x, at.y - 8);
                 }
             }
             for (const seep of this.getSeeps() || []) {

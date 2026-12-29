@@ -19,7 +19,7 @@ import {
     normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
-import { getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
+import { getHandmadePreviewDeposits, getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
 import {
     BIOME_COLORS,
     FACTION_SKINS,
@@ -485,6 +485,32 @@ export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex =
             ctx.beginPath();
             ctx.arc(crystal.x * pw, crystal.y * ph, Math.max(3, crystal.r * Math.min(pw, ph) * 0.72), 0, Math.PI * 2);
             ctx.fill();
+        }
+        // Show exact Catan board quarry, seep, and herd markers from the map builder
+        const DEPOSIT_COLORS = {
+            steel: "#6e9bb8",
+            concrete: "#94a3b8",
+            copper: "#f97316",
+            diesel: "#d97706",
+            food: "#eab308"
+        };
+        for (const dep of getHandmadePreviewDeposits(mapEntry.id)) {
+            const px = Math.max(3, Math.min(pw - 3, dep.x * pw));
+            const py = Math.max(3, Math.min(ph - 3, dep.y * ph));
+            ctx.fillStyle = DEPOSIT_COLORS[dep.resourceType] || "#94a3b8";
+            ctx.strokeStyle = "#0B0D10";
+            ctx.lineWidth = 1;
+            if (dep.resourceType === "diesel" || dep.resourceType === "food") {
+                ctx.beginPath();
+                ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.rect(px - 2.5, py - 2.5, 5, 5);
+                ctx.fill();
+                ctx.stroke();
+            }
         }
     } else {
         const rng = createSeededRng(normalizeSeed(setup.seed));

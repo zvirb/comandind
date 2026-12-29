@@ -9,7 +9,8 @@
  */
 
 import { DEFAULT_TILE_SIZE, TERRAIN, TileMap, WATER_DEPTH } from "../map/TileMap.js";
-import { createDieselSeep, createMarineOilSeep } from "../map/mapFeatures.js";
+import { createDieselSeep, createMarineOilSeep, createWildHerd } from "../map/mapFeatures.js";
+import { createStripMineSite } from "../map/stripMines.js";
 import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
 import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
 import { resolveAutotileGrid } from "../mapgen/AutoTiler.js";
@@ -39,8 +40,12 @@ export const EDITOR_TOOLS = Object.freeze({
     bridge: Object.freeze({ id: "bridge", label: "Bridge", category: "terrain", terrain: TERRAIN.BRIDGE, swatch: "#7F7058" }),
     "crystal-green": Object.freeze({ id: "crystal-green", label: "Crystal", category: "resource", resourceType: "green", swatch: "#4CB8FF" }),
     "crystal-blue": Object.freeze({ id: "crystal-blue", label: "Rich Crystal", category: "resource", resourceType: "blue", swatch: "#7B61FF" }),
+    "steel-mine": Object.freeze({ id: "steel-mine", label: "Steel Pit", category: "resource", resourceType: "steel", swatch: "#6E9BB8" }),
+    "concrete-mine": Object.freeze({ id: "concrete-mine", label: "Concrete Pit", category: "resource", resourceType: "concrete", swatch: "#94A3B8" }),
+    "copper-mine": Object.freeze({ id: "copper-mine", label: "Copper Pit", category: "resource", resourceType: "copper", swatch: "#D97B4F" }),
     "diesel-seep": Object.freeze({ id: "diesel-seep", label: "Diesel Seep", category: "resource", swatch: "#D97706" }),
     "marine-seep": Object.freeze({ id: "marine-seep", label: "Marine Seep", category: "resource", swatch: "#38BDF8" }),
+    "wild-herd": Object.freeze({ id: "wild-herd", label: "Wild Herd", category: "resource", resourceType: "food", swatch: "#EAB308" }),
     start: Object.freeze({ id: "start", label: "Start Pos", category: "object", swatch: "#2E86DE" }),
     "prop-rock": Object.freeze({ id: "prop-rock", label: "Rock Prop", category: "object", propKind: "rock", swatch: "#6B7280" }),
     "prop-tree": Object.freeze({ id: "prop-tree", label: "Tree Prop", category: "object", propKind: "tree", swatch: "#2D6A4F" }),
@@ -93,8 +98,11 @@ export class MapEditorModel {
         this.resources = new Map();
         this.startingPositions = [];
         this.props = [];
+        this.stripMines = [];
         this.dieselSeeps = [];
         this.marineOilSeeps = [];
+        this.wildHerds = [];
+        this.blossomTrees = [];
         this.bolideCraters = [];
         this.undoStack = [];
         this.redoStack = [];
@@ -167,8 +175,11 @@ export class MapEditorModel {
         this.resources = loaded.resources;
         this.startingPositions = loaded.startingPositions;
         this.props = loaded.props;
+        this.stripMines = loaded.stripMines;
         this.dieselSeeps = loaded.dieselSeeps;
         this.marineOilSeeps = loaded.marineOilSeeps;
+        this.wildHerds = loaded.wildHerds;
+        this.blossomTrees = loaded.blossomTrees;
         this.bolideCraters = loaded.bolideCraters;
         this.revision++;
     }
@@ -201,8 +212,11 @@ export class MapEditorModel {
         this.resources = nextRes;
         this.startingPositions = this.startingPositions.filter((s) => s.x < w && s.y < h);
         this.props = this.props.filter((p) => p.x < w && p.y < h);
+        this.stripMines = this.stripMines.filter((s) => s.x + s.width <= w && s.y + s.height <= h);
         this.dieselSeeps = this.dieselSeeps.filter((s) => s.x < w && s.y < h);
         this.marineOilSeeps = this.marineOilSeeps.filter((s) => s.x + s.width <= w && s.y + s.height <= h);
+        this.wildHerds = this.wildHerds.filter((s) => s.x < w && s.y < h);
+        this.blossomTrees = this.blossomTrees.filter((t) => t.x < w && t.y < h);
         this.bolideCraters = this.bolideCraters.filter((c) => c.x + c.width <= w && c.y + c.height <= h);
         this.revision++;
         return true;
@@ -217,8 +231,11 @@ export class MapEditorModel {
         this.resources.clear();
         this.startingPositions = [];
         this.props = [];
+        this.stripMines = [];
         this.dieselSeeps = [];
         this.marineOilSeeps = [];
+        this.wildHerds = [];
+        this.blossomTrees = [];
         this.bolideCraters = [];
         this.revision++;
     }
@@ -273,6 +290,49 @@ export class MapEditorModel {
                 });
                 changed = true;
             }
+        } else if (tool === "steel-mine" || tool === "concrete-mine" || tool === "copper-mine") {
+            const resourceType = spec.resourceType;
+            const pitW = Math.min(12, this.width);
+            const pitH = Math.min(12, this.height);
+            const px = clampInt(cx - Math.floor(pitW / 2), 0, Math.max(0, this.width - pitW));
+            const py = clampInt(cy - Math.floor(pitH / 2), 0, Math.max(0, this.height - pitH));
+            for (let y = py; y < py + pitH; y++) {
+                for (let x = px; x < px + pitW; x++) {
+                    if (this.tileMap.getTerrain(x, y) === TERRAIN.WATER || this.tileMap.getTerrain(x, y) === TERRAIN.CLIFF) {
+                        this.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                    }
+                    this.resources.delete(keyOf(x, y));
+                }
+            }
+            this.stripMines = this.stripMines.filter(
+                (s) => (s.x + s.width <= px || px + pitW <= s.x || s.y + s.height <= py || py + pitH <= s.y)
+            );
+            this.stripMines.push(createStripMineSite({
+                id: `${resourceType}-ed-${px}-${py}`,
+                x: px,
+                y: py,
+                width: pitW,
+                height: pitH,
+                resourceType,
+                expansion: resourceType === "copper",
+                lobeMode: resourceType === "concrete" ? "canyon" : "wings",
+                rampCount: 1,
+                pocketCount: 2
+            }));
+            changed = true;
+        } else if (tool === "wild-herd") {
+            const hx = clampInt(cx, 0, Math.max(0, this.width - 2));
+            const hy = clampInt(cy, 0, Math.max(0, this.height - 2));
+            for (let y = hy; y < hy + 2; y++) {
+                for (let x = hx; x < hx + 2; x++) {
+                    if (!this.inBounds(x, y)) continue;
+                    this.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                    this.resources.delete(keyOf(x, y));
+                }
+            }
+            this.wildHerds = this.wildHerds.filter((h) => !(h.x === hx && h.y === hy));
+            this.wildHerds.push(createWildHerd({ id: `herd-ed-${hx}-${hy}`, x: hx, y: hy }));
+            changed = true;
         } else if (tool === "diesel-seep") {
             for (let dy = -1; dy <= 1; dy++) {
                 for (let dx = -1; dx <= 1; dx++) {
@@ -357,6 +417,16 @@ export class MapEditorModel {
                 const prevDiesel = this.dieselSeeps.length;
                 this.dieselSeeps = this.dieselSeeps.filter((s) => !(s.x === x && s.y === y));
                 if (this.dieselSeeps.length !== prevDiesel) changed = true;
+                const prevMines = this.stripMines.length;
+                this.stripMines = this.stripMines.filter(
+                    (s) => !(x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height)
+                );
+                if (this.stripMines.length !== prevMines) changed = true;
+                const prevHerds = this.wildHerds.length;
+                this.wildHerds = this.wildHerds.filter(
+                    (h) => !(x >= h.x && x < h.x + (h.width || 2) && y >= h.y && y < h.y + (h.height || 2))
+                );
+                if (this.wildHerds.length !== prevHerds) changed = true;
                 const prevMarine = this.marineOilSeeps.length;
                 this.marineOilSeeps = this.marineOilSeeps.filter(
                     (s) => !(x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height)
@@ -422,8 +492,11 @@ export class MapEditorModel {
         return saveMapFile({
             tileMap: this.tileMap,
             resources: resourceList.length > 0 ? [resourceList] : [],
+            stripMines: this.stripMines,
             dieselSeeps: this.dieselSeeps,
             marineOilSeeps: this.marineOilSeeps,
+            wildHerds: this.wildHerds,
+            blossomTrees: this.blossomTrees,
             bolideCraters: this.bolideCraters,
             startingPositions: this.startingPositions,
             props: this.props,
@@ -457,8 +530,11 @@ export class MapEditorModel {
         }
         model.startingPositions = cloneObj(loaded.startingPositions);
         model.props = cloneObj(loaded.props);
+        model.stripMines = cloneObj(loaded.stripMines);
         model.dieselSeeps = cloneObj(loaded.dieselSeeps);
         model.marineOilSeeps = cloneObj(loaded.marineOilSeeps);
+        model.wildHerds = cloneObj(loaded.wildHerds);
+        model.blossomTrees = cloneObj(loaded.blossomTrees);
         model.bolideCraters = cloneObj(loaded.bolideCraters);
         return model;
     }
@@ -478,9 +554,11 @@ export class MapEditorModel {
             waterDepth: new Uint8Array(this.tileMap.waterDepth),
             startingPositions: cloneObj(this.startingPositions),
             resources: resourceList.length > 0 ? [resourceList] : [],
-            stripMines: [],
+            stripMines: cloneObj(this.stripMines),
             dieselSeeps: cloneObj(this.dieselSeeps),
             marineOilSeeps: cloneObj(this.marineOilSeeps),
+            wildHerds: cloneObj(this.wildHerds),
+            blossomTrees: cloneObj(this.blossomTrees),
             bolideCraters: cloneObj(this.bolideCraters),
             props: cloneObj(this.props),
             metadata: {
