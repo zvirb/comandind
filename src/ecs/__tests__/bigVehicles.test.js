@@ -122,7 +122,10 @@ test("a big vehicle keeps others off its ground", () => {
 function deploy(builder) {
     builder.getComponent(CommandComponent).issueCommand("deploy", { deployed: true });
 }
-const yardOf = ({ world }) => [...world.entities].find((entity) => entity.getComponent(BuildingComponent)?.buildingType === "hq");
+const yardOf = ({ world }) => [...world.entities].find((entity) => {
+    const b = entity.getComponent(BuildingComponent);
+    return b?.isHeadquarters || b?.buildingType === "hq";
+});
 
 test("a builder leaves the factory, passes between two buildings and unpacks", () => {
     const game = setup({ width: 50 });

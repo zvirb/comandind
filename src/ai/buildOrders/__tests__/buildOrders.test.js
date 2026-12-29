@@ -7,7 +7,7 @@ import path from "node:path";
 import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../../../core/GameLoop.js";
 const SIM_TICK_MS = 1000 / DEFAULT_SIM_TICK_HZ;
-import { FACTION_IDS } from "../../../data/gameData.js";
+import { FACTION_IDS, headquartersIdForFaction, resolveForFaction } from "../../../data/gameData.js";
 import { ProductionQueue } from "../../../ecs/building/ProductionQueue.js";
 import { createMatchState, addFactionResource } from "../../../game/matchState.js";
 import { AIOpponent, createBuildOrderNode } from "../../behaviorTree/index.js";
@@ -55,14 +55,17 @@ function simulateOpening(factionId, opening, { startingResources = RULES.startin
         decisionIntervalMs: 250
     });
 
+    const hqId = headquartersIdForFaction(BUILDINGS, factionId);
+    const barracksId = resolveForFaction("barracks", "buildings", factionId, BUILDINGS) || "barracks";
+    const factoryId = resolveForFaction("factory", "buildings", factionId, BUILDINGS) || "factory";
     const queues = {
-        hq: new ProductionQueue({ faction: factionId, producerType: "hq" }),
-        barracks: new ProductionQueue({ faction: factionId, producerType: "barracks" }),
-        factory: new ProductionQueue({ faction: factionId, producerType: "factory" })
+        [hqId]: new ProductionQueue({ faction: factionId, producerType: hqId }),
+        [barracksId]: new ProductionQueue({ faction: factionId, producerType: barracksId }),
+        [factoryId]: new ProductionQueue({ faction: factionId, producerType: factoryId })
     };
-    const ownedCounts = { hq: 1 };
+    const ownedCounts = { [hqId]: 1 };
     const queuedCounts = {};
-    const completedBuildings = new Set(["hq"]);
+    const completedBuildings = new Set([hqId]);
 
     let elapsedMs = 0;
     let tick = 0;
@@ -91,8 +94,8 @@ function simulateOpening(factionId, opening, { startingResources = RULES.startin
             const def = category === "building" ? BUILDINGS[itemId] : UNITS[itemId];
             if (!def) continue;
             const producer = category === "building"
-                ? "hq"
-                : (def.class === "infantry" ? "barracks" : "factory");
+                ? hqId
+                : (def.class === "infantry" ? barracksId : factoryId);
             const queue = queues[producer];
             if (!queue) continue;
             const res = queue.enqueue({

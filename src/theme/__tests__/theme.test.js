@@ -65,12 +65,13 @@ describe("HUD layout", () => {
     const sizes = [[1280, 720], [1920, 1080], [2560, 1080], [3440, 1440]];
     const cases = sizes.flatMap(([w, h]) => UI_SCALES.map((s) => [w, h, s]));
 
-    // The fullest build tab must fit without scrolling (DS22: nothing clipped at 1280x720 and 125%).
-    const inTab = (list, ...classes) => Object.values(list).filter((u) => classes.includes(u.class) && u.buildMenu !== false && u.movementClass !== "naval").length;
-    const fullestTab = Math.max(
-        inTab(units, "vehicle"),
-        Object.keys(buildings).filter((id) => id !== "_note" && buildings[id].buildMenu !== false && !["turret", "aa-site", "wall", "superweapon"].includes(id)).length
-    );
+    // DS09 section 1-2: 3 columns of 4:3 build tiles, at least 6 visible rows (18 tiles) before whole-row scrolling.
+    const MIN_VISIBLE_CAMEOS = 18;
+
+    test("unit and building catalogs exceed one cameo page", () => {
+        expect(Object.keys(units).length).toBeGreaterThan(MIN_VISIBLE_CAMEOS);
+        expect(Object.keys(buildings).length).toBeGreaterThan(MIN_VISIBLE_CAMEOS);
+    });
 
     test.each(cases)("%i x %i at %f fits on screen without overlaps", (width, height, scale) => {
         const l = hudLayout(width, height, scale);
@@ -83,7 +84,8 @@ describe("HUD layout", () => {
         expect(apart(l.selection, l.alerts)).toBe(true);
         expect(apart(l.banner, l.alerts)).toBe(true);
         expect(apart(l.world, l.sidebar)).toBe(true);
-        expect(l.cameo.rows * l.cameo.columns).toBeGreaterThanOrEqual(fullestTab);
+        expect(l.cameo.columns).toBe(3);
+        expect(l.cameo.rows * l.cameo.columns).toBeGreaterThanOrEqual(MIN_VISIBLE_CAMEOS);
         expect(l.tabs.width / BUILD_TABS.length).toBeGreaterThanOrEqual(28);
     });
 });
