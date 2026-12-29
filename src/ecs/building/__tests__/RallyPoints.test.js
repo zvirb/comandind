@@ -164,12 +164,12 @@ describe("B05: Rally points", () => {
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [barracks.id], ...infRally });
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [factory.id], ...vehRally });
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "rifle", category: "unit", buildingId: barracks.id });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: factory.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "containment-rifleman", category: "unit", buildingId: barracks.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: factory.id });
         game.run(25);
 
-        const [rifle] = game.unitsOf("rifle");
-        const [scout] = game.unitsOf("scout");
+        const [rifle] = game.unitsOf("containment-rifleman");
+        const [scout] = game.unitsOf("patrol-car");
         expect(rifle).toBeTruthy();
         expect(scout).toBeTruthy();
 
@@ -202,9 +202,9 @@ describe("B05: Rally points", () => {
         expect(factory.getComponent(CommandComponent).rallyPoint).toBeNull();
         expect(events).toEqual([expect.objectContaining({ type: COMMAND_TYPES.SET_RALLY, entityIds: [factory.id], x: null, y: null })]);
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: factory.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: factory.id });
         game.run(3);
-        const [scout] = game.unitsOf("scout");
+        const [scout] = game.unitsOf("patrol-car");
         expect(scout).toBeTruthy();
         expect(scout.getComponent(MovementComponent).isMoving).toBe(false);
         expect(scout.getComponent(CommandComponent).currentCommand).toBeNull();
@@ -220,12 +220,12 @@ describe("B05: Rally points", () => {
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [factory.id], ...rally });
 
         for (let i = 0; i < 3; i++) {
-            game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: factory.id });
+            game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: factory.id });
             game.run(0.5);
         }
         game.run(25);
 
-        const scouts = game.unitsOf("scout");
+        const scouts = game.unitsOf("patrol-car");
         expect(scouts).toHaveLength(3);
         for (const s of scouts) {
             const p = s.getComponent(TransformComponent);
@@ -255,8 +255,8 @@ describe("B05: Rally points", () => {
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [f1.id], ...r1 });
         game.order(COMMAND_TYPES.SET_RALLY, { entityIds: [f2.id], ...r2 });
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: f1.id });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: f2.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: f1.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: f2.id });
         game.run(2);
 
         const [harvester] = game.unitsOf("harvester");
@@ -264,7 +264,7 @@ describe("B05: Rally points", () => {
         expect(harvester.getComponent(CommandComponent).currentCommand).toBeNull();
         expect(harvester.getComponent(MovementComponent).isMoving).toBe(false);
 
-        const scouts = game.unitsOf("scout");
+        const scouts = game.unitsOf("patrol-car");
         expect(scouts).toHaveLength(2);
         const targets = scouts.map((s) => s.getComponent(MovementComponent)).map((m) => ({ x: m.targetX, y: m.targetY }));
         expect(targets).toEqual(expect.arrayContaining([
@@ -317,7 +317,7 @@ describe("B05: Rally points", () => {
         const rally = { x: 25.5 * T, y: 15.5 * T };
         const rec = new ReplayRecorder({ seed: 11, mapName: "rally", rulesVersion: "1" });
         const cmd1 = createCommand(COMMAND_TYPES.SET_RALLY, { entityIds: [runA.f.id], ...rally }, { tick: runA.g.world.tick + 1, playerId: "factionA", seq: 0 });
-        const cmd2 = createCommand(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: runA.f.id }, { tick: runA.g.world.tick + 2, playerId: "factionA", seq: 0 });
+        const cmd2 = createCommand(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: runA.f.id }, { tick: runA.g.world.tick + 2, playerId: "factionA", seq: 0 });
         rec.recordCommand(cmd1);
         rec.recordCommand(cmd2);
         runA.g.commands.enqueue(cmd1.type, cmd1.payload, { tick: cmd1.tick, playerId: cmd1.playerId });
@@ -334,7 +334,7 @@ describe("B05: Rally points", () => {
         });
         runA.g.run(12);
         const expectedHash = hashSimState(runA.g.world, runA.g.match);
-        const expectedScout = runA.g.unitsOf("scout")[0];
+        const expectedScout = runA.g.unitsOf("patrol-car")[0];
         expect(expectedScout).toBeTruthy();
 
         const loadedWorld = new World();
@@ -396,7 +396,7 @@ describe("B05: Rally points", () => {
             runB.g.world.stepFixedTick(1 / 15);
         }
         expect(runB.f.getComponent(CommandComponent).rallyPoint).toEqual(rally);
-        expect(runB.g.unitsOf("scout")).toHaveLength(1);
+        expect(runB.g.unitsOf("patrol-car")).toHaveLength(1);
     });
 
     test("dead producer's cleared health does not qualify as rally producer", () => {

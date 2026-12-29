@@ -58,6 +58,8 @@ import {
 import { recordIncomingFire } from "./stances.js";
 import { notifyOutOfReachHit } from "./outOfReachReaction.js";
 import { getUnitCombatModifiers } from "./veterancy.js";
+import { AircraftComponent } from "../air/AirUnits.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -82,6 +84,7 @@ export function createProjectileRecord() {
         blockedBy: null,
         blocker: null,
         missed: false,
+        whistleWarned: false,
         wireGuided: false,
         wireBroken: false,
         wireBreakReason: null,
@@ -131,6 +134,7 @@ export function resetProjectileRecord(p) {
     p.blockedBy = null;
     p.blocker = null;
     p.missed = false;
+    p.whistleWarned = false;
     p.wireGuided = false;
     p.wireBroken = false;
     p.wireBreakReason = null;
@@ -187,6 +191,7 @@ export class ProjectileSystem extends System {
         maxPoolSize = DEFAULT_POOL_MAX_SIZE,
         onImpact = null,
         onFire = null,
+        onWhistle = null,
         friendlyFire = true,
         tileMap = null,
         getCraters = null,
@@ -211,6 +216,7 @@ export class ProjectileSystem extends System {
         this.onImpact = typeof onImpact === "function" ? onImpact : null;
         this.impactListeners = [];
         this.onFire = typeof onFire === "function" ? onFire : null; // called before the shot flies or hits
+        this.onWhistle = typeof onWhistle === "function" ? onWhistle : null;
         this.activeProjectiles = [];
         this.nextProjectileId = 1;
 
@@ -361,7 +367,9 @@ export class ProjectileSystem extends System {
         p.traveled = 0;
         p.elapsed = 0;
         p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
-            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            ? (weapon?.peakHeightPx > 0
+                ? Math.min(weapon.peakHeightPx, Math.max(72, dist * BALLISTIC_ARC_FACTOR))
+                : Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR)))
             : 0;
         p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
         if (dist > 0) {
@@ -375,6 +383,7 @@ export class ProjectileSystem extends System {
         }
         p.x = targetX;
         p.y = targetY;
+        this._checkWhistleWarning(p);
         const impact = this._resolveImpact(p, null);
         this._release(p);
         return { type: PROJECTILES.BALLISTIC, trajectory, hit: true, missed: false, impact };
@@ -646,7 +655,9 @@ export class ProjectileSystem extends System {
         p.traveled = 0;
         p.elapsed = 0;
         p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
-            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            ? (weapon?.peakHeightPx > 0
+                ? Math.min(weapon.peakHeightPx, Math.max(72, dist * BALLISTIC_ARC_FACTOR))
+                : Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR)))
             : 0;
         p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
 
@@ -663,6 +674,7 @@ export class ProjectileSystem extends System {
         // Zero-distance launch: detonate immediately and recycle cleanly.
         p.x = aimX;
         p.y = aimY;
+        this._checkWhistleWarning(p);
         const hitEntity = !p.missed && isTargetAlive(target, target.id) ? target : null;
         const impact = this._resolveImpact(p, hitEntity);
         this._release(p);
@@ -934,14 +946,39 @@ export class ProjectileSystem extends System {
             }
 
             if (impacted) {
+                this._checkWhistleWarning(p);
                 this._resolveImpact(p, hitEntity);
                 this._release(p);
             } else {
+                this._checkWhistleWarning(p);
                 this.activeProjectiles[writeIdx++] = p;
             }
         }
 
         this.activeProjectiles.length = writeIdx;
+    }
+
+    _checkWhistleWarning(p) {
+        if (!p?.weapon?.stratosphericWhistle || p.whistleWarned) return;
+        const remainingSeconds = p.speedPx > 0 ? Math.max(0, p.totalDistance - p.traveled) / p.speedPx : 0;
+        const leadSeconds = Number.isFinite(p.weapon.whistleLeadSeconds) ? p.weapon.whistleLeadSeconds : 1.35;
+        if (remainingSeconds <= leadSeconds) {
+            p.whistleWarned = true;
+            const ev = {
+                projectileId: p.id,
+                weapon: p.weapon,
+                attacker: p.attacker,
+                attackerId: p.attackerId,
+                attackerSide: p.attackerSide,
+                target: p.target,
+                targetId: p.targetId,
+                x: p.targetX,
+                y: p.targetY,
+                remainingSeconds
+            };
+            this.onWhistle?.(ev);
+            this.world?.onShellWhistle?.(ev);
+        }
     }
 
     /**
@@ -1096,6 +1133,29 @@ export class ProjectileSystem extends System {
                 y: shot.y,
                 tileSize: this.tileSize,
                 nowMs
+            });
+        }
+
+        const map = this.tileMap ?? this.world?.tileMap ?? null;
+        if (map?.ground && shot.canAttackGround && !(hitEntity && (isAirEntity(hitEntity) || Boolean(hitEntity.getComponent?.(AircraftComponent))))) {
+            const isNapalm = Boolean(shot.weapon?.napalm);
+            const isFire = shot.damageType === "fire" || shot.weapon?.warhead === "fire" || isNapalm;
+            if (isFire) {
+                applyFireGroundMark(map, shot.x, shot.y, {
+                    radiusTiles: isNapalm
+                        ? Math.max(2.2, shot.weapon?.splash?.radius ?? 2.4)
+                        : Math.max(0.95, shot.weapon?.splash?.radius ?? 1.0),
+                    intensity: isNapalm ? 205 : ((shot.damage ?? 0) >= 28 ? 145 : 115),
+                    tileSize: this.tileSize,
+                    world: this.world
+                });
+            }
+            applyExplosionGroundMark(map, shot.x, shot.y, {
+                weapon: shot.weapon,
+                damage: (shot.damage ?? shot.weapon?.damage ?? 0) * damageScale,
+                isSuperweapon: Boolean(shot.weapon?.superweapon),
+                tileSize: this.tileSize,
+                world: this.world
             });
         }
 

@@ -17,6 +17,7 @@ import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { generateCampaignGround, growMap } from "../map/growMap.js";
 import { addCredits, addFactionResource, getFactionResources } from "../game/matchState.js";
 import { applyCampaignCarryOver } from "./carryOver.js";
+import { normalizeCampaignDifficulty, resolveMissionForDifficulty } from "./campaignDifficulty.js";
 import {
     applyMissionBaseDamage,
     buildMissionBriefing,
@@ -119,27 +120,45 @@ export class MissionRuntime {
         visibilityGrid = null,
         playerSide = null,
         rules = null,
+        difficulty = null,
+        requireFinishChoice = false,
         onMessage = null,
         onGoalComplete = null,
-        onEvent = null
+        onEvent = null,
+        onAutosave = null,
+        onFinishPrompt = null
     } = {}) {
-        this.mission = JSON.parse(JSON.stringify(mission));
+        const cloned = JSON.parse(JSON.stringify(mission));
+        const resolvedSide = playerSide ?? cloned.faction;
+        this.difficulty = difficulty ? normalizeCampaignDifficulty(difficulty) : (cloned.resolvedDifficulty ?? null);
+        this.mission = difficulty && cloned.resolvedDifficulty !== normalizeCampaignDifficulty(difficulty)
+            ? resolveMissionForDifficulty(cloned, difficulty, { rules, playerSide: resolvedSide })
+            : cloned;
         this.world = world;
         this.match = match;
         this.tileMap = tileMap;
         this.entityFactory = entityFactory;
         this.visibilityGrid = visibilityGrid;
-        this.playerSide = playerSide ?? mission.faction;
+        this.playerSide = resolvedSide;
         this.rules = rules;
+        this.requireFinishChoice = Boolean(requireFinishChoice);
         this.onMessage = typeof onMessage === "function" ? onMessage : null;
         this.onGoalComplete = typeof onGoalComplete === "function" ? onGoalComplete : null;
         this.onEvent = typeof onEvent === "function" ? onEvent : null;
+        this.onAutosave = typeof onAutosave === "function" ? onAutosave : null;
+        this.onFinishPrompt = typeof onFinishPrompt === "function" ? onFinishPrompt : null;
 
         this.status = "active";
         this.endReason = null;
         this.elapsedSeconds = 0;
         this.messages = [];
+        this.autosaves = [];
         this.firedEvents = new Set();
+        this.warnedEvents = new Set();
+        this.pendingDelayedEvents = new Map();
+        this.awaitingFinishChoice = false;
+        this.lookingAfterBase = false;
+        this.finishPromptEmitted = false;
 
         const tileSize = this.tileSize;
         const entities = Array.from(world?.entities || []).filter(isEntityAlive);
@@ -303,7 +322,10 @@ export class MissionRuntime {
             }
         } else if (action.type === "reveal-goal" && action.goalId) {
             const target = this.goalStates.get(action.goalId);
-            if (target) target.hidden = false;
+            if (target && target.hidden) {
+                target.hidden = false;
+                this._emitAutosave("goal-revealed", action.goalId);
+            }
         } else if (action.type === "add-resources" && action.resources && this.match) {
             const side = action.side ?? this.playerSide;
             for (const [res, amt] of Object.entries(action.resources)) {
@@ -334,8 +356,41 @@ export class MissionRuntime {
         }
     }
 
+    _emitAutosave(kind, goalId) {
+        if (!this.mission.autosaveOnGoal) return;
+        const entry = { kind, goalId, timeSeconds: this.elapsedSeconds };
+        this.autosaves.push(entry);
+        this.onAutosave?.(entry);
+    }
+
+    _emitEventWarning(ev) {
+        if (!ev || this.warnedEvents.has(ev.id) || !ev.warningMessage) return;
+        this.warnedEvents.add(ev.id);
+        const warnMsg = {
+            eventId: `${ev.id}:warning`,
+            channel: "command",
+            speaker: "Warning",
+            text: ev.warningMessage,
+            timeSeconds: this.elapsedSeconds
+        };
+        this.messages.push(warnMsg);
+        this.onMessage?.(warnMsg);
+    }
+
+    _scheduleOrFireEvent(ev) {
+        if (ev.once !== false && this.firedEvents.has(ev.id)) return false;
+        if (ev.delayAfterWarning && Number(ev.warningSeconds) > 0) {
+            if (this.pendingDelayedEvents.has(ev.id)) return false;
+            this._emitEventWarning(ev);
+            this.pendingDelayedEvents.set(ev.id, this.elapsedSeconds + Number(ev.warningSeconds));
+            return true;
+        }
+        return this._fireEvent(ev);
+    }
+
     _fireEvent(ev) {
         if (ev.once !== false && this.firedEvents.has(ev.id)) return false;
+        this.pendingDelayedEvents.delete(ev.id);
         this.firedEvents.add(ev.id);
         for (const action of ev.actions || []) {
             this._executeAction(action, ev);
@@ -347,8 +402,25 @@ export class MissionRuntime {
     _checkGoalDoneEvents(goalId) {
         for (const ev of this.mission.events || []) {
             if (ev.trigger?.type === "goal-done" && ev.trigger.goalId === goalId) {
-                this._fireEvent(ev);
+                this._scheduleOrFireEvent(ev);
             }
+        }
+    }
+
+    finishNow() {
+        if (this.status !== "active") {
+            return { status: this.status, reason: this.endReason, goals: this.getGoals() };
+        }
+        this.awaitingFinishChoice = false;
+        this.lookingAfterBase = false;
+        this.status = "won";
+        this.endReason = "goals-complete";
+        return { status: this.status, reason: this.endReason, goals: this.getGoals() };
+    }
+
+    lookAfterBaseFirst() {
+        if (this.awaitingFinishChoice) {
+            this.lookingAfterBase = true;
         }
     }
 
@@ -365,12 +437,30 @@ export class MissionRuntime {
         const ts = this.tileSize;
         const entities = Array.from(this.world?.entities || []).filter(isEntityAlive);
 
-        // 1. Timer and enter-area events
+        // 0. Fire any delayed warning events whose warning window has elapsed.
+        for (const [evId, fireAt] of [...this.pendingDelayedEvents.entries()]) {
+            if (this.elapsedSeconds >= fireAt) {
+                const ev = (this.mission.events || []).find((item) => item.id === evId);
+                if (ev) this._fireEvent(ev);
+                else this.pendingDelayedEvents.delete(evId);
+            }
+        }
+
+        // 1. Timer warnings, timer events, and enter-area events
         for (const ev of this.mission.events || []) {
             if (ev.once !== false && this.firedEvents.has(ev.id)) continue;
             const tr = ev.trigger;
             if (!tr) continue;
             if (tr.type === "timer") {
+                if (
+                    ev.warningSeconds > 0
+                    && ev.warningMessage
+                    && !this.warnedEvents.has(ev.id)
+                    && this.elapsedSeconds >= Math.max(0, tr.atSeconds - ev.warningSeconds)
+                    && this.elapsedSeconds < tr.atSeconds
+                ) {
+                    this._emitEventWarning(ev);
+                }
                 if (this.elapsedSeconds >= tr.atSeconds) this._fireEvent(ev);
             } else if (tr.type === "enter-area" && tr.area) {
                 const hit = entities.some((e) => {
@@ -380,10 +470,19 @@ export class MissionRuntime {
                     if (!tr.side && !tr.tag && !e.getComponent?.(UnitComponent)) return false;
                     return entityInArea(e, tr.area, ts);
                 });
-                if (hit) this._fireEvent(ev);
+                if (hit) this._scheduleOrFireEvent(ev);
             }
         }
         if (this.status !== "active") {
+            return { status: this.status, reason: this.endReason, goals: this.getGoals() };
+        }
+        if (
+            !this.awaitingFinishChoice
+            && Number.isFinite(this.mission.timeLimitSeconds)
+            && this.elapsedSeconds >= this.mission.timeLimitSeconds
+        ) {
+            this.status = "lost";
+            this.endReason = "time-limit";
             return { status: this.status, reason: this.endReason, goals: this.getGoals() };
         }
 
@@ -398,12 +497,30 @@ export class MissionRuntime {
                 // so a follow-up reveal-goal action keeps the mission active.
                 this._checkGoalDoneEvents(state.goal.id);
                 freshEntities = Array.from(this.world?.entities || []).filter(isEntityAlive);
+                const remainingRequired = [...this.goalStates.values()].some((s) => !s.goal.optional && !s.done);
+                if (remainingRequired || (this.requireFinishChoice && this.mission.confirmBeforeFinish)) {
+                    this._emitAutosave("goal-complete", state.goal.id);
+                }
             }
         }
 
         if (this.status === "active") {
             const required = [...this.goalStates.values()].filter((s) => !s.goal.optional);
             if (required.length > 0 && required.every((s) => s.done && !s.hidden)) {
+                if (this.requireFinishChoice && this.mission.confirmBeforeFinish) {
+                    this.awaitingFinishChoice = true;
+                    if (!this.finishPromptEmitted) {
+                        this.finishPromptEmitted = true;
+                        this.onFinishPrompt?.();
+                    }
+                    return {
+                        status: "awaiting-finish",
+                        awaitingFinishChoice: true,
+                        lookingAfterBase: this.lookingAfterBase,
+                        reason: "goals-complete",
+                        goals: this.getGoals()
+                    };
+                }
                 this.status = "won";
                 this.endReason = "goals-complete";
             }
@@ -430,18 +547,25 @@ export function startCampaignMission({
     unitDefs = null,
     rules = null,
     playerSide = null,
+    difficulty = null,
+    requireFinishChoice = false,
     ground = null,
     onMessage = null,
     onGoalComplete = null,
-    onEvent = null
+    onEvent = null,
+    onAutosave = null,
+    onFinishPrompt = null
 } = {}) {
-    const mission = loadMissionFile(rawMission, {
+    const loadedMission = loadMissionFile(rawMission, {
         carryOver,
         buildingDefs,
         unitDefs,
         playerSide
     });
-    const resolvedSide = playerSide ?? mission.faction;
+    const resolvedSide = playerSide ?? loadedMission.faction;
+    const mission = difficulty
+        ? resolveMissionForDifficulty(loadedMission, difficulty, { rules, playerSide: resolvedSide })
+        : loadedMission;
     let activeTileMap = tileMap;
     let activeVis = visibilityGrid;
 
@@ -513,9 +637,12 @@ export function startCampaignMission({
         visibilityGrid: activeVis,
         playerSide: resolvedSide,
         rules,
+        requireFinishChoice,
         onMessage,
         onGoalComplete,
-        onEvent
+        onEvent,
+        onAutosave,
+        onFinishPrompt
     });
 
     return {

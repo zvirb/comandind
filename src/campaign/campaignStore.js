@@ -19,6 +19,13 @@ import {
     getOpponentFactionForCampaign
 } from "./campaignCatalog.js";
 
+import {
+    DEFAULT_CAMPAIGN_DIFFICULTY,
+    getLowerCampaignDifficulty,
+    normalizeCampaignDifficulty,
+    resolveMissionForDifficulty
+} from "./campaignDifficulty.js";
+
 export const CAMPAIGN_PROGRESS_KEY = "cit.campaign.progress.v1";
 export const CAMPAIGN_PROGRESS_VERSION = 1;
 export const CAMPAIGN_DB_NAME = "cit.campaigns.v1";
@@ -41,7 +48,10 @@ function emptyCampaignEntry(unlocked = false) {
         unlocked: Boolean(unlocked),
         unlockedMission: unlocked ? 1 : 0,
         currentMission: 1,
+        difficulty: DEFAULT_CAMPAIGN_DIFFICULTY,
         completedMissions: [],
+        wonDifficultyByMission: {},
+        lossCountsByPlace: {},
         completed: false,
         hasActiveSave: false,
         activeMission: null,
@@ -72,9 +82,32 @@ function normalizeSavedStarts(rawStarts) {
         out[num] = {
             mapSize: Math.max(128, Math.trunc(Number(v.mapSize) || CAMPAIGN_MISSION_SIZES[num - 1])),
             savedAt: Number.isFinite(Number(v.savedAt)) ? Number(v.savedAt) : null,
+            difficulty: v.difficulty ? normalizeCampaignDifficulty(v.difficulty) : DEFAULT_CAMPAIGN_DIFFICULTY,
             hasSavedMatch: Boolean(v.hasSavedMatch),
             hasCarryOver: Boolean(v.hasCarryOver)
         };
+    }
+    return out;
+}
+
+function normalizeWonDifficulties(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+        const num = Math.trunc(Number(k));
+        if (!Number.isInteger(num) || num < 1 || num > 4) continue;
+        out[num] = normalizeCampaignDifficulty(v);
+    }
+    return out;
+}
+
+function normalizeLossCounts(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+        if (typeof k !== "string" || !k.trim()) continue;
+        const count = Math.trunc(Number(v));
+        if (Number.isFinite(count) && count > 0) out[k] = count;
     }
     return out;
 }
@@ -107,7 +140,10 @@ function normalizeProgress(raw) {
             unlocked,
             unlockedMission,
             currentMission,
+            difficulty: normalizeCampaignDifficulty(src.difficulty),
             completedMissions,
+            wonDifficultyByMission: normalizeWonDifficulties(src.wonDifficultyByMission),
+            lossCountsByPlace: normalizeLossCounts(src.lossCountsByPlace),
             completed,
             hasActiveSave,
             activeMission,
@@ -296,17 +332,51 @@ function activeBlobKey(campaignId) {
     return `active:${campaignId}`;
 }
 
+export function setCampaignDifficulty({ campaignId, difficulty = DEFAULT_CAMPAIGN_DIFFICULTY } = {}, opts = {}) {
+    assertValidCampaign(campaignId);
+    const lvl = normalizeCampaignDifficulty(difficulty);
+    const progress = loadCampaignProgress(opts);
+    progress.campaigns[campaignId].difficulty = lvl;
+    return saveCampaignProgress(progress, opts);
+}
+
+function patchSavedMatchDifficulty(savedMatch, level) {
+    try {
+        const parsed = JSON.parse(savedMatch);
+        if (!parsed || typeof parsed !== "object") return savedMatch;
+        parsed.meta = parsed.meta || {};
+        parsed.meta.params = parsed.meta.params || {};
+        if (parsed.meta.params.campaign && typeof parsed.meta.params.campaign === "object") {
+            parsed.meta.params.campaign.difficulty = level;
+        }
+        if (Array.isArray(parsed.meta.params.players)) {
+            parsed.meta.params.players = parsed.meta.params.players.map((p) => (
+                p && p.isHuman === false
+                    ? { ...p, type: level, aiDifficulty: level }
+                    : p
+            ));
+        }
+        return JSON.stringify(parsed);
+    } catch {
+        return savedMatch;
+    }
+}
+
 export function buildCampaignLaunchParams({
     campaignId,
     missionNumber,
     savedMatch = null,
     carryOver = null,
     mission = null,
+    difficulty = DEFAULT_CAMPAIGN_DIFFICULTY,
+    rules = null,
     mode = "fresh-start"
 } = {}) {
     const campaign = assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
+    const lvl = normalizeCampaignDifficulty(difficulty);
     const missionObj = mission || buildStarterMissionFile(campaign.id, meta.missionNumber);
+    const resolvedMission = resolveMissionForDifficulty(missionObj, lvl, { rules, playerSide: "player1" });
     const enemyFaction = getOpponentFactionForCampaign(campaign.id);
     return {
         campaign: {
@@ -317,9 +387,10 @@ export function buildCampaignLaunchParams({
             title: meta.title,
             mapSize: meta.mapSize,
             growDirection: meta.growDirection,
+            difficulty: lvl,
             mode
         },
-        mission: missionObj,
+        mission: resolvedMission,
         missionId: meta.id,
         savedMatch: savedMatch || null,
         carryOver: carryOver || null,
@@ -341,9 +412,9 @@ export function buildCampaignLaunchParams({
             {
                 id: "player2",
                 name: "Opponent",
-                type: "normal",
+                type: lvl,
                 isHuman: false,
-                aiDifficulty: "normal",
+                aiDifficulty: lvl,
                 faction: enemyFaction,
                 team: "2",
                 colorIndex: 1,
@@ -360,6 +431,8 @@ export async function saveCampaignMissionStart(
         savedMatch = null,
         carryOver = null,
         mapSize = null,
+        difficulty = null,
+        isAutoSnapshot = false,
         overwrite = false,
         savedAt = Date.now()
     } = {},
@@ -368,6 +441,8 @@ export async function saveCampaignMissionStart(
     assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
     const num = meta.missionNumber;
+    const progressBefore = loadCampaignProgress(opts);
+    const lvl = normalizeCampaignDifficulty(difficulty || progressBefore.campaigns[campaignId].difficulty);
 
     const existingStart = await getCampaignBlob(startBlobKey(campaignId, num), opts);
     let hasSavedMatch = Boolean(existingStart?.savedMatch);
@@ -377,6 +452,8 @@ export async function saveCampaignMissionStart(
             missionNumber: num,
             savedMatch,
             mapSize: mapSize || meta.mapSize,
+            difficulty: lvl,
+            isAutoSnapshot: Boolean(isAutoSnapshot),
             savedAt
         }, opts);
         hasSavedMatch = true;
@@ -402,6 +479,9 @@ export async function saveCampaignMissionStart(
     entry.savedStarts[num] = {
         mapSize: mapSize || entry.savedStarts[num]?.mapSize || meta.mapSize,
         savedAt,
+        difficulty: savedMatch && (overwrite || !existingStart?.savedMatch)
+            ? lvl
+            : (entry.savedStarts[num]?.difficulty || lvl),
         hasSavedMatch,
         hasCarryOver
     };
@@ -416,6 +496,7 @@ export async function saveCampaignActiveMatch(
         playTimeMs = 0,
         tick = 0,
         mapSize = null,
+        difficulty = null,
         savedAt = Date.now()
     } = {},
     opts = {}
@@ -426,10 +507,13 @@ export async function saveCampaignActiveMatch(
         throw new Error("Could not save campaign match: save data is empty.");
     }
     const num = meta.missionNumber;
+    const progressBefore = loadCampaignProgress(opts);
+    const lvl = normalizeCampaignDifficulty(difficulty || progressBefore.campaigns[campaignId].difficulty);
     await putCampaignBlob(activeBlobKey(campaignId), {
         campaignId,
         missionNumber: num,
         payload,
+        difficulty: lvl,
         playTimeMs: Math.max(0, Math.round(Number(playTimeMs) || 0)),
         tick: Math.max(0, Math.trunc(Number(tick) || 0)),
         mapSize: mapSize || meta.mapSize,
@@ -443,11 +527,15 @@ export async function saveCampaignActiveMatch(
     entry.activeSavedAt = savedAt;
     entry.activePlayTimeMs = Math.max(0, Math.round(Number(playTimeMs) || 0));
     entry.currentMission = num;
+    entry.difficulty = lvl;
     progress.selectedCampaignId = campaignId;
     return saveCampaignProgress(progress, opts);
 }
 
-export async function loadCampaignMissionStart({ campaignId, missionNumber } = {}, opts = {}) {
+export async function loadCampaignMissionStart(
+    { campaignId, missionNumber, difficulty = null, rules = null } = {},
+    opts = {}
+) {
     const campaign = assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
     const num = meta.missionNumber;
@@ -461,25 +549,65 @@ export async function loadCampaignMissionStart({ campaignId, missionNumber } = {
         throw new Error(`Mission ${num} of "${campaign.title}" is locked.`);
     }
 
+    if (difficulty) {
+        entry.difficulty = normalizeCampaignDifficulty(difficulty);
+    }
+    const lvl = normalizeCampaignDifficulty(entry.difficulty);
     progress.selectedCampaignId = campaignId;
     saveCampaignProgress(progress, opts);
 
     const startBlob = await getCampaignBlob(startBlobKey(campaignId, num), opts);
+    const carryBlob = await getCampaignBlob(carryBlobKey(campaignId, num), opts);
     if (startBlob?.savedMatch) {
+        if (!startBlob.difficulty || startBlob.difficulty === lvl) {
+            return buildCampaignLaunchParams({
+                campaignId,
+                missionNumber: num,
+                savedMatch: startBlob.savedMatch,
+                difficulty: lvl,
+                rules,
+                mode: "saved-start"
+            });
+        }
+        // Difficulty changed since the start snapshot was taken: rebuild from carry-over or fresh start when possible.
+        if (carryBlob?.carryOver) {
+            await deleteCampaignBlob(startBlobKey(campaignId, num), opts);
+            return buildCampaignLaunchParams({
+                campaignId,
+                missionNumber: num,
+                carryOver: carryBlob.carryOver,
+                difficulty: lvl,
+                rules,
+                mode: "carry-start"
+            });
+        }
+        if (num === 1 && startBlob.isAutoSnapshot) {
+            await deleteCampaignBlob(startBlobKey(campaignId, num), opts);
+            return buildCampaignLaunchParams({
+                campaignId,
+                missionNumber: num,
+                difficulty: lvl,
+                rules,
+                mode: "fresh-start"
+            });
+        }
         return buildCampaignLaunchParams({
             campaignId,
             missionNumber: num,
-            savedMatch: startBlob.savedMatch,
+            savedMatch: patchSavedMatchDifficulty(startBlob.savedMatch, lvl),
+            difficulty: lvl,
+            rules,
             mode: "saved-start"
         });
     }
 
-    const carryBlob = await getCampaignBlob(carryBlobKey(campaignId, num), opts);
     if (carryBlob?.carryOver) {
         return buildCampaignLaunchParams({
             campaignId,
             missionNumber: num,
             carryOver: carryBlob.carryOver,
+            difficulty: lvl,
+            rules,
             mode: "carry-start"
         });
     }
@@ -487,11 +615,13 @@ export async function loadCampaignMissionStart({ campaignId, missionNumber } = {
     return buildCampaignLaunchParams({
         campaignId,
         missionNumber: num,
+        difficulty: lvl,
+        rules,
         mode: "fresh-start"
     });
 }
 
-export async function loadCampaignContinue({ campaignId } = {}, opts = {}) {
+export async function loadCampaignContinue({ campaignId, difficulty = null, rules = null } = {}, opts = {}) {
     const campaign = assertValidCampaign(campaignId);
     const progress = loadCampaignProgress(opts);
     const entry = progress.campaigns[campaignId];
@@ -508,6 +638,8 @@ export async function loadCampaignContinue({ campaignId } = {}, opts = {}) {
                 campaignId,
                 missionNumber: active.missionNumber || entry.activeMission || entry.currentMission || 1,
                 savedMatch: active.payload,
+                difficulty: normalizeCampaignDifficulty(active.difficulty || entry.difficulty),
+                rules,
                 mode: "continue"
             });
         }
@@ -515,12 +647,14 @@ export async function loadCampaignContinue({ campaignId } = {}, opts = {}) {
 
     return loadCampaignMissionStart({
         campaignId,
-        missionNumber: entry.currentMission || 1
+        missionNumber: entry.currentMission || 1,
+        difficulty: difficulty || entry.difficulty,
+        rules
     }, opts);
 }
 
 export async function recordCampaignVictory(
-    { campaignId, missionNumber, carryOver = null, savedAt = Date.now() } = {},
+    { campaignId, missionNumber, carryOver = null, difficulty = null, savedAt = Date.now() } = {},
     opts = {}
 ) {
     assertValidCampaign(campaignId);
@@ -531,9 +665,19 @@ export async function recordCampaignVictory(
 
     const progress = loadCampaignProgress(opts);
     const entry = progress.campaigns[campaignId];
+    const wonLvl = normalizeCampaignDifficulty(difficulty || entry.difficulty);
     if (!entry.completedMissions.includes(num)) {
         entry.completedMissions = [...entry.completedMissions, num].sort((a, b) => a - b);
     }
+    entry.wonDifficultyByMission = {
+        ...(entry.wonDifficultyByMission || {}),
+        [num]: wonLvl
+    };
+    const cleanedLosses = {};
+    for (const [k, v] of Object.entries(entry.lossCountsByPlace || {})) {
+        if (!k.startsWith(`${num}:`)) cleanedLosses[k] = v;
+    }
+    entry.lossCountsByPlace = cleanedLosses;
     entry.hasActiveSave = false;
     entry.activeMission = null;
     entry.activeSavedAt = null;
@@ -557,6 +701,7 @@ export async function recordCampaignVictory(
         entry.savedStarts[nextNum] = {
             mapSize: CAMPAIGN_MISSION_SIZES[nextNum - 1],
             savedAt,
+            difficulty: entry.difficulty,
             hasSavedMatch: false,
             hasCarryOver: Boolean(serialized)
         };
@@ -575,10 +720,11 @@ export async function recordCampaignVictory(
     return saveCampaignProgress(progress, opts);
 }
 
-export async function recordCampaignDefeat({ campaignId, missionNumber } = {}, opts = {}) {
+export async function recordCampaignDefeat({ campaignId, missionNumber, placeKey = null } = {}, opts = {}) {
     assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
     const num = meta.missionNumber;
+    const key = `${num}:${placeKey || "mission"}`;
 
     // Clear the lost mid-mission save, leaving the mission's saved start intact.
     await deleteCampaignBlob(activeBlobKey(campaignId), opts);
@@ -590,7 +736,38 @@ export async function recordCampaignDefeat({ campaignId, missionNumber } = {}, o
     entry.activeSavedAt = null;
     entry.activePlayTimeMs = 0;
     entry.currentMission = num;
+    entry.lossCountsByPlace = {
+        ...(entry.lossCountsByPlace || {}),
+        [key]: (Number(entry.lossCountsByPlace?.[key]) || 0) + 1
+    };
     return saveCampaignProgress(progress, opts);
+}
+
+/**
+ * Compute repeat-loss aid (CM14): after 2 losses at the same mission/goal,
+ * return the tactical hint and the next lower campaign difficulty level.
+ */
+export function getCampaignDefeatAid(progress, { campaignId, missionNumber, placeKey = null, mission = null } = {}) {
+    const num = Math.trunc(Number(missionNumber));
+    const entry = progress?.campaigns?.[campaignId];
+    const key = `${num}:${placeKey || "mission"}`;
+    const lossesAtPlace = Number(entry?.lossCountsByPlace?.[key]) || 0;
+    const goal = mission?.goals?.find((g) => g.id === placeKey)
+        || mission?.goals?.find((g) => !g.optional)
+        || null;
+    const hint = goal?.hint
+        || mission?.hint
+        || (goal?.approaches?.[0] ? `Try another approach: ${goal.approaches[0]}.` : null);
+    const currentDifficulty = normalizeCampaignDifficulty(entry?.difficulty);
+    const lowerDifficulty = getLowerCampaignDifficulty(currentDifficulty);
+    return {
+        placeKey: key,
+        lossesAtPlace,
+        showAid: lossesAtPlace >= 2 && Boolean(hint || lowerDifficulty),
+        hint,
+        currentDifficulty,
+        lowerDifficulty
+    };
 }
 
 export async function resetCampaignStore(opts = {}) {

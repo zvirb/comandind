@@ -4578,10 +4578,11 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
         f"Let the missions suit how the faction plays: {side}.",
         "Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).",
         "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.",
-        "Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later."]
+        "Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.",
+        "Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14)."]
        + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
        "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.", ["Q60"],
-       read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE])
+       read=["docs/gameplay/mission-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE])
 
 # ---------------------------------------------------------------- AI opponent
 A = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "AI opponent", "src/ai", size, deps, goal=goal, gate=gate, decisions=decisions)
@@ -7969,6 +7970,18 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-29", "job": "CM14", "question": "How does checkMissionRules verify 'tried before needed' and 'hint after two losses at the same place' in mission JSON and runtime?",
+        "chose": "Require 1–2 unique items in `introduces`, at least 120s before the first timed enemy attack (60s quiet trial before the 60s warning, plus >= 60s gap after any `unlocks` event), and a tactical `hint` on every main goal (or mission) surfaced on ResultsScreen with a one-click lower-difficulty button once `lossCountsByPlace` reaches 2.",
+        "instead_of": ["Prose-only rules without schema fields or automated checks", "End missions immediately on the last goal and skip base-care time"],
+        "why": "Makes every rule in docs/gameplay/mission-rules.md machine-checkable across all mission files while keeping CM03 headless tests backwards-compatible.",
+    },
+    {
+        "date": "2026-12-29", "job": "CM13", "question": "How should campaign difficulty scale missions without changing story text, goals or unit stats, and what happens when difficulty is changed before replaying or restarting?",
+        "chose": "Add a shared `campaign.difficulty` table in `public/assets/data/rules.json` (Easy/Normal/Hard/Brutal multipliers for wave size, wave timing, time limits and player starting goods), allow optional per-mission `difficultyOverrides` on top of it, keep AI fair on Easy/Normal/Hard with Brutal-only bonuses via `AIDifficulty.js`, and rebuild from carry-over or fresh start when an auto-snapshotted mission start differs from the chosen difficulty.",
+        "instead_of": ["Duplicate difficulty numbers separately inside every mission JSON file", "Modify unit HP/damage stats per difficulty, which breaks unit readability across skirmish and campaign", "Force players to keep the original difficulty on a saved start after losing"],
+        "why": "CM13 / Q25 specifies Easy, Normal, Hard and Brutal using rules.json numbers, optional per-mission overrides, fair AI except Brutal, unchanged story/goals/unit stats, and switching difficulty between missions or after losing.",
+    },
     {
         "date": "2026-12-29", "job": "CM04", "question": "What happens to later unlocked missions in a campaign when the player replays an earlier mission from its saved start?",
         "chose": "Later unlocked missions stay unlocked and keep their existing saved starts until overwritten by winning the replayed mission, while each of the three campaigns keeps an isolated progress and save store.",

@@ -17,7 +17,7 @@ import {
     UnitComponent
 } from "../ecs/Component.js";
 import { distanceToEdge, halfSize } from "../ecs/combat/targeting.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
 import { intrinsicSightTiles, isAerialObserver, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
@@ -622,7 +622,7 @@ export function litViewRangeOf(entity, tileSize = 48, rules = DAY_NIGHT_DEFAULTS
 export function isShadedLampVehicle(entity) {
     if (!entity || entity.deployed) return false;
     if (!entity.hasComponent(UnitComponent)) return false;
-    if (entity.hasComponent(TrainComponent)) return false;
+    if (entity.hasComponent(TrainComponent) || entity.hasComponent(TrainCarComponent)) return false;
     const mc = entity.getComponent(MovementComponent)?.movementClass;
     return mc === "wheeled" || mc === "tracked";
 }

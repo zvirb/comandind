@@ -82,7 +82,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 10
         });
-        const antiArmour = (ownedCounts["heavy-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts.rocket || 0);
+        const antiArmour = (ownedCounts["heavy-tank"] || 0) + (ownedCounts["line-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts["bazooka-soldier"] || 0) + (ownedCounts.rocket || 0);
         expect(antiArmour / 10).toBeGreaterThanOrEqual(0.7);
     });
 
@@ -142,8 +142,8 @@ describe("ArmyComposer (AI04)", () => {
             buildingDefs: BUILDINGS
         });
         expect(choice).not.toBeNull();
-        expect(choice.itemId).toBe("rocket");
-        expect(choice.producer).toBe(getProducerForUnit("rocket", UNITS, BUILDINGS, "factionA"));
+        expect(choice.itemId).toBe("bazooka-soldier");
+        expect(choice.producer).toBe(getProducerForUnit("bazooka-soldier", UNITS, BUILDINGS, "factionA"));
         expect(choice.reason).toBe("counter:heavy-armour");
     });
 
@@ -158,7 +158,7 @@ describe("ArmyComposer (AI04)", () => {
             buildingDefs: BUILDINGS
         });
         expect(tier2Only.itemId).not.toBe("heavy-tank");
-        expect(["main-tank", "rocket"]).toContain(tier2Only.itemId);
+        expect(["line-tank", "bazooka-soldier"]).toContain(tier2Only.itemId);
 
         const tier4Ready = chooseNextCounterUnit({
             faction: "factionA",

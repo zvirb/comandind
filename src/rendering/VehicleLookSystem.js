@@ -10,6 +10,7 @@
  * - Reserves `load`, `tool`, and `hose` child layer slots for EC36.
  */
 
+import * as PIXI from "pixi.js";
 import {
     CombatComponent,
     CommandComponent,
@@ -23,7 +24,7 @@ import {
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { isOnAirfield, liftOf } from "../ecs/air/flightHeight.js";
 import { System } from "../ecs/System.js";
@@ -127,7 +128,7 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
     const mine = entity.getComponent(MobileMineComponent);
     const truck = entity.getComponent(MetalTruckComponent);
     const air = entity.getComponent(AircraftComponent);
-    const train = entity.getComponent(TrainComponent);
+    const train = entity.getComponent(TrainComponent) ?? entity.getComponent(TrainCarComponent);
 
     const isAir = movement?.movementClass === "air" || Boolean(air) || Boolean(sprite.spriteDef?.isAir);
     const parkedAir = isAir && (
@@ -209,6 +210,12 @@ export class VehicleLookSystem extends System {
         this.recentRemovedBuilders = new Map(); // entityId -> snapshot
         this.stepMs = 0;
         this.stats = { rendered: 0, culledOffScreen: 0 };
+        this.couplerGraphics = typeof PIXI?.Graphics === "function" ? new PIXI.Graphics() : null;
+        if (this.couplerGraphics) {
+            this.couplerGraphics.label = "train-couplers";
+            this.couplerGraphics.eventMode = "none";
+            this.application?.addToLayer?.(this.couplerGraphics, STANDING_LAYER);
+        }
     }
 
     matchesEntity(entity) {
@@ -382,7 +389,65 @@ export class VehicleLookSystem extends System {
 
         this.stats.rendered = rendered;
         this.stats.culledOffScreen = culledOffScreen;
+        this.renderCouplers(interpolation, view);
         this.showTransients(now);
+    }
+
+    /** Draw articulated steel coupler bars and knuckles between coupled rail cars (EC77). */
+    renderCouplers(interpolation, view) {
+        const g = this.couplerGraphics;
+        if (!g) return;
+        g.clear();
+        const tileSize = 48;
+        let maxZ = 0;
+        let drewAny = false;
+        for (const entity of this.entities) {
+            if (!entity.active || entity.destroyed) continue;
+            const train = entity.getComponent(TrainComponent);
+            if (!train || !Array.isArray(train.carriageIds) || train.carriageIds.length === 0) continue;
+
+            const engTr = entity.getComponent(TransformComponent);
+            if (!engTr || !isPointInView(view, engTr.x, engTr.y, tileSize * 6)) continue;
+
+            const chain = [{ entity, meta: train, lengthTiles: 1.45 }];
+            for (const carId of train.carriageIds) {
+                const car = this.world?.getEntityById?.(carId);
+                const carMeta = car?.active ? car.getComponent(TrainCarComponent) : null;
+                if (car && carMeta) {
+                    chain.push({ entity: car, meta: carMeta, lengthTiles: carMeta.lengthTiles || 1.4 });
+                }
+            }
+            if (chain.length < 2) continue;
+
+            const anchors = chain.map(({ entity: cEnt, meta, lengthTiles }) => {
+                const pos = cEnt.getComponent(TransformComponent).getInterpolated(interpolation);
+                const chord = Number.isFinite(pos.rotation) ? pos.rotation : (meta.travelAngle ?? 0);
+                const ux = Math.cos(chord);
+                const uy = Math.sin(chord);
+                const halfLenPx = (lengthTiles * tileSize) / 2;
+                const z = footOf(cEnt);
+                if (z > maxZ) maxZ = z;
+                return {
+                    front: { x: pos.x + ux * halfLenPx, y: pos.y + uy * halfLenPx },
+                    rear: { x: pos.x - ux * halfLenPx, y: pos.y - uy * halfLenPx }
+                };
+            });
+
+            for (let i = 1; i < anchors.length; i++) {
+                const a = anchors[i - 1].rear;
+                const b = anchors[i].front;
+                const midX = (a.x + b.x) / 2;
+                const midY = (a.y + b.y) / 2;
+                g.moveTo(a.x, a.y).lineTo(b.x, b.y)
+                    .stroke({ width: 6, color: 0x0f1216, alpha: 0.9, cap: "round" });
+                g.moveTo(a.x, a.y).lineTo(b.x, b.y)
+                    .stroke({ width: 3, color: 0x5c646d, alpha: 1, cap: "round" });
+                g.circle(midX, midY, 2.5).fill({ color: 0x22262b, alpha: 1 });
+                drewAny = true;
+            }
+        }
+        g.visible = drewAny;
+        if (drewAny) g.zIndex = Math.round(maxZ) + 1;
     }
 
     showTransients(now) {
@@ -426,6 +491,11 @@ export class VehicleLookSystem extends System {
         this.vehicles.clear();
         this.recentDeathVisuals.clear();
         this.recentRemovedBuilders.clear();
+        if (this.couplerGraphics) {
+            if (this.couplerGraphics.parent) this.couplerGraphics.parent.removeChild(this.couplerGraphics);
+            this.couplerGraphics.destroy?.();
+            this.couplerGraphics = null;
+        }
         super.destroy();
     }
 }

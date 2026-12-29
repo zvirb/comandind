@@ -6,12 +6,17 @@
  * an `Inspect battlefield` toggle.
  */
 
+import {
+    CAMPAIGN_DIFFICULTY_IDS,
+    CAMPAIGN_DIFFICULTY_LABELS,
+    normalizeCampaignDifficulty
+} from "../campaign/campaignDifficulty.js";
 import { STATS_RESOURCE_IDS, buildChartSeries } from "../game/matchStats.js";
 import { ordinalPlace } from "../game/winConditions.js";
 import { ICONS } from "../theme/icons.js";
 import { applyTheme, getTeamColors, installTheme } from "../theme/index.js";
 import { formatClock, formatCount } from "../theme/typography.js";
-import { button, el, icon, panel, tabs } from "./kit/controls.js";
+import { button, dropdown, el, icon, panel, tabs } from "./kit/controls.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "results-screen-styles";
@@ -254,6 +259,36 @@ const RESULTS_CSS = `
     align-items: center;
     gap: var(--space-2);
 }
+.results-footer__right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+.results-difficulty-control .ui-dropdown {
+    min-width: 8.5rem;
+}
+.results-difficulty-label {
+    font: 600 0.75rem/1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hud-ink-secondary);
+}
+.results-defeat-aid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: var(--border-hairline) solid var(--hud-accent);
+    background: rgba(232, 157, 36, 0.12);
+    color: var(--hud-ink-primary);
+    flex-wrap: wrap;
+}
+.results-defeat-aid__text {
+    font: 500 0.8125rem/1.35 var(--font-ui);
+    flex: 1 1 18rem;
+}
 @media (max-width: 780px) {
     .results-graphs { grid-template-columns: 1fr; }
 }
@@ -394,6 +429,7 @@ export class ResultsScreen {
         onPlayAgain = () => {},
         onMainMenu = () => {},
         onCampaign = null,
+        onDifficultyChange = null,
         primaryLabel = null,
         campaignLabel = "Campaign",
         doc = document
@@ -402,6 +438,7 @@ export class ResultsScreen {
         this.onPlayAgain = onPlayAgain;
         this.onMainMenu = onMainMenu;
         this.onCampaign = onCampaign;
+        this.onDifficultyChange = onDifficultyChange;
         this.primaryLabel = primaryLabel;
         this.campaignLabel = campaignLabel;
         this.doc = doc;
@@ -541,14 +578,64 @@ export class ResultsScreen {
             onClick: () => this.onPlayAgain?.()
         });
 
+        let difficultyControl = null;
+        if (campaignInfo && outcome === "lost") {
+            const currentDiff = normalizeCampaignDifficulty(campaignInfo.difficulty || "normal");
+            difficultyControl = el(
+                "div",
+                { class: "results-difficulty-control", id: "results-difficulty-control" },
+                dropdown({
+                    label: "Difficulty",
+                    selected: currentDiff,
+                    options: CAMPAIGN_DIFFICULTY_IDS.map((id) => ({
+                        id,
+                        label: CAMPAIGN_DIFFICULTY_LABELS[id]
+                    })),
+                    onSelect: (next) => this.onDifficultyChange?.(normalizeCampaignDifficulty(next))
+                })
+            );
+        }
+
         const footer = el(
             "footer",
             { class: "results-footer" },
             el("div", { class: "results-footer__left" }, mainMenuBtn, campaignBtn, this.inspectBtn),
-            this.playAgainBtn
+            difficultyControl
+                ? el("div", { class: "results-footer__right" }, difficultyControl, this.playAgainBtn)
+                : this.playAgainBtn
         );
 
-        const card = panel(null, header, tabBar, this.bodyEl, footer);
+        let defeatAidEl = null;
+        const defeatAid = outcome === "lost" && this.params.defeatAid?.showAid ? this.params.defeatAid : null;
+        if (defeatAid) {
+            const lower = defeatAid.lowerDifficulty || null;
+            const lowerBtn = lower
+                ? button({
+                    label: `Lower to ${CAMPAIGN_DIFFICULTY_LABELS[lower]} from here on`,
+                    kind: "primary",
+                    onClick: () => {
+                        this.onDifficultyChange?.(lower);
+                        const triggerSpan = this.root?.querySelector("#results-difficulty-control button span");
+                        const triggerBtn = this.root?.querySelector("#results-difficulty-control button");
+                        if (triggerSpan) triggerSpan.textContent = CAMPAIGN_DIFFICULTY_LABELS[lower];
+                        if (triggerBtn) triggerBtn.setAttribute("aria-label", `Difficulty: ${CAMPAIGN_DIFFICULTY_LABELS[lower]}`);
+                        lowerBtn.textContent = `Lowered to ${CAMPAIGN_DIFFICULTY_LABELS[lower]}`;
+                        lowerBtn.disabled = true;
+                    }
+                })
+                : null;
+            if (lowerBtn) lowerBtn.id = "results-lower-difficulty-btn";
+            defeatAidEl = el(
+                "div",
+                { class: "results-defeat-aid", id: "results-defeat-aid", role: "note" },
+                defeatAid.hint
+                    ? el("span", { class: "results-defeat-aid__text" }, `Hint: ${defeatAid.hint}`)
+                    : null,
+                lowerBtn
+            );
+        }
+
+        const card = panel(null, header, defeatAidEl, tabBar, this.bodyEl, footer);
         card.classList.add("results-panel");
 
         this.returnBar = el(

@@ -47,8 +47,51 @@
     "confirmBeforeFinish": {
       "type": "boolean"
     },
+    "allowSaveAnytime": {
+      "type": "boolean"
+    },
+    "practiceWindowSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "hint": {
+      "type": "string"
+    },
+    "timeLimitSeconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
     "difficultyOverrides": {
-      "type": "object"
+      "type": "object",
+      "propertyNames": {
+        "enum": ["easy", "normal", "hard", "brutal"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "timeLimitSeconds": { "type": "number", "exclusiveMinimum": 0 },
+          "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "startingResources": {
+            "type": "object",
+            "additionalProperties": { "type": "number", "minimum": 0 }
+          },
+          "events": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "atSeconds": { "type": "number", "minimum": 0 },
+                "count": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
     },
     "diplomacy": {
       "type": "array",
@@ -275,6 +318,7 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           },
+          "hint": { "type": "string" },
           "optional": { "type": "boolean" },
           "hidden": { "type": "boolean" },
           "targetTag": { "type": "string", "minLength": 1 },
@@ -312,6 +356,12 @@
           "once": { "type": "boolean" },
           "warningSeconds": { "type": "number", "minimum": 0 },
           "warningMessage": { "type": "string" },
+          "delayAfterWarning": { "type": "boolean" },
+          "unlocks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
           "trigger": {
             "type": "object",
             "additionalProperties": false,

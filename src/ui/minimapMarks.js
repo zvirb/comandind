@@ -15,6 +15,16 @@ const OUTLINE = "#0B0D10";
 const SMALL_BUILDINGS = new Set(["wall", "pylon", "rail", "pipe", "sea-cable", "sea-pipe"]);
 const RINGS_PER_SECOND = 1;
 export const SPOTTED_TEXT = "Enemy spotted";
+export const AIR_WARNING_TEXT = "Aircraft approaching";
+export const RADIO_ORDER_TEXT = "Enemy radio order";
+
+/** Banner label for active radar pings, prioritizing early air warning then radio intercepts (B08). */
+export function pingLabelFor(pings) {
+    if (!Array.isArray(pings) || pings.length === 0) return SPOTTED_TEXT;
+    if (pings.some((ping) => ping?.kind === "air")) return AIR_WARNING_TEXT;
+    if (pings.some((ping) => ping?.kind === "radio")) return RADIO_ORDER_TEXT;
+    return SPOTTED_TEXT;
+}
 
 /** What stands for an entity on the map: "unit", "building", "small", "hq", or null for nothing. */
 export function markKind(entity) {
@@ -157,13 +167,36 @@ export function drawSeep(ctx, x, y) {
     }
 }
 
+/** A radio-intercept marker where the enemy gave an order (B08). */
+export function drawRadioIntercept(ctx, x, y) {
+    const color = getSignalColors()["signal-warning"] || "#fbbf24";
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x, y + 5);
+    ctx.lineTo(x - 5, y);
+    ctx.closePath();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+}
+
 /** The words along the bottom of the map while a ping shows. */
-export function drawSpottedLabel(ctx, size) {
+export function drawSpottedLabel(ctx, size, text = SPOTTED_TEXT) {
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
     ctx.fillRect(0, size - 20, size, 20);
     ctx.fillStyle = getSignalColors()["signal-attack"];
     ctx.font = `600 12px ${FONT_FAMILIES.ui}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(SPOTTED_TEXT, size / 2, size - 9.5);
+    ctx.fillText(text, size / 2, size - 9.5);
 }

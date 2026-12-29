@@ -840,6 +840,7 @@ export const SAMPLE_TEST_MISSION = Object.freeze({
     introduces: ["radar-station"],
     autosaveOnGoal: true,
     confirmBeforeFinish: true,
+    allowSaveAnytime: true,
     briefing: {
         title: "Operation Sector Watch",
         location: "Marsa Zarqa Perimeter",
@@ -868,8 +869,12 @@ export const SAMPLE_TEST_MISSION = Object.freeze({
             where: "North-east ridge approach.",
             why: "Stop them ranging more shells onto the damaged base.",
             approaches: ["Armor push along the main road", "Flank with infantry across the ridge"],
+            hint: "Repair the two damaged power plants first so radar comes back online, then push up the main road with armour or flank along the north-east ridge.",
             targetTag: "enemy-spotter"
         }
+    ],
+    spawns: [
+        { kind: "unit", type: "scout", owner: "player2", tx: 54, ty: 10, tag: "enemy-spotter" }
     ],
     events: [
         {
@@ -883,6 +888,49 @@ export const SAMPLE_TEST_MISSION = Object.freeze({
                     channel: "command",
                     speaker: "Commandant Hollis",
                     text: "Repair teams are on the power plants. Find and clear that forward spotter."
+                }
+            ]
+        },
+        {
+            id: "ridge-raider-wave-1",
+            trigger: { type: "timer", atSeconds: 120 },
+            warningSeconds: 60,
+            warningMessage: "Dust cloud on the north-east approach — enemy patrol sixty seconds out.",
+            actions: [
+                {
+                    type: "spawn",
+                    side: "player2",
+                    spawns: [
+                        { kind: "unit", type: "rifle", owner: "player2", tx: 46, ty: 14, count: 4, tag: "raider-wave-1" }
+                    ]
+                },
+                {
+                    type: "attack-move",
+                    side: "player2",
+                    tag: "raider-wave-1",
+                    target: { tx: 18, ty: 18 }
+                }
+            ]
+        },
+        {
+            id: "ridge-raider-wave-2",
+            trigger: { type: "timer", atSeconds: 240 },
+            warningSeconds: 60,
+            warningMessage: "Armoured raiding column spotted moving down the ridge road.",
+            actions: [
+                {
+                    type: "spawn",
+                    side: "player2",
+                    spawns: [
+                        { kind: "unit", type: "rifle", owner: "player2", tx: 46, ty: 14, count: 4, tag: "raider-wave-2" },
+                        { kind: "unit", type: "light-tank", owner: "player2", tx: 48, ty: 16, count: 2, tag: "raider-wave-2" }
+                    ]
+                },
+                {
+                    type: "attack-move",
+                    side: "player2",
+                    tag: "raider-wave-2",
+                    target: { tx: 18, ty: 18 }
                 }
             ]
         }

@@ -16,8 +16,12 @@ import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
+import { TERRAIN } from "../map/TileMap.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -697,6 +701,50 @@ export const COMMANDS = {
         }
     },
 
+    battleground: {
+        usage: "battleground <clear|shell|burn|battle|rain>",
+        help: "Apply deterministic shelling, burning, combined battle scars, or rain near camera center (M21)",
+        run(scene, [modeRaw = "battle"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["clear", "shell", "burn", "battle", "rain"].includes(mode)) {
+                throw new CheatError(`Expected clear, shell, burn, battle, or rain, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            const wx = (dx) => (cx + dx + 0.5) * ts;
+            const wy = (dy) => (cy + dy + 0.5) * ts;
+            if (mode === "clear") {
+                map.ground.clearAll();
+                scene.groundSystem?.setRain?.(null);
+            } else if (mode === "rain") {
+                scene.groundSystem?.setRain?.(1);
+                scene.groundSystem?.applyRain?.(1, 35);
+            } else if (mode === "shell") {
+                applyExplosionGroundMark(map, wx(-2), wy(-1), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(2.5), wy(1.2), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(0.2), wy(2.8), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+            } else if (mode === "burn") {
+                applyFireGroundMark(map, wx(-1.5), wy(0.5), { radiusTiles: 2.3, intensity: 220, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.0), wy(-1.0), { radiusTiles: 1.8, intensity: 190, tileSize: ts, world: scene.world });
+            } else {
+                // Combined battle scars: spaced bomb/artillery craters, tank churn, and napalm/flamethrower burns
+                applyExplosionGroundMark(map, wx(-4.2), wy(-1.3), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(1.1), wy(1.9), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(3.8), wy(-1.1), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(-1.2), wy(-2.3), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(-2.4), wy(0.7), { radiusTiles: 2.5, intensity: 235, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.1), wy(-0.4), { radiusTiles: 2.1, intensity: 215, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(0.0), wy(0.3), { radiusTiles: 1.8, intensity: 245, tileSize: ts, world: scene.world });
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Battleground mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
     "campaign-map": {
         usage: "campaign-map [size] [seed]",
         help: "Reset to a generated square campaign map (e.g. 128) with starter base and explored map",
@@ -770,14 +818,102 @@ export const COMMANDS = {
     },
 
     "mission-demo": {
-        usage: "mission-demo",
-        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals",
-        run(scene) {
+        usage: "mission-demo [finish]",
+        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals; pass finish to show Finish now / Look after my base first",
+        run(scene, args = []) {
             if (typeof scene.activateMissionDemo !== "function") {
                 throw new CheatError("Active scene does not support mission-demo.");
             }
-            const info = scene.activateMissionDemo();
-            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged`;
+            const completeLastGoal = String(args?.[0] || "").toLowerCase() === "finish";
+            const info = scene.activateMissionDemo({ completeLastGoal });
+            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged${completeLastGoal ? " (awaiting finish choice)" : ""}`;
+        }
+    },
+
+    traincurve: {
+        usage: "traincurve [a|b|c] [carriages=2] [distanceTiles]",
+        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77)",
+        run(scene, [factionArg, carriagesArg = "2", distArg]) {
+            const side = parseFaction(factionArg, scene.match);
+            const carCount = parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
+            const tileSize = scene.tileMap?.tileSize ?? 48;
+            const cam = scene.services?.camera ?? scene.camera;
+            const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cy = Math.floor(((cam?.y ?? 0) + (cam?.screenHeight ?? 720) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cornerX = Math.max(14, Math.min((scene.tileMap?.width ?? 128) - 10, cx + 1));
+            const cornerY = Math.max(8, Math.min((scene.tileMap?.height ?? 128) - 18, cy - 11));
+            const stAX = cornerX - 10;
+            const stAY = cornerY;
+            const stBX = cornerX + 1;
+            const stBY = cornerY + 9;
+
+            // Clear a tidy grass corridor along the L-shaped railway and both stations
+            for (let y = stAY - 3; y <= stBY + 3; y++) {
+                for (let x = stAX - 2; x <= stBX + 4; x++) {
+                    if (x < 1 || y < 1 || x >= scene.tileMap.width - 1 || y >= scene.tileMap.height - 1) continue;
+                    scene.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                    scene.tileMap.setTree?.(x, y, 0);
+                }
+            }
+            scene.terrainRenderer?.markRegionDirty?.(stAX - 3, stAY - 4, stBX - stAX + 8, stBY - stAY + 8);
+            scene.terrainRenderer?.invalidateChunk?.(Math.floor(cornerX / 16), Math.floor(cornerY / 16));
+
+            // Fund plenty of steel so the line builds cleanly
+            addFactionResource(scene.match, side, "steel", 200);
+            const firstBase = scene.match.bases?.[side]?.[0];
+            if (firstBase?.goods) firstBase.goods.steel = (firstBase.goods.steel ?? 0) + 200;
+            const stA = scene.base.putUp("rail-station", side, { tx: stAX, ty: stAY, width: 3, height: 2 });
+            const stB = scene.base.putUp("rail-station", side, { tx: stBX, ty: stBY, width: 3, height: 2 });
+            const via = [[cornerX, cornerY], [cornerX, stBY]];
+            scene.commandSystem.enqueue(
+                COMMAND_TYPES.BUILD_LINE,
+                { kind: "railway", fromId: stA.id, toId: stB.id, via },
+                { tick: scene.world.tick + 1, playerId: side }
+            );
+            // Step a few ticks so line posts stand and the train consist spawns
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+            const eng = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === stA.id || tr.to === stA.id;
+            });
+            if (!eng) throw new CheatError("Railway train did not spawn.");
+            const train = eng.getComponent(TrainComponent);
+            train.consist = Array(carCount).fill("freight");
+            train.moving = true;
+            train.wait = 0;
+            train.heading = 1;
+            const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === train.from && l.to === train.to);
+            if (line) {
+                scene.transport.ensureConsistCars(side, eng, line);
+                const specs = createConsistSpecs(train.consist, line.rule.train.consist);
+                const totalTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;
+                const bounds = consistTravelBounds(totalTiles, specs);
+                const target = distArg !== undefined
+                    ? Number(distArg)
+                    : Math.min(bounds.maxCenter - 0.5, Math.max(bounds.minCenter + 0.5, 6.2));
+                train.distance = target;
+                scene.transport.runTrain(eng, line, 0);
+            }
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.15);
+                if (typeof cam.centerOn === "function") {
+                    cam.centerOn((cornerX - 1.2) * tileSize, (cornerY + 1.4) * tileSize);
+                }
+                if (typeof cam.setPosition === "function") {
+                    cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                }
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            scene.baseControls?.refresh?.();
+            return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
         }
     }
 };

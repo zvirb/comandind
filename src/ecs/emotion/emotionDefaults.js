@@ -81,6 +81,12 @@ export const DEFAULT_EMOTION_RULES = Object.freeze({
         hqLostDelta: -80,
         zeroFoodIntervalMs: 10000,
         zeroFoodDelta: -15
+    }),
+    councilTent: Object.freeze({
+        buildingIds: Object.freeze(["council-tent"]),
+        radiusTiles: 8,
+        fearFadeBonus: 10,
+        panicLineBonus: 45
     })
 });
 
@@ -126,13 +132,25 @@ export function createInitialEmotionState({ unitId = 1, rank = 0, rules = DEFAUL
     };
 }
 
+/** Whether `buildingType` is a Council Tent structure that steadies nearby units (AB21). */
+export function isCouncilTentBuildingType(buildingType, rules = DEFAULT_EMOTION_RULES) {
+    if (typeof buildingType !== "string" || buildingType.length === 0) return false;
+    const ids = resolveRules(rules).councilTent?.buildingIds;
+    return Array.isArray(ids) && ids.includes(buildingType);
+}
+
 /**
  * Panic threshold line: `650 + loyalty * 0.3` (`650` at 0, `830` at 600, `950` at 1000).
+ * When `options.nearCouncilTent` is true, raises the line by `councilTent.panicLineBonus`
+ * (non-stacking, capped below `bounds.max` so regular units can still panic at max fear).
  */
-export function computePanicLine(loyalty, rules = DEFAULT_EMOTION_RULES) {
+export function computePanicLine(loyalty, rules = DEFAULT_EMOTION_RULES, options = {}) {
     const r = resolveRules(rules);
     const clampedLoyalty = clampEmotion(loyalty, r);
-    return r.thresholds.panicBase + Math.trunc((clampedLoyalty * r.thresholds.panicLoyaltyPermille) / 1000);
+    const base = r.thresholds.panicBase + Math.trunc((clampedLoyalty * r.thresholds.panicLoyaltyPermille) / 1000);
+    if (!options?.nearCouncilTent) return base;
+    const bonus = Math.max(0, Math.trunc(Number(r.councilTent?.panicLineBonus) || 0));
+    return Math.min(Math.max(base, r.bounds.max - 1), base + bonus);
 }
 
 /**
@@ -281,6 +299,9 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     const reliefPerFriend = enemiesNear ? r.step.calmFriendFearReliefEnemyNear : r.step.calmFriendFearRelief;
     const calmRelief = calmFriends * reliefPerFriend;
     const fearFade = enemiesNear ? r.step.fearFadeEnemyNear : r.step.fearFadeClear;
+    const tentFadeBonus = context.nearCouncilTent
+        ? Math.max(0, Math.trunc(Number(r.councilTent?.fearFadeBonus) || 0))
+        : 0;
 
     const restPride = restingPrideForRank(current.rank, r);
     let nextPride = current.pride;
@@ -291,7 +312,7 @@ export function stepEmotionState(state, context = {}, rules = DEFAULT_EMOTION_RU
     }
 
     return {
-        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade, r),
+        fear: clampEmotion(current.fear + outnumberedFear - calmRelief - fearFade - tentFadeBonus, r),
         anger: clampEmotion(current.anger - r.step.angerFade, r),
         pride: clampEmotion(nextPride, r),
         loyalty: current.loyalty,
