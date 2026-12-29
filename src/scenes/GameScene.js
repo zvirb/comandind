@@ -51,6 +51,7 @@ import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
 import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
 import { initTownWork, stepAllTownWork } from "../game/townWork.js";
 import { initTownServices, stepAllTownServices } from "../game/townServices.js";
+import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
@@ -709,6 +710,7 @@ export class GameScene {
                 initTownPopulation(t);
                 initTownWork(t);
                 initTownServices(t, { climate });
+                initTownMood(t);
                 initTownResidents(t, { seed });
                 initTownReaction(t);
             });
@@ -2877,6 +2879,7 @@ export class GameScene {
             stepAllTownPopulations(this.match, deltaTime);
             stepAllTownWork(this.match, deltaTime);
             stepAllTownServices(this.match, deltaTime);
+            stepAllTownMoods(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
             this.checkMatchOutcome();
