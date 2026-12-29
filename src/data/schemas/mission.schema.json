@@ -47,6 +47,16 @@
     "confirmBeforeFinish": {
       "type": "boolean"
     },
+    "allowSaveAnytime": {
+      "type": "boolean"
+    },
+    "practiceWindowSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "hint": {
+      "type": "string"
+    },
     "timeLimitSeconds": {
       "type": "number",
       "exclusiveMinimum": 0
@@ -308,6 +318,7 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           },
+          "hint": { "type": "string" },
           "optional": { "type": "boolean" },
           "hidden": { "type": "boolean" },
           "targetTag": { "type": "string", "minLength": 1 },
@@ -345,6 +356,12 @@
           "once": { "type": "boolean" },
           "warningSeconds": { "type": "number", "minimum": 0 },
           "warningMessage": { "type": "string" },
+          "delayAfterWarning": { "type": "boolean" },
+          "unlocks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
           "trigger": {
             "type": "object",
             "additionalProperties": false,

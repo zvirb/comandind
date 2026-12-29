@@ -51,6 +51,12 @@ export function normalizeCampaignDifficulty(id = DEFAULT_CAMPAIGN_DIFFICULTY) {
     return CAMPAIGN_DIFFICULTY_IDS.includes(key) ? key : DEFAULT_CAMPAIGN_DIFFICULTY;
 }
 
+export function getLowerCampaignDifficulty(id = DEFAULT_CAMPAIGN_DIFFICULTY) {
+    const level = normalizeCampaignDifficulty(id);
+    const idx = CAMPAIGN_DIFFICULTY_IDS.indexOf(level);
+    return idx > 0 ? CAMPAIGN_DIFFICULTY_IDS[idx - 1] : null;
+}
+
 function readDifficultyBase(level, rules = null) {
     const fromRules = rules?.campaign?.difficulty?.[level];
     const fallback = DEFAULT_CAMPAIGN_DIFFICULTY_TABLE[level] || DEFAULT_CAMPAIGN_DIFFICULTY_TABLE.normal;

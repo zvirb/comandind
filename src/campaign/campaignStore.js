@@ -21,6 +21,7 @@ import {
 
 import {
     DEFAULT_CAMPAIGN_DIFFICULTY,
+    getLowerCampaignDifficulty,
     normalizeCampaignDifficulty,
     resolveMissionForDifficulty
 } from "./campaignDifficulty.js";
@@ -50,6 +51,7 @@ function emptyCampaignEntry(unlocked = false) {
         difficulty: DEFAULT_CAMPAIGN_DIFFICULTY,
         completedMissions: [],
         wonDifficultyByMission: {},
+        lossCountsByPlace: {},
         completed: false,
         hasActiveSave: false,
         activeMission: null,
@@ -99,6 +101,17 @@ function normalizeWonDifficulties(raw) {
     return out;
 }
 
+function normalizeLossCounts(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+        if (typeof k !== "string" || !k.trim()) continue;
+        const count = Math.trunc(Number(v));
+        if (Number.isFinite(count) && count > 0) out[k] = count;
+    }
+    return out;
+}
+
 function normalizeProgress(raw) {
     const base = createInitialCampaignProgress();
     if (!raw || typeof raw !== "object") return base;
@@ -130,6 +143,7 @@ function normalizeProgress(raw) {
             difficulty: normalizeCampaignDifficulty(src.difficulty),
             completedMissions,
             wonDifficultyByMission: normalizeWonDifficulties(src.wonDifficultyByMission),
+            lossCountsByPlace: normalizeLossCounts(src.lossCountsByPlace),
             completed,
             hasActiveSave,
             activeMission,
@@ -659,6 +673,11 @@ export async function recordCampaignVictory(
         ...(entry.wonDifficultyByMission || {}),
         [num]: wonLvl
     };
+    const cleanedLosses = {};
+    for (const [k, v] of Object.entries(entry.lossCountsByPlace || {})) {
+        if (!k.startsWith(`${num}:`)) cleanedLosses[k] = v;
+    }
+    entry.lossCountsByPlace = cleanedLosses;
     entry.hasActiveSave = false;
     entry.activeMission = null;
     entry.activeSavedAt = null;
@@ -701,10 +720,11 @@ export async function recordCampaignVictory(
     return saveCampaignProgress(progress, opts);
 }
 
-export async function recordCampaignDefeat({ campaignId, missionNumber } = {}, opts = {}) {
+export async function recordCampaignDefeat({ campaignId, missionNumber, placeKey = null } = {}, opts = {}) {
     assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
     const num = meta.missionNumber;
+    const key = `${num}:${placeKey || "mission"}`;
 
     // Clear the lost mid-mission save, leaving the mission's saved start intact.
     await deleteCampaignBlob(activeBlobKey(campaignId), opts);
@@ -716,7 +736,38 @@ export async function recordCampaignDefeat({ campaignId, missionNumber } = {}, o
     entry.activeSavedAt = null;
     entry.activePlayTimeMs = 0;
     entry.currentMission = num;
+    entry.lossCountsByPlace = {
+        ...(entry.lossCountsByPlace || {}),
+        [key]: (Number(entry.lossCountsByPlace?.[key]) || 0) + 1
+    };
     return saveCampaignProgress(progress, opts);
+}
+
+/**
+ * Compute repeat-loss aid (CM14): after 2 losses at the same mission/goal,
+ * return the tactical hint and the next lower campaign difficulty level.
+ */
+export function getCampaignDefeatAid(progress, { campaignId, missionNumber, placeKey = null, mission = null } = {}) {
+    const num = Math.trunc(Number(missionNumber));
+    const entry = progress?.campaigns?.[campaignId];
+    const key = `${num}:${placeKey || "mission"}`;
+    const lossesAtPlace = Number(entry?.lossCountsByPlace?.[key]) || 0;
+    const goal = mission?.goals?.find((g) => g.id === placeKey)
+        || mission?.goals?.find((g) => !g.optional)
+        || null;
+    const hint = goal?.hint
+        || mission?.hint
+        || (goal?.approaches?.[0] ? `Try another approach: ${goal.approaches[0]}.` : null);
+    const currentDifficulty = normalizeCampaignDifficulty(entry?.difficulty);
+    const lowerDifficulty = getLowerCampaignDifficulty(currentDifficulty);
+    return {
+        placeKey: key,
+        lossesAtPlace,
+        showAid: lossesAtPlace >= 2 && Boolean(hint || lowerDifficulty),
+        hint,
+        currentDifficulty,
+        lowerDifficulty
+    };
 }
 
 export async function resetCampaignStore(opts = {}) {

@@ -354,6 +354,7 @@ export function buildStarterMissionFile(campaignId, missionNumber) {
         title: meta.title,
         autosaveOnGoal: true,
         confirmBeforeFinish: true,
+        allowSaveAnytime: true,
         introduces: [...meta.introduces],
         briefing: {
             title: meta.title,
@@ -398,8 +399,32 @@ export function buildStarterMissionFile(campaignId, missionNumber) {
                     "Direct armoured push along the main approach road",
                     "Flanking raid after clearing the outer scout screen"
                 ],
+                hint: `Try ${meta.introduces.join(" and ")} around your starting sector first, then scout ${meta.location} before choosing the main road or a flanking raid.`,
                 targetTag,
                 targetSide: "player2"
+            }
+        ],
+        events: [
+            {
+                id: `${meta.id}-patrol-wave`,
+                trigger: { type: "timer", atSeconds: 180 },
+                warningSeconds: 60,
+                warningMessage: `Recon reports an enemy patrol moving out from ${meta.location} — sixty seconds until contact.`,
+                actions: [
+                    {
+                        type: "spawn",
+                        side: "player2",
+                        spawns: [
+                            { kind: "unit", type: "rifle", owner: "player2", tx: anchor.tx, ty: anchor.ty, count: 2, tag: `${meta.id}-patrol` }
+                        ]
+                    },
+                    {
+                        type: "attack-move",
+                        side: "player2",
+                        tag: `${meta.id}-patrol`,
+                        target: { tx: Math.max(8, Math.floor(meta.mapSize * 0.2)), ty: Math.max(8, Math.floor(meta.mapSize * 0.2)) }
+                    }
+                ]
             }
         ]
     };

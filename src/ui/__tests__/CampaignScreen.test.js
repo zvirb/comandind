@@ -155,4 +155,33 @@ describe("ResultsScreen campaign buttons (CM04 / CM13)", () => {
         expect(document.activeElement.textContent).toBe("Next campaign");
         win4.destroy();
     });
+
+    test("shows tactical hint and one-click lower-difficulty button after two losses at the same place (CM14)", () => {
+        const onDifficultyChange = jest.fn();
+        const lose = new ResultsScreen({
+            outcome: "lost",
+            reason: "base-lost",
+            campaign: { campaignId: "un", missionNumber: 2, difficulty: "hard" },
+            defeatAid: {
+                placeKey: "2:clear-spotter",
+                lossesAtPlace: 2,
+                showAid: true,
+                hint: "Repair the two damaged power plants first.",
+                currentDifficulty: "hard",
+                lowerDifficulty: "normal"
+            }
+        }, { onDifficultyChange });
+        lose.show();
+
+        const aid = document.getElementById("results-defeat-aid");
+        expect(aid).not.toBeNull();
+        expect(aid.textContent).toContain("Repair the two damaged power plants first.");
+        const lowerBtn = document.getElementById("results-lower-difficulty-btn");
+        expect(lowerBtn.textContent).toBe("Lower to Normal from here on");
+        lowerBtn.click();
+        expect(onDifficultyChange).toHaveBeenCalledWith("normal");
+        expect(document.querySelector("#results-difficulty-control button span").textContent).toBe("Normal");
+        expect(lowerBtn.disabled).toBe(true);
+        lose.destroy();
+    });
 });

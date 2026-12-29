@@ -10891,7 +10891,7 @@ _Queue position 1674 · size M · area src/campaign, src/ui, public/assets/data_
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
+**Read first:** `docs/gameplay/mission-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
 
 **Do:**
 1. Read docs/expansion-2050/storyboard-1950-first-war.md (section 'How the campaigns follow the story') and docs/expansion-2050/campaign-scripts-1950-first-war.md for each mission's `growMap` direction, `CM03` base-damage transition, C&C channel-flip briefing cutscene, three-channel live radio cues and rival post-mission newspaper front pages.
@@ -10899,7 +10899,8 @@ _Queue position 1674 · size M · area src/campaign, src/ui, public/assets/data_
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 5. Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.
-6. This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here.
+6. Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14).
+7. This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here.
 
 **Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
@@ -10916,7 +10917,7 @@ _Queue position 1675 · size L · area src/campaign_
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
+**Read first:** `docs/gameplay/mission-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
 
 **Do:**
 1. Read docs/expansion-2050/storyboard-1950-first-war.md (section 'How the campaigns follow the story') and docs/expansion-2050/campaign-scripts-1950-first-war.md for each mission's `growMap` direction, `CM03` base-damage transition, C&C channel-flip briefing cutscene, three-channel live radio cues and rival post-mission newspaper front pages.
@@ -10924,6 +10925,7 @@ _Queue position 1675 · size L · area src/campaign_
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 5. Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.
+6. Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14).
 
 **Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 
@@ -10940,7 +10942,7 @@ _Queue position 1676 · size L · area src/campaign_
 
 **Decisions this job follows:** Q60 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).
 
-**Read first:** `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
+**Read first:** `docs/gameplay/mission-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/expansion-2050/campaign-scripts-1950-first-war.md`; `docs/gameplay/characters-and-civilians.md`
 
 **Do:**
 1. Read docs/expansion-2050/storyboard-1950-first-war.md (section 'How the campaigns follow the story') and docs/expansion-2050/campaign-scripts-1950-first-war.md for each mission's `growMap` direction, `CM03` base-damage transition, C&C channel-flip briefing cutscene, three-channel live radio cues and rival post-mission newspaper front pages.
@@ -10948,6 +10950,7 @@ _Queue position 1676 · size L · area src/campaign_
 3. Bring the resources and vehicles in over the 4 missions, in the order the tech tiers unlock them (Q59).
 4. The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.
 5. Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.
+6. Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14).
 
 **Gate:** All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.
 

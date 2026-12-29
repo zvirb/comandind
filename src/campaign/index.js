@@ -72,6 +72,7 @@ export {
     loadCampaignContinue,
     recordCampaignVictory,
     recordCampaignDefeat,
+    getCampaignDefeatAid,
     resetCampaignStore
 } from "./campaignStore.js";
 export {
@@ -80,9 +81,19 @@ export {
     CAMPAIGN_DIFFICULTY_LABELS,
     DEFAULT_CAMPAIGN_DIFFICULTY_TABLE,
     normalizeCampaignDifficulty,
+    getLowerCampaignDifficulty,
     resolveCampaignDifficultyNumbers,
     describeCampaignDifficulty,
     resolveStartingResourcesForDifficulty,
     resolveMissionForDifficulty
 } from "./campaignDifficulty.js";
+export {
+    MISSION_RULE_IDS,
+    MIN_ATTACK_WARNING_SECONDS,
+    MIN_PRACTICE_WINDOW_SECONDS,
+    DEFAULT_FIRST_ATTACK_MIN_SECONDS,
+    MissionRulesError,
+    checkMissionRules,
+    assertMissionRules
+} from "./missionRulesChecker.js";
 
