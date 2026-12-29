@@ -13,7 +13,18 @@ export const SHORTAGE_STRINGS = {
     moreCount: "+{count}",
     haveNeed: "{have} / {need}",
     tabBadgeLabel: "{count} stopped by shortage",
-    srStopped: "{build} stopped: {detail}"
+    srStopped: "{build} stopped: {detail}",
+    onTheWay: "{name}: {inbound} on the way, {eta} s",
+    baseNeedsOwn: "{name}: {base} needs its own",
+    baseKeepsReserve: "{name}: {base} keeps {reserve}",
+    noLineToBase: "No line to {target}",
+    atOtherBaseNoLine: "{name}: at {base}, no line to {target}",
+    switchedOffOnLine: "{name}: switched off on the line",
+    lineStopped: "{name}: line from {base} is stopped",
+    lineTorn: "{name}: line from {base} is torn",
+    lineWrongWay: "{name}: line runs only to {base}",
+    noWagonOnLine: "{name}: no wagon for it on the line",
+    trainFetching: "{name}: train fetching from {base}, {eta} s"
 };
 
 export const MAX_VISIBLE_MISSING_ICONS = 3;
@@ -87,9 +98,15 @@ export function formatHaveNeed(have, need) {
     });
 }
 
-export function formatShortageTooltip(missingList = [], inboundByResource = {}) {
+export function formatShortageTooltip(missingList = [], inboundByResource = {}, reasonsByResource = null) {
     const lines = [];
     for (const m of missingList) {
+        const override = reasonsByResource?.[m.id];
+        const overrideText = typeof override === "string" ? override : override?.text;
+        if (overrideText) {
+            lines.push(overrideText);
+            continue;
+        }
         const name = labelForResource(m.id);
         const missing = Math.max(0, Math.ceil(Number(m.missing ?? (m.need - m.have) ?? 0)));
         const inbound = inboundByResource?.[m.id];

@@ -16,6 +16,7 @@ import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
+import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
@@ -664,7 +665,9 @@ export class BaseControls {
                 gameData: this.gameData,
                 description: desc,
                 needs: !unlocked && !isReady ? missingLabel(missing) : "",
-                statusNote: canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : ""
+                statusNote: isActive && current.pausedMessage
+                    ? `${current.pausedMessage}. Right-click or press × to cancel`
+                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : "")
             });
             node.removeAttribute("title");
             node.title = "";
@@ -681,7 +684,7 @@ export class BaseControls {
             if (band) {
                 if (isReady) band.textContent = "Ready: place it";
                 else if (elsewhere) band.textContent = "Other HQ";
-                else if (isActive && current.pausedMessage) band.textContent = current.pausedMessage;
+                else if (isActive && current.pausedMessage) band.textContent = current.supplyReasons?.[0] ?? current.pausedMessage;
             }
             const cancelSlot = node.querySelector(".ui-cameo__cancel");
             if (cancelSlot) {
@@ -1562,22 +1565,46 @@ export class BaseControls {
             return;
         }
         const { mode, stopped } = lineOrder(this.base.match, this.playerId, line);
-        const key = JSON.stringify([this.picked, mode, stopped, line.stands]);
+        const { points, rule } = line;
+        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
+        const lineInfo = line.stands && !fromRig
+            ? explainLinePanelReasons({
+                world: this.world,
+                match: this.base.match,
+                side: this.playerId,
+                line,
+                rules: this.base.rules,
+                baseSystem: this.base,
+                tileSize: this.tileMap.tileSize
+            })
+            : null;
+        const reasonTexts = lineInfo?.reasons?.map((r) => `${r.blocked ? "!" : ""}${r.text}`) ?? [];
+        const key = JSON.stringify([this.picked, mode, stopped, line.stands, lineInfo?.fromName, lineInfo?.toName, reasonTexts]);
         if (key === this.orderKey) return;
         this.orderKey = key;
-        const { points, rule } = line;
         const [first, last] = [points[0], points[points.length - 1]];
         const set = (change) => {
             this.send(COMMAND_TYPES.SET_LINE, { kind: line.kind, fromId: line.from, toId: line.to, mode, stopped, ...change });
         };
-        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
         const modes = fromRig ? { auto: "Pump", off: "Stop" }
             : { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
         const goods = rule.carries.length > 1 ? rule.carries : [];
+        const endsNode = lineInfo?.fromName && lineInfo?.toName
+            ? el("p", { class: "base-line__ends", id: "line-endpoints" }, `${lineInfo.fromName} ↔ ${lineInfo.toName}`)
+            : null;
+        const reasonsNode = lineInfo?.reasons?.length > 0
+            ? el(
+                "div",
+                { class: "base-line__reasons", id: "line-reasons", role: "status" },
+                ...lineInfo.reasons.map((r) => el("p", { class: `base-line__reason${r.blocked ? " is-refused" : ""}` }, r.text))
+            )
+            : null;
         this.lineBox.replaceChildren(
             el("strong", {}, rule.name),
+            endsNode,
             el("p", { class: line.stands ? undefined : "is-refused", role: "status" },
                 line.stands ? (fromRig ? "Oil runs from the rig to the base. No tanker needed." : "Which way do goods go?") : "This line is torn. Lay it again to mend it."),
+            reasonsNode,
             el("div", { class: "base-panel__row", id: "line-modes" }, ...Object.entries(modes).map(([id, label]) => {
                 const node = button({ label, pressed: id === mode, onClick: () => set({ mode: id }) });
                 node.dataset.mode = id;
