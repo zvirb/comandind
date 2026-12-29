@@ -120,6 +120,56 @@
     "fuel": {
       "range": 400,
       "tank": 2
+    },
+    "movementClass": "tracked",
+    "turnRate": 140,
+    "buildTime": 14,
+    "sight": 5,
+    "voiceSet": "harvester-crystal",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "harvestsCrystal": true
+    },
+    "tooltip": {
+      "role": "Gathers Cherenkovite crystal for refinery processing (2x1.5)",
+      "weakAgainst": "Anti-tank teams, raiders and aircraft"
+    },
+    "description": "Gathers raw Cherenkovite from crystal fields and unloads at a refinery.",
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Armoured Harvester",
+        "description": "Broad-shouldered tracked mining crawler with thick side plates, toothed scoop and lidded steel bins for Cherenkovite extraction.",
+        "cost": 1100,
+        "costs": {
+          "food": 5,
+          "concrete": 6,
+          "steel": 20,
+          "diesel": 12,
+          "copper": 6,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 15,
+        "health": 820,
+        "speed": 18,
+        "turnRate": 126,
+        "sight": 5,
+        "spriteId": "a-1950-harvester",
+        "voiceSet": "uncc-logistics",
+        "abilities": {
+          "harvestsCrystal": true,
+          "antiRobberyArmour": true,
+          "crateLossResistance": 0.75
+        },
+        "tooltip": {
+          "role": "Slow, heavily armoured UNCC Cherenkovite harvester; very hard to rob (2x1.5)",
+          "strongAgainst": "Light raider harassment",
+          "weakAgainst": "Dedicated anti-tank guns and bombers"
+        }
+      }
     }
   },
   "food-harvester": {
@@ -3809,5 +3859,406 @@
         }
       }
     }
+  },
+  "containment-rifleman": {
+    "name": "UNCC Containment Rifleman",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 110,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "canHunt": true,
+    "health": 88,
+    "speed": 13,
+    "turnRate": 360,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "rifle",
+    "factions": [
+      "factionA"
+    ],
+    "covers": "rifle",
+    "spriteId": "a-1950-containment-rifleman",
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wallCoverBonus": 0.25,
+      "trenchDiscipline": true
+    },
+    "tooltip": {
+      "role": "Standard UNCC rifleman; holds trenches and fights better behind walls",
+      "strongAgainst": "Exposed infantry",
+      "weakAgainst": "Machine guns, flamethrowers and vehicles"
+    },
+    "description": "Blue-helmeted UNCC infantryman in padded greatcoat with wooden-stocked battle rifle and chest gas mask."
+  },
+  "bazooka-soldier": {
+    "name": "UNCC Bazooka Soldier",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 240,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 75,
+    "speed": 11.5,
+    "turnRate": 320,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "super-bazooka",
+    "factions": [
+      "factionA"
+    ],
+    "covers": "rocket",
+    "spriteId": "a-1950-bazooka-soldier",
+    "voiceSet": "uncc-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "shapedChargeAntiTank": true
+    },
+    "tooltip": {
+      "role": "Short-range 3.5-inch anti-tank rocket soldier",
+      "strongAgainst": "Tanks and armoured cars at short range",
+      "weakAgainst": "Riflemen, snipers and aircraft"
+    },
+    "description": "UNCC anti-tank soldier carrying a 3.5-inch Super Bazooka shoulder tube and two shaped-charge rockets."
+  },
+  "field-engineer": {
+    "name": "UNCC Field Engineer",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 400,
+    "costs": {
+      "food": 5,
+      "concrete": 3,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 65,
+    "speed": 13.5,
+    "turnRate": 340,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "capabilities": [
+      "engineer"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "covers": "engineer",
+    "spriteId": "a-1950-field-engineer",
+    "voiceSet": "uncc-engineer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "capturesBuildings": true,
+      "repairsBuildings": true,
+      "clearsMines": true,
+      "mineDetectorRadiusTiles": 3
+    },
+    "tooltip": {
+      "role": "Repairs and captures buildings and detects/clears buried mines",
+      "strongAgainst": "Damaged structures, enemy buildings and minefields",
+      "weakAgainst": "Any armed combat unit"
+    },
+    "description": "UNCC combat engineer in canvas overalls with tool chest and pole-mounted mine detector."
+  },
+  "patrol-car": {
+    "name": "UNCC Six-Wheel Patrol Car",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 380,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 13,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "canHunt": true,
+    "health": 210,
+    "speed": 31,
+    "weight": "light",
+    "turnRate": 195,
+    "sight": 8,
+    "size": {
+      "length": 1.4,
+      "width": 1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": "machine-gun",
+    "hasTurret": true,
+    "turretTraverseRate": 260,
+    "stationaryFire": {
+      "movingDispersionTiles": 0.22
+    },
+    "fuel": {
+      "range": 340,
+      "shots": 160,
+      "tank": 1
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "scout",
+    "spriteId": "a-1950-patrol-car",
+    "voiceSet": "uncc-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "searchlightDetection": true,
+      "spotsRaiders": true
+    },
+    "tooltip": {
+      "role": "Well-armoured 6x6 patrol car that spots raiders along the wall (1.4x1)",
+      "strongAgainst": "Infantry, scouts and disguised raiders",
+      "weakAgainst": "Tanks and anti-tank guns"
+    },
+    "description": "Six-wheeled armoured patrol car modelled on the Alvis Saracen with sloped riveted nose, MG turret and searchlight."
+  },
+  "troop-carrier": {
+    "name": "UNCC Tracked Troop Carrier",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 620,
+    "costs": {
+      "food": 5,
+      "concrete": 4,
+      "steel": 18,
+      "diesel": 12,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 360,
+    "speed": 26,
+    "weight": "medium",
+    "turnRate": 126,
+    "sight": 6,
+    "size": {
+      "length": 1.6,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "light-gun",
+    "hasTurret": true,
+    "turretTraverseRate": 200,
+    "fuel": {
+      "range": 280,
+      "shots": 130,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "apc",
+    "spriteId": "a-1950-troop-carrier",
+    "voiceSet": "uncc-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "firingSlits": true,
+      "enclosedArmour": true
+    },
+    "tooltip": {
+      "role": "Armoured tracked APC carrying 6 soldiers behind steel (1.6x1.1)",
+      "strongAgainst": "Small arms and shrapnel",
+      "weakAgainst": "Tanks, recoilless guns and mines"
+    },
+    "description": "High steel box on tracks modelled on the M75/M59 carrier with rear ramp, firing slits and ring-mounted machine gun."
+  },
+  "line-tank": {
+    "name": "UNCC Line Tank",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 920,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 28,
+      "diesel": 18,
+      "copper": 14,
+      "crystal": 2,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 480,
+    "speed": 17,
+    "weight": "medium",
+    "turnRate": 115,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "main-cannon",
+    "hasTurret": true,
+    "turretTraverseRate": 175,
+    "stationaryFire": {
+      "reloadMultiplier": 0.82,
+      "rangeBonusTiles": 0.35,
+      "movingCooldownMultiplier": 1.32,
+      "movingDispersionTiles": 0.55
+    },
+    "fuel": {
+      "range": 210,
+      "shots": 85,
+      "tank": 2
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "main-tank",
+    "spriteId": "a-1950-line-tank",
+    "voiceSet": "uncc-armour",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "hullDownStabilizer": true
+    },
+    "tooltip": {
+      "role": "Centurion-class main battle tank; excels when firing stationary (1.8x1.2)",
+      "strongAgainst": "Medium armour and vehicles",
+      "weakAgainst": "Heavy AT guns, aircraft and flanking infantry"
+    },
+    "description": "Wide slab-sided Centurion-pattern battle tank with side skirts, cast turret and high-velocity gun that shoots accurately from a halt."
+  },
+  "breaching-tank": {
+    "name": "UNCC Breaching Tank",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1250,
+    "costs": {
+      "food": 6,
+      "concrete": 10,
+      "steel": 32,
+      "diesel": 20,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 2,
+      "clean-energy": 1
+    },
+    "buildTime": 17,
+    "health": 620,
+    "speed": 13,
+    "weight": "heavy",
+    "turnRate": 82,
+    "sight": 5,
+    "size": {
+      "length": 2,
+      "width": 1.3
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "demolition-petard",
+    "hasTurret": true,
+    "turretTraverseRate": 120,
+    "stationaryFire": {
+      "reloadMultiplier": 0.88,
+      "movingCooldownMultiplier": 1.35,
+      "movingDispersionTiles": 0.5
+    },
+    "fuel": {
+      "range": 190,
+      "shots": 50,
+      "tank": 2
+    },
+    "capabilities": [
+      "heavy"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "covers": "special-1",
+    "spriteId": "a-1950-breaching-tank",
+    "voiceSet": "uncc-armour",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "demolitionMortar": true,
+      "dozerBladeClearsMines": true,
+      "clearsBarricades": true,
+      "fascineBundle": true
+    },
+    "tooltip": {
+      "role": "Heavy assault engineer tank; smashes bunkers/walls and clears mines (2x1.3)",
+      "strongAgainst": "Bunkers, concrete walls, minefields and barricades",
+      "weakAgainst": "Long-range tank destroyers and aircraft"
+    },
+    "description": "Slow Churchill AVRE-pattern breaching tank with wrap-around tracks, stubby 290 mm demolition mortar, front dozer blade and fascine log bundle."
   }
 }
