@@ -141,7 +141,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         }
         expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
         expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
-        expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "command-post"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));

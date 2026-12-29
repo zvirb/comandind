@@ -2397,5 +2397,370 @@
     "factions": [
       "factionB"
     ]
+  },
+  "tank-works": {
+    "name": "UNCC Tank Works",
+    "description": "Long hall with a sawtooth glass roof, brick walls and a tank-sized door. Builds UNCC armoured vehicles slowly and reliably.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 2000,
+    "costs": {
+      "food": 5,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 1120,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-tank-works",
+    "tooltip": {
+      "role": "UNCC vehicle factory (5x5)",
+      "weakAgainst": "Bombers and siege artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "field-workshop": {
+    "name": "UNCC Field Workshop",
+    "description": "Open steel shed with a travelling crane, twin service pits and spare road wheels. Repairs vehicles and refits towed wrecks.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1200,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 10,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 15,
+    "health": 920,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-field-workshop",
+    "effects": {
+      "refitsTowedWrecks": true
+    },
+    "tooltip": {
+      "role": "Repairs UNCC vehicles & refits wrecks (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "radar-station": {
+    "name": "UNCC Radar Station",
+    "description": "Low concrete bunker topped by a rotating curved-mesh early warning aerial. Enables the minimap and warns of incoming aircraft.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 1000,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 13,
+    "health": 680,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-radar-station",
+    "effects": {
+      "airWarning": true
+    },
+    "tooltip": {
+      "role": "Enables minimap & early air warning (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "ordnance-office": {
+    "name": "UNCC Ordnance Design Office",
+    "description": "Three-storey brick drawing office with tall windows and a test bed in the yard. Unlocks heavy UNCC Tier 3 and 4 ordnance.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1500,
+    "costs": {
+      "food": 6,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 12,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 19,
+    "health": 720,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 100,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-ordnance-office",
+    "unlocks": [
+      "heavy-gun-tank",
+      "siege-howitzer",
+      "breaching-tank"
+    ],
+    "tooltip": {
+      "role": "UNCC Tier 3 tech hub; unlocks heavy weapons (3x3)",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "pillbox": {
+    "name": "UNCC Pillbox",
+    "description": "Low hexagonal concrete blockhouse with dark firing slits and banked earth. Fires machine guns at soldiers and light cars even without base power.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 560,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 480,
+    "armour": "concrete",
+    "weapon": "machine-gun",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-pillbox",
+    "tooltip": {
+      "role": "Unpowered concrete machine-gun pillbox (1x1)",
+      "strongAgainst": "Infantry and light cars",
+      "weakAgainst": "Tanks, mortars and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "twin-gun-battery": {
+    "name": "UNCC Twin Gun Battery",
+    "description": "Reinforced concrete ring with armoured gun shield and twin long-barrelled anti-tank guns that stop tanks before they reach the wall.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1100,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 720,
+    "armour": "concrete",
+    "weapon": "heavy-cannon",
+    "power": 0,
+    "powerRequired": 25,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "a-1950-twin-gun-battery",
+    "tooltip": {
+      "role": "Long-range twin anti-tank gun battery (2x2)",
+      "strongAgainst": "Medium and heavy tanks",
+      "weakAgainst": "Artillery and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "flak-pit": {
+    "name": "UNCC 40 mm Flak Pit",
+    "description": "Round sandbag wall protecting a long 40 mm anti-air gun with a ring sight against aircraft.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 720,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 400,
+    "armour": "concrete",
+    "weapon": "flak",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-flak-pit",
+    "tooltip": {
+      "role": "40 mm anti-air flak pit (1x1)",
+      "strongAgainst": "Planes and helicopters",
+      "weakAgainst": "Ground armour and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
+  },
+  "searchlight-tower": {
+    "name": "UNCC Searchlight Tower",
+    "description": "Four-post timber watchtower with a roofed platform and powerful searchlight that sweeps the cordon to reveal hidden raiders and saboteurs.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 260,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "a-1950-searchlight-tower",
+    "effects": {
+      "revealsHidden": {
+        "radiusTiles": 9
+      }
+    },
+    "tooltip": {
+      "role": "Wide-sight watchtower; reveals hidden raiders (1x1)",
+      "weakAgainst": "All weapons"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ]
   }
 }
