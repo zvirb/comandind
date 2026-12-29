@@ -266,7 +266,7 @@ export class LoadingScene extends ScreenScene {
     }
 
     /** Load the art this match can show, and free the last match's. */
-    loadArt(sea, params = this.params) {
+    async loadArt(sea, params = this.params) {
         const { textureAtlasManager, gameData } = this.services;
         return textureAtlasManager.loadOnlySprites(textureAtlasManager.getMatchSpriteIds({
             factions: matchFactions(this.params),
@@ -296,8 +296,7 @@ export class LoadingScene extends ScreenScene {
 
         let artFailed = null;
         // While the map is made, load what every map needs. Ships and docks follow if it has a sea.
-        const art = Promise.resolve()
-            .then(() => this.loadArt(false))
+        const art = this.loadArt(false)
             .then(() => {
                 progress.art = 1;
                 report("Battlefield art loaded");
