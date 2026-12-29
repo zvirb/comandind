@@ -94,3 +94,9 @@ export {
     canHealUnit,
     CrystalHazardSystem
 } from "./CrystalHazardSystem.js";
+export {
+    DEFAULT_CHEMICAL_RESIDUE_RULES,
+    isChemicalMortarWeapon,
+    isCrystalBurnWeapon,
+    ChemicalResidueSystem
+} from "./ChemicalResidueSystem.js";
