@@ -36,7 +36,7 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         for (const r of TIER_1_ONLY_RESOURCES) expect(cp.costs[r] ?? 0).toBe(0);
         expect(headquartersIdForFaction(buildings, "factionA")).toBe("command-post");
         expect(headquartersIdForFaction(buildings, "factionB")).toBe("hq");
-        expect(headquartersIdForFaction(buildings, "factionC")).toBe("hq");
+        expect(headquartersIdForFaction(buildings, "factionC")).toBe("assay-institute");
         expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain("command-post");
         expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain("hq");
         expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain("command-post");

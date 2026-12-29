@@ -144,11 +144,12 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "command-post"]);
-        for (const faction of ["factionB", "factionC"]) {
-            expect(replacedIdsForFaction(baseBuildings, faction, "buildings").size).toBe(0);
-            expect(headquartersIdForFaction(baseBuildings, faction)).toBe("hq");
-            expect(dropoffTypesForFaction(baseBuildings, faction)).toEqual(["refinery", "hq"]);
-        }
+        expect(replacedIdsForFaction(baseBuildings, "factionB", "buildings").size).toBe(0);
+        expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("hq");
+        expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["refinery", "hq"]);
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks"]));
+        expect(headquartersIdForFaction(baseBuildings, "factionC")).toBe("assay-institute");
+        expect(dropoffTypesForFaction(baseBuildings, "factionC")).toEqual(["assay-smelter", "assay-institute"]);
         expect(baseUnits.get("train").buildMenu).toBe(false);
     });
 
