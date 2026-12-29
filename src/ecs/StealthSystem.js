@@ -60,6 +60,9 @@ export const CIVILIAN_DISGUISE_IDS = Object.freeze(new Set(["road-car", "panel-v
 
 export const DETECTOR_RADII_TILES = Object.freeze({
     "searchlight-tower": 7,
+    "guard-tower": 8,
+    "scaffold-guard-tower": 7,
+    "alpine-guard-tower": 9,
     "listening-post": 8,
     "rangefinder-car": 7,
     "patrol-car": 5,
