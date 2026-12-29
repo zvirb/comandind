@@ -2853,5 +2853,487 @@
       "factionA"
     ],
     "flammability": "none"
+  },
+  "ordnance-hall": {
+    "name": "GEC Precision Ordnance Hall",
+    "description": "Precision Swiss-alpine assembly hall with calibrated gantries and tight-tolerance jigs. Builds GEC armoured vehicles.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 5,
+      "concrete": 18,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 26,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-ordnance-hall",
+    "tooltip": {
+      "role": "Produces GEC ground vehicles (5x5)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "calibration-bay": {
+    "name": "GEC Ordnance Calibration Bay",
+    "description": "Drive-on workshop that repairs damaged vehicles, calibrates optical rangefinders and conducts chemical assay salvage on wrecks.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1280,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 18,
+      "diesel": 10,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 16,
+    "health": 860,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-calibration-bay",
+    "effects": {
+      "rangefinderCalibration": {
+        "accuracyBonus": 0.1
+      },
+      "chemicalAssaySalvage": {
+        "enabled": true
+      }
+    },
+    "tooltip": {
+      "role": "Repairs vehicles & calibrates rangefinders (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "fire-control-station": {
+    "name": "GEC Optical & Radar Fire-Control Station",
+    "description": "Twin-tower optical rangefinder and radar director. Enables the minimap and lets precision tanks and mortars aim further.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 1040,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 13,
+    "health": 640,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "c-1950-fire-control-station",
+    "effects": {
+      "fireControlBonus": {
+        "rangeBonusTiles": 1,
+        "appliesTo": [
+          "precision-tank",
+          "chemical-mortar"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Enables minimap & boosts precision fire range (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "crystal-laboratory": {
+    "name": "GEC Crystal Electronics Laboratory",
+    "description": "Clean-room research pavilion with crystal oscillators and vacuum benches. Unlocks the Computing Truck, guided missiles and Tier 3 chemistry.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "tech",
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1600,
+    "costs": {
+      "food": 6,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 20,
+      "crystal": 14,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 20,
+    "health": 660,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 100,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-crystal-laboratory",
+    "unlocks": [
+      "computing-truck",
+      "missile-carrier",
+      "hypergolic-casemate",
+      "wire-guided-post"
+    ],
+    "tooltip": {
+      "role": "GEC Tier 3 tech hub; unlocks computing & missiles (2x2)",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "autocannon-pillbox": {
+    "name": "GEC Autocannon Pillbox",
+    "description": "Reinforced octagonal casemate mounting rapid twin 20 mm autocannons. Keeps firing even without base power and anchors wall spans.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 600,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 440,
+    "armour": "concrete",
+    "weapon": "light-cannon",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-autocannon-pillbox",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Unpowered twin-20 mm wall-anchor pillbox (1x1)",
+      "strongAgainst": "Infantry and light vehicles",
+      "weakAgainst": "Heavy tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "oerlikon-flak-post": {
+    "name": "GEC Oerlikon Radar Flak Post",
+    "description": "Accurate radar-predicted twin 35 mm anti-air emplacement designed to anchor alpine perimeter walls.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 780,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 390,
+    "armour": "concrete",
+    "weapon": "flak",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "c-1950-oerlikon-flak-post",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "radarPredictedAa": true
+    },
+    "tooltip": {
+      "role": "Radar-predicted 35 mm anti-air wall post (1x1)",
+      "strongAgainst": "Planes and helicopters",
+      "weakAgainst": "Ground armour and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "perimeter-fence": {
+    "name": "GEC Reinforced Perimeter Wall & Gate",
+    "description": "Precast alpine barrier blocking infantry and light vehicles without power. Joins automatically up to 8 tiles between segments and gates.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "wall",
+    "role": "wall",
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 60,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 240,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "c-1950-perimeter-fence",
+    "effects": {
+      "wallFamily": "perimeter-fence",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 6,
+        "steel": 2
+      },
+      "sectionCosts": {
+        "concrete": 4,
+        "steel": 1
+      },
+      "gateId": "perimeter-gate"
+    },
+    "tooltip": {
+      "role": "Precast alpine wall segment; auto-joins up to 8 tiles (1x1)",
+      "weakAgainst": "Breaching tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "perimeter-gate": {
+    "name": "GEC Reinforced Perimeter Gate",
+    "description": "Dedicated 3-tile alpine road gate flanked by concrete piers. Opens automatically for friendly traffic and seals against enemies.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 360,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "c-1950-perimeter-fence",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "perimeter-fence",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile alpine perimeter road gate (3x1 / 1x3)",
+      "weakAgainst": "Breaching tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "rangefinder-balloon": {
+    "name": "GEC Tethered Rangefinder Balloon",
+    "description": "Winched observation balloon carrying an optical rangefinder gondola. Spots far over hills for mortars and precision tanks, but fragile under fire.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 5,
+    "health": 160,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 14,
+    "spriteId": "c-1950-rangefinder-balloon",
+    "effects": {
+      "highSpotter": {
+        "spotsOverHills": true,
+        "radiusTiles": 14,
+        "appliesTo": [
+          "chemical-mortar",
+          "precision-tank"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "High-altitude spotter over hills (1x1)",
+      "weakAgainst": "All gunfire and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "high"
   }
 }
