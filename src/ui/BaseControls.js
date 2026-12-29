@@ -47,7 +47,7 @@ import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
-import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
+import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
 import { compassOf, nearestFreePit } from "./oreHint.js";
 import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
@@ -1681,11 +1681,27 @@ export class BaseControls {
             const m = u.getComponent(MobileMineComponent);
             return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
         });
+        const kitSummary = mode.units.map((u) => {
+            const unit = u.getComponent(UnitComponent);
+            if (!unit) return null;
+            return [
+                unit.attackKitId || "",
+                unit.ammoMode || "",
+                unit.conversionJob ? [unit.conversionJob.kitId, Math.ceil((unit.conversionJob.remainingMs || 0) / 1000)] : null
+            ];
+        });
+        const convSystem = this.world?.vehicleConversionSystem ?? null;
+        const kitConverterOk = Boolean(convSystem && mode.units.every((u) => {
+            const found = convSystem.findConverterForVehicle(u);
+            return Boolean(found.workshop || found.mechanic);
+        }));
         const key = JSON.stringify([
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
-            mineSummary
+            mineSummary,
+            kitSummary,
+            kitConverterOk
         ]);
         if (key === this.unitCardKey) return;
         this.unitCardKey = key;
@@ -1778,9 +1794,91 @@ export class BaseControls {
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
+        const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...kitNodes, ...stanceNodes, ordersGrid);
         this.unitCard.hidden = false;
+    }
+
+    _buildVehicleKitNodes(units, convSystem, converterAvailable) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const scrapCredits = convSystem?.wreckSalvage?.getScrapCredits?.(this.playerId) ?? 0;
+        const hasTech = convSystem?.hasTech
+            ? (tech) => convSystem.hasTech(this.playerId, tech)
+            : () => true;
+        const model = evaluateVehicleKitOptions(units, { converterAvailable, hasTech, scrapCredits });
+        if (!model) return [];
+
+        const entityIds = units.map((u) => u.id);
+        const enqueueConvert = (payload) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.CONVERT_VEHICLE, { entityIds, ...payload }, {
+                tick: this.world?.tick ?? 0,
+                playerId: this.playerId
+            });
+            this.refresh();
+        };
+
+        if (model.mode === "converting") {
+            return [
+                el(
+                    "p",
+                    { id: "vehicle-kit-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                    `Fitting ${model.kitName}… ${model.remainingSec}s`
+                )
+            ];
+        }
+
+        if (model.mode === "converted") {
+            const extra = [];
+            if (model.ammoModes.length > 0) {
+                const pills = model.ammoModes.map((mode) => {
+                    const btn = button({
+                        label: mode.toUpperCase(),
+                        kind: mode === model.activeAmmoMode ? "primary" : "secondary",
+                        onClick: () => enqueueConvert({ ammoMode: mode })
+                    });
+                    btn.dataset.ammoMode = mode;
+                    return btn;
+                });
+                extra.push(el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;" }, ...pills));
+            }
+            return [
+                el(
+                    "div",
+                    { id: "vehicle-kit-options", style: "margin:4px 0;" },
+                    el("p", { style: "margin:0;font-size:12px;opacity:0.92;" }, `Kit: ${model.kitName}`),
+                    ...extra
+                )
+            ];
+        }
+
+        const buttons = model.kits.map((kit) => {
+            const costText = Object.entries(kit.cost).map(([r, v]) => `${v} ${r}`).join(", ");
+            const btn = button({
+                label: `${kit.name} (T${kit.tier})`,
+                kind: kit.tier === 1 ? "primary" : "secondary",
+                disabledReason: kit.disabled ? kit.disabledReason : undefined,
+                onClick: () => enqueueConvert({ kitId: kit.id })
+            });
+            btn.dataset.kitId = kit.id;
+            btn.title = `${kit.name} — ${costText}${kit.scrapUsed > 0 ? ` (saved ${kit.scrapUsed} scrap)` : ""}${kit.keepsSeats > 0 ? ` · Keeps ${kit.keepsSeats} seats` : ""}`;
+            return btn;
+        });
+
+        return [
+            el(
+                "div",
+                { id: "vehicle-kit-options", style: "margin:6px 0 4px;" },
+                el(
+                    "p",
+                    { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                    model.converterAvailable
+                        ? "Attack Kits (workshop 8s / mechanic 12s):"
+                        : "Attack Kits (move beside Desert Workshop or Salvage Mechanic):"
+                ),
+                el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+            )
+        ];
     }
 
     _buildMineGuideNodes(units) {

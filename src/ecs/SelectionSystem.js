@@ -8,6 +8,7 @@ import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
+import { countsAsArmyUnit } from "./economy/VehicleConversionSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
@@ -928,9 +929,9 @@ export class SelectionSystem extends System {
         return this.selectOnly(again ? units : seen);
     }
 
-    /** Every own unit with a gun. */
+    /** Every own unit with a gun (excludes empty unmodified civilian-bodied vehicles). */
     selectArmy() {
-        return this.selectOnly(this.ownUnits().filter(isHunter));
+        return this.selectOnly(this.ownUnits().filter((entity) => isHunter(entity) && countsAsArmyUnit(entity)));
     }
 
     /**
