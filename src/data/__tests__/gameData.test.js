@@ -230,9 +230,12 @@ describe("GameDataLoader", () => {
         expect(loader.getUnitInfo("main-tank").id).toBe("main-tank");
         expect(loader.getBuildingInfo("hq").width).toBe(5);
         expect(loader.getUnitInfo("nope")).toBeNull();
+        const allUnits = [...normalizeDefinitions(readData("units")).values()];
         for (const faction of FACTION_IDS) {
-            const expectedCount = UNIT_ROLES.length + (faction === "factionA" ? 2 : 0);
-            expect(loader.getUnitsByFaction(faction)).toHaveLength(expectedCount);
+            const expectedIds = allUnits.filter((u) => u.factions?.includes(faction)).map((u) => u.id);
+            const loadedIds = loader.getUnitsByFaction(faction).map((u) => u.id);
+            expect(loadedIds).toHaveLength(expectedIds.length);
+            expect(loadedIds).toEqual(expect.arrayContaining(UNIT_ROLES));
         }
         const colors = FACTION_IDS.map((faction) => loader.getFactionColor(faction));
         expect(new Set(colors).size).toBe(FACTION_IDS.length);
