@@ -176,6 +176,14 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const wo = u.workOrder ? `${u.workOrder.mode ?? "w"}:${u.workOrder.targetId ?? 0}` : "n";
             mixStr(`WV:${u.parked ? 1 : 0},${u.autoWorkEnabled === false ? 0 : 1},${u.waitReason ?? "n"},${wo}|`);
         }
+        if (u?.raidedCargo && typeof u.raidedCargo === "object") {
+            const rc = Object.keys(u.raidedCargo)
+                .filter((k) => Number(u.raidedCargo[k]) > 0)
+                .sort()
+                .map((k) => `${k}=${Math.round(Number(u.raidedCargo[k]) * 100)}`)
+                .join(",");
+            if (rc) mixStr(`RC:${rc}|`);
+        }
         const tr = entity.getComponent?.("TransportComponent");
         if (tr) {
             const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
@@ -258,6 +266,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     }
     if (world?.chemicalResidueSystem?.hasActiveState?.()) {
         mixStr(`CR:${world.chemicalResidueSystem.hash()};`);
+    }
+    if (world?.haulageCrateSystem?.hasActiveState?.()) {
+        mixStr(`HC:${world.haulageCrateSystem.hash()};`);
     }
 
     return (hash >>> 0).toString(16).padStart(8, "0");

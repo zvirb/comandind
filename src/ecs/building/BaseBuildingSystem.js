@@ -37,7 +37,8 @@ import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { isSuperweaponBuildingDef } from "../combat/SuperweaponSystem.js";
 import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
-import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
+import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, formatPausedBuildReason, getResourceDisplayName } from "../economy/StockpileSpending.js";
+import { explainStoppedBuild } from "../../game/supplyReasons.js";
 import {
     COAST_REASONS,
     PLACEMENT_REASONS,
@@ -404,28 +405,131 @@ export class BaseBuildingSystem extends System {
             ?? basesOf(this.match, faction)[0] ?? null;
     }
 
-    /** What the buildings and units ordered at a base still cost: `{ resource: amount }`. */
-    needOf(faction, base) {
+    /** What the buildings and units being made now and next at a base still cost: `{ resource: amount }` (EC69). */
+    needOf(sideOrFaction, base) {
+        const side = this.resolveSide(sideOrFaction);
         const need = {};
-        if (this.match.construction[faction]) {
-            const yard = this.yardOf(faction);
-            const queues = [yard.queue, ...Object.values(yard.unitQueues || {})];
-            for (const q of queues) {
-                for (const entry of q.items || []) {
-                    if (this.payingBase(faction, entry) !== base) continue;
-                    for (const step of entry.build.schedule.slice(entry.build.completedSteps)) {
-                        for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
-                    }
+        const addEntries = (entries) => {
+            for (const entry of entries) {
+                if (this.payingBase(side, entry) !== base || !entry?.build?.schedule) continue;
+                for (const step of entry.build.schedule.slice(entry.build.completedSteps)) {
+                    for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
+                }
+            }
+        };
+        if (this.match.construction[side]) {
+            const yard = this.yardOf(side);
+            const yardIds = this.yardsOf(side).map(({ id }) => id);
+            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+                for (const line of yard.queue.linesOf(yardIds).values()) addEntries(line.slice(0, 2));
+            } else {
+                addEntries((yard.queue?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
+            }
+            for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
+                const producerIds = this.producersOf(side, capability).map(({ id }) => id);
+                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                    for (const line of uq.linesOf(producerIds).values()) addEntries(line.slice(0, 2));
+                } else {
+                    addEntries((uq?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
                 }
             }
         }
-        const research = this.researchOf(faction);
-        if (research && this.payingBase(faction, research) === base) {
+        const research = this.researchOf(side);
+        if (research && this.payingBase(side, research) === base) {
             for (const step of research.build.schedule.slice(research.build.completedSteps, research.build.completedSteps + 2)) {
                 for (const [type, amount] of Object.entries(step)) need[type] = (need[type] || 0) + amount;
             }
         }
         return need;
+    }
+
+    /** Enrich paused builds, units, and research with cross-base supply/ETA reasons (EC69). */
+    refreshPausedReasons(sideOrFaction, { force = false } = {}) {
+        const side = this.resolveSide(sideOrFaction);
+        const research = this.researchOf(side);
+        const rawYard = this.match.construction?.[side] ?? null;
+        const needsCheck = (e) => Boolean(e && (e.paused || e.supplyReasons));
+        const hasQueueWork = Boolean(rawYard?.queue?.items?.some(needsCheck));
+        let hasUnitWork = false;
+        if (rawYard?.unitQueues) {
+            for (const uq of Object.values(rawYard.unitQueues)) {
+                if (uq?.items?.some(needsCheck)) {
+                    hasUnitWork = true;
+                    break;
+                }
+            }
+        }
+        if (!needsCheck(research) && !hasQueueWork && !hasUnitWork) return;
+
+        const tileSize = this.tileMap?.tileSize || 48;
+        const tick = this.world?.tick ?? 0;
+        const updateEntry = (entry, isConnector = false) => {
+            if (!entry) return;
+            if (!entry.paused) {
+                entry.supplyReasons = null;
+                entry.inbound = null;
+                return;
+            }
+            if (entry.waitingForExit || /power/i.test(entry.pausedMessage || "") || isConnector) {
+                entry.supplyReasons = null;
+                entry.inbound = null;
+                return;
+            }
+            if (!force && entry.supplyReasons && tick % 5 !== 0) {
+                entry.pausedMessage = entry.supplyReasons.join(" · ");
+                return;
+            }
+            const targetBase = this.payingBase(side, entry);
+            const explained = explainStoppedBuild({
+                world: this.world,
+                match: this.match,
+                side,
+                entry,
+                targetBase,
+                rules: this.rules,
+                baseSystem: this,
+                tileSize
+            });
+            if (explained) {
+                entry.pausedMessage = explained.text;
+                entry.supplyReasons = explained.reasons;
+                entry.inbound = explained.inbound;
+            } else {
+                const shortfall = entry.build?.missingResources;
+                const missingList = shortfall
+                    ? RESOURCE_IDS.filter((id) => shortfall[id] > 0)
+                    : (entry.missingResource ? [entry.missingResource] : []);
+                if (missingList.length > 0 && entry.supplyReasons) {
+                    entry.pausedMessage = formatPausedBuildReason(missingList);
+                }
+                entry.supplyReasons = null;
+                entry.inbound = null;
+            }
+        };
+
+        if (research) updateEntry(research, false);
+
+        if (!rawYard) return;
+        const yard = this.yardOf(side);
+        if (hasQueueWork) {
+            const yardIds = this.yardsOf(side).map(({ id }) => id);
+            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+                for (const line of yard.queue.linesOf(yardIds).values()) {
+                    if (line[0]) updateEntry(line[0], line[0].category === "building" && this.joinsBases(line[0].itemId));
+                }
+            }
+        }
+        if (hasUnitWork) {
+            for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
+                if (!uq?.items?.some(needsCheck)) continue;
+                const producerIds = this.producersOf(side, capability).map(({ id }) => id);
+                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                    for (const line of uq.linesOf(producerIds).values()) {
+                        if (line[0]) updateEntry(line[0], false);
+                    }
+                }
+            }
+        }
     }
 
     payFrom(faction) {
@@ -1355,6 +1459,7 @@ export class BaseBuildingSystem extends System {
                     }
                 });
             }
+            this.refreshPausedReasons(faction);
         }
     }
 }

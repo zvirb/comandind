@@ -146,6 +146,12 @@ export {
     resolveWorkClickAction
 } from "./economy/workVehicleRules.js";
 export {
+    DEFAULT_CONVOY_RAIDING_RULES,
+    extractDestroyableLoads,
+    resolveCrateDropShare,
+    HaulageCrateSystem
+} from "./economy/HaulageCrateSystem.js";
+export {
     AIR_STATES,
     FLIGHT_MODES,
     AIRCRAFT_SPECS,

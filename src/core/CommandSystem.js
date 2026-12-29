@@ -70,6 +70,7 @@ import {
     remanCostOf
 } from "../ecs/combat/indirectDefences.js";
 import { setSoldierAmmoMode, supportsSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
+import { isMineClearerUnit, isMineEntity, isMineLayerSaboteur } from "../ecs/combat/MineSystem.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
     clearWorkVehiclePark,
@@ -125,6 +126,8 @@ export const COMMAND_TYPES = Object.freeze({
     BURN_COAL: "burn_coal",
     SURRENDER: "surrender",
     CAPTURE: "capture",
+    LAY_MINE: "lay_mine",
+    CLEAR_MINE: "clear_mine",
     POST_DEFEAT_CHOICE: "post_defeat_choice",
     SET_MAP_MARK: "set_map_mark",
     HAND_OVER_STORES: "hand_over_stores",
@@ -400,6 +403,19 @@ function sanitizePayload(type, rawPayload = {}) {
             targetId: p.targetId,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.LAY_MINE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            x: p.x,
+            y: p.y,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.CLEAR_MINE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            targetId: p.targetId,
+            queued: Boolean(p.queued)
+        };
     case COMMAND_TYPES.LOAD_TRANSPORT:
         return {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -658,6 +674,14 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.CAPTURE:
         validateEntityIds(p, errors);
         if (!isPosInt(p.targetId)) errors.push("capture requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.LAY_MINE:
+        validateEntityIds(p, errors);
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push("lay_mine requires finite x and y");
+        break;
+    case COMMAND_TYPES.CLEAR_MINE:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.targetId)) errors.push("clear_mine requires positive integer targetId");
         break;
     case COMMAND_TYPES.LOAD_TRANSPORT:
         validateEntityIds(p, errors);
@@ -1727,6 +1751,51 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(eng.id);
         }
         emit({ type: COMMAND_TYPES.CAPTURE, tick, playerId: commandSide, targetId: target.id, affectedIds });
+        return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
+    }
+
+    case COMMAND_TYPES.LAY_MINE: {
+        const layers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => isMineLayerSaboteur(entity) && (!enforceOwnership || sideOf(entity) === commandSide));
+        if (layers.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_mine_layers" };
+        }
+        const affectedIds = [];
+        for (const layer of layers) {
+            const cmdComp = layer.getComponent(CommandComponent);
+            const move = layer.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.LAY_MINE, { x: payload.x, y: payload.y }, Boolean(payload.queued));
+            if (move) move.setTarget(payload.x, payload.y);
+            affectedIds.push(layer.id);
+        }
+        emit({ type: COMMAND_TYPES.LAY_MINE, tick, playerId: commandSide, x: payload.x, y: payload.y, affectedIds });
+        return { ...base, ok: true, affectedIds, details: { x: payload.x, y: payload.y } };
+    }
+
+    case COMMAND_TYPES.CLEAR_MINE: {
+        const target = world.getEntityById(payload.targetId);
+        if (!isMineEntity(target)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_mine" };
+        }
+        const clearers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => isMineClearerUnit(entity) && (!enforceOwnership || sideOf(entity) === commandSide));
+        if (clearers.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_mine_clearers" };
+        }
+        const tPos = target.getComponent(TransformComponent);
+        const affectedIds = [];
+        for (const clearer of clearers) {
+            if (!areSidesEnemies(sideOf(target), sideOf(clearer), world)) continue;
+            const cmdComp = clearer.getComponent(CommandComponent);
+            const move = clearer.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.CLEAR_MINE, { targetId: target.id, x: tPos?.x ?? 0, y: tPos?.y ?? 0 }, Boolean(payload.queued));
+            if (move && tPos) move.setTarget(tPos.x, tPos.y);
+            affectedIds.push(clearer.id);
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_enemy_mine" };
+        }
+        emit({ type: COMMAND_TYPES.CLEAR_MINE, tick, playerId: commandSide, targetId: target.id, affectedIds });
         return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
     }
 

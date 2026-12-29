@@ -221,7 +221,7 @@ test("entering and leaving a match 10 times leaves no system behind", () => {
         run(0.4);
         const { world } = scene;
         const systems = world.systems.filter((s) => /Mine|Truck|Harvester|Field|Deploy/.test(s.constructor.name));
-        expect(systems).toHaveLength(6);
+        expect(systems).toHaveLength(7);
         scene.exit();
         expect(systems.every((s) => s.destroyed && s.entities.size === 0)).toBe(true);
         expect(world.systems).toHaveLength(0);
