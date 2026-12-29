@@ -23,6 +23,10 @@ import {
     DEFAULT_BATTLE_GROUND_RULES,
     stepShelledAndBurntGround
 } from "../map/shelledAndBurntGround.js";
+import {
+    DEFAULT_CRYSTAL_GROUND_RULES,
+    stepCrystalGround
+} from "../map/crystalGround.js";
 
 export class GroundSystem extends System {
     constructor(world, ground = null, options = {}) {
@@ -34,6 +38,7 @@ export class GroundSystem extends System {
         this.nav = options.nav ?? null;
         this.rules = options.rules ?? DEFAULT_WET_GROUND_RULES;
         this.battleGroundRules = options.battleGroundRules ?? DEFAULT_BATTLE_GROUND_RULES;
+        this.crystalGroundRules = options.crystalGroundRules ?? DEFAULT_CRYSTAL_GROUND_RULES;
         this.rainAmount = options.rainAmount ?? null; // null = no weather hook driving drying yet
         this.onAmbientStepChange = options.onAmbientStepChange ?? null;
         this._prevGetSpeedMultiplier = null;
@@ -73,9 +78,10 @@ export class GroundSystem extends System {
         if (!this.tileMap) return { ambient: 85, step: 1, changedStep: false };
         const result = stepWeatherMoisture(this.tileMap, rainAmount, deltaSeconds, this.rules);
         if (this.rainAmount === null && deltaSeconds > 0) {
+            const tickSeq = (this.world && this.world.tick > 0) ? this.world.tick : (++this._stepSeq);
             stepShelledAndBurntGround(this.tileMap, deltaSeconds, {
                 rainAmount,
-                stepSeq: ++this._stepSeq,
+                stepSeq: tickSeq,
                 world: this.world,
                 rules: this.battleGroundRules
             });
@@ -98,12 +104,21 @@ export class GroundSystem extends System {
             this.applyRain(this.rainAmount, deltaTime);
         }
         if (deltaTime > 0) {
+            const tickSeq = (this.world && this.world.tick > 0) ? this.world.tick : (++this._stepSeq);
             stepShelledAndBurntGround(map, deltaTime, {
                 rainAmount: this.rainAmount ?? 0,
-                stepSeq: ++this._stepSeq,
+                stepSeq: tickSeq,
                 world: this.world,
                 rules: this.battleGroundRules
             });
+            if (deltaTime >= 0.5 || (tickSeq & 7) === 0) {
+                const crystalDt = deltaTime >= 0.5 ? deltaTime : deltaTime * 8;
+                stepCrystalGround(map, crystalDt, {
+                    world: this.world,
+                    stepSeq: tickSeq,
+                    rules: this.crystalGroundRules
+                });
+            }
         }
 
         if (this.entities.size === 0 || !deltaTime || deltaTime <= 0) return;

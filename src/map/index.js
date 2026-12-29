@@ -66,3 +66,21 @@ export {
     isCraterWaterFilled,
     stepShelledAndBurntGround
 } from "./shelledAndBurntGround.js";
+export {
+    CRYSTAL_GROUND_STAGES,
+    CRYSTAL_FAINT_VEINS_MIN,
+    CRYSTAL_DEEP_VEINS_MIN,
+    CRYSTAL_MAX_REACH_TILES,
+    DEFAULT_CRYSTAL_GROUND_RULES,
+    getCrystalGroundStage,
+    computeCrystalNodeHalo,
+    computeCrystalTargetAtDistance,
+    collectWorldCrystalSources,
+    buildCrystalEquilibriumTargets,
+    seedInitialCrystalGround,
+    applyCrystalSpreadWarning,
+    applySplinterPatchGroundMark,
+    applyCrystalGasGroundMark,
+    applyCrystalResidueGroundMark,
+    stepCrystalGround
+} from "./crystalGround.js";

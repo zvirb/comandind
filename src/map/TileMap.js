@@ -18,6 +18,7 @@ import {
 } from "./wetGround.js";
 import { getJungleMovementCost } from "./wetlandRegion.js";
 import { getBurnStage, getShellStage, isCraterWaterFilled } from "./shelledAndBurntGround.js";
+import { getCrystalGroundStage } from "./crystalGround.js";
 import { WATER_DEPTH, computeWaterDepth, waterDepthAt } from "./waterDepth.js";
 
 export { WATER_DEPTH, computeWaterDepth, waterDepthAt };
@@ -238,6 +239,11 @@ export class TileMap {
     /** True when `(tx, ty)` is a shell crater holding standing rainwater (M21). */
     isCraterWet(tx, ty, { rainAmount = 0 } = {}) {
         return isCraterWaterFilled(this, tx, ty, { rainAmount });
+    }
+
+    /** Crystal-touched ground stage (0=none, 1=grey brittle, 2=faint veins, 3=deep blueglass) at `(tx, ty)` (M22). */
+    getCrystalGroundStage(tx, ty) {
+        return getCrystalGroundStage(this.ground ? this.ground.getCrystal(tx, ty) : 0);
     }
 
     inBounds(tx, ty) {

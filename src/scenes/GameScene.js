@@ -479,6 +479,7 @@ export class GameScene {
                 tileMap: this.tileMap,
                 rules: gameData.rules?.wetGround,
                 battleGroundRules: gameData.rules?.battleGround,
+                crystalGroundRules: gameData.rules?.crystalGround,
                 onAmbientStepChange: () => this.terrainRenderer?.invalidateAll?.()
             })
             : null;

@@ -1386,6 +1386,19 @@
         }
       }
     },
+    "crystalGround": {
+      "type": "object",
+      "description": "Crystal-touched ground halo reach, growth, pre-spread warning, and edge-inward recovery timings (M22).",
+      "additionalProperties": false,
+      "properties": {
+        "maxReachTiles": { "type": "number", "exclusiveMinimum": 0, "maximum": 6 },
+        "growToFullSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "recoverySeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "initialFieldShare": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spreadWarningMax": { "type": "number", "minimum": 1, "maximum": 255 },
+        "burntRecoveryBoost": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
     "wetland": {
       "type": "object",
       "description": "Wetland & jungle region tuning (M37): swamp speeds, jungle push-through, rain, morning mist, and fire suppression.",

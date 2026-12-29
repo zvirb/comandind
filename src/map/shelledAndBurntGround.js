@@ -483,6 +483,7 @@ export function stepShelledAndBurntGround(tileMap, deltaSeconds, {
 
     const visited = ground.step({
         maxBlocks: limit,
+        cursorKey: "battle",
         wetDecay: 0,
         burntDecay: 0,
         shelledDecay: 0,
