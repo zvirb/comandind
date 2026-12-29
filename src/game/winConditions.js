@@ -241,6 +241,14 @@ export function getLivingAllies(match, world, side, { buildingDefs = null, unitD
     return allies.sort();
 }
 
+/** All 1950s engineer unit ids across the three factions plus the generic base id (U12). */
+export const ENGINEER_UNIT_TYPES = Object.freeze([
+    "engineer",
+    "field-engineer",
+    "salvage-mechanic",
+    "chemical-survey-engineer"
+]);
+
 /** True iff `entity` is an alive empty building that an engineer can capture (GM28 Do #4). */
 export function isEmptyCapturableBuilding(entity) {
     if (!isEntityAlive(entity)) return false;
@@ -251,13 +259,49 @@ export function isEmptyCapturableBuilding(entity) {
     return true;
 }
 
+/**
+ * True iff `entity` is an alive building an engineer can capture (U12 / Q47, GM28 Do #4):
+ * - Empty buildings (GM28) are always capturable.
+ * - Neutral buildings are capturable only when explicitly flagged `capturable: true`.
+ * - Live faction buildings are capturable by enemies (never same side or same team).
+ */
+export function isCapturableBuilding(entity, captor = null) {
+    if (!isEntityAlive(entity)) return false;
+    const b = entity.getComponent(BuildingComponent);
+    if (!b || b.isWall || b.constructing || b.selling) return false;
+    if (entity.hasComponent(LinePostComponent) || entity.hasComponent(MobileMineComponent)) return false;
+    if (NON_VITAL_SET.has(b.buildingType)) return false;
+    if (b.empty) return true;
+    if (!b.faction || b.faction === NEUTRAL_FACTION) {
+        return Boolean(b.capturable);
+    }
+    if (!captor) return true;
+    const captorUnit = typeof captor.getComponent === "function" ? captor.getComponent(UnitComponent) : null;
+    const captorBuilding = typeof captor.getComponent === "function" ? captor.getComponent(BuildingComponent) : null;
+    const captorSide = captorUnit
+        ? (captorUnit.playerId || captorUnit.faction || null)
+        : captorBuilding
+            ? (captorBuilding.playerId || captorBuilding.faction || null)
+            : (captor.playerId || captor.faction || null);
+    const captorTeam = captorUnit
+        ? (captorUnit.team ?? null)
+        : captorBuilding
+            ? (captorBuilding.team ?? null)
+            : (captor.team ?? null);
+    const targetSide = b.playerId || b.faction || null;
+    const targetTeam = b.team ?? null;
+    if (captorSide && targetSide && captorSide === targetSide) return false;
+    if (captorTeam !== null && targetTeam !== null && captorTeam === targetTeam) return false;
+    return true;
+}
+
 /** True iff `entity` is an alive engineer unit. */
 export function isEngineerEntity(entity, unitDefs = null) {
     if (!isEntityAlive(entity)) return false;
     const u = entity.getComponent(UnitComponent);
     if (!u || !u.faction || u.faction === NEUTRAL_FACTION || u.commanderless) return false;
     if (u.isEngineer) return true;
-    if (u.unitType === "engineer") return true;
+    if (ENGINEER_UNIT_TYPES.includes(u.unitType)) return true;
     const def = lookupDef(unitDefs, u.unitType);
     if (Array.isArray(def?.capabilities) && def.capabilities.includes("engineer")) return true;
     return false;
