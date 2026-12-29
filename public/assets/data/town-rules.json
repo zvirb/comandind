@@ -39,7 +39,11 @@
     },
     "sizes": {
         "village": {
-            "buildings": { "min": 8, "typical": 10, "max": 11 },
+            "buildings": {
+                "min": 8,
+                "typical": 10,
+                "max": 11
+            },
             "growthMode": "organic-radial",
             "categorySharesPercent": {
                 "homes": 65,
@@ -49,20 +53,51 @@
                 "daysOut": 0
             },
             "requiredCounts": {
-                "homes": { "min": 4, "max": 9 },
-                "townHall": { "min": 1, "max": 1 },
-                "faith": { "min": 1, "max": 1 },
-                "waterSupply": { "min": 1, "max": 2 },
-                "school": { "min": 0, "max": 1 },
-                "shopsAndInns": { "min": 1, "max": 2 },
-                "workFarmsAndStores": { "min": 1, "max": 3 },
-                "daysOut": { "min": 0, "max": 1 }
+                "homes": {
+                    "min": 4,
+                    "max": 9
+                },
+                "townHall": {
+                    "min": 1,
+                    "max": 1
+                },
+                "faith": {
+                    "min": 1,
+                    "max": 1
+                },
+                "waterSupply": {
+                    "min": 1,
+                    "max": 2
+                },
+                "school": {
+                    "min": 0,
+                    "max": 1
+                },
+                "shopsAndInns": {
+                    "min": 1,
+                    "max": 2
+                },
+                "workFarmsAndStores": {
+                    "min": 1,
+                    "max": 3
+                },
+                "daysOut": {
+                    "min": 0,
+                    "max": 1
+                }
             },
-            "fireBrigade": { "stations": 0, "engines": 0, "handPumps": 1 },
+            "fireBrigade": {
+                "stations": 0,
+                "engines": 0,
+                "handPumps": 1
+            },
             "population": {
                 "storyResidentsPerHome": 5,
                 "noonOutdoorTarget": 10,
-                "midnightOutdoorRange": [0, 1],
+                "midnightOutdoorRange": [
+                    0,
+                    1
+                ],
                 "maxDrawnPeople": 14
             },
             "vehicles1950": {
@@ -82,7 +117,11 @@
             }
         },
         "small-town": {
-            "buildings": { "min": 12, "typical": 14, "max": 16 },
+            "buildings": {
+                "min": 12,
+                "typical": 14,
+                "max": 16
+            },
             "growthMode": "organic-radial",
             "categorySharesPercent": {
                 "homes": 55,
@@ -92,20 +131,51 @@
                 "daysOut": 0
             },
             "requiredCounts": {
-                "homes": { "min": 6, "max": 11 },
-                "townHall": { "min": 1, "max": 1 },
-                "faith": { "min": 1, "max": 1 },
-                "waterSupply": { "min": 1, "max": 2 },
-                "school": { "min": 1, "max": 1 },
-                "shopsAndInns": { "min": 2, "max": 4 },
-                "workFarmsAndStores": { "min": 1, "max": 4 },
-                "daysOut": { "min": 0, "max": 1 }
+                "homes": {
+                    "min": 6,
+                    "max": 11
+                },
+                "townHall": {
+                    "min": 1,
+                    "max": 1
+                },
+                "faith": {
+                    "min": 1,
+                    "max": 1
+                },
+                "waterSupply": {
+                    "min": 1,
+                    "max": 2
+                },
+                "school": {
+                    "min": 1,
+                    "max": 1
+                },
+                "shopsAndInns": {
+                    "min": 2,
+                    "max": 4
+                },
+                "workFarmsAndStores": {
+                    "min": 1,
+                    "max": 4
+                },
+                "daysOut": {
+                    "min": 0,
+                    "max": 1
+                }
             },
-            "fireBrigade": { "stations": 0, "engines": 0, "handPumps": 1 },
+            "fireBrigade": {
+                "stations": 0,
+                "engines": 0,
+                "handPumps": 1
+            },
             "population": {
                 "storyResidentsPerHome": 5,
                 "noonOutdoorTarget": 20,
-                "midnightOutdoorRange": [1, 2],
+                "midnightOutdoorRange": [
+                    1,
+                    2
+                ],
                 "maxDrawnPeople": 24
             },
             "vehicles1950": {
@@ -125,7 +195,11 @@
             }
         },
         "big-town": {
-            "buildings": { "min": 20, "typical": 28, "max": 35 },
+            "buildings": {
+                "min": 20,
+                "typical": 28,
+                "max": 35
+            },
             "growthMode": "hybrid-core-and-grid",
             "categorySharesPercent": {
                 "homes": 50,
@@ -135,20 +209,51 @@
                 "daysOut": 4
             },
             "requiredCounts": {
-                "homes": { "min": 10, "max": 22 },
-                "townHall": { "min": 1, "max": 1 },
-                "faith": { "min": 1, "max": 2 },
-                "waterSupply": { "min": 1, "max": 2 },
-                "school": { "min": 1, "max": 2 },
-                "shopsAndInns": { "min": 3, "max": 9 },
-                "workFarmsAndStores": { "min": 2, "max": 7 },
-                "daysOut": { "min": 1, "max": 3 }
+                "homes": {
+                    "min": 10,
+                    "max": 22
+                },
+                "townHall": {
+                    "min": 1,
+                    "max": 1
+                },
+                "faith": {
+                    "min": 1,
+                    "max": 2
+                },
+                "waterSupply": {
+                    "min": 1,
+                    "max": 2
+                },
+                "school": {
+                    "min": 1,
+                    "max": 2
+                },
+                "shopsAndInns": {
+                    "min": 3,
+                    "max": 9
+                },
+                "workFarmsAndStores": {
+                    "min": 2,
+                    "max": 7
+                },
+                "daysOut": {
+                    "min": 1,
+                    "max": 3
+                }
             },
-            "fireBrigade": { "stations": 1, "engines": 2, "handPumps": 0 },
+            "fireBrigade": {
+                "stations": 1,
+                "engines": 2,
+                "handPumps": 0
+            },
             "population": {
                 "storyResidentsPerHome": 12,
                 "noonOutdoorTarget": 40,
-                "midnightOutdoorRange": [3, 5],
+                "midnightOutdoorRange": [
+                    3,
+                    5
+                ],
                 "maxDrawnPeople": 45
             },
             "vehicles1950": {
@@ -168,7 +273,11 @@
             }
         },
         "major-city": {
-            "buildings": { "min": 60, "typical": 75, "max": 90 },
+            "buildings": {
+                "min": 60,
+                "typical": 75,
+                "max": 90
+            },
             "growthMode": "hybrid-core-and-grid",
             "categorySharesPercent": {
                 "homes": 45,
@@ -178,20 +287,51 @@
                 "daysOut": 7
             },
             "requiredCounts": {
-                "homes": { "min": 25, "max": 48 },
-                "townHall": { "min": 1, "max": 1 },
-                "faith": { "min": 2, "max": 4 },
-                "waterSupply": { "min": 1, "max": 3 },
-                "school": { "min": 2, "max": 4 },
-                "shopsAndInns": { "min": 10, "max": 24 },
-                "workFarmsAndStores": { "min": 7, "max": 18 },
-                "daysOut": { "min": 3, "max": 8 }
+                "homes": {
+                    "min": 25,
+                    "max": 48
+                },
+                "townHall": {
+                    "min": 1,
+                    "max": 1
+                },
+                "faith": {
+                    "min": 2,
+                    "max": 4
+                },
+                "waterSupply": {
+                    "min": 1,
+                    "max": 3
+                },
+                "school": {
+                    "min": 2,
+                    "max": 4
+                },
+                "shopsAndInns": {
+                    "min": 10,
+                    "max": 24
+                },
+                "workFarmsAndStores": {
+                    "min": 7,
+                    "max": 18
+                },
+                "daysOut": {
+                    "min": 3,
+                    "max": 8
+                }
             },
-            "fireBrigade": { "stations": 2, "engines": 4, "handPumps": 0 },
+            "fireBrigade": {
+                "stations": 2,
+                "engines": 4,
+                "handPumps": 0
+            },
             "population": {
                 "storyResidentsPerHome": 30,
                 "noonOutdoorTarget": 90,
-                "midnightOutdoorRange": [8, 12],
+                "midnightOutdoorRange": [
+                    8,
+                    12
+                ],
                 "maxDrawnPeople": 95
             },
             "vehicles1950": {
@@ -361,28 +501,124 @@
             "waterfront"
         ],
         "zoneRoles": {
-            "square": ["town-hall", "faith", "water-supply", "market", "cafe", "monument"],
-            "main-street": ["shop", "inn", "bank", "post-office", "fire-station", "police-station", "cinema"],
-            "residential": ["home", "school", "clinic", "hospital", "park", "garden"],
-            "edge": ["farm", "barn", "windmill", "water-tower", "cemetery", "sports-ground", "airfield", "camp-site", "warehouse"],
-            "downwind": ["coal-plant", "gasworks", "waste-plant", "factory", "steelworks", "chemical-works", "scrapyard", "fuel-depot", "rail-yard"],
-            "waterfront": ["quay", "boat-shed", "customs-house", "ferry-port", "lighthouse"]
+            "square": [
+                "town-hall",
+                "faith",
+                "water-supply",
+                "market",
+                "cafe",
+                "monument"
+            ],
+            "main-street": [
+                "shop",
+                "inn",
+                "bank",
+                "post-office",
+                "fire-station",
+                "police-station",
+                "cinema"
+            ],
+            "residential": [
+                "home",
+                "school",
+                "clinic",
+                "hospital",
+                "park",
+                "garden"
+            ],
+            "edge": [
+                "farm",
+                "barn",
+                "windmill",
+                "water-tower",
+                "cemetery",
+                "sports-ground",
+                "airfield",
+                "camp-site",
+                "warehouse"
+            ],
+            "downwind": [
+                "coal-plant",
+                "gasworks",
+                "waste-plant",
+                "factory",
+                "steelworks",
+                "chemical-works",
+                "scrapyard",
+                "fuel-depot",
+                "rail-yard"
+            ],
+            "waterfront": [
+                "quay",
+                "boat-shed",
+                "customs-house",
+                "ferry-port",
+                "lighthouse"
+            ]
         },
         "mustBeNear": [
-            { "role": "town-hall", "target": "square", "maxDistanceTiles": 3 },
-            { "role": "faith", "target": "square", "maxDistanceTiles": 4 },
-            { "role": "water-supply", "target": "square", "maxDistanceTiles": 4 },
-            { "role": "school", "target": "home", "maxDistanceTiles": 6 },
-            { "role": "fire-station", "target": "main-road", "maxDistanceTiles": 2 },
-            { "role": "dirty-work", "target": "railway-or-edge", "maxDistanceTiles": 6 }
+            {
+                "role": "town-hall",
+                "target": "square",
+                "maxDistanceTiles": 3
+            },
+            {
+                "role": "faith",
+                "target": "square",
+                "maxDistanceTiles": 4
+            },
+            {
+                "role": "water-supply",
+                "target": "square",
+                "maxDistanceTiles": 4
+            },
+            {
+                "role": "school",
+                "target": "home",
+                "maxDistanceTiles": 6
+            },
+            {
+                "role": "fire-station",
+                "target": "main-road",
+                "maxDistanceTiles": 2
+            },
+            {
+                "role": "dirty-work",
+                "target": "railway-or-edge",
+                "maxDistanceTiles": 6
+            }
         ],
         "mustNotBeNear": [
-            { "role": "dirty-work", "forbidden": "home", "minDistanceTiles": 8 },
-            { "role": "dirty-work", "forbidden": "school", "minDistanceTiles": 10 },
-            { "role": "dirty-work", "forbidden": "hospital", "minDistanceTiles": 10 },
-            { "role": "dirty-work", "forbidden": "square", "minDistanceTiles": 8 },
-            { "role": "cemetery", "forbidden": "water-supply", "minDistanceTiles": 6 },
-            { "role": "airfield", "forbidden": "square", "minDistanceTiles": 12 }
+            {
+                "role": "dirty-work",
+                "forbidden": "home",
+                "minDistanceTiles": 8
+            },
+            {
+                "role": "dirty-work",
+                "forbidden": "school",
+                "minDistanceTiles": 10
+            },
+            {
+                "role": "dirty-work",
+                "forbidden": "hospital",
+                "minDistanceTiles": 10
+            },
+            {
+                "role": "dirty-work",
+                "forbidden": "square",
+                "minDistanceTiles": 8
+            },
+            {
+                "role": "cemetery",
+                "forbidden": "water-supply",
+                "minDistanceTiles": 6
+            },
+            {
+                "role": "airfield",
+                "forbidden": "square",
+                "minDistanceTiles": 12
+            }
         ],
         "requireDirtyWorkDownwind": true,
         "uniqueLargeRoles": [
@@ -399,5 +635,39 @@
             "airport",
             "main-station"
         ]
+    },
+    "rebuildPacing": {
+        "priorityOrder": [
+            "home",
+            "water",
+            "food",
+            "clinic",
+            "power",
+            "work",
+            "joy"
+        ],
+        "rebuildWaitStepsSec": [
+            120,
+            240,
+            480,
+            600
+        ],
+        "quietResetSec": 600,
+        "repeatedHitThreshold": 3,
+        "salvagePercent": 25,
+        "helpCooldownSec": 600,
+        "minFoodReserveSec": 300,
+        "minSafeSec": 180,
+        "reserveHomesCount": 2,
+        "growthCooldownSecByTemper": {
+            "busy": 360,
+            "balanced": 480,
+            "careful": 720
+        },
+        "maxGrowthPercentPerHalfHour": 25,
+        "halfHourWindowSec": 1800,
+        "serviceEveryHomes": 3,
+        "wipeoutReturnQuietSec": 600,
+        "maxWipeoutReturns": 2
     }
 }
