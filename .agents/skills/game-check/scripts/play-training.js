@@ -1,3 +1,5 @@
+import { resolveForFaction } from "../../../../src/data/capabilities.js";
+
 // Shared by the GameScene regression and record-gif. Play through the real queues and simulation.
 export function playTraining(scene) {
     const { base, playerId: side, services: { camera } } = scene;
@@ -13,7 +15,8 @@ export function playTraining(scene) {
         }
         throw new Error("Training stalled at " + label + " / " + scene.tutorial.card.textContent);
     }
-    function build(id, dx, dy) {
+    function build(roleOrId, dx, dy) {
+        const id = resolveForFaction(roleOrId, "buildings", scene.playerFaction, scene.services.gameData.buildings) ?? roleOrId;
         const count = find(id).length;
         if (!base.startBuilding(side, id)) throw new Error("Locked " + id);
         until(() => base.yardOf(side).ready.includes(id), id);
@@ -28,6 +31,7 @@ export function playTraining(scene) {
         }
         throw new Error("No site for " + id);
     }
+    const train = (roleOrId) => base.startUnit(side, resolveForFaction(roleOrId, "units", scene.playerFaction, scene.services.gameData.units) ?? roleOrId);
     const actions = [
         () => camera.setPosition(camera.x + 80, camera.y),
         () => camera.stepZoom(-1, camera.screenWidth / 2, camera.screenHeight / 2),
@@ -52,8 +56,8 @@ export function playTraining(scene) {
             if (!base.buildLine(side, { kind: "power-line", fromId: from.id, toId: to.id })) throw new Error("Line refused");
         },
         () => build("hut-camp", -5, -4),
-        () => base.startUnit(side, "rifle"),
-        () => base.startUnit(side, "scout"),
+        () => train("rifle"),
+        () => train("scout"),
         () => scene.openInGameMenu(),
         () => scene.closeInGameMenu()
     ];

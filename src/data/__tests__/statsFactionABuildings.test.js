@@ -154,4 +154,40 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         expect(buildings.get("trade-depot").costs.steel).toBeGreaterThan(0);
         expect(buildings.get("trade-depot").effects?.autoTrade).toBe(true);
     });
+
+    test.each([
+        ["tank-works", "UNCC Tank Works", 5, 5, 1, "factory", null, 25, 30],
+        ["field-workshop", "UNCC Field Workshop", 5, 5, 2, "repair", null, 15, 30],
+        ["radar-station", "UNCC Radar Station", 2, 2, 2, "radar", null, 13, 40],
+        ["ordnance-office", "UNCC Ordnance Design Office", 3, 3, 3, null, null, 19, 100],
+        ["pillbox", "UNCC Pillbox", 1, 1, 1, "turret", "machine-gun", 7, 0],
+        ["twin-gun-battery", "UNCC Twin Gun Battery", 2, 2, 2, null, "heavy-cannon", 14, 25],
+        ["flak-pit", "UNCC 40 mm Flak Pit", 1, 1, 2, "aa-site", "flak", 9, 20],
+        ["searchlight-tower", "UNCC Searchlight Tower", 1, 1, 1, null, null, 4, 10]
+    ])("UNCC building %s (%s) is factionA-only and configured (SA-W06..SA-W13)", (id, name, w, h, tier, covers, weapon, buildTime, powerRequired) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionA"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.powerRequired).toBe(powerRequired);
+        if (weapon) expect(def.weapon).toBe(weapon);
+        if (covers) {
+            expect(def.covers).toBe(covers);
+            expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(covers);
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_ONLY_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+    });
 });
