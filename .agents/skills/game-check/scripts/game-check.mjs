@@ -33,6 +33,7 @@ Options:
   --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
   --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
   --native-gl           use the browser default graphics backend for performance checks
+  --check-view-sync     run two online-mode clients with a loopback command relay
   --check-views         exercise battlefield windows and measure 500-unit frame rates
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
@@ -73,7 +74,7 @@ function options() {
             out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            "native-gl": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -100,6 +101,10 @@ function options() {
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
     if (o.select && !pages.some((p) => p.page === "game")) throw new CannotRun("--select needs the game page");
+    if (o["check-view-sync"] && o["check-views"]) throw new CannotRun("Run --check-view-sync separately from --check-views");
+    if ((o["check-view-sync"] || o["check-views"]) && !pages.some(p => p.page === "game")) {
+        throw new CannotRun("Battlefield window checks need the game page");
+    }
     if (o.click.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--click needs the game page");
     if (o.name.length && !o.out) throw new CannotRun("--name needs --out");
     if (o.name.length > pages.length) throw new CannotRun("More --name values than pages");
@@ -293,6 +298,19 @@ async function openPage(page, target, o) {
             }
         }
         if (target.page === "game") {
+            if (o["check-view-sync"]) {
+                // Start both peers on the same tick. Only the test driver advances
+                // the match after both clients have received each order.
+                await page.evaluate(() => {
+                    const game = window.game;
+                    const manager = game.sceneManager;
+                    const change = manager.change.bind(manager);
+                    manager.change = (name, params) => change(name, name === "game" ? { ...params, online: true } : params);
+                    manager.onChange(({ to }) => {
+                        if (to === "game") game.gameLoop.stop();
+                    });
+                });
+            }
             await clickButton(page, "Start match");
             await waitForScene(page, "game", o.ms);
             if (o["check-scroll"]) {
@@ -388,6 +406,10 @@ async function check(browser, target, base, o) {
         if (target.page === "boot") await page.route("**/*.json*", () => {});
         await page.goto(url, { waitUntil: "load" });
         try { await openPage(page, target, o); } catch (error) { reasons.push(error.message.split("\n")[0]); }
+        if (!reasons.length && o["check-view-sync"] && target.page === "game") {
+            const { checkViewSync } = await import("./check-view-sync.mjs");
+            result.sync = await checkViewSync(page, peer => openPage(peer, target, o), note);
+        }
         if (!reasons.length && o["check-views"] && target.page === "game") {
             const { checkViews } = await import("./check-views.mjs");
             result.views = await checkViews(page, o.out, note);

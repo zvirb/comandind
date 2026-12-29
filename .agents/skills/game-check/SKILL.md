@@ -18,6 +18,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
 | A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Battlefield windows | `game --check-views --out <folder>` checks shared orders, pause and window lifecycle and samples FPS and heap with 500 units. Add `--native-gl` for the default browser GPU backend. |
+| Battlefield window sync | Run `game --check-view-sync` separately to compare two online-mode clients using a test-only loopback WebSocket relay, including host reload and reopening. |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
 | Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a -3,0"`, `--select mobile-mine`, `--cheat "stance hold a"` or `--cheat "herd cow 3"` (optional `--advance <seconds>` to fast-forward, `--click "<selector>"` to click a HUD button, `--clean-hud` to hide `?debug=1` corner overlays) |
