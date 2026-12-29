@@ -1,0 +1,34 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 4,
+  "team": false,
+  "animations": {
+    "whole": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "bent": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "spray": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "flat": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}
