@@ -11002,6 +11002,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    **dict.fromkeys(["GA-W34", "SA-W34", "GB-W33", "SB-W33", "GC-W32", "SC-W32"],
+                    "PR #866 \"GA-W34, SA-W34, GB-W33, SB-W33, GC-W32, SC-W32: Add 1950s tall guard towers with night searchlights and flares\""),
     "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",
     "UI12": "the PR \"UI12: One key map for the match, with home, everything on screen and the other RTS keys\"",
     "EC67": "the PR \"EC67: Oil pipelines from the rig to the refinery\"",
