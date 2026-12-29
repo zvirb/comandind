@@ -112,6 +112,23 @@ export {
     SupplyDumpSystem
 } from "./SupplyDumpSystem.js";
 export {
+    UNLOAD_KINDS,
+    CRAFT_STATES,
+    DEFAULT_SEA_ROUTE_RULES,
+    resolveSeaRouteRules,
+    unloadDurationForKind,
+    createSeaRoute,
+    selectMixedSeaCargo,
+    computeRouteInTransit,
+    computeSafeSeaWaypoint,
+    estimateSeaRouteThroughput,
+    serializeSeaRoutes,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    restoreFloatingCrates,
+    SeaRouteSystem
+} from "./SeaRouteSystem.js";
+export {
     DEFAULT_CRYSTAL_HAZARD_RULES,
     isInfantryUnit,
     isCrystalImmune,
