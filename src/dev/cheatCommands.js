@@ -17,6 +17,7 @@ import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
+import { applyCrystalSpreadWarning, seedInitialCrystalGround } from "../map/crystalGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
 import { TERRAIN } from "../map/TileMap.js";
@@ -742,6 +743,68 @@ export const COMMANDS = {
             }
             scene.terrainRenderer?.invalidateAll?.();
             return `Battleground mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
+    crystalground: {
+        usage: "crystalground <seed|harvest|warn|clear>",
+        help: "Refresh, harvest clean (keeping ground blight), pre-spread warn, or clear crystal-touched ground near camera center (M22)",
+        run(scene, [modeRaw = "seed"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["seed", "harvest", "warn", "clear"].includes(mode)) {
+                throw new CheatError(`Expected seed, harvest, warn, or clear, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            if (mode === "clear") {
+                map.ground.clearAll();
+            } else if (mode === "warn") {
+                applyCrystalSpreadWarning(map, cx, cy, { progress: 0.9 });
+                applyCrystalSpreadWarning(map, cx + 1, cy, { progress: 0.7 });
+            } else if (mode === "seed") {
+                seedInitialCrystalGround(map, scene.world, { share: 1.0 });
+            } else {
+                const rfs = scene.world?.resourceFieldSystem;
+                const entries = rfs?.nodeEntries;
+                if (entries) {
+                    let count = 0;
+                    for (const entry of entries.values()) {
+                        const { entity, node, pos } = entry || {};
+                        if (!entity?.active || !node || !pos || node.resourceType !== "crystal") continue;
+                        const tx = Math.floor(pos.x / ts);
+                        const ty = Math.floor(pos.y / ts);
+                        if (Math.hypot(tx - cx, ty - cy) <= 10) {
+                            node.addAmount(-node.currentAmount);
+                            scene.economy?.setCrystalDepleted?.(pos.x, pos.y, true);
+                            count++;
+                        }
+                    }
+                    if (rfs.treeEntries) {
+                        for (const entry of rfs.treeEntries.values()) {
+                            const { entity, pos } = entry || {};
+                            if (!entity?.active || !pos) continue;
+                            const tx = Math.floor(pos.x / ts);
+                            const ty = Math.floor(pos.y / ts);
+                            if (Math.hypot(tx - cx, ty - cy) <= 12) {
+                                entity.active = false;
+                            }
+                        }
+                    }
+                    if (Array.isArray(scene.terrainRenderer?.grid?.blossomTrees)) {
+                        scene.terrainRenderer.grid.blossomTrees = scene.terrainRenderer.grid.blossomTrees.filter(
+                            (t) => Math.hypot(t.x - cx, t.y - cy) > 12
+                        );
+                    }
+                    scene.terrainRenderer?.invalidateAll?.();
+                    return `Harvested ${count} crystal nodes clean around (${cx},${cy})`;
+                }
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Crystalground mode "${mode}" applied around (${cx},${cy})`;
         }
     },
 

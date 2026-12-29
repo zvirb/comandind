@@ -37,6 +37,10 @@ import {
     SHELL_CRATER_SMALL_MIN,
     isCraterWaterFilled
 } from "../map/shelledAndBurntGround.js";
+import {
+    CRYSTAL_DEEP_VEINS_MIN,
+    CRYSTAL_FAINT_VEINS_MIN
+} from "../map/crystalGround.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
@@ -681,6 +685,7 @@ export class ChunkedTerrainRenderer {
         const sprites = [];
         const fallbackBurns = [];
         const fallbackCraters = [];
+        const fallbackCrystals = [];
         const scale = tileSize / 48;
         const mapW = this.grid.width;
         const mapH = this.grid.height;
@@ -717,7 +722,8 @@ export class ChunkedTerrainRenderer {
                 if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
                 const burnt = this.ground.getBurnt(tx, ty);
                 const shelled = this.ground.getShelled(tx, ty);
-                if (burnt === 0 && shelled === 0) continue;
+                const crystal = this.ground.getCrystal(tx, ty);
+                if (burnt === 0 && shelled === 0 && crystal === 0) continue;
 
                 const lx = tx - rect.x0;
                 const h = tileHash(tx, ty);
@@ -727,6 +733,33 @@ export class ChunkedTerrainRenderer {
                 const isLarge = shelled >= SHELL_CRATER_LARGE_MIN;
                 const isSmall = !isLarge && shelled >= SHELL_CRATER_SMALL_MIN;
                 const peakCrater = (isLarge || isSmall) && isCraterPeak(tx, ty, shelled, isLarge ? 2 : 1);
+
+                // Sparse crystal-blight vein accents layered over continuous groundBorderSurface tint (M22)
+                if (crystal > 0 && !peakCrater && (crystal < CRYSTAL_FAINT_VEINS_MIN ? h > 0.78 : h > 0.68)) {
+                    const strength = crystal >= CRYSTAL_DEEP_VEINS_MIN ? 2 : (crystal >= CRYSTAL_FAINT_VEINS_MIN ? 1 : 0);
+                    const alpha = crystal >= CRYSTAL_DEEP_VEINS_MIN
+                        ? 0.38
+                        : (crystal >= CRYSTAL_FAINT_VEINS_MIN ? 0.28 : 0.16 + (crystal / CRYSTAL_FAINT_VEINS_MIN) * 0.10);
+                    if (overlayBiome) {
+                        const tex = this.tileAtlas.getSpriteTexture("changed-ground", overlayBiome, "crystal-blight", changedGroundFrame(strength, variant));
+                        if (tex) {
+                            const s = new PIXI.Sprite({ texture: tex });
+                            s.anchor.set(0.5, 0.5);
+                            s.position.set(jx, jy);
+                            s.scale.set(scale * (0.96 + h * 0.22));
+                            s.alpha = alpha;
+                            sprites.push(s);
+                        }
+                    } else {
+                        fallbackCrystals.push({
+                            x: jx,
+                            y: jy,
+                            r: tileSize * (0.34 + 0.18 * (crystal / 255)),
+                            color: crystal >= CRYSTAL_FAINT_VEINS_MIN ? 0x38bdf8 : 0x6b7280,
+                            alpha: alpha * 0.65
+                        });
+                    }
+                }
 
                 // Continuous organic char/ash/regrowth is drawn by groundBorderSurface.js; keep sprite decals sparse.
                 if (burnt > 0 && !peakCrater && h > 0.66) {
@@ -804,8 +837,8 @@ export class ChunkedTerrainRenderer {
             }
         }
 
-        return sprites.length > 0 || fallbackBurns.length > 0 || fallbackCraters.length > 0
-            ? { sprites, fallbackBurns, fallbackCraters }
+        return sprites.length > 0 || fallbackBurns.length > 0 || fallbackCraters.length > 0 || fallbackCrystals.length > 0
+            ? { sprites, fallbackBurns, fallbackCraters, fallbackCrystals }
             : null;
     }
 
@@ -1025,8 +1058,11 @@ export class ChunkedTerrainRenderer {
         }
         const battleOverlay = this._createBattleGroundOverlay(rect, tileSize);
         if (battleOverlay) {
-            if (battleOverlay.fallbackBurns.length > 0 || battleOverlay.fallbackCraters.length > 0) {
+            if (battleOverlay.fallbackBurns.length > 0 || battleOverlay.fallbackCraters.length > 0 || battleOverlay.fallbackCrystals.length > 0) {
                 g.clear();
+                for (const cr of battleOverlay.fallbackCrystals) {
+                    g.circle(cr.x, cr.y, cr.r).fill({ color: cr.color, alpha: cr.alpha });
+                }
                 for (const b of battleOverlay.fallbackBurns) {
                     g.circle(b.x, b.y, b.r).fill({ color: b.color, alpha: b.alpha });
                 }

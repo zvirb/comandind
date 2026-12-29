@@ -54,6 +54,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         wetTint: Object.freeze([54, 58, 52]),
         burntTint: Object.freeze([24, 21, 19]),
         warmTint: Object.freeze([138, 121, 86]),
+        crystalGrey: Object.freeze([94, 100, 102]),
         screeMaxAlpha: 0.22
     }),
     desert: Object.freeze({
@@ -66,6 +67,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         wetTint: Object.freeze([84, 70, 52]),
         burntTint: Object.freeze([46, 39, 32]),
         warmTint: Object.freeze([172, 148, 108]),
+        crystalGrey: Object.freeze([124, 122, 118]),
         screeMaxAlpha: 0.17
     }),
     winter: Object.freeze({
@@ -78,6 +80,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         wetTint: Object.freeze([86, 98, 110]),
         burntTint: Object.freeze([48, 50, 54]),
         warmTint: Object.freeze([148, 146, 132]),
+        crystalGrey: Object.freeze([132, 142, 152]),
         screeMaxAlpha: 0.15
     }),
     wetland: Object.freeze({
@@ -90,6 +93,7 @@ export const GROUND_BORDER_PALETTES = Object.freeze({
         wetTint: Object.freeze([48, 52, 42]),
         burntTint: Object.freeze([22, 20, 18]),
         warmTint: Object.freeze([120, 106, 72]),
+        crystalGrey: Object.freeze([84, 92, 90]),
         screeMaxAlpha: 0.20
     })
 });
@@ -230,11 +234,13 @@ export function renderGroundBorderChunk(grid, rect, {
     let anyWet = false;
     let anyBurnt = false;
     let anyShelled = false;
+    let anyCrystal = false;
     let anyWorn = false;
     const wetF = hasGround ? new F32(pSize) : null;
     const wetRawF = (hasGround && skipWetCore) ? new F32(pSize) : null;
     const burntF = hasGround ? new F32(pSize) : null;
     const shelledF = hasGround ? new F32(pSize) : null;
+    const crystalF = hasGround ? new F32(pSize) : null;
     const wornF = hasGround ? new F32(pSize) : null;
 
     const warming = grid.warming || null;
@@ -328,6 +334,11 @@ export function renderGroundBorderChunk(grid, rect, {
                     anyShelled = true;
                     shelledF[pi] = sv;
                 }
+                const cv = ground.getCrystal(tx, ty) / 255;
+                if (cv > 0) {
+                    anyCrystal = true;
+                    crystalF[pi] = cv;
+                }
                 const rv = ground.getWorn(tx, ty) / 255;
                 if (rv > 0) {
                     anyWorn = true;
@@ -355,6 +366,7 @@ export function renderGroundBorderChunk(grid, rect, {
     if (anyWet) smoothFieldOnce(wetF, tmp, pw, ph);
     if (anyBurnt) smoothFieldOnce(burntF, tmp, pw, ph);
     if (anyShelled) smoothFieldOnce(shelledF, tmp, pw, ph);
+    if (anyCrystal) smoothFieldOnce(crystalF, tmp, pw, ph);
     if (anyWorn) smoothFieldOnce(wornF, tmp, pw, ph);
     if (anyWarm) smoothFieldOnce(warmF, tmp, pw, ph);
 
@@ -372,6 +384,7 @@ export function renderGroundBorderChunk(grid, rect, {
     const wtR = palette.wetTint[0], wtG = palette.wetTint[1], wtB = palette.wetTint[2];
     const brR = palette.burntTint[0], brG = palette.burntTint[1], brB = palette.burntTint[2];
     const wmR = palette.warmTint[0], wmG = palette.warmTint[1], wmB = palette.warmTint[2];
+    const cgR = palette.crystalGrey[0], cgG = palette.crystalGrey[1], cgB = palette.crystalGrey[2];
     const screeMax = palette.screeMaxAlpha;
 
     for (let iy = 0; iy < outH; iy++) {
@@ -438,6 +451,7 @@ export function renderGroundBorderChunk(grid, rect, {
             const wetW = anyWet ? sampleBilinear(wetF, pw, ph, fx, fy) : 0;
             const brnW = anyBurnt ? sampleBilinear(burntF, pw, ph, fx, fy) : 0;
             const shlW = anyShelled ? sampleBilinear(shelledF, pw, ph, fx, fy) : 0;
+            const cryW = anyCrystal ? sampleBilinear(crystalF, pw, ph, fx, fy) : 0;
             const wrnW = anyWorn ? sampleBilinear(wornF, pw, ph, fx, fy) : 0;
             const wrmW = anyWarm ? sampleBilinear(warmF, pw, ph, fx, fy) : 0;
 
@@ -446,6 +460,7 @@ export function renderGroundBorderChunk(grid, rect, {
                 || wetW > 0.03
                 || brnW > 0.03
                 || shlW > 0.03
+                || cryW > 0.025
                 || wrnW > 0.03
                 || wrmW > 0.03;
 
@@ -482,7 +497,7 @@ export function renderGroundBorderChunk(grid, rect, {
                     }
                 }
 
-                // 5. Shared uneven 1-2 tile border for GroundState (wet, shelled, burnt, worn) and PL25 warming
+                // 5. Shared uneven 1-2 tile border for GroundState (wet, shelled, crystal, burnt, worn) and PL25 warming
                 const notRoad = rawNotRoad[rawIdx] === 1;
                 if (wetW > 0.03 && notRoad) {
                     const rawHere = wetRawF ? wetRawF[rawIdx] : 0;
@@ -490,6 +505,31 @@ export function renderGroundBorderChunk(grid, rect, {
                         const wT = wetW * 1.15 + (organic - 0.50) * 0.66;
                         if (wT > 0.22) {
                             blend(wtR, wtG, wtB, smoothstep(0.22, 0.78, wT) * 0.42);
+                        }
+                    }
+                }
+                if (cryW > 0.025 && notRoad) {
+                    const cT = cryW * 1.18 + (organic - 0.50) * 0.64;
+                    if (cT > 0.18) {
+                        const deepK = smoothstep(0.32, 0.90, cryW);
+                        const baseR = cgR + (48 - cgR) * deepK * 0.72;
+                        const baseG = cgG + (56 - cgG) * deepK * 0.72;
+                        const baseB = cgB + (64 - cgB) * deepK * 0.72;
+                        blend(baseR, baseG, baseB, smoothstep(0.18, 0.78, cT) * (0.44 + 0.28 * cryW));
+                    }
+                    if (cryW >= 0.32) {
+                        const ridge = 1 - mAbs(nMid * 2 - 1);
+                        const ridgeFine = 1 - mAbs(nFine * 2 - 1);
+                        const veinRaw = mMax(ridge * 0.80 + ridgeFine * 0.20, ridgeFine * 0.62 + ridge * 0.38);
+                        if (veinRaw > 0.80) {
+                            const vStrength = smoothstep(0.80, 0.95, veinRaw) * smoothstep(0.32, 0.70, cryW);
+                            const vGlow = smoothstep(0.62, 1.0, cryW);
+                            blend(
+                                64 + (154 - 64) * vGlow,
+                                188 + (232 - 188) * vGlow,
+                                246 + (255 - 246) * vGlow,
+                                vStrength * (0.46 + 0.34 * vGlow)
+                            );
                         }
                     }
                 }

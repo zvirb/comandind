@@ -247,6 +247,7 @@ export function stepWeatherMoisture(tileMap, rainAmount, deltaSeconds, rules = D
             if (wholeDecay >= 1) {
                 ws.mudDryCarry -= wholeDecay;
                 tileMap.ground.step({
+                    cursorKey: "wet",
                     wetDecay: 0,
                     burntDecay: 0,
                     shelledDecay: 0,

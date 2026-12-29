@@ -564,6 +564,7 @@ describe("Drawn terrain tiles in a match", () => {
             blockCount: 1,
             values: new Map(),
             getBurnt: () => 0,
+            getCrystal: () => 0,
             getWorn: () => 0,
             getWet: () => 0,
             getShelled(x, y) { return this.values.get(`${x},${y}`) || 0; },

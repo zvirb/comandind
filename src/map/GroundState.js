@@ -171,6 +171,7 @@ export class GroundState {
         this.decayRates = normalizeDecayRates(decayRates);
         this.clearedDirtyBlocks = new Map();
         this.scanCursor = 0;
+        this.namedCursors = new Map();
         this._blockCount = 0;
         this._hasDirty = false;
 
@@ -197,6 +198,8 @@ export class GroundState {
         this._hasDirty = false;
         this.clearedDirtyBlocks.clear();
         this.scanCursor = 0;
+        if (this.namedCursors) this.namedCursors.clear();
+        else this.namedCursors = new Map();
     }
 
     get blockCount() {
@@ -540,6 +543,7 @@ export class GroundState {
         }
         this._blockCount = 0;
         this.scanCursor = 0;
+        this.namedCursors.clear();
     }
 
     /** Remove any channel marks no longer allowed by the tile's current terrain. */
@@ -593,10 +597,13 @@ export class GroundState {
         crystalDecay,
         wornDecay,
         maxBlocks = this.maxBlocksPerStep,
-        visitor = null
+        visitor = null,
+        cursorKey = null
     } = {}) {
+        const useNamed = typeof cursorKey === "string" && cursorKey.length > 0;
         if (this._blockCount === 0 || this.totalBlocks === 0) {
-            this.scanCursor = 0;
+            if (useNamed) this.namedCursors.delete(cursorKey);
+            else this.scanCursor = 0;
             return 0;
         }
 
@@ -612,12 +619,15 @@ export class GroundState {
 
         const decays = [d0, d1, d2, d3, d4];
         const limit = Math.min(this._blockCount, Math.max(1, Math.trunc(maxBlocks)));
+        let cursor = useNamed ? (this.namedCursors.get(cursorKey) ?? 0) : this.scanCursor;
         let visited = 0;
 
         while (visited < limit && this._blockCount > 0) {
-            const slot = this._nextActiveSlot(this.scanCursor);
+            const slot = this._nextActiveSlot(cursor);
             if (slot < 0) break;
-            this.scanCursor = (slot + 1) % this.totalBlocks;
+            cursor = (slot + 1) % this.totalBlocks;
+            if (useNamed) this.namedCursors.set(cursorKey, cursor);
+            else this.scanCursor = cursor;
             const block = this.blockGrid[slot];
             visited++;
 
@@ -668,6 +678,7 @@ export class GroundState {
 
         if (this._blockCount === 0) {
             this.scanCursor = 0;
+            this.namedCursors.clear();
         }
         return visited;
     }
@@ -772,6 +783,13 @@ export class GroundState {
         };
 
         mixStr(`${this.width}x${this.height}:${this.scanCursor}:`);
+        if (this.namedCursors.size > 0) {
+            const keys = [...this.namedCursors.keys()].sort();
+            for (let ki = 0; ki < keys.length; ki++) {
+                const k = keys[ki];
+                mixStr(`${k}=${this.namedCursors.get(k)},`);
+            }
+        }
         const words = this.activeWords;
         for (let wi = 0; wi < words.length; wi++) {
             let word = words[wi];
@@ -822,7 +840,7 @@ export class GroundState {
                 blocks.push({ bx: block.bx, by: block.by, channels });
             }
         }
-        return {
+        const json = {
             version: GROUND_FORMAT_VERSION,
             width: this.width,
             height: this.height,
@@ -831,6 +849,12 @@ export class GroundState {
             decayRates: { ...this.decayRates },
             blocks
         };
+        if (this.namedCursors.size > 0) {
+            json.namedCursors = Object.fromEntries(
+                [...this.namedCursors.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            );
+        }
+        return json;
     }
 
     /** Restore sparse ground state from JSON into this instance. */
@@ -901,6 +925,14 @@ export class GroundState {
 
         const rawCursor = Math.max(0, Math.trunc(Number(data.scanCursor) || 0));
         this.scanCursor = this.totalBlocks === 0 ? 0 : rawCursor % this.totalBlocks;
+        this.namedCursors.clear();
+        if (data.namedCursors && typeof data.namedCursors === "object" && this.totalBlocks > 0) {
+            for (const [key, value] of Object.entries(data.namedCursors)) {
+                if (typeof key !== "string" || key.length === 0) continue;
+                const rawNamed = Math.max(0, Math.trunc(Number(value) || 0));
+                this.namedCursors.set(key, rawNamed % this.totalBlocks);
+            }
+        }
         return this;
     }
 
@@ -923,6 +955,7 @@ export class GroundState {
         const oldWords = this.activeWords;
         const oldCols = this.blockCols;
         const oldCursor = this.scanCursor;
+        const oldNamed = new Map(this.namedCursors);
         const oldW = shift.oldWidth;
         const oldH = shift.oldHeight;
         const dx = shift.dx;
@@ -965,6 +998,11 @@ export class GroundState {
                 const oby = Math.floor(oldCursor / oldCols);
                 const obx = oldCursor - oby * oldCols;
                 this.scanCursor = ((oby + dby) * this.blockCols + (obx + dbx)) % this.totalBlocks;
+                for (const [key, oldC] of oldNamed.entries()) {
+                    const nby = Math.floor(oldC / oldCols);
+                    const nbx = oldC - nby * oldCols;
+                    this.namedCursors.set(key, ((nby + dby) * this.blockCols + (nbx + dbx)) % this.totalBlocks);
+                }
             }
         } else {
             for (let wi = 0; wi < oldWords.length; wi++) {
