@@ -50,7 +50,7 @@ export class BaseStockSystem extends System {
                 const building = entity.getComponent(BuildingComponent);
                 if (!entity.active || (building.playerId ?? building.faction) !== faction || building.constructing) continue;
                 const { x, y } = entity.getComponent(TransformComponent);
-                depots.push({ id: entity.id, x, y });
+                depots.push({ id: entity.id, x, y, buildingType: building.buildingType });
             }
             updateBases(this.match, faction, depots, BASE_REACH_TILES * this.tileSize, this.shotDown);
         }

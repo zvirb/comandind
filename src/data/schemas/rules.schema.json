@@ -789,6 +789,38 @@
         }
       }
     },
+    "fire": {
+      "type": "object",
+      "description": "Building and object fire propagation, fuel explosions, and extinguishing rules (C20).",
+      "additionalProperties": false,
+      "properties": {
+        "burnDamagePerSecondShare": { "type": "number", "minimum": 0, "maximum": 1 },
+        "surfaceBurnoutSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "fuelAlarmSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "fuelExplosionDamage": { "type": "number", "minimum": 0 },
+        "fuelExplosionRadiusTiles": { "type": "number", "minimum": 0 },
+        "spreadRadiusTiles": { "type": "number", "minimum": 0 },
+        "downwindSpreadRadiusTiles": { "type": "number", "minimum": 0 },
+        "gapStopTiles": { "type": "number", "minimum": 0 },
+        "roadBlocksSpread": { "type": "boolean" },
+        "spreadExposurePerSecond": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "windSpreadBoost": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "extinguishPerSecond": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "objectFlammability": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "enum": ["none", "low", "high", "fuel"] }
+        }
+      }
+    },
     "acrossTheWater": {
       "type": "object",
       "description": "Large ocean-crossing skirmish mode settings (M66, GM41).",
@@ -859,6 +891,123 @@
           "prizesOnMap": { "type": "integer", "minimum": 1 },
           "prizesNeeded": { "type": "integer", "minimum": 1 }
         }
+      }
+    },
+    "supplyDump": {
+      "type": "object",
+      "description": "Beachhead supply dump rules (EC73).",
+      "additionalProperties": false,
+      "required": [
+        "capacity",
+        "footprint",
+        "minSpacingTiles",
+        "refuelRadiusTiles",
+        "repairRadiusTiles",
+        "fieldWorksRadiusTiles",
+        "fieldWorksAllowed",
+        "repairHpPerSec",
+        "repairSteelPerHp",
+        "burnDamagePerDiesel",
+        "burnDamagePerOther",
+        "burnRadiusTiles"
+      ],
+      "properties": {
+        "capacity": { "type": "integer", "minimum": 1 },
+        "footprint": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "minSpacingTiles": { "type": "number", "minimum": 0 },
+        "refuelRadiusTiles": { "type": "number", "minimum": 0 },
+        "repairRadiusTiles": { "type": "number", "minimum": 0 },
+        "fieldWorksRadiusTiles": { "type": "number", "minimum": 0 },
+        "fieldWorksAllowed": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "repairHpPerSec": { "type": "number", "minimum": 0 },
+        "repairSteelPerHp": { "type": "number", "minimum": 0 },
+        "burnDamagePerDiesel": { "type": "number", "minimum": 0 },
+        "burnDamagePerOther": { "type": "number", "minimum": 0 },
+        "burnRadiusTiles": { "type": "number", "minimum": 0 }
+      }
+    },
+    "genevaPowerContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["freePeriodSec", "foodPerMin", "copperPerMin", "freeTrustPerMin", "cutoffTrustPenalty"],
+      "properties": {
+        "freePeriodSec": { "type": "number", "minimum": 0 },
+        "foodPerMin": { "type": "number", "minimum": 0 },
+        "copperPerMin": { "type": "number", "minimum": 0 },
+        "freeTrustPerMin": { "type": "number", "minimum": 0 },
+        "cutoffTrustPenalty": { "type": "number", "minimum": 0 }
+      }
+    },
+    "seaRoute": {
+      "type": "object",
+      "description": "Landing-craft sea route logistics rules (EC74).",
+      "additionalProperties": false,
+      "required": [
+        "craftCapacity",
+        "beachUnloadSeconds",
+        "pierUnloadSeconds",
+        "towedHarbourUnloadSeconds",
+        "crateFloatSeconds",
+        "dangerAvoidRadiusTiles"
+      ],
+      "properties": {
+        "craftCapacity": { "type": "integer", "minimum": 1 },
+        "beachUnloadSeconds": { "type": "number", "minimum": 1 },
+        "pierUnloadSeconds": { "type": "number", "minimum": 1 },
+        "towedHarbourUnloadSeconds": { "type": "number", "minimum": 1 },
+        "crateFloatSeconds": { "type": "number", "minimum": 1 },
+        "dangerAvoidRadiusTiles": { "type": "number", "minimum": 1 }
+      }
+    },
+    "cherenkoviteSprayer": {
+      "type": "object",
+      "description": "Cherenkovite chemical sprayer organic bloom, slow ground seeding, scorch lock and Foam Tender wash-off rules (AB33 / Q87).",
+      "additionalProperties": false,
+      "required": [
+        "organicBloomMinSeconds",
+        "organicBloomMaxSeconds",
+        "organicBloomSeconds",
+        "organicBloomAmount",
+        "groundSeedMinSeconds",
+        "groundSeedMaxSeconds",
+        "groundSeedSeconds",
+        "groundSeedAmount",
+        "scorchLockSeconds",
+        "maxMapCoverageShare",
+        "foamWashRadiusTiles",
+        "townSprayTrustPenalty"
+      ],
+      "properties": {
+        "organicBloomMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "organicBloomAmount": { "type": "integer", "minimum": 1 },
+        "groundSeedMinSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedMaxSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "groundSeedAmount": { "type": "integer", "minimum": 1 },
+        "scorchLockSeconds": { "type": "number", "minimum": 0 },
+        "maxMapCoverageShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "foamWashRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "townSprayTrustPenalty": { "type": "number", "minimum": 0 }
+      }
+    },
+    "workVehicles": {
+      "type": "object",
+      "description": "Shared work-vehicle decision intervals, flee/avoid timers and danger thresholds (U30).",
+      "additionalProperties": false,
+      "properties": {
+        "thinkIntervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "fleeWaitSeconds": { "type": "number", "minimum": 0 },
+        "avoidDangerSeconds": { "type": "number", "minimum": 0 },
+        "stuckSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "avoidBlockedSeconds": { "type": "number", "minimum": 0 },
+        "dangerRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "lowHealthRepairRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "safeDetourMaxRatio": { "type": "number", "exclusiveMinimum": 0 }
       }
     }
   }

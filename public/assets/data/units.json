@@ -808,7 +808,60 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 120,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 125,
+      "minRunwayLength": 4,
+      "canInterceptAir": true,
+      "interceptRange": 280,
+      "airWeaponDamage": 35,
+      "airWeaponCooldown": 0.9,
+      "carrierCapable": true
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Straight-Wing Jet Fighter",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 280,
+          "airWeaponDamage": 35,
+          "carrierCapable": true
+        }
+      },
+      "factionB": {
+        "name": "NALF Swept-Wing Jet",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 4,
+          "canInterceptAir": true,
+          "interceptRange": 300,
+          "airWeaponDamage": 42,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Strike Plane",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 3,
+          "canInterceptAir": true,
+          "interceptRange": 240,
+          "airWeaponDamage": 28,
+          "carrierCapable": true
+        }
+      }
+    }
   },
   "heavy-tank": {
     "name": "Heavy assault tank",
@@ -896,7 +949,51 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 140,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 55,
+      "minRunwayLength": 6,
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Four-Engine Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionB": {
+        "name": "NALF Heavy Bomber",
+        "flightMode": "runway",
+        "aircraft": {
+          "flightMode": "runway",
+          "minRunwayLength": 6,
+          "carrierCapable": false
+        }
+      },
+      "factionC": {
+        "name": "GEC Rigid Helium Airship Bomber",
+        "flightMode": "hover",
+        "aircraft": {
+          "flightMode": "hover",
+          "kind": "hover",
+          "altitude": 168,
+          "minRunwayLength": 0,
+          "turnRateDegPerSec": 35,
+          "carrierCapable": false
+        }
+      }
+    }
   },
   "train": {
     "name": "Goods train",
@@ -1244,7 +1341,14 @@
     },
     "abilities": {
       "floatingAirfield": true,
-      "aircraftCapacity": 6
+      "aircraftCapacity": 6,
+      "allowedAircraft": [
+        "jet-fighter",
+        "ground-attack-plane",
+        "spotter-plane",
+        "tandem-helicopter",
+        "air"
+      ]
     },
     "tooltip": {
       "role": "Floating airfield carrying 4-6 planes (10x3)",
@@ -1274,6 +1378,60 @@
           "role": "UNCC fleet carrier (10x3)",
           "strongAgainst": "Long-range air projection",
           "weakAgainst": "Cruisers and torpedo craft"
+        },
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 6,
+          "allowedAircraft": [
+            "jet-fighter",
+            "ground-attack-plane",
+            "spotter-plane",
+            "tandem-helicopter",
+            "air"
+          ]
+        }
+      },
+      "factionB": {
+        "name": "NALF Merchant Carrier",
+        "description": "Converted freighter hull with welded flight deck, jury-rigged arresting wires and twin flank AA guns. Cheaper and slower than purpose-built carriers; embarks raiders and trainers.",
+        "health": 1340,
+        "cost": 2650,
+        "speed": 10,
+        "spriteId": "b-aircraft-carrier",
+        "voiceSet": "nalf-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "armed-trainer"
+          ]
+        },
+        "tooltip": {
+          "role": "NALF converted merchant carrier (10x3)",
+          "strongAgainst": "Low-cost coastal air raids",
+          "weakAgainst": "Cruisers and flak frigates"
+        }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Carrier",
+        "description": "Precision-built steel hull with compact optical director island, hydraulic lifts and four turboprop bays. Faster and better instrumented than merchant conversions; relies on flak frigates for cover.",
+        "health": 1520,
+        "cost": 2950,
+        "speed": 12,
+        "spriteId": "c-aircraft-carrier",
+        "voiceSet": "gec-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4,
+          "allowedAircraft": [
+            "turboprop-strike",
+            "air"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC turboprop carrier (10x3)",
+          "strongAgainst": "Precision maritime air strikes",
+          "weakAgainst": "Cruisers and unescorted engagements"
         }
       }
     },
@@ -1346,6 +1504,32 @@
         "tooltip": {
           "role": "UNCC bulk sea freighter (12x3)",
           "weakAgainst": "Raiders, torpedoes and bombers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Deck-Cargo Freighter",
+        "description": "Patched rusty coastal tramp freighter with timber deck planking and twin stumpy funnels; moves bulk goods cheaply between Breakers' Wharves.",
+        "health": 1180,
+        "cost": 1480,
+        "speed": 12,
+        "spriteId": "b-container-ship",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Box Liner",
+        "description": "Twin-hull Swiss precision cargo liner with numbered grey steel box racks and glazed control bridge; carries every material cleanly between Free Port Quays.",
+        "health": 1420,
+        "cost": 1750,
+        "speed": 12,
+        "spriteId": "c-container-ship",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC bulk sea freighter (12x3)",
+          "weakAgainst": "Warships and bombers"
         }
       }
     },
@@ -2377,6 +2561,60 @@
       "factionB"
     ]
   },
+  "street-speaker": {
+    "name": "NALF Street Speaker",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 2.5,
+    "health": 65,
+    "speed": 15,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "b-1950-street-speaker",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e67f7f"
+    },
+    "voiceSet": "nalf-infantry",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "streetPropaganda": {
+        "gathersCrowd": true,
+        "postsPosters": true,
+        "erodesLeadingFactionTrust": true,
+        "effectDecays": true,
+        "radiusTiles": 5,
+        "trustDecayRate": 0.15,
+        "durationSeconds": 45
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed NALF agitator; gathers crowds, puts up posters and makes towns doubt their favoured side temporarily",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Makes propaganda on town squares: gathers a crowd, puts up posters and erodes trust in the side a town favours most. Quick, but the effect wears off.",
+    "factions": [
+      "factionB"
+    ]
+  },
   "hazmat-trooper": {
     "name": "GEC Alpine Hazmat Trooper",
     "class": "infantry",
@@ -2756,6 +2994,61 @@
       "factionC"
     ]
   },
+  "sales-representative": {
+    "name": "GEC Sales Representative",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 70,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "c-1950-sales-representative",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#e6d27f"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "powerExhibition": {
+        "demonstratesAppliances": [
+          "electric-light",
+          "cooker",
+          "radio"
+        ],
+        "promotesPowerContract": true,
+        "radiusTiles": 5,
+        "contractDemandBoost": 0.2
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed GEC demonstrator; showcases electric light, cookers and radio on town squares to win power contracts",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Advertises Geneva's power on town squares with a lit sample case of electric light, a cooker and a radio so towns ask for a power contract.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
@@ -2823,6 +3116,48 @@
     "standIn": {
       "unit": "oil-rig",
       "tint": "#4ea8de"
+    },
+    "buildTime": 24,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreDeploy": true
+    },
+    "tooltip": {
+      "role": "Amphibious rig that unpacks on marine oil seeps (2.8x2)",
+      "weakAgainst": "Gunboats and aircraft"
+    },
+    "description": "Amphibious drilling barge that drives into coastal waters and unpacks permanently on marine oil seeps.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Landing Craft Rig",
+        "description": "Surplus coastal landing craft bolted onto truck axles with a welded pipe drilling derrick in its hold; drives into shallow seas and unpacks on four pipes.",
+        "health": 680,
+        "cost": 1980,
+        "speed": 14,
+        "spriteId": "b-offshore-oil-rig",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Drilling Barge",
+        "description": "Clean twin-pontoon Swiss survey barge with retractable road wheels and lattice steel drill tower; drives into coastal waters and unpacks on marine oil seeps.",
+        "health": 780,
+        "cost": 2250,
+        "speed": 12,
+        "spriteId": "c-offshore-oil-rig",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil rig (2.8x2)",
+          "weakAgainst": "Gunboats and bombers"
+        }
+      }
     }
   },
   "tanker-barge": {
@@ -2864,6 +3199,48 @@
     "standIn": {
       "unit": "mine-truck",
       "tint": "#4ea8de"
+    },
+    "buildTime": 16,
+    "sight": 6,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "offshoreOilHaulage": true
+    },
+    "tooltip": {
+      "role": "Amphibious crude-oil & helium hauler from sea rigs (2.4x1.6)",
+      "weakAgainst": "Raiders and flak guns"
+    },
+    "description": "Amphibious coastal tanker hauling crude diesel and helium from offshore oil rigs to piers or refineries.",
+    "factionOverrides": {
+      "factionB": {
+        "name": "NALF Drum Raft",
+        "description": "Flat amphibious raft on floats and spare wheels stacked with roped oil drums and gas bottles, driven by a noisy outboard engine.",
+        "health": 460,
+        "cost": 1240,
+        "speed": 22,
+        "spriteId": "b-tanker-barge",
+        "voiceSet": "nalf-naval",
+        "tooltip": {
+          "role": "NALF amphibious offshore oil/helium raft (2.4x1.6)",
+          "weakAgainst": "Any warship or gun"
+        }
+      },
+      "factionC": {
+        "name": "GEC Pontoon Chemical Tanker",
+        "description": "White-enamel twin-pontoon wheeled amphibian fitted with brass-gauged crude-oil and helium tanks; hauls offshore output cleanly over sea and shore.",
+        "health": 540,
+        "cost": 1460,
+        "speed": 20,
+        "spriteId": "c-tanker-barge",
+        "voiceSet": "gec-naval",
+        "tooltip": {
+          "role": "GEC amphibious offshore oil/helium tanker (2.4x1.6)",
+          "weakAgainst": "Raiders and flak guns"
+        }
+      }
     }
   }
 }

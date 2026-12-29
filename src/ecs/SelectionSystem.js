@@ -12,7 +12,7 @@ import { countsAsArmyUnit } from "./economy/VehicleConversionSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
-import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
+import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
@@ -514,6 +514,13 @@ export class SelectionSystem extends System {
         if (target && isEmptyCapturableBuilding(target)) {
             const engineerIds = [...this.selectedEntities].filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
             if (engineerIds.length > 0) {
+                return { kind: "capture", target, engineerIds };
+            }
+        }
+        if (target && target.hasComponent?.(BuildingComponent) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const engineerIds = selectedArr.filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
+            if (engineerIds.length > 0 && engineerIds.length === selectedArr.length && isCapturableBuilding(target, selectedArr[0])) {
                 return { kind: "capture", target, engineerIds };
             }
         }

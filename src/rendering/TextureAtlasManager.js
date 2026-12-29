@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
-import { matchArtIds, suitsClimate } from "../data/matchArt.js";
+import { matchArtIds, suitsShared } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages } from "./atlasManifest.js";
 
 /**
@@ -52,10 +52,10 @@ export class TextureAtlasManager {
         return this.manifest ? Object.keys(this.manifest.sprites) : [];
     }
 
-    /** The sprites a match can draw: the shared ones for the climate of its map and those of its sides (see matchArt.js). */
+    /** The sprites a match can draw: the shared ones for the climate and sea presence of its map and those of its sides (see matchArt.js). */
     getMatchSpriteIds(match) {
         const ids = this.getSpriteIds();
-        return [...ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsClimate(id, match.climate)), ...matchArtIds(ids, match)];
+        return [...ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsShared(id, match)), ...matchArtIds(ids, match)];
     }
 
     /** Load the pages these sprites need. Never rejects. */

@@ -21,6 +21,15 @@ import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import {
+    SHELL_MODES,
+    computeIndirectAnnulusUnseenTiles,
+    isIndirectDefenceBuilding,
+    isOpenCrewDefence,
+    isShellModeUnlocked,
+    remanCostOf
+} from "../ecs/combat/indirectDefences.js";
+import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
@@ -51,8 +60,10 @@ import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, se
 import { compassOf, nearestFreePit } from "./oreHint.js";
 import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
-import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
-import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawReach, markerProgress } from "./kit/worldOverlays.js";
+import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
+import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
+import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -95,8 +106,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -112,6 +123,7 @@ export class BaseControls {
         this.lineTool = null;
         this.rallyMarker = null;
         this.rallyPickTargets = null;
+        this.bombardPickTargets = null;
         this._rallyDrawn = false;
         this._onRallySet = (point) => {
             this.rallyMarker = point ? { x: point.x, y: point.y, atMs: this.nowMs() } : null;
@@ -139,6 +151,12 @@ export class BaseControls {
         this.tracks.eventMode = "none";
         this.tracks.zIndex = -1;
         application.addToLayer(this.tracks, "buildings");
+        this.overheadWires = new PIXI.Graphics(); // above ground/vehicles/low buildings, below aircraft/smoke/menus (B32)
+        this.overheadWires.eventMode = "none";
+        this.overheadWires.zIndex = FLYING - 20;
+        const wireLayer = application?.layers?.[STANDING_LAYER] ? STANDING_LAYER : "effects";
+        application.addToLayer(this.overheadWires, wireLayer);
+        this.lastLightSig = "";
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
         this.rallyGraphics = new PIXI.Graphics();
@@ -186,7 +204,7 @@ export class BaseControls {
             const tctx = thumb.getContext?.("2d");
             if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
             if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
-            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
+            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind, { preselect: true })) });
             node.id = `${kind}-btn`;
             node.classList.add("base-line__btn");
             node.prepend(thumb);
@@ -540,7 +558,9 @@ export class BaseControls {
             ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
             : pool;
         const otherStock = {};
+        const zeroOther = {};
         for (const rid of RESOURCE_IDS) {
+            zeroOther[rid] = 0;
             otherStock[rid] = !localGoods || rid === "dirty-energy" || rid === "clean-energy"
                 ? 0
                 : Math.max(0, Math.floor((pool[rid] ?? 0) - (localGoods[rid] ?? 0)));
@@ -589,11 +609,14 @@ export class BaseControls {
             const lowPower = Boolean(isActive && current.pausedMessage && /power/i.test(current.pausedMessage));
             const attr = category === "unit" ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
             const cameoId = this.cameos.resolve(this.faction, id, def);
+            const isConnector = category === "building" && Boolean(this.base.joinsBases?.(id));
+            const itemStock = isConnector ? pool : tileStock;
+            const itemOtherStock = isConnector ? zeroOther : otherStock;
             const node = cameo({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
                 needs: lockReason(missing, missingTier),
@@ -621,12 +644,12 @@ export class BaseControls {
                 : elsewhere
                     ? `${name(id)} — At another headquarters`
                     : `${name(id)}${desc ? `: ${desc}` : ""}`;
-            const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
+            const costTip = formatCostTooltip(tileCost, itemStock, itemOtherStock);
             const tipModel = buildTooltipModel({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 def,
                 category,
                 gameData: this.gameData,
@@ -991,20 +1014,65 @@ export class BaseControls {
         this.placingFrom = yardId;
         const def = this.base.buildingDefs.get(buildingType);
         const { width, height, range } = def;
+        const minRange = def.weaponInfo?.minRange ?? def.minRange ?? 0;
+        const isIndirect = weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
+        const indirectSightCheck = isIndirect && this.dayNight?.visibilityGrid
+            ? (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+            : null;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, coastalDef: def });
+        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck, coastalDef: def });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
     }
 
-    beginLine(kind) {
+    /** Line kinds that make sense to start from the currently selected card (B38). */
+    lineKindsForSelection(entity, units = []) {
+        const lines = this.base?.rules?.lines || {};
+        const hasSea = this.base?.hasMapSea ? this.base.hasMapSea() : true;
+        const mapAllowed = (kind) => hasSea || lines[kind]?.ground !== "water";
+
+        if (entity) {
+            const b = entity.getComponent(BuildingComponent);
+            if (!b || b.constructing) return [];
+            if (this.kindOf(entity)?.page && this.page === "buildings") {
+                return Object.keys(lines).filter(mapAllowed);
+            }
+            if (this.kindOf(entity)?.page) return [];
+            return Object.keys(lines).filter((kind) => mapAllowed(kind)
+                && canEndLine(b, lines[kind].ends, this.base.buildingDefs, b.faction));
+        }
+
+        if (Array.isArray(units) && units.length === 1 && units[0]?.hasComponent?.(MobileMineComponent)) {
+            return Object.keys(lines).filter((kind) => mapAllowed(kind) && isPumpingRig(units[0], lines[kind]));
+        }
+        return [];
+    }
+
+    beginLine(kind, { preselect: shouldPreselect = false } = {}) {
+        const { entity } = this.card();
+        const units = this.selectedUnits();
+        const rule = this.base.rules.lines[kind];
+        let preselect = null;
+        if (shouldPreselect && entity && rule && !this.kindOf(entity)?.page) {
+            const b = entity.getComponent(BuildingComponent);
+            if (b && !b.constructing && canEndLine(b, rule.ends, this.base.buildingDefs, b.faction)) {
+                preselect = entity;
+            }
+        } else if (shouldPreselect && units.length === 1 && rule && isPumpingRig(units[0], rule)) {
+            preselect = units[0];
+        }
         this.endTool();
         this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
         this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.playerId, order));
+        if (preselect) {
+            const tr = preselect.getComponent(TransformComponent);
+            const tileSize = this.tileMap?.tileSize || 48;
+            this.lineTool.press(preselect.id, tr ? { x: tr.x / tileSize, y: tr.y / tileSize } : { x: 0, y: 0 });
+        }
         this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
@@ -1217,16 +1285,21 @@ export class BaseControls {
         const canTrade = this.canTradeAt(entity);
         const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
+        const bldgComp = entity?.getComponent(BuildingComponent) ?? null;
+        const bldgDef = buildingType ? this.base.buildingDefs.get(buildingType) : null;
+        const isIndirectDef = Boolean(entity && (isIndirectDefenceBuilding(entity) || isOpenCrewDefence(bldgDef, buildingType)));
         const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
         const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
         const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
+        const pickingBombard = Boolean(isIndirectDef && (this.selectionSystem?.pointPickMode === "bombard" || this.bombardPickTargets));
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
-            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally
+            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
+            isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
@@ -1244,6 +1317,63 @@ export class BaseControls {
             }
         }
         if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (isIndirectDef && bldgComp) {
+            const targets = group.length > 0 ? group : [entity];
+            const targetIds = targets.map((t) => t.id);
+            if (bldgComp.crewEmpty) {
+                const reman = remanCostOf(bldgComp, bldgDef);
+                nodes.push(el("p", { id: "defence-crew-status", class: "is-refused", role: "status" }, "Pit is empty — crew lost."));
+                const remanBtn = button({
+                    label: `Man pit (${this.costText(reman.costs) || `${reman.credits} cr`})`,
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: [entity.id], order: "reman" })
+                });
+                remanBtn.id = "defence-reman-btn";
+                tools.push(remanBtn);
+            } else {
+                const holdBtn = button({
+                    label: bldgComp.holdFire ? "Fire at will" : "Hold fire",
+                    pressed: Boolean(bldgComp.holdFire),
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, {
+                        entityIds: targetIds,
+                        order: bldgComp.holdFire ? "free_fire" : "hold_fire"
+                    })
+                });
+                holdBtn.id = "defence-hold-fire-btn";
+                const bombardBtn = button({
+                    label: pickingBombard ? "Click spot…" : (bldgComp.bombardSpot ? "Stop shelling" : "Shell spot"),
+                    pressed: Boolean(pickingBombard || bldgComp.bombardSpot),
+                    onClick: () => {
+                        if (bldgComp.bombardSpot && !pickingBombard) {
+                            this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "free_fire" });
+                        } else if (typeof this.selectionSystem?.pickPoint === "function") {
+                            this.selectionSystem.pickPoint((pt) => {
+                                if (pt) this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "bombard", x: pt.x, y: pt.y });
+                                this.refresh();
+                            }, "bombard");
+                        } else {
+                            this.bombardPickTargets = pickingBombard ? null : targets;
+                        }
+                        this.refresh();
+                    }
+                });
+                bombardBtn.id = "defence-bombard-btn";
+                tools.push(holdBtn, bombardBtn);
+                if (isOpenCrewDefence(bldgDef, buildingType) || bldgDef?.effects?.shellModes) {
+                    const modeBtns = SHELL_MODES.map((mode) => {
+                        const unlocked = isShellModeUnlocked(mode, bldgComp, this.base?.rules);
+                        const btn = button({
+                            label: mode[0].toUpperCase() + mode.slice(1),
+                            pressed: (bldgComp.shellMode || "explosive") === mode,
+                            disabled: !unlocked,
+                            onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "shell_mode", shellMode: mode })
+                        });
+                        btn.dataset.shellMode = mode;
+                        return btn;
+                    });
+                    nodes.push(el("div", { class: "base-panel__row", id: "defence-shell-modes", role: "group", "aria-label": "Shell type" }, ...modeBtns));
+                }
+            }
+        }
         if (canRally) {
             const targets = group.length > 0 ? group : [entity];
             const rallyBtn = button({
@@ -1436,6 +1566,20 @@ export class BaseControls {
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
+            if (this.bombardPickTargets) {
+                if (event.button === 0) {
+                    const targets = this.bombardPickTargets;
+                    this.bombardPickTargets = null;
+                    this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targets.map((t) => t.id), order: "bombard", x, y });
+                    this.refresh();
+                    return;
+                }
+                if (event.button === 2) {
+                    this.bombardPickTargets = null;
+                    this.refresh();
+                    return;
+                }
+            }
             if (this.rallyPickTargets) {
                 if (event.button === 0) {
                     const targets = this.rallyPickTargets;
@@ -1560,7 +1704,15 @@ export class BaseControls {
     drawLines() {
         const g = this.lines.clear();
         const ground = this.tracks.clear();
+        const overhead = this.overheadWires.clear();
         const { tileSize } = this.tileMap;
+        const clock = this.dayNight?.lighting?.clock ?? this.dayNight?.getClock?.() ?? null;
+        const lighting = clock
+            ? (wx, wy) => ({
+                clock,
+                tileLight: this.dayNight.getTileLight(Math.floor(wx / tileSize), Math.floor(wy / tileSize))
+            })
+            : null;
         const at = (entity) => entity.getComponent(TransformComponent);
         for (const faction of (this.base?.sidesOfMatch?.() ?? FACTION_IDS)) {
             for (const line of linesOf(this.world, faction)) {
@@ -1571,15 +1723,43 @@ export class BaseControls {
                     ...line.tiles.map((_, index) => line.posts.get(index)),
                     this.world.getEntityById(line.to)
                 ];
-                let stretch = [];
-                for (const part of [...chain, null]) {
+                if (line.kind === "power-line" && !buried) {
+                    const highlighted = this.rangeShown || this.picked === lineKey(line);
+                    const stretches = resolvePowerWireStretches(chain, {
+                        textures: this.textures,
+                        buildingDefs: this.base?.buildingDefs,
+                        tileSize
+                    });
+                    for (const stretch of stretches) {
+                        drawPowerLine(overhead, stretch.anchors, {
+                            live: line.stands,
+                            highlighted,
+                            lighting,
+                            shadowGraphics: ground,
+                            tornBefore: stretch.tornBefore,
+                            tornAfter: stretch.tornAfter
+                        });
+                    }
+                    continue;
+                }
+                let stretchEntities = [];
+                for (let i = 0; i <= chain.length; i++) {
+                    const part = i < chain.length ? chain[i] : null;
                     if (part?.active) {
-                        stretch.push(at(part));
+                        stretchEntities.push(part);
                         continue;
                     }
-                    // Wires hang above everything, the rest lies on the ground
-                    drawLine(line.kind === "power-line" && !buried ? g : ground, line.kind, stretch, { live: line.stands, buried });
-                    stretch = [];
+                    if (stretchEntities.length >= 2) {
+                        let pts = stretchEntities.map(at);
+                        if (line.kind === "railway" && !buried) {
+                            const start = stretchEntities[0];
+                            const end = stretchEntities[stretchEntities.length - 1];
+                            const mid = stretchEntities.slice(1, -1).map(at);
+                            pts = buildRailwayCenterline(start, mid, end, tileSize, this.base?.buildingDefs);
+                        }
+                        drawLine(ground, line.kind, pts, { live: line.stands, buried, lighting, tileSize });
+                    }
+                    stretchEntities = [];
                 }
             }
         }
@@ -1590,8 +1770,34 @@ export class BaseControls {
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
         const { dark, airLinks } = this.power.powerOf(this.playerId);
-        for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
+        for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
+        for (const entity of this.selectedBuildings()) {
+            if (!isIndirectDefenceBuilding(entity)) continue;
+            const c = entity.getComponent("CombatComponent");
+            const pos = entity.getComponent(TransformComponent);
+            if (!c || !pos) continue;
+            const minR = (c.minRange || 0) / tileSize;
+            const maxR = (c.range || 0) / tileSize;
+            if (this.dayNight?.visibilityGrid) {
+                const unseen = computeIndirectAnnulusUnseenTiles({
+                    centerX: pos.x,
+                    centerY: pos.y,
+                    minRangeTiles: minR,
+                    maxRangeTiles: maxR,
+                    tileSize,
+                    mapWidth: this.tileMap.width,
+                    mapHeight: this.tileMap.height,
+                    isTileSeen: (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+                });
+                for (let i = 0; i < unseen.length; i++) {
+                    g.rect(unseen[i].tx * tileSize, unseen[i].ty * tileSize, tileSize, tileSize);
+                }
+                if (unseen.length > 0) g.fill({ color: 0x0b0d10, alpha: 0.28 });
+            }
+            drawRangeCircle(g, pos.x, pos.y, maxR, "weapon");
+            if (minR > 0) drawRangeCircle(g, pos.x, pos.y, minR, "minimum");
+        }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
     }
@@ -1606,15 +1812,18 @@ export class BaseControls {
     }
 
     drawLineTool(g, tileSize) {
-        const { plan, fromId, toId, via } = this.lineTool;
+        const { kind, plan, fromId, toId, via } = this.lineTool;
         const tint = color(plan && !plan.ok ? "signal-place-bad" : "signal-place-ok");
         const scaled = (p) => ({ x: p.x * tileSize, y: p.y * tileSize });
         let points = plan?.points.map(scaled) ?? [];
         if (toId === null && fromId !== null) {
             points = [this.world.getEntityById(fromId)?.getComponent(TransformComponent), ...via.map(([x, y]) => scaled({ x: x + 0.5, y: y + 0.5 })), this.pointer].filter(Boolean);
         }
+        const preview = (kind === "railway" || kind === "pipeline" || kind === "sea-pipe") && points.length >= 2
+            ? smoothLinePath(points, { kind, tileSize, stepPx: 10 })
+            : points;
         for (const [width, c, alpha] of [[7, 0x0b0d10, 0.6], [3.5, tint, 1]]) {
-            points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+            preview.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
             g.stroke({ width, color: c, alpha });
         }
         for (const { entity, x, y, halfWidth, halfHeight } of this.lineEnds()) {
@@ -2013,7 +2222,11 @@ export class BaseControls {
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
         this.list.hidden = Boolean(line || hasUnits || unit);
-        this.lineList.hidden = !building || !onBuildings;
+        const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
+        for (const [kind, node] of Object.entries(this.lineButtons)) {
+            node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
+        }
+        this.lineList.hidden = allowedLines.length === 0;
         this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
         this.unitCard.hidden = !hasUnits || Boolean(line);
         if (hasUnits && !line) this.buildingBox.hidden = true;
@@ -2091,8 +2304,11 @@ export class BaseControls {
     update() {
         const queueKey = this.queueKey();
         const selKey = [...(this.selectionSystem?.selectedEntities || [])].map((e) => e.id).join(",");
-        if (selKey !== this._lastSelKey) {
+        const lightClock = this.dayNight?.lighting?.clock ?? null;
+        const lightSig = lightClock ? `${Math.round(lightClock.sunlight * 40)}:${this.dayNight?.lighting?.sources?.length ?? 0}` : "day";
+        if (selKey !== this._lastSelKey || lightSig !== this.lastLightSig) {
             this._lastSelKey = selKey;
+            this.lastLightSig = lightSig;
             this.refresh();
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
@@ -2125,7 +2341,7 @@ export class BaseControls {
         this.cameos?.destroy();
         if (this.panelManager) this.panelManager.unregister("build");
         this.frame?.destroy();
-        for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
+        for (const graphic of [...this.graphics, this.tracks, this.overheadWires]) graphic.destroy();
         this.dock.remove();
     }
 }

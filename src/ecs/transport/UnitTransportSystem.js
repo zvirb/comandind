@@ -386,6 +386,7 @@ export class UnitTransportSystem extends System {
         unitDefs = null,
         getNav = null,
         tileSize = DEFAULT_TILE_SIZE,
+        timedBoarding = false,
         onBoard = null,
         onUnload = null
     } = {}) {
@@ -396,8 +397,14 @@ export class UnitTransportSystem extends System {
         this.unitDefs = unitDefs;
         this.getNav = typeof getNav === "function" ? getNav : null;
         this.tileSize = tileSize;
+        this.timedBoarding = Boolean(timedBoarding);
+        this._boardTimers = new Map();
         this.onBoard = typeof onBoard === "function" ? onBoard : null;
         this.onUnload = typeof onUnload === "function" ? onUnload : null;
+    }
+
+    getBoardingSpeedMultiplier(transport) {
+        return this.world?.pierSystem?.getBoardingSpeedMultiplier?.(this.world, transport) ?? 1;
     }
 
     handleTransportDeath(entity) {
@@ -405,7 +412,7 @@ export class UnitTransportSystem extends System {
         return killPassengers(this.world, entity);
     }
 
-    update() {
+    update(deltaTime = 0) {
         if (this.destroyed || !this.world) return;
         const nav = this.getNav ? this.getNav() : null;
         const transports = [...this.entities].sort((a, b) => a.id - b.id);
@@ -464,6 +471,17 @@ export class UnitTransportSystem extends System {
                 if (!wPos) continue;
                 const dist = distanceBetween(wPos, tPos);
                 if (dist <= loadRadiusPx) {
+                    if (this.timedBoarding && this.world?.pierSystem) {
+                        const dt = Math.max(0, Number(deltaTime) || 0);
+                        const duration = this.world.pierSystem.boardDurationFor(this.world, transport);
+                        const key = `${transport.id}:${waiter.id}`;
+                        const next = (this._boardTimers.get(key) || 0) + dt;
+                        if (next + 1e-9 < duration) {
+                            this._boardTimers.set(key, next);
+                            continue;
+                        }
+                        this._boardTimers.delete(key);
+                    }
                     const res = boardPassenger(this.world, transport, waiter, { unitDefs: this.unitDefs });
                     if (res.ok) {
                         this.onBoard?.({ transport, passenger: waiter });

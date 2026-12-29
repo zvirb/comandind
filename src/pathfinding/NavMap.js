@@ -95,10 +95,11 @@ export class BucketQueue {
 
 /** Cost, clearance and cliff edges for one movement class. */
 class ClassGrid {
-    constructor(nav, movementClass) {
+    constructor(nav, movementClass, { skipInitialBuild = false } = {}) {
         const { map } = nav;
         const size = map.width * map.height;
         this.nav = nav;
+        this.movementClass = movementClass;
         this.air = movementClass === "air";
         this.naval = movementClass === "naval";
         this.terrainCost = new Uint8Array(256);
@@ -110,25 +111,29 @@ class ClassGrid {
         }
         this.cost = new Uint8Array(size);
         this.clear = new Uint8Array(size);
-        this.refresh(0, 0, map.width - 1, map.height - 1);
+        if (!skipInitialBuild) {
+            this.refresh(0, 0, map.width - 1, map.height - 1);
+        }
     }
 
-    /** Recompute a tile rectangle; clearance also changes up to MAX_WIDTH - 1 tiles up and left. */
-    refresh(x0, y0, x1, y1) {
-        const { map, edges } = this.nav;
-        const { width, height } = map;
-        const { cost, clear } = this;
+    refreshCostRows(x0, y0, x1, y1, map = this.nav.map) {
+        const { width } = map;
+        const { cost } = this;
+        const hasReserved = map.reserved.size > 0;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
                 const isDeck = !this.air && !this.naval && (map.flags[i] & TILE_FLAGS.DECK) !== 0;
                 const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
                     || (map.buildingGrid[i] !== 0 && !isDeck)
-                    || (map.reserved.size > 0 && map.isReserved(i - y * width, y)));
+                    || (hasReserved && map.isReserved(i - y * width, y)));
                 cost[i] = blocked ? 0 : (isDeck ? Math.round(1.0 * COST_SCALE) : this.terrainCost[map.terrain[i]]);
             }
         }
-        const left = Math.max(0, x0 - MAX_WIDTH + 1);
-        const top = Math.max(0, y0 - MAX_WIDTH + 1);
+    }
+
+    refreshClearRows(left, top, x1, y1, map = this.nav.map, edges = this.nav.edges) {
+        const { width, height } = map;
+        const { cost, clear } = this;
         for (let y = y1; y >= top; y--) {
             for (let x = x1; x >= left; x--) {
                 const i = y * width + x;
@@ -141,13 +146,21 @@ class ClassGrid {
                 }
             }
         }
+    }
+
+    /** Recompute a tile rectangle; clearance also changes up to MAX_WIDTH - 1 tiles up and left. */
+    refresh(x0, y0, x1, y1) {
+        this.refreshCostRows(x0, y0, x1, y1);
+        const left = Math.max(0, x0 - MAX_WIDTH + 1);
+        const top = Math.max(0, y0 - MAX_WIDTH + 1);
+        this.refreshClearRows(left, top, x1, y1);
         return { left, top };
     }
 }
 
 /** Sectors, portals and connectivity for vehicles of one class and width. */
 export class NavLayer {
-    constructor(nav, grid, width) {
+    constructor(nav, grid, width, { skipInitialBuild = false } = {}) {
         const { map } = nav;
         this.nav = nav;
         this.width = width;
@@ -176,8 +189,10 @@ export class NavLayer {
         this.localQueue = new BucketQueue(256);
         this.stack = new Int32Array(SECTOR * SECTOR);
 
-        const all = Array.from({ length: count }, (_, s) => s);
-        this.rebuild(all, all, all);
+        if (!skipInitialBuild) {
+            const all = Array.from({ length: count }, (_, s) => s);
+            this.rebuild(all, all, all);
+        }
     }
 
     sectorOf(tile) {
@@ -528,6 +543,63 @@ export class NavLayer {
     }
 }
 
+const nowMs = () => (
+    typeof performance !== "undefined" && typeof performance.now === "function"
+        ? performance.now()
+        : Date.now()
+);
+const defaultYieldSlice = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function refreshEdgeRows(map, edges, y0, y1) {
+    const { width, height } = map;
+    for (let y = y0; y <= y1; y++) {
+        const hasS = y + 1 < height;
+        for (let x = 0; x < width; x++) {
+            let bits = 0;
+            if (x + 1 < width && map.isCliffEdge(x, y, x + 1, y)) bits |= EDGE_E;
+            if (hasS && map.isCliffEdge(x, y, x, y + 1)) bits |= EDGE_S;
+            edges[y * width + x] = bits;
+        }
+    }
+}
+
+function copyKeptSector(newLayer, oldLayer, shift, sx, sy, dsx, dsy, oldCols, newCols, newRows, keptMask, oldWidth, width) {
+    const s = sy * newCols + sx;
+    const oldS = (sy - dsy) * oldCols + (sx - dsx);
+    const baseX = sx * SECTOR;
+    const baseY = sy * SECTOR;
+    const oldBaseX = (sx - dsx) * SECTOR;
+    const oldBaseY = (sy - dsy) * SECTOR;
+    for (let ry = 0; ry < SECTOR; ry++) {
+        const oldStart = (oldBaseY + ry) * oldWidth + oldBaseX;
+        newLayer.labels.set(
+            oldLayer.labels.subarray(oldStart, oldStart + SECTOR),
+            (baseY + ry) * width + baseX
+        );
+    }
+    newLayer.regionCount[s] = oldLayer.regionCount[oldS];
+
+    const eastOk = sx + 1 >= newCols || keptMask[s + 1] === 1;
+    const southOk = sy + 1 >= newRows || keptMask[s + newCols] === 1;
+    const westOk = sx === 0 || keptMask[s - 1] === 1;
+    const northOk = sy === 0 || keptMask[s - newCols] === 1;
+
+    if (sx + 1 >= newCols) newLayer.right[s] = [];
+    else if (eastOk && oldLayer.right[oldS]) newLayer.right[s] = oldLayer.right[oldS].map((t) => shift.index(t));
+
+    if (sy + 1 >= newRows) newLayer.below[s] = [];
+    else if (southOk && oldLayer.below[oldS]) newLayer.below[s] = oldLayer.below[oldS].map((t) => shift.index(t));
+
+    if (eastOk && southOk && westOk && northOk && oldLayer.sectors[oldS]) {
+        const oldSec = oldLayer.sectors[oldS];
+        newLayer.sectors[s] = {
+            nodes: oldSec.nodes.map((t) => shift.index(t)),
+            links: oldSec.links.map((arr) => arr.map((t) => shift.index(t))),
+            dist: new Int32Array(oldSec.dist)
+        };
+    }
+}
+
 export class NavMap {
     constructor(map) {
         this.map = map;
@@ -573,5 +645,406 @@ export class NavMap {
         let reach = { left, top };
         for (const grid of this.grids.values()) reach = grid.refresh(left, top, right, bottom);
         for (const layer of this.layers.values()) layer.refresh(reach.left, reach.top, right, bottom);
+    }
+
+    /**
+     * Create a stepped, incremental growth task from `this.map` to `newMap` (CM02).
+     * Interior sectors of the old map are copied directly and only new/seam/changed
+     * sectors are relabeled and linked, keeping every JS turn well under 50 ms.
+     */
+    createGrowTask(newMap, shift, { changedTiles = [], layerKeys = null } = {}) {
+        const dx = Number.isInteger(shift?.dx) ? shift.dx : 0;
+        const dy = Number.isInteger(shift?.dy) ? shift.dy : 0;
+        const oldWidth = Number.isInteger(shift?.oldWidth) ? shift.oldWidth : this.map.width;
+        const oldHeight = Number.isInteger(shift?.oldHeight) ? shift.oldHeight : this.map.height;
+        const width = Number.isInteger(shift?.width) ? shift.width : newMap.width;
+        const height = Number.isInteger(shift?.height) ? shift.height : newMap.height;
+        const sectorAligned = typeof shift?.index === "function"
+            && dx % SECTOR === 0
+            && dy % SECTOR === 0
+            && oldWidth % SECTOR === 0
+            && oldHeight % SECTOR === 0;
+        const newCols = Math.ceil(width / SECTOR);
+        const newRows = Math.ceil(height / SECTOR);
+        const newSectorCount = newCols * newRows;
+        const oldCols = Math.ceil(oldWidth / SECTOR);
+        const oldRows = Math.ceil(oldHeight / SECTOR);
+        const dsx = sectorAligned ? dx / SECTOR : 0;
+        const dsy = sectorAligned ? dy / SECTOR : 0;
+
+        const keptMask = new Uint8Array(newSectorCount);
+        let keptSectorCount = 0;
+        if (sectorAligned) {
+            const keepSx0 = dx > 0 ? dsx + 1 : dsx;
+            const keepSx1 = dx + oldWidth < width ? dsx + oldCols - 2 : dsx + oldCols - 1;
+            const keepSy0 = dy > 0 ? dsy + 1 : dsy;
+            const keepSy1 = dy + oldHeight < height ? dsy + oldRows - 2 : dsy + oldRows - 1;
+            for (let sy = keepSy0; sy <= keepSy1; sy++) {
+                for (let sx = keepSx0; sx <= keepSx1; sx++) {
+                    keptMask[sy * newCols + sx] = 1;
+                }
+            }
+            for (const tile of changedTiles || []) {
+                const tx = tile?.tx ?? tile?.x;
+                const ty = tile?.ty ?? tile?.y;
+                if (!Number.isInteger(tx) || !Number.isInteger(ty)) continue;
+                const sx0 = Math.max(0, ((Math.max(0, tx - MAX_WIDTH)) / SECTOR) | 0);
+                const sx1 = Math.min(newCols - 1, ((Math.min(width - 1, tx + 1)) / SECTOR) | 0);
+                const sy0 = Math.max(0, ((Math.max(0, ty - MAX_WIDTH)) / SECTOR) | 0);
+                const sy1 = Math.min(newRows - 1, ((Math.min(height - 1, ty + 1)) / SECTOR) | 0);
+                for (let sy = sy0; sy <= sy1; sy++) {
+                    for (let sx = sx0; sx <= sx1; sx++) keptMask[sy * newCols + sx] = 0;
+                }
+            }
+            for (let s = 0; s < newSectorCount; s++) {
+                if (keptMask[s]) keptSectorCount++;
+            }
+        }
+
+        const wantedSet = new Set(this.layers.keys());
+        if (Array.isArray(layerKeys)) {
+            for (const key of layerKeys) {
+                if (typeof key !== "string" || !key.includes(":")) continue;
+                const [mc, w] = key.split(":");
+                if (mc === "air") continue;
+                const size = Math.max(1, Math.min(MAX_WIDTH, Math.ceil(Number(w) || 1)));
+                wantedSet.add(`${mc}:${size}`);
+            }
+        }
+        const wantedKeys = [...wantedSet];
+        const classNames = [...new Set([
+            ...this.grids.keys(),
+            ...wantedKeys.map((k) => k.split(":")[0])
+        ])];
+
+        const nextEdges = new Uint8Array(width * height);
+        const navStub = { map: newMap, edges: nextEdges };
+        const nextGrids = new Map();
+        for (const mc of classNames) {
+            nextGrids.set(mc, new ClassGrid(navStub, mc, { skipInitialBuild: true }));
+        }
+
+        const nextLayers = new Map();
+        const layerJobs = [];
+        let totalUnits = Math.max(1, height + classNames.length * height * 2);
+        let doneUnits = 0;
+        let keptTotal = 0;
+        let computedTotal = 0;
+
+        for (const key of wantedKeys) {
+            const [mc, wStr] = key.split(":");
+            const size = Number(wStr);
+            const grid = nextGrids.get(mc);
+            const newLayer = new NavLayer(navStub, grid, size, { skipInitialBuild: true });
+            const oldLayer = this.layers.get(key) || null;
+            nextLayers.set(key, newLayer);
+            const canReuse = Boolean(oldLayer && sectorAligned && keptSectorCount > 0);
+            const copyList = [];
+            if (canReuse) {
+                for (let s = 0; s < newSectorCount; s++) {
+                    if (keptMask[s]) copyList.push(s);
+                }
+            }
+            const job = {
+                key,
+                newLayer,
+                oldLayer,
+                canReuse,
+                copyList,
+                copyIdx: 0,
+                relabelList: [],
+                relabelIdx: 0,
+                borderList: [],
+                borderIdx: 0,
+                linkList: [],
+                linkIdx: 0,
+                queuesBuilt: false,
+                connected: false
+            };
+            layerJobs.push(job);
+            totalUnits += canReuse
+                ? (copyList.length + (newSectorCount - keptSectorCount) * 3 + 1)
+                : (newSectorCount * 3 + 1);
+        }
+
+        let phase = "edges";
+        let edgeY = 0;
+        let gridIdx = 0;
+        let costY = 0;
+        let clearY = height - 1;
+        let layerIdx = 0;
+        let done = false;
+        const ROW_CHUNK = 64;
+
+        const commit = () => {
+            this.map = newMap;
+            this.edges = nextEdges;
+            this.grids = nextGrids;
+            this.layers = nextLayers;
+            this.version++;
+            done = true;
+        };
+
+        const step = (maxSliceMs = 12) => {
+            if (done) return true;
+            const started = nowMs();
+            const overBudget = () => maxSliceMs !== Infinity && (nowMs() - started) >= maxSliceMs;
+
+            while (!done) {
+                if (phase === "edges") {
+                    const y1 = Math.min(height - 1, edgeY + ROW_CHUNK - 1);
+                    refreshEdgeRows(newMap, nextEdges, edgeY, y1);
+                    doneUnits += (y1 - edgeY + 1);
+                    edgeY = y1 + 1;
+                    if (edgeY >= height) {
+                        phase = classNames.length > 0 ? "cost" : (layerJobs.length > 0 ? "layers" : "done");
+                        gridIdx = 0;
+                        costY = 0;
+                    }
+                    if (overBudget()) break;
+                    continue;
+                }
+                if (phase === "cost") {
+                    const grid = nextGrids.get(classNames[gridIdx]);
+                    const y1 = Math.min(height - 1, costY + ROW_CHUNK - 1);
+                    grid.refreshCostRows(0, costY, width - 1, y1, newMap);
+                    doneUnits += (y1 - costY + 1);
+                    costY = y1 + 1;
+                    if (costY >= height) {
+                        phase = "clear";
+                        clearY = height - 1;
+                    }
+                    if (overBudget()) break;
+                    continue;
+                }
+                if (phase === "clear") {
+                    const grid = nextGrids.get(classNames[gridIdx]);
+                    const y0 = Math.max(0, clearY - ROW_CHUNK + 1);
+                    grid.refreshClearRows(0, y0, width - 1, clearY, newMap, nextEdges);
+                    doneUnits += (clearY - y0 + 1);
+                    clearY = y0 - 1;
+                    if (clearY < 0) {
+                        gridIdx++;
+                        if (gridIdx < classNames.length) {
+                            phase = "cost";
+                            costY = 0;
+                        } else {
+                            phase = layerJobs.length > 0 ? "layers" : "done";
+                        }
+                    }
+                    if (overBudget()) break;
+                    continue;
+                }
+                if (phase === "layers") {
+                    if (layerIdx >= layerJobs.length) {
+                        phase = "done";
+                        continue;
+                    }
+                    const job = layerJobs[layerIdx];
+                    const { newLayer, oldLayer } = job;
+                    if (job.canReuse && job.copyIdx < job.copyList.length) {
+                        const end = Math.min(job.copyList.length, job.copyIdx + 128);
+                        for (; job.copyIdx < end; job.copyIdx++) {
+                            const s = job.copyList[job.copyIdx];
+                            const sx = s % newCols;
+                            const sy = (s / newCols) | 0;
+                            copyKeptSector(newLayer, oldLayer, shift, sx, sy, dsx, dsy, oldCols, newCols, newRows, keptMask, oldWidth, width);
+                            doneUnits++;
+                            keptTotal++;
+                        }
+                        if (overBudget()) break;
+                        continue;
+                    }
+                    if (!job.queuesBuilt) {
+                        for (let s = 0; s < newSectorCount; s++) {
+                            if (!job.canReuse || !keptMask[s]) job.relabelList.push(s);
+                            if (newLayer.right[s] === undefined || newLayer.below[s] === undefined) job.borderList.push(s);
+                            if (newLayer.sectors[s] === undefined) job.linkList.push(s);
+                        }
+                        if (job.canReuse) {
+                            // Recount exact work units after filtering skipped kept portals/links
+                            totalUnits += Math.max(0, job.borderList.length + job.linkList.length - (newSectorCount - keptSectorCount) * 2);
+                        }
+                        job.queuesBuilt = true;
+                    }
+                    if (job.relabelIdx < job.relabelList.length) {
+                        const end = Math.min(job.relabelList.length, job.relabelIdx + 16);
+                        for (; job.relabelIdx < end; job.relabelIdx++) {
+                            newLayer.labelSector(job.relabelList[job.relabelIdx]);
+                            doneUnits++;
+                            computedTotal++;
+                        }
+                        if (overBudget()) break;
+                        continue;
+                    }
+                    if (job.borderIdx < job.borderList.length) {
+                        const end = Math.min(job.borderList.length, job.borderIdx + 32);
+                        for (; job.borderIdx < end; job.borderIdx++) {
+                            newLayer.findPortals(job.borderList[job.borderIdx]);
+                            doneUnits++;
+                        }
+                        if (overBudget()) break;
+                        continue;
+                    }
+                    if (job.linkIdx < job.linkList.length) {
+                        const end = Math.min(job.linkList.length, job.linkIdx + 8);
+                        for (; job.linkIdx < end; job.linkIdx++) {
+                            newLayer.linkSector(job.linkList[job.linkIdx]);
+                            doneUnits++;
+                        }
+                        if (overBudget()) break;
+                        continue;
+                    }
+                    if (!job.connected) {
+                        newLayer.connect();
+                        job.connected = true;
+                        doneUnits++;
+                        layerIdx++;
+                        if (overBudget()) break;
+                        continue;
+                    }
+                }
+                if (phase === "done") {
+                    commit();
+                    break;
+                }
+            }
+            return done;
+        };
+
+        return {
+            step,
+            get done() {
+                return done;
+            },
+            get progress() {
+                return done ? 1 : Math.min(0.99, doneUnits / totalUnits);
+            },
+            get stats() {
+                return {
+                    sectorAligned,
+                    keptSectors: keptTotal,
+                    computedSectors: computedTotal,
+                    layers: wantedKeys.length
+                };
+            }
+        };
+    }
+
+    /** Synchronously grow this NavMap in place onto `newMap` while retaining interior old sectors. */
+    grow(newMap, shift, options = {}) {
+        const task = this.createGrowTask(newMap, shift, options);
+        task.step(Infinity);
+        return task.stats;
+    }
+
+    /** Time-sliced async NavMap growth keeping every JS slice short (CM02). */
+    async growAsync(newMap, shift, { maxSliceMs = 12, onProgress = () => {}, yieldSlice = null, ...options } = {}) {
+        const task = this.createGrowTask(newMap, shift, options);
+        const pause = yieldSlice ?? defaultYieldSlice;
+        while (!task.done) {
+            task.step(maxSliceMs);
+            onProgress(task.progress);
+            if (!task.done) await pause();
+        }
+        return task.stats;
+    }
+
+    /** Build any missing layers on `this.map` in short time slices without touching existing layers. */
+    async ensureLayersAsync(layerKeys = [], { maxSliceMs = 12, onProgress = () => {}, yieldSlice = null } = {}) {
+        const missing = [];
+        for (const key of layerKeys || []) {
+            if (typeof key !== "string" || !key.includes(":")) continue;
+            const [mc, w] = key.split(":");
+            if (mc === "air") continue;
+            const size = Math.max(1, Math.min(MAX_WIDTH, Math.ceil(Number(w) || 1)));
+            const norm = `${mc}:${size}`;
+            if (!this.layers.has(norm) && !missing.includes(norm)) missing.push(norm);
+        }
+        if (missing.length === 0) {
+            onProgress(1);
+            return;
+        }
+        const pause = yieldSlice ?? defaultYieldSlice;
+        const { width, height } = this.map;
+        const cols = Math.ceil(width / SECTOR);
+        const rows = Math.ceil(height / SECTOR);
+        const count = cols * rows;
+        const neededClasses = [...new Set(missing.map((k) => k.split(":")[0]).filter((mc) => !this.grids.has(mc)))];
+        const total = Math.max(1, neededClasses.length * height * 2 + missing.length * (count * 3 + 1));
+        let doneUnits = 0;
+        const ROW_CHUNK = 64;
+
+        for (const mc of neededClasses) {
+            const grid = new ClassGrid(this, mc, { skipInitialBuild: true });
+            let started = nowMs();
+            for (let y0 = 0; y0 < height; y0 += ROW_CHUNK) {
+                const y1 = Math.min(height - 1, y0 + ROW_CHUNK - 1);
+                grid.refreshCostRows(0, y0, width - 1, y1);
+                doneUnits += y1 - y0 + 1;
+                if (nowMs() - started >= maxSliceMs) {
+                    onProgress(Math.min(0.99, doneUnits / total));
+                    await pause();
+                    started = nowMs();
+                }
+            }
+            for (let y1 = height - 1; y1 >= 0; y1 -= ROW_CHUNK) {
+                const y0 = Math.max(0, y1 - ROW_CHUNK + 1);
+                grid.refreshClearRows(0, y0, width - 1, y1);
+                doneUnits += y1 - y0 + 1;
+                if (nowMs() - started >= maxSliceMs) {
+                    onProgress(Math.min(0.99, doneUnits / total));
+                    await pause();
+                    started = nowMs();
+                }
+            }
+            this.grids.set(mc, grid);
+        }
+
+        for (const key of missing) {
+            const [mc, wStr] = key.split(":");
+            const layer = new NavLayer(this, this.grids.get(mc), Number(wStr), { skipInitialBuild: true });
+            let started = nowMs();
+            for (let s = 0; s < count; s += 16) {
+                const end = Math.min(count, s + 16);
+                for (let i = s; i < end; i++) {
+                    layer.labelSector(i);
+                    doneUnits++;
+                }
+                if (nowMs() - started >= maxSliceMs) {
+                    onProgress(Math.min(0.99, doneUnits / total));
+                    await pause();
+                    started = nowMs();
+                }
+            }
+            for (let s = 0; s < count; s += 32) {
+                const end = Math.min(count, s + 32);
+                for (let i = s; i < end; i++) {
+                    layer.findPortals(i);
+                    doneUnits++;
+                }
+                if (nowMs() - started >= maxSliceMs) {
+                    onProgress(Math.min(0.99, doneUnits / total));
+                    await pause();
+                    started = nowMs();
+                }
+            }
+            for (let s = 0; s < count; s += 8) {
+                const end = Math.min(count, s + 8);
+                for (let i = s; i < end; i++) {
+                    layer.linkSector(i);
+                    doneUnits++;
+                }
+                if (nowMs() - started >= maxSliceMs) {
+                    onProgress(Math.min(0.99, doneUnits / total));
+                    await pause();
+                    started = nowMs();
+                }
+            }
+            layer.connect();
+            doneUnits++;
+            this.layers.set(key, layer);
+        }
+        onProgress(1);
     }
 }

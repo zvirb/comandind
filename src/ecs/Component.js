@@ -374,6 +374,18 @@ export class BuildingComponent extends Component {
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
         this.burnsDirtyCoal = false; // the player's switch on a coal power plant: more energy, more smoke
+        this.holdFire = false; // C29: player ordered this defence to hold fire
+        this.bombardSpot = null; // C29: { x, y } ground target ordered for shelling
+        this.shellMode = "explosive"; // C29: mortar shell type ("explosive" | "smoke" | "light")
+        this.smokeUnlocked = false; // AB04 unlock hook for smoke shells
+        this.lightUnlocked = false; // AB18 unlock hook for star/light shells
+        this.crewMaxHealth = 0; // C29: open-crew pit max HP (0 = enclosed/standard)
+        this.crewHealth = 0; // C29: current open-crew HP
+        this.crewEmpty = false; // C29: pit survives crew loss and can be re-manned
+        this.salvoRemaining = 0; // C29: rockets/shells left in the active salvo
+        this.salvoNextShotMs = 0; // C29: simTimeMs for next shot in active salvo
+        this.salvoCenterX = 0; // C29: active salvo patch center X
+        this.salvoCenterY = 0; // C29: active salvo patch center Y
     }
 }
 
@@ -512,6 +524,7 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.autoloaderShotsFired = 0;
         this.repositioning = false;
         this.nextRepositionTime = 0;
         this.lastAttackerId = null;

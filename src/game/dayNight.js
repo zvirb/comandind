@@ -20,7 +20,7 @@ import { distanceToEdge, halfSize } from "../ecs/combat/targeting.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
-import { isAerialSpotter } from "../fog/VisibilityGrid.js";
+import { intrinsicSightTiles, isAerialObserver, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
 import { TERRAIN } from "../map/TileMap.js";
 
 export const TIME_OF_DAY_MODES = Object.freeze(["cycle", "day", "night"]);
@@ -285,6 +285,7 @@ function isTownBuildingType(buildingType) {
 function isSearchlightEntity(entity, building, unit) {
     if (entity.searchlight === true) return true;
     const type = building?.buildingType ?? unit?.unitType ?? "";
+    if (type === "guard-tower" || type === "alpine-guard-tower") return true;
     return typeof type === "string" && type.includes("searchlight");
 }
 
@@ -334,6 +335,21 @@ export function collectLightSources(entities = [], {
             if (building.lightsOn === false) continue;
 
             const isTown = building.faction === NEUTRAL_FACTION || building.isTown === true || isTownBuildingType(bType);
+            if (bType === "scaffold-guard-tower") {
+                sources.push({
+                    key: `flare:${entity.id}`,
+                    entityId: entity.id,
+                    kind: "flare",
+                    faction: side,
+                    x: transform.x,
+                    y: transform.y,
+                    tx,
+                    ty,
+                    radius: cfg.searchlightTiles,
+                    intensity: 1.0
+                });
+                continue;
+            }
             if (!isTown && building.powered === false) continue;
 
             if (isSearchlightEntity(entity, building, unit)) {
@@ -577,12 +593,11 @@ export function sightMultiplier(clock, rules = DAY_NIGHT_DEFAULTS) {
     return nightShare + (1 - nightShare) * clock.sunlight;
 }
 
-/** Base daytime sight radius in tiles (matches `RadarContacts.sightOf`). */
+/** Base daytime sight radius in tiles (matches `RadarContacts.sightOf`; artillery never sees past its own sight). */
 export function baseSightOf(entity, tileSize = 48) {
-    const unit = entity.getComponent(UnitComponent);
-    const building = entity.getComponent(BuildingComponent);
+    const base = intrinsicSightTiles(entity, { defaultUnitSight: DEFAULT_UNIT_SIGHT, defaultBuildingSight: DEFAULT_BUILDING_SIGHT });
+    if (isArtilleryAttacker(entity, tileSize)) return base;
     const range = (entity.getComponent(CombatComponent)?.range || 0) / tileSize;
-    const base = unit ? (unit.sight ?? DEFAULT_UNIT_SIGHT) : (building?.sight ?? DEFAULT_BUILDING_SIGHT);
     return Math.max(base, Math.ceil(range));
 }
 
@@ -649,7 +664,7 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
             litRange: litViewRangeOf(entity, tileSize, cfg)
         });
 
-        const aerial = isAerialSpotter(entity);
+        const aerial = isAerialObserver(entity);
         const existing = visibilityGrid.sources.get(entity.id);
         if (!existing || existing.playerId !== String(owner)) {
             visibilityGrid.addSource(entity.id, owner, tx, ty, radius, { aerial });

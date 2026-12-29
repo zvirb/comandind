@@ -128,7 +128,9 @@ export class MatchEconomy {
         this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
             tileMap,
             tileSize,
+            match,
             unitDefs: entityFactory?.gameData?.units ?? null,
+            sprayerRules: entityFactory?.gameData?.rules?.cherenkoviteSprayer ?? null,
             onSpawnResidue: ({ tx, ty, amount, maxAmount }) => {
                 const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: 0 });
                 const node = entity?.getComponent?.(ResourceNodeComponent);
@@ -139,6 +141,12 @@ export class MatchEconomy {
                 this.drawCrystal(tx, ty, false);
                 return entity;
             },
+            onSpawnCrystal: ({ tx, ty, amount, maxAmount }) => {
+                const entity = this.addCrystal(tx, ty, { amount, maxAmount, regrowRate: CRYSTAL_VARIANTS.green.regrowPerSecond });
+                this.drawCrystal(tx, ty, false);
+                return entity;
+            },
+            onDrawCrystal: (tx, ty, rich) => this.drawCrystal(tx, ty, rich),
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
             onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
         });
@@ -265,11 +273,23 @@ export class MatchEconomy {
     }
 
     /** The map grew by `shift` and the renderer already has its new grid: use the moved mines and the new crystals. */
-    grow({ dx, dy, oldWidth, oldHeight }) {
+    grow({ dx, dy, oldWidth, oldHeight, newFeatures = null }) {
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
+        if (newFeatures?.wildHerds?.length) {
+            this.herds.populate(newFeatures.wildHerds, this.tileMap.biome || "temperate");
+        }
+        if (newFeatures?.blossomTrees?.length) {
+            const { tileSize } = this.tileMap;
+            for (const tree of newFeatures.blossomTrees) {
+                const entity = this.world.createEntity();
+                entity.addComponent(new TransformComponent((tree.x + 0.5) * tileSize, (tree.y + 0.5) * tileSize));
+                entity.addComponent(new BlossomTreeComponent({ ...tree, tileSize }));
+                this.world.refreshEntity(entity);
+            }
+        }
     }
 
     /** After a saved match was put back into the world: the ground its buildings stand on, and its crystals. */

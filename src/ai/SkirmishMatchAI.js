@@ -431,6 +431,7 @@ export class SkirmishMatchAI {
         for (const ctrl of this.controllers) {
             ctrl.finder.shiftPosition(shift);
             ctrl.waves.shiftPosition(shift.dx * this.tileMap.tileSize, shift.dy * this.tileMap.tileSize);
+            ctrl.ownVisibilityGrid?.resize(this.tileMap.width, this.tileMap.height, shift.dx || 0, shift.dy || 0);
             ctrl.rally = null;
             ctrl.seamOf.clear();
             ctrl.mcvSites.clear();

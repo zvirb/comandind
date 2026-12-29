@@ -204,7 +204,12 @@ export class SupplySystem extends System {
         while (supply.buffer < amount - 1e-9) { // rounding must not cost a whole unit
             const paid = takeBaseFuel(this.match, faction, primary, 1, entity)
                 || (allowCleanFallback && takeBaseFuel(this.match, faction, "clean-energy", 1, entity));
-            if (!paid) return amount * this.rules.emergencyShare;
+            if (!paid) {
+                // Standalone supply dumps have no free emergency trickle (EC73):
+                // what is missing can't be used.
+                if (entity.getComponent(BuildingComponent)?.buildingType === "supply-dump") return 0;
+                return amount * this.rules.emergencyShare;
+            }
             supply.buffer += 1;
         }
         supply.buffer = Math.max(0, supply.buffer - amount);

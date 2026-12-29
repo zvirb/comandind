@@ -101,6 +101,29 @@ export class NavalRepairQueue {
         return this.queueFor(yardId)[0] ?? null;
     }
 
+    toJSON() {
+        const queues = {};
+        for (const yardId of [...this.queues.keys()].sort((a, b) => a - b)) {
+            const list = this.queues.get(yardId);
+            if (Array.isArray(list) && list.length > 0) {
+                queues[String(yardId)] = list.map((id) => Math.trunc(id));
+            }
+        }
+        return { queues };
+    }
+
+    restoreFromJSON(data = null) {
+        this.queues.clear();
+        const raw = data?.queues;
+        if (!raw || typeof raw !== "object") return;
+        for (const [k, v] of Object.entries(raw)) {
+            const yardId = Math.trunc(Number(k));
+            if (!Number.isInteger(yardId) || yardId <= 0 || !Array.isArray(v)) continue;
+            const list = v.map((id) => Math.trunc(Number(id))).filter((id) => Number.isInteger(id) && id > 0);
+            if (list.length > 0) this.queues.set(yardId, list);
+        }
+    }
+
     step(world, {
         tileMap = null,
         match = null,

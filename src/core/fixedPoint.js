@@ -152,7 +152,8 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const multi = Array.isArray(c.turrets) && c.turrets.length > 0
                 ? `,${c.turrets.map((tr) => tr.fRotation ?? 0).join(",")}`
                 : "";
-            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0},${c.lastAttackerId ?? 0}${multi}|`);
+            const auto = (c.autoloaderShotsFired || 0) > 0 ? `:a${Math.trunc(c.autoloaderShotsFired)}` : "";
+            mixStr(`C:${Math.trunc(c.lastAttackTime)},${Math.trunc(c.ammo)},${c.fTurretRotation ?? 0},${c.lastAttackerId ?? 0}${multi}${auto}|`);
         }
         const a = entity.getComponent?.("AIComponent");
         if (a) {
@@ -171,6 +172,66 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (u && (u.rank > 0 || u.xpMilli > 0 || u.selfHealCarryMilli > 0)) {
             mixStr(`R:${Math.trunc(u.rank || 0)},${Math.trunc(u.xpMilli || 0)},${Math.trunc(u.selfHealCarryMilli || 0)}|`);
         }
+        if (u && (u.parked || u.autoWorkEnabled === false || u.workOrder != null)) {
+            const wo = u.workOrder ? `${u.workOrder.mode ?? "w"}:${u.workOrder.targetId ?? 0}` : "n";
+            mixStr(`WV:${u.parked ? 1 : 0},${u.autoWorkEnabled === false ? 0 : 1},${u.waitReason ?? "n"},${wo}|`);
+        }
+        const tr = entity.getComponent?.("TransportComponent");
+        if (tr) {
+            const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
+            const cargo = tr.cargo && typeof tr.cargo === "object"
+                ? Object.keys(tr.cargo).sort().map((k) => `${k}=${Math.trunc(Number(tr.cargo[k]) || 0)}`).join(",")
+                : "";
+            mixStr(`TR:${pids};${cargo}|`);
+        }
+        const pd = entity.getComponent?.("PierDockComponent");
+        if (pd) {
+            const berths = Array.isArray(pd.berths) ? pd.berths.join(",") : "";
+            const queue = Array.isArray(pd.queue) ? pd.queue.join(",") : "";
+            mixStr(`PD:${berths};${queue};${pd.lastOwnerSide ?? "n"}|`);
+        }
+        const st = entity.getComponent?.("ShipTurretComponent");
+        if (st && Array.isArray(st.turrets)) {
+            const ts = st.turrets.map((x) => `${x.targetId ?? 0}:${toFixed(x.facing || 0)}:${toFixed(x.cooldown || 0)}`).join(",");
+            mixStr(`ST:${ts}|`);
+        }
+        const sk = entity.getComponent?.("SinkingShipComponent");
+        if (sk) {
+            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
+        }
+        const ac = entity.getComponent?.("AircraftComponent");
+        if (ac) {
+            const carrierTag = ac.homeCarrierId !== null && ac.homeCarrierId !== undefined ? `,c${ac.homeCarrierId}` : "";
+            const fuelTag = ac.fuel !== null && ac.fuel !== undefined ? `,f${toFixed(ac.fuel)}` : "";
+            mixStr(`AC:${ac.aircraftId},${ac.flightMode ?? "r"},${ac.state},${Math.trunc(ac.ammo || 0)},${toFixed(ac.ammoProgress || 0)},${toFixed(ac.heading || 0)},${toFixed(ac.loiterAngle || 0)},${ac.homePadId ?? 0},${ac.interceptTargetId ?? 0},${ac.escortTargetId ?? 0}${carrierTag}${fuelTag}|`);
+        }
+        const hp = entity.getComponent?.("HelipadComponent");
+        if (hp) {
+            const docked = Array.isArray(hp.dockedAircraftIds) ? hp.dockedAircraftIds.join(",") : "";
+            mixStr(`HP:${hp.faction},${hp.capacity},${toFixed(hp.runwayLength || 0)},${docked}|`);
+        }
+        const cd = entity.getComponent?.("CarrierDeckComponent");
+        if (cd) {
+            const emb = Array.isArray(cd.embarkedAircraftIds) ? cd.embarkedAircraftIds.join(",") : "";
+            const asg = Array.isArray(cd.assignedAircraftIds) ? cd.assignedAircraftIds.join(",") : "";
+            const op = cd.activeOp ? `${cd.activeOp.kind}:${cd.activeOp.aircraftId}:${toFixed(cd.activeOp.remainingSec || 0)}` : "n";
+            mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
+        }
+        const bldg = entity.getComponent?.("BuildingComponent");
+        if (
+            bldg
+            && (
+                bldg.holdFire
+                || bldg.bombardSpot
+                || (bldg.shellMode && bldg.shellMode !== "explosive")
+                || bldg.crewEmpty
+                || bldg.salvoRemaining > 0
+                || (bldg.crewMaxHealth > 0 && bldg.crewHealth !== bldg.crewMaxHealth)
+            )
+        ) {
+            const spot = bldg.bombardSpot ? `${Math.round(bldg.bombardSpot.x)},${Math.round(bldg.bombardSpot.y)}` : "n";
+            mixStr(`DF:${bldg.holdFire ? 1 : 0},${spot},${bldg.shellMode || "explosive"},${bldg.crewEmpty ? 1 : 0},${Math.trunc(bldg.crewHealth || 0)},${Math.trunc(bldg.salvoRemaining || 0)},${Math.trunc(bldg.salvoNextShotMs || 0)}|`);
+        }
         mixStr(";");
     }
 
@@ -180,6 +241,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     }
     if (world?.wind) {
         mixStr(`W:${world.wind.directionIndex},${world.wind.strengthIndex};`);
+    }
+    if (world?.chemicalResidueSystem?.hasActiveState?.()) {
+        mixStr(`CR:${world.chemicalResidueSystem.hash()};`);
     }
 
     return (hash >>> 0).toString(16).padStart(8, "0");

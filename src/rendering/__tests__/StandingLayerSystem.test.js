@@ -102,7 +102,7 @@ test("an animal walks between the buildings and units", () => {
 test("pads, rails and pipes lie below the units, all other buildings stand", () => {
     const factory = new EntityFactory(new World(), { getBuildingInfo: (id) => buildings[id] });
     const flat = Object.keys(buildings).filter((id) => buildings[id].width && factory.layerOf(id) === "buildings");
-    expect(flat.sort()).toEqual(["airfield", "pier", "pipe", "rail", "repair", "sea-cable", "sea-pipe"]);
+    expect(flat.sort()).toEqual(["airbase", "airfield", "calibration-bay", "field-workshop", "minefield", "pier", "pipe", "rail", "repair", "scrapyard", "sea-cable", "sea-pipe"]);
 });
 
 test("a hidden unit shows as a faint shape in its owner's colour, and stays selectable", () => {

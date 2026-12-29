@@ -2,7 +2,6 @@ import {
     BuildingComponent,
     CombatComponent,
     HealthComponent,
-    MovementComponent,
     TransformComponent,
     UnitComponent
 } from "../Component.js";
@@ -11,7 +10,7 @@ import { teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
-import { stationaryRangeBonusPx } from "./turretAndFlank.js";
+import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -21,6 +20,37 @@ import { stationaryRangeBonusPx } from "./turretAndFlank.js";
 
 /** How urgent a target is. A higher one is always shot first. */
 export const THREAT = Object.freeze({ BUILDING: 0, UNIT: 1, DANGER: 2 });
+
+/** Closed vehicle, air, hover, drone and naval armour classes immune to chemical sprayers (AB33 / Q87). */
+export const CLOSED_VEHICLE_ARMOURS = Object.freeze(new Set(["light", "heavy", "hover", "drone", "aircraft", "naval"]));
+
+/** Sealed hazmat unit ids immune to chemical sprayers (AB33 / Q87). */
+export const SEALED_HAZMAT_UNIT_IDS = Object.freeze(new Set(["hazmat-trooper", "bio-crystal-seeder"]));
+
+/** Stream flame weapons that bypass C13 wall cover and C14 prone reduction (AB33 / Q87). */
+export const FLAME_STREAM_WEAPON_IDS = Object.freeze(new Set(["flamethrower", "tank-flamethrower", "purge-flamethrower"]));
+
+/** Cherenkovite chemical sprayer weapons (AB33 / Q87). */
+export const CHEM_SPRAYER_WEAPON_IDS = Object.freeze(new Set([
+    "chem-sprayer-lance",
+    "chem-sprayer-jet",
+    "bio-crystal-sprayer",
+    "auto-chem-sprayer"
+]));
+
+/** True iff `weapon` is a UN stream flamethrower that burns crystal and bypasses cover. */
+export function isFlameStreamWeapon(weapon) {
+    if (!weapon) return false;
+    return weapon.burnsCrystal === true || FLAME_STREAM_WEAPON_IDS.has(weapon.id);
+}
+
+/** True iff `weapon` is a Geneva Cherenkovite chemical sprayer (0 closed-vehicle damage). */
+export function isChemicalSprayerWeapon(weapon) {
+    if (!weapon) return false;
+    return weapon.seedsCrystal === true
+        || CHEM_SPRAYER_WEAPON_IDS.has(weapon.id)
+        || weapon.warhead === "chem";
+}
 
 /** The player/side id something belongs to, or null for crystals, herds and neutral things. */
 export function sideOf(entity) {
@@ -110,10 +140,33 @@ export function hitOn(combat, target, share = 1) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
     if (target.getComponent(BuildingComponent)?.buried) return 0;
-    if (combat.weapon) return damageAgainst(combat.weapon, health.armorType, share);
-    if (share === 1) return combat.damage;
-    const damage = combat.damage * share;
-    return damage > 0 ? Math.max(1, Math.round(damage)) : 0;
+    const unit = target.getComponent?.(UnitComponent) ?? null;
+    const isChem = isChemicalSprayerWeapon(combat.weapon);
+    let damage;
+    if (isChem) {
+        if (unit && (unit.crystalImmune === true || SEALED_HAZMAT_UNIT_IDS.has(unit.unitType))) {
+            return 0;
+        }
+        if (CLOSED_VEHICLE_ARMOURS.has(health.armorType) && unit?.openTop !== true) {
+            return 0;
+        }
+        const effectiveArmour = unit?.openTop === true ? "none" : health.armorType;
+        damage = combat.weapon
+            ? damageAgainst(combat.weapon, effectiveArmour, share)
+            : (share === 1 ? combat.damage : (combat.damage * share > 0 ? Math.max(1, Math.round(combat.damage * share)) : 0));
+    } else if (combat.weapon) {
+        damage = damageAgainst(combat.weapon, health.armorType, share);
+    } else if (share === 1) {
+        damage = combat.damage;
+    } else {
+        const raw = combat.damage * share;
+        damage = raw > 0 ? Math.max(1, Math.round(raw)) : 0;
+    }
+    if (damage > 0 && unit?.isProne === true && !isFlameStreamWeapon(combat.weapon) && !isChemicalSprayerWeapon(combat.weapon)) {
+        const proneMult = Number.isFinite(unit.proneDamageMultiplier) ? unit.proneDamageMultiplier : 0.6;
+        damage = Math.max(1, Math.round(damage * proneMult));
+    }
+    return damage;
 }
 
 /** Half the width and height of the ground something covers; units count as a point. */
@@ -188,7 +241,12 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
     const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
     const tileSize = tileMap?.tileSize || 48;
     const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles)
-        + stationaryRangeBonusPx(attacker, tileSize, speedThresholdPx);
+        + rangefinderRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize,
+            speedThresholdPx
+        });
     return distance <= range + bonus && distance >= minRange;
 }
 

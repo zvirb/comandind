@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "ruinRecoveryShare": 0.25,
+  "armyMineRatePerMin": 90,
+  "treeFarDistanceTiles": 12,
+  "townOnlyResources": ["timber", "goods"],
+  "forbiddenResources": ["crystals", "cherenkovite"],
+  "sources": {
+    "woodcutters-hut": { "resource": "timber", "ratePerMin": 6, "maxWorkers": 3, "vehicle": "n-svc-timber-cart" },
+    "town-pit": { "resource": "concrete", "ratePerMin": 6, "maxWorkers": 4, "vehicle": "n-svc-handcart" },
+    "scrapyard": { "resource": "steel", "secondaryResource": "copper", "ratePerMin": 3, "maxWorkers": 3, "vehicle": "n-svc-rag-cart" },
+    "town-garden": { "resource": "food", "ratePerMin": 1, "maxWorkers": 2, "vehicle": "n-svc-handcart" },
+    "fishing-boats": { "resource": "food", "ratePerMin": 3, "maxWorkers": 3, "vehicle": "n-fishing-boat" },
+    "shepherd": { "resource": "food", "ratePerMin": 2, "maxWorkers": 2, "vehicle": null }
+  }
+}

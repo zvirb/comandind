@@ -96,6 +96,39 @@ export {
     OffshoreOilSystem
 } from "./OffshoreOilSystem.js";
 export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./SupplyDumpSystem.js";
+export {
+    UNLOAD_KINDS,
+    CRAFT_STATES,
+    DEFAULT_SEA_ROUTE_RULES,
+    resolveSeaRouteRules,
+    unloadDurationForKind,
+    createSeaRoute,
+    selectMixedSeaCargo,
+    computeRouteInTransit,
+    computeSafeSeaWaypoint,
+    estimateSeaRouteThroughput,
+    serializeSeaRoutes,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    restoreFloatingCrates,
+    SeaRouteSystem
+} from "./SeaRouteSystem.js";
+export {
     DEFAULT_CRYSTAL_HAZARD_RULES,
     isInfantryUnit,
     isCrystalImmune,

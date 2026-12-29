@@ -9,6 +9,7 @@
 import { BuildingComponent, CombatComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { getMagneticAnomalyAt, hasOpticalImmunity, normalizeAnomalyRules, scrambleRadarBlip } from "../map/magneticAnomaly.js";
+import { intrinsicSightTiles, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
 import { VisibilityGrid } from "./VisibilityGrid.js";
 
 /** Time between two looks at the battlefield. */
@@ -23,9 +24,9 @@ export const PING_GROUP_TILES = 10;
 const DEFAULT_SIGHT = 4;
 const BUILDING_SIGHT = 6;
 
-/** Tiles a unit or building sees around itself: always at least as far as it shoots, plus optional crater rim elevation bonus. */
+/** Tiles a unit or building sees around itself: direct-fire units see at least as far as they shoot; artillery needs a spotter past its own sight (AB02). */
 export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
-    const unit = entity.getComponent(UnitComponent);
+    const base = intrinsicSightTiles(entity, { defaultUnitSight: DEFAULT_SIGHT, defaultBuildingSight: BUILDING_SIGHT });
     const range = (entity.getComponent(CombatComponent)?.range || 0) / tileSize;
     let bonus = 0;
     if (map && rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
@@ -41,7 +42,7 @@ export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
             bonus = elev > 0 ? rimRangeBonusTiles : 0;
         }
     }
-    return Math.max(unit ? unit.sight ?? DEFAULT_SIGHT : BUILDING_SIGHT, Math.ceil(range)) + bonus;
+    return (isArtilleryAttacker(entity, tileSize) ? base : Math.max(base, Math.ceil(range))) + bonus;
 }
 
 export class RadarContacts {
@@ -240,11 +241,18 @@ export class RadarContacts {
     }
 
     /** The map grew: everything on it has moved, see growMap. */
-    shiftPosition({ x, y }) {
+    shiftPosition(shift) {
+        const { x = 0, y = 0, dx = 0, dy = 0, width, height } = shift || {};
         for (const ping of this.pings) {
             ping.x += x;
             ping.y += y;
         }
-        this.grid = null;
+        if (this.grid && Number.isInteger(width) && Number.isInteger(height)) {
+            if (this.grid.width !== width || this.grid.height !== height) {
+                this.grid.resize(width, height, dx, dy);
+            }
+        } else {
+            this.grid = null;
+        }
     }
 }

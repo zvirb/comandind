@@ -311,7 +311,11 @@ export function resolveForFaction(id, kind, factionId, defs) {
  */
 export function findBuildingForFaction(buildingDefs, factionId, capability) {
     const roster = rosterForFaction(buildingDefs, factionId, "buildings");
-    return roster.find((def) => hasBuildingCapability(def, capability)) ?? null;
+    const matching = roster.filter((def) => hasBuildingCapability(def, capability));
+    return matching.find((def) => def.buildMenu !== false && def.factions?.length === 1)
+        ?? matching.find((def) => def.buildMenu !== false)
+        ?? matching[0]
+        ?? null;
 }
 
 /** Pick the faction's own unit with `capability`. */

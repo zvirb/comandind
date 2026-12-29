@@ -1,0 +1,66 @@
+{
+  "size": [
+    192,
+    168
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 1,
+  "team": true,
+  "animations": {
+    "setup": {
+      "frames": 2,
+      "fps": 4,
+      "loop": false
+    },
+    "level0": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "level1": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "level2": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "level3": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "level4": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "burning": {
+      "frames": 2,
+      "fps": 6,
+      "loop": true
+    },
+    "burnt": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "ruined": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1,
+  "footprintTiles": {
+    "width": 3,
+    "height": 3
+  }
+}

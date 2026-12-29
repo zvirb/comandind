@@ -165,9 +165,71 @@ describe("Stats: Faction C buildings (SC-W23, SC-B18, SC-B19, SC-B20, SC-B21, SC
 
     test("SC-W01..SC-W05 update factionC HQ/dropoff resolution and ring burst config", () => {
         expect(headquartersIdForFaction(buildings, "factionC")).toBe("assay-institute");
-        expect(dropoffTypesForFaction(buildings, "factionC")).toEqual(["assay-smelter", "assay-institute"]);
+        expect(dropoffTypesForFaction(buildings, "factionC")).toEqual(["assay-smelter", "supply-dump", "assay-institute"]);
         expect(buildings.get("crystal-ring-station").effects?.storedRingBurst?.deathDamage).toBeGreaterThan(0);
         expect(buildings.get("assay-smelter").bringsUnit).toBe("harvester");
         expect(buildings.get("guard-barracks").trains).toContain("alpine-guard");
+    });
+
+    test.each([
+        ["ordnance-hall", "GEC Precision Ordnance Hall", 5, 5, 1, "factory", 26],
+        ["calibration-bay", "GEC Ordnance Calibration Bay", 5, 5, 2, "repair", 16],
+        ["fire-control-station", "GEC Optical & Radar Fire-Control Station", 2, 2, 2, "radar", 13],
+        ["crystal-laboratory", "GEC Crystal Electronics Laboratory", 2, 2, 3, "tech", 20],
+        ["autocannon-pillbox", "GEC Autocannon Pillbox", 1, 1, 1, "turret", 8],
+        ["oerlikon-flak-post", "GEC Oerlikon Radar Flak Post", 1, 1, 2, "aa-site", 10],
+        ["perimeter-fence", "GEC Reinforced Perimeter Wall & Gate", 1, 1, 1, "wall", 3],
+        ["perimeter-gate", "GEC Reinforced Perimeter Gate", 3, 1, 1, null, 3],
+        ["rangefinder-balloon", "GEC Tethered Rangefinder Balloon", 1, 1, 2, null, 5]
+    ])("GEC building %s (%s) is factionC-only and configured (SC-W06..SC-W13)", (id, name, w, h, tier, covers, buildTime) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionC"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        if (covers) {
+            expect(def.covers).toBe(covers);
+            expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(covers);
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+
+        const world = new World();
+        const factory = new EntityFactory(world, {
+            units: normalizeDefinitions(raw.units),
+            buildings,
+            rules: raw.rules,
+            getUnitInfo: () => null,
+            getBuildingInfo: (bid) => buildings.get(bid) ?? null,
+            getPlaceholderTexture: () => PIXI.Texture.EMPTY,
+            getFactionColor: () => 0x0ea5e9,
+            getTileSize: () => 48
+        });
+        const entity = factory.createBuilding(id, 240, 240, "factionC");
+        expect(entity.getComponent(BuildingComponent).buildingType).toBe(id);
+    });
+
+    test("SC-W10..SC-W13 wire unpowered pillbox, B06 wall/gate metadata and rangefinder balloon", () => {
+        expect(buildings.get("autocannon-pillbox").powerRequired).toBe(0);
+        expect(buildings.get("autocannon-pillbox").effects?.wallAnchor).toBe(true);
+        expect(buildings.get("oerlikon-flak-post").effects?.wallAnchor).toBe(true);
+        expect(buildings.get("perimeter-fence").powerRequired).toBe(0);
+        expect(buildings.get("perimeter-fence").effects?.maxWallSpanTiles).toBe(8);
+        expect(buildings.get("perimeter-fence").effects?.gateId).toBe("perimeter-gate");
+        expect(buildings.get("perimeter-gate").effects?.isGate).toBe(true);
+        expect(buildings.get("perimeter-gate").effects?.wallFamily).toBe("perimeter-fence");
+        expect(buildings.get("rangefinder-balloon").powerRequired).toBe(0);
+        expect(buildings.get("rangefinder-balloon").effects?.highSpotter?.spotsOverHills).toBe(true);
     });
 });

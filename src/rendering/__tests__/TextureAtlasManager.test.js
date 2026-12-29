@@ -158,10 +158,12 @@ test("a new match loads its own art and frees the last one's, one load after the
 
 test("a match's sprites are the shared ones and those of its sides", () => {
     const manager = new TextureAtlasManager();
-    const group = (id) => (id.startsWith("cameo-") ? "cameos" : id.startsWith("terrain-") ? "shared" : "units");
+    const group = (id) => (id.startsWith("cameo-") ? "cameos" : (id.startsWith("terrain-") || id.startsWith("n-")) ? "shared" : "units");
     manager.manifest = {
-        sprites: Object.fromEntries(["a-1950-patrol-car", "a-scout", "b-scout", "c-scout", "cameo-a-scout", "terrain-winter"].map((id) => [id, { group: group(id) }]))
+        sprites: Object.fromEntries(["a-1950-patrol-car", "a-scout", "b-scout", "c-scout", "cameo-a-scout", "terrain-winter", "n-sea-shark", "n-arctic-musk-ox", "n-beast-wolf"].map((id) => [id, { group: group(id) }]))
     };
     expect(manager.getMatchSpriteIds({ factions: ["factionA", "factionB"], defs: [{ id: "scout" }] }))
-        .toEqual(["terrain-winter", "a-1950-patrol-car", "b-scout"]);
+        .toEqual(["terrain-winter", "n-sea-shark", "n-arctic-musk-ox", "n-beast-wolf", "a-1950-patrol-car", "b-scout"]);
+    expect(manager.getMatchSpriteIds({ factions: ["factionA", "factionB"], defs: [{ id: "scout" }], climate: "temperate", sea: false }))
+        .toEqual(["n-beast-wolf", "a-1950-patrol-car", "b-scout"]);
 });

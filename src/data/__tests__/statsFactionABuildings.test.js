@@ -154,4 +154,95 @@ describe("Stats: Faction A buildings (SA-W25, SA-B18, SA-B19, SA-B22, SA-B23, SA
         expect(buildings.get("trade-depot").costs.steel).toBeGreaterThan(0);
         expect(buildings.get("trade-depot").effects?.autoTrade).toBe(true);
     });
+
+    test.each([
+        ["tank-works", "UNCC Tank Works", 5, 5, 1, "factory", null, 25, 30],
+        ["field-workshop", "UNCC Field Workshop", 5, 5, 2, "repair", null, 15, 30],
+        ["radar-station", "UNCC Radar Station", 2, 2, 2, "radar", null, 13, 40],
+        ["ordnance-office", "UNCC Ordnance Design Office", 3, 3, 3, null, null, 19, 100],
+        ["pillbox", "UNCC Pillbox", 1, 1, 1, "turret", "machine-gun", 7, 0],
+        ["twin-gun-battery", "UNCC Twin Gun Battery", 2, 2, 2, null, "heavy-cannon", 14, 0],
+        ["flak-pit", "UNCC 40 mm Flak Pit", 1, 1, 2, "aa-site", "flak", 9, 0],
+        ["searchlight-tower", "UNCC Searchlight Tower", 1, 1, 1, null, null, 4, 10]
+    ])("UNCC building %s (%s) is factionA-only and configured (SA-W06..SA-W13)", (id, name, w, h, tier, covers, weapon, buildTime, powerRequired) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionA"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.powerRequired).toBe(powerRequired);
+        if (weapon) expect(def.weapon).toBe(weapon);
+        if (covers) {
+            expect(def.covers).toBe(covers);
+            expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(covers);
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_ONLY_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+    });
+
+    test.each([
+        ["blast-wall", "UNCC Concrete Blast Wall", 1, 1, 1, "wall", 3],
+        ["blast-gate", "UNCC Steel Blast Gate", 3, 1, 1, null, 3],
+        ["wire-fence", "UNCC Barbed Wire", 1, 1, 1, null, 3],
+        ["wire-gate", "UNCC Chain-Link Gate", 3, 1, 1, null, 3],
+        ["airbase", "UNCC Concrete Airbase", 6, 3, 3, "airfield", 26],
+        ["crystal-vault", "UNCC Lead-Lined Vault", 2, 2, 2, "silo", 6],
+        ["atomic-bomber-field", "UNCC Atomic Bomber Field", 6, 4, 4, "superweapon", 35],
+        ["railway-siege-gun", "UNCC Stratospheric Railway Gun", 5, 3, 4, null, 35],
+        ["field-hospital", "UNCC Field Hospital", 3, 2, 2, null, 9],
+        ["river-station", "UNCC River Power Station", 5, 3, 2, null, 14]
+    ])("UNCC building %s (%s) is factionA-only and configured (SA-W14..SA-W26)", (id, name, w, h, tier, roleOrCovers, buildTime) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionA"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        if (roleOrCovers) {
+            expect(def.role).toBe(roleOrCovers);
+            if (["wall", "airfield", "superweapon"].includes(roleOrCovers)) {
+                expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(roleOrCovers);
+            }
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_ONLY_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+    });
+
+    test("SA-W14..SA-W26 wire B06/B37 walls & gates, vault containment, hospital, railway gun and river hydro", () => {
+        expect(buildings.get("blast-wall").effects?.maxWallSpanTiles).toBe(8);
+        expect(buildings.get("blast-wall").effects?.gateId).toBe("blast-gate");
+        expect(buildings.get("blast-gate").effects?.isGate).toBe(true);
+        expect(buildings.get("wire-fence").effects?.crushableByVehicles).toBe(true);
+        expect(buildings.get("wire-fence").effects?.idleRepairCost?.steel).toBe(1);
+        expect(buildings.get("wire-gate").effects?.isGate).toBe(true);
+        expect(buildings.get("crystal-vault").stores?.crystal).toBeGreaterThan(0);
+        expect(buildings.get("crystal-vault").effects?.crystalContainment?.preventsLeakOnDestroy).toBe(true);
+        expect(buildings.get("atomic-bomber-field").effects?.superweapon?.interceptableByAa).toBe(true);
+        expect(buildings.get("railway-siege-gun").effects?.stratosphericSiegeGun?.requiresSpotter).toBe(true);
+        expect(buildings.get("field-hospital").capabilities).toEqual([]);
+        expect(buildings.get("field-hospital").trains).toContain("un-doctor");
+        expect(buildings.get("river-station").energyType).toBe("clean");
+        expect(buildings.get("river-station").power).toBe(280);
+    });
 });
