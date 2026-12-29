@@ -2348,6 +2348,333 @@
       "factionB"
     ]
   },
+  "hazmat-trooper": {
+    "name": "GEC Alpine Hazmat Trooper",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 310,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 4,
+    "health": 110,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "chem-sprayer-lance",
+    "sight": 5,
+    "spriteId": "c-1950-hazmat-trooper",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#4cb8ff"
+    },
+    "voiceSet": "gec-hazmat",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "seedsCrystal": {
+        "organicBloomSeconds": 3,
+        "groundSeedSeconds": 36
+      }
+    },
+    "tooltip": {
+      "role": "Sealed crystal-immune specialist; sprays catalyst mist (0 vehicle damage)",
+      "strongAgainst": "Infantry, garrisons, organic targets and growing crystal",
+      "weakAgainst": "Closed tanks, armoured cars and flamethrowers"
+    },
+    "description": "Sealed rubberized hazard-suit trooper immune to Cherenkovite dust. Sprays pressurized catalyst mist that deals zero damage to closed vehicles, kills organics, blooms new crystal in 2-4 s on fallen organics and slowly seeds bare ground.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "chemical-projector": {
+    "name": "GEC Pressurized Chemical Projector",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "radar"
+    ],
+    "cost": 1080,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 24,
+      "diesel": 10,
+      "copper": 14,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 13,
+    "health": 520,
+    "speed": 21,
+    "weight": "medium",
+    "size": {
+      "length": 1.85,
+      "width": 1.3
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "chem-sprayer-jet",
+    "hasTurret": true,
+    "sight": 6,
+    "fuel": {
+      "range": 280,
+      "shots": 50,
+      "tank": 3
+    },
+    "volatility": {
+      "deathDamage": 75,
+      "deathRadius": 2.4,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.16
+    },
+    "spriteId": "c-1950-chemical-projector",
+    "covers": "special-2",
+    "standIn": {
+      "unit": "special-2",
+      "tint": "#38bdf8"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "seedsCrystal": {
+        "organicBloomSeconds": 2.5,
+        "groundSeedSeconds": 30
+      }
+    },
+    "tooltip": {
+      "role": "Tracked Cherenkovite sprayer; seeds crystal rapidly (0 vehicle damage)",
+      "strongAgainst": "Infantry formations, garrisons, woods and crystal farming",
+      "weakAgainst": "Tanks, AT weapons and cook-off explosions"
+    },
+    "description": "Nimble narrow-tracked sprayer with twin brass-and-cyan reagent drums. Deals zero damage to closed vehicles, kills organic targets, and rapidly seeds harvestable Cherenkovite; violently explosive if hit critically.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "automatic-guard": {
+    "name": "GEC Fortress Automatic Rifleman",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 200,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 5,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3.5,
+    "health": 100,
+    "speed": 13,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "auto-rifle",
+    "sight": 6,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.4,
+      "movingDispersionTiles": 1
+    },
+    "spriteId": "c-1950-automatic-guard",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#c7cfd9"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "suppression": true
+    },
+    "tooltip": {
+      "role": "Accurate bipod automatic rifleman; suppresses infantry in passes",
+      "strongAgainst": "Riflemen and tunnel raiders",
+      "weakAgainst": "Artillery and armoured vehicles"
+    },
+    "description": "Holds alpine passes, laboratories and cooling stations with steady, suppressing bursts from a bipod precision automatic rifle.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "rangefinder-spotter": {
+    "name": "GEC Optical Rangefinder Soldier",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 270,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 5,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 3.5,
+    "health": 80,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "rangefinder-pistol",
+    "sight": 10,
+    "spriteId": "c-1950-rangefinder-spotter",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#84b6d8"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderLink": {
+        "radiusTiles": 10,
+        "tightensDispersion": 0.45
+      }
+    },
+    "tooltip": {
+      "role": "Stereoscopic optics observer; feeds exact range to GEC guns & missiles",
+      "strongAgainst": "Long-range spotting and fire direction",
+      "weakAgainst": "Direct combat"
+    },
+    "description": "Carries portable coincidence optics and field wire up cliffs and roofs, spotting for Precision Rangefinder Tanks, Chemical Mortars and Upright Missile Batteries.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "wire-missile-operator": {
+    "name": "GEC Wire-Guided Anti-Tank Operator",
+    "class": "infantry",
+    "tier": 3,
+    "prerequisites": [
+      "barracks",
+      "radar"
+    ],
+    "cost": 430,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 7,
+      "diesel": 2,
+      "copper": 8,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 5.5,
+    "health": 85,
+    "speed": 11,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "wire-atgm",
+    "sight": 7,
+    "stationaryFire": {
+      "movingCooldownMultiplier": 2.5,
+      "movingDispersionTiles": 2.5
+    },
+    "spriteId": "c-1950-wire-missile-operator",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#4c7299"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wireGuidedStationary": true
+    },
+    "tooltip": {
+      "role": "Long-range wire-guided AT operator; must kneel still until impact",
+      "strongAgainst": "Heavy tanks and armoured vehicles",
+      "weakAgainst": "Infantry rushes, snipers and artillery"
+    },
+    "description": "Sets a compact missile rail on rocks or a roof and steers one finned missile along a thin wire into a moving tank.",
+    "factions": [
+      "factionC"
+    ]
+  },
+  "facility-shock-guard": {
+    "name": "GEC Facility Shock Guard",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 230,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 1,
+      "copper": 3,
+      "crystal": 1,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 3,
+    "health": 95,
+    "speed": 16,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "shock-smg",
+    "sight": 6,
+    "spriteId": "c-1950-facility-shock-guard",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#8ea2b8"
+    },
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "flashSmokeCanister": true,
+      "antiSaboteur": true
+    },
+    "tooltip": {
+      "role": "Close-in vault & tower guard; blinds and flushes saboteurs",
+      "strongAgainst": "Saboteurs, raiders and hijackers near buildings",
+      "weakAgainst": "Heavy tanks and long-range fire"
+    },
+    "description": "Security trooper guarding power towers, vaults and computing trucks with a Swiss SMG and magnesium flash-smoke canisters.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
