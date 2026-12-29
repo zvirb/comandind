@@ -252,6 +252,12 @@ Q("Q87", "Which sides field flamethrowers and crystal-seeding chemical sprayers?
    "UN gets Flamethrowers; both Geneva and Front get their own Chemical Sprayer variants"], 0,
   "Matches quarantine-fire UN doctrine vs Geneva's Cherenkovite cultivation while keeping the Front focused on petrol bombs, converted civilian vehicles and acoustic reclamation.",
   blocks=["AB10", "AB11", "AB33", "GV113", "SA-V06", "GA-V29", "SA-V29", "SC-V13", "GC-V15", "SC-V15", "GA-X35", "SA-X45", "GC-X06", "SC-X21", "GC-X29", "SC-X46", "EX23"])
+Q("Q88", "Which 1950s guard towers should we add to the queue?",
+  ["(Recommended) Add a 1x1 elevated 1950s Guard Tower to UNCC (and asymmetric equivalents for NALF and GEC) in the queue",
+   "Add a 1950s Guard Tower (and Advanced Guard Tower) for UNCC only in the queue",
+   "Add both a T1 Guard Tower and a T2/T3 Advanced Guard Tower for all three 1950s factions in the queue"], 0,
+  "Markus, 29 Dec 2026: 2050 already has the NCZM Guard Tower (`turret`) and Advanced Guard Tower (`aa-site`), while the 1950s roster had Pillboxes and an unarmed Searchlight Tower without elevated gun watchtowers. They must all be tall, improve viewing at distance, and identify enemies at night with searchlights and/or flares.",
+  blocks=[])
 
 Q("Q64", "May units with strong emotions disobey your orders?", ["Only when they panic", "Yes, any strong emotion", "Never"], 0,
   "A terrified unit runs for cover for a few seconds, then obeys again. Angry, proud and loyal units always obey.", blocks=["EM04"])
@@ -5713,17 +5719,19 @@ for fk, fname in FACTIONS:
             continue  # stats: the B row of the same building
         STAT_IDS.append(sid)
         _is_wall_1950 = bid in ("blast-wall", "wire-fence", "dragons-teeth", "rubble-barricade", "perimeter-fence")
-        _is_gun_anchor_1950 = bid in ("pillbox", "twin-gun-battery", "flak-pit", "searchlight-tower", "garrison-blockhouse",
-                                      "dug-in-gun", "quad-gun-pit", "mortar-nest", "log-bunker", "buried-tank",
-                                      "autocannon-pillbox", "oerlikon-flak-post", "hypergolic-casemate", "wire-guided-post", "rising-turret")
+        _is_gun_anchor_1950 = bid in ("pillbox", "twin-gun-battery", "flak-pit", "searchlight-tower", "garrison-blockhouse", "guard-tower",
+                                      "dug-in-gun", "quad-gun-pit", "mortar-nest", "log-bunker", "buried-tank", "scaffold-guard-tower",
+                                      "autocannon-pillbox", "oerlikon-flak-post", "hypergolic-casemate", "wire-guided-post", "rising-turret", "alpine-guard-tower")
+        _is_guard_tower_1950 = bid in ("guard-tower", "scaffold-guard-tower", "alpine-guard-tower")
         J(sid, f"{fname} stats and config: {name}", f"Stats: {fname} buildings", "public/assets/data/buildings.json", "S",
           ["F19", "DS20", "F08", "B01", "DS27"] + fdeps, decisions=["Q49", "Q59"],
           goal=f"Data entry for the {name} (`{bid}`, {b['w']}x{b['h']} tiles, tier {b['tier']}): no art. {b['job']}",
-          read=["docs/gameplay/buildings-1950.md"] + ([WALLS] if (_is_wall_1950 or _is_gun_anchor_1950) else []),
+          read=["docs/gameplay/buildings-1950.md"] + ([WALLS] if (_is_wall_1950 or _is_gun_anchor_1950) else []) + (["docs/gameplay/flares-gas-smog-and-fire.md"] if _is_guard_tower_1950 else []),
           do=["Recipe cost per resource (`costs`), using only resources its tier has unlocked (Q59), build time, prerequisites, tier, footprint.", "HP, armour, clean or dirty power use/output, emissions, sight.",
               "What it builds, weapons for defences, special effects. An effect that has no code yet goes in as data and is named in the PR; the AB rows build them.", "Tooltip text."]
              + (["Configure `wallFamily`, `maxWallSpanTiles` (`8`), corner-post vs per-section costs, and separate dedicated `3x1`/`1x3` gate entry (`blast-gate`, `barricade-gate` or `perimeter-gate` where applicable) per `docs/gameplay/walls-and-gates.md` (`B06`)."] if _is_wall_1950 else [])
-             + (["Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors."] if _is_gun_anchor_1950 else []),
+             + (["Mark `wallAnchor: true` with abutment socket metadata so `B06` wall spans can join this gun placement cleanly without blocking firing arcs or doors."] if _is_gun_anchor_1950 else [])
+             + (["Tall watchtower (`headroomTiles` >= 2.5): grant extended long-distance `sight` over walls and wire night-time enemy identification/illumination (`searchlight: true` and/or white flare illumination `U28` per faction)."] if _is_guard_tower_1950 else []),
           gate="Schema valid; tests check prerequisites, production lists and that only its own faction can build it.")
 
 for i, (uid, uname, cls, uextra) in enumerate(NEUTRAL_UNITS, 1):
@@ -7945,6 +7953,7 @@ ANSWERS = {
     "Q85": "Publish to GitHub Pages only when Markus says 'publish', with the 2050 era badged 'Preview' until R12 passes, and semver git tags for v1.0.0 / v2.0.0",
     "Q86": "Each faction gets its own named Supply Depot with travel-mode upgrades (road convoy base, rail transfer spur, ferry/sea-link dispatch, air-freight dispatch). Depots automatically compute the fastest route to supply another base — including boarding trucks onto ships to cross rivers/seas, preferring trains over road trucks, and using trucks to feed railway stations.",
     "Q87": "UN (UNCC / NCZM) gets Flamethrowers (burns crystal & bunkers); Geneva (GEC / GOS) gets Chemical Sprayers (seeds crystal fast on dead organic things, slowly on ground, 0 vehicle damage)",
+    "Q88": "(Recommended) Add a 1x1 elevated 1950s Guard Tower to UNCC (and asymmetric equivalents for NALF and GEC) in the queue",
     "Q53": "Precision physics & crystal energetics (no Tesla coils): 1950s GEC early computers/batteries/guided weapons; 2050 GOS uncrewed rail, LINAC particle-beam & HPM machines",  # updated by Markus, 27 Dec 2026
 }
 

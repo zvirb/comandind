@@ -994,6 +994,21 @@
         "foamWashRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
         "townSprayTrustPenalty": { "type": "number", "minimum": 0 }
       }
+    },
+    "workVehicles": {
+      "type": "object",
+      "description": "Shared work-vehicle decision intervals, flee/avoid timers and danger thresholds (U30).",
+      "additionalProperties": false,
+      "properties": {
+        "thinkIntervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "fleeWaitSeconds": { "type": "number", "minimum": 0 },
+        "avoidDangerSeconds": { "type": "number", "minimum": 0 },
+        "stuckSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "avoidBlockedSeconds": { "type": "number", "minimum": 0 },
+        "dangerRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "lowHealthRepairRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "safeDetourMaxRatio": { "type": "number", "exclusiveMinimum": 0 }
+      }
     }
   }
 }
