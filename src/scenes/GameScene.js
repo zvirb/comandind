@@ -115,6 +115,7 @@ import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
+import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
@@ -1177,6 +1178,14 @@ export class GameScene {
             application, textures, camera, getWind, reducedMotion
         });
         this.world.addSystem(wreckLooks);
+        this.world.addSystem(new HaulageCrateLookSystem(this.world, {
+            application, textures, camera, biome: this.mapBiome
+        }));
+        if (this.economy?.haulageCrateSystem) {
+            this.economy.haulageCrateSystem.onConvoyCrateRaided = (convoyId, count) => {
+                this.missionRuntime?.recordConvoyCrateRaided?.(convoyId, count);
+            };
+        }
         this.vehicleLooks = new VehicleLookSystem(this.world, {
             application,
             textures,

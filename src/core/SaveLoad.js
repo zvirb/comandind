@@ -371,6 +371,7 @@ export function serializeMatch({
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
             ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
             ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
+            ...(world.haulageCrateSystem?.hasActiveState?.() ? { haulageCrates: world.haulageCrateSystem.toJSON() } : {}),
             entities
         },
         match: match ? {
@@ -567,6 +568,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Restore 1950s superweapon charge slots, flights, darts, and drifting gas clouds (C10)
     if (world.superweaponSystem && typeof world.superweaponSystem.loadFromJSON === "function") {
         world.superweaponSystem.loadFromJSON(data.world?.superweapons ?? null);
+    }
+
+    // Restore active convoy-raiding haulage crates (EC28)
+    if (world.haulageCrateSystem && typeof world.haulageCrateSystem.loadFromJSON === "function") {
+        world.haulageCrateSystem.loadFromJSON(data.world?.haulageCrates ?? null);
     }
 
     return {

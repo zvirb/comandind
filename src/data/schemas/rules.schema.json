@@ -3146,6 +3146,44 @@
           }
         }
       }
+    },
+    "convoyRaiding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defaultCrateDropShare",
+        "harvesterDropShareByFaction",
+        "unitDropShares",
+        "minCrates",
+        "maxCrates",
+        "unitsPerCrate",
+        "crateLifetimeMs",
+        "pickupRadiusTiles",
+        "scatterRadiusTiles",
+        "sameSidePickupGraceMs",
+        "maxRaiderCarryUnits",
+        "maxActiveCrates"
+      ],
+      "properties": {
+        "defaultCrateDropShare": { "type": "number", "minimum": 0, "maximum": 1 },
+        "harvesterDropShareByFaction": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "unitDropShares": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "minCrates": { "type": "integer", "minimum": 1 },
+        "maxCrates": { "type": "integer", "minimum": 1 },
+        "unitsPerCrate": { "type": "integer", "minimum": 1 },
+        "crateLifetimeMs": { "type": "integer", "minimum": 1 },
+        "pickupRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+        "scatterRadiusTiles": { "type": "number", "minimum": 0 },
+        "sameSidePickupGraceMs": { "type": "integer", "minimum": 0 },
+        "maxRaiderCarryUnits": { "type": "integer", "minimum": 1 },
+        "maxActiveCrates": { "type": "integer", "minimum": 1 }
+      }
     }
   }
 }
