@@ -83,6 +83,38 @@
           "strongAgainst": "Small-arms raids en route to a second base",
           "weakAgainst": "Anti-tank guns, bombers and saboteurs"
         }
+      },
+      "factionB": {
+        "name": "NALF Camouflaged Workshop Truck",
+        "description": "Long eight-wheeled surplus tank-transporter lorry draped in canvas and desert camouflage netting with a folding crane, oil drums and chrome-nosed cab; unpacks into the Mobile Command Trailers.",
+        "cost": 1350,
+        "costs": {
+          "food": 5,
+          "concrete": 12,
+          "steel": 24,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 3,
+          "clean-energy": 0
+        },
+        "buildTime": 17,
+        "health": 540,
+        "speed": 24,
+        "turnRate": 90,
+        "sight": 6,
+        "spriteId": "b-1950-builder",
+        "voiceSet": "nalf-engineer-vehicle",
+        "abilities": {
+          "unpacksToHeadquarters": true,
+          "deploysTo": "command-trailer",
+          "camouflagedTransit": true
+        },
+        "tooltip": {
+          "role": "Fast NALF eight-wheeled workshop truck that unpacks into Mobile Command Trailers (4x2.5)",
+          "strongAgainst": "Relocating a camp quickly before a cordon closes",
+          "weakAgainst": "Tanks, anti-tank guns and strike aircraft"
+        }
       }
     }
   },
@@ -168,6 +200,38 @@
           "role": "Slow, heavily armoured UNCC Cherenkovite harvester; very hard to rob (2x1.5)",
           "strongAgainst": "Light raider harassment",
           "weakAgainst": "Dedicated anti-tank guns and bombers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Fast Harvester",
+        "description": "Low six-wheeled desert harvester with a teardrop nose, open cooling louvers and a tarpaulin over the Cherenkovite bin that leaks pale blue light under its edge.",
+        "cost": 880,
+        "costs": {
+          "food": 4,
+          "concrete": 4,
+          "steel": 14,
+          "diesel": 10,
+          "copper": 5,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 12,
+        "health": 560,
+        "speed": 21,
+        "turnRate": 170,
+        "sight": 6,
+        "spriteId": "b-1950-harvester",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "harvestsCrystal": true,
+          "fastEscape": true,
+          "cargoCapacityMultiplier": 0.8
+        },
+        "tooltip": {
+          "role": "Fast six-wheeled NALF Cherenkovite harvester; carries less per trip but outruns trouble (2x1.5)",
+          "strongAgainst": "Outrunning slow tanks and infantry patrols",
+          "weakAgainst": "Dedicated anti-tank ambushes and strike aircraft"
         }
       }
     }
@@ -766,6 +830,39 @@
         "tooltip": {
           "role": "UNCC articulated crude-oil tanker from land rigs to refineries (2.7x1.7)",
           "weakAgainst": "Raider ambushes and petrol bombs"
+        }
+      },
+      "factionB": {
+        "name": "NALF Boiler Lorry",
+        "description": "Old long-nosed lorry carrying the riveted boiler of a scrapped steam engine strapped to its bed with brass taps and a hand pump, hauling crude oil from Wildcat Rigs to Oil Stills.",
+        "cost": 720,
+        "costs": {
+          "food": 3,
+          "concrete": 3,
+          "steel": 14,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 8.5,
+        "health": 360,
+        "speed": 27,
+        "turnRate": 120,
+        "sight": 5,
+        "spriteId": "b-oil-tanker",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "crudeOilHaulage": true,
+          "hauls": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "Fast scrapped-boiler crude-oil lorry from Wildcat Rigs to Oil Stills (2.7x1.7)",
+          "strongAgainst": "Outrunning slow patrols on desert tracks",
+          "weakAgainst": "Armoured cars, aircraft and incendiary fire"
         }
       }
     }
@@ -2448,6 +2545,46 @@
         "tooltip": {
           "role": "UNCC inter-base cargo hauler (1.5x)",
           "weakAgainst": "Flank raiders"
+        }
+      },
+      "factionB": {
+        "name": "NALF Market Lorry",
+        "description": "Hand-painted round-nosed civilian lorry hauling goods between bases and towns using plank, rope and tarpaulin bodies matched to each cargo.",
+        "cost": 480,
+        "costs": {
+          "food": 3,
+          "concrete": 2,
+          "steel": 11,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 6,
+        "health": 320,
+        "speed": 27,
+        "turnRate": 135,
+        "sight": 5,
+        "spriteId": "b-cargo-truck",
+        "voiceSet": "nalf-logistics",
+        "abilities": {
+          "interBaseHaulage": true,
+          "capacity": 20,
+          "modularBodies": [
+            "flatbed",
+            "hopper",
+            "cooled",
+            "livestock",
+            "shielded",
+            "box",
+            "container"
+          ]
+        },
+        "tooltip": {
+          "role": "Fast hand-painted NALF inter-base cargo lorry with swappable plank-and-tarp bodies (2.1x1.3)",
+          "strongAgainst": "Quick supply runs along desert and town roads",
+          "weakAgainst": "Armoured patrols and strafing runs"
         }
       }
     }
@@ -5291,5 +5428,201 @@
       "weakAgainst": "Any armed combat unit"
     },
     "description": "Long low desert truck with tripod hoist, chains, hand winch, slatted wooden bed and salvaged tank road-wheels lashed along the sides; strips half a wreck fast and gets out."
+  },
+  "militia-fighter": {
+    "name": "NALF Militia Fighter",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 80,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "canHunt": true,
+    "health": 72,
+    "speed": 15.5,
+    "turnRate": 380,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "militia-carbine",
+    "factions": [
+      "factionB"
+    ],
+    "covers": "rifle",
+    "spriteId": "b-1950-militia-fighter",
+    "voiceSet": "nalf-rifleman",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fastFoot": true,
+      "commandeersCivilianVehicles": true
+    },
+    "tooltip": {
+      "role": "Cheapest soldier of the war; quick on foot with a surplus carbine",
+      "strongAgainst": "Early scouting, flanking gun crews and grabbing civilian cars",
+      "weakAgainst": "Machine guns, flame weapons and armoured vehicles"
+    },
+    "description": "Fast independence fighter in headscarf and rolled sleeves carrying chest pouches and an old bolt-action carbine."
+  },
+  "recoilless-gunner": {
+    "name": "NALF Recoilless Gunner",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 225,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 3.2,
+    "health": 68,
+    "speed": 13,
+    "turnRate": 330,
+    "sight": 6,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "recoilless-57mm",
+    "factions": [
+      "factionB"
+    ],
+    "covers": "rocket",
+    "spriteId": "b-1950-recoilless-gunner",
+    "voiceSet": "nalf-rifleman",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "ambushAntiTank": true,
+      "outrangesBazooka": true
+    },
+    "tooltip": {
+      "role": "Longer-range 57 mm shoulder recoilless anti-tank gunner",
+      "strongAgainst": "Tanks and armoured cars from wadi or rooftop ambush",
+      "weakAgainst": "Riflemen, sharpshooters and aircraft"
+    },
+    "description": "Lean anti-tank fighter shouldering a long, thin 57 mm recoilless rifle with two shaped-charge shells strapped across the chest."
+  },
+  "salvage-mechanic": {
+    "name": "NALF Salvage Mechanic",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 4,
+      "concrete": 2,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4.5,
+    "health": 60,
+    "speed": 14.5,
+    "turnRate": 350,
+    "sight": 5,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "capabilities": [
+      "engineer"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "covers": "engineer",
+    "spriteId": "b-1950-salvage-mechanic",
+    "voiceSet": "nalf-engineer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "capturesBuildings": true,
+      "repairsBuildings": true,
+      "repairsVehicles": true,
+      "stripsWrecks": true,
+      "hijacksDamagedVehicles": true,
+      "hijackMaxHealthRatio": 0.35,
+      "fitsAttackKitsInField": true
+    },
+    "tooltip": {
+      "role": "Repairs, captures buildings, strips wrecks for scrap and steals badly damaged enemy vehicles",
+      "strongAgainst": "Crippled enemy tanks, undefended buildings and battlefield wrecks",
+      "weakAgainst": "Any direct gunfire or base defence"
+    },
+    "description": "Desert workshop mechanic in goggles and oil-stained overalls carrying a cutting torch and tow cable; repairs, captures buildings, strips wrecks for steel and copper, fits field attack kits, and drives off with crippled enemy vehicles."
+  },
+  "saboteur": {
+    "name": "NALF Saboteur",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 520,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 6,
+      "diesel": 4,
+      "copper": 3,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6.5,
+    "health": 65,
+    "speed": 15,
+    "turnRate": 360,
+    "sight": 6,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-saboteur",
+    "voiceSet": "nalf-saboteur",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "infiltratorStealth": true,
+      "plantsSatchelCharge": true,
+      "satchelFuseSeconds": 3.5,
+      "satchelDamage": 1150,
+      "laysRoadMines": true
+    },
+    "tooltip": {
+      "role": "Stealthed infiltrator; lays haul-road mines and plants timed satchel charges on buildings",
+      "strongAgainst": "Power plants, refineries, bridges and haul-road convoys",
+      "weakAgainst": "Close infantry patrols, searchlights and shock guards"
+    },
+    "description": "Infiltrator in dark work clothes and flat cap carrying a clockwork-timed demolition satchel and a flat round road mine; remains hidden until adjacent to enemy infantry or planting charges."
   }
 }

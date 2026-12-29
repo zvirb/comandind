@@ -74,6 +74,7 @@ function collectKnownTags(mission) {
     record(mission?.map?.startingUnits);
     record(mission?.map?.startingBuildings);
     record(mission?.baseDamage?.replacements);
+    record(mission?.convoys);
     for (const ev of Array.isArray(mission?.events) ? mission.events : []) {
         for (const action of Array.isArray(ev?.actions) ? ev.actions : []) {
             if (action?.type === "spawn") record(action.spawns);
@@ -176,18 +177,27 @@ export function checkMissionRules(missionInput, options = {}) {
             || isNonEmptyText(goal.targetSide)
             || (goal.type === "gather" && isNonEmptyText(goal.resource))
             || isNonEmptyText(goal.targetTag)
+            || ((goal.type === "convoy-escort" || goal.type === "convoy-ambush") && isNonEmptyText(goal.convoyId))
+            || (goal.type === "power-ring-finale" && Boolean(mission.powerRingFinale || goal.perspective))
         );
         if (!hasPlace) {
             violations.push({
                 rule: "goal-text-and-place",
                 path: basePath,
-                message: `goal "${goal.id || i}" must point to an area, resource, targetType, targetSide, or targetTag`
+                message: `goal "${goal.id || i}" must point to an area, resource, targetType, targetSide, targetTag, convoyId, or powerRingFinale`
             });
         } else if (isNonEmptyText(goal.targetTag) && !knownTags.has(goal.targetTag.trim())) {
             violations.push({
                 rule: "goal-text-and-place",
                 path: `${basePath}.targetTag`,
                 message: `goal "${goal.id || i}" references targetTag "${goal.targetTag}" which is not placed by spawns, starting forces, replacements, or events`
+            });
+        }
+        if (isNonEmptyText(goal.mustStandTag) && !knownTags.has(goal.mustStandTag.trim())) {
+            violations.push({
+                rule: "goal-text-and-place",
+                path: `${basePath}.mustStandTag`,
+                message: `goal "${goal.id || i}" references mustStandTag "${goal.mustStandTag}" which is not placed by spawns, starting forces, replacements, or events`
             });
         }
 
