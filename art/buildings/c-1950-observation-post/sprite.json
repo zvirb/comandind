@@ -1,0 +1,49 @@
+{
+  "size": [
+    64,
+    122
+  ],
+  "anchor": [
+    0.5,
+    0.7377
+  ],
+  "facings": 1,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "active": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "unpowered": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "critical": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "destroyed": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "build": {
+      "frames": 8,
+      "fps": 5,
+      "loop": false
+    }
+  }
+}

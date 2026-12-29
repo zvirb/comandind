@@ -1,5 +1,10 @@
-import { buildMainStreetBuilding } from "/hd/civilian-main-street.mjs";
+import { buildTerraceHouse } from "/hd/civilian-terrace.mjs";
 
 export function buildBuilding(THREE, materials) {
-    return buildMainStreetBuilding(THREE, materials, { kind: "row-house" });
+    return buildTerraceHouse(THREE, materials, {
+        familyId: "brick-terrace",
+        variantIndex: 0,
+        seed: 1214,
+        snow: false
+    });
 }

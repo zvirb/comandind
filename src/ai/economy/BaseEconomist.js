@@ -44,6 +44,8 @@ const DIESEL_SHORT = 16;
 const TANKERS_PER_RIG = 2;
 /** After a try to lay a pipe from a rig, the next one waits this long: looking for a way is slow. */
 const PIPE_RETRY_MS = 20000;
+/** With two trucks for any army, both were empty at once far from home, and vehicles stood dry for minutes. */
+const VEHICLES_PER_SUPPLY_TRUCK = 7;
 const FOOD_TO_FARM = 28;
 /** What a base should always have. Less than this is traded for, from goods it has more than twice this of. */
 const TRADE_LEVEL = Object.freeze({ "dirty-energy": 8, food: 8, steel: 12, concrete: 10 });
@@ -407,7 +409,7 @@ export class BaseEconomist {
         }
         const farmUpgrade = this.farmUpgradeOrder(stock, simTimeMs);
         if (farmUpgrade) return farmUpgrade;
-        if (simTimeMs >= 8 * 60000 && simTimeMs - this.lastFoodTrimMs >= 10000 && this.hasStandingVehicleFactory()) {
+        if (simTimeMs >= 8 * 60000 && simTimeMs - this.lastFoodTrimMs >= 6000 && this.hasStandingVehicleFactory()) {
             const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
             if ((stock.food || 0) >= 58 && (stock.food || 0) - ratio >= 24) {
                 const receiveType = ["steel", "concrete", "copper"]
@@ -417,12 +419,12 @@ export class BaseEconomist {
                     this.lastFoodTrimMs = simTimeMs;
                     return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType: "food", receiveType, baseId: yard.id } };
                 }
-            } else if ((stock.diesel || 0) >= 42) {
+            } else if ((stock.diesel || 0) >= 24) {
                 if (this.effectiveDirtyEnergy(stock) < 36) {
                     this.lastFoodTrimMs = simTimeMs;
                     return { type: COMMAND_TYPES.CONVERT_ENERGY, payload: { mode: "dirty", baseId: yard.id } };
                 }
-                if ((stock.diesel || 0) - ratio >= 24) {
+                if ((stock.diesel || 0) - ratio >= 16) {
                     const receiveType = ["steel", "concrete", "copper"]
                         .filter((type) => (stock[type] || 0) < HIGH_WATER[type] * 1.2)
                         .sort((a, b) => (stock[a] || 0) / HIGH_WATER[a] - (stock[b] || 0) / HIGH_WATER[b])[0];
@@ -1128,6 +1130,26 @@ export class BaseEconomist {
                 if (aa) return aa;
             }
         }
+        const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
+        if ((stock.diesel || 0) >= 24) {
+            if (this.effectiveDirtyEnergy(stock) < 36) {
+                return { type: COMMAND_TYPES.CONVERT_ENERGY, payload: { mode: "dirty", baseId: yard.id } };
+            }
+            if ((stock.diesel || 0) - ratio >= 16) {
+                const receiveType = ["steel", "concrete", "copper"]
+                    .sort((a, b) => (stock[a] || 0) / HIGH_WATER[a] - (stock[b] || 0) / HIGH_WATER[b])[0];
+                if (receiveType) {
+                    return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType: "diesel", receiveType, baseId: yard.id } };
+                }
+            }
+        }
+        if ((stock.food || 0) >= 40 && (stock.food || 0) - ratio >= 20) {
+            const receiveType = ["steel", "concrete", "copper"]
+                .sort((a, b) => (stock[a] || 0) / HIGH_WATER[a] - (stock[b] || 0) / HIGH_WATER[b])[0];
+            if (receiveType) {
+                return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType: "food", receiveType, baseId: yard.id } };
+            }
+        }
         return this.trade(yard, stock);
     }
 
@@ -1146,11 +1168,11 @@ export class BaseEconomist {
         return have < wanted ? this.unitOrder(foodHarvesterId, stock, have === 0 ? {} : keep) : null;
     }
 
-    /** Keep a supply truck behind the army (and a second for larger forces), replacing lost ones (AI30). */
+    /** Keep a supply truck behind the army (and more for larger forces), replacing lost ones (AI30). */
     supplyOrder({ owned, queued, combatVehicles, needsFuel }, stock, keep) {
         const supplyId = this.unitId("supply-truck");
         if (!supplyId || this.baseSystem.producersOf(this.playerId, "build-vehicles").length === 0) return null;
-        const wanted = combatVehicles >= 8 ? 2 : (combatVehicles >= 2 || needsFuel ? 1 : 0);
+        const wanted = combatVehicles >= 8 ? Math.max(2, Math.ceil(combatVehicles / VEHICLES_PER_SUPPLY_TRUCK)) : (combatVehicles >= 2 || needsFuel ? 1 : 0);
         const have = (owned[supplyId] || 0) + (queued[supplyId] || 0);
         return have < wanted ? this.unitOrder(supplyId, stock, keep) : null;
     }

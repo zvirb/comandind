@@ -30,6 +30,8 @@ import {
     weaponAccurateRange
 } from "./accuracy.js";
 import { recordIncomingFire } from "./stances.js";
+import { notifyOutOfReachHit } from "./outOfReachReaction.js";
+import { getUnitCombatModifiers } from "./veterancy.js";
 
 /**
  * Pooled projectile simulation for instant, ballistic, and homing weapons (C04).
@@ -151,7 +153,8 @@ export class ProjectileSystem extends System {
         tileMap = null,
         getCraters = null,
         anomalyRules = null,
-        combatRules = null
+        combatRules = null,
+        veterancyRules = null
     } = {}) {
         super(world);
         this.priority = 3.5;
@@ -161,6 +164,7 @@ export class ProjectileSystem extends System {
         this.getCraters = typeof getCraters === "function" ? getCraters : null;
         this.anomalyRules = anomalyRules;
         this.combatRules = combatRules;
+        this.veterancyRules = veterancyRules;
         this.targets = null; // TargetGrid of step `targetsTick`
         this.targetsTick = -1;
         this.wallLookup = null;
@@ -271,7 +275,12 @@ export class ProjectileSystem extends System {
         const trajectory = weaponTrajectory(weapon, unitType);
         const sx = options.originX ?? startTransform.x;
         const sy = options.originY ?? startTransform.y;
-        const damageScale = options.damageScale ?? 1;
+        const attackerUnit = attacker.getComponent(UnitComponent);
+        if (attackerUnit) {
+            attackerUnit.lastCombatMs = this.world?.simTimeMs ?? 0;
+        }
+        const { damagePermille } = getUnitCombatModifiers(attacker, this.veterancyRules);
+        const damageScale = (options.damageScale ?? 1) * (damagePermille / 1000);
         const tx = targetTransform.x;
         const ty = targetTransform.y;
         const startElevation = hasElevationData(this.tileMap)
@@ -798,6 +807,19 @@ export class ProjectileSystem extends System {
             const applied = health.takeDamage(damage, shot.damageType) ?? 0;
             if (applied > 0) {
                 recordIncomingFire(target, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
+                notifyOutOfReachHit({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    target,
+                    attacker: shot.attacker,
+                    attackerId: shot.attackerId,
+                    attackerSide: shot.attackerSide,
+                    hitX: shot.x,
+                    hitY: shot.y,
+                    shotVx: Number.isFinite(shot.vx) ? shot.vx : (shot.x - (shot.startX ?? shot.x)),
+                    shotVy: Number.isFinite(shot.vy) ? shot.vy : (shot.y - (shot.startY ?? shot.y)),
+                    simTimeMs: this.world?.simTimeMs ?? 0
+                });
             }
             const targetSide = sideOf(target);
             if (
@@ -811,6 +833,14 @@ export class ProjectileSystem extends System {
                 this.world.match.lastAttackerBySide[targetSide] = shot.attackerSide;
             }
             this.world?.emotionSystem?.recordDamage({
+                attackerId: shot.attackerId,
+                attackerSide: shot.attackerSide,
+                target,
+                damage: applied,
+                maxHealth: health.maxHealth,
+                killed: health.isDead
+            });
+            this.world?.veterancySystem?.recordDamage({
                 attackerId: shot.attackerId,
                 attackerSide: shot.attackerSide,
                 target,

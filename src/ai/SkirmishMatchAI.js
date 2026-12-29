@@ -954,8 +954,8 @@ export class SkirmishMatchAI {
                         }
                         refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
                     }
-                    spot = (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, maxRadius }))
-                        || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, maxRadius });
+                    spot = (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, maxRadius, seeps: this.dieselSeeps }))
+                        || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, maxRadius, seeps: this.dieselSeeps });
                 } else {
                     spot = findSpreadSpot(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                         yardId: payer,
@@ -967,7 +967,8 @@ export class SkirmishMatchAI {
                 if (!spot) {
                     spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                         yardId: payer,
-                        maxRadius: 18
+                        maxRadius: 18,
+                        seeps: this.dieselSeeps
                     });
                 }
                 if (!spot) {
@@ -981,7 +982,8 @@ export class SkirmishMatchAI {
                         spot = findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                             anchorPoint: { x: tr.x, y: tr.y },
                             yardId: payer,
-                            maxRadius: 16
+                            maxRadius: 16,
+                            seeps: this.dieselSeeps
                         });
                         if (spot) break;
                     }

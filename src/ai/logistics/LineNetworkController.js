@@ -109,6 +109,9 @@ function averageTile(tiles, fallback = [0, 0]) {
     return [Math.round(sx / tiles.length), Math.round(sy / tiles.length)];
 }
 
+/** Tiles around an oil seep that a rig, three tiles wide, needs to get there. */
+const RIG_ROOM = 3;
+
 /**
  * Find a valid tile near `targetBase` (or an explicit `anchorPoint` in pixels)
  * where `baseSystem.evaluate(faction, buildingType, tx, ty)` succeeds.
@@ -120,7 +123,8 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     anchorPoint = null,
     maxRadius = 10,
     directFacing = false,
-    yardId = null // the headquarters that built it
+    yardId = null, // the headquarters that built it
+    seeps = [] // oil seeps to leave free, so that a rig can still drive onto them
 } = {}) {
     if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return null;
     const def = baseSystem.buildingDefs.get(buildingType);
@@ -166,6 +170,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         else if (dir === "north") aprons.push({ x0: rtx - 1, y0: rty - 6, x1: rtx + rw + 1, y1: rty });
         else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
     }
+    const wells = seeps.map((seep) => seep.seepTile ?? seep);
     const searchRadius = Math.max(maxRadius, (w >= 3 || h >= 3) ? 13 : maxRadius);
 
     for (const center of centers) {
@@ -220,6 +225,9 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                         }
                     }
 
+                    if (wells.some((s) => tx <= s.x + RIG_ROOM && tx + w > s.x - RIG_ROOM && ty <= s.y + RIG_ROOM && ty + h > s.y - RIG_ROOM)) {
+                        score += 60;
+                    }
                     if (
                         !best ||
                         score < bestScore - 1e-6 ||
