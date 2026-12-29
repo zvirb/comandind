@@ -1181,6 +1181,22 @@ export class GameScene {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
         };
+        this.projectileSystem.onWhistle = (warning) => {
+            this.sounds?.shellWhistled(warning);
+            if (warning.attackerSide === this.playerId) return;
+            const alertRadius = (warning.weapon?.splash?.radius ?? 2.5) * this.tileMap.tileSize * 1.5;
+            for (const entity of this.world.entities) {
+                if (!entity.active || entity.destroyed) continue;
+                const owner = entity.getComponent?.(UnitComponent) ?? entity.getComponent?.(BuildingComponent);
+                if ((owner?.playerId ?? owner?.faction) !== this.playerId) continue;
+                const pos = entity.getComponent?.(TransformComponent);
+                if (!pos) continue;
+                if (Math.hypot(pos.x - warning.x, pos.y - warning.y) <= alertRadius) {
+                    this.emitAlert({ kind: "under-long-range-fire", x: warning.x, y: warning.y });
+                    break;
+                }
+            }
+        };
         this.projectileSystem.onImpact = (impact) => {
             effects.shotLanded(impact);
             this.sounds?.shotLanded(impact);
