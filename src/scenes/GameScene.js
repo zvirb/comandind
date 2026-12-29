@@ -723,8 +723,8 @@ export class GameScene {
                 dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
-                humanPlayerId: this.playerId,
-                humanPlayerFaction: this.playerFaction,
+                humanPlayerId: this.localPlayer?.isHuman === false ? null : this.playerId,
+                humanPlayerFaction: this.localPlayer?.isHuman === false ? null : this.playerFaction,
                 seed: this.mapSeed ?? 1,
                 buildOrders: gameData.buildOrders || null,
                 applyStartingBonus: !saved
