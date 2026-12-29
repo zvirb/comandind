@@ -33,7 +33,8 @@
         "growthModes": [
             "organic-radial",
             "planned-grid",
-            "hybrid-core-and-grid"
+            "hybrid-core-and-grid",
+            "old-quarter"
         ]
     },
     "sizes": {
