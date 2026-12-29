@@ -117,7 +117,8 @@ describe("EC68 Line orders with keep-ready targets", () => {
             mode: "forward",
             stopped: ["food"],
             targets: {},
-            power: null
+            power: null,
+            fixedWagons: null
         });
 
         setPowerLineOrder(match, "factionA", line, { priority: "base-b", maxTransfer: 60, giverReserve: 20 });
