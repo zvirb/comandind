@@ -8,7 +8,7 @@
  * Zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
-import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TERRAIN, TileMap, WATER_DEPTH } from "../map/TileMap.js";
 import { createDieselSeep, createMarineOilSeep } from "../map/mapFeatures.js";
 import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
 import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
@@ -30,6 +30,9 @@ export const EDITOR_TOOLS = Object.freeze({
     earth: Object.freeze({ id: "earth", label: "Earth", category: "terrain", terrain: TERRAIN.EARTH, swatch: "#6A5E4B" }),
     road: Object.freeze({ id: "road", label: "Road", category: "terrain", terrain: TERRAIN.ROAD, swatch: "#5C6268" }),
     water: Object.freeze({ id: "water", label: "Water", category: "terrain", terrain: TERRAIN.WATER, swatch: "#33505A" }),
+    "water-shallow": Object.freeze({ id: "water-shallow", label: "Shallow", category: "terrain", terrain: TERRAIN.WATER, waterDepth: WATER_DEPTH.SHALLOW, swatch: "#5C98A0" }),
+    "water-middle": Object.freeze({ id: "water-middle", label: "Mid Water", category: "terrain", terrain: TERRAIN.WATER, waterDepth: WATER_DEPTH.MIDDLE, swatch: "#33505A" }),
+    "water-deep": Object.freeze({ id: "water-deep", label: "Deep Water", category: "terrain", terrain: TERRAIN.WATER, waterDepth: WATER_DEPTH.DEEP, swatch: "#1B2E36" }),
     shore: Object.freeze({ id: "shore", label: "Shore", category: "terrain", terrain: TERRAIN.SHORE, swatch: "#786F5B" }),
     cliff: Object.freeze({ id: "cliff", label: "Cliff", category: "terrain", terrain: TERRAIN.CLIFF, swatch: "#383530" }),
     trees: Object.freeze({ id: "trees", label: "Trees", category: "terrain", terrain: TERRAIN.TREES, swatch: "#3B5E2B" }),
@@ -186,6 +189,7 @@ export class MapEditorModel {
                 next.setTerrain(x, y, this.tileMap.getTerrain(x, y));
                 next.elevation[y * w + x] = this.tileMap.elevation[y * this.width + x];
                 next.flags[y * w + x] = this.tileMap.flags[y * this.width + x];
+                next.waterDepth[y * w + x] = this.tileMap.waterDepth[y * this.width + x];
             }
         }
         this.tileMap = next;
@@ -209,6 +213,7 @@ export class MapEditorModel {
         this.tileMap.terrain.fill(TERRAIN.GROUND);
         this.tileMap.elevation.fill(0);
         this.tileMap.flags.fill(0);
+        this.tileMap.waterDepth.fill(WATER_DEPTH.NONE);
         this.resources.clear();
         this.startingPositions = [];
         this.props = [];
@@ -238,6 +243,13 @@ export class MapEditorModel {
                 if (this.tileMap.getTerrain(x, y) !== spec.terrain) {
                     this.tileMap.setTerrain(x, y, spec.terrain);
                     changed = true;
+                }
+                if (spec.waterDepth) {
+                    const prevDepth = this.tileMap.waterDepth[this.tileMap.index(x, y)];
+                    if (prevDepth !== spec.waterDepth) {
+                        this.tileMap.setWaterDepth(x, y, spec.waterDepth);
+                        changed = true;
+                    }
                 }
                 if (this.resources.delete(keyOf(x, y))) {
                     changed = true;
@@ -463,6 +475,7 @@ export class MapEditorModel {
             terrain: new Uint8Array(this.tileMap.terrain),
             elevation: new Uint8Array(this.tileMap.elevation),
             flags: new Uint8Array(this.tileMap.flags),
+            waterDepth: new Uint8Array(this.tileMap.waterDepth),
             startingPositions: cloneObj(this.startingPositions),
             resources: resourceList.length > 0 ? [resourceList] : [],
             stripMines: [],

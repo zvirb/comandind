@@ -22,11 +22,11 @@ const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${nam
 // Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
 const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber",
-    "train", "oil-rig", "oil-tanker"];
+    "train", "oil-rig", "oil-tanker", "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier", "container-ship"];
 const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
-    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe"];
+    "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier"];
 
 describe("sizes on the map", () => {
     test("the data and the map agree on the size of a tile", () => {
@@ -170,6 +170,43 @@ describe("public/assets/data placeholder files", () => {
         expect(FACTION_IDS).toEqual(["factionA", "factionB", "factionC"]);
         for (const id of FACTION_IDS) expect(factions.has(id)).toBe(true);
         expect(readData("rules")[RESOURCE_ID].id).toBe(RESOURCE_ID);
+    });
+
+    test("NV01 ships and docks match their real water sizes, tiers and naval armour", () => {
+        const units = normalizeDefinitions(readData("units"));
+        const buildings = normalizeDefinitions(readData("buildings"));
+        const expectedShips = [
+            ["gunboat", 1, 3, 1, "gunboat-gun"],
+            ["landing-craft", 1, 5, 3, "landing-craft-gun"],
+            ["frigate", 3, 5, 2, "frigate-gun"],
+            ["cruiser", 4, 8, 3, "cruiser-gun"],
+            ["aircraft-carrier", 4, 10, 3, "carrier-defence-gun"],
+            ["container-ship", 3, 12, 3, null]
+        ];
+        for (const [id, tier, length, width, weapon] of expectedShips) {
+            const ship = units.get(id);
+            expect(ship).toBeDefined();
+            expect(ship).toMatchObject({
+                tier,
+                movementClass: "naval",
+                armour: "naval",
+                prerequisites: ["naval-yard"],
+                size: { length, width },
+                weapon
+            });
+        }
+        expect(buildings.get("naval-yard")).toMatchObject({
+            tier: 1,
+            width: 6,
+            height: 4,
+            prerequisites: ["hq"]
+        });
+        expect(buildings.get("pier")).toMatchObject({
+            tier: 2,
+            width: 2,
+            height: 6,
+            prerequisites: ["naval-yard"]
+        });
     });
 });
 

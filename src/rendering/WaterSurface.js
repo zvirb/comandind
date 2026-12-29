@@ -56,6 +56,7 @@ const WATER_FRAG = `
     uniform float uTime;
     uniform vec2 uMapSize;
     uniform float uTileSize;
+    uniform vec3 uShallowColor;
     uniform vec3 uDeepColor;
     uniform vec3 uMidColor;
     uniform vec3 uCrestColor;
@@ -103,9 +104,14 @@ const WATER_FRAG = `
         float swellB = sin(dot(swellCoord, vec2(-0.22, 0.97)) * (6.2831853 / 127.0) + t * 0.54 - broad * 2.1);
         float swell = (swellA * 0.55 + swellB * 0.45) * 0.5 + 0.5;
 
-        // Base water shading: lighter muted shallow shelf near shore -> darker deep water offshore (DS15 §4)
-        float depthT = clamp((1.0 - shoreProx) * 0.88 + (1.0 - broad) * 0.22, 0.0, 1.0);
-        vec3 col = mix(uMidColor, uDeepColor, depthT * (0.64 + 0.26 * cadence));
+        // Base water shading: M46 shallow (lighter, ground showing through) -> middle -> deep (dark), softly blended (DS15 §4)
+        float rawDepth = shore.a > 0.01 ? clamp((shore.a - 0.3333) / 0.6667, 0.0, 1.0) : 0.0;
+        float depthT = clamp(mix(rawDepth, (1.0 - shoreProx) * 0.88, 0.18) + (1.0 - broad) * 0.10, 0.0, 1.0);
+        vec3 col = depthT < 0.5
+            ? mix(uShallowColor, uMidColor, smoothstep(0.0, 0.5, depthT))
+            : mix(uMidColor, uDeepColor, smoothstep(0.5, 1.0, depthT));
+        // Subtle sandbank/seabed warmth bleeding through shallow water
+        col = mix(col, uShallowColor, smoothstep(0.32, 0.0, rawDepth) * 0.22);
         // Gentle moving caustic tint from broad swells
         col = mix(col, uCrestColor, (swell - 0.5) * 0.22 + (broad - 0.5) * 0.14);
 
@@ -265,6 +271,7 @@ export class WaterSurface {
             uTime: { value: this.timeSeconds, type: "f32" },
             uMapSize: { value: new Float32Array([w, h]), type: "vec2<f32>" },
             uTileSize: { value: this.grid.tileSize || WATER_TILE_PX, type: "f32" },
+            uShallowColor: { value: new Float32Array(pal.shallow), type: "vec3<f32>" },
             uDeepColor: { value: new Float32Array(pal.deep), type: "vec3<f32>" },
             uMidColor: { value: new Float32Array(pal.mid), type: "vec3<f32>" },
             uCrestColor: { value: new Float32Array(pal.crest), type: "vec3<f32>" },
@@ -346,6 +353,7 @@ export class WaterSurface {
         this.biome = biome || "temperate";
         if (!this.uniforms) return;
         const pal = getWaterPaletteRgb(this.biome);
+        this.uniforms.uniforms.uShallowColor.set(pal.shallow);
         this.uniforms.uniforms.uDeepColor.set(pal.deep);
         this.uniforms.uniforms.uMidColor.set(pal.mid);
         this.uniforms.uniforms.uCrestColor.set(pal.crest);

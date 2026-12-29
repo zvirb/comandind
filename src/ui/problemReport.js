@@ -73,6 +73,73 @@ function download(name, html) {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/**
+ * Download the same single-file HTML report as "Report a problem" (R05)
+ * directly from a match crash screen without requiring the match to run (E12).
+ */
+export async function downloadCrashReport({
+    error,
+    info = {},
+    sentence = "",
+    application = null,
+    sceneName = "game",
+    savePayload = null
+} = {}) {
+    const source = info?.phase === "render" ? "render_crash" : "step_crash";
+    try {
+        if (error) secureErrorHandler.captureError(error, source);
+    } catch {
+        // Never fail report creation if error handler rejects.
+    }
+    const picture = application ? takePicture(application) : null;
+    const date = new Date();
+    const errors = secureErrorHandler.getErrors().map((e) => ({
+        time: e.timestamp,
+        source: unescapeError(e.source),
+        message: unescapeError(e.message),
+        stack: unescapeError(e.stack)
+    }));
+    const rawMsg = error?.message || String(error || "Unknown error");
+    if (!errors.some((e) => e.message.includes(rawMsg))) {
+        errors.unshift({
+            time: date.toISOString(),
+            source,
+            message: rawMsg,
+            stack: String(error?.stack || "")
+        });
+    }
+    let packedSave = null;
+    if (savePayload) {
+        try {
+            packedSave = await pack(typeof savePayload === "string" ? savePayload : JSON.stringify(savePayload));
+        } catch {
+            packedSave = null;
+        }
+    }
+    const win = typeof window !== "undefined" ? window : null;
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    const html = reportHtml({
+        text: sentence || `Match stopped by an error: ${rawMsg}`,
+        version: BUILD_VERSION,
+        date: date.toISOString(),
+        scene: sceneName || "game",
+        screen: win ? `${win.innerWidth} x ${win.innerHeight}, ${win.devicePixelRatio || 1}x` : "unknown",
+        browser: nav?.userAgent || "unknown",
+        pictures: [picture].filter(Boolean),
+        errors,
+        save: packedSave
+    });
+    const fileName = reportFileName(date);
+    try {
+        if (typeof document !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+            download(fileName, html);
+        }
+    } catch (dlError) {
+        log.warn("Could not trigger crash report download:", dlError);
+    }
+    return { fileName, html };
+}
+
 let open = null;
 
 /** Opens the dialog. `getScene()` gives `{ name, scene }`. A running match stands still meanwhile. */
