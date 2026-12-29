@@ -862,6 +862,152 @@ function buildRa04Showcase() {
     return wrap;
 }
 
+function buildGv26Showcase() {
+    const wrap = el("div", {
+        id: "gv26-wetland-jungle",
+        style: "scroll-margin-top:64px;display:flex;flex-direction:column;gap:14px;padding:14px;background:#15191f;border:1px solid #353e4a;border-radius:4px;"
+    });
+    const status = el("p", { style: "margin:0;color:#b7c2d0;font-size:12px;" }, "Loading packed GV26 wetland & jungle atlas...");
+    wrap.append(
+        el("h3", { class: "font-heading", style: "margin:0;" }, "Wetland & jungle ground, water and plants (GV26)"),
+        status
+    );
+
+    (async () => {
+        try {
+            const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+            const wantedIds = ["terrain-wetland", "n-trees-wetland", "n-ground-wetland"];
+            const usedPages = new Set();
+            for (const id of wantedIds) {
+                const sp = manifest.sprites[id];
+                if (!sp) throw new Error(`${id} not found in atlas manifest`);
+                for (const anim of Object.values(sp.animations)) {
+                    for (const fi of anim.frames[0]) usedPages.add(manifest.frames[fi][0]);
+                }
+            }
+            const pages = [];
+            for (const p of usedPages) {
+                pages[p] = await loadAtlasImage(`/assets/atlases/${manifest.pages[p].image}`);
+            }
+
+            const terr = manifest.sprites["terrain-wetland"];
+            const trees = manifest.sprites["n-trees-wetland"];
+            const ground = manifest.sprites["n-ground-wetland"];
+            const drawAt = (ctx, sprite, animName, frame, cx, cy, scale = 1) => {
+                const anim = sprite.animations[animName];
+                if (!anim) return;
+                const list = anim.frames[0] || [];
+                const fi = list[Math.abs(frame) % list.length];
+                const [page, x, y, w, h, ox, oy] = manifest.frames[fi];
+                const [sw, sh] = sprite.size;
+                const [ax, ay] = sprite.anchor || [0, 0];
+                ctx.drawImage(pages[page], x, y, w, h, cx + (ox - sw * ax) * scale, cy + (oy - sh * ay) * scale, w * scale, h * scale);
+            };
+
+            // Composite wetland diorama (12x7 tiles) using dual-grid Wang transition masks
+            const cols = 12;
+            const rows = 7;
+            const scene = document.createElement("canvas");
+            scene.width = cols * TILE;
+            scene.height = rows * TILE;
+            const sCtx = scene.getContext("2d");
+            const corners = [
+                [0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2],
+                [0, 0, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 2],
+                [0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 2, 2, 2],
+                [0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+                [0, 0, 0, 0, 1, 2, 3, 3, 2, 2, 2, 2, 2],
+                [0, 0, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 2],
+                [0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2],
+                [0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2]
+            ];
+            const PAIR_BY_LOW = ["water-shore", "shore-ground", "ground-earth"];
+            const PLAIN_BY_LVL = ["water-still", "shore", "ground", "earth"];
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const tl = corners[y][x];
+                    const tr = corners[y][x + 1];
+                    const br = corners[y + 1][x + 1];
+                    const bl = corners[y + 1][x];
+                    const low = Math.min(tl, tr, br, bl);
+                    const high = Math.max(tl, tr, br, bl);
+                    const v = (x * 5 + y * 3) & 7;
+                    if (low === high) {
+                        drawPackedTile(sCtx, manifest, pages, terr, PLAIN_BY_LVL[low], v, x * TILE, y * TILE);
+                    } else {
+                        const mask = (tl > low ? 1 : 0) | (tr > low ? 2 : 0) | (br > low ? 4 : 0) | (bl > low ? 8 : 0);
+                        drawPackedTile(sCtx, manifest, pages, terr, PAIR_BY_LOW[low], mask + ((x + y) & 1) * 16, x * TILE, y * TILE);
+                    }
+                }
+            }
+            // Water, ford, wooden walkway planks & ground flora
+            [[1, 1, "lilypads", 0], [2.4, 2.3, "lilypads", 2], [1.6, 4.4, "lilypads", 5], [3.6, 5.4, "lilypads", 6],
+                [4.6, 1.9, "reeds", 1], [5.4, 0.9, "reeds", 3], [4.7, 5.1, "reeds", 4],
+                [3.4, 3.0, "ford", 0], [4.2, 3.0, "ford", 2],
+                [5.1, 3.0, "walkway", 0], [6.0, 3.0, "walkway", 1], [6.9, 3.0, "walkway", 2],
+                [8.0, 1.8, "moss", 1], [9.2, 4.2, "moss", 3], [7.2, 1.2, "roots", 0], [8.3, 5.2, "roots", 2],
+                [10.1, 2.2, "ferns", 1], [11.0, 4.3, "ferns", 4], [9.0, 1.1, "vines", 0], [10.0, 5.0, "deadlog", 0]].forEach(([gx, gy, anim, f]) => {
+                drawAt(sCtx, ground, anim, f, (gx + 0.5) * TILE, (gy + 0.5) * TILE, 1);
+            });
+            // Trees (depth-sorted back to front)
+            [[6, 0.8, "mangrove", 0], [10, 1.1, "giant", 1], [8.5, 1.6, "palm", 2], [11.2, 2.2, "dead", 0],
+                [5.5, 4.9, "mangrove", 3], [8.4, 5.2, "palm", 5], [10.6, 5.5, "giant", 4], [7.2, 5.8, "dead", 3]].forEach(([tx, ty, anim, f]) => {
+                drawAt(sCtx, trees, anim, f, tx * TILE, ty * TILE, 0.65);
+            });
+
+            // All 8 versions of each tree family
+            const treeKinds = ["mangrove", "palm", "giant", "dead"];
+            const treeCell = 88;
+            const treeStrip = document.createElement("canvas");
+            treeStrip.width = 8 * treeCell + 84;
+            treeStrip.height = treeKinds.length * 92;
+            const tCtx = treeStrip.getContext("2d");
+            tCtx.fillStyle = "#2b3025";
+            tCtx.fillRect(0, 0, treeStrip.width, treeStrip.height);
+            treeKinds.forEach((kind, ri) => {
+                tCtx.fillStyle = "#d9e1eb";
+                tCtx.font = "600 11px 'IBM Plex Mono',monospace";
+                tCtx.fillText(kind, 8, ri * 92 + 52);
+                for (let f = 0; f < 8; f++) {
+                    drawAt(tCtx, trees, kind, f, 84 + f * treeCell + treeCell * 0.42, ri * 92 + 58, 0.52);
+                }
+            });
+
+            // Ground & water detail families (first 6 frames each)
+            const gKinds = ["reeds", "moss", "roots", "ferns", "vines", "lilypads", "deadlog", "walkway", "ford"];
+            const gCell = 66;
+            const gStrip = document.createElement("canvas");
+            gStrip.width = 8 * gCell + 84;
+            gStrip.height = gKinds.length * 64;
+            const gCtx = gStrip.getContext("2d");
+            gCtx.fillStyle = "#3a3f2f";
+            gCtx.fillRect(0, 0, gStrip.width, gStrip.height);
+            gKinds.forEach((kind, ri) => {
+                const count = ground.animations[kind]?.frames[0]?.length || 0;
+                gCtx.fillStyle = "#d9e1eb";
+                gCtx.font = "600 10px 'IBM Plex Mono',monospace";
+                gCtx.fillText(kind, 8, ri * 64 + 36);
+                for (let f = 0; f < count; f++) {
+                    drawAt(gCtx, ground, kind, f, 84 + f * gCell + gCell * 0.46, ri * 64 + 36, 0.9);
+                }
+            });
+
+            status.textContent = "Live packed GV26 wetland tiles (terrain-wetland), 4 tree families × 8 versions (n-trees-wetland), and 9 ground/water details (n-ground-wetland).";
+            wrap.append(
+                figure(scene, "Wetland & jungle diorama: still brown water, lily pads, ford, wooden walkway, mud, mossy islands & trees"),
+                figure(treeStrip, "All 8 versions of every wetland/jungle tree (mangrove, palm, giant, dead)"),
+                figure(gStrip, "Ground & water detail families (reeds, moss, roots, ferns, vines, lily pads, dead log, walkway, ford)")
+            );
+            wrap.dataset.gv26Ready = "true";
+        } catch (err) {
+            status.textContent = `GV26 atlas failed to load: ${err.message}`;
+            wrap.dataset.gv26Error = String(err);
+        }
+    })();
+
+    return wrap;
+}
+
 function terrain(body) {
     const heading = (text) => el("h3", { class: "font-heading" }, text);
     const field = (rich, label) => figure(art(4 * 84, 92, (ctx) => {
@@ -871,6 +1017,7 @@ function terrain(body) {
     body.append(
         el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01), changed ground (GT13), 3D cliffs/quarries (RA04), and the M03 autotiling test map are shown below."),
         buildRa04Showcase(),
+        buildGv26Showcase(),
         buildGt13Showcase(),
         buildM03Showcase(),
         buildGt01Showcase(),
@@ -883,5 +1030,6 @@ function terrain(body) {
 export const sections = {
     terrain: { title: "Terrain", row: "DS15", render: terrain },
     "changed-ground": { title: "Changed ground & tracks", row: "GT13", render: (body) => body.append(buildGt13Showcase()) },
-    "quarry-cliffs": { title: "3D strip mines, seams & cliffs", row: "RA04", render: (body) => body.append(buildRa04Showcase()) }
+    "quarry-cliffs": { title: "3D strip mines, seams & cliffs", row: "RA04", render: (body) => body.append(buildRa04Showcase()) },
+    "wetland-jungle": { title: "Wetland & jungle", row: "GV26", render: (body) => body.append(buildGv26Showcase()) }
 };

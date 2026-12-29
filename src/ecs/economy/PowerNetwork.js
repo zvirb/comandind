@@ -12,6 +12,7 @@
  */
 
 import { BuildingComponent, TransformComponent } from "../Component.js";
+import { effectiveBuildingPowerRequired } from "../building/baseDefences.js";
 import { computeFactionPowerGrid, isBuildingOnline, lookupBuildingDef } from "./PowerGrid.js";
 
 export const OUT_OF_RANGE_MESSAGE = "No power here: build a power plant or a substation in reach";
@@ -35,7 +36,7 @@ function collectBuildings(worldOrEntities, faction, buildingDefs) {
             halfWidth: (building.footprintWidth || 0) / 2,
             halfHeight: (building.footprintHeight || 0) / 2,
             range: Math.max(0, Number(def.powerRange) || 0),
-            needsPower: (Number(def.powerRequired) || 0) > 0
+            needsPower: effectiveBuildingPowerRequired(def, building.buildingType, building.powerRequired) > 0
         });
     }
     return out.sort((a, b) => a.id - b.id);
@@ -153,8 +154,10 @@ export function networkAt(power, x, y, tileSize = 48) {
 
 /** Whether a building runs, and why not: see isBuildingOnline, plus the ones that no network reaches. */
 export function buildingPowerStatus(entity, power, buildingDefs) {
-    const def = lookupBuildingDef(buildingDefs, entity.getComponent(BuildingComponent)?.buildingType);
-    if (!((Number(def?.powerRequired) || 0) > 0)) return { online: true, reason: "ok", message: "", speed: 1 };
+    const building = entity.getComponent(BuildingComponent);
+    const buildingType = building?.buildingType;
+    const def = lookupBuildingDef(buildingDefs, buildingType);
+    if (!(effectiveBuildingPowerRequired(def, buildingType, building?.powerRequired) > 0)) return { online: true, reason: "ok", message: "", speed: 1 };
     const network = power.networkOf.get(entity.id);
     if (!network) return { online: false, reason: "out-of-range", message: OUT_OF_RANGE_MESSAGE, speed: 0 };
     if (network.grid.totalProduced <= 0) return { online: false, reason: "no-supply", message: NO_SUPPLY_MESSAGE, speed: 0 };

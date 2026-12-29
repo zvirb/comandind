@@ -24,7 +24,8 @@ export const NON_ANIMAL_SPRITE_IDS = Object.freeze([
     "n-beast-den-burrow",
     "n-beast-tracks",
     "n-beast-bones",
-    "n-sea-splash"
+    "n-sea-splash",
+    "n-sea-route-icons"
 ]);
 
 export const ANIMAL_CATEGORIES = Object.freeze([
