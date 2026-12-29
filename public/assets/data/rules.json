@@ -770,9 +770,30 @@
     }
   },
   "winScaling": [
-    { "maxSides": 2, "farShoresNeeded": 1, "townsOnMap": 3, "townsNeeded": 2, "prizesOnMap": 3, "prizesNeeded": 2 },
-    { "maxSides": 4, "farShoresNeeded": 2, "townsOnMap": 5, "townsNeeded": 3, "prizesOnMap": 5, "prizesNeeded": 3 },
-    { "maxSides": 8, "farShoresNeeded": 3, "townsOnMap": 7, "townsNeeded": 4, "prizesOnMap": 7, "prizesNeeded": 4 }
+    {
+      "maxSides": 2,
+      "farShoresNeeded": 1,
+      "townsOnMap": 3,
+      "townsNeeded": 2,
+      "prizesOnMap": 3,
+      "prizesNeeded": 2
+    },
+    {
+      "maxSides": 4,
+      "farShoresNeeded": 2,
+      "townsOnMap": 5,
+      "townsNeeded": 3,
+      "prizesOnMap": 5,
+      "prizesNeeded": 3
+    },
+    {
+      "maxSides": 8,
+      "farShoresNeeded": 3,
+      "townsOnMap": 7,
+      "townsNeeded": 4,
+      "prizesOnMap": 7,
+      "prizesNeeded": 4
+    }
   ],
   "supplyDump": {
     "capacity": 60,
@@ -781,7 +802,11 @@
     "refuelRadiusTiles": 5,
     "repairRadiusTiles": 5,
     "fieldWorksRadiusTiles": 8,
-    "fieldWorksAllowed": ["wall", "turret", "aa-site"],
+    "fieldWorksAllowed": [
+      "wall",
+      "turret",
+      "aa-site"
+    ],
     "repairHpPerSec": 12,
     "repairSteelPerHp": 0.04,
     "burnDamagePerDiesel": 4.5,
@@ -816,5 +841,15 @@
     "maxMapCoverageShare": 0.25,
     "foamWashRadiusTiles": 2.2,
     "townSprayTrustPenalty": 8
+  },
+  "workVehicles": {
+    "thinkIntervalSeconds": 1,
+    "fleeWaitSeconds": 20,
+    "avoidDangerSeconds": 180,
+    "stuckSeconds": 30,
+    "avoidBlockedSeconds": 120,
+    "dangerRadiusTiles": 10,
+    "lowHealthRepairRatio": 0.5,
+    "safeDetourMaxRatio": 2.0
   }
 }
