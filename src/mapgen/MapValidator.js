@@ -31,6 +31,7 @@ import {
     isTileReachableByGround
 } from '../map/mapFeatures.js';
 import { validateSeaConnectivity } from './SeaMapBuilder.js';
+import { validateAcrossTheWaterMap } from './AcrossTheWaterBuilder.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -111,8 +112,15 @@ class MapValidator {
             this.results.balance.valid = true;
         }
 
-        // Sea & straight-shore validation (NV08)
-        if (metadata?.waterMode === 'coast' || metadata?.waterMode === 'islands') {
+        // Sea & straight-shore validation (NV08 / M66)
+        if (metadata?.acrossWaterKind === 'two-shores' || metadata?.acrossWaterKind === 'islands') {
+            const sea = validateAcrossTheWaterMap(mapData, { alliances: metadata.alliances ?? null });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                crossingSpread: sea.crossingSpread
+            };
+        } else if (metadata?.waterMode === 'coast' || metadata?.waterMode === 'islands') {
             const sea = validateSeaConnectivity(terrain, startingPositions, {
                 waterMode: metadata.waterMode
             });
@@ -418,8 +426,8 @@ class MapValidator {
         accessibilityAnalysis.connectedAreas = connectedRegions.length;
         
         // Check if all starting positions are connected and have a buildable 5x5 HQ pad (AI34)
-        // Islands maps intentionally separate starts by open sea (NV08).
-        if (startingPositions.length > 1 && metadata?.waterMode !== 'islands') {
+        // Islands / Two shores maps intentionally separate rivals by open sea (NV08 / M66).
+        if (startingPositions.length > 1 && metadata?.waterMode !== 'islands' && !metadata?.acrossWaterKind) {
             const connectivity = this.checkStartingPositionConnectivity(
                 terrain, startingPositions, connectedRegions
             );
