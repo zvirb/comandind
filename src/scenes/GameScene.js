@@ -109,6 +109,8 @@ import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
+import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
+import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
@@ -357,6 +359,7 @@ export class GameScene {
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
+            superweapons: params.superweapons !== false,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -537,6 +540,37 @@ export class GameScene {
         this.world.addSystem(this.navalCombatSystem);
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
+        this.superweaponSystem = new SuperweaponSystem(this.world, {
+            match: this.match,
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            entityFactory: () => this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            rules: gameData.rules?.superweapons,
+            enabled: this.superweaponsEnabled,
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0,
+            onReady: ({ sideId, weaponName, x, y }) => {
+                if (sideId !== this.playerId) return;
+                this.emitAlert({ kind: "superweapon-ready", title: `${weaponName} ready`, x, y });
+                this.showNotice(`${weaponName} ready!`);
+                this.baseControls?.refresh?.();
+            },
+            onLaunch: ({ weaponName, targetX, targetY }) => {
+                this.emitAlert({ kind: "superweapon-launched", title: `Warning: ${weaponName} launched!`, x: targetX, y: targetY });
+                this.showNotice(`WARNING: ${weaponName} launched!`);
+                this.baseControls?.refresh?.();
+            },
+            onIntercepted: ({ weaponId }) => {
+                if (weaponId === "atomic-bomber") {
+                    this.showNotice("Atomic bomber shot down — payload lost!");
+                }
+            },
+            onAborted: ({ weaponName }) => {
+                this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
+            }
+        });
+        this.world.addSystem(this.superweaponSystem);
         this.carrierSystem = new CarrierSystem(this.world, {
             unitDefs: gameData.units,
             airUnitSystem: this.airUnitSystem
@@ -589,6 +623,7 @@ export class GameScene {
                 match: this.match,
                 rules
             });
+            if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -1188,6 +1223,26 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.superweaponSystem) {
+            this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        }
+        this.superweaponLook = new SuperweaponLookSystem(this.world, {
+            application,
+            camera,
+            superweaponSystem: this.superweaponSystem,
+            selectionSystem: this.selectionSystem,
+            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getPointerWorld: () => {
+                const st = this.cursorController?.state;
+                return st?.hasPointer && camera?.screenToWorld
+                    ? camera.screenToWorld(st.clientX, st.clientY, application.view)
+                    : null;
+            },
+            getWind,
+            tileSize,
+            reducedMotion
+        });
+        this.world.addSystem(this.superweaponLook);
         this.projectileSystem.onFire = (shot) => {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
@@ -3726,6 +3781,7 @@ export class GameScene {
                 weather: "sunny"
             });
             stepTownReactions(this.match, deltaTime, {
+                hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
                 simTimeMs: (this.world?.tick || 0) * 16
             });
             stepCivilianSide(this.match, {
@@ -4235,10 +4291,12 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.superweaponLook = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
+        this.superweaponSystem = null;
         this.carrierSystem = null;
         this.offshoreOilSystem = null;
         this.dayNight = null;

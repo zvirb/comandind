@@ -31,6 +31,7 @@ import {
     remanCostOf
 } from "../ecs/combat/indirectDefences.js";
 import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
+import { SUPERWEAPON_META, isSuperweaponBuilding, resolveSuperweaponKind } from "../ecs/combat/SuperweaponSystem.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
@@ -243,6 +244,9 @@ export class BaseControls {
         const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
             .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
+        this.superweaponStrip = el("div", { class: "superweapon-strip", id: "superweapon-strip", role: "status", hidden: true });
+        this.superweaponStripKey = "";
+        this.aimingSuperweaponId = null;
         this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
         if (this.panelManager) {
             this.frame = createPanelFrame({
@@ -253,7 +257,7 @@ export class BaseControls {
                 faction: this.faction,
                 closable: true,
                 resizable: true,
-                content: [this.strip.node, this.panel],
+                content: [this.superweaponStrip, this.strip.node, this.panel],
                 onDragStart: () => this.panelManager.beginDrag("build"),
                 onDragMove: (dx, dy) => this.panelManager.moveDrag("build", dx, dy),
                 onDragEnd: () => this.panelManager.endDrag("build"),
@@ -278,7 +282,7 @@ export class BaseControls {
             });
         } else {
             this.frame = null;
-            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.strip.node, this.panel);
+            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.superweaponStrip, this.strip.node, this.panel);
             document.body.appendChild(this.dock);
         }
         // Game keys are read from the canvas, so using the panel must not keep the focus
@@ -1306,20 +1310,51 @@ export class BaseControls {
         const canControlLights = Boolean(isOwnBuilding && this.base?.match && bldgComp && !bldgComp.isLinePost && !bldgComp.isWall);
         const lightState = canControlLights ? getBaseLightState(this.base.match, this.playerId, lightBase?.id ?? "all") : null;
         const goingDarkSec = lightState && lightState.goingDarkMs > 0 ? Math.ceil(lightState.goingDarkMs / 1000) : 0;
+        const swSystem = this.world?.superweaponSystem ?? null;
+        const isSuperweaponBldg = Boolean(isOwnBuilding && swSystem && isSuperweaponBuilding(entity, this.base?.buildingDefs));
+        const swSlot = isSuperweaponBldg ? swSystem.getSlot(this.playerId) : null;
+        const swWeaponId = isSuperweaponBldg
+            ? (swSlot?.weaponId ?? resolveSuperweaponKind(entity, this.base?.buildingDefs, this.faction))
+            : null;
+        const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
+        const swAiming = Boolean(isSuperweaponBldg && this.selectionSystem?.pointPickMode === "target");
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
-            canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec
+            canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
+            isSuperweaponBldg, swWeaponId, swSlot?.ready ?? false, swSlot?.pausedLowPower ?? false, swRemainSec, swAiming
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (isSuperweaponBldg && swWeaponId) {
+            const label = SUPERWEAPON_META[swWeaponId]?.name ?? swWeaponId;
+            const statusText = swSlot?.ready
+                ? `${label}: READY`
+                : (swSlot?.pausedLowPower
+                    ? `${label}: Low power — paused`
+                    : `${label}: ${Math.floor(swRemainSec / 60)}:${String(swRemainSec % 60).padStart(2, "0")}`);
+            const fireBtn = button({
+                label: swAiming ? "Click target…" : `Fire ${label}`,
+                pressed: swAiming,
+                disabled: !swSlot?.ready,
+                wide: true,
+                onClick: () => this.beginSuperweaponAim(swSlot)
+            });
+            fireBtn.id = "superweapon-fire-btn";
+            nodes.push(el(
+                "div",
+                { class: "superweapon-controls", id: "superweapon-controls" },
+                el("p", { class: `superweapon-controls__status${swSlot?.ready ? " is-ready" : ""}` }, statusText),
+                fireBtn
+            ));
+        }
         if (canControlLights && lightState) {
             const targetBaseId = lightBase ? lightBase.id : "all";
             const lightBtns = [
@@ -2357,11 +2392,73 @@ export class BaseControls {
         }
     }
 
+    beginSuperweaponAim(slot) {
+        if (!slot?.ready || typeof this.selectionSystem?.pickPoint !== "function") return;
+        this.aimingSuperweaponId = slot.weaponId;
+        this.selectionSystem.pickPoint((pt) => {
+            const weaponId = this.aimingSuperweaponId ?? slot.weaponId;
+            this.aimingSuperweaponId = null;
+            if (pt) {
+                this.send(COMMAND_TYPES.SUPERWEAPON, { weaponId, x: pt.x, y: pt.y });
+            }
+            this.refresh();
+        }, "target");
+        this.refresh();
+    }
+
+    updateSuperweaponStrip() {
+        const sw = this.world?.superweaponSystem ?? null;
+        if (!sw || !this.superweaponStrip) {
+            if (this.superweaponStrip) this.superweaponStrip.hidden = true;
+            return;
+        }
+        const slot = sw.getSlot(this.playerId);
+        const activeStrikes = sw.activeStrikes || [];
+        const aiming = this.selectionSystem?.pointPickMode === "target";
+        if (!aiming) this.aimingSuperweaponId = null;
+        const remainSec = slot ? Math.max(0, Math.ceil((slot.requiredMs - slot.chargeMs) / 1000)) : 0;
+        const strikeSig = activeStrikes.map((s) => `${s.strikeId}:${s.weaponId}:${s.phase}:${Math.ceil((s.raiseRemainingMs || 0) / 1000)}:${Math.ceil((s.flightRemainingMs || 0) / 1000)}`).join("|");
+        const key = `${slot?.weaponId ?? ""}:${slot?.ready ?? ""}:${slot?.pausedLowPower ?? ""}:${remainSec}:${aiming}:${strikeSig}`;
+        if (key === this.superweaponStripKey) return;
+        this.superweaponStripKey = key;
+
+        const children = [];
+        if (slot) {
+            const label = SUPERWEAPON_META[slot.weaponId]?.name ?? slot.weaponId;
+            const timeText = slot.ready
+                ? (aiming ? "Click target…" : "READY")
+                : (slot.pausedLowPower ? "Low power" : `${Math.floor(remainSec / 60)}:${String(remainSec % 60).padStart(2, "0")}`);
+            const btn = button({
+                label: `${label} — ${timeText}`,
+                pressed: aiming,
+                disabled: !slot.ready,
+                wide: true,
+                onClick: () => this.beginSuperweaponAim(slot)
+            });
+            btn.id = "superweapon-ready-btn";
+            btn.className += ` superweapon-strip__btn${slot.ready ? " is-ready" : ""}`;
+            children.push(btn);
+        }
+        for (const s of activeStrikes) {
+            if (s.dropped) continue;
+            const name = SUPERWEAPON_META[s.weaponId]?.name ?? s.weaponId;
+            const msg = s.phase === "raising"
+                ? `Warning: ${name} raising (${Math.max(1, Math.ceil(s.raiseRemainingMs / 1000))}s)`
+                : (s.weaponId === "atomic-bomber"
+                    ? `Warning: ${name} airborne!`
+                    : `Warning: ${name} incoming (${Math.max(1, Math.ceil((s.flightRemainingMs || 0) / 1000))}s)`);
+            children.push(el("p", { class: "superweapon-strip__warn" }, msg));
+        }
+        this.superweaponStrip.hidden = children.length === 0;
+        if (children.length > 0) this.superweaponStrip.replaceChildren(...children);
+    }
+
     refresh() {
         this.placeDock();
         this.updateLineButtons();
         this.updateUnitCard();
         this.updateBuildingBox();
+        this.updateSuperweaponStrip();
         this.updateOrders();
         this.hideLineParts();
         this.updateList();

@@ -1135,6 +1135,47 @@ export const COMMANDS = {
             scene.baseControls?.refresh?.();
             return `Container quay demo (${dirKey}, facing=${facing}, ${side}) at (${tx},${ty})`;
         }
+    },
+    superweapon: {
+        usage: "superweapon <ready|fire> [weapon|a|b|c] [tx,ty] [a|b|c]",
+        help: "Charge a side's superweapon or fire atomic-bomber / crystal-gas-rocket / splinter-missile",
+        run(scene, args) {
+            const sw = scene.superweaponSystem ?? scene.world?.superweaponSystem;
+            if (!sw) throw new CheatError("Superweapon system is not active.");
+            const sub = (args[0] || "").toLowerCase();
+            if (sub === "ready") {
+                const side = parseFaction(args[1], scene.match);
+                const slot = sw.setReady(side);
+                if (!slot) throw new CheatError("Superweapons are disabled for this match.");
+                scene.baseControls?.refresh?.();
+                return `${slot.weaponId} is ready for ${side}`;
+            }
+            if (sub === "fire") {
+                const knownWeapons = new Set(["atomic-bomber", "crystal-gas-rocket", "splinter-missile"]);
+                let weaponId = null;
+                let idx = 1;
+                if (knownWeapons.has((args[idx] || "").toLowerCase())) {
+                    weaponId = args[idx].toLowerCase();
+                    idx++;
+                }
+                const ts = scene.tileMap?.tileSize ?? 48;
+                const cam = scene.services?.camera;
+                let targetX = cam ? (cam.x + (cam.screenWidth / (cam.scale || 1)) * 0.5) : ts * 32;
+                let targetY = cam ? (cam.y + (cam.screenHeight / (cam.scale || 1)) * 0.5) : ts * 32;
+                if (args[idx] && /^\d+(?:\.\d+)?,\d+(?:\.\d+)?$/.test(args[idx])) {
+                    const [tx, ty] = args[idx].split(",").map(Number);
+                    targetX = (tx + 0.5) * ts;
+                    targetY = (ty + 0.5) * ts;
+                    idx++;
+                }
+                const side = parseFaction(args[idx], scene.match);
+                const res = sw.fire(side, { weaponId, x: targetX, y: targetY, force: true });
+                if (!res?.ok) throw new CheatError(`Superweapon refused: ${res?.reason || "unknown"}`);
+                scene.baseControls?.refresh?.();
+                return `Fired ${res.weaponId} (${side}) at (${Math.round(res.targetX / ts)},${Math.round(res.targetY / ts)})`;
+            }
+            throw new CheatError("Use superweapon ready [a|b|c] or superweapon fire [atomic-bomber|crystal-gas-rocket|splinter-missile] [tx,ty] [a|b|c]");
+        }
     }
 };
 

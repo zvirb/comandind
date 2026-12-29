@@ -35,6 +35,7 @@ import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch 
 import { RESOURCE_IDS, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
+import { isSuperweaponBuildingDef } from "../combat/SuperweaponSystem.js";
 import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLine } from "../economy/NetworkLines.js";
 import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import {
@@ -297,8 +298,10 @@ export class BaseBuildingSystem extends System {
         const side = this.resolveSide(sideOrFaction);
         const faction = this.factionOf(side);
         const sea = this.hasMapSea();
+        const allowSuperweapons = this.match?.superweapons !== false;
         const defs = rosterForFaction(this.buildingDefs, faction, "buildings")
-            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def)));
+            .filter((def) => !this.isYard(def.id) && def.buildMenu !== false && (sea || !needsSea(def.id, def))
+                && (allowSuperweapons || !isSuperweaponBuildingDef(def, def.id, this.buildingDefs, faction)));
         return buildOptions(defs, this.rules.techTiers, ownedBuildings(this.entities, side, this.buildingDefs), this.researchedTiersOf(side));
     }
 

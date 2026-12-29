@@ -215,6 +215,19 @@ export {
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
 export {
+    SUPERWEAPON_KINDS,
+    SUPERWEAPON_META,
+    DEFAULT_SUPERWEAPON_RULES,
+    superweaponKindForFaction,
+    isSuperweaponBuildingDef,
+    isSuperweaponBuilding,
+    resolveSuperweaponKind,
+    getSuperweaponRadiusTiles,
+    predictGasDrift,
+    computeSplinterDartAssignments,
+    SuperweaponSystem
+} from "./combat/SuperweaponSystem.js";
+export {
     DEFAULT_VETERANCY_RULES,
     VeterancySystem,
     awardEntityMilliXp,
