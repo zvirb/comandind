@@ -171,4 +171,65 @@ describe("Stats: Faction B buildings (SB-W24, SB-B18, SB-B19, SB-B20, SB-B21, SB
         expect(buildings.get("crushing-yard").bringsUnit).toBe("harvester");
         expect(buildings.get("tent-camp").trains).toContain("militia-fighter");
     });
+
+    test.each([
+        ["desert-workshop", "NALF Desert Workshop", 5, 5, 1, "factory", 23],
+        ["scrapyard", "NALF Breaker's Yard", 5, 5, 2, "repair", 14],
+        ["listening-post", "NALF Radio Listening Post", 2, 2, 2, "radar", 11],
+        ["cave-arsenal", "NALF Cave Arsenal", 3, 3, 3, "tech", 17],
+        ["dug-in-gun", "NALF Dug-in Gun", 1, 1, 1, "turret", 7],
+        ["quad-gun-pit", "NALF Quad Gun Pit", 1, 1, 2, "aa-site", 9],
+        ["tunnel-entrance", "NALF Tunnel Entrance", 1, 1, 2, null, 5],
+        ["minefield", "NALF Minefield", 1, 1, 2, null, 3]
+    ])("NALF building %s (%s) is factionB-only and configured (SB-W06..SB-W13)", (id, name, w, h, tier, roleOrCovers, buildTime) => {
+        const def = buildings.get(id);
+        expect(def).toBeDefined();
+        expect(def.name).toBe(name);
+        expect(def.factions).toEqual(["factionB"]);
+        expect(def.width).toBe(w);
+        expect(def.height).toBe(h);
+        expect(def.tier).toBe(tier);
+        expect(def.buildTime).toBe(buildTime);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+        if (roleOrCovers) {
+            expect(def.role).toBe(roleOrCovers);
+            expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).not.toContain(roleOrCovers);
+        }
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        expect(rosterForFaction(buildings, "factionB", "buildings").map((b) => b.id)).toContain(id);
+        expect(rosterForFaction(buildings, "factionA", "buildings").map((b) => b.id)).not.toContain(id);
+        expect(rosterForFaction(buildings, "factionC", "buildings").map((b) => b.id)).not.toContain(id);
+
+        const world = new World();
+        const factory = new EntityFactory(world, {
+            units: normalizeDefinitions(raw.units),
+            buildings,
+            rules: raw.rules,
+            getUnitInfo: () => null,
+            getBuildingInfo: (bid) => buildings.get(bid) ?? null,
+            getPlaceholderTexture: () => PIXI.Texture.EMPTY,
+            getFactionColor: () => 0xd97706,
+            getTileSize: () => 48
+        });
+        const entity = factory.createBuilding(id, 240, 240, "factionB");
+        expect(entity.getComponent(BuildingComponent).buildingType).toBe(id);
+    });
+
+    test("SB-W08..SB-W13 wire listening-post intercept, cave-arsenal armour, wall anchors, tunnels and minefield", () => {
+        expect(buildings.get("listening-post").effects?.radioIntercept?.showsEnemyOrders).toBe(true);
+        expect(buildings.get("cave-arsenal").armour).toBe("concrete");
+        expect(buildings.get("cave-arsenal").capabilities).toEqual([]);
+        expect(buildings.get("dug-in-gun").powerRequired).toBe(0);
+        expect(buildings.get("dug-in-gun").effects?.stealthUntilFiring).toBe(true);
+        expect(buildings.get("dug-in-gun").effects?.wallAnchor).toBe(true);
+        expect(buildings.get("quad-gun-pit").effects?.wallAnchor).toBe(true);
+        expect(buildings.get("tunnel-entrance").effects?.infantryTunnelNetwork?.linksOwnedEntrances).toBe(true);
+        expect(buildings.get("minefield").blocksGround).toBe(false);
+        expect(buildings.get("minefield").effects?.hiddenMinefield?.revealedBy).toContain("mine-detector");
+    });
 });

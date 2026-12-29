@@ -144,7 +144,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "supply-dump", "command-post"]);
-        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks"]));
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site"]));
         expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
         expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall"]));
@@ -212,8 +212,9 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(aMenu).not.toContain("barracks");
         expect(aMenu).not.toContain("command-post");
         expect(bMenu).toContain("crushing-yard");
-        expect(bMenu).toContain("factory");
+        expect(bMenu).toContain("desert-workshop");
         expect(bMenu).toContain("tent-camp");
+        expect(bMenu).not.toContain("factory");
         expect(bMenu).not.toContain("refinery");
         expect(bMenu).not.toContain("barracks");
         expect(bMenu).not.toContain("ore-works");
@@ -333,7 +334,7 @@ describe("F19 capabilities and per-faction rosters", () => {
 
         // ArmyComposer chooses factionA's own units and producers
         expect(getProducerForUnit("line-tank", units, buildings, "factionA")).toBe("tank-works");
-        expect(getProducerForUnit("main-tank", units, buildings, "factionB")).toBe("factory");
+        expect(getProducerForUnit("main-tank", units, buildings, "factionB")).toBe("desert-workshop");
         const mixA = computeDesiredComposition({
             faction: "factionA",
             completedBuildings: new Set(["command-post", "coal-power-station", "ore-works", "hut-camp", "tank-works"]),
