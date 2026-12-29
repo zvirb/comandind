@@ -400,6 +400,7 @@ export class SkirmishMatchAI {
                 lastCheatTick: 0,
                 lastDeployOrderMs: new Map(),
                 lastBuildOrderMs: -Infinity,
+                lastSecondaryOrderMs: -Infinity,
                 lastPlaceOrderMs: -Infinity,
                 lastLogisticsMs: -Infinity
             });
@@ -1043,16 +1044,21 @@ export class SkirmishMatchAI {
             hasExpansionSite,
             yardCount: yards.length
         };
-        let command = ctrl.economist.nextCommand(yard, simTimeMs, knows);
-        if (!command && yards.length > 1) {
+        const command = ctrl.economist.nextCommand(yard, simTimeMs, knows);
+        if (command) {
+            ctrl.lastBuildOrderMs = simTimeMs;
+            this._enqueue(ctrl, command.type, command.payload, tick);
+        }
+        if (yards.length > 1 && simTimeMs - ctrl.lastSecondaryOrderMs >= Math.max(ctrl.cadence.buildMs, 4000)) {
             for (const secYard of yards.slice(1)) {
-                command = ctrl.economist.nextSecondaryCommand(secYard, simTimeMs, knows);
-                if (command) break;
+                const secCmd = ctrl.economist.nextSecondaryCommand(secYard, simTimeMs, knows);
+                if (secCmd) {
+                    ctrl.lastSecondaryOrderMs = simTimeMs;
+                    this._enqueue(ctrl, secCmd.type, secCmd.payload, tick);
+                    break;
+                }
             }
         }
-        if (!command) return;
-        ctrl.lastBuildOrderMs = simTimeMs;
-        this._enqueue(ctrl, command.type, command.payload, tick);
     }
 
     _stepTactics(ctrl, visibleEnemyIds, simTimeMs, tick) {

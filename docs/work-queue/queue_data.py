@@ -10091,6 +10091,30 @@ RUN_CHOICES = [
         "instead_of": ["100% on killing blow only", "100% on damage dealt only"],
         "why": "U15 requires XP from both damage and kills while DS20 calibrates the five rank thresholds to 1.0x target cost per kill; a 50/50 split preserves exact solo-kill thresholds while rewarding units that deal heavy damage without landing the last shot.",
     },
+    {
+        "date": "2026-12-28", "job": "AI41", "question": "How should faction tastes, difficulty scaling, and future AI45 styles combine for base building?",
+        "chose": "One frozen weight table (`src/ai/economy/buildWeights.js`) multiplying faction taste, difficulty delay/scale/cap, and optional style multipliers",
+        "instead_of": ["Hard-coded per-faction branches inside BaseEconomist", "Separate config files per difficulty"],
+        "why": "Keeps UNCC walls/guns, NALF spread/expansion, and GEC tech tastes explicit and lets AI45 plug its six styles straight into resolveBuildWeights without branching.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI41", "question": "When and how should a computer player found and link a second base?",
+        "chose": "Once past the 10-minute / 10-unit milestone with near seams taken or >= 3 working mines and surplus, probe a passable HQ spot >= 26 tiles from all depots (escaping the 5x5 HQ footprint), send a builder escorted by 2-3 idle combat units excluded from waves, step Base 2 on its own 4s+ cadence, guard AI10 against duplicate constructing hubs, and let LineNetworkController exclusively place substation/rail-station at 2+ bases",
+        "instead_of": ["Allowing secondary HQs inside BASE_REACH_TILES (20)", "Leaving Base 2 idle whenever Base 1 returned a command", "Letting SkirmishMatchAI place substation/rail-station after an 8s delay"],
+        "why": "A 26-tile separation guarantees BaseStockSystem creates a distinct second base for AI10 to link; excluding constructing hubs and stopping early placement eliminated a 14-31 rail-station spam loop exposed in real 20-minute matches.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI41", "question": "How should computer players place defences, walls, and spread-out bases?",
+        "chose": "Place turrets on the perimeter facing recent attack spots (spaced >= 4 tiles apart), short 2-4 tile wall segments 1-2 tiles ahead avoiding roads/aprons/exits, and keep NALF opening buildings compact until the first factory stands before applying a gentle 2-tile spread penalty",
+        "instead_of": ["Spreading opening 2x2 buildings across the HQ clearing", "Packing all guns beside the HQ"],
+        "why": "Spreading NALF before the factory stood broke 5x5 factory placement on seed 5; spacing guns forward protects approaches without blocking vehicles or harvesters.",
+    },
+    {
+        "date": "2026-12-28", "job": "AI41", "question": "How should computer players prevent idle stock and finish Tier 2/3 research under shipped prices?",
+        "chose": "Burn dirty coal under surplus while dirty-energy < 8, pre-stage copper/crystal/diesel once Tier 2 research reaches 80%, start Tier 3 research without a local oil rig when diesel >= 12 and clean-energy >= 1, trim overflowing food (>= 58 primary / >= 40 secondary) and diesel (>= 24 per base) on throttled cooldowns, and add low-priority superSurplus building sinks",
+        "instead_of": ["Waiting for an oil rig before starting Tier 3 research", "Trading concrete/steel in a pre-order loop", "Leaving hard building caps with unspent thousands"],
+        "why": "Baseline matches stalled at 6 building kinds and 89-93% Tier 2 research with steel piling past 750; the tuned rules push all three factions to 13-14 kinds, 11-17 guns, 4 mines, 2 linked bases, and 1.3-2.2 minutes of unused stock at 20 minutes.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
