@@ -64,6 +64,14 @@ import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
 import { clearInfantryProne } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
 import {
+    clearWorkVehiclePark,
+    setKindAutoWork,
+    setWorkVehicleParked
+} from "../ecs/economy/workVehicleRules.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import {
     DEFAULT_LOAD_RADIUS_TILES,
     DEFAULT_UNLOAD_RADIUS_TILES,
     TransportComponent,
@@ -118,7 +126,8 @@ export const COMMAND_TYPES = Object.freeze({
     CIVILIAN_ORDER: "civilian_order",
     TOWN_RESEARCH: "town_research",
     TOWN_REQUEST_ACTION: "town_request_action",
-    CONVERT_VEHICLE: "convert_vehicle"
+    CONVERT_VEHICLE: "convert_vehicle",
+    SET_AUTO_WORK: "set_auto_work"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -223,6 +232,13 @@ function sanitizePayload(type, rawPayload = {}) {
     case COMMAND_TYPES.REFUEL:
     case COMMAND_TYPES.SCATTER:
         return { entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const out = { enabled: Boolean(p.enabled) };
+        if (Array.isArray(p.entityIds) && p.entityIds.length > 0) out.entityIds = normalizeEntityIds(p.entityIds);
+        if (isNonEmptyString(p.unitType)) out.unitType = p.unitType;
+        if (isNonEmptyString(p.faction)) out.faction = p.faction;
+        return out;
+    }
     case COMMAND_TYPES.GUARD: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -504,6 +520,12 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.REFUEL:
     case COMMAND_TYPES.SCATTER:
         validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.SET_AUTO_WORK:
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
+        if ((!Array.isArray(p.entityIds) || p.entityIds.length === 0) && !isNonEmptyString(p.unitType)) {
+            errors.push("entityIds or unitType is required");
+        }
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
@@ -898,6 +920,7 @@ export function executeCommand(command, context = {}) {
     switch (type) {
     case COMMAND_TYPES.MOVE: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        for (const e of entities) clearWorkVehiclePark(e);
         const steadyEntities = [];
         const affectedIds = [];
         const nav = pathfindingSystem?.nav ?? null;
@@ -1038,6 +1061,7 @@ export function executeCommand(command, context = {}) {
             if (movement) movement.brake(entity.getComponent(VelocityComponent), entity.getComponent(TransformComponent));
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
+            setWorkVehicleParked(entity, true);
             if (ai) {
                 ai.behaviorType = "idle";
                 ai.isOnOrders = false;
@@ -1413,18 +1437,72 @@ export function executeCommand(command, context = {}) {
             const ai = entity.getComponent(AIComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
+            clearWorkVehiclePark(entity);
+            const unit = entity.getComponent(UnitComponent);
+            const harv = entity.getComponent(HarvesterComponent);
+            const mt = entity.getComponent(MetalTruckComponent);
             if (ai) ai.behaviorType = "harvest";
             if (targetEntity && targetEntity.active) {
                 const tPos = targetEntity.getComponent(TransformComponent);
+                const tBldg = targetEntity.getComponent(BuildingComponent);
+                const tRes = targetEntity.getComponent(ResourceNodeComponent);
+                const isRefinery = Boolean(tBldg && !tBldg.constructing && tBldg.isDropoff);
+                if (isRefinery) {
+                    // Explicit click on a refinery unloads immediately, even if half full!
+                    if (harv) {
+                        harv.homeRefineryId = targetEntity.id;
+                        harv.targetResourceNode = null;
+                        harv.state = "returning";
+                    }
+                    if (mt) {
+                        mt.homeRefineryId = targetEntity.id;
+                        mt.refineryChosen = true;
+                        mt.targetExtractorId = null;
+                        mt.state = "returning";
+                    }
+                    if (unit) unit.workOrder = { mode: "unload", targetId: targetEntity.id };
+                } else if (tRes && harv) {
+                    harv.targetResourceNode = tRes;
+                    harv.state = "moving_to_resource";
+                    if (unit) unit.workOrder = { mode: "harvest", targetId: targetEntity.id };
+                } else if (targetEntity.hasComponent(MobileMineComponent) && mt) {
+                    mt.targetExtractorId = targetEntity.id;
+                    mt.state = "moving_to_mine";
+                    if (unit) unit.workOrder = { mode: "mine", targetId: targetEntity.id };
+                } else if (unit) {
+                    unit.workOrder = { mode: "work", targetId: targetEntity.id };
+                }
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { targetId: targetEntity.id }, payload.queued);
             } else {
+                if (unit) unit.workOrder = { mode: "area", x: payload.x, y: payload.y };
                 if (movement) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { x: payload.x, y: payload.y }, payload.queued);
             }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const affectedIds = [];
+        const enabled = Boolean(payload.enabled);
+        if (payload.unitType) {
+            const side = payload.faction || playerId;
+            setKindAutoWork(context?.match, side, payload.unitType, enabled);
+        }
+        if (Array.isArray(payload.entityIds) && payload.entityIds.length > 0) {
+            for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+                const u = entity.getComponent(UnitComponent);
+                if (u) {
+                    u.autoWorkEnabled = enabled;
+                    if (!enabled) u.waitReason = "auto-off";
+                    else if (u.waitReason === "auto-off") u.waitReason = null;
+                }
+                affectedIds.push(entity.id);
+            }
+        }
+        return { ...base, ok: affectedIds.length > 0 || Boolean(payload.unitType), affectedIds };
     }
 
     case COMMAND_TYPES.DEPLOY: {
