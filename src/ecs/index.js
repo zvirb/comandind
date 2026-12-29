@@ -161,6 +161,30 @@ export {
     BuildingDamageSystem
 } from "./combat/BuildingDamageSystem.js";
 export {
+    FLAMMABILITY,
+    DEFAULT_FIRE_RULES,
+    BuildingFireComponent,
+    BuildingFireSystem,
+    flammabilityOf,
+    igniteEntity,
+    extinguishEntity,
+    extinguishInRadius,
+    igniteFromGroundFire,
+    isSeparatedByRoad
+} from "./combat/BuildingFireSystem.js";
+export {
+    MAX_PIER_BERTHS,
+    PIER_MOOR_RADIUS_TILES,
+    PIER_BOARD_SPEED_MULTIPLIER,
+    BEACH_BOARD_SECONDS,
+    PIER_BOARD_SECONDS,
+    isPierBuilding,
+    canBuildOrRepairShips,
+    PierDockComponent,
+    getPierBerthSpots,
+    PierSystem
+} from "./building/pier.js";
+export {
     DEFAULT_WRECK_DURATION_MS,
     DEFAULT_MAX_WRECKS,
     WRECK_CLASSES,
@@ -264,6 +288,26 @@ export {
     killPassengers
 } from "./transport/UnitTransportSystem.js";
 export {
+    UNDER_FIRE_POLICIES,
+    WAVE_PHASES,
+    WAVE_MODES,
+    DEFAULT_BOMBARD_SECONDS,
+    MIN_BOMBARD_SECONDS,
+    MAX_BOMBARD_SECONDS,
+    TURN_BACK_LOSS_RATIO,
+    clampBombardSeconds,
+    proposeLandingWaves,
+    isStormActive,
+    computeFormationOffsets,
+    avoidWreckPosition,
+    beachKey,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation,
+    serializeWaveLandings,
+    restoreWaveLandings,
+    WaveLandingSystem
+} from "./transport/WaveLandingSystem.js";
+export {
     DEFAULT_SINK_SECONDS,
     ShipTurretComponent,
     SinkingShipComponent,
@@ -283,6 +327,22 @@ export {
     triggerOffshoreOilSlick,
     OffshoreOilSystem
 } from "./economy/OffshoreOilSystem.js";
+export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./economy/SupplyDumpSystem.js";
 export {
     STEALTH_KINDS,
     DEFAULT_STEALTH_RULES,
