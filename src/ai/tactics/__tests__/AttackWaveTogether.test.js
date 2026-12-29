@@ -93,3 +93,34 @@ test("a few shaken crews don't turn back a wave that is far stronger than what i
     expect(step(launch(), 1000, wave(), { enemyDefenders: [guard(1, 152)] }).state).toBe(WAVE_STATES.ATTACKING);
     expect(step(launch(), 1000, wave(), { enemyDefenders: [1, 2, 3, 4].map((id) => guard(id, 152)) }).action).toBe("retreat");
 });
+
+test("formed vanguard assaults an unguarded or outmatched building without waiting on distant followers", () => {
+    const planner = makePlanner();
+    step(planner, 0, at(0, 0, 0, 0));
+    const front = [tank(1, 181), tank(2, 180), tank(3, 181)];
+    const followers = [tank(5, 10), tank(6, 12)];
+    const stop = step(planner, 1000, [...front, ...followers]);
+    expect(stop.action).toBe("form-up");
+    const assault = step(planner, 2000, [...front, ...followers]);
+    expect(assault).toMatchObject({ action: "retarget", target: { id: 90 }, command: { type: COMMAND_TYPES.ATTACK } });
+
+    // Even with a weak guard present, 3x2=6 >= 2*1.3=2.6 and 3*2 >= 4 lets the formed vanguard go in immediately
+    const guarded = makePlanner();
+    step(guarded, 0, at(0, 0, 0, 0));
+    const enemyDefenders = [guard(1, 200, 2)];
+    step(guarded, 1000, [...front, ...followers], { enemyDefenders });
+    expect(step(guarded, 2000, [...front, ...followers], { enemyDefenders })).toMatchObject({ action: "retarget", target: { id: 90 } });
+});
+
+test("non-building targets do not trigger the 20-tile final staging halt, and GATHERING prioritizes buildings", () => {
+    const lead = { id: "near-9", type: "unit", x: 200 * TILE, y: 0, health: 1, maxHealth: 1 };
+    const planner = makePlanner();
+    step(planner, 0, at(0, 0, 0, 0), { enemyTargets: [lead] });
+    expect(step(planner, 1000, at(185, 185, 185, 185), { enemyTargets: [lead] }).action).toBe("retarget");
+
+    const ghostUnit = { id: 77, type: "scout", x: 50 * TILE, y: 0, health: 1, maxHealth: 1, certainty: 0.9 };
+    const pickPlanner = makePlanner();
+    const res = step(pickPlanner, 0, at(0, 0, 0, 0), { enemyTargets: [ghostUnit, refinery] });
+    expect(res.launched).toBe(true);
+    expect(pickPlanner.currentTargetId).toBe(90);
+});
