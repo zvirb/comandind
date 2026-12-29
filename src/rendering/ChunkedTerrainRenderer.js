@@ -30,6 +30,13 @@ import { multiplyTint } from "../game/dayNight.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { changedGroundFrame } from "./changedGroundCatalog.js";
 import { WET_STEPS, getWetStepAt } from "../map/wetGround.js";
+import {
+    BURN_BLACK_CHAR_MIN,
+    BURN_GREY_ASH_MIN,
+    SHELL_CRATER_LARGE_MIN,
+    SHELL_CRATER_SMALL_MIN,
+    isCraterWaterFilled
+} from "../map/shelledAndBurntGround.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
@@ -653,6 +660,156 @@ export class ChunkedTerrainRenderer {
     }
 
     /**
+     * Render shelled ground (`churned`, `crater-small-dry/wet`, `crater-large-dry/wet`)
+     * and burnt/regrowing ground (`scorched`, `ash-regrowth`) using GT13 `changed-ground`
+     * sprites with a 1-tile margin across chunk borders (M21).
+     */
+    _createBattleGroundOverlay(rect, tileSize) {
+        if (!this.ground || this.ground.blockCount === 0) return null;
+        const overlayBiome = this.tileAtlas?.hasSprite?.("changed-ground", this.biome)
+            ? this.biome
+            : (this.tileAtlas?.hasSprite?.("changed-ground", "temperate") ? "temperate" : null);
+        const ws = this.ground?.tileMap?.wetState ?? this.grid?.wetState ?? null;
+        const adapter = {
+            width: this.grid.width,
+            height: this.grid.height,
+            terrain: this.grid.tiles,
+            biome: this.biome,
+            ground: this.ground,
+            wetState: ws
+        };
+        const sprites = [];
+        const fallbackBurns = [];
+        const fallbackCraters = [];
+        const scale = tileSize / 48;
+        const mapW = this.grid.width;
+        const mapH = this.grid.height;
+        const minX = Math.max(0, rect.x0 - 1);
+        const maxX = Math.min(mapW - 1, rect.x0 + rect.width);
+        const minY = Math.max(0, rect.y0 - 1);
+        const maxY = Math.min(mapH - 1, rect.y0 + rect.height);
+
+        const isCraterPeak = (tx, ty, shelled, radius) => {
+            const selfIdx = ty * mapW + tx;
+            const selfLarge = shelled >= SHELL_CRATER_LARGE_MIN;
+            for (let dy = -radius; dy <= radius; dy++) {
+                const ny = ty + dy;
+                if (ny < 0 || ny >= mapH) continue;
+                for (let dx = -radius; dx <= radius; dx++) {
+                    if (dx === 0 && dy === 0) continue;
+                    const nx = tx + dx;
+                    if (nx < 0 || nx >= mapW) continue;
+                    const ns = this.ground.getShelled(nx, ny);
+                    if (!selfLarge && ns >= SHELL_CRATER_LARGE_MIN && Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+                        return false;
+                    }
+                    if (ns > shelled) return false;
+                    if (ns === shelled && (ny * mapW + nx) < selfIdx) return false;
+                }
+            }
+            return true;
+        };
+
+        for (let ty = minY; ty <= maxY; ty++) {
+            const ly = ty - rect.y0;
+            for (let tx = minX; tx <= maxX; tx++) {
+                const t = this.grid.tiles[ty * mapW + tx];
+                if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
+                const burnt = this.ground.getBurnt(tx, ty);
+                const shelled = this.ground.getShelled(tx, ty);
+                if (burnt === 0 && shelled === 0) continue;
+
+                const lx = tx - rect.x0;
+                const h = tileHash(tx, ty);
+                const jx = (lx + 0.5 + (h - 0.5) * 0.24) * tileSize;
+                const jy = (ly + 0.5 + ((h * 11) % 1 - 0.5) * 0.24) * tileSize;
+                const variant = (tx * 7 + ty * 13) & 3;
+                const isLarge = shelled >= SHELL_CRATER_LARGE_MIN;
+                const isSmall = !isLarge && shelled >= SHELL_CRATER_SMALL_MIN;
+                const peakCrater = (isLarge || isSmall) && isCraterPeak(tx, ty, shelled, isLarge ? 2 : 1);
+
+                // Continuous organic char/ash/regrowth is drawn by groundBorderSurface.js; keep sprite decals sparse.
+                if (burnt > 0 && !peakCrater && h > 0.66) {
+                    const isChar = burnt >= BURN_BLACK_CHAR_MIN;
+                    const isAsh = !isChar && burnt >= BURN_GREY_ASH_MIN;
+                    const anim = isChar ? "scorched" : "ash-regrowth";
+                    const strength = isChar
+                        ? (burnt >= 220 ? 2 : (burnt >= 185 ? 1 : 0))
+                        : (isAsh ? (burnt >= 125 ? 2 : 1) : (burnt >= 45 ? 1 : 0));
+                    const alpha = isChar
+                        ? Math.min(0.62, 0.34 + ((burnt - BURN_BLACK_CHAR_MIN) / 95) * 0.28)
+                        : (isAsh ? 0.38 : 0.14 + (burnt / BURN_GREY_ASH_MIN) * 0.20);
+                    if (overlayBiome) {
+                        const tex = this.tileAtlas.getSpriteTexture("changed-ground", overlayBiome, anim, changedGroundFrame(strength, variant));
+                        if (tex) {
+                            const s = new PIXI.Sprite({ texture: tex });
+                            s.anchor.set(0.5, 0.5);
+                            s.position.set(jx, jy);
+                            s.scale.set(scale * (0.95 + h * 0.23));
+                            s.alpha = alpha;
+                            sprites.push(s);
+                        }
+                    } else {
+                        fallbackBurns.push({
+                            x: jx,
+                            y: jy,
+                            r: tileSize * (isChar ? 0.54 : 0.48),
+                            color: isChar ? 0x1a1714 : 0x56524b,
+                            alpha: alpha * 0.72
+                        });
+                    }
+                }
+
+                if (shelled > 0) {
+                    if (peakCrater) {
+                        const wet = isCraterWaterFilled(adapter, tx, ty);
+                        const anim = isLarge
+                            ? (wet ? "crater-large-wet" : "crater-large-dry")
+                            : (wet ? "crater-small-wet" : "crater-small-dry");
+                        const strength = isLarge
+                            ? (shelled >= 225 ? 2 : (shelled >= 195 ? 1 : 0))
+                            : (shelled >= 140 ? 2 : (shelled >= 110 ? 1 : 0));
+                        const alpha = isLarge ? 0.98 : 0.90;
+                        if (overlayBiome) {
+                            const tex = this.tileAtlas.getSpriteTexture("changed-ground", overlayBiome, anim, changedGroundFrame(strength, variant));
+                            if (tex) {
+                                const s = new PIXI.Sprite({ texture: tex });
+                                s.anchor.set(0.5, 0.5);
+                                s.position.set(jx, jy);
+                                s.scale.set(scale * (isLarge ? 1.24 : 0.96) * (0.94 + h * 0.14));
+                                s.alpha = alpha;
+                                sprites.push(s);
+                            }
+                        } else {
+                            fallbackCraters.push({ x: jx, y: jy, r: tileSize * (isLarge ? 0.44 : 0.30), wet });
+                        }
+                    } else if (h > 0.66) {
+                        const strength = shelled >= 52 ? 2 : (shelled >= 26 ? 1 : 0);
+                        const alpha = 0.28 + Math.min(1, shelled / SHELL_CRATER_SMALL_MIN) * 0.30;
+                        if (overlayBiome) {
+                            const tex = this.tileAtlas.getSpriteTexture("changed-ground", overlayBiome, "churned", changedGroundFrame(strength, variant));
+                            if (tex) {
+                                const s = new PIXI.Sprite({ texture: tex });
+                                s.anchor.set(0.5, 0.5);
+                                s.position.set(jx, jy);
+                                s.scale.set(scale * (0.95 + h * 0.23));
+                                s.alpha = alpha;
+                                sprites.push(s);
+                            }
+                        } else {
+                            fallbackCraters.push({ x: jx, y: jy, r: tileSize * 0.24, wet: false, churn: true });
+                        }
+                    }
+                }
+            }
+        }
+
+        return sprites.length > 0 || fallbackBurns.length > 0 || fallbackCraters.length > 0
+            ? { sprites, fallbackBurns, fallbackCraters }
+            : null;
+    }
+
+    /**
      * Draw one chunk into its cached RenderTexture using the reusable scratch Graphics.
      */
     _buildChunk(cx, cy) {
@@ -865,6 +1022,27 @@ export class ChunkedTerrainRenderer {
         if (roadSprites?.ground) {
             this._stamp(entry.texture, [roadSprites.ground.sprite]);
             roadSprites.ground.texture.destroy(true);
+        }
+        const battleOverlay = this._createBattleGroundOverlay(rect, tileSize);
+        if (battleOverlay) {
+            if (battleOverlay.fallbackBurns.length > 0 || battleOverlay.fallbackCraters.length > 0) {
+                g.clear();
+                for (const b of battleOverlay.fallbackBurns) {
+                    g.circle(b.x, b.y, b.r).fill({ color: b.color, alpha: b.alpha });
+                }
+                for (const c of battleOverlay.fallbackCraters) {
+                    if (c.churn) {
+                        g.circle(c.x, c.y, c.r).fill({ color: 0x3b3126, alpha: 0.48 });
+                    } else {
+                        g.circle(c.x, c.y, c.r * 1.18).fill({ color: 0x4b4034, alpha: 0.65 });
+                        g.circle(c.x, c.y, c.r * 0.85).fill({ color: c.wet ? 0x203542 : 0x25201b, alpha: 0.9 });
+                    }
+                }
+                this.renderer.render({ container: g, target: entry.texture, clear: false });
+            }
+            if (battleOverlay.sprites.length > 0) {
+                this._stamp(entry.texture, battleOverlay.sprites);
+            }
         }
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             if (waterCutouts.length > 0) {

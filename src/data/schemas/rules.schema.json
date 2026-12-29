@@ -497,6 +497,22 @@
         }
       }
     },
+    "battleGround": {
+      "type": "object",
+      "description": "Shelled crater rainwater and burnt ground regrowth timings and caps (M21).",
+      "additionalProperties": false,
+      "properties": {
+        "grassRegrowthSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "earthWeatherSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "rockWeatherSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "rainRegrowthMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "dampRegrowthMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "craterRainFillSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "craterDryMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "sandRockBurnCap": { "type": "number", "minimum": 0, "maximum": 255 },
+        "bareEarthBurnCap": { "type": "number", "minimum": 0, "maximum": 255 }
+      }
+    },
     "wetland": {
       "type": "object",
       "description": "Wetland & jungle region tuning (M37): swamp speeds, jungle push-through, rain, morning mist, and fire suppression.",
