@@ -92,21 +92,21 @@ describe("ArmyComposer (AI04)", () => {
 
         const base = { faction: "factionB", completedBuildings: ["hq", "power", "refinery", "barracks", "factory"], intel };
         // Scouts at first, and the next best against infantry once there are enough of those (AI42)
-        expect(runCompositionSim({ ...base, decisions: 3 }).ownedCounts.scout).toBeGreaterThanOrEqual(2);
+        expect(runCompositionSim({ ...base, decisions: 3 }).ownedCounts["wedge-raider-car"]).toBeGreaterThanOrEqual(2);
         const { ownedCounts } = runCompositionSim({ ...base, decisions: 10 });
-        expect(ownedCounts.scout).toBe(MAX_SCOUTS);
-        expect((ownedCounts.scout + (ownedCounts.apc || 0)) / 10).toBeGreaterThanOrEqual(0.6);
+        expect(ownedCounts["wedge-raider-car"]).toBe(MAX_SCOUTS);
+        expect((ownedCounts["wedge-raider-car"] + (ownedCounts["militia-fighter"] || 0)) / 10).toBeGreaterThanOrEqual(0.6);
     });
 
     test("scouts are the army until tanks are researched, and after that only when it can't save (AI42)", () => {
         const next = (researchedTiers, canAffordUnit = null) => chooseNextCounterUnit({
-            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { scout: MAX_SCOUTS, "militia-fighter": 6 },
+            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { "wedge-raider-car": MAX_SCOUTS, "militia-fighter": 6 },
             completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
             unitDefs: UNITS, buildingDefs: BUILDINGS, researchedTiers, canAffordUnit
         }).itemId;
-        expect(next([1])).toBe("scout");
-        expect(next([1, 2])).not.toBe("scout");
-        expect(next([1, 2], (id) => id === "scout" || id === "recoilless-gunner")).toBe("scout");
+        expect(next([1])).toBe("wedge-raider-car");
+        expect(next([1, 2])).not.toBe("wedge-raider-car");
+        expect(next([1, 2], (id) => id === "wedge-raider-car" || id === "recoilless-gunner")).toBe("wedge-raider-car");
     });
 
     test("respects fog of war: ignores unseen air until reported to ScoutIntel", () => {
@@ -170,6 +170,22 @@ describe("ArmyComposer (AI04)", () => {
             buildingDefs: BUILDINGS
         });
         expect(tier4Ready.itemId).toBe("heavy-gun-tank");
+    });
+
+    test("falls back to standalone faction roster units when canAffordUnit filters out role-mapped units", () => {
+        const choice = chooseNextCounterUnit({
+            faction: "factionB",
+            seenEnemies: {},
+            ownedUnits: {},
+            queuedUnits: {},
+            completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
+            researchedTiers: [1, 2],
+            unitDefs: UNITS,
+            buildingDefs: BUILDINGS,
+            canAffordUnit: (id) => (UNITS[id]?.costs?.["clean-energy"] || 0) > 0
+        });
+        expect(choice).not.toBeNull();
+        expect(choice.itemId).toBe("mortar-gunner");
     });
 
     test("expires stale enemy sightings after maxAgeMs", () => {

@@ -21,13 +21,15 @@ import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { SupplySourceComponent } from "../../ecs/supply/fuel.js";
+import { MIRAGE_IDS } from "../../ecs/StealthSystem.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
 const loadAll = () => Object.fromEntries(DATA_FILES.map((name) => [name, readData(name)]));
 
 const TIER_1_LOCKED_RESOURCES = ["diesel", "copper", "crystal", "plastics", "helium", "clean-energy"];
-const TIER_2_LOCKED_RESOURCES = ["crystal", "plastics", "helium", "clean-energy"];
+const TIER_2_LOCKED_RESOURCES = ["plastics", "helium"];
+const TIER_3_LOCKED_RESOURCES = ["plastics", "helium"];
 
 function makeFactory(units, buildings, weapons = null) {
     const world = new World();
@@ -231,5 +233,127 @@ describe("Stats: Faction B economy vehicles, scrap truck, train and coastal ligh
         const recoillessDpsPer100 = (recoillessDps / units.get("recoilless-gunner").cost) * 100;
         expect(recoillessDpsPer100).toBeGreaterThanOrEqual(4.0);
         expect(recoillessDpsPer100).toBeLessThanOrEqual(5.5);
+    });
+});
+
+describe("Stats: NALF 1950s mortar gunner, motorcycle, raiders, troop truck, salvaged tank and ambush gun (SB-V07..SB-V14)", () => {
+    const raw = loadAll();
+    const warheads = normalizeDefinitions(raw.warheads);
+    const weapons = resolveWarheads(normalizeDefinitions(raw.weapons), warheads);
+    const units = resolveWeapons(normalizeDefinitions(raw.units), weapons);
+    const buildings = resolveWeapons(normalizeDefinitions(raw.buildings), weapons);
+
+    const bRoster = rosterForFaction(units, "factionB", "units").map((u) => u.id);
+    const aRoster = rosterForFaction(units, "factionA", "units").map((u) => u.id);
+    const cRoster = rosterForFaction(units, "factionC", "units").map((u) => u.id);
+
+    test.each([
+        ["mortar-gunner", "NALF Mortar Gunner", "infantry", "none", "infantry", 2, undefined, "mortar-shell", "nalf-artillery"],
+        ["courier-motorcycle", "NALF Sidecar Motorcycle", "vehicle", "light", "wheeled", 1, undefined, "sidecar-mg", "nalf-driver"],
+        ["wedge-raider-car", "NALF Wedge Raider Car", "vehicle", "light", "wheeled", 1, "scout", "wedge-twin-mg", "nalf-raider"],
+        ["gun-jeep", "NALF Recoilless Gun Jeep", "vehicle", "light", "wheeled", 2, "light-tank", "jeep-recoilless-106", "nalf-raider"],
+        ["troop-truck", "NALF Troop Truck", "vehicle", "light", "wheeled", 1, "apc", null, "nalf-driver"],
+        ["salvaged-tank", "NALF Salvaged Tank", "vehicle", "heavy", "tracked", 3, "main-tank", "salvaged-85mm", "nalf-armour"],
+        ["ambush-gun", "NALF Ambush Gun", "vehicle", "heavy", "tracked", 3, "heavy-tank", "su100-casemate-gun", "nalf-armour"],
+        ["mirage-raider", "NALF Mirage Ambush Car", "vehicle", "light", "wheeled", 3, "special-1", "mirage-ambush-cannon", "nalf-raider"]
+    ])("%s matches roster1950, obeys Q59 tier locks, is factionB-exclusive and spawns with its role", (id, name, cls, armour, movementClass, tier, covers, weapon, voiceSet) => {
+        expect(ROSTER_1950.b.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toMatchObject({
+            name,
+            class: cls,
+            armour,
+            movementClass,
+            tier,
+            weapon,
+            factions: ["factionB"],
+            spriteId: `b-1950-${id}`,
+            voiceSet
+        });
+        if (covers) expect(def.covers).toBe(covers);
+        else expect(def.covers).toBeUndefined();
+
+        expect(def.buildTime).toBeGreaterThanOrEqual(3);
+        expect(def.turnRate).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.tooltip?.role).toBeTruthy();
+
+        const locked = tier === 1
+            ? TIER_1_LOCKED_RESOURCES
+            : tier === 2
+                ? TIER_2_LOCKED_RESOURCES
+                : TIER_3_LOCKED_RESOURCES;
+        for (const r of locked) expect(def.costs[r] ?? 0).toBe(0);
+
+        expect(bRoster).toContain(id);
+        expect(aRoster).not.toContain(id);
+        expect(cRoster).not.toContain(id);
+        if (covers) expect(bRoster).not.toContain(covers);
+
+        const { factory } = makeFactory(units, buildings, raw.weapons);
+        const entity = factory.createUnit(id, 240, 240, "factionB");
+        expect(entity.getComponent(UnitComponent).unitType).toBe(id);
+        if (weapon) expect(entity.hasComponent(CombatComponent)).toBe(true);
+        else {
+            expect(entity.hasComponent(CombatComponent)).toBe(false);
+            expect(def.fuel?.shots).toBeUndefined();
+        }
+        if (id === "troop-truck") {
+            expect(entity.hasComponent(TransportComponent)).toBe(true);
+            expect(entity.getComponent(TransportComponent).capacity).toBe(8);
+        }
+    });
+
+    test("SB-V07..SB-V14 match authentic combat roles and DS20 cost/DPS targets", () => {
+        const mortarShell = raw.weapons["mortar-shell"];
+        expect(mortarShell).toMatchObject({ trajectory: "ballistic", minRange: 2 });
+        expect(mortarShell.splash.radius).toBeGreaterThan(1);
+
+        const moto = units.get("courier-motorcycle");
+        expect(moto.sight).toBe(8);
+        const otherGroundSpeeds = [...units.values()]
+            .filter((u) => u.id !== "courier-motorcycle" && u.id !== "train" && u.class === "vehicle" && (u.movementClass === "wheeled" || u.movementClass === "tracked"))
+            .map((u) => u.speed);
+        expect(moto.speed).toBeGreaterThan(40);
+        expect(moto.speed).toBeGreaterThan(Math.max(...otherGroundSpeeds));
+
+        const wedge = units.get("wedge-raider-car");
+        expect(wedge.canHunt).toBe(true);
+        const motoLightDps = raw.weapons["sidecar-mg"].damage / raw.weapons["sidecar-mg"].reload;
+        const wedgeLightDps = (raw.weapons["wedge-twin-mg"].damage / raw.weapons["wedge-twin-mg"].reload) * raw.weapons["wedge-twin-mg"].versus.light;
+        expect(wedgeLightDps).toBeGreaterThan(motoLightDps);
+
+        const gunJeep = units.get("gun-jeep");
+        expect(gunJeep.abilities?.openTop).toBe(true);
+        const j106 = raw.weapons["jeep-recoilless-106"];
+        expect(j106.damage * j106.versus.heavy).toBeGreaterThan(85);
+        expect(gunJeep.health).toBeLessThan(units.get("salvaged-tank").health);
+
+        const salvaged = units.get("salvaged-tank");
+        expect(salvaged).toMatchObject({ tier: 3, armour: "heavy", movementClass: "tracked", hasTurret: true });
+
+        const ambush = units.get("ambush-gun");
+        expect(ambush).toMatchObject({ tier: 3, hasTurret: false, fireArcDeg: 24 });
+        expect(ambush.casemateFactions).toContain("factionB");
+        expect(raw.weapons["su100-casemate-gun"].range).toBeGreaterThanOrEqual(7);
+
+        const mirage = units.get("mirage-raider");
+        expect(mirage.abilities?.mirageStealth).toBe(true);
+        expect(MIRAGE_IDS.has("mirage-raider")).toBe(true);
+
+        // DS20 sanity bands on heavy anti-armour and scout DPS per 100 credits
+        const salvagedHeavyDps = (raw.weapons["salvaged-85mm"].damage / raw.weapons["salvaged-85mm"].reload) * raw.weapons["salvaged-85mm"].versus.heavy;
+        const salvagedPer100 = (salvagedHeavyDps / salvaged.cost) * 100;
+        expect(salvagedPer100).toBeGreaterThanOrEqual(2.5);
+        expect(salvagedPer100).toBeLessThanOrEqual(6.0);
+
+        const ambushHeavyDps = (raw.weapons["su100-casemate-gun"].damage / raw.weapons["su100-casemate-gun"].reload) * raw.weapons["su100-casemate-gun"].versus.heavy;
+        const ambushPer100 = (ambushHeavyDps / ambush.cost) * 100;
+        expect(ambushPer100).toBeGreaterThanOrEqual(3.0);
+        expect(ambushPer100).toBeLessThanOrEqual(6.5);
+
+        const wedgePer100 = (wedgeLightDps / wedge.cost) * 100;
+        expect(wedgePer100).toBeGreaterThanOrEqual(3.5);
+        expect(wedgePer100).toBeLessThanOrEqual(7.0);
     });
 });

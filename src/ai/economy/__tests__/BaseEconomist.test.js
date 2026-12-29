@@ -317,7 +317,7 @@ test("after Tier 2 with 3 scouts and surplus concrete/crystal but no copper, tra
     addUnit("food-harvester", new MetalTruckComponent());
     addUnit("harvester");
     addUnit("supply-truck");
-    for (let i = 0; i < 3; i++) addUnit("scout");
+    for (let i = 0; i < 3; i++) addUnit("wedge-raider-car");
     addUnit("oil-rig", new MobileMineComponent({ unitType: "oil-rig", unpacked: true, state: "unpacked" }));
     economist.executor.isComplete = () => true;
     economist.executor.getNextStep = () => null;
