@@ -68,9 +68,38 @@ export function areEnemies(a, b) {
     return keyA !== null && keyB !== null && keyA !== keyB;
 }
 
-function canReach(combat, entity) {
-    const flying = entity.getComponent(MovementComponent)?.movementClass === "air";
-    return flying ? combat.canAttackAir : combat.canAttackGround;
+/**
+ * True iff `entity` is currently airborne (air-layer target).
+ * Parked aircraft sitting on a helipad count as ground targets (C09).
+ */
+export function isAirTarget(entity) {
+    // Avoid importing AirUnits.js here (Component -> weapons -> accuracy -> targeting cycle).
+    const ac = entity?.components?.get?.("AircraftComponent");
+    if (ac) return ac.state !== "parked";
+    return isAirEntity(entity);
+}
+
+/** True iff `combat` can damage airborne aircraft (C09 / Q12). */
+export function canWeaponHitAir(combat) {
+    if (!combat) return false;
+    if (combat.weapon && Array.isArray(combat.weapon.targets)) {
+        return combat.weapon.targets.includes("air") && combat.canAttackAir !== false;
+    }
+    return Boolean(combat.canAttackAir);
+}
+
+/** True iff `combat` can damage ground/naval targets (C09 / Q12). */
+export function canWeaponHitGround(combat) {
+    if (!combat) return false;
+    if (combat.weapon && Array.isArray(combat.weapon.targets)) {
+        return combat.weapon.targets.includes("ground") && combat.canAttackGround !== false;
+    }
+    return Boolean(combat.canAttackGround);
+}
+
+/** True iff `combat` is allowed to engage `entity`'s current layer (air vs ground). */
+export function canReach(combat, entity) {
+    return isAirTarget(entity) ? canWeaponHitAir(combat) : canWeaponHitGround(combat);
 }
 
 /**
