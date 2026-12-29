@@ -984,6 +984,7 @@
       "dirty-energy": 2,
       "clean-energy": 0
     },
+    "buildTime": 18,
     "health": 580,
     "speed": 14,
     "size": {
@@ -993,12 +994,48 @@
     "armour": "naval",
     "weapon": "landing-craft-gun",
     "hasTurret": true,
+    "sight": 6,
+    "voiceSet": "naval-transport",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "beachLanding": true,
+      "cargoSlots": {
+        "infantry": 6,
+        "lightVehicles": 3,
+        "heavyVehicles": 2,
+        "builders": 1,
+        "goods": 24
+      }
+    },
+    "tooltip": {
+      "role": "Amphibious beach-landing transport (5x3)",
+      "strongAgainst": "Unfortified beaches",
+      "weakAgainst": "Coastal guns and cruisers"
+    },
     "description": "Carries soldiers, vehicles or a builder across open water and lands directly on shore beaches.",
     "factions": [
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Tank Landing Ship",
+        "description": "Flat-bottomed grey landing ship with bow ramp and open vehicle deck. Carries UNCC squads, tanks or a Construction Crawler to shore.",
+        "health": 660,
+        "cost": 780,
+        "speed": 13,
+        "spriteId": "a-landing-craft",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC amphibious transport (5x3)",
+          "strongAgainst": "Landing operations without a pier",
+          "weakAgainst": "Shore batteries and aircraft"
+        }
+      }
+    }
   },
   "frigate": {
     "name": "Escort frigate",
@@ -1019,6 +1056,7 @@
       "dirty-energy": 2,
       "clean-energy": 1
     },
+    "buildTime": 26,
     "health": 680,
     "speed": 22,
     "size": {
@@ -1028,6 +1066,19 @@
     "armour": "naval",
     "weapon": "frigate-gun",
     "hasTurret": true,
+    "sight": 9,
+    "voiceSet": "naval-escort",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fleetAntiAir": true
+    },
+    "tooltip": {
+      "role": "Fleet anti-air and escort warship (5x2)",
+      "strongAgainst": "Aircraft and gunboats",
+      "weakAgainst": "Cruisers and shore batteries"
+    },
     "standIn": {
       "unit": "gunboat",
       "tint": "#8ea8c4"
@@ -1037,7 +1088,23 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Flak Frigate",
+        "description": "Slim escort warship with twin gun turrets, flak tubs and lattice radar mast.",
+        "health": 760,
+        "cost": 1280,
+        "speed": 20,
+        "spriteId": "a-frigate",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC anti-air escort frigate (5x2)",
+          "strongAgainst": "Bombers and attack planes",
+          "weakAgainst": "Capital cruisers"
+        }
+      }
+    }
   },
   "cruiser": {
     "name": "Bombardment cruiser",
@@ -1058,6 +1125,7 @@
       "dirty-energy": 4,
       "clean-energy": 2
     },
+    "buildTime": 45,
     "health": 1650,
     "speed": 12,
     "size": {
@@ -1067,6 +1135,19 @@
     "armour": "naval",
     "weapon": "cruiser-gun",
     "hasTurret": true,
+    "sight": 12,
+    "voiceSet": "naval-capital",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "shoreBombardment": true
+    },
+    "tooltip": {
+      "role": "Long-range capital gunship (8x3)",
+      "strongAgainst": "Shore defences and surface ships",
+      "weakAgainst": "Torpedoes and bombers"
+    },
     "standIn": {
       "unit": "gunboat",
       "tint": "#7388a0"
@@ -1076,7 +1157,23 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Gun Cruiser",
+        "description": "Armoured cruiser mounting three triple-gun turrets, twin funnels and a tall bridge.",
+        "health": 1880,
+        "cost": 2680,
+        "speed": 11,
+        "spriteId": "a-cruiser",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC bombardment cruiser (8x3)",
+          "strongAgainst": "Fortifications and fleets",
+          "weakAgainst": "Bombers without frigate cover"
+        }
+      }
+    }
   },
   "aircraft-carrier": {
     "name": "Aircraft carrier",
@@ -1097,6 +1194,7 @@
       "dirty-energy": 4,
       "clean-energy": 3
     },
+    "buildTime": 50,
     "health": 1500,
     "speed": 11,
     "size": {
@@ -1106,6 +1204,20 @@
     "armour": "naval",
     "weapon": "carrier-defence-gun",
     "hasTurret": true,
+    "sight": 10,
+    "voiceSet": "naval-capital",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "floatingAirfield": true,
+      "aircraftCapacity": 6
+    },
+    "tooltip": {
+      "role": "Floating airfield carrying 4-6 planes (10x3)",
+      "strongAgainst": "Distant targets via embarked air wing",
+      "weakAgainst": "Cruisers and unescorted raids"
+    },
     "standIn": {
       "unit": "landing-craft",
       "tint": "#92a4b8"
@@ -1115,7 +1227,23 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Fleet Carrier",
+        "description": "Long grey carrier with angled flight deck, steam catapult, radar island and flak tubs. Embarks jets, attack planes and a helicopter.",
+        "health": 1680,
+        "cost": 3150,
+        "speed": 10,
+        "spriteId": "a-aircraft-carrier",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC fleet carrier (10x3)",
+          "strongAgainst": "Long-range air projection",
+          "weakAgainst": "Cruisers and torpedo craft"
+        }
+      }
+    }
   },
   "container-ship": {
     "name": "Container ship",
@@ -1136,6 +1264,7 @@
       "dirty-energy": 3,
       "clean-energy": 0
     },
+    "buildTime": 34,
     "health": 1300,
     "speed": 11,
     "size": {
@@ -1144,6 +1273,19 @@
     },
     "armour": "naval",
     "weapon": null,
+    "sight": 7,
+    "voiceSet": "naval-cargo",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "seaCargoHaulage": true,
+      "containerLayers": 3
+    },
+    "tooltip": {
+      "role": "Unarmed bulk freighter between quays (12x3)",
+      "weakAgainst": "Any warship or aircraft"
+    },
     "standIn": {
       "unit": "landing-craft",
       "tint": "#c49a6c"
@@ -1153,6 +1295,214 @@
       "factionA",
       "factionB",
       "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Converted Tanker",
+        "description": "Long grey wartime tanker with a container deck built over its pipes. Moves bulk goods between Army Ports.",
+        "health": 1480,
+        "cost": 1750,
+        "speed": 10,
+        "spriteId": "a-container-ship",
+        "voiceSet": "uncc-naval",
+        "tooltip": {
+          "role": "UNCC bulk sea freighter (12x3)",
+          "weakAgainst": "Raiders, torpedoes and bombers"
+        }
+      }
+    }
+  },
+  "cargo-truck": {
+    "name": "Goods truck",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 550,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 12,
+    "health": 360,
+    "speed": 24,
+    "weight": "light",
+    "size": {
+      "length": 2.1,
+      "width": 1.3
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "sight": 5,
+    "fuel": {
+      "range": 520,
+      "tank": 2
+    },
+    "voiceSet": "logistics-truck",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "interBaseHaulage": true,
+      "capacity": 20,
+      "modularBodies": [
+        "flatbed",
+        "hopper",
+        "cooled",
+        "livestock",
+        "shielded",
+        "box",
+        "container"
+      ]
+    },
+    "standIn": {
+      "unit": "supply-truck",
+      "tint": "#8c9a6e"
+    },
+    "tooltip": {
+      "role": "Inter-base cargo truck with swappable bodies (1.5x)",
+      "weakAgainst": "Raiders and ambushes"
+    },
+    "description": "Hauls materials between bases and trade depots using swappable bodies matched to each cargo type.",
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Army Six-Wheeler",
+        "description": "Boxy six-wheeled army lorry with olive steel and canvas cargo bodies.",
+        "health": 440,
+        "speed": 20,
+        "cost": 620,
+        "spriteId": "a-cargo-truck",
+        "voiceSet": "uncc-logistics",
+        "tooltip": {
+          "role": "UNCC inter-base cargo hauler (1.5x)",
+          "weakAgainst": "Flank raiders"
+        }
+      }
+    }
+  },
+  "liaison-officer": {
+    "name": "UNCC Liaison Officer",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 250,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 75,
+    "speed": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "sight": 6,
+    "spriteId": "a-1950-liaison-officer",
+    "standIn": {
+      "unit": "engineer",
+      "tint": "#7fb3e6"
+    },
+    "voiceSet": "uncc-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "townLiaison": {
+        "revealsTownShortages": true,
+        "calmsUnrest": true,
+        "deliveryTrustMultiplier": 1.25
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed town liaison; boosts trust and calms unrest",
+      "weakAgainst": "All weapons"
+    },
+    "description": "Talks to towns to learn what they lack, calms unrest after combat, and increases trust gained from deliveries.",
+    "factions": [
+      "factionA"
+    ]
+  },
+  "wreck-cutter": {
+    "name": "UNCC Wreck Cutter",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 750,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 18,
+    "health": 620,
+    "speed": 14,
+    "weight": "heavy",
+    "size": {
+      "length": 2.2,
+      "width": 1.6
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "sight": 5,
+    "fuel": {
+      "range": 380,
+      "tank": 3
+    },
+    "spriteId": "a-1950-wreck-cutter",
+    "standIn": {
+      "unit": "mobile-mine",
+      "tint": "#6f879c"
+    },
+    "voiceSet": "uncc-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wreckSalvage": {
+        "salvageRatio": 0.85,
+        "capacity": 30,
+        "resources": [
+          "steel",
+          "copper"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Slow armoured battlefield salvage crawler",
+      "weakAgainst": "Anti-tank weapons and artillery"
+    },
+    "description": "Cuts up tank wrecks on the battlefield and hauls reclaimed steel and copper back to base.",
+    "factions": [
+      "factionA"
     ]
   },
   "civilian": {

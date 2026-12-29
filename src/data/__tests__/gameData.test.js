@@ -22,7 +22,7 @@ const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${nam
 // Roster role ids from docs/work-queue/queue_data.py (UNITS / BUILDINGS).
 const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber",
-    "train", "oil-rig", "oil-tanker", "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier", "container-ship"];
+    "train", "oil-rig", "oil-tanker", "cargo-truck", "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier", "container-ship"];
 const NEUTRAL_UNIT_ROLES = ["civilian"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
@@ -127,9 +127,9 @@ describe("placeholderLayout", () => {
 });
 
 describe("public/assets/data placeholder files", () => {
-    test("units are keyed by roster role id", () => {
+    test("units include all shared roster role ids", () => {
         const units = normalizeDefinitions(readData("units"));
-        expect([...units.keys()].sort()).toEqual([...UNIT_ROLES, ...NEUTRAL_UNIT_ROLES].sort());
+        expect([...units.keys()]).toEqual(expect.arrayContaining([...UNIT_ROLES, ...NEUTRAL_UNIT_ROLES]));
         for (const unit of units.values()) {
             expect(typeof unit.name).toBe("string");
             if (NEUTRAL_UNIT_ROLES.includes(unit.id)) {
@@ -156,8 +156,11 @@ describe("public/assets/data placeholder files", () => {
         for (const def of normalizeDefinitions(readData("units")).values()) {
             if (NEUTRAL_UNIT_ROLES.includes(def.id)) {
                 expect(def.factions).toEqual(["neutral"]);
-            } else {
+            } else if (UNIT_ROLES.includes(def.id)) {
                 expect(def.factions).toEqual(expect.arrayContaining(FACTION_IDS));
+            } else {
+                expect(def.factions.length).toBeGreaterThanOrEqual(1);
+                for (const f of def.factions) expect(FACTION_IDS).toContain(f);
             }
         }
         for (const def of normalizeDefinitions(readData("buildings")).values()) {
@@ -223,7 +226,8 @@ describe("GameDataLoader", () => {
         expect(loader.getBuildingInfo("hq").width).toBe(5);
         expect(loader.getUnitInfo("nope")).toBeNull();
         for (const faction of FACTION_IDS) {
-            expect(loader.getUnitsByFaction(faction)).toHaveLength(UNIT_ROLES.length);
+            const expectedCount = UNIT_ROLES.length + (faction === "factionA" ? 2 : 0);
+            expect(loader.getUnitsByFaction(faction)).toHaveLength(expectedCount);
         }
         const colors = FACTION_IDS.map((faction) => loader.getFactionColor(faction));
         expect(new Set(colors).size).toBe(FACTION_IDS.length);
