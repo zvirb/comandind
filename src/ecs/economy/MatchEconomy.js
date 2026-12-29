@@ -22,6 +22,7 @@ import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./R
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
 import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
+import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
 export const REFUSAL_MESSAGES = Object.freeze({
@@ -149,6 +150,16 @@ export class MatchEconomy {
                 entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
             )
         });
+        this.vehicleConversionSystem = new VehicleConversionSystem(world, {
+            match,
+            tileMap,
+            tileSize,
+            weapons: entityFactory?.gameData?.weapons ?? null,
+            wreckSalvage: this.wreckSalvageSystem,
+            onSpawnBailout: ({ unitType, x, y, faction, playerId }) => (
+                entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
+            )
+        });
         for (const system of [
             this.deploySystem,
             this.mineSystem,
@@ -160,6 +171,7 @@ export class MatchEconomy {
             this.crystalHazardSystem,
             this.chemicalResidueSystem,
             this.wreckSalvageSystem,
+            this.vehicleConversionSystem,
             this.herds
         ]) world.addSystem(system);
     }
