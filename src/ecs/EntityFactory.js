@@ -37,6 +37,8 @@ import {
 import { colorOfSide, factionOfSide, resolvePlayer } from "../game/players.js";
 import { sideOf } from "./combat/targeting.js";
 import { resolveDefenceTargeting } from "./building/baseDefences.js";
+import { COAST_FACINGS, isCoastalBuilding, orientedFootprint } from "./building/coastalPlacement.js";
+import { ContainerQuayComponent, coastalFacingToSpriteHeading } from "./building/containerQuay.js";
 import { DEFAULT_OPEN_CREW_HEALTH, isOpenCrewDefence } from "./combat/indirectDefences.js";
 import { buildStratosphericWeapon, getStratosphericGunSpec } from "./combat/stratosphericGun.js";
 import { toFixed } from "../core/fixedPoint.js";
@@ -504,19 +506,34 @@ export class EntityFactory {
     /**
      * Create a building entity from its role id (e.g. `hq`).
      */
-    createBuilding(buildingId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0]) {
+    createBuilding(buildingId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0], options = {}) {
         const buildingInfo = this.gameData.getBuildingInfo(buildingId);
         if (!buildingInfo) {
             log.warn(`Building type '${buildingId}' not found`);
             return null;
         }
         const { playerId, faction, team, colorIndex, teamColor } = this.resolveOwner(sideOrFaction);
+        const rawFacing = options && Number.isInteger(options.facing) ? options.facing : null;
+        const coastalFacing = isCoastalBuilding(buildingInfo) && rawFacing !== null
+            ? COAST_FACINGS[((rawFacing % 4) + 4) % 4]
+            : null;
+        const fp = coastalFacing !== null
+            ? orientedFootprint(buildingInfo.width || 1, buildingInfo.height || 1, coastalFacing, buildingInfo)
+            : { width: buildingInfo.width || 1, height: buildingInfo.height || 1 };
 
         const sprite = this.headless ? null : this.createDisplayObject("building", buildingId, faction, teamColor);
         const entity = this.world.createEntity();
 
-        entity.addComponent(new TransformComponent(x, y));
-        if (sprite) entity.addComponent(new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId)));
+        const heading = coastalFacing !== null ? coastalFacingToSpriteHeading(coastalFacing) : 0;
+        entity.addComponent(new TransformComponent(x, y, heading));
+        if (sprite) {
+            const spriteComp = new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId));
+            if (coastalFacing !== null && sprite.spriteDef?.facings > 1) {
+                spriteComp.heading = heading;
+                sprite.setHeading?.(heading);
+            }
+            entity.addComponent(spriteComp);
+        }
         entity.addComponent(new HealthComponent(buildingInfo.health || 200, buildingInfo.armour));
         const buildingComp = new BuildingComponent(buildingId, faction, buildingInfo.cost || 0, playerId, team, colorIndex);
         if (buildingInfo.costs) buildingComp.costs = { ...buildingInfo.costs };
@@ -527,10 +544,22 @@ export class EntityFactory {
         buildingComp.isWall = hasBuildingCapability(buildingInfo, "wall");
         buildingComp.isAirDrop = hasBuildingCapability(buildingInfo, "air-drop") && !buildingComp.isHeadquarters;
         const tileSize = this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE;
-        buildingComp.footprintWidth = (buildingInfo.width || 1) * tileSize;
-        buildingComp.footprintHeight = (buildingInfo.height || 1) * tileSize;
+        buildingComp.footprintWidth = fp.width * tileSize;
+        buildingComp.footprintHeight = fp.height * tileSize;
+        buildingComp.coastalFacing = coastalFacing;
         buildingComp.flat = Boolean(buildingInfo.flat);
         buildingComp.blocksGround = buildingInfo.blocksGround !== false;
+        if (buildingId === "container-quay" || buildingInfo.effects?.containerBerth) {
+            const fx = buildingInfo.effects ?? {};
+            entity.addComponent(new ContainerQuayComponent({
+                lastOwnerSide: playerId,
+                craneCount: fx.containerCranes ?? 2,
+                craneBoxSeconds: fx.craneBoxSeconds ?? 3,
+                unpoweredSpeedMultiplier: fx.unpoweredSpeedMultiplier ?? (1 / 3),
+                maxUnits: fx.stackCapacity ?? 120,
+                boxUnits: fx.boxUnits ?? 2
+            }));
+        }
         if (isOpenCrewDefence(buildingInfo, buildingId)) {
             buildingComp.crewMaxHealth = Math.max(1, Math.trunc(Number(buildingInfo.effects?.openCrewHealth) || DEFAULT_OPEN_CREW_HEALTH));
             buildingComp.crewHealth = buildingComp.crewMaxHealth;

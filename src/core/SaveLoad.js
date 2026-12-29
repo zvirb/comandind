@@ -35,6 +35,7 @@ import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, Reso
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
 import { PierDockComponent } from "../ecs/building/pier.js";
+import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
@@ -199,6 +200,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     RubbleComponent,
     BuildingFireComponent,
     PierDockComponent,
+    ContainerQuayComponent,
     WreckComponent,
     FuelComponent,
     CrystalBatteryComponent,

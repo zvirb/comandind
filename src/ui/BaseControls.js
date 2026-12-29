@@ -174,13 +174,14 @@ export class BaseControls {
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
             refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
-            onConfirm: ({ buildingType, footprint }) => {
+            onConfirm: ({ buildingType, footprint, facing }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
                     x: (footprint.tx + footprint.width / 2) * tileMap.tileSize,
                     y: (footprint.ty + footprint.height / 2) * tileMap.tileSize,
                     tileX: footprint.tx,
                     tileY: footprint.ty,
+                    ...(Number.isInteger(facing) && { facing }),
                     ...(this.placingFrom !== null && { buildingId: this.placingFrom })
                 });
                 this.endTool();

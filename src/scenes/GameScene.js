@@ -32,6 +32,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
@@ -559,6 +560,13 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.pierSystem);
+        this.containerQuaySystem = new ContainerQuaySystem(this.world, {
+            match: this.match,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.containerQuaySystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);

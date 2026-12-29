@@ -13,6 +13,7 @@ import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/C
 import { FarmComponent, HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { ContainerQuayComponent, coastalFacingToSpriteHeading } from "../ecs/building/containerQuay.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
@@ -63,6 +64,7 @@ export class BuildingLookSystem extends System {
         Object.assign(this, { application, textures, camera, base, economy, repairs, buildingDefs, teamColor, tileSize, getWind, reducedMotion });
         this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y, baseScale }] }
         this.flags = new Map(); // entity to PIXI.Graphics pennant
+        this.quayStacks = new Map(); // entity to PIXI.Graphics container stacks (NV17)
         this.rubble = new Map(); // entity to its picture
         this.rising = new Map(); // entity to { progress, sprite, next, before } while it goes up or down
         this.refiningUntil = new Map(); // refinery entityId -> simTimeMs when refining linger ends
@@ -81,6 +83,7 @@ export class BuildingLookSystem extends System {
     onEntityRemoved(entity) {
         this.clearSmoke(entity);
         this.clearFlag(entity);
+        this.clearQuayStacks(entity);
         this.clearRising(entity);
         this.refiningUntil.delete(entity.id);
         this.rubble.get(entity)?.destroy({ children: true });
@@ -93,6 +96,15 @@ export class BuildingLookSystem extends System {
             if (flag.parent) flag.parent.removeChild(flag);
             flag.destroy();
             this.flags.delete(entity);
+        }
+    }
+
+    clearQuayStacks(entity) {
+        const g = this.quayStacks.get(entity);
+        if (g) {
+            if (g.parent) g.parent.removeChild(g);
+            g.destroy();
+            this.quayStacks.delete(entity);
         }
     }
 
@@ -239,18 +251,31 @@ export class BuildingLookSystem extends System {
                 && !building.selling
                 && building.powered !== false
                 && sunlight > 0.35;
+            const quay = entity.getComponent(ContainerQuayComponent);
+            const quayWorking = Boolean(quay?.cranes?.some((c) => c.busy));
             const working = Boolean(
                 building.working
                 || building.isProducing
                 || building.refining
                 || building.researching
                 || building.receivingCargo
+                || quayWorking
                 || farmActiveDay
                 || workingIds.has(entity.id)
             );
+            if (Number.isInteger(building.coastalFacing)) {
+                const sc = entity.getComponent(SpriteComponent);
+                if (sc?.sprite?.spriteDef?.facings > 1) {
+                    const heading = coastalFacingToSpriteHeading(building.coastalFacing);
+                    sc.heading = heading;
+                    sc.sprite.setHeading?.(heading);
+                }
+            }
             this.showStage(entity, building, interpolation, { working, now });
             this.showSmoke(entity, building, wind);
             this.showFlag(entity, building, wind);
+            if (quay) this.showQuayStacks(entity, building, quay);
+            else this.clearQuayStacks(entity);
         }
         this.stats.rendered = rendered;
         this.stats.culledOffScreen = culledOffScreen;
@@ -416,6 +441,62 @@ export class BuildingLookSystem extends System {
         }
         if (typeof flag.circle === "function") {
             flag.circle(0, -pts.mastHeight, 2).fill({ color: 0xe2e8f0 });
+        }
+    }
+
+    /** Draw stacked sea containers on the landward bays of a container quay (NV17). */
+    showQuayStacks(entity, building, quay) {
+        if (!quay || building.constructing || !Array.isArray(quay.stacks) || quay.stacks.length === 0) {
+            this.clearQuayStacks(entity);
+            return;
+        }
+        let g = this.quayStacks.get(entity);
+        if (!g) {
+            g = new PIXI.Graphics();
+            g.eventMode = "none";
+            this.container.addChild(g);
+            this.quayStacks.set(entity, g);
+        }
+        const { x, y } = entity.getComponent(TransformComponent);
+        const facing = Number.isInteger(building.coastalFacing) ? building.coastalFacing : 2;
+        // Align stack boxes strictly inside the rendered quay sprite's marked apron bays.
+        const boxColor = {
+            "open-box": 0x6f7e8a,
+            "closed-box": 0x9b8e78,
+            "tank-frame": 0xc86b24,
+            "bottle-frame": 0x4fb8c8,
+            "shielded-box": 0x3b8ed6,
+            "cooled-box": 0xdbe3e8,
+            "slatted-box": 0x8d6338
+        };
+        g.position.set(x, y);
+        g.clear();
+        const maxDraw = Math.min(quay.stacks.length, 24);
+        const vertical = facing === 1 || facing === 3;
+        const apronLen = vertical ? 74 : 108;
+        const bayStep = apronLen / 6;
+        const bw = vertical ? 9 : 14;
+        const bh = vertical ? 10 : 10;
+        // Place boxes tightly on the landward band behind the crane rails.
+        const landShift = vertical
+            ? (facing === 1 ? -14 : 14)
+            : (facing === 2 ? -18 : 10);
+        for (let i = 0; i < maxDraw; i++) {
+            const stack = quay.stacks[i];
+            const bay = i % 6;
+            const tier = Math.floor(i / 6);
+            const spread = (bay - 2.5) * bayStep;
+            const px = vertical ? landShift - bw / 2 : spread - bw / 2;
+            const py = (vertical ? spread - bh / 2 : landShift - bh / 2) - tier * 3;
+            const fill = boxColor[stack.boxKind] ?? 0x808890;
+            g.rect(px, py, bw, bh).fill({ color: fill }).stroke({ width: 1, color: 0x1e242a, alpha: 0.9 });
+            if (stack.boxKind === "tank-frame") {
+                g.rect(px + 2, py + 2, bw - 4, bh - 4).fill({ color: 0xe39440, alpha: 0.75 });
+            } else if (stack.boxKind === "shielded-box") {
+                g.rect(px + 2, py + 2, bw - 4, bh - 4).fill({ color: 0x7ad4ff, alpha: 0.9 });
+            } else if (stack.boxKind === "bottle-frame") {
+                g.rect(px + 2, py + 2, bw - 4, bh - 4).fill({ color: 0x99f2ff, alpha: 0.8 });
+            }
         }
     }
 
