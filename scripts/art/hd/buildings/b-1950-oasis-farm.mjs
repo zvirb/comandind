@@ -388,9 +388,10 @@ export function buildBuilding(THREE, materials, { heightTiles = 3, palette }) {
         emissiveIntensity: 0.22
     });
     const splashMat = materials.createEmissiveMaterial("#B6F0FA", 1.2);
-    const lanternGlow = materials.createEmissiveMaterial("#FFB84D", 1.5);
-    const emissiveMats = [lanternGlow, splashMat];
-    const baseEmissiveIntensities = [1.5, 1.2];
+    const lanternGlow = materials.createEmissiveMaterial("#FFC662", 1.85);
+    const slitWindowGlow = materials.createEmissiveMaterial("#FFB84D", 1.4);
+    const emissiveMats = [lanternGlow, splashMat, slitWindowGlow];
+    const baseEmissiveIntensities = [1.85, 1.2, 1.4];
 
     const root = new THREE.Group();
 
@@ -605,17 +606,21 @@ export function buildBuilding(THREE, materials, { heightTiles = 3, palette }) {
     doorArch.position.set(houseX - 0.14, 0.49, houseZ + houseD * 0.5 + 0.015);
     body.add(doorArch);
 
-    // Small high shuttered vent window beside doorway
-    const ventFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.05), timberMat);
+    // Warm shuttered lattice window emitting cosy lantern light at dusk/night
+    const ventFrame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.05), timberMat);
     ventFrame.position.set(houseX + 0.32, 0.56, houseZ + houseD * 0.5 + 0.015);
     body.add(ventFrame);
-    const ventDark = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.06), darkDoor);
-    ventDark.position.set(houseX + 0.32, 0.56, houseZ + houseD * 0.5 + 0.018);
-    body.add(ventDark);
+    const ventGlow = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.06), slitWindowGlow);
+    ventGlow.position.set(houseX + 0.32, 0.56, houseZ + houseD * 0.5 + 0.018);
+    body.add(ventGlow);
+    // Warm side lattice slit on west storehouse wall facing the water wheel
+    const westSlit = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.16), slitWindowGlow);
+    westSlit.position.set(houseX - houseW * 0.5 - 0.01, 0.54, houseZ + 0.10);
+    body.add(westSlit);
 
     // Warm oil lantern hung beside the arched doorway (dark in `unpowered`)
-    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), lanternGlow);
-    lantern.position.set(houseX + 0.06, 0.50, houseZ + houseD * 0.5 + 0.08);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), lanternGlow);
+    lantern.position.set(houseX + 0.06, 0.50, houseZ + houseD * 0.5 + 0.09);
     body.add(lantern);
 
     // Woven canvas sun awning angled out from south wall on timber poles (seated on dry terrace)

@@ -25,6 +25,7 @@ import {
     multiplyTint,
     terrainTintAt
 } from "../game/dayNight.js";
+import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 
 const LIGHT_TEX_W = 128;
 const LIGHT_TEX_H = 64;
@@ -125,7 +126,7 @@ export class NightLookSystem extends System {
     matchesEntity(entity) {
         return entity.hasComponent(TransformComponent)
             && entity.hasComponent(SpriteComponent)
-            && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent));
+            && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent) || entity.hasComponent(AnimalComponent));
     }
 
     isOnScreen(x, y, extraMargin = 0) {
@@ -194,6 +195,20 @@ export class NightLookSystem extends System {
             const ty = Math.floor(transform.y / this.tileSize);
             const tileLight = this.dayNight.getTileLight(tx, ty);
             spriteComp.tint = multiplyTint(baseTint, entityTintAt(clock, tileLight));
+
+            // Warm homestead hearth/lantern glow tightly around active finished farmsteads (RA13)
+            if (building && entity.hasComponent(FarmComponent) && !building.constructing && !building.selling && building.lightsOn !== false && this.isOnScreen(transform.x, transform.y, this.tileSize * 2)) {
+                const fw = building.footprintWidth || this.tileSize * 3;
+                const fh = building.footprintHeight || this.tileSize * 3;
+                this.nextSprite(
+                    this.glowTexture,
+                    transform.x,
+                    transform.y - fh * 0.06,
+                    fw * 1.95,
+                    fh * 1.65,
+                    { tint: 0xffb962, alpha: 0.22 * darkness }
+                );
+            }
 
             if (isShadedLampVehicle(entity)) {
                 const pos = transform.getInterpolated(interpolation);

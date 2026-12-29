@@ -919,7 +919,18 @@ export class GameScene {
         this.world.addSystem(new AircraftLookSystem(this.world, {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
-        if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
+        if (this.economy) {
+            this.world.addSystem(new FarmLookSystem(this.world, {
+                application,
+                textures,
+                herds: this.economy.herds,
+                tileMap: this.tileMap,
+                biome: this.mapBiome,
+                dayNight: this.dayNight,
+                getWind,
+                reducedMotion
+            }));
+        }
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
