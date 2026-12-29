@@ -24,7 +24,8 @@ import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerr
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
-import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
+import { connectMapRoads } from '../map/roadNetwork.js';
+import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -251,6 +252,20 @@ class AdvancedMapGenerator {
                 stripMines
             })
             : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
+        if (config.algorithm === 'skirmish') {
+            connectMapRoads(finalizedMap, {
+                startingPositions,
+                stripMines,
+                towns: features.towns || [],
+                dieselSeeps: features.dieselSeeps || [],
+                wildHerds: features.wildHerds || [],
+                blossomTrees: features.blossomTrees || [],
+                marineOilSeeps: features.marineOilSeeps || [],
+                bolideCraters: features.bolideCraters || [],
+                resources,
+                seed: config.seed ?? 1
+            });
+        }
         this.onProgress(0.8);
         
         // Step 6: Create complete result
@@ -704,7 +719,10 @@ class AdvancedMapGenerator {
                     if (x >= 0 && x < config.width && y >= 0 && y < config.height) {
                         const distance = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
                         if (distance <= radius) {
-                            terrain[y][x] = 'sand-1'; // Clear, buildable terrain
+                            const cur = terrain[y][x];
+                            if (distance <= 3.5 || !isBuildable(cur)) {
+                                terrain[y][x] = 'sand-1'; // Clear HQ pad and obstacles while keeping incoming roads
+                            }
                         }
                     }
                 }

@@ -30,6 +30,7 @@ import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { windTreeSkewX } from "../map/wind.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
+import { renderRoadChunk } from "./roadSurface.js";
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
@@ -327,9 +328,20 @@ export class ChunkedTerrainRenderer {
         }
         let { animation, frame } = tile;
         if (animation === "water" && this.waterAnimated) {
+            const isBridgeTile = this.grid.tiles[ty * this.grid.width + tx] === TERRAIN.BRIDGE;
+            if (isBridgeTile) {
+                const animName = this.tileAtlas.frameCount(this.biome, "water-still") ? "water-still" : "water";
+                const waterTex = this.tileAtlas.getTexture(this.biome, animName, 0);
+                return { tile, sprite: waterTex ? new PIXI.Sprite({ texture: waterTex }) : null, waterCutout: { kind: "solid" } };
+            }
             return { tile, sprite: null, waterCutout: { kind: "solid" } };
         }
         if (animation === "water" && this.tileAtlas.frameCount(this.biome, "water-still")) animation = "water-still";
+        if ((animation === "road" || animation === "earth-road") && this.tileAtlas.frameCount(this.biome, "earth") > 0) {
+            const earthVersions = this.tileAtlas.frameCount(this.biome, "earth");
+            const texture = this.tileAtlas.getTexture(this.biome, "earth", plainVersion(tx, ty, earthVersions));
+            return texture ? { tile, sprite: new PIXI.Sprite({ texture }), waterCutout: null } : null;
+        }
         const versions = this.tileAtlas.frameCount(this.biome, animation);
         if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions);
         else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions);
@@ -425,6 +437,30 @@ export class ChunkedTerrainRenderer {
         this.renderer.render({ container: batch, target: texture, clear: false });
         for (const picture of pictures) picture.destroy();
         batch.destroy();
+    }
+
+    /** Build disposable ground-road and oriented-bridge canvas sprites for chunk `rect` (M30). */
+    _createRoadSprites(rect) {
+        if (typeof document === "undefined") return null;
+        const rendered = renderRoadChunk(this.grid, rect, { biome: this.biome, tileSize: this.grid.tileSize });
+        if (!rendered) return null;
+        const make = (pixels) => {
+            const canvas = document.createElement("canvas");
+            canvas.width = rendered.width;
+            canvas.height = rendered.height;
+            const ctx = canvas.getContext?.("2d");
+            if (!ctx) return null;
+            const img = ctx.createImageData(rendered.width, rendered.height);
+            img.data.set(pixels);
+            ctx.putImageData(img, 0, 0);
+            const source = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+            const texture = new PIXI.Texture({ source });
+            return { sprite: new PIXI.Sprite({ texture }), texture };
+        };
+        return {
+            ground: rendered.hasGround ? make(rendered.groundPixels) : null,
+            bridge: rendered.hasBridge ? make(rendered.bridgePixels) : null
+        };
     }
 
     /**
@@ -601,9 +637,16 @@ export class ChunkedTerrainRenderer {
         entry.lastUsed = this.frameSeq;
 
         this.renderer.render({ container: g, target: entry.texture, clear: true });
+        const roadSprites = this._createRoadSprites(rect);
         let plants = [];
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             this._stamp(entry.texture, [...atlasSprites, ...this._createPatches(rect, pxW, pxH)]);
+        }
+        if (roadSprites?.ground) {
+            this._stamp(entry.texture, [roadSprites.ground.sprite]);
+            roadSprites.ground.texture.destroy(true);
+        }
+        if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             if (waterCutouts.length > 0) {
                 const maxVersions = waterCutouts.reduce((m, c) => Math.max(m, c.versions || 1), 1);
                 const cutouts = getWaterCutoutTextures(maxVersions);
@@ -629,11 +672,16 @@ export class ChunkedTerrainRenderer {
         if (this._drawBolideCratersOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target: entry.texture, clear: false });
         }
+        if (roadSprites?.bridge) {
+            this._stamp(entry.texture, [roadSprites.bridge.sprite]);
+            roadSprites.bridge.texture.destroy(true);
+        }
         if (drawnOver.length > 0) {
             g.clear();
             const hasTrees = this.tileAtlas.hasPlants("n-trees", this.biome);
             for (const { t, px, py, idx, h } of drawnOver) {
                 if (t === TERRAIN.TREES && hasTrees) continue;
+                if (t === TERRAIN.BRIDGE && roadSprites?.bridge) continue;
                 const entry = palette[t];
                 if (t === TERRAIN.BRIDGE) g.rect(px, py, tileSize, tileSize).fill(blendColor(entry.base, entry.alt, h));
                 this._drawOverTile(g, entry, t, px, py, idx, h);

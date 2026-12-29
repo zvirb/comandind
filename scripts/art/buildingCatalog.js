@@ -9,6 +9,8 @@ import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { CAMEO_SPEC, FACTION_PREFIXES, getSheetLayout, spriteJsonForCameo } from "./unitCatalog.js";
 import { PARKS_AND_PLOTS_CATALOG_ENTRIES } from "./hd/civilian-parks-catalog.mjs";
 import { TOWN_GATHERING_CATALOG_ENTRIES } from "./hd/civilian-town-gathering-catalog.mjs";
+import { TOWN_SERVICES_CATALOG_ENTRIES } from "./hd/civilian-town-services-catalog.mjs";
+import { TOWN_MINING_CATALOG_ENTRIES } from "./hd/civilian-town-mining-catalog.mjs";
 
 export { CAMEO_SPEC, FACTION_PREFIXES, TILE, spriteJsonForCameo };
 
@@ -548,7 +550,11 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     // CV35: Pieces for parks, playgrounds, avenues, paddocks, small places & 2050 variants
     ...PARKS_AND_PLOTS_CATALOG_ENTRIES,
     // CV38: 1950s places where a town gathers and makes things (green, desert, snow)
-    ...TOWN_GATHERING_CATALOG_ENTRIES
+    ...TOWN_GATHERING_CATALOG_ENTRIES,
+    // CV39: 1950s services that a town still lacks (European, desert)
+    ...TOWN_SERVICES_CATALOG_ENTRIES,
+    // CV40: 1950s mine, foundry and railway buildings of a town (green, desert, snow)
+    ...TOWN_MINING_CATALOG_ENTRIES
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));

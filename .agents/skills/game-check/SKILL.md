@@ -18,7 +18,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`. Use e.g. `"menu?skin=factionB"` to set the last side played. |
 | A match | `game` (the same map every time; `--seed` picks another, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
-| A part of the map | `game` with `--look 128,90` (a tile) |
+| A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
 | Chosen units in a match | `game` with `--cheat "spawn main-tank 3 a -3,0"` or `--cheat "stance hold a"` or `--cheat "herd cow 3"` (optional `--advance <seconds>` to fast-forward) |
 | Sample units and a building | `"game?debug=sprites"` |
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |
@@ -29,6 +29,8 @@ For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skill
 
 For base progression screenshots over match minutes (e.g. 5, 10, 20m), use `node .agents/skills/game-check/scripts/base-shots.mjs --seed 5 --minutes 5,10,20 --out <folder>`.
 For a WebM video with live WebAudio sound (for jobs that ask for video with sound), use `node .agents/skills/game-check/scripts/record-video.mjs --out <file.webm> --seconds 6 --fps 6 --cheat "<cmd>" --mid-cheat "<cmd>" --mid-click "<selector>"`.
+
+For testing named save slots, autosave, page reload, and Main Menu load in a real browser, use `node .agents/skills/game-check/scripts/check-save-load.mjs --out <folder>`.
 
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.
 
