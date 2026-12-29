@@ -157,9 +157,15 @@ function isBlockedForGround(tileMap, tx, ty) {
     return !tileMap.isPassable(tx, ty, "wheeled") && !tileMap.isPassable(tx, ty, "tracked");
 }
 
+function isTerrainBlockedForGround(tileMap, tx, ty) {
+    if (!tileMap.inBounds(tx, ty)) return true;
+    return !tileMap.isPassable(tx, ty, "wheeled", { ignoreOccupancy: true })
+        && !tileMap.isPassable(tx, ty, "tracked", { ignoreOccupancy: true });
+}
+
 /**
  * True when `(tx, ty)` is ground-passable and lies inside a 1..3 tile constriction
- * between opposing walls, buildings, or impassable terrain (a natural gateway).
+ * between opposing cliffs, walls, or impassable terrain (a natural gateway).
  */
 export function isNarrowGatewayTile(tileMap, tx, ty) {
     if (!tileMap || isBlockedForGround(tileMap, tx, ty)) return false;
@@ -168,13 +174,13 @@ export function isNarrowGatewayTile(tileMap, tx, ty) {
         let neg = 0;
         let pos = 0;
         for (let step = 1; step <= 2; step++) {
-            if (isBlockedForGround(tileMap, tx - dx * step, ty - dy * step)) {
+            if (isTerrainBlockedForGround(tileMap, tx - dx * step, ty - dy * step)) {
                 neg = step;
                 break;
             }
         }
         for (let step = 1; step <= 2; step++) {
-            if (isBlockedForGround(tileMap, tx + dx * step, ty + dy * step)) {
+            if (isTerrainBlockedForGround(tileMap, tx + dx * step, ty + dy * step)) {
                 pos = step;
                 break;
             }
@@ -184,8 +190,8 @@ export function isNarrowGatewayTile(tileMap, tx, ty) {
         return span >= 1 && span <= 3;
     };
 
-    const ewOpen = !isBlockedForGround(tileMap, tx - 1, ty) && !isBlockedForGround(tileMap, tx + 1, ty);
-    const nsOpen = !isBlockedForGround(tileMap, tx, ty - 1) && !isBlockedForGround(tileMap, tx, ty + 1);
+    const ewOpen = !isTerrainBlockedForGround(tileMap, tx - 1, ty) && !isTerrainBlockedForGround(tileMap, tx + 1, ty);
+    const nsOpen = !isTerrainBlockedForGround(tileMap, tx, ty - 1) && !isTerrainBlockedForGround(tileMap, tx, ty + 1);
     return (ewOpen && findGapAlong(0, 1)) || (nsOpen && findGapAlong(1, 0));
 }
 
