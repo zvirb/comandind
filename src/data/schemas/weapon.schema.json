@@ -130,6 +130,20 @@
     "wireGuided": {
       "type": "boolean",
       "description": "Steered one slow missile at a time along a wire: tracks moving ground targets accurately while the shooter stays still, alive and keeps sight; falls short if the link breaks, and cannot shoot aircraft."
+    },
+    "salvo": {
+      "type": "object",
+      "description": "Multi-shot barrage salvo fired over a ground patch before a long reload (C29).",
+      "additionalProperties": false,
+      "required": ["shots", "intervalSeconds", "spreadTiles", "reloadSeconds"],
+      "properties": {
+        "shots": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "intervalSeconds": { "type": "number", "minimum": 0, "maximum": 10 },
+        "spreadTiles": { "type": "number", "minimum": 0, "maximum": 20 },
+        "reloadSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 300 },
+        "minGroupEnemies": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "orAnyVehicle": { "type": "boolean" }
+      }
     }
   }
 }

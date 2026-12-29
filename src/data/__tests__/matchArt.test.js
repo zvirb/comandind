@@ -1,4 +1,4 @@
-import { climateOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate } from "../matchArt.js";
+import { climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
 describe("the art a match loads", () => {
@@ -36,15 +36,41 @@ test("a sea is one large stretch of water, not many ponds", () => {
     expect(hasSea(map(() => false))).toBe(false);
 });
 
-test("a match loads the terrain and plants of its own climate only", () => {
+test("a match loads the terrain, plants, and animals of its own climate and sea presence only", () => {
     expect(["terrain-desert", "n-trees-winter", "fx-fire"].map(climateOf)).toEqual(["desert", "winter", null]);
     expect(["n-animal-deer", "n-animal-camel", "n-animal-reindeer", "n-animal-cow"].map(climateOf)).toEqual(["temperate", "desert", "winter", null]);
     expect(["n-trees-winter", "n-trees-desert", "fx-fire", "n-animal-reindeer", "n-animal-deer", "n-animal-cow"].filter((id) => suitsClimate(id, "winter")))
         .toEqual(["n-trees-winter", "fx-fire", "n-animal-reindeer", "n-animal-cow"]);
     expect(suitsClimate("n-trees-desert")).toBe(true);
 
+    expect(climatesOf("n-arctic-musk-ox")).toEqual(["winter"]);
+    expect(climatesOf("n-jungle-tapir-sa")).toEqual(["jungle"]);
+    expect(climatesOf("n-aus-drop-bear")).toEqual(["australia"]);
+    expect(climatesOf("n-beast-brown-bear")).toEqual(["temperate", "winter"]);
+    expect(climateOf("n-beast-brown-bear")).toBe("temperate-winter");
+    expect(suitsClimate("n-beast-brown-bear", "temperate")).toBe(true);
+    expect(suitsClimate("n-beast-brown-bear", "winter")).toBe(true);
+    expect(suitsClimate("n-beast-brown-bear", "desert")).toBe(false);
+    expect(suitsClimate("n-animal-kangaroo", "desert")).toBe(true);
+    expect(suitsClimate("n-animal-kangaroo", "australia")).toBe(true);
+    expect(suitsClimate("n-animal-kangaroo", "winter")).toBe(false);
+    expect(["n-pet-dog-shepherd", "n-bird-crow", "n-beast-eagle", "n-beast-bones"].map(climateOf)).toEqual([null, null, null, null]);
+
+    expect(["n-sea-shark", "n-sea-killer-whale", "n-arctic-beluga", "n-arctic-narwhal", "n-arctic-musk-ox"].map((id) => needsSea(id)))
+        .toEqual([true, true, true, true, false]);
+    expect(suitsShared("n-sea-shark", { climate: "temperate", sea: false })).toBe(false);
+    expect(suitsShared("n-sea-shark", { climate: "temperate", sea: true })).toBe(true);
+    expect(suitsShared("n-arctic-beluga", { climate: "winter", sea: false })).toBe(false);
+    expect(suitsShared("n-arctic-beluga", { climate: "winter", sea: true })).toBe(true);
+    expect(suitsShared("n-arctic-beluga", { climate: "temperate", sea: true })).toBe(false);
+    expect(suitsShared("n-arctic-musk-ox", { climate: "winter", sea: false })).toBe(true);
+
     expect(matchClimate({ mapData: { metadata: { climate: "arctic" } } })).toBe("winter");
     expect(matchClimate({ mapData: { biome: "desert" } })).toBe("desert");
+    expect(matchClimate({ mapData: { biome: "jungle" } })).toBe("jungle");
+    expect(matchClimate({ mapData: { biome: "wetland" } })).toBe("jungle");
+    expect(matchClimate({ mapData: { biome: "australia" } })).toBe("australia");
+    expect(matchClimate({ mapData: { biome: "western-australia" } })).toBe("australia");
     expect(matchClimate({ savedMatch: JSON.stringify({ tileMap: { biome: "winter" } }) })).toBe("winter");
     expect(matchClimate({ biome: "desert" })).toBe("desert");
     expect(matchClimate({ mapId: "first" })).toBeNull();

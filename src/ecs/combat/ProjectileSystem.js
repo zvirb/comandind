@@ -32,6 +32,7 @@ import {
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
 import { effectiveProjectileSpeedTiles, rangefinderAccuracyBonus } from "./rangefinderFireControl.js";
+import { resolveOpenCrewHit } from "./indirectDefences.js";
 import {
     DEFAULT_ACCURACY_RULES,
     computeHitChance,
@@ -276,6 +277,86 @@ export class ProjectileSystem extends System {
             p.targetX += sx;
             p.targetY += sy;
         }
+    }
+
+    /**
+     * Launch an arcing ballistic shell or rocket directly at a ground coordinate
+     * `(targetX, targetY)` for bombard orders and barrage salvos (`C29`).
+     */
+    fireAtPoint(attacker, targetX, targetY, combat = attacker?.getComponent(CombatComponent), options = {}) {
+        if (!attacker || !combat || !Number.isFinite(targetX) || !Number.isFinite(targetY)) return null;
+        const startTransform = attacker.getComponent(TransformComponent);
+        if (!startTransform) return null;
+
+        const weapon = combat.weapon || null;
+        const sx = options.originX ?? startTransform.x;
+        const sy = options.originY ?? startTransform.y;
+        const trajectory = weaponTrajectory(weapon, attacker.getComponent(UnitComponent)?.unitType ?? null);
+        const speedTiles = weapon?.projectile?.speed ?? 9;
+        const speedPx = Math.max(1, speedTiles * this.tileSize);
+        const dx = targetX - sx;
+        const dy = targetY - sy;
+        const dist = Math.hypot(dx, dy);
+        const startElevation = hasElevationData(this.tileMap)
+            ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
+            : 0;
+        const { damagePermille } = getUnitCombatModifiers(attacker, this.veterancyRules);
+        const damageScale = (options.damageScale ?? 1) * (damagePermille / 1000);
+
+        this.onFire?.({ type: PROJECTILES.BALLISTIC, weapon, trajectory, attacker, target: null, x: sx, y: sy, targetX, targetY });
+        const p = this.pool.acquire();
+        p.id = this.nextProjectileId++;
+        p.type = PROJECTILES.BALLISTIC;
+        p.trajectory = trajectory;
+        p.startElevation = startElevation;
+        p.blockedBy = null;
+        p.blocker = null;
+        p.missed = false;
+        p.active = true;
+        p.weapon = weapon;
+        p.attacker = attacker;
+        p.attackerId = attacker.id;
+        p.attackerSide = sideOf(attacker);
+        p.target = null;
+        p.targetId = null;
+        p.damage = combat.damage;
+        p.damageScale = damageScale;
+        p.damageType = combat.damageType;
+        p.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : combat.canAttackGround;
+        p.canAttackAir = weapon ? canTarget(weapon, LAYERS.AIR) : combat.canAttackAir;
+        p.x = sx;
+        p.y = sy;
+        p.z = 0;
+        p.startX = sx;
+        p.startY = sy;
+        p.originX = sx;
+        p.originY = sy;
+        p.targetX = targetX;
+        p.targetY = targetY;
+        p.scatterX = 0;
+        p.scatterY = 0;
+        p.speedPx = speedPx;
+        p.totalDistance = dist;
+        p.traveled = 0;
+        p.elapsed = 0;
+        p.peakHeight = trajectory === TRAJECTORIES.BALLISTIC
+            ? Math.min(MAX_BALLISTIC_PEAK_HEIGHT, Math.max(36, dist * BALLISTIC_ARC_FACTOR))
+            : 0;
+        p.maxFlightSeconds = Math.max(2, (dist / speedPx) * 4 + 2);
+        if (dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.rotation = Math.atan2(ny, nx);
+            p.vx = nx * speedPx;
+            p.vy = ny * speedPx;
+            this.activeProjectiles.push(p);
+            return p;
+        }
+        p.x = targetX;
+        p.y = targetY;
+        const impact = this._resolveImpact(p, null);
+        this._release(p);
+        return { type: PROJECTILES.BALLISTIC, trajectory, hit: true, missed: false, impact };
     }
 
     /**
@@ -869,7 +950,17 @@ export class ProjectileSystem extends System {
         for (const { target, damage } of found) {
             if (!target.active || damage <= 0) continue;
             const health = target.getComponent(HealthComponent);
-            const applied = health.takeDamage(damage, shot.damageType) ?? 0;
+            const targetBuilding = target.getComponent?.(BuildingComponent);
+            const crewHit = resolveOpenCrewHit(shot, target, damage);
+            if (crewHit.crewDamage > 0 && targetBuilding) {
+                targetBuilding.crewHealth = Math.max(0, (targetBuilding.crewHealth || 0) - crewHit.crewDamage);
+                if (targetBuilding.crewHealth <= 0 && !targetBuilding.crewEmpty) {
+                    targetBuilding.crewEmpty = true;
+                    targetBuilding.salvoRemaining = 0;
+                    targetBuilding.bombardSpot = null;
+                }
+            }
+            const applied = health.takeDamage(crewHit.pitDamage, shot.damageType) ?? 0;
             if (applied > 0) {
                 if (isChemicalSprayerWeapon(shot.weapon)) {
                     health.chemSprayCoatedUntilMs = (this.world?.simTimeMs ?? 0) + 6000;
