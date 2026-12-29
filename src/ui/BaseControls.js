@@ -29,6 +29,7 @@ import {
     isShellModeUnlocked,
     remanCostOf
 } from "../ecs/combat/indirectDefences.js";
+import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
@@ -1013,9 +1014,11 @@ export class BaseControls {
         this.endTool();
         this.placingFrom = yardId;
         const def = this.base.buildingDefs.get(buildingType);
-        const { width, height, range } = def;
-        const minRange = def.weaponInfo?.minRange ?? def.minRange ?? 0;
-        const isIndirect = weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
+        const stratSpec = getStratosphericGunSpec(def);
+        const { width, height } = def;
+        const range = stratSpec ? effectiveStratosphericMaxRangeTiles(stratSpec, this.tileMap) : def.range;
+        const minRange = stratSpec ? stratSpec.minRangeTiles : (def.weaponInfo?.minRange ?? def.minRange ?? 0);
+        const isIndirect = Boolean(stratSpec) || weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
         const indirectSightCheck = isIndirect && this.dayNight?.visibilityGrid
             ? (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
             : null;
