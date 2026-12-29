@@ -297,6 +297,18 @@
     "spreadWarningMax": 76,
     "burntRecoveryBoost": 1.3
   },
+  "tracksAndTrails": {
+    "pieceStepTiles": 0.5,
+    "maxPiecesPerBlock": 1000,
+    "mudFootprintMinSoldiers": 10,
+    "footprintBurstWindowSec": 45,
+    "trackFadeSeconds": 300,
+    "trailFadeSeconds": 600,
+    "rainFootprintWashSeconds": 24,
+    "snowCoverSpeedup": 2.5,
+    "rainTrailToMudSeconds": 28,
+    "trailWornMin": 110
+  },
   "wetland": {
     "swampSpeedMultiplier": {
       "wheeled": 0.38,
