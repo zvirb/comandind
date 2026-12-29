@@ -214,6 +214,8 @@ function mapHasSea({ mapData, savedMatch }) {
     return Boolean(map) && hasSea(mapDataToTileGrid(map));
 }
 
+let nextLoadGeneration = 0;
+
 /**
  * Loading: loads the art of the sides in the match and generates the skirmish
  * map from the chosen seed on a worker thread (M04, LM01), then enters the game.
@@ -225,20 +227,35 @@ export class LoadingScene extends ScreenScene {
         });
     }
 
+    isStale(token) {
+        return this.cancelled || !this.screen || token !== this.loadToken;
+    }
+
     enter(params = {}) {
         this.cancelled = false;
         this.started = false;
+        this.loadToken = ++nextLoadGeneration;
         super.enter(params);
     }
 
     cancelLoad() {
         if (this.cancelled) return;
         this.cancelled = true;
+        this.loadToken = ++nextLoadGeneration;
         this.go(this.params?.fromEditor ? SCENES.EDITOR : SCENES.SETUP);
+    }
+
+    retryLoad() {
+        if (!this.screen) return;
+        this.cancelled = false;
+        this.loadToken = ++nextLoadGeneration;
+        this.screen.clearError?.();
+        this.load();
     }
 
     exit() {
         this.cancelled = true;
+        this.loadToken = ++nextLoadGeneration;
         super.exit();
     }
 
@@ -249,7 +266,7 @@ export class LoadingScene extends ScreenScene {
     }
 
     /** Load the art this match can show, and free the last match's. */
-    loadArt(sea, params = this.params) {
+    async loadArt(sea, params = this.params) {
         const { textureAtlasManager, gameData } = this.services;
         return textureAtlasManager.loadOnlySprites(textureAtlasManager.getMatchSpriteIds({
             factions: matchFactions(this.params),
@@ -259,20 +276,36 @@ export class LoadingScene extends ScreenScene {
         }));
     }
 
+    failLoad(token, title, detail) {
+        if (this.isStale(token)) return;
+        this.screen.showError?.(title, detail, {
+            onRetry: () => this.retryLoad(),
+            onMainMenu: () => this.go(SCENES.MENU)
+        });
+    }
+
     async load() {
+        const token = this.loadToken;
         const progress = { art: 0, map: 0, extraArt: 1 };
         const report = (statusText) => {
-            if (!this.cancelled && this.screen) {
+            if (!this.isStale(token)) {
                 this.screen.setProgress(combineLoadProgress(progress), statusText);
             }
         };
         report("Loading battlefield art...");
 
+        let artFailed = null;
         // While the map is made, load what every map needs. Ships and docks follow if it has a sea.
-        const art = Promise.resolve(this.loadArt(false)).then(() => {
-            progress.art = 1;
-            report("Battlefield art loaded");
-        });
+        const art = this.loadArt(false)
+            .then(() => {
+                progress.art = 1;
+                report("Battlefield art loaded");
+            })
+            .catch((error) => {
+                artFailed = error;
+                log.error("Battlefield art load failed:", error);
+            });
+
         const nextParams = { ...this.params };
         if (nextParams.savedMatch) {
             try {
@@ -282,11 +315,14 @@ export class LoadingScene extends ScreenScene {
                 if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
                 if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
                 if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
-                if (this.screen && savedParams.mapName) {
+                if (!this.isStale(token) && savedParams.mapName) {
                     this.screen.setSubtitle(`Restoring ${savedParams.mapName}...`);
                 }
             } catch (error) {
                 log.error("Could not parse saved match metadata:", error);
+                await art;
+                this.failLoad(token, "Could not restore saved match", error?.message || "The save data appears corrupted.");
+                return;
             }
             progress.map = 1;
         } else if (!nextParams.christmas && !nextParams.mapData) {
@@ -296,7 +332,9 @@ export class LoadingScene extends ScreenScene {
                     nextParams.biome = nextParams.mapData.biome;
                 } catch (error) {
                     log.error("Hand-made map load failed:", error);
-                    nextParams.mapData = null;
+                    await art;
+                    this.failLoad(token, "Could not load map", `Failed to load "${nextParams.mapId}": ${error?.message || "unknown error"}.`);
+                    return;
                 }
                 progress.map = 1;
                 report("Map loaded");
@@ -318,7 +356,9 @@ export class LoadingScene extends ScreenScene {
                     });
                 } catch (error) {
                     log.error("Map generation failed:", error);
-                    nextParams.mapData = null;
+                    await art;
+                    this.failLoad(token, "Map generation failed", error?.message || "The battlefield generator encountered an error.");
+                    return;
                 }
                 progress.map = 1;
                 report("Battlefield ready");
@@ -328,16 +368,31 @@ export class LoadingScene extends ScreenScene {
         }
 
         await art;
-        if (this.cancelled || !this.screen) return;
+        if (this.isStale(token)) return;
+        if (artFailed) {
+            this.failLoad(token, "Could not load battlefield art", artFailed?.message || "Required sprite assets failed to load.");
+            return;
+        }
+        if (!nextParams.christmas && !nextParams.savedMatch && !nextParams.mapData) {
+            this.failLoad(token, "Map data unavailable", "No valid map data was produced for this match.");
+            return;
+        }
+
         // The player may have left in the meantime. The climate of a hand-made map is only known now.
         const sea = mapHasSea(nextParams);
         if (sea || matchClimate(nextParams) !== matchClimate(this.params)) {
             progress.extraArt = 0;
             report("Loading naval & climate art...");
-            await this.loadArt(sea, nextParams);
+            try {
+                await this.loadArt(sea, nextParams);
+            } catch (error) {
+                log.error("Naval & climate art load failed:", error);
+                this.failLoad(token, "Could not load naval & climate art", error?.message || "Additional sprite assets failed to load.");
+                return;
+            }
             progress.extraArt = 1;
         }
-        if (this.cancelled || !this.screen) return;
+        if (this.isStale(token)) return;
         report("Entering battlefield...");
         this.go(SCENES.GAME, nextParams);
     }
