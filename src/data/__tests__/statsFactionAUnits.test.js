@@ -9,9 +9,12 @@ import * as PIXI from "pixi.js";
 import { validateGameData, formatDataError } from "../dataValidation.js";
 import { DATA_FILES, definitionForFaction, normalizeDefinitions } from "../gameData.js";
 import { rosterForFaction } from "../capabilities.js";
+import { ROSTER_1950 } from "../roster1950.js";
 import { World } from "../../ecs/World.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { UnitComponent } from "../../ecs/Component.js";
+import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
+import { TransportComponent } from "../../ecs/transport/UnitTransportSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
@@ -23,14 +26,16 @@ const loadAll = () => Object.fromEntries(DATA_FILES.map((name) => [name, readDat
 
 const TIER_1_LOCKED_RESOURCES = ["diesel", "copper", "crystal", "plastics", "helium", "clean-energy"];
 
-function makeFactory(units, buildings) {
+function makeFactory(units, buildings, weapons = null) {
     const world = new World();
     const factory = new EntityFactory(world, {
         units,
         buildings,
+        weapons,
         rules: readData("rules"),
         getUnitInfo: (id) => units.get(id) ?? null,
         getBuildingInfo: (id) => buildings.get(id) ?? null,
+        getWeaponInfo: weapons ? (id) => weapons[id] ?? null : () => null,
         getPlaceholderTexture: () => PIXI.Texture.EMPTY,
         getFactionColor: () => 0x3b82f6,
         getTileSize: () => 48
@@ -176,5 +181,112 @@ describe("Stats: UNCC builder and economy vehicles (SA-V01, SA-U21..24, SA-U31..
             engineSpriteId: "a-train-engine",
             wagonSpriteId: "a-train-wagon"
         });
+    });
+});
+
+describe("Stats: UNCC 1950s harvester, infantry, scout, carrier, line tank and breaching tank (SA-V02..V05, SA-V07..V10)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test("harvester (SA-V02) preserves shared base stats and adds UNCC Armoured Harvester override", () => {
+        const base = units.get("harvester");
+        expect(base).toMatchObject({
+            tier: 2,
+            size: { length: 2, width: 1.5 },
+            armour: "heavy",
+            speed: 18,
+            turnRate: 140,
+            factions: ["factionA", "factionB", "factionC"]
+        });
+        const aDef = definitionForFaction(base, "factionA");
+        expect(aDef).toMatchObject({
+            name: "UNCC Armoured Harvester",
+            spriteId: "a-1950-harvester",
+            voiceSet: "uncc-logistics",
+            speed: 18,
+            turnRate: 126,
+            health: 820
+        });
+        expect(aDef.costs.plastics ?? 0).toBe(0);
+        expect(aDef.costs.helium ?? 0).toBe(0);
+        expect(definitionForFaction(base, "factionB").name).not.toBe("UNCC Armoured Harvester");
+
+        const { factory } = makeFactory(units, buildings, raw.weapons);
+        expect(factory.createUnit("harvester", 240, 240, "factionA").hasComponent(HarvesterComponent)).toBe(true);
+    });
+
+    test.each([
+        ["containment-rifleman", "UNCC Containment Rifleman", "infantry", "none", 1, "rifle", "rifle"],
+        ["bazooka-soldier", "UNCC Bazooka Soldier", "infantry", "none", 1, "super-bazooka", "rocket"],
+        ["field-engineer", "UNCC Field Engineer", "infantry", "none", 1, null, "engineer"],
+        ["patrol-car", "UNCC Six-Wheel Patrol Car", "vehicle", "light", 1, "machine-gun", "scout"],
+        ["troop-carrier", "UNCC Tracked Troop Carrier", "vehicle", "light", 2, "light-gun", "apc"],
+        ["line-tank", "UNCC Line Tank", "vehicle", "heavy", 2, "main-cannon", "main-tank"],
+        ["breaching-tank", "UNCC Breaching Tank", "vehicle", "heavy", 3, "demolition-petard", "special-1"]
+    ])("%s matches roster1950, obeys Q59 locks, replaces %s for factionA only and spawns cleanly", (id, name, cls, armour, tier, weapon, covers) => {
+        expect(ROSTER_1950.a.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toMatchObject({
+            name,
+            class: cls,
+            armour,
+            tier,
+            weapon,
+            covers,
+            factions: ["factionA"],
+            spriteId: `a-1950-${id}`
+        });
+        expect(def.buildTime).toBeGreaterThan(0);
+        expect(def.turnRate).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.voiceSet).toBeTruthy();
+        expect(def.tooltip?.role).toBeTruthy();
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+        if (tier === 1) {
+            for (const r of TIER_1_LOCKED_RESOURCES) expect(def.costs[r] ?? 0).toBe(0);
+        }
+
+        const aRoster = rosterForFaction(units, "factionA", "units").map((u) => u.id);
+        const bRoster = rosterForFaction(units, "factionB", "units").map((u) => u.id);
+        const cRoster = rosterForFaction(units, "factionC", "units").map((u) => u.id);
+        expect(aRoster).toContain(id);
+        expect(aRoster).not.toContain(covers);
+        expect(bRoster).not.toContain(id);
+        expect(bRoster).toContain(covers);
+        expect(cRoster).not.toContain(id);
+        expect(cRoster).toContain(covers);
+
+        const { factory } = makeFactory(units, buildings, raw.weapons);
+        const entity = factory.createUnit(id, 240, 240, "factionA");
+        const unit = entity.getComponent(UnitComponent);
+        expect(unit.unitType).toBe(id);
+        if (id === "field-engineer") expect(unit.isEngineer).toBe(true);
+        if (id === "troop-carrier") {
+            expect(entity.hasComponent(TransportComponent)).toBe(true);
+            expect(entity.getComponent(TransportComponent).capacity).toBe(6);
+        }
+    });
+
+    test("super-bazooka and demolition-petard weapons match authentic 1950s roles", () => {
+        const bazooka = raw.weapons["super-bazooka"];
+        expect(bazooka).toMatchObject({
+            targets: ["ground"],
+            warhead: "armour-piercing",
+            projectile: { type: "ballistic" }
+        });
+        expect(bazooka.versus.heavy).toBeGreaterThan(1);
+
+        const petard = raw.weapons["demolition-petard"];
+        expect(petard).toMatchObject({
+            targets: ["ground"],
+            warhead: "high-explosive",
+            projectile: { type: "ballistic" }
+        });
+        expect(petard.splash?.radius).toBeGreaterThan(0);
+        expect(petard.splash?.edgeDamage).toBeGreaterThan(0);
+        expect(petard.versus.concrete).toBeGreaterThan(1.5);
+        expect(petard.versus.wood).toBeGreaterThan(1.5);
     });
 });
