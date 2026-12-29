@@ -131,6 +131,14 @@ export class GameAudio {
         this.engine.setMuted(sound.muted);
     }
 
+    hasSound(id) {
+        return Boolean(this.engine?.hasSound?.(id) || SOUND_EFFECTS[id]);
+    }
+
+    hasVoice(id) {
+        return this.engine?.getBusOf?.(id) === "voice" || this.engine?.getBusOf?.(`announcer-${id}`) === "voice";
+    }
+
     /**
      * Play a sound. With `at` it comes from that spot of the map: from the side
      * it lies on, quieter outside the screen and not at all far away.
@@ -138,7 +146,18 @@ export class GameAudio {
      */
     play(id, { at = null, volume = 1, carries = false } = {}) {
         const effect = SOUND_EFFECTS[id];
-        if (!effect) throw new Error(`Unknown sound: ${id}`);
+        if (!effect) {
+            if (this.engine?.hasSound?.(id) && this.isAudible()) {
+                const isVoice = this.engine.getBusOf?.(id) === "voice";
+                if (isVoice) {
+                    this.engine.setDucking({ voiceActive: true });
+                    setTimeout(() => this.engine.setDucking({ voiceActive: false }), ALERT_DUCK_MS);
+                }
+                return this.engine.play(id, { volumeScale: volume, priority: isVoice ? 95 : 80 }) !== null;
+            }
+            if (this.engine?.hasSound?.(id)) return false;
+            throw new Error(`Unknown sound: ${id}`);
+        }
         const heard = at && this.view ? hearFrom(this.view(), at, { carries }) : { pan: null, gain: 1 };
         if (!heard || !this.isAudible()) return false;
         const now = this.now();

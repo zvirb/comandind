@@ -25,6 +25,7 @@ import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
+import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -738,11 +739,13 @@ export class GameScene {
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = subscribeSettings((settings) => this.applySettings(settings));
         this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        this.shortageTracker = new ShortageTracker({ rules: gameData?.rules });
+        this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
-                onJump: (pt) => this.shortcuts?.goTo(pt),
+                onJump: (pt, alert) => this.jumpToAlert(pt, alert),
                 onDismiss: (id) => {
                     this.alertManager?.dismiss(id);
                     this.refreshAlertFeed();
@@ -830,8 +833,10 @@ export class GameScene {
                     if (!target) continue;
                     const owner = target.getComponent?.(UnitComponent) ?? target.getComponent?.(BuildingComponent);
                     const side = owner?.playerId ?? owner?.faction;
-                    if (side !== this.playerId) continue;
+                    if (!side) continue;
                     const at = target.getComponent?.(TransformComponent);
+                    this.shortageTracker?.notifyBaseAttack(side, this.match, at?.x ?? impact.x, at?.y ?? impact.y, this.world.simTimeMs, this.tileMap.tileSize);
+                    if (side !== this.playerId) continue;
                     if (this.isHarvesterEntity(target)) {
                         this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
                         break;
@@ -907,6 +912,7 @@ export class GameScene {
             selection: this.selectionSystem,
             power: this.power,
             repairs: this.repairs,
+            shortageManaged: true,
             tileMap: this.tileMap,
             biome: this.mapBiome,
             isVisible: (tx, ty) => {
@@ -1518,21 +1524,103 @@ export class GameScene {
         }[reason];
     }
 
-    onSupplyEvent({ type, faction, unitType, reason }) {
+    onSupplyEvent(event) {
+        const { type, faction, reason } = event;
+        if (type === "fuel:low" || type === "fuel:empty" || type === "fuel:no_supply") {
+            this.shortageTracker?.notifySupplyEvent(event, this.match, this.world?.simTimeMs ?? 0);
+            return;
+        }
         if (faction !== this.playerId) return;
-        const sound = { "fuel:empty": "ui-blocked", "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
+        const sound = { "air_drop:refused": "ui-blocked", "air_drop:sent": "supply-plane" }[type];
         if (sound) this.services.audio?.play(sound);
-        const name = this.services.gameData.getUnitInfo?.(unitType)?.name ?? "Vehicle";
-        const fuel = this.supply.resourceFor(faction) === "diesel" ? "fuel" : "power";
         const message = {
-            "fuel:low": `${name} is low on ${fuel}.`,
-            "fuel:empty": `${name} is out of ${fuel}. Send a supply truck or an air drop.`,
-            "fuel:no_supply": `No ${fuel} to be had. Build a base or send a supply truck.`,
             "air_drop:refused": reason && this.airDropRefusal(reason),
             "air_drop:sent": "Supply plane on its way.",
             "air_drop:landed": "Fuel crate has landed."
         }[type];
         if (message) this.showNotice(message);
+    }
+
+    selectEntitiesByIds(entityIds = []) {
+        if (!this.world || !this.selectionSystem || !Array.isArray(entityIds)) return [];
+        const live = entityIds
+            .map((id) => this.world.getEntityById(id))
+            .filter((e) => e?.active && !e.destroyed);
+        if (live.length > 0 && typeof this.selectionSystem.selectOnly === "function") {
+            this.selectionSystem.selectOnly(live);
+            this.baseControls?.refresh?.();
+        }
+        return live;
+    }
+
+    jumpToAlert(pt, alert = null) {
+        if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
+            this.shortcuts?.goTo(pt);
+        }
+        if (Array.isArray(alert?.entityIds) && alert.entityIds.length > 0) {
+            this.selectEntitiesByIds(alert.entityIds);
+        }
+    }
+
+    stepShortageWarnings() {
+        if (!this.shortageTracker || !this.world || !this.match) return;
+        const events = this.shortageTracker.step({
+            world: this.world,
+            match: this.match,
+            baseSystem: this.base,
+            powerSystem: this.power,
+            repairSystem: this.repairs,
+            supplySystem: this.supply,
+            buildingDefs: this.services.gameData?.buildings,
+            unitDefs: this.services.gameData?.units,
+            tileSize: this.tileMap?.tileSize || DEFAULT_TILE_SIZE
+        });
+        const mode = this.shortageMode ?? "voice";
+        if (!this.alertManager) {
+            this.alertManager = new AlertManager({ now: () => this.world?.simTimeMs ?? 0 });
+        }
+        for (const ev of events) {
+            if (ev.side !== this.playerId) {
+                this.skirmishAI?.onShortageWarning?.(ev);
+                continue;
+            }
+            if (mode === "off") continue;
+            if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
+                this.minimap?.addPing({ x: ev.x, y: ev.y });
+                this.shortcuts?.alert({ x: ev.x, y: ev.y, entityIds: ev.entityIds });
+            } else if (ev.entityIds?.length > 0) {
+                this.shortcuts?.alert({ x: null, y: null, entityIds: ev.entityIds });
+            }
+            if (mode === "voice") {
+                playShortageAudio(this.services?.audio, ev, mode);
+            }
+        }
+        if (mode === "off") {
+            this.alertManager.clearShortages();
+            return;
+        }
+        const active = this.shortageTracker.getActiveShortages(this.match, this.playerId);
+        const keepKeys = new Set();
+        for (const ep of active) {
+            keepKeys.add(ep.key);
+            this.alertManager.upsertShortage({
+                key: ep.key,
+                title: ep.title,
+                detail: ep.detail,
+                help: ep.help,
+                iconId: ep.iconId,
+                x: ep.x,
+                y: ep.y,
+                entityIds: ep.entityIds,
+                warningId: ep.warningId,
+                severity: ep.resource === "power" || ep.stopsDefence ? "critical" : "warn"
+            });
+        }
+        for (const entry of [...this.alertManager.active]) {
+            if (entry.kind === "shortage" && !keepKeys.has(entry.dedupeKey)) {
+                this.alertManager.removeByKey(entry.dedupeKey);
+            }
+        }
     }
 
     /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
@@ -1796,6 +1884,7 @@ export class GameScene {
         this.lastColorVision = colorVision;
 
         this.setFpsCounterVisible(Boolean(settings.display?.showFps));
+        this.shortageMode = settings.sound?.shortageWarnings || "voice";
         audio?.applySettings?.(settings);
         if (settings.hotkeys) {
             this.keyMap.use(settings.hotkeys);
@@ -2304,16 +2393,9 @@ export class GameScene {
             this.checkMatchOutcome();
         }
         if (!this.world) return;
+        this.stepShortageWarnings();
         this.updateResourceHud();
         this.refreshAlertFeed();
-        if (this.power) {
-            const total = this.power.powerOf(this.playerId)?.total;
-            const isLow = Boolean(total && total.totalProduced > 0 && total.totalConsumed > total.totalProduced);
-            if (isLow && !this._wasLowPower) {
-                this.emitAlert({ kind: "low-power", detail: `${total.totalConsumed} / ${total.totalProduced} MW` });
-            }
-            this._wasLowPower = isLow;
-        }
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         this.cursorController?.update();
@@ -2507,10 +2589,13 @@ export class GameScene {
         const selectedList = selected ? [...selected] : [];
         const hasFuelSelected = selectedList.some((entity) => entity.hasComponent?.(FuelComponent));
         const airDropInfo = this.supply ? this.supply.airDropStatus(this.playerId) : { base: null, waitMs: 0 };
-        const shortageResources = new Set();
+        const shortageResources = this.shortageMode === "off"
+            ? new Set()
+            : (this.shortageTracker?.getActiveShortageResources(this.match, this.playerId) ?? new Set());
         const yardItems = this.base?.yardOf?.(this.playerId)?.queue?.items || [];
         for (const entry of yardItems) {
             if (!entry.pausedMessage || /power/i.test(entry.pausedMessage)) continue;
+            if (entry.missingResource) shortageResources.add(entry.missingResource);
             for (const rid of entry.missingResources || []) shortageResources.add(rid);
         }
 

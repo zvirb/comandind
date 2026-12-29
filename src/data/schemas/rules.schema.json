@@ -754,6 +754,25 @@
         }
       }
     },
+    "shortageWarnings": {
+      "type": "object",
+      "description": "Thresholds and throttling for unified shortage warnings (EC52).",
+      "additionalProperties": false,
+      "properties": {
+        "scanIntervalMs": { "type": "integer", "minimum": 100 },
+        "depletionHorizonSec": { "type": "number", "minimum": 1 },
+        "depletionWindowSec": { "type": "number", "minimum": 1 },
+        "minBurnPerMin": { "type": "number", "minimum": 0 },
+        "recoveryMargin": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "recoveryHoldSec": { "type": "number", "minimum": 0 },
+        "reminderAfterSec": { "type": "number", "minimum": 0 },
+        "minGapBetweenWarningsSec": { "type": "number", "minimum": 0 },
+        "underAttackWindowSec": { "type": "number", "minimum": 0 }
+      }
+    },
     "campaign": {
       "type": "object",
       "description": "Campaign progression and inter-mission carry-over rules (CM01 / Q58).",
