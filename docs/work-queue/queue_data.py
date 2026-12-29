@@ -5006,7 +5006,7 @@ J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P
       "Load naval yards, piers and ships (about 155 MB for the yards and piers) only on maps with a sea.",
       "A side whose 1950s drawing is missing still needs its 2050 stand-in: load the ids `matchSpriteIds` gives for the sides in the match."],
   gate="Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.")
-J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
+J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units. Measured on 30 Dec 2026: the same 5 minute headless match (seed 101) went from 7.8 s at 8abbabaa to 13.1 s at 5b1bcba8 in one day, and match tests ran out of time in CI. No single system is to blame: PathfindingSystem about 11%, ResourceFieldSystem 9%, DayNightSystem 7%, HerdSystem 5%.", gate="Benchmark result, with the headless match of seed 101 before and after.")
 J("P06", "Five sizes of every drawing, made from the full-size ones", "Performance", "scripts/atlas, src/rendering", "M", ["P02"],
   read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js", "src/rendering/AtlasSprite.js"],
   goal="Weaker computers hold smaller pictures in memory. Markus, 27 Dec 2026: \"5x the current renders (or downscaled copies) so that lower spec computers can hold less sprites in memory\".",
@@ -7970,6 +7970,12 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-30", "job": "P03", "question": "Where do the simulation pass (P03) and the five picture sizes (P06) stand in the queue?",
+        "chose": "Right behind the sixteen rows that Markus put first, P03 before P06",
+        "instead_of": ["Leave them near the end of the ready rows", "Ahead of the sixteen"],
+        "why": "In one day the same headless match got about 70% slower and the texture memory of a two-side match on land went from 782 to 1,163 MB. P03 goes first because slow matches already break tests in CI. P06 frees the graphics levels Markus asked for.",
+    },
     {
         "date": "2026-12-29", "job": "CM14", "question": "How does checkMissionRules verify 'tried before needed' and 'hint after two losses at the same place' in mission JSON and runtime?",
         "chose": "Require 1–2 unique items in `introduces`, at least 120s before the first timed enemy attack (60s quiet trial before the 60s warning, plus >= 60s gap after any `unlocks` event), and a tactical `hint` on every main goal (or mission) surfaced on ResultsScreen with a one-click lower-difficulty button once `lossCountsByPlace` reaches 2.",
@@ -10967,7 +10973,9 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
-         "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
+         "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
+         "P03", "P06",  # matches got slower and take more memory every day
+         "UI68",
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "U44", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]

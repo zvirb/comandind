@@ -31617,9 +31617,9 @@ _Queue position 1708 · size M · area src/rendering_
 
 ## P03 | Simulation optimisation pass
 
-**Goal:** Sim tick under 8 ms with 300 units.
+**Goal:** Sim tick under 8 ms with 300 units. Measured on 30 Dec 2026: the same 5 minute headless match (seed 101) went from 7.8 s at 8abbabaa to 13.1 s at 5b1bcba8 in one day, and match tests ran out of time in CI. No single system is to blame: PathfindingSystem about 11%, ResourceFieldSystem 9%, DayNightSystem 7%, HerdSystem 5%.
 
-**Gate:** Benchmark result.
+**Gate:** Benchmark result, with the headless match of seed 101 before and after.
 
 **Starts after:** P01, U03
 
