@@ -145,6 +145,56 @@
     "warhead": "high-explosive",
     "trajectory": "ballistic"
   },
+  "mortar-nest-shell": {
+    "name": "82 mm mortar pit shell",
+    "damage": 28,
+    "range": 7.5,
+    "accurateRange": 5.8,
+    "minRange": 2,
+    "reload": 3,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 7.5
+    },
+    "splash": {
+      "radius": 1.25,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
+  },
+  "barrage-rocket": {
+    "name": "4.5-inch barrage rocket",
+    "damage": 34,
+    "range": 9,
+    "accurateRange": 6.5,
+    "minRange": 3,
+    "reload": 45,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9.5
+    },
+    "splash": {
+      "radius": 1.35,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic",
+    "salvo": {
+      "shots": 24,
+      "intervalSeconds": 0.1667,
+      "spreadTiles": 5,
+      "reloadSeconds": 45,
+      "minGroupEnemies": 3,
+      "orAnyVehicle": true
+    }
+  },
   "flak": {
     "name": "Flak cannon",
     "damage": 23,
