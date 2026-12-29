@@ -498,7 +498,7 @@ describe("B10: tier research rules", () => {
     });
 
     test("a computer player researches and reaches Tier 2 under shipped rules.json numbers", () => {
-        // On a 96x96 test map, bases sit far enough apart that idle defenders don't end the match before Tier 2 finishes.
+        // Use a 96x96 map because guard-stance skirmishes after C14 suppression end a 72x72 match at ~12m before Tier 2 research finishes (~17m).
         const res = runHeadlessMatch({
             seed: 101,
             mapTiles: 96,
