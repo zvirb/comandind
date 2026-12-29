@@ -22,6 +22,7 @@ import { generateCampaignGround } from "../map/growMap.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
+import { setLineFixedWagons } from "../game/lineOrders.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -854,11 +855,15 @@ export const COMMANDS = {
     },
 
     traincurve: {
-        usage: "traincurve [a|b|c] [carriages=2] [distanceTiles]",
-        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77)",
+        usage: "traincurve [a|b|c] [carriages=2|ec56] [distanceTiles]",
+        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77/EC56)",
         run(scene, [factionArg, carriagesArg = "2", distArg]) {
             const side = parseFaction(factionArg, scene.match);
-            const carCount = parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
+            const isEc56Preset = String(carriagesArg).toLowerCase() === "ec56";
+            const presetWagons = ["flat-wagon", "tank-wagon", "cooled-wagon", "shielded-wagon"];
+            const carCount = isEc56Preset
+                ? presetWagons.length
+                : parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
             const tileSize = scene.tileMap?.tileSize ?? 48;
             const cam = scene.services?.camera ?? scene.camera;
             const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
@@ -904,12 +909,15 @@ export const COMMANDS = {
             });
             if (!eng) throw new CheatError("Railway train did not spawn.");
             const train = eng.getComponent(TrainComponent);
-            train.consist = Array(carCount).fill("freight");
+            train.consist = isEc56Preset ? [...presetWagons] : Array(carCount).fill("freight");
             train.moving = true;
             train.wait = 0;
             train.heading = 1;
             const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === train.from && l.to === train.to);
             if (line) {
+                if (isEc56Preset) {
+                    setLineFixedWagons(scene.match, side, line, presetWagons);
+                }
                 scene.transport.ensureConsistCars(side, eng, line);
                 const specs = createConsistSpecs(train.consist, line.rule.train.consist);
                 const totalTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;

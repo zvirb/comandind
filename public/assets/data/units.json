@@ -1992,6 +1992,7 @@
             "jet-fighter",
             "ground-attack-plane",
             "spotter-plane",
+            "transport-helicopter",
             "tandem-helicopter",
             "air"
           ]
@@ -4765,5 +4766,238 @@
       "weakAgainst": "Ground targets (air-to-air only) and heavy flak"
     },
     "description": "Straight-winged twin-engine Gloster Meteor jet fighter with high tailplane and four 20 mm nose cannons."
+  },
+  "heavy-bomber": {
+    "name": "UNCC Four-Engine Bomber",
+    "class": "air",
+    "tier": 4,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 6,
+      "concrete": 6,
+      "steel": 32,
+      "diesel": 38,
+      "copper": 24,
+      "crystal": 8,
+      "dirty-energy": 1,
+      "clean-energy": 3
+    },
+    "buildTime": 26,
+    "health": 360,
+    "speed": 35,
+    "turnRate": 50,
+    "sight": 8,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "carpet-bomb-bay",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 152,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 50,
+      "minRunwayLength": 6,
+      "payloadType": "bomb",
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "bomber",
+    "spriteId": "a-1950-heavy-bomber",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "carpetBombBay": {
+        "bombsPerPass": 6,
+        "lineLengthTiles": 5
+      },
+      "needsFighterEscort": true
+    },
+    "tooltip": {
+      "role": "High-altitude B-29/Lincoln four-engine strategic carpet bomber",
+      "strongAgainst": "Fortifications, clustered buildings and massed ground columns",
+      "weakAgainst": "Enemy jet interceptors and anti-air missile or flak sites"
+    },
+    "description": "Bare-metal four-propeller strategic bomber with glazed bombardier nose; flies high to lay a heavy carpet of demolition bombs and needs fighters beside it."
+  },
+  "transport-helicopter": {
+    "name": "UNCC Tandem-Rotor Helicopter",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 950,
+    "costs": {
+      "food": 4,
+      "concrete": 3,
+      "steel": 18,
+      "diesel": 20,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 12,
+    "health": 210,
+    "speed": 34,
+    "turnRate": 130,
+    "sight": 7,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": null,
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ],
+      "loadRadiusTiles": 2,
+      "unloadRadiusTiles": 2
+    },
+    "flightMode": "hover",
+    "aircraft": {
+      "flightMode": "hover",
+      "kind": "hover",
+      "altitude": 102,
+      "maxAmmo": 0,
+      "rearmRatePerSec": 0,
+      "turnRateDegPerSec": 130,
+      "minRunwayLength": 0,
+      "cargoCapacity": 6,
+      "payloadType": "transport",
+      "canInterceptAir": false,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-transport-helicopter",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "verticalAirAssault": true,
+      "crossesWallsAndWater": true
+    },
+    "tooltip": {
+      "role": "Unarmed Piasecki H-21 tandem-rotor transport helicopter carrying 6 soldiers over walls and water",
+      "strongAgainst": "Air-landing squads across rivers, cliffs and walls",
+      "weakAgainst": "Anti-air gunfire and enemy fighters (unarmed)"
+    },
+    "description": "Banana-hulled Piasecki H-21 tandem-rotor transport helicopter with twin rotors and sliding cabin door for lifting an infantry squad over walls and water."
+  },
+  "wall-commander": {
+    "name": "UNCC Wall Commander",
+    "class": "infantry",
+    "tier": 4,
+    "prerequisites": [
+      "barracks",
+      "tech"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 8,
+      "concrete": 0,
+      "steel": 14,
+      "diesel": 4,
+      "copper": 14,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 18,
+    "health": 210,
+    "speed": 14,
+    "turnRate": 360,
+    "sight": 9,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "commander-sidearm",
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-wall-commander",
+    "voiceSet": "uncc-hero",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "heroLimit": 1,
+      "uniquePerPlayer": true,
+      "calmAndHoldAura": {
+        "radiusTiles": 6,
+        "suppressesPanic": true,
+        "suppressesFear": true,
+        "damageReduction": 0.2,
+        "reloadMultiplier": 0.9
+      }
+    },
+    "tooltip": {
+      "role": "UNCC hero officer (limit 1); keeps nearby soldiers and vehicle crews calm and steady behind the line",
+      "strongAgainst": "Panic, suppression and close-quarters infantry threats",
+      "weakAgainst": "Artillery barrages, snipers and armoured vehicles"
+    },
+    "description": "Veteran UNCC field commander in long greatcoat and pale blue helmet carrying field glasses, map case and curly-cord wireless handset; rallies nearby troops to hold their ground."
+  },
+  "un-doctor": {
+    "name": "UNCC UN Doctor",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "field-hospital"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 5,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 85,
+    "speed": 14,
+    "turnRate": 360,
+    "sight": 6,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-un-doctor",
+    "voiceSet": "uncc-medic",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "healsInfantry": {
+        "healPerSec": 14,
+        "rangeTiles": 1.8
+      },
+      "healsTownspeople": true,
+      "treatsCrystalSickness": true,
+      "nonCombatant": true
+    },
+    "tooltip": {
+      "role": "Unarmed UN medical doctor; heals wounded soldiers and townspeople and treats Cherenkovite sickness",
+      "strongAgainst": "Wounded infantry, civilian casualties and crystal sickness",
+      "weakAgainst": "All armed units and crossfire (unarmed)"
+    },
+    "description": "Unarmed UN field physician in white coat with rolled sleeves, pale blue helmet and armband, stethoscope and canvas medical bag; heals soldiers and townspeople and treats Cherenkovite sickness."
   }
 }

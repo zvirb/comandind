@@ -19,6 +19,7 @@ import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { SupplySourceComponent } from "../../ecs/supply/fuel.js";
+import { resolveCarrierDeckSpec } from "../../ecs/air/CarrierSystem.js";
 
 const DATA_DIR = path.resolve(__dirname, "../../../public/assets/data");
 const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${name}.json`), "utf8"));
@@ -381,5 +382,103 @@ describe("Stats: UNCC 1950s heavy, support and air units (SA-V11..SA-V18)", () =
             targets: ["air"],
             warhead: "armour-piercing"
         });
+    });
+});
+
+describe("Stats: UNCC 1950s bomber, helicopter, hero commander and doctor (SA-V19..SA-V22)", () => {
+    const raw = loadAll();
+    const units = normalizeDefinitions(raw.units);
+    const buildings = normalizeDefinitions(raw.buildings);
+
+    test.each([
+        ["heavy-bomber", "UNCC Four-Engine Bomber", "air", "aircraft", 4, "carpet-bomb-bay", "bomber"],
+        ["transport-helicopter", "UNCC Tandem-Rotor Helicopter", "air", "aircraft", 3, null, null],
+        ["wall-commander", "UNCC Wall Commander", "infantry", "none", 4, "commander-sidearm", null],
+        ["un-doctor", "UNCC UN Doctor", "infantry", "none", 2, null, null]
+    ])("%s matches roster1950, obeys Q59 locks, factionA isolation and spawns cleanly", (id, name, cls, armour, tier, weapon, covers) => {
+        expect(ROSTER_1950.a.units[id]).toBeDefined();
+        const def = units.get(id);
+        expect(def).toMatchObject({
+            name,
+            class: cls,
+            armour,
+            tier,
+            weapon,
+            factions: ["factionA"],
+            spriteId: `a-1950-${id}`
+        });
+        expect(def.buildTime).toBeGreaterThan(0);
+        expect(def.turnRate).toBeGreaterThan(0);
+        expect(def.sight).toBeGreaterThan(0);
+        expect(def.voiceSet).toBeTruthy();
+        expect(def.tooltip?.role).toBeTruthy();
+        expect(def.costs.plastics ?? 0).toBe(0);
+        expect(def.costs.helium ?? 0).toBe(0);
+
+        const aRoster = rosterForFaction(units, "factionA", "units").map((u) => u.id);
+        const bRoster = rosterForFaction(units, "factionB", "units").map((u) => u.id);
+        const cRoster = rosterForFaction(units, "factionC", "units").map((u) => u.id);
+        expect(aRoster).toContain(id);
+        expect(bRoster).not.toContain(id);
+        expect(cRoster).not.toContain(id);
+        if (covers) {
+            expect(def.covers).toBe(covers);
+            expect(aRoster).not.toContain(covers);
+            expect(bRoster).toContain(covers);
+            expect(cRoster).toContain(covers);
+        }
+
+        const { factory } = makeFactory(units, buildings, raw.weapons);
+        const entity = factory.createUnit(id, 240, 240, "factionA");
+        const unit = entity.getComponent(UnitComponent);
+        expect(unit.unitType).toBe(id);
+
+        if (id === "heavy-bomber") {
+            expect(def.costs["clean-energy"]).toBe(3);
+            expect(def.aircraft.carrierCapable).toBe(false);
+            expect(resolveCarrierDeckSpec("aircraft-carrier", "factionA", raw.units).allowedAircraft).not.toContain("heavy-bomber");
+        }
+        if (id === "transport-helicopter") {
+            expect(entity.hasComponent(TransportComponent)).toBe(true);
+            expect(entity.getComponent(TransportComponent).capacity).toBe(6);
+            expect(def.aircraft.carrierCapable).toBe(true);
+            expect(resolveCarrierDeckSpec("aircraft-carrier", "factionA", raw.units).allowedAircraft).toContain("transport-helicopter");
+        }
+        if (id === "wall-commander") {
+            expect(def.abilities?.heroLimit).toBe(1);
+            expect(def.abilities?.calmAndHoldAura).toMatchObject({
+                suppressesPanic: true,
+                suppressesFear: true
+            });
+        }
+        if (id === "un-doctor") {
+            expect(def.weapon).toBeNull();
+            expect(def.abilities?.treatsCrystalSickness).toBe(true);
+            expect(def.abilities?.healsTownspeople).toBe(true);
+            expect(JSON.stringify(raw.units["un-doctor"])).not.toMatch(/red\s*cross/i);
+        }
+    });
+
+    test("carpet-bomb-bay and commander-sidearm match authentic 1950s roles", () => {
+        const bay = raw.weapons["carpet-bomb-bay"];
+        expect(bay).toMatchObject({
+            targets: ["ground"],
+            warhead: "high-explosive",
+            projectile: { type: "ballistic" },
+            trajectory: "ballistic"
+        });
+        expect(bay.splash?.radius).toBeGreaterThan(2);
+        expect(bay.versus.concrete).toBeGreaterThan(1.2);
+        expect(bay.versus.wood).toBeGreaterThan(1.2);
+
+        const sidearm = raw.weapons["commander-sidearm"];
+        expect(sidearm).toMatchObject({
+            targets: ["ground"],
+            warhead: "small-arms",
+            projectile: { type: "instant" },
+            splash: null,
+            trajectory: "direct"
+        });
+        expect(sidearm.versus.none).toBeGreaterThan(1.2);
     });
 });

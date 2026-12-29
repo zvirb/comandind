@@ -20,6 +20,7 @@
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { baseAt, baseOfDepot, deliverAt } from "../../game/baseStocks.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
+import { canTruckCarryMaterial } from "../../game/materialTransport.js";
 import {
     BuildingComponent,
     Component,
@@ -133,7 +134,7 @@ export class MetalTruckComponent extends Component {
     }
 
     acceptsResource(resourceType) {
-        return (this.unitType === OIL_TANKER_UNIT_ID ? OIL_TANKER_RESOURCES : METAL_TRUCK_SOLID_RESOURCES).includes(resourceType);
+        return canTruckCarryMaterial(this.unitType, resourceType);
     }
 
     acceptsDropoff(buildingOrType) {
