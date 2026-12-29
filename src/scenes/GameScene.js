@@ -352,6 +352,9 @@ export class GameScene {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
+                if (!this.tileMap.acrossWaterKind && saved.meta?.params?.acrossWaterKind) {
+                    this.tileMap.acrossWaterKind = saved.meta.params.acrossWaterKind;
+                }
                 if (saved.groundState && this.tileMap.ground) {
                     this.tileMap.ground.loadFromJSON(saved.groundState);
                 }

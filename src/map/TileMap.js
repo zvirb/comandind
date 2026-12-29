@@ -569,7 +569,8 @@ export class TileMap {
                     mudDryCarry: this.wetState.mudDryCarry || 0,
                     churnCarry: this.wetState.churnCarry || 0
                 }
-            } : {})
+            } : {}),
+            ...(this.acrossWaterKind ? { acrossWaterKind: this.acrossWaterKind } : {})
         };
     }
 
@@ -599,12 +600,16 @@ export class TileMap {
         if (data.wetState) {
             map.wetState = normalizeWetState(data.wetState, map.biome);
         }
+        if (data.acrossWaterKind) {
+            map.acrossWaterKind = data.acrossWaterKind;
+        }
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters, acrossWaterKind }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters, acrossWaterKind = null }) {
         const map = new TileMap({ width, height, tileSize, biome });
+        if (acrossWaterKind) map.acrossWaterKind = acrossWaterKind;
         map.terrain.set(tiles);
         if (waterDepth instanceof Uint8Array && waterDepth.length === map.waterDepth.length) {
             map.waterDepth.set(waterDepth);
