@@ -165,7 +165,7 @@ describe("Stats: Faction C buildings (SC-W23, SC-B18, SC-B19, SC-B20, SC-B21, SC
 
     test("SC-W01..SC-W05 update factionC HQ/dropoff resolution and ring burst config", () => {
         expect(headquartersIdForFaction(buildings, "factionC")).toBe("assay-institute");
-        expect(dropoffTypesForFaction(buildings, "factionC")).toEqual(["assay-smelter", "assay-institute"]);
+        expect(dropoffTypesForFaction(buildings, "factionC")).toEqual(["assay-smelter", "supply-dump", "assay-institute"]);
         expect(buildings.get("crystal-ring-station").effects?.storedRingBurst?.deathDamage).toBeGreaterThan(0);
         expect(buildings.get("assay-smelter").bringsUnit).toBe("harvester");
         expect(buildings.get("guard-barracks").trains).toContain("alpine-guard");
