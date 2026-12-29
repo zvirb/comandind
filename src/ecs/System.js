@@ -62,6 +62,7 @@ import {
     directionalArmourMultiplier,
     effectiveCooldownMs,
     isAngleWithinArc,
+    isEntityMoving,
     stepAngleTowards,
     turretScreenOffset,
     turretWorldMount,
@@ -73,6 +74,12 @@ import {
     rangefinderRangeBonusPx,
     recordAutoloaderShot
 } from "./combat/rangefinderFireControl.js";
+import {
+    getRadioSpotterTightening,
+    maxPossibleSoldierRangeBonusPx,
+    soldierCooldownMultiplier,
+    updateSoldierBraceState
+} from "./combat/soldierTactics.js";
 import { stepBraking } from "../pathfinding/Handling.js";
 
 /**
@@ -572,6 +579,9 @@ export class CombatSystem extends System {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
             const building = entity.getComponent(BuildingComponent);
+            if (!building) {
+                updateSoldierBraceState(entity, isEntityMoving(entity, speedThresholdPx), combat.simNow());
+            }
             // Out of fuel, or a gun without power (see PowerSystem) or still going up, or held/empty pit (C29)
             if (!hasPower(entity) || building?.powered === false || building?.constructing || building?.holdFire || building?.crewEmpty) {
                 combat.target = null; // an attack order stays, for when it has fuel again
@@ -641,13 +651,17 @@ export class CombatSystem extends System {
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
         const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
-        const cooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
+        const baseCooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
             world: this.world,
             tileMap: this.tileMap,
             tileSize,
             target: combat.target
         });
         const now = combat.simNow();
+        const cooldownMs = Math.round(baseCooldownMs * soldierCooldownMultiplier(entity, now, {
+            world: this.world,
+            isMovingNow: isEntityMoving(entity, speedThresholdPx)
+        }));
         const projectileSystem = this.getProjectileSystem();
         const isWireGuided = isWireGuidedWeapon(combat.weapon, entity);
         if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
@@ -840,7 +854,8 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
         const tileSize = this.tileMap?.tileSize || 48;
-        const maxOptBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
+        const maxOptBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx })
+            + maxPossibleSoldierRangeBonusPx(entity, { world: this.world, tileMap: this.tileMap, tileSize });
         let elevMaxBonus = 0;
         if (this.tileMap && this.rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
             const elev = this.tileMap.getElevation(Math.floor(x / tileSize), Math.floor(y / tileSize));
@@ -901,7 +916,8 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const myTeamKey = teamKeyForSide(side, this.world);
         const canSee = typeof this.world?.canSeeEntity === "function";
-        const statBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx });
+        const statBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx })
+            + maxPossibleSoldierRangeBonusPx(entity, { world: this.world, tileMap: this.tileMap, tileSize });
         const searchRadius = combat.range + statBonus + tileSize * 1.5;
 
         const blockedEnemy = this.targets.bestEnemy(side, transform.x, transform.y, searchRadius, (target, distance) => {
@@ -1029,7 +1045,12 @@ export class CombatSystem extends System {
         }
         const projectiles = this.getProjectileSystem();
         const tileSize = projectiles?.tileSize ?? this.tileMap?.tileSize ?? 48;
-        const spreadR = (salvo.spreadTiles * tileSize) / 2;
+        const radioSpot = getRadioSpotterTightening(
+            entity,
+            { x: building.salvoCenterX, y: building.salvoCenterY },
+            { world: this.world, tileMap: this.tileMap, tileSize }
+        );
+        const spreadR = ((salvo.spreadTiles * tileSize) / 2) * radioSpot.dispersionMultiplier;
         const intervalMs = Math.max(0, Math.round(salvo.intervalSeconds * 1000));
         const now = nowOverride ?? combat.simNow();
         let fired = 0;
