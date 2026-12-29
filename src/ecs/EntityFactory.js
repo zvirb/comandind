@@ -175,7 +175,7 @@ export class EntityFactory {
             if (unit.isEngineer === undefined) unit.isEngineer = hasUnitCapability(info, "engineer");
             if (unit.isHeavy === undefined) unit.isHeavy = hasUnitCapability(info, "heavy");
             if (unit.flankArmour === undefined) unit.flankArmour = info.flankArmour ?? null;
-            if (unit.abilities == null && info.abilities) unit.abilities = structuredClone(info.abilities);
+            if (unit.abilities == null && info.abilities) unit.abilities = JSON.parse(JSON.stringify(info.abilities));
             if (unit.deploysTo === undefined && unit.isBuilder) {
                 unit.deploysTo = info.deploysTo || headquartersIdForFaction(this.gameData.buildings, unit.faction);
             }
@@ -310,7 +310,7 @@ export class EntityFactory {
         unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
         unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
         unitComp.flankArmour = resolvedFlankArmour;
-        if (unitInfo.abilities) unitComp.abilities = structuredClone(unitInfo.abilities);
+        if (unitInfo.abilities) unitComp.abilities = JSON.parse(JSON.stringify(unitInfo.abilities));
         if (Number.isFinite(unitInfo.sight) && unitInfo.sight > 0) unitComp.sight = unitInfo.sight;
         if (unitInfo.deploysTo) unitComp.deploysTo = unitInfo.deploysTo;
         else if (unitComp.isBuilder) unitComp.deploysTo = headquartersIdForFaction(this.gameData.buildings, faction);
