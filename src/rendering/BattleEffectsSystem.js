@@ -8,10 +8,13 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
+import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { isFieldHospitalEntity, isUnDoctorEntity } from "../ecs/economy/CrystalSicknessSystem.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
+import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/combat/rangefinderFireControl.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
+import { isRunningSilentBattery } from "../ecs/supply/crystalBattery.js";
 import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
@@ -274,6 +277,64 @@ export class BattleEffectsSystem extends System {
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
         this.drawShellWarnings(now);
+        this.drawGenevaFieldOverlays(now);
+        this.drawMedicalAndSicknessOverlays(now);
+    }
+
+    /** Teal sickness rings, pale-blue UN Doctor care links, and Field Hospital ward auras (AB20; no protected emblems). */
+    drawMedicalAndSicknessOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.76 + 0.24 * Math.sin(now / 170);
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            const hp = entity.getComponent?.(HealthComponent);
+            const unit = entity.getComponent?.(UnitComponent);
+            if (unit && hp && !hp.isDead && (Number(hp.crystalSickHp) || 0) > 0) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.34).stroke({ color: 0x2dd4bf, width: 2.2, alpha: 0.9 * pulse });
+            }
+            if (isUnDoctorEntity(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.42).stroke({ color: 0x7dd3fc, width: 1.8, alpha: 0.85 * pulse });
+                if (unit?.treatingTargetId != null) {
+                    const patient = this.world?.getEntityById?.(unit.treatingTargetId);
+                    const pPos = patient?.getComponent?.(TransformComponent);
+                    if (pPos) {
+                        g.moveTo(pos.x, pos.y).lineTo(pPos.x, pPos.y).stroke({ color: 0x7dd3fc, width: 2, alpha: 0.85 * pulse });
+                        g.circle(pPos.x, pPos.y, this.tileSize * 0.38).stroke({ color: 0xf8fafc, width: 1.5, alpha: 0.8 * pulse });
+                    }
+                }
+            }
+            if (isFieldHospitalEntity(entity)) {
+                const b = entity.getComponent(BuildingComponent);
+                const radius = Math.max((b?.footprintWidth || 3 * this.tileSize) * 0.5, (b?.footprintHeight || 2 * this.tileSize) * 0.5) + this.tileSize * 2.2;
+                g.circle(pos.x, pos.y, radius).stroke({ color: 0x7dd3fc, width: 1.6, alpha: 0.34 * pulse });
+                g.circle(pos.x, pos.y, radius * 0.92).stroke({ color: 0xf8fafc, width: 1.1, alpha: 0.25 * pulse });
+            }
+        }
+    }
+
+    /** Cyan silent-battery ring and Computing Truck link aura (AB19). */
+    drawGenevaFieldOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(now / 180);
+        const ctRadiusPx = resolveComputingTruckRules(this.world).radiusTiles * this.tileSize;
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            if (isRunningSilentBattery(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.72).stroke({ color: 0x38bdf8, width: 2.2, alpha: 0.85 * pulse });
+            }
+            if (isComputingTruckEntity(entity)) {
+                g.circle(pos.x, pos.y, ctRadiusPx).stroke({ color: 0x67e8f9, width: 1.5, alpha: 0.32 * pulse });
+                g.circle(pos.x, pos.y, this.tileSize * 0.85).stroke({ color: 0x67e8f9, width: 2, alpha: 0.7 * pulse });
+            }
+        }
     }
 
     /** Incoming warning reticle for whistling stratospheric siege shells (AB12). */

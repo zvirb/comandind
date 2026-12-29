@@ -247,6 +247,10 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .base-panel__tier .base-item.is-paused .base-item__note { color: var(--status-power-warn); }
 .base-panel__list h3 { margin: var(--space-2) 0 2px; font-size: 0.75rem; }
 .base-panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.base-lights-controls { display: flex; align-items: center; gap: 4px; }
+.base-lights-controls__label { font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.base-lights-controls .ui-button { flex: 1 1 0; min-height: 1.5rem; padding: 0 0.3rem; font-size: 0.72rem; }
+.base-lights-controls__note { margin: 2px 0 0; font-size: 0.72rem; opacity: 0.85; }
 .base-item { display: grid; gap: 2px; padding: 0.3rem 0.5rem; text-align: left; cursor: pointer; border: 1px solid var(--hud-ink-muted);
     background: linear-gradient(90deg, var(--hud-tab-active-bg) var(--progress, 0%), var(--hud-surface-elevated) var(--progress, 0%)); }
 .base-item:hover:not(:disabled) { border-color: var(--hud-accent); }

@@ -265,12 +265,32 @@ export function updateBases(match, faction, depots, reach, destroyed = new Set()
     const move = (goods, base) => {
         for (const id of STORED_IDS) base.goods[id] += goods[id] || 0;
     };
-    for (const { depots: had, goods } of old) {
+    const oldLights = match.baseLights?.[side]?.byBase;
+    const nextLights = oldLights ? {} : null;
+    for (const { id: oldId, depots: had, goods } of old) {
         const heir = had.map(({ id }) => bases.find((base) => base.depots.some((depot) => depot.id === id))).find(Boolean);
-        if (heir) move(goods, heir);
-        else if (bases.length > 0 && had.every(({ id }) => destroyed.has(id))) {
+        if (heir) {
+            move(goods, heir);
+            if (nextLights && oldLights[String(oldId)] && !nextLights[String(heir.id)]) {
+                nextLights[String(heir.id)] = { ...oldLights[String(oldId)] };
+            }
+        } else if (bases.length > 0 && had.every(({ id }) => destroyed.has(id))) {
             for (const id of STORED_IDS) total[id] = Math.max(0, total[id] - (goods[id] || 0));
         } else if (bases.length > 0) move(goods, bases[0]);
+    }
+    if (nextLights) {
+        const sideState = match.baseLights[side];
+        const aliveIds = new Set(bases.map((b) => String(b.id)));
+        for (const [k, v] of Object.entries(oldLights)) {
+            if (aliveIds.has(k) && !nextLights[k]) nextLights[k] = { ...v };
+        }
+        sideState.byBase = nextLights;
+        for (const base of bases) {
+            const entry = nextLights[String(base.id)];
+            base.lightMode = entry?.mode ?? sideState.defaultMode ?? "on";
+            base.lightsOn = entry ? Boolean(entry.lit) : (sideState.defaultLit !== false);
+            base.goingDarkMs = entry ? Math.max(0, Math.round(entry.goingDarkMs || 0)) : Math.max(0, Math.round(sideState.defaultGoingDarkMs || 0));
+        }
     }
     match.bases[side] = bases;
     if (bases.length === 0) return bases;

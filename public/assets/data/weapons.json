@@ -1323,5 +1323,159 @@
       "concrete": 2.1
     },
     "trajectory": "direct"
+  },
+  "conqueror-120mm": {
+    "name": "120 mm rifled tank gun",
+    "damage": 96,
+    "range": 8.5,
+    "accurateRange": 7,
+    "minRange": 0,
+    "reload": 3.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 22
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.55,
+      "wood": 1.15,
+      "light": 1.35,
+      "heavy": 1.65,
+      "concrete": 1.1
+    },
+    "trajectory": "direct"
+  },
+  "twin-40mm-flak": {
+    "name": "Twin 40 mm Bofors autocannon",
+    "damage": 24,
+    "range": 6.5,
+    "accurateRange": 5,
+    "minRange": 0,
+    "reload": 0.9,
+    "targets": [
+      "air",
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": {
+      "radius": 0.9,
+      "edgeDamage": 0.45
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "aircraft": 1.45,
+      "none": 1.25,
+      "light": 1.15,
+      "heavy": 0.35,
+      "concrete": 0.35,
+      "wood": 0.75
+    },
+    "trajectory": "direct"
+  },
+  "skyraider-payload": {
+    "name": "Wing rockets and napalm",
+    "damage": 54,
+    "range": 5.5,
+    "accurateRange": 4.2,
+    "minRange": 0,
+    "reload": 2.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 11
+    },
+    "splash": {
+      "radius": 1.5,
+      "edgeDamage": 0.35
+    },
+    "warhead": "fire",
+    "versus": {
+      "none": 1.35,
+      "wood": 1.5,
+      "light": 1.2,
+      "heavy": 1.1,
+      "concrete": 0.95
+    },
+    "trajectory": "ballistic"
+  },
+  "meteor-quad-cannon": {
+    "name": "Quad 20 mm nose cannon",
+    "damage": 34,
+    "range": 6.5,
+    "accurateRange": 5.2,
+    "minRange": 0,
+    "reload": 0.85,
+    "targets": [
+      "air"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "aircraft": 1.45
+    },
+    "trajectory": "direct"
+  },
+  "carpet-bomb-bay": {
+    "name": "Four-engine carpet bomb bay",
+    "damage": 96,
+    "range": 4.5,
+    "accurateRange": 3.4,
+    "minRange": 0,
+    "reload": 3.4,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 5
+    },
+    "splash": {
+      "radius": 2.4,
+      "edgeDamage": 0.35
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 0.95,
+      "wood": 1.4,
+      "light": 1.15,
+      "heavy": 1.3,
+      "concrete": 1.35
+    },
+    "trajectory": "ballistic"
+  },
+  "commander-sidearm": {
+    "name": "Officer service sidearm",
+    "damage": 18,
+    "range": 4.5,
+    "accurateRange": 3.8,
+    "minRange": 0,
+    "reload": 1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "none": 1.35,
+      "wood": 0.35,
+      "light": 0.4,
+      "heavy": 0.15,
+      "concrete": 0.15
+    },
+    "trajectory": "direct"
   }
 }

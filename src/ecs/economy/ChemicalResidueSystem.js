@@ -33,6 +33,7 @@ import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { System } from "../System.js";
 import { DEFAULT_TILE_SIZE, TERRAIN } from "../../map/TileMap.js";
+import { applyCrystalResidueGroundMark } from "../../map/crystalGround.js";
 
 export const DEFAULT_CHEMICAL_RESIDUE_RULES = Object.freeze({
     mortarWeaponIds: Object.freeze(["chemical-mortar-shell"]),
@@ -415,6 +416,13 @@ export class ChemicalResidueSystem extends System {
         if (this.isAtCrystalCoverageCap()) return null;
 
         const maxAmount = Math.max(CRYSTAL_VARIANTS.green.maxAmount, qty);
+        if (this.tileMap?.ground) {
+            applyCrystalResidueGroundMark(this.tileMap, (tx + 0.5) * this.tileSize, (ty + 0.5) * this.tileSize, {
+                radiusTiles: 1.4,
+                intensity: 120,
+                tileSize: this.tileSize
+            });
+        }
         if (this.onSpawnCrystal) {
             const spawned = this.onSpawnCrystal({
                 tx,
@@ -793,6 +801,13 @@ export class ChemicalResidueSystem extends System {
         }
 
         const amount = this.rules.mortarResidueAmount;
+        if (this.tileMap?.ground) {
+            applyCrystalResidueGroundMark(this.tileMap, (tx + 0.5) * this.tileSize, (ty + 0.5) * this.tileSize, {
+                radiusTiles: 1.2,
+                intensity: 110,
+                tileSize: this.tileSize
+            });
+        }
         if (this.onSpawnResidue) {
             return this.onSpawnResidue({ tx, ty, amount, maxAmount: this.rules.mortarMaxAmount }) ?? null;
         }

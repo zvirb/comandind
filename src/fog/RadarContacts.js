@@ -41,7 +41,8 @@ const IGNORED_RADIO_COMMANDS = new Set([
     "civilian_order",
     "cancel_build",
     "cancel_research",
-    "set_line"
+    "set_line",
+    "set_base_lights"
 ]);
 
 const DEFAULT_SIGHT = 4;

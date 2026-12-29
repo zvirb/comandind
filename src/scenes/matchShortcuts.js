@@ -14,6 +14,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
+import { nextAllBasesLightMode } from "../game/baseLights.js";
 import { STANCE_WORDS } from "../ui/cardKinds.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
@@ -74,6 +75,7 @@ export class MatchShortcuts {
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
             airDrop: () => scene.orderAirDrop(),
+            baseLights: () => this.cycleBaseLights(),
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
             keyList: () => scene.openKeyList(),
@@ -343,5 +345,19 @@ export class MatchShortcuts {
         if (!entityIds) return;
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
         this.say(STANCE_WORDS[stance].text);
+    }
+
+    /** Cycle lights across all of the player's bases: on -> auto -> off -> on (B12). */
+    cycleBaseLights() {
+        const { match, playerId } = this.scene;
+        if (!match) return;
+        const mode = nextAllBasesLightMode(match, playerId);
+        this.send(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId: "all", mode });
+        const messages = {
+            on: "All bases: lights on.",
+            auto: "All bases: lights off when enemy aircraft approach.",
+            off: "All bases: going dark (5s)."
+        };
+        this.say(messages[mode]);
     }
 }

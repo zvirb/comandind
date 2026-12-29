@@ -23,12 +23,14 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { setCrystalBatteryMode } from "../ecs/supply/crystalBattery.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
 import { lookupBuildingDef, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { COMMODITY_IDS } from "../data/gameData.js";
 import { atBase, basesOf, STORED_IDS } from "../game/baseStocks.js";
+import { VALID_BASE_LIGHT_MODES, setBaseLightMode, setTownLightMode, stepBaseLights } from "../game/baseLights.js";
 import {
     addCredits,
     addFactionResource,
@@ -134,7 +136,9 @@ export const COMMAND_TYPES = Object.freeze({
     TOWN_REQUEST_ACTION: "town_request_action",
     CONVERT_VEHICLE: "convert_vehicle",
     SET_AUTO_WORK: "set_auto_work",
-    DEFENCE_ORDER: "defence_order"
+    DEFENCE_ORDER: "defence_order",
+    SET_BASE_LIGHTS: "set_base_lights",
+    SET_CRYSTAL_BATTERY: "set_crystal_battery"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -246,6 +250,11 @@ function sanitizePayload(type, rawPayload = {}) {
         if (isNonEmptyString(p.faction)) out.faction = p.faction;
         return out;
     }
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            enabled: Boolean(p.enabled)
+        };
     case COMMAND_TYPES.GUARD: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -463,6 +472,17 @@ function sanitizePayload(type, rawPayload = {}) {
         if (isNonEmptyString(p.shellMode)) out.shellMode = p.shellMode;
         return out;
     }
+    case COMMAND_TYPES.SET_BASE_LIGHTS: {
+        const out = { mode: p.mode };
+        if (isNonEmptyString(p.townId)) {
+            out.townId = p.townId;
+        } else if (p.baseId !== undefined && p.baseId !== null) {
+            out.baseId = p.baseId === "all" ? "all" : p.baseId;
+        } else {
+            out.baseId = "all";
+        }
+        return out;
+    }
     case COMMAND_TYPES.HAND_OVER_STORES: {
         const out = {};
         if (typeof p.toSide === "string" && p.toSide.length > 0) out.toSide = p.toSide;
@@ -541,6 +561,10 @@ export function validateCommand(cmd) {
         if ((!Array.isArray(p.entityIds) || p.entityIds.length === 0) && !isNonEmptyString(p.unitType)) {
             errors.push("entityIds or unitType is required");
         }
+        break;
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        validateEntityIds(p, errors);
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
@@ -702,6 +726,16 @@ export function validateCommand(cmd) {
             errors.push("defence_order bombard requires numeric x and y");
         } else if (p.order === "shell_mode" && !SHELL_MODES.includes(p.shellMode)) {
             errors.push(`defence_order shellMode must be one of: ${SHELL_MODES.join(", ")}`);
+        }
+        break;
+    case COMMAND_TYPES.SET_BASE_LIGHTS:
+        if (!VALID_BASE_LIGHT_MODES.includes(p.mode)) {
+            errors.push(`set_base_lights mode must be one of: ${VALID_BASE_LIGHT_MODES.join(", ")}`);
+        }
+        if (p.townId !== undefined) {
+            if (!isNonEmptyString(p.townId)) errors.push("set_base_lights townId must be a non-empty string");
+        } else if (p.baseId !== undefined && p.baseId !== "all" && !isPosInt(p.baseId)) {
+            errors.push("set_base_lights baseId must be a positive integer or \"all\"");
         }
         break;
     case COMMAND_TYPES.HAND_OVER_STORES:
@@ -1114,6 +1148,16 @@ export function executeCommand(command, context = {}) {
             orders.issueCommand("refuel");
             fuel.returnTo = fuel.driveOrder = null; // it stays there: the player says where it goes next
             affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            if (setCrystalBatteryMode(entity, payload.enabled)) {
+                affectedIds.push(entity.id);
+            }
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
@@ -1988,6 +2032,40 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.DEFENCE_ORDER, tick, playerId: commandSide, affectedIds, order: payload.order, shellMode: payload.shellMode });
         return { ...base, ok: true, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.SET_BASE_LIGHTS: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const lightRules = context.rules?.dayNight ?? world?.dayNight?.rules ?? null;
+        const tileSize = context.tileSize ?? world?.dayNight?.tileSize ?? DEFAULT_TILE_SIZE;
+        const res = payload.townId
+            ? setTownLightMode(match, commandSide, {
+                townId: payload.townId,
+                mode: payload.mode,
+                rules: lightRules,
+                world,
+                enforceOwnership
+            })
+            : setBaseLightMode(match, commandSide, {
+                baseId: payload.baseId ?? "all",
+                mode: payload.mode,
+                rules: lightRules
+            });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason };
+        }
+        if (world) {
+            stepBaseLights(world, match, 0, {
+                tileSize,
+                rules: lightRules,
+                towns: world.dayNight?.towns ?? []
+            });
+            world.dayNight?.refreshNow?.();
+        }
+        emit({ type: COMMAND_TYPES.SET_BASE_LIGHTS, tick, playerId: commandSide, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
     }
 
     case COMMAND_TYPES.HAND_OVER_STORES: {

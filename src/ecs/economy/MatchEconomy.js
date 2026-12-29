@@ -21,7 +21,9 @@ import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { scaleUnloadDurationMs } from "./cargoSteps.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
+import { seedInitialCrystalGround } from "../../map/crystalGround.js";
 import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
+import { CrystalSicknessSystem } from "./CrystalSicknessSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
 import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
 import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
@@ -132,7 +134,15 @@ export class MatchEconomy {
         });
         this.crystalHazardSystem = new CrystalHazardSystem(world, {
             tileSize,
-            unitDefs: entityFactory?.gameData?.units ?? null
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
+        });
+        this.crystalSicknessSystem = new CrystalSicknessSystem(world, {
+            match,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            buildingDefs: entityFactory?.gameData?.buildings ?? null,
+            rules: entityFactory?.gameData?.rules?.crystalSickness ?? null
         });
         this.chemicalResidueSystem = new ChemicalResidueSystem(world, {
             tileMap,
@@ -187,6 +197,7 @@ export class MatchEconomy {
             this.clearanceSystem,
             this.fieldSystem,
             this.crystalHazardSystem,
+            this.crystalSicknessSystem,
             this.chemicalResidueSystem,
             this.wreckSalvageSystem,
             this.vehicleConversionSystem,
@@ -203,6 +214,7 @@ export class MatchEconomy {
             if (node) nodes.set(this.tileMap.index(Math.trunc(node.x), Math.trunc(node.y)), node);
         }
         this.addCrystals(nodes);
+        seedInitialCrystalGround(this.tileMap, this.world);
         for (const tree of this.terrain.grid.blossomTrees || []) {
             const entity = this.world.createEntity();
             entity.addComponent(new TransformComponent((tree.x + 0.5) * tileSize, (tree.y + 0.5) * tileSize));
@@ -288,6 +300,7 @@ export class MatchEconomy {
         this.mineSystem.setSites(stripMines, dieselSeeps);
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
+        seedInitialCrystalGround(this.tileMap, this.world);
         if (newFeatures?.wildHerds?.length) {
             this.herds.populate(newFeatures.wildHerds, this.tileMap.biome || "temperate");
         }

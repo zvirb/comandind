@@ -118,12 +118,13 @@ export function computePowerProductionMultiplier(totalProduced, totalConsumed) {
  * Aggregate dirty and clean power produced/consumed across all active,
  * finished buildings owned by `faction`.
  */
-export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs = null, { pollution = 0 } = {}) {
+export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs = null, { pollution = 0, darkPowerShare = 0.85 } = {}) {
     const entities = worldOrEntities?.entities ?? worldOrEntities ?? [];
     let dirtyProduced = 0;
     let cleanProduced = 0;
     let dirtyConsumed = 0;
     let cleanConsumed = 0;
+    const clampedDarkShare = Math.max(0.1, Math.min(1, Number(darkPowerShare) || 0.85));
 
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
@@ -132,7 +133,10 @@ export function computeFactionPowerGrid(worldOrEntities, faction, buildingDefs =
 
         const def = lookupBuildingDef(buildingDefs, b.buildingType);
         const produced = Math.max(0, Number(def?.power ?? b.powerOutput) || 0);
-        const consumed = effectiveBuildingPowerRequired(def, b.buildingType, b.powerRequired);
+        const rawConsumed = effectiveBuildingPowerRequired(def, b.buildingType, b.powerRequired);
+        const consumed = (b.lightsOn === false && rawConsumed > 1)
+            ? Math.max(1, Math.round(rawConsumed * clampedDarkShare))
+            : rawConsumed;
         const isCleanProducer = def?.energyType === "clean" || b.energyType === "clean";
 
         if (produced > 0) {

@@ -29,6 +29,7 @@ export class FuelComponent extends Component {
         this.shotCost = shots > 0 ? range / shots : 0;
         this.tank = tank;
         this.burnScale = burnScale; // < 1 for more efficient engines or synthetic fuel upgrades
+        this.onCrystalBattery = false; // AB19: silent zero-diesel crystal battery drive
         this.stranded = false; // empty: it neither drives nor shoots
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
@@ -43,6 +44,7 @@ export class FuelComponent extends Component {
     }
 
     burn(tiles) {
+        if (this.onCrystalBattery) return;
         this.amount = Math.max(0, this.amount - tiles * this.burnScale);
     }
 
@@ -96,7 +98,8 @@ export class SupplySourceComponent extends Component {
     }
 }
 
-/** False for a vehicle that ran empty. Everything without a tank always runs. */
+/** False for a vehicle that ran empty. Everything without a tank or on crystal battery always runs. */
 export function hasPower(entity) {
-    return !entity.getComponent(FuelComponent)?.stranded;
+    const fuel = entity.getComponent(FuelComponent);
+    return !fuel || fuel.onCrystalBattery || !fuel.stranded;
 }

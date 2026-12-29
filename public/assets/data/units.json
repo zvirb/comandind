@@ -1992,6 +1992,7 @@
             "jet-fighter",
             "ground-attack-plane",
             "spotter-plane",
+            "transport-helicopter",
             "tandem-helicopter",
             "air"
           ]
@@ -4275,5 +4276,728 @@
       "weakAgainst": "Long-range tank destroyers and aircraft"
     },
     "description": "Slow Churchill AVRE-pattern breaching tank with wrap-around tracks, stubby 290 mm demolition mortar, front dozer blade and fascine log bundle."
+  },
+  "heavy-gun-tank": {
+    "name": "UNCC Heavy Gun Tank",
+    "class": "vehicle",
+    "tier": 4,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1750,
+    "costs": {
+      "food": 8,
+      "concrete": 12,
+      "steel": 36,
+      "diesel": 28,
+      "copper": 22,
+      "crystal": 7,
+      "dirty-energy": 2,
+      "clean-energy": 2
+    },
+    "buildTime": 22,
+    "health": 950,
+    "speed": 10.5,
+    "weight": "heavy",
+    "turnRate": 72,
+    "sight": 7,
+    "size": {
+      "length": 2.2,
+      "width": 1.4
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "capabilities": [
+      "heavy"
+    ],
+    "weapon": "conqueror-120mm",
+    "hasTurret": true,
+    "turretTraverseRate": 110,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.45,
+      "movingDispersionTiles": 0.7
+    },
+    "fuel": {
+      "range": 150,
+      "shots": 55,
+      "tank": 4
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "heavy-tank",
+    "spriteId": "a-1950-heavy-gun-tank",
+    "voiceSet": "uncc-armour",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "singleLongRifledGun": true,
+      "rangefinderCupola": true
+    },
+    "tooltip": {
+      "role": "Conqueror/M103 single-gun heavy tank destroyer; slowest on tracks (2.2x1.4)",
+      "strongAgainst": "All tanks and heavy armour at long range",
+      "weakAgainst": "Aircraft, artillery and flanking infantry"
+    },
+    "description": "Colossal single-gun heavy tank modelled on the Conqueror and M103 with long rifled 120 mm barrel and boat-shaped cast turret."
+  },
+  "siege-howitzer": {
+    "name": "UNCC Siege Howitzer",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 900,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 24,
+      "diesel": 18,
+      "copper": 16,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 11,
+    "health": 190,
+    "speed": 13,
+    "weight": "heavy",
+    "turnRate": 90,
+    "sight": 5,
+    "size": {
+      "length": 1.9,
+      "width": 1.2
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "howitzer-shell",
+    "hasTurret": false,
+    "fireArcDeg": 50,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 1,
+      "movingCooldownMultiplier": 1.5,
+      "movingDispersionTiles": 0.9
+    },
+    "fuel": {
+      "range": 180,
+      "shots": 40,
+      "tank": 2
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "artillery",
+    "spriteId": "a-1950-siege-howitzer",
+    "voiceSet": "uncc-artillery",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "recoilSpadeBrace": true,
+      "spotterPlaneRangeBonusTiles": 2.5
+    },
+    "tooltip": {
+      "role": "Tracked self-propelled howitzer; reaches furthest with a Spotter Plane (1.9x1.2)",
+      "strongAgainst": "Buildings, defences and massed ground troops",
+      "weakAgainst": "Fast raiders, tanks at close range and aircraft"
+    },
+    "description": "Self-propelled tracked siege howitzer modelled on the M53/M44 with rear gun house, high-angle barrel and digging recoil spade."
+  },
+  "twin-flak-tank": {
+    "name": "UNCC Twin Flak Tank",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 700,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 16,
+      "diesel": 12,
+      "copper": 12,
+      "crystal": 2,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 240,
+    "speed": 23,
+    "weight": "medium",
+    "turnRate": 135,
+    "sight": 8,
+    "size": {
+      "length": 1.6,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "twin-40mm-flak",
+    "hasTurret": true,
+    "turretTraverseRate": 280,
+    "fuel": {
+      "range": 240,
+      "shots": 130,
+      "tank": 2
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "aa",
+    "spriteId": "a-1950-twin-flak-tank",
+    "voiceSet": "uncc-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "openTopTurret": true
+    },
+    "tooltip": {
+      "role": "M42 Duster twin 40 mm anti-air tank; shreds aircraft, light cars and infantry (1.6x1.1)",
+      "strongAgainst": "Aircraft, light raiders and exposed soldiers",
+      "weakAgainst": "Main battle tanks and artillery"
+    },
+    "description": "Light tank chassis carrying an open-topped rotating tub with twin 40 mm Bofors autocannons side by side."
+  },
+  "wall-layer": {
+    "name": "UNCC Wall Layer",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 680,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 12,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 1
+    },
+    "buildTime": 9,
+    "health": 420,
+    "speed": 15,
+    "weight": "heavy",
+    "turnRate": 95,
+    "sight": 5,
+    "size": {
+      "length": 2,
+      "width": 1.3
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "fuel": {
+      "range": 220,
+      "tank": 2
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "special-2",
+    "spriteId": "a-1950-wall-layer",
+    "voiceSet": "uncc-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "mobileWallLaying": {
+        "wallBuildingId": "blast-wall",
+        "slabRackCapacity": 6,
+        "layIntervalSeconds": 2.5
+      }
+    },
+    "tooltip": {
+      "role": "Tracked concrete slab carrier that lowers blast-wall segments on the move (2.0x1.3)",
+      "strongAgainst": "Establishing forward containment cordons",
+      "weakAgainst": "All combat units when unescorted (unarmed)"
+    },
+    "description": "Tracked combat-engineer crane carrier carrying six precast concrete wall slabs on its bed with a rear lowering jib."
+  },
+  "recovery-tank": {
+    "name": "UNCC Recovery Tank",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 5,
+      "concrete": 4,
+      "steel": 20,
+      "diesel": 14,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 460,
+    "speed": 18,
+    "weight": "heavy",
+    "turnRate": 110,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": null,
+    "fuel": {
+      "range": 240,
+      "tank": 2
+    },
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-recovery-tank",
+    "voiceSet": "uncc-engineer-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "fieldVehicleRepair": {
+        "radiusTiles": 2.5,
+        "healPerSecond": 18
+      },
+      "wreckTowing": {
+        "reclaimSteelRatio": 0.75
+      }
+    },
+    "tooltip": {
+      "role": "Armoured recovery vehicle; repairs friendly vehicles and tows wrecks home for steel (1.8x1.2)",
+      "strongAgainst": "Keeping tank columns running and reclaiming steel",
+      "weakAgainst": "Enemy tanks and aircraft (unarmed)"
+    },
+    "description": "Turretless Centurion/Sherman recovery hull fitted with A-frame crane, heavy winch, tow bars and field welding gear."
+  },
+  "spotter-plane": {
+    "name": "UNCC Spotter Plane",
+    "class": "air",
+    "tier": 2,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 520,
+    "costs": {
+      "food": 3,
+      "concrete": 2,
+      "steel": 12,
+      "diesel": 14,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 115,
+    "speed": 36,
+    "turnRate": 95,
+    "sight": 12,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": null,
+    "flightMode": "loiter",
+    "aircraft": {
+      "flightMode": "loiter",
+      "kind": "loiter",
+      "altitude": 124,
+      "maxAmmo": 0,
+      "rearmRatePerSec": 0,
+      "turnRateDegPerSec": 95,
+      "minRunwayLength": 3,
+      "loiterRadius": 72,
+      "cargoCapacity": 0,
+      "payloadType": "spotter",
+      "canInterceptAir": false,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-spotter-plane",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "aerialArtillerySpotter": {
+        "sightRadiusTiles": 12,
+        "tightensDispersion": 0.5,
+        "extendsHowitzerRangeTiles": 2.5
+      }
+    },
+    "tooltip": {
+      "role": "Unarmed L-19 Bird Dog observation plane; circles overhead to lift fog and guide artillery",
+      "strongAgainst": "Hidden artillery targets and fog of war",
+      "weakAgainst": "Flak guns and enemy fighters (unarmed)"
+    },
+    "description": "High-winged L-19 Bird Dog observation monoplane with panoramic glazed cabin and artillery wireless set."
+  },
+  "ground-attack-plane": {
+    "name": "UNCC Ground Attack Plane",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 1150,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 20,
+      "diesel": 24,
+      "copper": 16,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 14,
+    "health": 235,
+    "speed": 41,
+    "turnRate": 90,
+    "sight": 7,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "skyraider-payload",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 110,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 90,
+      "minRunwayLength": 4,
+      "payloadType": "napalm",
+      "canInterceptAir": false,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "air",
+    "spriteId": "a-1950-ground-attack-plane",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "napalmAndRocketPass": true,
+      "burnsCrystal": true
+    },
+    "tooltip": {
+      "role": "Slow, rugged Skyraider propeller strike aircraft armed with wing rockets and napalm",
+      "strongAgainst": "Infantry, light vehicles, bunkers and crystal growth",
+      "weakAgainst": "Jet fighters and flak batteries"
+    },
+    "description": "Radial-engined Skyraider ground-attack monoplane carrying underwing rocket rails and twin napalm drop tanks."
+  },
+  "jet-fighter": {
+    "name": "UNCC Straight-Wing Jet Fighter",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 1200,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 20,
+      "diesel": 24,
+      "copper": 16,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 15,
+    "health": 165,
+    "speed": 55,
+    "turnRate": 135,
+    "sight": 9,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "meteor-quad-cannon",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 132,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 135,
+      "minRunwayLength": 4,
+      "payloadType": "cannon",
+      "canInterceptAir": true,
+      "interceptRange": 280,
+      "airWeaponDamage": 35,
+      "airWeaponCooldown": 0.85,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-jet-fighter",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "airSuperiorityInterceptor": true
+    },
+    "tooltip": {
+      "role": "Gloster Meteor straight-wing jet interceptor that clears enemy aircraft from the skies",
+      "strongAgainst": "Bombers, helicopters, spotters and strike planes",
+      "weakAgainst": "Ground targets (air-to-air only) and heavy flak"
+    },
+    "description": "Straight-winged twin-engine Gloster Meteor jet fighter with high tailplane and four 20 mm nose cannons."
+  },
+  "heavy-bomber": {
+    "name": "UNCC Four-Engine Bomber",
+    "class": "air",
+    "tier": 4,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 6,
+      "concrete": 6,
+      "steel": 32,
+      "diesel": 38,
+      "copper": 24,
+      "crystal": 8,
+      "dirty-energy": 1,
+      "clean-energy": 3
+    },
+    "buildTime": 26,
+    "health": 360,
+    "speed": 35,
+    "turnRate": 50,
+    "sight": 8,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "carpet-bomb-bay",
+    "flightMode": "runway",
+    "aircraft": {
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 152,
+      "maxAmmo": 4,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 50,
+      "minRunwayLength": 6,
+      "payloadType": "bomb",
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionA"
+    ],
+    "covers": "bomber",
+    "spriteId": "a-1950-heavy-bomber",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "carpetBombBay": {
+        "bombsPerPass": 6,
+        "lineLengthTiles": 5
+      },
+      "needsFighterEscort": true
+    },
+    "tooltip": {
+      "role": "High-altitude B-29/Lincoln four-engine strategic carpet bomber",
+      "strongAgainst": "Fortifications, clustered buildings and massed ground columns",
+      "weakAgainst": "Enemy jet interceptors and anti-air missile or flak sites"
+    },
+    "description": "Bare-metal four-propeller strategic bomber with glazed bombardier nose; flies high to lay a heavy carpet of demolition bombs and needs fighters beside it."
+  },
+  "transport-helicopter": {
+    "name": "UNCC Tandem-Rotor Helicopter",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 950,
+    "costs": {
+      "food": 4,
+      "concrete": 3,
+      "steel": 18,
+      "diesel": 20,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 12,
+    "health": 210,
+    "speed": 34,
+    "turnRate": 130,
+    "sight": 7,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": null,
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ],
+      "loadRadiusTiles": 2,
+      "unloadRadiusTiles": 2
+    },
+    "flightMode": "hover",
+    "aircraft": {
+      "flightMode": "hover",
+      "kind": "hover",
+      "altitude": 102,
+      "maxAmmo": 0,
+      "rearmRatePerSec": 0,
+      "turnRateDegPerSec": 130,
+      "minRunwayLength": 0,
+      "cargoCapacity": 6,
+      "payloadType": "transport",
+      "canInterceptAir": false,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-transport-helicopter",
+    "voiceSet": "uncc-air",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "verticalAirAssault": true,
+      "crossesWallsAndWater": true
+    },
+    "tooltip": {
+      "role": "Unarmed Piasecki H-21 tandem-rotor transport helicopter carrying 6 soldiers over walls and water",
+      "strongAgainst": "Air-landing squads across rivers, cliffs and walls",
+      "weakAgainst": "Anti-air gunfire and enemy fighters (unarmed)"
+    },
+    "description": "Banana-hulled Piasecki H-21 tandem-rotor transport helicopter with twin rotors and sliding cabin door for lifting an infantry squad over walls and water."
+  },
+  "wall-commander": {
+    "name": "UNCC Wall Commander",
+    "class": "infantry",
+    "tier": 4,
+    "prerequisites": [
+      "barracks",
+      "tech"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 8,
+      "concrete": 0,
+      "steel": 14,
+      "diesel": 4,
+      "copper": 14,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 18,
+    "health": 210,
+    "speed": 14,
+    "turnRate": 360,
+    "sight": 9,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "commander-sidearm",
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-wall-commander",
+    "voiceSet": "uncc-hero",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "heroLimit": 1,
+      "uniquePerPlayer": true,
+      "calmAndHoldAura": {
+        "radiusTiles": 6,
+        "suppressesPanic": true,
+        "suppressesFear": true,
+        "damageReduction": 0.2,
+        "reloadMultiplier": 0.9
+      }
+    },
+    "tooltip": {
+      "role": "UNCC hero officer (limit 1); keeps nearby soldiers and vehicle crews calm and steady behind the line",
+      "strongAgainst": "Panic, suppression and close-quarters infantry threats",
+      "weakAgainst": "Artillery barrages, snipers and armoured vehicles"
+    },
+    "description": "Veteran UNCC field commander in long greatcoat and pale blue helmet carrying field glasses, map case and curly-cord wireless handset; rallies nearby troops to hold their ground."
+  },
+  "un-doctor": {
+    "name": "UNCC UN Doctor",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "field-hospital"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 5,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 85,
+    "speed": 14,
+    "turnRate": 360,
+    "sight": 6,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "factions": [
+      "factionA"
+    ],
+    "spriteId": "a-1950-un-doctor",
+    "voiceSet": "uncc-medic",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "healsInfantry": {
+        "healPerSec": 14,
+        "rangeTiles": 1.8
+      },
+      "healsTownspeople": true,
+      "treatsCrystalSickness": true,
+      "nonCombatant": true
+    },
+    "tooltip": {
+      "role": "Unarmed UN medical doctor; heals wounded soldiers and townspeople and treats Cherenkovite sickness",
+      "strongAgainst": "Wounded infantry, civilian casualties and crystal sickness",
+      "weakAgainst": "All armed units and crossfire (unarmed)"
+    },
+    "description": "Unarmed UN field physician in white coat with rolled sleeves, pale blue helmet and armband, stethoscope and canvas medical bag; heals soldiers and townspeople and treats Cherenkovite sickness."
   }
 }

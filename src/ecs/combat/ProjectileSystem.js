@@ -31,7 +31,11 @@ import {
     traceDirectFireObstacle
 } from "./lineOfFire.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
-import { effectiveProjectileSpeedTiles, rangefinderAccuracyBonus } from "./rangefinderFireControl.js";
+import {
+    effectiveProjectileSpeedTiles,
+    rangefinderAccuracyBonus,
+    rangefinderDispersionMultiplier
+} from "./rangefinderFireControl.js";
 import { resolveOpenCrewHit } from "./indirectDefences.js";
 import {
     BuildingFireComponent,
@@ -454,6 +458,11 @@ export class ProjectileSystem extends System {
             tileMap: this.tileMap,
             tileSize: this.tileSize
         });
+        const rfDispersion = rangefinderDispersionMultiplier(attacker, target, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize: this.tileSize
+        });
         const isSmokeRound = supportsSoldierAmmoModes(attacker)
             && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke";
         const effectiveDamageScale = isSmokeRound ? damageScale * 0.15 : damageScale;
@@ -466,7 +475,7 @@ export class ProjectileSystem extends System {
             distancePx,
             accurateRangeTiles: accTiles,
             tileSize: this.tileSize,
-            scatterScale: radioSpot.dispersionMultiplier
+            scatterScale: radioSpot.dispersionMultiplier * rfDispersion
         });
         const treeBlockChance = this.combatRules?.treeBlockChance ?? DEFAULT_ACCURACY_RULES.treeBlockChance;
         const strayRadiusPx = this.combatRules?.strayBulletHitRadiusPx ?? DEFAULT_ACCURACY_RULES.strayBulletHitRadiusPx;

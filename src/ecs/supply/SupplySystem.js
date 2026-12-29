@@ -254,6 +254,13 @@ export class SupplySystem extends System {
     standOrGo(entity, fuel) {
         const movement = entity.getComponent(MovementComponent);
         const unit = entity.getComponent(UnitComponent);
+        if (fuel.onCrystalBattery) {
+            if (fuel.stranded) {
+                fuel.stranded = false;
+                if (unit) unit.canMove = true;
+            }
+            return;
+        }
         if (!fuel.stranded && fuel.amount <= 0) {
             fuel.stranded = fuel.warned = true; // no "low" after "empty", while it fills up again
             unit.canMove = false; // others drive round it instead of asking it aside (Crowd)

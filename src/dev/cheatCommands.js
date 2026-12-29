@@ -17,11 +17,13 @@ import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
+import { applyCrystalSpreadWarning, seedInitialCrystalGround } from "../map/crystalGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
+import { setLineFixedWagons } from "../game/lineOrders.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -238,6 +240,29 @@ export const COMMANDS = {
                 { mode: scene.match.timeOfDay, rules }
             );
             return `Time: ${clock.hudText}`;
+        }
+    },
+    lights: {
+        usage: "lights <on|off|auto> [all|<baseNumber>] [a|b|c]",
+        help: "Set base lighting mode (on, off, or auto) for all or one base",
+        run(scene, [modeArg, baseArg = "all", faction]) {
+            const mode = String(modeArg || "").toLowerCase();
+            if (!["on", "off", "auto"].includes(mode)) {
+                throw new CheatError(`Expected "on", "off", or "auto", got "${modeArg ?? ""}"`);
+            }
+            const side = parseFaction(faction, scene.match);
+            let baseId = "all";
+            if (baseArg && baseArg.toLowerCase() !== "all") {
+                const idx = parseNumber(baseArg, { name: "baseNumber", min: 1, max: 99, integer: true }) - 1;
+                const list = scene.match?.bases?.[side] ?? [];
+                if (!list[idx]) throw new CheatError(`Base ${idx + 1} not found for ${side}`);
+                baseId = list[idx].id;
+            }
+            scene.commandSystem.enqueue(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId, mode }, {
+                tick: (scene.world?.tick ?? 0) + 1,
+                playerId: side
+            });
+            return `Queued lights=${mode} for ${side} (${baseId})`;
         }
     },
     wind: {
@@ -745,6 +770,68 @@ export const COMMANDS = {
         }
     },
 
+    crystalground: {
+        usage: "crystalground <seed|harvest|warn|clear>",
+        help: "Refresh, harvest clean (keeping ground blight), pre-spread warn, or clear crystal-touched ground near camera center (M22)",
+        run(scene, [modeRaw = "seed"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["seed", "harvest", "warn", "clear"].includes(mode)) {
+                throw new CheatError(`Expected seed, harvest, warn, or clear, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            if (mode === "clear") {
+                map.ground.clearAll();
+            } else if (mode === "warn") {
+                applyCrystalSpreadWarning(map, cx, cy, { progress: 0.9 });
+                applyCrystalSpreadWarning(map, cx + 1, cy, { progress: 0.7 });
+            } else if (mode === "seed") {
+                seedInitialCrystalGround(map, scene.world, { share: 1.0 });
+            } else {
+                const rfs = scene.world?.resourceFieldSystem;
+                const entries = rfs?.nodeEntries;
+                if (entries) {
+                    let count = 0;
+                    for (const entry of entries.values()) {
+                        const { entity, node, pos } = entry || {};
+                        if (!entity?.active || !node || !pos || node.resourceType !== "crystal") continue;
+                        const tx = Math.floor(pos.x / ts);
+                        const ty = Math.floor(pos.y / ts);
+                        if (Math.hypot(tx - cx, ty - cy) <= 10) {
+                            node.addAmount(-node.currentAmount);
+                            scene.economy?.setCrystalDepleted?.(pos.x, pos.y, true);
+                            count++;
+                        }
+                    }
+                    if (rfs.treeEntries) {
+                        for (const entry of rfs.treeEntries.values()) {
+                            const { entity, pos } = entry || {};
+                            if (!entity?.active || !pos) continue;
+                            const tx = Math.floor(pos.x / ts);
+                            const ty = Math.floor(pos.y / ts);
+                            if (Math.hypot(tx - cx, ty - cy) <= 12) {
+                                entity.active = false;
+                            }
+                        }
+                    }
+                    if (Array.isArray(scene.terrainRenderer?.grid?.blossomTrees)) {
+                        scene.terrainRenderer.grid.blossomTrees = scene.terrainRenderer.grid.blossomTrees.filter(
+                            (t) => Math.hypot(t.x - cx, t.y - cy) > 12
+                        );
+                    }
+                    scene.terrainRenderer?.invalidateAll?.();
+                    return `Harvested ${count} crystal nodes clean around (${cx},${cy})`;
+                }
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Crystalground mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
     "campaign-map": {
         usage: "campaign-map [size] [seed]",
         help: "Reset to a generated square campaign map (e.g. 128) with starter base and explored map",
@@ -831,11 +918,15 @@ export const COMMANDS = {
     },
 
     traincurve: {
-        usage: "traincurve [a|b|c] [carriages=2] [distanceTiles]",
-        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77)",
+        usage: "traincurve [a|b|c] [carriages=2|ec56] [distanceTiles]",
+        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77/EC56)",
         run(scene, [factionArg, carriagesArg = "2", distArg]) {
             const side = parseFaction(factionArg, scene.match);
-            const carCount = parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
+            const isEc56Preset = String(carriagesArg).toLowerCase() === "ec56";
+            const presetWagons = ["flat-wagon", "tank-wagon", "cooled-wagon", "shielded-wagon"];
+            const carCount = isEc56Preset
+                ? presetWagons.length
+                : parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
             const tileSize = scene.tileMap?.tileSize ?? 48;
             const cam = scene.services?.camera ?? scene.camera;
             const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
@@ -881,12 +972,15 @@ export const COMMANDS = {
             });
             if (!eng) throw new CheatError("Railway train did not spawn.");
             const train = eng.getComponent(TrainComponent);
-            train.consist = Array(carCount).fill("freight");
+            train.consist = isEc56Preset ? [...presetWagons] : Array(carCount).fill("freight");
             train.moving = true;
             train.wait = 0;
             train.heading = 1;
             const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === train.from && l.to === train.to);
             if (line) {
+                if (isEc56Preset) {
+                    setLineFixedWagons(scene.match, side, line, presetWagons);
+                }
                 scene.transport.ensureConsistCars(side, eng, line);
                 const specs = createConsistSpecs(train.consist, line.rule.train.consist);
                 const totalTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;

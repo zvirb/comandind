@@ -19,6 +19,8 @@
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { baseAt, baseOfDepot, deliverAt } from "../../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
+import { canTruckCarryMaterial } from "../../game/materialTransport.js";
 import {
     BuildingComponent,
     Component,
@@ -128,12 +130,12 @@ export class MetalTruckComponent extends Component {
         return this.currentLoad <= 0 && this.bonusHeliumLoad <= 0;
     }
 
-    canLoad(now = this.simNow()) {
-        return (now - this.lastLoadTime) >= this.loadIntervalMs;
+    canLoad(now = this.simNow(), intervalMs = this.loadIntervalMs) {
+        return (now - this.lastLoadTime) >= intervalMs;
     }
 
     acceptsResource(resourceType) {
-        return (this.unitType === OIL_TANKER_UNIT_ID ? OIL_TANKER_RESOURCES : METAL_TRUCK_SOLID_RESOURCES).includes(resourceType);
+        return canTruckCarryMaterial(this.unitType, resourceType);
     }
 
     acceptsDropoff(buildingOrType) {
@@ -707,7 +709,8 @@ export class MetalTruckSystem extends System {
                 }
                 break;
             }
-            if (truck.canLoad(now)) {
+            const loadMult = workLightSpeedMultiplier(this.world, this.matchState, extractor, { tileSize: this.tileSize });
+            if (truck.canLoad(now, Math.round(truck.loadIntervalMs / loadMult))) {
                 transferFromExtractorToTruck(info.component, truck, now);
                 const fill = computeFillLevel(truck.currentLoad, truck.maxCapacity);
                 cs.fillLevel = fill;
@@ -757,7 +760,8 @@ export class MetalTruckSystem extends System {
                         reversing: true
                     });
                 }
-                const unloadDuration = scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity);
+                const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+                const unloadDuration = Math.round(scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity) / unloadMult);
                 const req = queue.requestDock(entity.id, cargoType, now, {
                     durationMs: unloadDuration
                 });
@@ -820,8 +824,9 @@ export class MetalTruckSystem extends System {
                 truck.dockQueueSlot = -1;
             } else if (pos === null) {
                 if (distanceToEdge(tr, refinery) <= truck.dropoffRadius) {
+                    const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
                     const req = queue.requestDock(entity.id, truck.carriedResourceType || "steel", now, {
-                        durationMs: scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity)
+                        durationMs: Math.round(scaleUnloadDurationMs(truck.unloadTime, truck.currentLoad, truck.maxCapacity) / unloadMult)
                     });
                     if (req.status === "docked") {
                         move.stop();
@@ -886,11 +891,12 @@ export class MetalTruckSystem extends System {
                 cs.unloadBonusHeliumDelivered = 0;
             }
 
-            const effectiveDuration = scaleUnloadDurationMs(
+            const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+            const effectiveDuration = Math.round(scaleUnloadDurationMs(
                 truck.unloadTime,
                 cs.unloadInitialLoad || truck.currentLoad,
                 truck.maxCapacity
-            );
+            ) / unloadMult);
             const queue = this._getDockQueue(refinery);
             if (!queue.active || queue.active.entityId !== entity.id) {
                 const req = queue.requestDock(
