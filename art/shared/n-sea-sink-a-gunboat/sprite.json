@@ -1,0 +1,68 @@
+{
+  "size": [
+    144,
+    144
+  ],
+  "anchor": [
+    0.5,
+    0.54
+  ],
+  "facings": 4,
+  "team": false,
+  "animations": {
+    "sink-bow": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "sink-stern": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "sink-roll": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "sink-break": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "sink-burn": {
+      "frames": 3,
+      "fps": 4,
+      "loop": false
+    },
+    "wreck-upright": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wreck-side": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wreck-halves": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wreck-mid": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "wreck-rusty": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  },
+  "density": 2,
+  "displayScale": 0.5,
+  "sizeFactor": 1,
+  "sourceShipId": "a-gunboat"
+}
