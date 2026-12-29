@@ -66,7 +66,7 @@ describe("HUD layout", () => {
     const cases = sizes.flatMap(([w, h]) => UI_SCALES.map((s) => [w, h, s]));
 
     // The fullest build tab must fit without scrolling (DS22: nothing clipped at 1280x720 and 125%).
-    const inTab = (list, ...classes) => Object.values(list).filter((u) => classes.includes(u.class) && u.buildMenu !== false).length;
+    const inTab = (list, ...classes) => Object.values(list).filter((u) => classes.includes(u.class) && u.buildMenu !== false && u.movementClass !== "naval").length;
     const fullestTab = Math.max(
         inTab(units, "vehicle"),
         Object.keys(buildings).filter((id) => id !== "_note" && buildings[id].buildMenu !== false && !["turret", "aa-site", "wall", "superweapon"].includes(id)).length

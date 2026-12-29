@@ -23,5 +23,9 @@
   "aircraft": {
     "name": "Aircraft",
     "description": "Everything that flies"
+  },
+  "naval": {
+    "name": "Naval",
+    "description": "Ships and boats on the water"
   }
 }

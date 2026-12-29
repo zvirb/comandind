@@ -406,5 +406,118 @@
       "edgeDamage": 0.35
     },
     "warhead": "high-explosive"
+  },
+  "gunboat-gun": {
+    "name": "Rapid deck cannon",
+    "damage": 18,
+    "range": 6,
+    "accurateRange": 4.5,
+    "minRange": 0,
+    "reload": 1.1,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.9,
+      "light": 1.1,
+      "naval": 1.15
+    },
+    "trajectory": "direct"
+  },
+  "landing-craft-gun": {
+    "name": "Ramp machine gun",
+    "damage": 8,
+    "range": 3.5,
+    "accurateRange": 2.5,
+    "minRange": 0,
+    "reload": 1.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "frigate-gun": {
+    "name": "Dual-purpose frigate gun",
+    "damage": 30,
+    "range": 8,
+    "accurateRange": 6.5,
+    "minRange": 0,
+    "reload": 1.1,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 22
+    },
+    "splash": {
+      "radius": 0.8,
+      "edgeDamage": 0.4
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "aircraft": 1.35,
+      "naval": 1.2
+    },
+    "trajectory": "direct"
+  },
+  "cruiser-gun": {
+    "name": "Naval bombardment battery",
+    "damage": 72,
+    "range": 11.5,
+    "accurateRange": 8.5,
+    "minRange": 3,
+    "reload": 3,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 10
+    },
+    "splash": {
+      "radius": 1.8,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "wood": 1.25,
+      "concrete": 1.3,
+      "naval": 1.25
+    },
+    "trajectory": "ballistic"
+  },
+  "carrier-defence-gun": {
+    "name": "Carrier point-defence flak",
+    "damage": 14,
+    "range": 4,
+    "accurateRange": 3,
+    "minRange": 0,
+    "reload": 1,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "aircraft": 1.1
+    },
+    "trajectory": "direct"
   }
 }
