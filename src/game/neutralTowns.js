@@ -13,6 +13,7 @@
 import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
+import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -365,6 +366,7 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         }
 
         town.lit = town.powered || town.power > 0;
+        if (town.layout) applyTownSupplyToLayout(town.layout, town);
 
         // Sync `lit` flag to any linked neutral building entities
         if (world && Array.isArray(town.buildingIds) && town.buildingIds.length > 0) {
@@ -420,7 +422,8 @@ export function serializeNeutralTowns(match) {
         trust: { ...(t.trust || {}) },
         stationPad: { ...t.stationPad },
         substationPad: { ...t.substationPad },
-        buildingIds: [...(t.buildingIds || [])]
+        buildingIds: [...(t.buildingIds || [])],
+        ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {})
     }));
 }
 
@@ -432,7 +435,8 @@ export function restoreNeutralTowns(match, saved) {
             trust: { ...(t.trust || {}) },
             stationPad: { ...t.stationPad },
             substationPad: { ...t.substationPad },
-            buildingIds: [...(t.buildingIds || [])]
+            buildingIds: [...(t.buildingIds || [])],
+            ...(t.layout ? { layout: JSON.parse(JSON.stringify(t.layout)) } : {})
         }))
         : [];
     match.neutralTowns = list;

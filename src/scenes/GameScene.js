@@ -43,6 +43,7 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { layoutMatchTowns } from "../mapgen/townLayout.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
@@ -664,13 +665,20 @@ export class GameScene {
             this.spawnStartingUnits();
         }
         if (!params.christmas && !isSpriteTest() && this.match && (!Array.isArray(this.match.neutralTowns) || this.match.neutralTowns.length === 0)) {
-            this.match.neutralTowns = placeNeutralTowns({
-                width: this.tileMap?.width || this.mapData?.width || 128,
-                height: this.tileMap?.height || this.mapData?.height || 128,
+            const width = this.tileMap?.width || this.mapData?.width || 128;
+            const height = this.tileMap?.height || this.mapData?.height || 128;
+            const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
+            const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
+            const towns = placeNeutralTowns({
+                width,
+                height,
                 startPositions: this.mapData?.startingPositions || [],
-                seed: this.matchSeed ?? this.mapData?.seed ?? 1,
-                climate: this.tileMap?.biome || this.mapData?.biome || "temperate"
+                seed,
+                climate
             });
+            const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
+            towns.forEach((t, i) => { t.layout = layouts[i]; });
+            this.match.neutralTowns = towns;
         }
         if (!params.christmas && !isSpriteTest()) {
             const initialAssets = collectSideAssets(this.world, {
