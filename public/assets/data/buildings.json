@@ -528,6 +528,29 @@
           "role": "Food producer (wheat, then livestock)",
           "weakAgainst": "Raiders and fire"
         }
+      },
+      "factionB": {
+        "name": "NALF Oasis Farm",
+        "description": "Irrigated oasis terraces shaded by date palms with water channels, a timber water wheel and a mud-brick grain store. Supplies wheat and upgrades to livestock.",
+        "cost": 420,
+        "costs": {
+          "food": 0,
+          "concrete": 10,
+          "steel": 8,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        },
+        "buildTime": 5,
+        "health": 480,
+        "sight": 5,
+        "spriteId": "b-1950-oasis-farm",
+        "tooltip": {
+          "role": "Cheap oasis food producer (wheat, then livestock)",
+          "weakAgainst": "Fire, raiders and artillery"
+        }
       }
     }
   },
@@ -581,6 +604,19 @@
           "role": "Power relay extending grid range",
           "weakAgainst": "Artillery and sabotage"
         }
+      },
+      "factionB": {
+        "name": "NALF Pole Transformers",
+        "description": "Three drum transformers mounted on a timber frame with a switch box and hand-painted warning sign. Relays power across NALF bases.",
+        "cost": 340,
+        "buildTime": 4,
+        "health": 300,
+        "sight": 4,
+        "spriteId": "b-substation",
+        "tooltip": {
+          "role": "Low-cost timber power relay",
+          "weakAgainst": "Artillery and raids"
+        }
       }
     }
   },
@@ -629,6 +665,19 @@
         "tooltip": {
           "role": "Power line support pylon",
           "weakAgainst": "Light fire and demolition"
+        }
+      },
+      "factionB": {
+        "name": "NALF Timber Pole",
+        "description": "Two tarred utility poles lashed into an A-frame with a single cross arm carrying high-voltage wires.",
+        "cost": 40,
+        "buildTime": 3,
+        "health": 100,
+        "sight": 2,
+        "spriteId": "b-pylon",
+        "tooltip": {
+          "role": "Cheap timber power-line pole",
+          "weakAgainst": "Small arms, fire and demolition"
         }
       }
     }
@@ -683,6 +732,19 @@
         "tooltip": {
           "role": "Rail logistics depot (no power needed)",
           "weakAgainst": "Bombers and sabotage"
+        }
+      },
+      "factionB": {
+        "name": "NALF Timber Halt",
+        "description": "Plank loading platform with a hand crane, tin-roofed goods shed and stacked oil drums. Dispatches patched goods trains between bases.",
+        "cost": 520,
+        "buildTime": 7,
+        "health": 440,
+        "sight": 5,
+        "spriteId": "b-rail-station",
+        "tooltip": {
+          "role": "Timber railway goods halt (no power needed)",
+          "weakAgainst": "Bombers, fire and sabotage"
         }
       }
     }
@@ -887,6 +949,19 @@
           "role": "Builds and repairs UNCC warships (6x4 coastal)",
           "weakAgainst": "Bombers and cruisers"
         }
+      },
+      "factionB": {
+        "name": "NALF Hidden Boatyard",
+        "description": "Wooden slipways tucked into a cove under camouflage nets with a sawmill shed and hand winch. Builds and repairs torpedo boats and refitted freighters.",
+        "cost": 1280,
+        "buildTime": 16,
+        "health": 1020,
+        "sight": 6,
+        "spriteId": "b-1950-boat-slip",
+        "tooltip": {
+          "role": "Builds and repairs NALF boats & armed freighters (6x4 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
       }
     }
   },
@@ -938,6 +1013,20 @@
         "tooltip": {
           "role": "Fast coastal loading pier (2x6)",
           "weakAgainst": "Naval gunfire and bombers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Wooden Jetty",
+        "description": "Plank deck on crooked timber piles with old tyre fenders and a swing derrick. Loads coastal lighters and freighters quickly.",
+        "cost": 640,
+        "buildTime": 8,
+        "health": 640,
+        "armour": "wood",
+        "sight": 5,
+        "spriteId": "b-1950-jetty",
+        "tooltip": {
+          "role": "Fast timber loading jetty (2x6 coastal)",
+          "weakAgainst": "Fire, naval guns and bombers"
         }
       }
     }
@@ -1131,6 +1220,19 @@
         "tooltip": {
           "role": "Tier 3 plastics cracking & oil research",
           "weakAgainst": "Bombers and explosions"
+        }
+      },
+      "factionB": {
+        "name": "NALF Oil Still",
+        "description": "Bush refinery of welded salvage tanks, a guy-wired fractionating column and a tin control shed. Cracks diesel into plastics and unlocks the six oil drilling technologies.",
+        "cost": 1440,
+        "buildTime": 18,
+        "health": 660,
+        "sight": 5,
+        "spriteId": "b-1950-oil-still",
+        "tooltip": {
+          "role": "Tier 3 bush petrochemical still & oil research",
+          "weakAgainst": "Bombers and shelling"
         }
       }
     }
@@ -1494,6 +1596,57 @@
     ],
     "factions": [
       "factionA"
+    ]
+  },
+  "print-shop": {
+    "name": "NALF Hidden Print Shop",
+    "description": "Lean-to workshop disguised as a laundry under a patched net, with wet posters among the sheets and a hand press inside. Trains Street Speakers and prints propaganda leaflets that aircraft can drop over towns.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 6,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 400,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-print-shop",
+    "trains": [
+      "street-speaker"
+    ],
+    "effects": {
+      "printsLeaflets": {
+        "airDropPropaganda": true,
+        "townDoubtBonus": 12,
+        "cooldownSeconds": 75
+      }
+    },
+    "tooltip": {
+      "role": "Trains Street Speakers; prints town propaganda leaflets (2x2)",
+      "weakAgainst": "Artillery, fire and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
     ]
   }
 }
