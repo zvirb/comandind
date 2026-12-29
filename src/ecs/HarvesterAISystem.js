@@ -27,6 +27,7 @@ import { createDockQueue, distanceToEdge, driveTo, dropoffRank, isUnderOrders } 
 import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../game/baseLights.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { isUnitPanicking } from "./emotion/panic.js";
 import { isAutoWorkEnabled } from "./economy/workVehicleRules.js";
@@ -545,7 +546,8 @@ export class HarvesterAISystem extends System {
             const queue = this.dockQueues.get(refinery.id);
             const now = this.world?.simTimeMs ?? 0;
             const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
-            const unloadDuration = scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity);
+            const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+            const unloadDuration = Math.round(scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity) / unloadMult);
             harvester.cargoState ??= createCargoProgressState();
             const stagePt = queue
                 ? computeBackUpApproachPoint(queue.geometry.dockPoint, queue.geometry.approachDir, this.tileSize)
@@ -662,8 +664,9 @@ export class HarvesterAISystem extends System {
 
         if (position === null) {
             const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
             const request = queue.requestDock(entity.id, resourceType, now, {
-                durationMs: scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity)
+                durationMs: Math.round(scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity) / unloadMult)
             });
             if (request.status === "docked") {
                 movement.stop();
@@ -761,11 +764,12 @@ export class HarvesterAISystem extends System {
             cs.unloadStockDelivered = 0;
         }
 
-        const effectiveDuration = scaleUnloadDurationMs(
+        const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+        const effectiveDuration = Math.round(scaleUnloadDurationMs(
             harvester.unloadTime,
             cs.unloadInitialLoad || harvester.currentLoad,
             harvester.maxCapacity
-        );
+        ) / unloadMult);
 
         let progress = 0;
         let completed = false;

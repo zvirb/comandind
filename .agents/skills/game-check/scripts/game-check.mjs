@@ -347,9 +347,11 @@ async function openPage(page, target, o) {
                     const match = [...scene.world.entities].find((e) => {
                         if (!e?.active || e.destroyed) return false;
                         const u = [...(e.components?.values?.() || [])].find((c) => c && typeof c.unitType === "string");
-                        return u && u.unitType === unitType && (u.playerId ?? u.faction) === scene.playerId;
+                        if (u && u.unitType === unitType && (u.playerId ?? u.faction) === scene.playerId) return true;
+                        const b = [...(e.components?.values?.() || [])].find((c) => c && typeof c.buildingType === "string");
+                        return Boolean(b && b.buildingType === unitType && (b.playerId ?? b.faction) === scene.playerId);
                     });
-                    if (!match) throw new Error(`No player unit of type "${unitType}" found to select`);
+                    if (!match) throw new Error(`No player unit or building of type "${unitType}" found to select`);
                     scene.selectionSystem.clearSelection();
                     scene.selectionSystem.selectEntity(match);
                     scene.baseControls?.refresh?.();
