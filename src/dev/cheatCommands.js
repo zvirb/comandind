@@ -1,7 +1,8 @@
 import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
-import { BuildingComponent, CombatComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { isUnitProducerBuilding } from "../ecs/building/rallyPoints.js";
 import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
 import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
 import { SPECIES } from "../game/livestock.js";
@@ -279,23 +280,39 @@ export const COMMANDS = {
         }
     },
     build: {
-        usage: "build <building> [a|b|c] [healthPercent]",
-        help: "Place a finished building near view centre (optionally damaged)",
-        run(scene, [buildingId, faction, healthPct = "100"]) {
+        usage: "build <building> [a|b|c] [healthPercent] [dx,dy]",
+        help: "Place a finished building near view centre (optionally damaged, optional tile offset dx,dy)",
+        run(scene, [buildingId, faction, healthPct = "100", offsetArg]) {
             const ids = scene.services.gameData.getAvailableBuildings().map((b) => b.id);
             if (!ids.includes(buildingId)) {
                 throw new CheatError(`${buildingId ? `Unknown building "${buildingId}"` : "Which building?"}. Buildings: ${ids.join(", ")}`);
             }
-            const side = parseFaction(faction);
+            const side = parseFaction(faction, scene.match);
             const pct = parseNumber(healthPct, { name: "healthPercent", min: 1, max: 100 });
             const { camera } = scene.services;
             const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-            const entity = scene.entityFactory.createBuilding(buildingId, centre.x + 110, centre.y + 10, side);
+            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+            let placeX = centre.x + 110;
+            let placeY = centre.y + 10;
+            if (offsetArg !== undefined && offsetArg !== "") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+                if (!match) throw new CheatError(`Offset must look like -3,2 or 4,0, got "${offsetArg}"`);
+                placeX = centre.x + Number(match[1]) * tileSize;
+                placeY = centre.y + Number(match[2]) * tileSize;
+            }
+            const entity = scene.entityFactory.createBuilding(buildingId, placeX, placeY, side);
             if (!entity) throw new CheatError(`Could not place building "${buildingId}"`);
             const building = entity.getComponent(BuildingComponent);
             if (building) {
                 building.constructing = false;
                 building.constructionProgress = 1;
+                if (scene.tileMap && building.blocksGround !== false) {
+                    const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
+                    const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));
+                    const tx = Math.round(placeX / tileSize - width / 2);
+                    const ty = Math.round(placeY / tileSize - height / 2);
+                    scene.tileMap.setBuildingOccupancy(entity.id, tx, ty, width, height);
+                }
             }
             const health = entity.getComponent(HealthComponent);
             if (health && pct < 100) {
@@ -430,6 +447,49 @@ export const COMMANDS = {
             }
             scene.checkMatchOutcome?.();
             return `Defeated ${side}${killer ? ` by ${killer}` : ""} (${count} assets lost)`;
+        }
+    },
+    rally: {
+        usage: "rally <dx,dy|clear> [buildingType] [a|b|c]",
+        help: "Set or clear a producer's rally point (tile offset from building) and select it",
+        run(scene, [targetArg, buildingType, faction]) {
+            if (!targetArg) throw new CheatError("Use rally <dx,dy|clear> [buildingType] [a|b|c]");
+            const side = parseFaction(faction, scene.match);
+            const buildingDefs = scene.services?.gameData?.buildings ?? scene.base?.buildingDefs ?? null;
+            const candidates = Array.from(scene.world?.entities || []).filter((entity) => {
+                if (!isUnitProducerBuilding(entity, buildingDefs)) return false;
+                const b = entity.getComponent(BuildingComponent);
+                if ((b.playerId ?? b.faction) !== side) return false;
+                if (buildingType && b.buildingType !== buildingType) return false;
+                return true;
+            });
+            if (candidates.length === 0) {
+                throw new CheatError(`No standing unit producer${buildingType ? ` "${buildingType}"` : ""} for ${side}`);
+            }
+            const producer = candidates[candidates.length - 1];
+            const tileSize = scene.services?.gameData?.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+            let x = null;
+            let y = null;
+            if (targetArg.toLowerCase() !== "clear") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(targetArg);
+                if (!match) throw new CheatError(`Offset must look like -6,3 or "clear", got "${targetArg}"`);
+                const at = producer.getComponent(TransformComponent);
+                if (!at) throw new CheatError("Producer has no position");
+                x = at.x + Number(match[1]) * tileSize;
+                y = at.y + Number(match[2]) * tileSize;
+            }
+            const cmdComp = producer.getComponent(CommandComponent);
+            if (cmdComp) cmdComp.rallyPoint = x === null ? null : { x, y };
+            scene.commandSystem?.enqueue?.(
+                COMMAND_TYPES.SET_RALLY,
+                { entityIds: [producer.id], x, y },
+                { tick: (scene.world?.tick ?? 0) + 1, playerId: side }
+            );
+            scene.selectionSystem?.selectOnly?.([producer]);
+            scene.baseControls?.refresh?.();
+            return x === null
+                ? `Cleared rally point for ${producer.getComponent(BuildingComponent).buildingType} (${side})`
+                : `Set rally point for ${producer.getComponent(BuildingComponent).buildingType} (${side}) to (${Math.round(x)}, ${Math.round(y)})`;
         }
     },
     rank: {

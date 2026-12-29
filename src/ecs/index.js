@@ -201,6 +201,14 @@ export {
     stanceChaseLimitPx
 } from "./combat/stances.js";
 export {
+    UNIT_PRODUCER_CAPABILITIES,
+    isUnitProducerBuilding,
+    selectedRallyProducers,
+    isPointOnBuilding,
+    resolveRallyDestination,
+    applyRallyOrderToSpawnedUnit
+} from "./building/rallyPoints.js";
+export {
     OUT_OF_REACH_ALLY_TILES,
     GUARD_CLOSE_IN_TILES,
     HOLD_SIGN_DURATION_MS,

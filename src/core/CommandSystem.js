@@ -377,7 +377,6 @@ export function validateCommand(cmd) {
     switch (cmd.type) {
     case COMMAND_TYPES.MOVE:
     case COMMAND_TYPES.PATROL:
-    case COMMAND_TYPES.SET_RALLY:
         validateEntityIds(p, errors);
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push(`${cmd.type} requires finite numeric x and y`);
@@ -389,6 +388,12 @@ export function validateCommand(cmd) {
         }
         if (cmd.type === COMMAND_TYPES.MOVE && p.fast !== undefined && typeof p.fast !== "boolean") {
             errors.push("move fast must be a boolean");
+        }
+        break;
+    case COMMAND_TYPES.SET_RALLY:
+        validateEntityIds(p, errors);
+        if (!(p.x === null && p.y === null) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push(`${cmd.type} requires finite numeric x and y, or null x and y to clear`);
         }
         break;
     case COMMAND_TYPES.ATTACK:
@@ -1113,12 +1118,16 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.SET_RALLY: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const clearing = payload.x === null && payload.y === null;
         const affectedIds = [];
         for (const entity of entities) {
             const cmdComp = entity.getComponent(CommandComponent);
             if (!cmdComp) continue;
-            cmdComp.rallyPoint = { x: payload.x, y: payload.y };
+            cmdComp.rallyPoint = clearing ? null : { x: payload.x, y: payload.y };
             affectedIds.push(entity.id);
+        }
+        if (affectedIds.length > 0) {
+            emit({ type: COMMAND_TYPES.SET_RALLY, tick, playerId, entityIds: [...affectedIds], x: payload.x, y: payload.y });
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }

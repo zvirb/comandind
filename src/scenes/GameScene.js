@@ -33,6 +33,7 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
+import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
@@ -853,6 +854,17 @@ export class GameScene {
             selection: this.selectionSystem,
             power: this.power,
             repairs: this.repairs,
+            tileMap: this.tileMap,
+            biome: this.mapBiome,
+            isVisible: (tx, ty) => {
+                const mode = this.getLocalSightMode();
+                if (mode.wholeMap) return true;
+                const grid = this.contacts?.grid;
+                if (!grid) return false;
+                return mode.viewerSides.some((side) => grid.isTileVisible(side, tx, ty));
+            },
+            getClock: () => this.dayNight?.getClock?.() ?? null,
+            getZoom: () => camera.scale ?? 1,
             isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         });
         this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);
@@ -1265,9 +1277,13 @@ export class GameScene {
         const selection = this.selectionSystem;
         if (!selection || !worldPos) return resolveMatchCursor({});
 
-        const hasSelectedUnits = selection.selectedEntities.size > 0;
+        const selectedActive = [...selection.selectedEntities].filter((e) => e?.active);
+        const hasUnits = selectedActive.some((e) => e.hasComponent?.(UnitComponent));
+        const hasRallyProducers = !hasUnits
+            && selectedRallyProducers(selectedActive, this.playerId, this.services?.gameData?.buildings).length > 0;
+        const hasRightClickActors = hasUnits || hasRallyProducers;
         const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
-        if (hasSelectedUnits) {
+        if (hasRightClickActors) {
             const isPassable = this.tileMap
                 ? (pos) => {
                     const tile = this.tileMap.worldToTile(pos.x, pos.y);
