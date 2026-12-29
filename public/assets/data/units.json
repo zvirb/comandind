@@ -582,7 +582,7 @@
         "factionC"
       ],
       "deathDamage": 40,
-      "deathRadius": 2.0,
+      "deathRadius": 2,
       "cookOffChance": 0,
       "misfireChance": 0
     }
@@ -969,7 +969,12 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "fuel": {
+      "range": 480,
+      "shots": 120,
+      "tank": 14
+    }
   },
   "landing-craft": {
     "name": "Landing craft",
@@ -1048,6 +1053,11 @@
           "weakAgainst": "Shore batteries and aircraft"
         }
       }
+    },
+    "fuel": {
+      "range": 480,
+      "shots": 160,
+      "tank": 18
     }
   },
   "frigate": {
@@ -1117,6 +1127,11 @@
           "weakAgainst": "Capital cruisers"
         }
       }
+    },
+    "fuel": {
+      "range": 520,
+      "shots": 140,
+      "tank": 22
     }
   },
   "cruiser": {
@@ -1186,6 +1201,11 @@
           "weakAgainst": "Bombers without frigate cover"
         }
       }
+    },
+    "fuel": {
+      "range": 480,
+      "shots": 80,
+      "tank": 32
     }
   },
   "aircraft-carrier": {
@@ -1256,6 +1276,11 @@
           "weakAgainst": "Cruisers and torpedo craft"
         }
       }
+    },
+    "fuel": {
+      "range": 560,
+      "shots": 120,
+      "tank": 36
     }
   },
   "container-ship": {
@@ -1323,6 +1348,10 @@
           "weakAgainst": "Raiders, torpedoes and bombers"
         }
       }
+    },
+    "fuel": {
+      "range": 600,
+      "tank": 24
     }
   },
   "cargo-truck": {

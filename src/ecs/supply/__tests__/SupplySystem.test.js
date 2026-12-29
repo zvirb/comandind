@@ -67,7 +67,7 @@ function run(seconds) {
 describe("running on fuel", () => {
     test("every vehicle that drives has a tank; people, aircraft and trains do not", () => {
         const withTank = gameData.getAvailableUnits().filter((u) => u.fuel).map((u) => u.id);
-        const vehicles = gameData.getAvailableUnits().filter((u) => u.class === "vehicle" && u.id !== "train" && u.movementClass !== "naval").map((u) => u.id);
+        const vehicles = gameData.getAvailableUnits().filter((u) => u.class === "vehicle" && u.id !== "train").map((u) => u.id);
         expect(withTank.sort()).toEqual(vehicles.sort());
     });
 
