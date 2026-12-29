@@ -267,9 +267,50 @@ export function canAlpineMarksmanTarget(target) {
     return target.getComponent?.(HealthComponent)?.armorType === "none";
 }
 
+function collectActiveHeroes(world) {
+    const wallCommanders = [];
+    const raidLeaders = [];
+    if (!world?.entities) return { wallCommanders, raidLeaders };
+    for (const other of world.entities) {
+        if (!other || !isEntityAlive(other)) continue;
+        const ou = other.getComponent?.(UnitComponent);
+        if (!ou) continue;
+        if (ou.embarkedInId !== null && ou.embarkedInId !== undefined) continue;
+        if (ou.unitType === "wall-commander") wallCommanders.push(other);
+        else if (ou.unitType === "raid-leader") raidLeaders.push(other);
+    }
+    return { wallCommanders, raidLeaders };
+}
+
+function getActiveHeroesForWorld(world) {
+    if (!world?.entities) return { wallCommanders: [], raidLeaders: [] };
+    const tick = Number(world.tick) || 0;
+    const simTimeMs = Number(world.simTimeMs) || 0;
+    if (tick <= 0 && simTimeMs <= 0) {
+        return collectActiveHeroes(world);
+    }
+    const size = world.entities.size;
+    const cached = world._u17HeroSnapshot;
+    if (cached && cached.tick === tick && cached.simTimeMs === simTimeMs && cached.size === size) {
+        return cached;
+    }
+    const fresh = collectActiveHeroes(world);
+    const snapshot = {
+        tick,
+        simTimeMs,
+        size,
+        wallCommanders: fresh.wallCommanders,
+        raidLeaders: fresh.raidLeaders
+    };
+    world._u17HeroSnapshot = snapshot;
+    return snapshot;
+}
+
 /** True if a living friendly UNCC Wall Commander is within aura range (EM04, non-stacking). */
 export function hasFriendlyWallCommanderAura(entity, world, tileSize = DEFAULT_TILE_SIZE, rules = DEFAULT_U17_RULES) {
-    if (!world?.entities || !isEntityAlive(entity)) return false;
+    if (!world?.entities) return false;
+    const { wallCommanders } = getActiveHeroesForWorld(world);
+    if (wallCommanders.length === 0 || !isEntityAlive(entity)) return false;
     const unit = entity.getComponent?.(UnitComponent);
     const pos = entity.getComponent?.(TransformComponent);
     if (!unit || !pos) return false;
@@ -277,7 +318,7 @@ export function hasFriendlyWallCommanderAura(entity, world, tileSize = DEFAULT_T
     const side = sideOf(entity);
     if (!side) return false;
     const ts = tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE;
-    for (const other of world.entities) {
+    for (const other of wallCommanders) {
         if (!other || other.id === entity.id || !isEntityAlive(other)) continue;
         const ou = other.getComponent?.(UnitComponent);
         if (!ou || ou.unitType !== "wall-commander") continue;
@@ -303,12 +344,14 @@ export function isRaidLeaderEligibleUnit(entity) {
 
 /** True if an eligible friendly unit is within a living unembarked NALF Raid Leader's aura. */
 export function hasFriendlyRaidLeaderAura(entity, world, tileSize = DEFAULT_TILE_SIZE, rules = DEFAULT_U17_RULES) {
-    if (!world?.entities || !isRaidLeaderEligibleUnit(entity)) return false;
+    if (!world?.entities) return false;
+    const { raidLeaders } = getActiveHeroesForWorld(world);
+    if (raidLeaders.length === 0 || !isRaidLeaderEligibleUnit(entity)) return false;
     const pos = entity.getComponent?.(TransformComponent);
     const side = sideOf(entity);
     if (!pos || !side) return false;
     const ts = tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE;
-    for (const other of world.entities) {
+    for (const other of raidLeaders) {
         if (!other || other.id === entity.id || !isEntityAlive(other)) continue;
         const ou = other.getComponent?.(UnitComponent);
         if (!ou || ou.unitType !== "raid-leader") continue;

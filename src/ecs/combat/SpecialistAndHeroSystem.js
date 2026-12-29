@@ -58,12 +58,24 @@ export class SpecialistAndHeroSystem extends System {
         if (dtMs <= 0) return;
         const simNow = Number.isFinite(this.world?.simTimeMs) ? this.world.simTimeMs : 0;
 
-        const ordered = [...this.entities]
-            .filter((e) => e && e.active && !e.destroyed)
-            .sort((a, b) => a.id - b.id);
+        const satchelEntities = [];
+        const actingEntities = [];
+        for (const entity of this.entities) {
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (entity.hasComponent?.(SatchelChargeComponent)) satchelEntities.push(entity);
+            const cmd = entity.getComponent?.(CommandComponent);
+            if (cmd?.currentCommand && cmd.commandTarget?.targetId) {
+                const u = entity.getComponent?.(UnitComponent);
+                if (u && (u.unitType === "saboteur" || u.unitType === "salvage-mechanic")) {
+                    actingEntities.push(entity);
+                }
+            }
+        }
+        if (satchelEntities.length > 1) satchelEntities.sort((a, b) => a.id - b.id);
+        if (actingEntities.length > 1) actingEntities.sort((a, b) => a.id - b.id);
 
         // A. Tick active satchel charge fuses on buildings.
-        for (const entity of ordered) {
+        for (const entity of satchelEntities) {
             const satchel = entity.getComponent?.(SatchelChargeComponent);
             if (!satchel) continue;
             const hp = entity.getComponent(HealthComponent);
@@ -107,7 +119,7 @@ export class SpecialistAndHeroSystem extends System {
         }
 
         // B. Saboteur satchel planting & C. NALF Salvage Mechanic vehicle theft.
-        for (const entity of ordered) {
+        for (const entity of actingEntities) {
             if (!entity.active || entity.destroyed) continue;
             const cmd = entity.getComponent?.(CommandComponent);
             if (!cmd || !cmd.currentCommand) continue;
