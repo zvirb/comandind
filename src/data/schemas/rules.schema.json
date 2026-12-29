@@ -2077,6 +2077,28 @@
         "searchlightTiles": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "goingDarkSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "darkWorkSpeedShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "darkPowerShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "autoThreatTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "autoAllClearSeconds": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },

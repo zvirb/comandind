@@ -78,6 +78,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "repair", group: "build", label: "Repair the building", key: "KeyC" },
     { id: "pinCard", group: "build", label: "Keep the building's card open", key: "KeyB" },
     { id: "powerRange", group: "build", label: "Show the power range", key: "KeyO" },
+    { id: "baseLights", group: "build", label: "Base lights: on, off or automatic", key: "Shift+KeyO" },
     { id: "confirmLine", group: "build", label: "Build the line you are laying", keys: ["Enter"], when: "placing" },
     { id: "turnBuilding", group: "build", label: "Turn the building", key: "KeyR", when: "placing", later: "B06" },
 

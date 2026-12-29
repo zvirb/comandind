@@ -28,6 +28,7 @@ import {
 } from "../../data/gameData.js";
 import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf, refundAcrossBases, spendAcrossBases } from "../../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
@@ -1189,6 +1190,14 @@ export class BaseBuildingSystem extends System {
         }
     }
 
+    /** Work speed factor for a building under current day/night lighting (1.0 when lit or daytime). */
+    workLightSpeedOf(entity) {
+        return workLightSpeedMultiplier(this.world, this.match, entity, {
+            rules: this.rules?.dayNight,
+            tileSize: this.tileMap?.tileSize || 48
+        });
+    }
+
     update(deltaTime) {
         if (this.world.tick % 15 === 0) this.bringUnits();
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
@@ -1201,14 +1210,18 @@ export class BaseBuildingSystem extends System {
         });
         for (const faction of this.sidesOfMatch()) {
             if (this.world.tick % 15 === 0) this.dropLooseLines(faction);
-            this.updateTierResearch(faction, deltaTime * 1000);
+            const research = this.researchOf(faction);
+            const researchHq = research?.hqId ? this.world.getEntityById(research.hqId) : null;
+            this.updateTierResearch(faction, deltaTime * 1000 * (researchHq ? this.workLightSpeedOf(researchHq) : 1));
             if (!this.match.construction[faction]) continue;
             const yard = this.yardOf(faction);
             const { queue, ready } = yard;
             if (yard.sites?.length > 0) this.clearSites(faction);
             if (queue.length > 0) {
                 const yardIds = this.yardsOf(faction).map(({ id }) => id);
-                const { completed } = queue.update(deltaTime * 1000, this.match, yardIds, this.payFrom(faction));
+                const { completed } = queue.update(deltaTime * 1000, this.match, yardIds, this.payFrom(faction), {
+                    speedOf: (yardId) => this.workLightSpeedOf(this.world.getEntityById(yardId))
+                });
                 for (const { itemId, category, payer, build, paidByBase } of completed) {
                     if (category === "upgrade") {
                         addUpgrade(this.match, faction, itemId);
@@ -1236,7 +1249,8 @@ export class BaseBuildingSystem extends System {
                 if (producerIds.length === 0) continue;
                 unitQueue.update(deltaTime * 1000, this.match, producerIds, this.payFrom(faction), {
                     speedOf: (producerId, line) => {
-                        const status = this.producerPowerStatus(producerById.get(producerId));
+                        const producer = producerById.get(producerId);
+                        const status = this.producerPowerStatus(producer);
                         if (!status.online) {
                             if (line[0]) {
                                 line[0].paused = true;
@@ -1248,7 +1262,7 @@ export class BaseBuildingSystem extends System {
                             line[0].paused = false;
                             line[0].pausedMessage = null;
                         }
-                        return status.speed;
+                        return status.speed * this.workLightSpeedOf(producer);
                     },
                     canComplete: (entry, producerId) => {
                         const producer = producerById.get(producerId) ?? producers[0] ?? null;

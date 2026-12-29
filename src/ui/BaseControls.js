@@ -14,6 +14,7 @@ import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
 import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
+import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
@@ -1296,19 +1297,57 @@ export class BaseControls {
         const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
         const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
         const pickingBombard = Boolean(isIndirectDef && (this.selectionSystem?.pointPickMode === "bombard" || this.bombardPickTargets));
+        const bldgTr = entity?.getComponent?.(TransformComponent);
+        const isOwnBuilding = Boolean(entity && bldgComp && (bldgComp.playerId ?? bldgComp.faction) === this.playerId && !bldgComp.isTown && bldgComp.faction !== "neutral");
+        const lightBase = isOwnBuilding && bldgTr && this.base?.match
+            ? (baseAt(this.base.match, this.playerId, bldgTr.x, bldgTr.y, BASE_REACH_TILES * this.tileMap.tileSize) ?? basesOf(this.base.match, this.playerId)[0] ?? null)
+            : null;
+        const canControlLights = Boolean(isOwnBuilding && this.base?.match && bldgComp && !bldgComp.isLinePost && !bldgComp.isWall);
+        const lightState = canControlLights ? getBaseLightState(this.base.match, this.playerId, lightBase?.id ?? "all") : null;
+        const goingDarkSec = lightState && lightState.goingDarkMs > 0 ? Math.ceil(lightState.goingDarkMs / 1000) : 0;
         const key = JSON.stringify([
             entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
-            isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard
+            isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
+            canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef;
+        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (canControlLights && lightState) {
+            const targetBaseId = lightBase ? lightBase.id : "all";
+            const lightBtns = [
+                { id: "on", label: "On" },
+                { id: "auto", label: "Auto" },
+                { id: "off", label: "Off" }
+            ].map(({ id, label }) => {
+                const btn = button({
+                    label,
+                    pressed: lightState.mode === id,
+                    onClick: () => this.send(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId: targetBaseId, mode: id })
+                });
+                btn.dataset.lightMode = id;
+                btn.title = this.keyMap.hint(`Base lights: ${label}`, "baseLights");
+                return btn;
+            });
+            const note = goingDarkSec > 0
+                ? `Going dark (${goingDarkSec}s)…`
+                : (!lightState.lit ? "Dark (25% slower work)" : (lightState.mode === "auto" ? "Auto blackout on air raid" : ""));
+            nodes.push(el(
+                "div",
+                { class: "base-lights-controls", id: "base-lights-controls", role: "group", "aria-label": "Base lights" },
+                el("span", { class: "base-lights-controls__label" }, "Lights:"),
+                ...lightBtns
+            ));
+            if (note) {
+                nodes.push(el("p", { class: "base-lights-controls__note", role: "status" }, note));
+            }
+        }
         if (farm) {
             nodes.push(el("p", { id: "farm-status" }, farm.text));
             if (farm.next) {

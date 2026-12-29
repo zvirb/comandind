@@ -20,6 +20,7 @@
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { deliverAt } from "../../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { SPECIES, foodOf, grownShare } from "../../game/livestock.js";
 import {
     BuildingComponent,
@@ -839,8 +840,9 @@ export class FoodHarvesterSystem extends System {
                     break;
                 }
                 const queue = this._getDockQueue(refinery);
+                const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
                 const req = queue.requestDock(entity.id, "food", now, {
-                    durationMs: harvester.unloadTime
+                    durationMs: Math.round(harvester.unloadTime / unloadMult)
                 });
                 if (req.status === "docked") {
                     harvester.state = "unloading";

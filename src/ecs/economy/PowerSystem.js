@@ -98,6 +98,7 @@ export class PowerSystem extends System {
                 buildingDefs: this.buildingDefs,
                 tileSize: this.tileSize,
                 pollution,
+                darkPowerShare: this.rules?.dayNight?.darkPowerShare ?? 0.85,
                 links: [
                     ...["power-line", "sea-cable"].flatMap((kind) => standingLinks(this.world, faction, kind)),
                     ...airLinks
