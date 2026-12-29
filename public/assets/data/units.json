@@ -984,7 +984,7 @@
       "dirty-energy": 2,
       "clean-energy": 0
     },
-    "buildTime": 18,
+    "buildTime": 9,
     "health": 580,
     "speed": 14,
     "size": {
@@ -1056,7 +1056,7 @@
       "dirty-energy": 2,
       "clean-energy": 1
     },
-    "buildTime": 26,
+    "buildTime": 15,
     "health": 680,
     "speed": 22,
     "size": {
@@ -1125,7 +1125,7 @@
       "dirty-energy": 4,
       "clean-energy": 2
     },
-    "buildTime": 45,
+    "buildTime": 31,
     "health": 1650,
     "speed": 12,
     "size": {
@@ -1194,7 +1194,7 @@
       "dirty-energy": 4,
       "clean-energy": 3
     },
-    "buildTime": 50,
+    "buildTime": 35,
     "health": 1500,
     "speed": 11,
     "size": {
@@ -1264,7 +1264,7 @@
       "dirty-energy": 3,
       "clean-energy": 0
     },
-    "buildTime": 34,
+    "buildTime": 20,
     "health": 1300,
     "speed": 11,
     "size": {
@@ -1330,7 +1330,7 @@
       "dirty-energy": 1,
       "clean-energy": 0
     },
-    "buildTime": 12,
+    "buildTime": 7,
     "health": 360,
     "speed": 24,
     "weight": "light",
@@ -1411,7 +1411,7 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
-    "buildTime": 8,
+    "buildTime": 3,
     "health": 75,
     "speed": 14,
     "armour": "none",
@@ -1461,7 +1461,7 @@
       "dirty-energy": 2,
       "clean-energy": 0
     },
-    "buildTime": 18,
+    "buildTime": 9,
     "health": 620,
     "speed": 14,
     "weight": "heavy",
