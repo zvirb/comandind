@@ -470,6 +470,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     if (match) {
         restoreNeutralTowns(match, data.match?.neutralTowns);
         restoreCivilianSide(match, data.match?.civilianSide);
+        match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
     let restoredGround = null;
