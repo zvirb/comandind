@@ -28,6 +28,13 @@ import { checkVolatileCookOff, checkVolatileMisfire, detonateVolatile } from "./
 import { getUnitCombatModifiers } from "./combat/veterancy.js";
 import { canArtillerySpotTarget } from "./combat/artillerySpotting.js";
 import {
+    canStratosphericEngageTarget,
+    canStratosphericSpotPoint,
+    effectiveStratosphericMaxRangePx,
+    getStratosphericGunSpec,
+    isStratosphericSiegeGun
+} from "./combat/stratosphericGun.js";
+import {
     canLaunchWireMissileNow,
     hasActiveWireMissile,
     isWireGuidedWeapon
@@ -545,6 +552,9 @@ export class CombatSystem extends System {
 
     canFireAt(attacker, target) {
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        if (isStratosphericSiegeGun(attacker) && !canStratosphericEngageTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
+            return false;
+        }
         const enforceSpotting = this.spottingEnabled ?? Boolean(this.world?.dayNight || this.world?.spottingEnabled);
         if (enforceSpotting && !canArtillerySpotTarget(attacker, target, { world: this.world, tileMap: this.tileMap, tileSize })) {
             return false;
@@ -579,6 +589,12 @@ export class CombatSystem extends System {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
             const building = entity.getComponent(BuildingComponent);
+            const stratSpec = building ? getStratosphericGunSpec(entity) : null;
+            if (stratSpec) {
+                const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+                combat.range = effectiveStratosphericMaxRangePx(entity, this.tileMap, tileSize);
+                combat.minRange = stratSpec.minRangeTiles * tileSize;
+            }
             if (!building) {
                 updateSoldierBraceState(entity, isEntityMoving(entity, speedThresholdPx), combat.simNow());
             }
@@ -600,7 +616,8 @@ export class CombatSystem extends System {
                 combat.repositioning = false;
                 continue;
             }
-            // C29: explicit ground-spot bombardment bypasses fog, friendly-fire & group gates.
+            // C29: explicit ground-spot bombardment bypasses fog, friendly-fire & group gates
+            // (AB12 Stratospheric Railway Gun still requires friendly sight and slow track traverse).
             if (building?.bombardSpot) {
                 combat.target = null;
                 combat.repositioning = false;
@@ -611,6 +628,20 @@ export class CombatSystem extends System {
                 const dist = pos ? distanceToEdge(spot.x, spot.y, { x: pos.x, y: pos.y, ...halfSize(entity) }) : Infinity;
                 const salvo = getWeaponSalvo(combat.weapon);
                 const cooldownMs = salvo ? Math.round(salvo.reloadSeconds * 1000) : effectiveCooldownMs(entity, combat, speedThresholdPx, { world: this.world, tileMap: this.tileMap, tileSize });
+                if (stratSpec) {
+                    const spotted = !stratSpec.requiresSpotter || canStratosphericSpotPoint(entity, spot.x, spot.y, { world: this.world, tileMap: this.tileMap, tileSize });
+                    if (!spotted || !pos || dist < (combat.minRange || 0) || dist > combat.range) {
+                        continue;
+                    }
+                    const aimRad = Math.atan2(spot.y - pos.y, spot.x - pos.x);
+                    const restCenter = wrapAngleRad(pos.rotation + (combat.restAngleRad || 0));
+                    const clamped = clampAngleToArc(aimRad, restCenter, combat.fireArcDeg ?? 360);
+                    combat.turretRotation = stepAngleTowards(combat.turretRotation, clamped, combat.turretTraverseRate, deltaTime);
+                    const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
+                    const onBearing = isAngleWithinArc(aimRad, restCenter, combat.fireArcDeg ?? 360)
+                        && (combat.turretTraverseRate <= 0 || isAngleWithinArc(aimRad, combat.turretRotation, aimToleranceDeg * 2));
+                    if (!onBearing) continue;
+                }
                 if (dist >= (combat.minRange || 0) && dist <= combat.range && combat.canAttack(now, cooldownMs)) {
                     if (salvo) {
                         this._startSalvo(entity, combat, building, spot.x, spot.y, salvo, now);
@@ -761,7 +792,8 @@ export class CombatSystem extends System {
             combat.target = null; // HerdSystem points the hunter at the next animal when this step ends
             return true;
         }
-        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0) {
+        const stratSpec = getStratosphericGunSpec(entity);
+        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0 || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))) {
             if (!command.nextCommand()) command.clearCommands();
             return false;
         }
@@ -863,10 +895,12 @@ export class CombatSystem extends System {
         }
         const totalMaxBonus = elevMaxBonus + maxOptBonus;
         const isIndirectDef = isIndirectDefenceBuilding(entity);
+        const stratSpec = getStratosphericGunSpec(entity);
         const salvo = isIndirectDef ? getWeaponSalvo(combat.weapon) : null;
         const safetyRadiusPx = isIndirectDef ? indirectSafetyRadiusPx(combat.weapon, tileSize) : 0;
         return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
             if (target.getComponent?.(BuildingComponent)?.crewEmpty) return Infinity;
+            if (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent)) return Infinity;
             if (canSee && !this.world.canSeeEntity(side, target)) return Infinity;
             if (!canAutoTargetInStance(entity, target, now)) return Infinity;
             if (distance < (combat.minRange || 0)) return Infinity;
