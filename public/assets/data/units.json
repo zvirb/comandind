@@ -1293,6 +1293,24 @@
           "strongAgainst": "Low-cost coastal air raids",
           "weakAgainst": "Cruisers and flak frigates"
         }
+      },
+      "factionC": {
+        "name": "GEC Turboprop Carrier",
+        "description": "Precision-built steel hull with compact optical director island, hydraulic lifts and four turboprop bays. Faster and better instrumented than merchant conversions; relies on flak frigates for cover.",
+        "health": 1520,
+        "cost": 2950,
+        "speed": 12,
+        "spriteId": "c-aircraft-carrier",
+        "voiceSet": "gec-naval",
+        "abilities": {
+          "floatingAirfield": true,
+          "aircraftCapacity": 4
+        },
+        "tooltip": {
+          "role": "GEC turboprop carrier (10x3)",
+          "strongAgainst": "Precision maritime air strikes",
+          "weakAgainst": "Cruisers and unescorted engagements"
+        }
       }
     },
     "fuel": {
