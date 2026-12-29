@@ -14,6 +14,7 @@ import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { isUnitPanicking } from "./emotion/panic.js";
+import { isAutoWorkEnabled } from "./economy/workVehicleRules.js";
 import { sideOf } from "./combat/targeting.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
@@ -799,7 +800,11 @@ export class HarvesterAISystem extends System {
                 continue;
             }
 
-            if (isUnderOrders(entity, entity.getComponent(MovementComponent))) {
+            if (isUnderOrders(entity, entity.getComponent(MovementComponent)) || !isAutoWorkEnabled(entity, this.matchState)) {
+                if (!harvester.parked && !isAutoWorkEnabled(entity, this.matchState)) {
+                    const u = entity.getComponent(UnitComponent);
+                    if (u) u.waitReason = "auto-off";
+                }
                 this.dropWork(entity, harvester);
                 processedCount++;
                 continue;

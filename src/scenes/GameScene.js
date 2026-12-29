@@ -13,6 +13,7 @@ import {
     NavalCombatSystem,
     AirUnitSystem,
     CarrierSystem,
+    resolveWorkClickAction,
     BuildingFireSystem,
     PierSystem,
     AISystem,
@@ -1596,6 +1597,10 @@ export class GameScene {
                 : null;
             const canHarvestAt = (pos, target) => {
                 const selected = [...selection.selectedEntities];
+                if (target) {
+                    const work = resolveWorkClickAction(target, selected);
+                    if (work) return true;
+                }
                 const hasHarvester = selected.some((e) => e?.active && e.hasComponent?.(HarvesterComponent));
                 if (!hasHarvester) return false;
                 if (target?.hasComponent?.(ResourceNodeComponent)) {

@@ -970,3 +970,99 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .town-panel__ask-item .ui-button { min-height: 26px; padding: 3px 8px; border: 1px solid var(--hud-border, #3e4e5e); border-radius: 3px; font-size: 11px; }
 .town-panel__ask-item.is-disabled .ui-button { opacity: 0.58; }
 .town-panel__ask-reason { font-size: 10px; color: #f6c453; margin-top: 1px; padding-left: 4px; }
+
+/* UI65: Town summary bar, drill-down cards, 9 overlays, charts, inspector */
+.town-stats-hud {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+}
+.town-stats-hud > * { pointer-events: auto; align-self: flex-start; }
+.town-stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.94));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+}
+.town-stats-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 12px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+.town-stats-pill.is-active {
+    background: #2f5b76;
+    border-color: #7cc0e8;
+}
+.town-stats-pill__label { color: var(--hud-ink-secondary, #b7c3cf); font-size: 11px; }
+.town-stats-pill__val { font-weight: 700; }
+.town-stats-overlays {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.92));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+}
+.town-overlay-btn {
+    padding: 3px 7px;
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--hud-ink-primary, #eef3f7);
+    font-size: 11px;
+    cursor: pointer;
+}
+.town-overlay-btn.is-active {
+    background: #d9a441;
+    border-color: #ffe08a;
+    color: #161b21;
+    font-weight: 700;
+}
+.town-stats-card,
+.town-inspector {
+    min-width: 280px;
+    max-width: min(460px, calc(100vw - 24px));
+    padding: 8px 10px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.96));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.town-stats-card__title,
+.town-inspector__title { font-weight: 700; font-size: 13px; color: #ffe08a; }
+.town-stats-card__grid { font-variant-numeric: tabular-nums; font-size: 11px; }
+.town-stats-card__why { font-size: 11px; color: var(--hud-ink-secondary, #b7c3cf); font-style: italic; }
+.town-stats-charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    background: var(--hud-bg, rgba(20, 26, 33, 0.94));
+    border: 1px solid var(--hud-border, #3e4e5e);
+    border-radius: 4px;
+}
+.town-chart { display: flex; flex-direction: column; gap: 2px; }
+.town-chart__label { font-size: 10px; font-weight: 700; color: var(--hud-ink-secondary, #b7c3cf); }
+.town-chart svg { width: 180px; height: 44px; display: block; }

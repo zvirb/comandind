@@ -42,6 +42,7 @@ import {
     isUnderOrders
 } from "./haulage.js";
 import { forgetTrouble, giveUp, isAvoided, noTrouble, shiftTrouble, watch, withoutAvoided } from "./stuckHaulers.js";
+import { isAutoWorkEnabled } from "./workVehicleRules.js";
 
 export const METAL_TRUCK_UNIT_ID = "mine-truck";
 export const OIL_TANKER_UNIT_ID = "oil-tanker";
@@ -536,8 +537,12 @@ export class MetalTruckSystem extends System {
             return;
         }
         this.applyTruckRules(truck);
-        if (isUnderOrders(entity, move)) {
-            // The player drives: pick the work up again from where they leave the truck
+        if (isUnderOrders(entity, move) || !isAutoWorkEnabled(entity, this.matchState)) {
+            if (!truck.parked && !isAutoWorkEnabled(entity, this.matchState)) {
+                const u = entity.getComponent(UnitComponent);
+                if (u) u.waitReason = "auto-off";
+            }
+            // The player drives or paused auto-work: keep parked or pick up again later
             this._releaseTruckFromQueues(entity.id, now);
             truck.targetExtractorId = null;
             truck.driveOrder = null;
@@ -547,7 +552,7 @@ export class MetalTruckSystem extends System {
             truck.waitingSince = null;
             truck.refineryChosen = false;
             truck.progress = null;
-            truck.state = truck.isFull() ? "returning" : "seeking";
+            truck.state = (truck.parked || !isAutoWorkEnabled(entity, this.matchState)) ? "idle" : (truck.isFull() ? "returning" : "seeking");
             return;
         }
 
