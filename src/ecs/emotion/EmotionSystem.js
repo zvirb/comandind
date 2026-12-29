@@ -25,6 +25,7 @@ import {
     stepEmotionState
 } from "./emotionDefaults.js";
 import { choosePanicDestination, snapshotCurrentOrder } from "./panic.js";
+import { hasFriendlyWallCommanderAura } from "../combat/specialistsAndHeroes.js";
 
 /**
  * Simulates per-unit fear, anger, pride, loyalty, and panic deterministically
@@ -478,13 +479,15 @@ export class EmotionSystem extends System {
                 }
 
                 const nearCouncilTent = this._isNearCouncilTent(side, tr, councilTentsBySide, councilTentRadiusPx);
+                const nearWallCommander = hasFriendlyWallCommanderAura(entity, this.world, tileSize);
                 this._applyState(emotion, stepEmotionState(emotion, {
                     enemyHealth,
                     friendHealth,
                     calmFriends,
                     enemiesNear,
                     inTransport: emotion.inTransport,
-                    nearCouncilTent
+                    nearCouncilTent,
+                    nearWallCommander
                 }, r));
             }
         }
@@ -503,7 +506,8 @@ export class EmotionSystem extends System {
                 councilTentsBySide,
                 councilTentRadiusPx
             );
-            if (emotion.fear <= computePanicLine(emotion.loyalty, r, { nearCouncilTent })) continue;
+            const nearWallCommander = hasFriendlyWallCommanderAura(entity, this.world, tileSize);
+            if (emotion.fear <= computePanicLine(emotion.loyalty, r, { nearCouncilTent, nearWallCommander })) continue;
             if (!canUnitPanic(entity, r)) continue;
 
             const ac = entity.getComponent(AircraftComponent);

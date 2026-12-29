@@ -21,6 +21,7 @@ import { addFactionResource, getFactionResources } from "../../game/matchState.j
 import { areSidesEnemies, sideOf } from "../combat/targeting.js";
 import { STANCES, normalizeStance } from "../combat/stances.js";
 import { damageAgainst } from "../combat/damage.js";
+import { hasFriendlyRaidLeaderAura } from "../combat/specialistsAndHeroes.js";
 
 export const DEFAULT_CONVERSION_RULES = Object.freeze({
     workshopSeconds: 8,
@@ -601,21 +602,17 @@ export class VehicleConversionSystem extends System {
         return true;
     }
 
-    /** Raid Leader (`GB-V22`) speed and reload aura for converted Attack Kit vehicles. */
+    /** Raid Leader (`GB-V22`) speed and reload aura for cars, raiders and converted Attack Kit vehicles. */
     getRaidLeaderAuraMultipliers(vehicle) {
-        const unit = vehicle?.getComponent?.(UnitComponent);
-        if (!unit?.attackKitId) return { speed: 1, reload: 1 };
-        const side = sideOf(vehicle);
-        const radiusPx = this.rules.raidLeaderAuraRadiusTiles * this.tileSize;
-        for (const entity of this.entities) {
-            if (!entity?.active || entity.destroyed) continue;
-            const other = entity.getComponent(UnitComponent);
-            if (other?.unitType === "raid-leader" && sideOf(entity) === side && this._dist(vehicle, entity) <= radiusPx) {
-                return {
-                    speed: this.rules.raidLeaderSpeedMultiplier,
-                    reload: this.rules.raidLeaderReloadMultiplier
-                };
-            }
+        if (hasFriendlyRaidLeaderAura(vehicle, this.world, this.tileSize, {
+            raidLeaderRadiusTiles: this.rules.raidLeaderAuraRadiusTiles,
+            raidLeaderSpeedMultiplier: this.rules.raidLeaderSpeedMultiplier,
+            raidLeaderReloadMultiplier: this.rules.raidLeaderReloadMultiplier
+        })) {
+            return {
+                speed: this.rules.raidLeaderSpeedMultiplier,
+                reload: this.rules.raidLeaderReloadMultiplier
+            };
         }
         return { speed: 1, reload: 1 };
     }
