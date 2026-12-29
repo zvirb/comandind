@@ -14,7 +14,7 @@
 
 import { FACTION_IDS } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot } from "../../game/baseStocks.js";
-import { lineKey, lineOrder, planFlow } from "../../game/lineOrders.js";
+import { lineKey, lineOrder, planFlowWithTargets } from "../../game/lineOrders.js";
 import { addFactionResource } from "../../game/matchState.js";
 import { factionOfSide, sidesOfMatch } from "../../game/players.js";
 import { upgradeEffects } from "../../game/upgrades.js";
@@ -115,15 +115,39 @@ export class TransportSystem extends System {
         return at ? baseAt(this.match, faction, at.x, at.y, BASE_REACH_TILES * this.tileSize) : null;
     }
 
+    /** Sum cargo currently carried by active trains belonging to `faction` on `line`. */
+    inTransitForLine(faction, line) {
+        const a = {};
+        const b = {};
+        const key = lineKey(line);
+        for (const entity of this.entities) {
+            if (!entity.active || sideOf(entity) !== faction) continue;
+            const train = entity.getComponent(TrainComponent);
+            if (!train || lineKey(train) !== key || !train.cargo) continue;
+            const bucket = train.heading > 0 ? b : a;
+            for (const [type, amount] of Object.entries(train.cargo)) {
+                if (amount > 0) bucket[type] = (bucket[type] || 0) + amount;
+            }
+        }
+        return { a, b };
+    }
+
     /** What a line should move now, for each material it carries. Above zero runs from its first end to its second. */
     flowsOf(faction, line) {
         const [a, b] = [this.baseOf(faction, line.from), this.baseOf(faction, line.to)];
         if (!a || !b || a === b) return { a, b, flows: [] };
-        const { mode, stopped } = lineOrder(this.match, faction, line);
+        const { mode, stopped, targets } = lineOrder(this.match, faction, line);
         const needs = [a, b].map((base) => this.base.needOf(faction, base));
+        const inTransit = this.inTransitForLine(faction, line);
         const flows = line.rule.carries.filter((type) => !stopped.includes(type)).map((type) => ({
             type,
-            ...planFlow({ a: a.goods[type], b: b.goods[type] }, { a: needs[0][type] ?? 0, b: needs[1][type] ?? 0 }, mode)
+            ...planFlowWithTargets({
+                stock: { a: a.goods[type], b: b.goods[type] },
+                need: { a: needs[0][type] ?? 0, b: needs[1][type] ?? 0 },
+                inTransit: { a: inTransit.a[type] || 0, b: inTransit.b[type] || 0 },
+                mode,
+                target: targets?.[type] ?? null
+            })
         }));
         return { a, b, flows };
     }

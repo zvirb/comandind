@@ -2704,6 +2704,58 @@
       "factionC"
     ]
   },
+  "volatile-sapper": {
+    "name": "GEC Volatile Charge Sapper",
+    "class": "infantry",
+    "tier": 2,
+    "prerequisites": [
+      "barracks",
+      "refinery"
+    ],
+    "cost": 290,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 3,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 10,
+    "health": 75,
+    "speed": 14,
+    "turnRate": 8,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "hypergolic-flask",
+    "sight": 5,
+    "volatility": {
+      "deathDamage": 65,
+      "deathRadius": 1.9,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.14
+    },
+    "spriteId": "c-1950-volatile-sapper",
+    "standIn": {
+      "unit": "rocket",
+      "tint": "#d97706"
+    },
+    "voiceSet": "gec-sapper",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "tooltip": {
+      "role": "Throws unstable hypergolic glass flasks with heavy blast splash; explodes violently if killed",
+      "strongAgainst": "Bunkers, clustered infantry and light vehicles",
+      "weakAgainst": "Snipers, long-range rifle fire and tight friendly formations"
+    },
+    "description": "Carries cushioned brass racks of pressurized amber-and-cyan hypergolic flasks launched from a spigot carbine; bursts violently if hit critically or killed.",
+    "factions": [
+      "factionC"
+    ]
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
@@ -2731,5 +2783,87 @@
     "factions": [
       "neutral"
     ]
+  },
+  "offshore-oil-rig": {
+    "name": "Offshore oil rig",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 12,
+      "steel": 36,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 6,
+      "clean-energy": 0
+    },
+    "health": 750,
+    "speed": 12,
+    "size": {
+      "length": 2.8,
+      "width": 2
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 260,
+      "tank": 10
+    },
+    "standIn": {
+      "unit": "oil-rig",
+      "tint": "#4ea8de"
+    }
+  },
+  "tanker-barge": {
+    "name": "Tanker barge",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "health": 520,
+    "speed": 20,
+    "size": {
+      "length": 2.4,
+      "width": 1.6
+    },
+    "armour": "naval",
+    "movementClass": "amphibious",
+    "weapon": null,
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "fuel": {
+      "range": 320,
+      "tank": 12
+    },
+    "standIn": {
+      "unit": "mine-truck",
+      "tint": "#4ea8de"
+    }
   }
 }

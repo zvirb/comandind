@@ -12,8 +12,11 @@
  * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
  */
 
-import { TransformComponent, UnitComponent } from "../Component.js";
-import { ResourceNodeComponent } from "../ResourceComponents.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { AnimalComponent, ResourceNodeComponent } from "../ResourceComponents.js";
+import { TransportComponent } from "../transport/UnitTransportSystem.js";
+import { isInfantryUnit } from "./CrystalHazardSystem.js";
+import { damageAgainst } from "../combat/damage.js";
 import { System } from "../System.js";
 import { DEFAULT_TILE_SIZE, TERRAIN } from "../../map/TileMap.js";
 
@@ -24,10 +27,13 @@ export const DEFAULT_CHEMICAL_RESIDUE_RULES = Object.freeze({
     mortarMaxAmount: 200,
     mortarHarvestRate: 25,
     flameWeaponIds: Object.freeze(["flamethrower", "tank-flamethrower"]),
+    sprayerWeaponIds: Object.freeze(["chem-sprayer-lance", "chem-sprayer-jet"]),
     flameBurnRadiusTiles: 1.2,
     tankFlameBurnRadiusTiles: 1.8,
     flameBurnAmount: 90,
     tankFlameBurnAmount: 180,
+    defaultGroundSeedMs: 36000,
+    defaultOrganicBloomMs: 3000,
     scorchDurationMs: 90000
 });
 
@@ -64,6 +70,27 @@ export function isCrystalBurnWeapon(impact, unitDefs = null, rules = DEFAULT_CHE
     return false;
 }
 
+/** True if `impact` is from a Geneva Cherenkovite catalyst sprayer (`Q87` / `AB11` / `AB33`). */
+export function isCatalystSprayerWeapon(impact, unitDefs = null, rules = DEFAULT_CHEMICAL_RESIDUE_RULES) {
+    const weapon = impact?.weapon;
+    if (weapon?.seedsCrystal === true) return true;
+    if (weapon?.id && Array.isArray(rules?.sprayerWeaponIds) && rules.sprayerWeaponIds.includes(weapon.id)) {
+        return true;
+    }
+    const unit = impact?.attacker?.getComponent?.(UnitComponent);
+    if (unit) {
+        const def = lookupUnitDef(unitDefs, unit.unitType);
+        if (def?.abilities?.seedsCrystal) return true;
+    }
+    return false;
+}
+
+function isOrganicEntity(entity, unitDefs = null) {
+    if (!entity) return false;
+    if (entity.hasComponent?.(AnimalComponent)) return true;
+    return isInfantryUnit(entity, unitDefs);
+}
+
 function isTankFlameWeapon(weapon) {
     return weapon?.id === "tank-flamethrower";
 }
@@ -82,7 +109,8 @@ export class ChemicalResidueSystem extends System {
         onSpawnResidue = null,
         onDrawCrystal = null,
         onClearCrystal = null,
-        onDepletedChange = null
+        onDepletedChange = null,
+        onOrganicSprayKill = null
     } = {}) {
         super(world);
         this.requiredComponents = [ResourceNodeComponent, TransformComponent];
@@ -96,14 +124,17 @@ export class ChemicalResidueSystem extends System {
         };
         if (rules?.mortarWeaponIds) this.rules.mortarWeaponIds = [...rules.mortarWeaponIds];
         if (rules?.flameWeaponIds) this.rules.flameWeaponIds = [...rules.flameWeaponIds];
+        if (rules?.sprayerWeaponIds) this.rules.sprayerWeaponIds = [...rules.sprayerWeaponIds];
 
         this.onSpawnResidue = typeof onSpawnResidue === "function" ? onSpawnResidue : null;
         this.onDrawCrystal = typeof onDrawCrystal === "function" ? onDrawCrystal : null;
         this.onClearCrystal = typeof onClearCrystal === "function" ? onClearCrystal : null;
         this.onDepletedChange = typeof onDepletedChange === "function" ? onDepletedChange : null;
+        this.onOrganicSprayKill = typeof onOrganicSprayKill === "function" ? onOrganicSprayKill : null;
 
         this.scorchedUntilMs = new Map();
         this.wetSeedTiles = new Map();
+        this.pendingOrganicBlooms = [];
         this._elapsedMs = 0;
         this._projectileSystem = null;
         this._boundHandleImpact = (impact) => this.handleImpact(impact);
@@ -180,6 +211,113 @@ export class ChemicalResidueSystem extends System {
                 tank ? this.rules.tankFlameBurnRadiusTiles : this.rules.flameBurnRadiusTiles,
                 tank ? this.rules.tankFlameBurnAmount : this.rules.flameBurnAmount
             );
+        }
+        if (isCatalystSprayerWeapon(impact, this.unitDefs, this.rules)) {
+            this._handleCatalystSprayerImpact(impact);
+        }
+    }
+
+    /** Seed bare passable ground tiles with wet Cherenkovite catalyst mist (for AB33). */
+    seedCatalystMistArea(worldX, worldY, radiusTiles = 0.9, { attackerSide = null, groundSeedMs = this.rules.defaultGroundSeedMs } = {}) {
+        const size = this.tileSize;
+        const centerTx = Math.floor(worldX / size);
+        const centerTy = Math.floor(worldY / size);
+        const span = Math.ceil(Math.max(0, radiusTiles));
+        const maxDistSq = (radiusTiles * size) * (radiusTiles * size);
+        const seeded = [];
+
+        for (let dy = -span; dy <= span; dy++) {
+            for (let dx = -span; dx <= span; dx++) {
+                const tx = centerTx + dx;
+                const ty = centerTy + dy;
+                const cx = (tx + 0.5) * size;
+                const cy = (ty + 0.5) * size;
+                if (((cx - worldX) ** 2 + (cy - worldY) ** 2) > maxDistSq + 1e-6) continue;
+                if (!this.canDepositAt(tx, ty)) continue;
+                const ok = this.addWetSeed(tx, ty, {
+                    kind: "catalyst-mist",
+                    attackerSide,
+                    plantedAtMs: this.nowMs,
+                    seedReadyAtMs: this.nowMs + groundSeedMs
+                });
+                if (ok) seeded.push({ tx, ty });
+            }
+        }
+        return seeded;
+    }
+
+    _queueOrganicBloom(entity, x, y, organicBloomMs) {
+        const tx = Math.floor(x / this.tileSize);
+        const ty = Math.floor(y / this.tileSize);
+        if (this.isTileScorched(tx, ty)) return null;
+        const entry = {
+            entityId: entity?.id ?? null,
+            x,
+            y,
+            tx,
+            ty,
+            plantedAtMs: this.nowMs,
+            bloomAtMs: this.nowMs + organicBloomMs
+        };
+        this.pendingOrganicBlooms.push(entry);
+        this.onOrganicSprayKill?.(entry);
+        return entry;
+    }
+
+    _handleCatalystSprayerImpact(impact) {
+        const unit = impact?.attacker?.getComponent?.(UnitComponent);
+        const def = unit ? lookupUnitDef(this.unitDefs, unit.unitType) : null;
+        const seedSpec = def?.abilities?.seedsCrystal ?? null;
+        const groundSeedMs = Number(seedSpec?.groundSeedSeconds) > 0
+            ? Number(seedSpec.groundSeedSeconds) * 1000
+            : this.rules.defaultGroundSeedMs;
+        const organicBloomMs = Number(seedSpec?.organicBloomSeconds) > 0
+            ? Number(seedSpec.organicBloomSeconds) * 1000
+            : this.rules.defaultOrganicBloomMs;
+        const radiusTiles = Number(impact?.weapon?.splash?.radius) > 0
+            ? Number(impact.weapon.splash.radius)
+            : 0.9;
+
+        this.seedCatalystMistArea(impact.x, impact.y, radiusTiles, {
+            attackerSide: impact.attackerSide ?? null,
+            groundSeedMs
+        });
+
+        const hits = Array.isArray(impact?.hits) ? impact.hits : [];
+        const infantryDmg = impact?.weapon?.versus && "none" in impact.weapon.versus
+            ? damageAgainst(impact.weapon, "none")
+            : Math.max(0, Math.round(Number(impact?.weapon?.damage) || 0));
+
+        for (const hit of hits) {
+            const target = hit?.target;
+            if (!target) continue;
+            const tPos = target.getComponent?.(TransformComponent);
+            const tx = tPos?.x ?? impact.x;
+            const ty = tPos?.y ?? impact.y;
+
+            if (hit.killed && isOrganicEntity(target, this.unitDefs)) {
+                this._queueOrganicBloom(target, tx, ty, organicBloomMs);
+                continue;
+            }
+
+            // Pressurized catalyst mist seeps into garrisoned buildings to injure/kill infantry inside.
+            const building = target.getComponent?.(BuildingComponent);
+            if (!building || infantryDmg <= 0) continue;
+            const transport = target.getComponent?.(TransportComponent);
+            const garrisonIds = transport?.passengerIds ?? building.garrisonIds ?? null;
+            if (!Array.isArray(garrisonIds) || garrisonIds.length === 0) continue;
+
+            for (const pid of [...garrisonIds]) {
+                const occupant = this.world?.getEntityById?.(pid);
+                if (!occupant || occupant.destroyed) continue;
+                const occHp = occupant.getComponent?.(HealthComponent);
+                if (!occHp || occHp.isDead) continue;
+                occHp.takeDamage(infantryDmg, "chem", impact.attackerSide ?? null);
+                if (occHp.isDead) {
+                    occupant.active = false;
+                    this._queueOrganicBloom(occupant, tx, ty, organicBloomMs);
+                }
+            }
         }
     }
 

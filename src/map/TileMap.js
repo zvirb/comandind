@@ -121,6 +121,17 @@ export const TERRAIN_COST = Object.freeze({
         [TERRAIN.TREES]: Infinity,
         [TERRAIN.CRYSTAL]: Infinity,
         [TERRAIN.BRIDGE]: Infinity
+    }),
+    amphibious: Object.freeze({
+        [TERRAIN.WATER]: 1.1,
+        [TERRAIN.SHORE]: 1.05,
+        [TERRAIN.GROUND]: 1.0,
+        [TERRAIN.EARTH]: 1.05,
+        [TERRAIN.ROAD]: 0.9,
+        [TERRAIN.CLIFF]: Infinity,
+        [TERRAIN.TREES]: Infinity,
+        [TERRAIN.CRYSTAL]: 1.15,
+        [TERRAIN.BRIDGE]: 1.0
     })
 });
 
