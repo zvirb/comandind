@@ -1,0 +1,29 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "eat": {
+      "frames": 3,
+      "fps": 5,
+      "loop": true
+    },
+    "drink": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "wipe": {
+      "frames": 2,
+      "fps": 4,
+      "loop": false
+    }
+  }
+}
