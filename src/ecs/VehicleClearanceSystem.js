@@ -377,7 +377,11 @@ export class VehicleClearanceSystem extends System {
             unit.justBuiltAtMs = null;
             return false;
         }
-        if (zone) {
+        if (isHauler(entity) || entity.getComponent(MobileMineComponent)) {
+            unit.justBuiltAtMs = null;
+            return false;
+        }
+        if (zone && zone.kind === "factory-door") {
             const spot = findClearParkingSpot({
                 entity,
                 x: tr.x,
@@ -385,7 +389,8 @@ export class VehicleClearanceSystem extends System {
                 zones,
                 tileMap: this.tileMap,
                 nav,
-                world: this.world
+                world: this.world,
+                preferredDir: zone.dir ?? null
             });
             if (spot) {
                 movement.setTarget(spot.x, spot.y);
@@ -496,7 +501,7 @@ export class VehicleClearanceSystem extends System {
                     unit.jamCheck = null;
                     return;
                 }
-            } else {
+            } else if (hauler) {
                 const bt = blocker.getComponent(TransformComponent);
                 const rx = tr.x - bt.x;
                 const ry = tr.y - bt.y;

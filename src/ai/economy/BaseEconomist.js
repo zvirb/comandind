@@ -243,9 +243,15 @@ export class BaseEconomist {
         Object.assign(this, { world, match, baseSystem, powerSystem, faction, playerId: playerId ?? faction, executor });
         this.profile = ECONOMY_BY_DIFFICULTY[difficulty?.id] || ECONOMY_BY_DIFFICULTY.normal;
         this.pipeRetryMs = new Map(); // rig id -> when to try for a pipe again
+        this.unplaceableUntilMs = new Map(); // building id -> retry after ms
         this.waiting = null; // { itemId, sinceMs }: the step that can't be paid for
         this.openingDone = false;
         this.lastWantedUnitCosts = null;
+    }
+
+    /** Back off a building that finished with no valid placement site so the AI doesn't re-queue and deadlock. */
+    noteUnplaceableBuilding(itemId, simTimeMs) {
+        if (itemId) this.unplaceableUntilMs.set(itemId, (Number(simTimeMs) || 0) + 60000);
     }
 
     /** What the base of the headquarters `yard` still has once everything ordered there is paid for. */
@@ -728,7 +734,7 @@ export class BaseEconomist {
         for (const role of wanted) {
             const itemId = resolveForFaction(role, "buildings", faction, baseSystem.buildingDefs);
             const def = baseSystem.buildingDefs.get(itemId);
-            if (!def || (queued[itemId] || 0) > 0) continue;
+            if (!def || (queued[itemId] || 0) > 0 || (this.unplaceableUntilMs.get(itemId) ?? 0) > simTimeMs) continue;
             if (role === "power" && (owned[itemId] || 0) >= 2 && !lowPower) continue;
             if (role === "farm" && (owned[itemId] || 0) >= farmCap) continue;
             if (role === "power-adv" && (owned[itemId] || 0) >= (lowPower ? 2 : 1)) continue;

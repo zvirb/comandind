@@ -785,6 +785,14 @@ export class SkirmishMatchAI {
                 }, tick);
                 return;
             }
+            ctrl.economist.noteUnplaceableBuilding?.(buildingType, simTimeMs);
+            ctrl.lastPlaceOrderMs = simTimeMs;
+            this._enqueue(ctrl, COMMAND_TYPES.CANCEL_BUILD, {
+                itemId: buildingType,
+                category: "building",
+                ...(payer !== null && { buildingId: payer })
+            }, tick);
+            return;
         }
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;

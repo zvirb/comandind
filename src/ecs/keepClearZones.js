@@ -350,7 +350,14 @@ export function collectKeepClearZones({ world, tileMap = null, harvesterAISystem
                 const cy = (door.ay + 1) * tileSize;
                 const hw = (isH ? 1.0 : 1.5) * tileSize;
                 const hh = (isH ? 1.5 : 1.0) * tileSize;
-                rects.push(makeWorldRectZone("factory-door", cx - hw, cy - hh, cx + hw, cy + hh, { ownerBuildingId: entity.id }));
+                rects.push(makeWorldRectZone(
+                    "factory-door",
+                    cx - hw,
+                    cy - hh,
+                    cx + hw,
+                    cy + hh,
+                    { ownerBuildingId: entity.id, dir: { dx: door.dx, dy: door.dy } }
+                ));
             }
 
             if (tileMap && isRepairBayBuilding(b)) {
@@ -524,7 +531,8 @@ export function findClearParkingSpot({
     tileMap,
     nav = null,
     world = null,
-    maxRadiusTiles = DEFAULT_PARKING_RADIUS_TILES
+    maxRadiusTiles = DEFAULT_PARKING_RADIUS_TILES,
+    preferredDir = null
 }) {
     const movement = entity?.getComponent?.(MovementComponent);
     if (!movement) return null;
@@ -556,10 +564,11 @@ export function findClearParkingSpot({
     const cy = anchor(y);
 
     const tr = entity.getComponent(TransformComponent);
-    const hasHeading = Boolean(tr && (movement.turnRate || 0) > 0);
-    const hx = hasHeading ? Math.cos(tr.rotation) : 1;
-    const hy = hasHeading ? Math.sin(tr.rotation) : 0;
-    const rearPenaltySq = hasHeading ? (1.5 * ts) * (1.5 * ts) : 0;
+    const useDir = Boolean(preferredDir && (preferredDir.dx || preferredDir.dy));
+    const hasHeading = useDir || Boolean(tr && (movement.turnRate || 0) > 0);
+    const hx = useDir ? preferredDir.dx : (hasHeading ? Math.cos(tr.rotation) : 1);
+    const hy = useDir ? preferredDir.dy : (hasHeading ? Math.sin(tr.rotation) : 0);
+    const rearPenaltySq = useDir ? (3 * ts) * (3 * ts) : (hasHeading ? (1.5 * ts) * (1.5 * ts) : 0);
 
     for (const forbidRoad of [true, false]) {
         let best = null;
