@@ -8,12 +8,12 @@
  * CV04 helpers so no player start is better off.
  */
 
-import civilianBuildingsData from "../../public/assets/data/civilian-buildings.json";
+import { CIVILIAN_BUILDING_CATALOG } from "./civilianBuildingCatalog.js";
 
 export const STREET_WIDTH_TILES = 3;
 export const SQUARE_SIZE_TILES = 5;
 
-const CATALOG = civilianBuildingsData.buildings;
+const CATALOG = CIVILIAN_BUILDING_CATALOG;
 
 const CLIMATE_SETS = Object.freeze({
     desert: Object.freeze({

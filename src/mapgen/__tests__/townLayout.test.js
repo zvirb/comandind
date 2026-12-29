@@ -4,6 +4,7 @@
 import fs from "fs";
 import path from "path";
 import civilianBuildingsData from "../../../public/assets/data/civilian-buildings.json";
+import { CIVILIAN_BUILDING_CATALOG } from "../civilianBuildingCatalog.js";
 import { World } from "../../ecs/World.js";
 import { createMatchState } from "../../game/matchState.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../../game/neutralTowns.js";
@@ -24,7 +25,8 @@ function overlaps(a, b) {
 }
 
 describe("CV09 towns laid out from civilian buildings", () => {
-    test("every building ID in civilian-buildings.json exists under art/buildings/", () => {
+    test("every building ID in civilian-buildings.json exists under art/buildings/ and matches JS mirror", () => {
+        expect(CIVILIAN_BUILDING_CATALOG).toEqual(civilianBuildingsData.buildings);
         const entries = Object.values(civilianBuildingsData.buildings);
         expect(entries.length).toBeGreaterThanOrEqual(35);
         const missing = entries
