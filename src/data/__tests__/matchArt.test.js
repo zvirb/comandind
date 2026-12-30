@@ -4,7 +4,7 @@ import { TERRAIN } from "../../map/TileMap.js";
 import { animalSpriteId, wildSpeciesForBiome } from "../../game/livestock.js";
 
 test.each([
-    ["wetland", "deer"], ["jungle", "deer"], ["temperate", "deer"],
+    ["wetland", "buffalo"], ["jungle", "buffalo"], ["temperate", "deer"],
     ["desert", "gazelle"], ["arctic", "reindeer"], ["winter", "reindeer"],
     ["western-australia", "kangaroo"], ["australia", "kangaroo"]
 ])("loads the detailed wild herd for %s", (biome, species) => {

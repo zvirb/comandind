@@ -116,7 +116,8 @@ export function climateOf(spriteId) {
 export function suitsClimate(spriteId, climate = null) {
     const own = climatesOf(spriteId);
     const key = climate === "wetland" ? "jungle" : climate;
-    // Wetland and jungle herds use deer, packed on the temperate atlas page.
+    // Saved wetland matches may still have deer from before buffalo herds.
+    if (key === "jungle" && spriteId === "n-animal-deer") return true;
     return !own || !key || own.includes(key)
         || (spriteId.startsWith("n-animal-") && spriteId === animalSpriteId(wildSpeciesForBiome(key)));
 }

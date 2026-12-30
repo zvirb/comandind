@@ -17,7 +17,7 @@ import { isRunningSilentBattery } from "../supply/crystalBattery.js";
 import { System } from "../System.js";
 import { deliverAt } from "../../game/baseStocks.js";
 import {
-    FEED_REACH_TILES, GROW_SECONDS, HARVEST_SECONDS, SPECIES, WILD_BIRTH_SECONDS, WILD_ROOM, wildSpeciesForBiome, YOUNG_SIZE, foodOf, grownShare
+    FEED_REACH_TILES, GROW_SECONDS, HARVEST_SECONDS, SPECIES, WILD_BIRTH_SECONDS, WILD_ROOM, assignWildHerds, YOUNG_SIZE, foodOf, grownShare
 } from "../../game/livestock.js";
 import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
@@ -87,10 +87,11 @@ export class HerdSystem extends System {
 
     /** Put the map's wild herds into a new match. */
     populate(herds, biome) {
-        const species = wildSpeciesForBiome(biome);
+        const assigned = assignWildHerds(herds, biome);
         const { tileSize } = this.tileMap;
-        registerWildHerds(this.match, herds, biome, tileSize);
-        herds.forEach((herd, h) => {
+        registerWildHerds(this.match, assigned, biome, tileSize);
+        assigned.forEach((herd, h) => {
+            const { species } = herd;
             const home = { x: (herd.x + herd.width / 2) * tileSize, y: (herd.y + herd.height / 2) * tileSize };
             for (let i = 0; i < herd.animalCount; i++) {
                 const seed = (h + 1) * 1000 + i;

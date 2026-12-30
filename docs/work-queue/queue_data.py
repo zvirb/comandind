@@ -11143,3 +11143,15 @@ J("GV116A", "Load the detailed herd sprites on every skirmish biome", "Graphics:
   goal="Prevent wild animals falling back to cartoon livestock in matches.",
   do=["Keep sprite loading consistent with wild herd spawning and respawning."],
   gate="Verify detailed deer on a wetland map and climate filtering tests.")
+
+J("GV116B", "Assign wild herds to map biomes", "Graphics: shared", "src/game/livestock.js, src/ecs/economy/HerdSystem.js", "S",
+  goal="Choose native wildlife per biome for starting and roaming herds.",
+  do=["Use existing animal models and retain the species on respawn."],
+  gate="Verify biome assignments and a live match.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GV116B", "question": "How should wild herds vary within each biome?",
+    "chose": "Give every player the same starter species and rotate neutral herds through local grazing animals. Retain the species when the herd returns.",
+    "instead_of": ["Roll a species independently for each player"],
+    "why": "Keeps starting food equal while making neutral herds distinct. Predators and marine animals need different behaviour.",
+})
