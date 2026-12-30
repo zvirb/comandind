@@ -1,8 +1,9 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
+import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { canCrushInfantry } from "./combat/infantryCrush.js";
 import { hasHoldSign } from "./combat/outOfReachReaction.js";
 import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
@@ -491,6 +492,7 @@ export class SelectionSystem extends System {
     resolveRightClickOrder({
         worldPos,
         shiftKey = false,
+        altKey = false,
         isExplored = null,
         isPassable = null,
         isTargetVisible = null,
@@ -555,6 +557,11 @@ export class SelectionSystem extends System {
                 return { kind: "load_transport", target, passengerIds };
             }
         }
+        const canSelectedCrush = target && [...this.selectedEntities].some((entity) => canCrushInfantry(entity, target, this.world));
+        const hasArmedAttacker = target && [...this.selectedEntities].some((entity) => entity.hasComponent?.(CombatComponent) && areEnemies(entity, target, this.world));
+        if (canSelectedCrush && (altKey || !hasArmedAttacker)) {
+            return { kind: shiftKey ? "waypoint" : "move", target: null };
+        }
         if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
             return { kind: "attack", target, hunt: false };
         }
@@ -586,7 +593,12 @@ export class SelectionSystem extends System {
         if (this.commandsDisabled) return;
         const worldPos = camera.screenToWorld(event.clientX, event.clientY, canvas);
 
-        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey), ...visibility });
+        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, {
+            worldPos,
+            shiftKey: Boolean(event.shiftKey),
+            altKey: Boolean(event.altKey),
+            ...visibility
+        });
         if (!order) return;
         if (order.kind === "rally") {
             const entityIds = order.producers.map((entity) => entity.id);

@@ -1519,5 +1519,274 @@
       "concrete": 0.75
     },
     "trajectory": "direct"
+  },
+  "sidecar-mg": {
+    "name": "Sidecar machine gun",
+    "damage": 8,
+    "range": 3.8,
+    "accurateRange": 2.8,
+    "minRange": 0,
+    "reload": 0.75,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "trajectory": "direct"
+  },
+  "wedge-twin-mg": {
+    "name": "Twin raider machine guns",
+    "damage": 13,
+    "range": 4.2,
+    "accurateRange": 3.2,
+    "minRange": 0,
+    "reload": 0.7,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "none": 1.05,
+      "wood": 0.55,
+      "light": 0.95,
+      "heavy": 0.3,
+      "concrete": 0.2
+    },
+    "trajectory": "direct"
+  },
+  "jeep-recoilless-106": {
+    "name": "Jeep-mounted 106 mm recoilless rifle",
+    "damage": 62,
+    "range": 5.8,
+    "accurateRange": 4.6,
+    "minRange": 0,
+    "reload": 2.8,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 21
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.3,
+      "wood": 0.9,
+      "light": 1.25,
+      "heavy": 1.45,
+      "concrete": 0.8
+    },
+    "trajectory": "direct"
+  },
+  "salvaged-85mm": {
+    "name": "Surplus 85 mm tank gun",
+    "damage": 38,
+    "range": 5.2,
+    "accurateRange": 4.1,
+    "minRange": 0,
+    "reload": 1.45,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 20
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.55,
+      "wood": 1.0,
+      "light": 1.15,
+      "heavy": 1.15,
+      "concrete": 0.85
+    },
+    "trajectory": "direct"
+  },
+  "su100-casemate-gun": {
+    "name": "100 mm casemate tank-destroyer gun",
+    "damage": 84,
+    "range": 7.5,
+    "accurateRange": 6.2,
+    "minRange": 0,
+    "reload": 2.7,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 23
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.4,
+      "wood": 1.1,
+      "light": 1.3,
+      "heavy": 1.65,
+      "concrete": 1.0
+    },
+    "trajectory": "direct"
+  },
+  "mirage-ambush-cannon": {
+    "name": "Twin recoilless ambush guns",
+    "damage": 52,
+    "range": 5.4,
+    "accurateRange": 4.4,
+    "minRange": 0,
+    "reload": 2.0,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 21
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.55,
+      "wood": 1.05,
+      "light": 1.35,
+      "heavy": 1.3,
+      "concrete": 0.85
+    },
+    "trajectory": "direct"
+  },
+  "quad-14-5mm": {
+    "name": "Quadruple 14.5 mm heavy AA mount",
+    "damage": 18,
+    "range": 6.8,
+    "accurateRange": 5.4,
+    "minRange": 0,
+    "reload": 0.48,
+    "targets": [
+      "air",
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "aircraft": 1.35,
+      "none": 1.25,
+      "wood": 0.65,
+      "light": 0.75,
+      "heavy": 0.22,
+      "concrete": 0.18
+    },
+    "trajectory": "direct"
+  },
+  "mig15-cannon": {
+    "name": "37 mm and twin 23 mm jet cannon pack",
+    "damage": 42,
+    "range": 6.8,
+    "accurateRange": 5.4,
+    "minRange": 0,
+    "reload": 0.8,
+    "targets": [
+      "air"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "aircraft": 1.5
+    },
+    "trajectory": "direct"
+  },
+  "trainer-rockets": {
+    "name": "Underwing trainer rockets and gun pods",
+    "damage": 30,
+    "range": 5.2,
+    "accurateRange": 3.8,
+    "minRange": 0,
+    "reload": 1.8,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 13
+    },
+    "splash": {
+      "radius": 1.1,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "aircraft": 0.9,
+      "none": 1.2,
+      "wood": 1.25,
+      "light": 1.15,
+      "heavy": 0.75,
+      "concrete": 0.75
+    },
+    "trajectory": "ballistic"
+  },
+  "side-door-bombs": {
+    "name": "Improvised side-door rolled bombs",
+    "damage": 64,
+    "range": 4.2,
+    "accurateRange": 2.9,
+    "minRange": 0,
+    "reload": 3.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 5
+    },
+    "splash": {
+      "radius": 1.9,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 1.05,
+      "wood": 1.35,
+      "light": 1.1,
+      "heavy": 0.95,
+      "concrete": 1.1
+    },
+    "trajectory": "ballistic"
+  },
+  "raid-leader-smg": {
+    "name": "Raid leader short submachine gun",
+    "damage": 14,
+    "range": 4.2,
+    "accurateRange": 3.3,
+    "minRange": 0,
+    "reload": 0.55,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "none": 1.4,
+      "wood": 0.35,
+      "light": 0.45,
+      "heavy": 0.15,
+      "concrete": 0.15
+    },
+    "trajectory": "direct"
   }
 }

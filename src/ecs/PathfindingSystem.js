@@ -34,7 +34,7 @@ export class PathfindingSystem extends System {
         this.nav = tileMap ? new NavMap(tileMap) : null;
         this.planner = tileMap ? new RoutePlanner(this.nav) : null;
         this.stepsPerTick = STEPS_PER_TICK;
-        this.crowd = new Crowd(this.nav);
+        this.crowd = new Crowd(this.nav, world);
 
         this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
         this.knots = new Knots(this.nav, this.crowd, this.plans);

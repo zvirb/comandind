@@ -21,6 +21,7 @@
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
+import { canCrushInfantry } from "../ecs/combat/infantryCrush.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
 
@@ -87,7 +88,8 @@ export function touchingDistance(entity, other, tileSize = PLAIN_TILE) {
 
 export class Crowd {
     /** `nav` is the NavMap to stay on, or null where there is no map. */
-    constructor(nav = null) {
+    constructor(nav = null, world = null) {
+        this.world = world;
         this.bodies = new Map(); // entity id -> body, kept between steps
         this.list = [];
         this.cells = new Map();
@@ -434,12 +436,18 @@ export class Crowd {
         }
     }
 
+    canDriveOver(body, other) {
+        if (!body || !other || body.isWreck || other.isWreck || body.air || other.air) return false;
+        return canCrushInfantry(body.entity, other.entity, this.world ?? body.entity?.world ?? null);
+    }
+
     /** Which way leads out of the bodies this one overlaps, or null. */
     pushOut(body, others) {
         let x = 0;
         let y = 0;
         let depth = 0;
         for (const other of others) {
+            if (body.moving && this.canDriveOver(body, other)) continue;
             const dx = body.x - other.x;
             const dy = body.y - other.y;
             const room = body.r + other.r;
@@ -475,6 +483,7 @@ export class Crowd {
         let overlapNow = 0;
         let overlapThen = 0;
         for (const other of body.around) {
+            if (this.canDriveOver(body, other)) continue;
             const room = body.r + other.r;
             const now = squareTo(other.x, other.y, body.x, body.y);
             const then = squareTo(other.x, other.y, x, y);
@@ -651,6 +660,7 @@ export class Crowd {
         const length = dx * dx + dy * dy || 1;
         return this.list.every((other) => {
             if (other === body || other.moving || other.air !== body.air) return true;
+            if (this.canDriveOver(body, other)) return true;
             const t = Math.max(0, Math.min(1, ((other.x - body.x) * dx + (other.y - body.y) * dy) / length));
             const room = body.r + other.r;
             return squareTo(other.x, other.y, body.x + dx * t, body.y + dy * t) >= room * room;
@@ -701,6 +711,7 @@ export class Crowd {
     isOpen(body, spot) {
         return this.list.every((other) => {
             if (other === body || other.air !== body.air) return true;
+            if (this.canDriveOver(body, other)) return true;
             const at = other.movement.isMoving ? sameGoal(body, other) && other.spot : other;
             const room = body.r + other.r;
             return !at || squareTo(at.x, at.y, spot.x, spot.y) >= room * room;
@@ -801,7 +812,7 @@ export class Crowd {
     goRound(body, inTheWay, lost) {
         if (!this.detour) return;
         const { movement } = body;
-        const obstacles = this.list.filter((other) => other !== body && !other.air && inTheWay(other));
+        const obstacles = this.list.filter((other) => other !== body && !other.air && !this.canDriveOver(body, other) && inTheWay(other));
         if (!lost && obstacles.length === 0) return;
         const points = this.detour.find({
             movement, x: body.x, y: body.y, r: body.r, obstacles, wide: body.tries > 2
