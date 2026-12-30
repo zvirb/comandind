@@ -140,7 +140,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         );
         expect(startingLoadoutForFaction(baseUnits, "factionA")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseUnits, "factionB", "units"))).toEqual(
-            new Set(["rifle", "rocket", "engineer", "scout", "light-tank", "apc", "main-tank", "heavy-tank", "special-1"])
+            new Set(["rifle", "rocket", "engineer", "scout", "light-tank", "apc", "main-tank", "heavy-tank", "special-1", "artillery", "aa", "special-2", "air", "bomber"])
         );
         expect(startingLoadoutForFaction(baseUnits, "factionB")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
