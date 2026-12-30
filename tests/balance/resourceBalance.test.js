@@ -238,8 +238,6 @@ describe("no profitable resource circles", () => {
     test("vehicle and aircraft wreck salvage (<= 25% of steel + copper) is strictly below build cost", () => {
         for (const [unitId, def] of Object.entries(UNITS)) {
             if (!def?.costs || def.class === "infantry" || def.buildMenu === false) continue;
-            // Ships sink into a ShipWreck that blocks the channel instead (NV13, src/ecs/combat/shipWrecks.js).
-            if (def.movementClass === "naval") continue;
             const world = new World();
             const deathSys = new UnitDeathSystem(world, { unitDefs: UNITS });
             world.addSystem(deathSys);

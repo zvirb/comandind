@@ -11,6 +11,7 @@
  */
 
 import { LINE_MODES } from "../game/lineOrders.js";
+import { setUpgradeEnabled } from "../game/upgrades.js";
 import {
     AIComponent,
     BuildingComponent,
@@ -144,7 +145,8 @@ export const COMMAND_TYPES = Object.freeze({
     DEFENCE_ORDER: "defence_order",
     SET_BASE_LIGHTS: "set_base_lights",
     SET_CRYSTAL_BATTERY: "set_crystal_battery",
-    SCUTTLE_SHIP: "scuttle_ship"
+    SCUTTLE_SHIP: "scuttle_ship",
+    SET_UPGRADE_ENABLED: "set_upgrade_enabled"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -265,6 +267,11 @@ function sanitizePayload(type, rawPayload = {}) {
         return {
             entityIds: normalizeEntityIds(p.entityIds),
             confirmed: Boolean(p.confirmed)
+        };
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED:
+        return {
+            upgradeId: isNonEmptyString(p.upgradeId) ? p.upgradeId : "",
+            enabled: Boolean(p.enabled)
         };
     case COMMAND_TYPES.GUARD: {
         const out = {
@@ -595,6 +602,10 @@ export function validateCommand(cmd) {
         if (p.confirmed !== undefined && typeof p.confirmed !== "boolean") {
             errors.push("confirmed must be a boolean");
         }
+        break;
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED:
+        if (!isNonEmptyString(p.upgradeId)) errors.push("upgradeId must be a non-empty string");
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
@@ -1250,6 +1261,10 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds, ...(affectedIds.length === 0 ? { reason: "no_eligible_ship" } : {}) };
+    }
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED: {
+        const ok = Boolean(match && setUpgradeEnabled(match, commandSide, payload.upgradeId, payload.enabled));
+        return { ...base, ok, affectedIds: [] };
     }
 
     case COMMAND_TYPES.AIR_DROP: {

@@ -241,8 +241,8 @@ test("an undersea cable and pipe run through water only", () => {
 
 test("upgrades are built at the headquarters: the shared ones by all, the specialty by its own faction", () => {
     const ids = (faction) => setUp({ faction }).base.upgradeOptionsOf(faction).map(({ id }) => id);
-    expect(ids("factionA")).toEqual(["transport-speed", "transport-length", "armoured-trains"]);
-    expect(ids("factionB")).toEqual(["transport-speed", "transport-length", "buried-lines"]);
+    expect(ids("factionA")).toEqual(["transport-speed", "transport-length", "armoured-trains", "crystal-fuel-additive"]);
+    expect(ids("factionB")).toEqual(["transport-speed", "transport-length", "buried-lines", "crystal-fuel-additive"]);
     expect(ids("factionC")).toEqual(["transport-speed", "transport-length", "power-through-air", "synthetic-catalytic-fuel"]);
     const game = setUp();
     game.order(COMMAND_TYPES.BUILD, { itemId: "buried-lines", category: "upgrade" });

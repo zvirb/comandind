@@ -184,6 +184,14 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
                 .join(",");
             if (rc) mixStr(`RC:${rc}|`);
         }
+        const fu = entity.getComponent?.("FuelComponent");
+        if (fu && fu.dopedAmount > 0) {
+            mixStr(`FD:${toFixed(fu.dopedAmount)},${toFixed(fu.dopedRangeMultiplier || 1)}|`);
+        }
+        const ss = entity.getComponent?.("SupplySourceComponent");
+        if (ss && (ss.dopedStock > 0 || ss.crystalBuffer > 0)) {
+            mixStr(`SD:${toFixed(ss.dopedStock || 0)},${toFixed(ss.crystalBuffer || 0)}|`);
+        }
         const tr = entity.getComponent?.("TransportComponent");
         if (tr) {
             const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
