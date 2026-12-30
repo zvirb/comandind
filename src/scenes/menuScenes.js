@@ -514,7 +514,7 @@ export class LoadingScene extends ScreenScene {
                         : this.services.gameData.rules.mapSizes;
                     const size = nextParams.campaign
                         ? { width: FIRST_CAMPAIGN_MAP_SIZE, height: FIRST_CAMPAIGN_MAP_SIZE }
-                        : getMapSizeForPlayers(mapPlayerCount, sizeTable);
+                        : getMapSizeForPlayers(mapPlayerCount, sizeTable, nextParams.mapSize?.width);
                     const genOptions = { ...size, seed, biome, waterMode };
                     if (isAcrossWater) {
                         genOptions.acrossWaterKind = acrossWaterKind;
