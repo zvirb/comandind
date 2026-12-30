@@ -654,6 +654,9 @@ export function captureCampaignCarryOver({
     const upgrades = Array.isArray(match?.upgrades?.[resolvedPlayerSide])
         ? [...match.upgrades[resolvedPlayerSide]]
         : [];
+    const disabledUpgrades = Array.isArray(match?.disabledUpgrades?.[resolvedPlayerSide])
+        ? [...match.disabledUpgrades[resolvedPlayerSide]]
+        : [];
 
     const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
     const resolvedVis = visibilityGrid ?? world?.dayNight?.visibilityGrid ?? null;
@@ -673,6 +676,7 @@ export function captureCampaignCarryOver({
         credits,
         researchedTiers,
         upgrades,
+        ...(disabledUpgrades.length > 0 ? { disabledUpgrades } : {}),
         players: Array.isArray(match?.players) ? cloneSafeJson(match.players) : null,
         buildings,
         mines,
@@ -1479,6 +1483,10 @@ export function applyCampaignCarryOver({
             : [1];
         if (!match.upgrades) match.upgrades = {};
         match.upgrades[resolvedPlayerSide] = Array.isArray(data.upgrades) ? [...data.upgrades] : [];
+        if (Array.isArray(data.disabledUpgrades) && data.disabledUpgrades.length > 0) {
+            if (!match.disabledUpgrades) match.disabledUpgrades = {};
+            match.disabledUpgrades[resolvedPlayerSide] = [...data.disabledUpgrades];
+        }
 
         // Clear unfinished production, research timers, and per-match flags.
         match.construction = {};
@@ -1491,7 +1499,7 @@ export function applyCampaignCarryOver({
         match.bases = Object.fromEntries(sides.map((s) => [s, []]));
 
         if (match.players) {
-            for (const key of ["credits", "resources", "researchedTiers", "tierResearch", "upgrades", "surrendered", "construction", "bases"]) {
+            for (const key of ["credits", "resources", "researchedTiers", "tierResearch", "upgrades", "disabledUpgrades", "surrendered", "construction", "bases"]) {
                 if (match[key] && typeof match[key] === "object") {
                     attachUniqueFactionAliases(match[key], match.players);
                 }
