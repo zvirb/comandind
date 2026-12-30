@@ -202,7 +202,9 @@ export function evaluateCoastalPlacement({
         : ((Math.trunc(Number(facing) || 0) % 4) + 4) % 4;
 
     const fp = orientedFootprint(def?.width ?? 1, def?.height ?? 1, chosenFacing, def);
-    const radius = Number.isFinite(def?.buildDistance) ? def.buildDistance : buildRadiusTiles;
+    const radius = Number.isFinite(def?.buildDistance)
+        ? Math.max(def.buildDistance, buildRadiusTiles)
+        : buildRadiusTiles;
     const nearBase = isNearFriendlyBuilding({
         tx: gx,
         ty: gy,
@@ -214,6 +216,20 @@ export function evaluateCoastalPlacement({
     });
 
     const landSet = new Set(fp.landOffsets.map(({ dx, dy }) => `${dx},${dy}`));
+    const waterDepth = chosenFacing === 0 || chosenFacing === 2
+        ? Math.max(0, fp.height - landRowCount(def?.height ?? 1, def))
+        : Math.max(0, fp.width - landRowCount(def?.height ?? 1, def));
+    const innerWaterSet = new Set();
+    if (waterDepth >= 2) {
+        const landRows = landRowCount(def?.height ?? 1, def);
+        for (const { dx, dy } of fp.waterOffsets) {
+            const isInner = (chosenFacing === 2 && dy === landRows)
+                || (chosenFacing === 0 && dy === waterDepth - 1)
+                || (chosenFacing === 1 && dx === landRows)
+                || (chosenFacing === 3 && dx === waterDepth - 1);
+            if (isInner) innerWaterSet.add(`${dx},${dy}`);
+        }
+    }
     const cells = Array.from({ length: fp.height }, () => Array(fp.width).fill(false));
     const tileResults = [];
     const blockedTiles = [];
@@ -229,6 +245,7 @@ export function evaluateCoastalPlacement({
             const x = gx + dx;
             const y = gy + dy;
             const isLand = landSet.has(`${dx},${dy}`);
+            const allowsShoreOnWaterSide = !isLand && innerWaterSet.has(`${dx},${dy}`);
             let free = true;
             let reason = PLACEMENT_REASONS.OK;
             let elevation = null;
@@ -258,7 +275,7 @@ export function evaluateCoastalPlacement({
                         free = false;
                         reason = PLACEMENT_REASONS.ELEVATION_MISMATCH;
                     }
-                } else if (terrain !== TERRAIN.WATER) {
+                } else if (terrain !== TERRAIN.WATER && !(allowsShoreOnWaterSide && terrain === TERRAIN.SHORE)) {
                     free = false;
                     reason = COAST_REASONS.BAD_WATER_SIDE;
                 }
@@ -268,9 +285,9 @@ export function evaluateCoastalPlacement({
             tileResults.push(result);
             if (isLand) {
                 landTiles.push({ tx: x, ty: y });
-            } else {
+            } else if (tileMap?.inBounds(x, y) && tileMap.getTerrain(x, y) === TERRAIN.WATER) {
                 waterTiles.push({ tx: x, ty: y });
-                if (tileMap?.inBounds(x, y)) waterIdxSet.add(y * tileMap.width + x);
+                waterIdxSet.add(y * tileMap.width + x);
             }
             cells[dy][dx] = free && nearBase;
             if (!free) {

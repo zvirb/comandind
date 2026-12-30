@@ -22,7 +22,8 @@ export function needsSea(id, def = {}) {
 }
 
 /** Whether ships and docks are of use on this map: `tiles` holds a TERRAIN value per tile, row by row. */
-export function hasSea({ tiles, width }) {
+export function hasSea({ tiles, width, acrossWaterKind = null }) {
+    if (acrossWaterKind) return true;
     const needed = tiles.length * SEA_SHARE;
     const seen = new Uint8Array(tiles.length);
     for (let first = 0; first < tiles.length; first++) {

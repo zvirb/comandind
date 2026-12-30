@@ -106,7 +106,9 @@ export function isNearFriendlyBuilding({
     const candidate = { tx, ty, width, height };
     return friendlyBuildings.some((b) => {
         if (!b) return false;
-        const radius = Number.isFinite(b.buildRadiusTiles) ? b.buildRadiusTiles : buildRadiusTiles;
+        const radius = Number.isFinite(b.buildRadiusTiles)
+            ? Math.max(b.buildRadiusTiles, buildRadiusTiles)
+            : buildRadiusTiles;
         return footprintDistanceTiles(candidate, b) <= radius;
     });
 }
@@ -211,8 +213,12 @@ export function extractFriendlyBuildingFootprints(
         const def = buildingDefs instanceof Map
             ? buildingDefs.get(b.buildingType)
             : (buildingDefs && typeof buildingDefs === "object" ? buildingDefs[b.buildingType] : null);
-        const width = Math.max(1, Math.trunc(Number(def?.width) || 1));
-        const height = Math.max(1, Math.trunc(Number(def?.height) || 1));
+        const width = Number.isFinite(b.footprintWidth) && b.footprintWidth > 0
+            ? Math.max(1, Math.round(b.footprintWidth / tileSize))
+            : Math.max(1, Math.trunc(Number(def?.width) || 1));
+        const height = Number.isFinite(b.footprintHeight) && b.footprintHeight > 0
+            ? Math.max(1, Math.round(b.footprintHeight / tileSize))
+            : Math.max(1, Math.trunc(Number(def?.height) || 1));
         const tx = Math.floor(t.x / tileSize - width / 2 + 0.0001);
         const ty = Math.floor(t.y / tileSize - height / 2 + 0.0001);
 
