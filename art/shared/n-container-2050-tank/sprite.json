@@ -1,0 +1,44 @@
+{
+  "size": [
+    80,
+    80
+  ],
+  "anchor": [
+    0.5,
+    0.62
+  ],
+  "facings": 16,
+  "team": false,
+  "animations": {
+    "truck": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "deck": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "hanging": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "floating": {
+      "frames": 3,
+      "fps": 4,
+      "loop": true
+    },
+    "burst": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "burning": {
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

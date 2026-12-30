@@ -84,3 +84,22 @@ export {
     applyCrystalResidueGroundMark,
     stepCrystalGround
 } from "./crystalGround.js";
+export {
+    PIECE_BLOCK_TILES,
+    PIECE_BLOCK_SHIFT,
+    MAX_PIECES_PER_BLOCK,
+    TRAIL_WORN_MIN,
+    HARD_RUT_WORN_FLOOR,
+    CROSSING_FLAGS,
+    DEFAULT_TRACKS_AND_TRAILS_RULES,
+    TrackStore,
+    ensureTrackStore,
+    classifyGroundMover,
+    resolveTrackSurface,
+    addGroundVisualPiece,
+    recordTileCrossing,
+    stepUnitMovementTracks,
+    getTileTrackInfo,
+    stepTracksAndTrails,
+    GroundSightMemory
+} from "./tracksAndTrails.js";

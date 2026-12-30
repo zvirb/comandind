@@ -139,7 +139,9 @@ describe("F19 capabilities and per-faction rosters", () => {
             new Set(["rifle", "rocket", "engineer", "scout", "apc", "main-tank", "special-1", "heavy-tank", "artillery", "aa", "special-2", "air", "bomber"])
         );
         expect(startingLoadoutForFaction(baseUnits, "factionA")).toEqual(["builder", "mobile-mine", "mine-truck"]);
-        expect(new Set(replacedIdsForFaction(baseUnits, "factionB", "units"))).toEqual(new Set(["rifle", "rocket", "engineer"]));
+        expect(new Set(replacedIdsForFaction(baseUnits, "factionB", "units"))).toEqual(
+            new Set(["rifle", "rocket", "engineer", "scout", "light-tank", "apc", "main-tank", "heavy-tank", "special-1", "artillery", "aa", "special-2", "air", "bomber"])
+        );
         expect(startingLoadoutForFaction(baseUnits, "factionB")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
         expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
@@ -177,7 +179,8 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(aIds).not.toContain("main-tank");
         expect(aIds).not.toContain("rifle");
         expect(bIds).not.toContain("line-tank");
-        expect(bIds).toContain("main-tank");
+        expect(bIds).toContain("salvaged-tank");
+        expect(bIds).not.toContain("main-tank");
         expect(cIds).not.toContain("line-tank");
         expect(cIds).toContain("main-tank");
     });
@@ -258,7 +261,8 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "line-tank", category: "unit" })).toBe(false);
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "rifle", category: "unit" })).toBe(false);
         expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "militia-fighter", category: "unit" })).toBe(true);
-        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "main-tank", category: "unit" })).toBe(true);
+        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "main-tank", category: "unit" })).toBe(false);
+        expect(system.handleCommand({ type: COMMAND_TYPES.BUILD, playerId: "factionB", itemId: "gun-jeep", category: "unit" })).toBe(true);
 
         system.update(1);
         const unitTypes = (faction) => [...world.entities]
@@ -266,7 +270,7 @@ describe("F19 capabilities and per-faction rosters", () => {
             .filter((u) => u && u.faction === faction)
             .map((u) => u.unitType);
         expect(unitTypes("factionA")).toEqual(expect.arrayContaining(["containment-rifleman", "line-tank"]));
-        expect(unitTypes("factionB")).toEqual(expect.arrayContaining(["militia-fighter", "main-tank"]));
+        expect(unitTypes("factionB")).toEqual(expect.arrayContaining(["militia-fighter", "gun-jeep"]));
         expect(system.yardOf("factionA").ready).toContain("hut-camp");
     });
 

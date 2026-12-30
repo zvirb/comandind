@@ -1,0 +1,204 @@
+{
+  "size": [
+    216,
+    216
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "south-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "south-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "south-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "west-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "west-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "west-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "east-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "east-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "east-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "north-2": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "north-3": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "north-4": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "slant-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "slant-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "slant-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "slant-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "outer-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "outer-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "outer-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "outer-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "inner-nw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "inner-ne": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "inner-sw": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "inner-se": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "end-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "end-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "end-north": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "end-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "gap-ew": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "gap-ns": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-north": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "terrace-south": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "terrace-west": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "terrace-east": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "terrace-north": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

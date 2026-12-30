@@ -61,7 +61,12 @@ export const NON_VITAL_BUILDING_IDS = Object.freeze([
     "rail",
     "pipe",
     "sea-cable",
-    "sea-pipe"
+    "sea-pipe",
+    "minefield",
+    "fuel-drum-trap",
+    "wire-fence",
+    "rubble-barricade",
+    "dragons-teeth"
 ]);
 
 const NON_VITAL_SET = new Set(NON_VITAL_BUILDING_IDS);

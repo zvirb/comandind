@@ -25,7 +25,29 @@ export const NON_ANIMAL_SPRITE_IDS = Object.freeze([
     "n-beast-tracks",
     "n-beast-bones",
     "n-sea-splash",
-    "n-sea-route-icons"
+    "n-sea-route-icons",
+    "n-sea-sink-a-aircraft-carrier",
+    "n-sea-sink-a-container-ship",
+    "n-sea-sink-a-cruiser",
+    "n-sea-sink-a-frigate",
+    "n-sea-sink-a-gunboat",
+    "n-sea-sink-a-landing-craft",
+    "n-sea-sink-a-salvage-barge",
+    "n-sea-sink-b-aircraft-carrier",
+    "n-sea-sink-b-container-ship",
+    "n-sea-sink-b-cruiser",
+    "n-sea-sink-b-frigate",
+    "n-sea-sink-b-gunboat",
+    "n-sea-sink-b-landing-craft",
+    "n-sea-sink-b-salvage-tug",
+    "n-sea-sink-c-aircraft-carrier",
+    "n-sea-sink-c-container-ship",
+    "n-sea-sink-c-cruiser",
+    "n-sea-sink-c-frigate",
+    "n-sea-sink-c-gunboat",
+    "n-sea-sink-c-landing-craft",
+    "n-sea-sink-c-salvage-pontoon",
+    "n-sea-sink-fx"
 ]);
 
 export const ANIMAL_CATEGORIES = Object.freeze([
