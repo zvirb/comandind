@@ -251,6 +251,24 @@ export function buildObstacleLookup(world, tileMap = null, tileSize = DEFAULT_TI
         let kind = null;
         if (isSolidBlastWall(entity)) kind = "wall";
         else if (isBlockingBuilding(entity)) kind = "building";
+        else {
+            const sw = entity.getComponent?.("ShipWreckComponent");
+            if (sw && !sw.cleared && sw.providesCover && Array.isArray(sw.tiles) && sw.tiles.length > 0) {
+                for (let i = 0; i < sw.tiles.length; i++) {
+                    const t = sw.tiles[i];
+                    const wEntry = {
+                        kind: "wall",
+                        entity,
+                        minX: t.tx * ts,
+                        maxX: (t.tx + 1) * ts,
+                        minY: t.ty * ts,
+                        maxY: (t.ty + 1) * ts
+                    };
+                    addEntry(t.tx, t.ty, wEntry);
+                }
+                continue;
+            }
+        }
         if (!kind) continue;
 
         const tr = entity.getComponent?.(TransformComponent);

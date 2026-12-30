@@ -102,10 +102,12 @@ class ClassGrid {
         this.nav = nav;
         this.movementClass = movementClass;
         this.air = movementClass === "air";
-        this.naval = movementClass === "naval";
+        this.naval = movementClass === "naval" || movementClass === "naval-capital";
+        this.capitalNaval = movementClass === "naval-capital";
         this.terrainCost = new Uint8Array(256);
         this.minCost = 255;
-        for (const [terrain, cost] of Object.entries(TERRAIN_COST[movementClass])) {
+        const costTable = TERRAIN_COST[movementClass] || TERRAIN_COST.naval;
+        for (const [terrain, cost] of Object.entries(costTable)) {
             if (!Number.isFinite(cost)) continue;
             this.terrainCost[terrain] = Math.round(cost * COST_SCALE);
             this.minCost = Math.min(this.minCost, this.terrainCost[terrain]);
@@ -130,8 +132,11 @@ class ClassGrid {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
                 const tx = i - y * width;
                 const isDeck = !this.air && !this.naval && (map.flags[i] & TILE_FLAGS.DECK) !== 0;
+                const wreckLevel = this.naval && map.shipWreckMask ? map.shipWreckMask[i] : 0;
+                const wreckBlocked = this.capitalNaval ? wreckLevel >= 1 : wreckLevel === 1;
                 const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
                     || (map.buildingGrid[i] !== 0 && !isDeck)
+                    || wreckBlocked
                     || (hasReserved && map.isReserved(tx, y)));
                 if (blocked) {
                     cost[i] = 0;
