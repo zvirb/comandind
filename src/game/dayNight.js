@@ -444,13 +444,11 @@ export function isBlockingLightCliffStep(tileMap, prevX, prevY, curX, curY) {
     const curLevel = terrainHeightLevelAt(tileMap, curX, curY);
     if (curLevel <= prevLevel) return false;
     if (tileTerrainOf(tileMap, curX, curY) === TERRAIN.CLIFF) return true;
+    // A directional ramp opens the grade, not the walls along its sides.
+    if (tileMap.isCliffEdge?.(prevX, prevY, curX, curY)) return true;
     const prevRamp = Boolean(tileMap.hasFlag?.(prevX, prevY, TILE_FLAGS.RAMP));
     const curRamp = Boolean(tileMap.hasFlag?.(curX, curY, TILE_FLAGS.RAMP));
-    if ((prevRamp || curRamp) && Math.abs(curLevel - prevLevel) <= 1) return false;
-    if (typeof tileMap.isCliffEdge === "function" && tileMap.isCliffEdge(prevX, prevY, curX, curY)) {
-        return true;
-    }
-    return !prevRamp && !curRamp && Math.abs(curLevel - prevLevel) >= 1;
+    return !(prevRamp || curRamp) || curLevel - prevLevel > 1;
 }
 
 function buildingMountLevels(buildingType, cfg) {
