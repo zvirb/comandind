@@ -198,9 +198,15 @@ const sW = new F32(81);
 const localBins = new F32(24);
 const localSmoothBins = new F32(24);
 
+const PIT_SET_CACHE = new WeakMap();
+
 function buildPitSet(stripMines, width = 0) {
+    if (!Array.isArray(stripMines) || stripMines.length === 0) return new LocalSet();
+    const cached = PIT_SET_CACHE.get(stripMines);
+    if (cached && cached.width === width && cached.len === stripMines.length) {
+        return cached.set;
+    }
     const pit = new LocalSet();
-    if (!Array.isArray(stripMines) || stripMines.length === 0) return pit;
     const useInt = Number.isInteger(width) && width > 0;
     for (let i = 0; i < stripMines.length; i++) {
         const pts = stripMines[i].pitTiles;
@@ -210,6 +216,7 @@ function buildPitSet(stripMines, width = 0) {
             pit.add(useInt ? pt.y * width + pt.x : `${pt.x},${pt.y}`);
         }
     }
+    PIT_SET_CACHE.set(stripMines, { width, len: stripMines.length, set: pit });
     return pit;
 }
 
@@ -268,82 +275,17 @@ function sampleBilin(arr, stride, ix, iy, u, v) {
     return top + (c + (arr[r1 + 1] - c) * u - top) * v;
 }
 
-/**
- * Compute dominant local road tangent `(ux, uy)`, centroid `(barX, barY)`,
- * sub-step interpolated corridor width/offset, and world-space junction arms
- * around `(wx, wy)` using smooth C1 radial falloff inside radius 3.4 tiles.
- */
-function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false, rbMask = null, padW = 0, xPad0 = 0, yPad0 = 0) {
-    const cx = fastFloor(wx);
-    const cy = fastFloor(wy);
-    const maxR2 = 3.4 * 3.4;
-    let sCount = 0;
-    let wSum = 0;
-    let sumX = 0;
-    let sumY = 0;
+function extractArmsFromSamples(sCount) {
+    if (sCount < 3) return EMPTY_ARMS;
     localBins.fill(0);
-
-    for (let dy = -4; dy <= 4; dy++) {
-        const ty = cy + dy;
-        if (ty < 0 || ty >= height) continue;
-        const rowBase = ty * width;
-        const py = ty + 0.5;
-        const ry = py - wy;
-        const ry2 = ry * ry;
-        for (let dx = -4; dx <= 4; dx++) {
-            const tx = cx + dx;
-            if (tx < 0 || tx >= width) continue;
-            const t = tiles[rowBase + tx];
-            if (t !== T_ROAD && t !== T_BRIDGE) continue;
-            const px = tx + 0.5;
-            const rx = px - wx;
-            const d2 = rx * rx + ry2;
-            if (d2 >= maxR2) continue;
-            const falloff = 1 - d2 / maxR2;
-            const baseW = isBridgeMode && t === T_BRIDGE ? 2.4 : 1.0;
-            const weight = baseW * (falloff * falloff) / (0.85 + d2);
-            sumX += px * weight;
-            sumY += py * weight;
-            wSum += weight;
-            sPx[sCount] = px;
-            sPy[sCount] = py;
-            sRx[sCount] = rx;
-            sRy[sCount] = ry;
-            sD2[sCount] = d2;
-            sW[sCount] = weight;
-            sCount++;
-            if (d2 >= 1.35 * 1.35 && d2 <= 3.3 * 3.3) {
-                let ang = mAtan2(ry, rx);
-                if (ang < 0) ang += TWO_PI;
-                const bin = mFloor((ang / TWO_PI) * 24) % 24;
-                localBins[bin] += weight;
-            }
-        }
-    }
-
-    const barX = wSum > 0.001 ? sumX / wSum : wx;
-    const barY = wSum > 0.001 ? sumY / wSum : wy;
-    let cxx = 0;
-    let cyy = 0;
-    let cxy = 0;
     for (let i = 0; i < sCount; i++) {
-        const mx = sPx[i] - barX;
-        const my = sPy[i] - barY;
-        const w = sW[i];
-        cxx += mx * mx * w;
-        cyy += my * my * w;
-        cxy += mx * my * w;
-    }
-
-    let ux = 1;
-    let uy = 0;
-    const trace = cxx + cyy;
-    const diff = mHypot(cxx - cyy, 2 * cxy);
-    const anisotropy = trace > 1e-5 ? diff / (trace + 1e-5) : 1;
-    if (wSum > 0.001 && (mAbs(cxx - cyy) > 1e-4 || mAbs(cxy) > 1e-4)) {
-        const theta = 0.5 * mAtan2(2 * cxy, cxx - cyy);
-        ux = mCos(theta);
-        uy = mSin(theta);
+        const d2 = sD2[i];
+        if (d2 >= 1.35 * 1.35 && d2 <= 3.3 * 3.3) {
+            let ang = mAtan2(sRy[i], sRx[i]);
+            if (ang < 0) ang += TWO_PI;
+            const bin = mFloor((ang / TWO_PI) * 24) % 24;
+            localBins[bin] += sW[i];
+        }
     }
 
     // Count distinct angular arm clusters (24 bins, separated by >= 55 deg)
@@ -373,31 +315,161 @@ function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false, rb
         }
     }
 
+    if (armAngles.length < 3) return EMPTY_ARMS;
+    const arms = [];
+    for (let aIdx = 0; aIdx < armAngles.length; aIdx++) {
+        const ang = armAngles[aIdx];
+        const ax = mCos(ang);
+        const ay = mSin(ang);
+        let aw = 0;
+        let acx = 0;
+        let acy = 0;
+        for (let i = 0; i < sCount; i++) {
+            const d2 = sD2[i];
+            if (d2 < 1.2 * 1.2 || d2 > 3.3 * 3.3) continue;
+            const dLen = mSqrt(d2);
+            const cosA = (sRx[i] * ax + sRy[i] * ay) / dLen;
+            if (cosA >= 0.78) {
+                const w = sW[i];
+                acx += sPx[i] * w;
+                acy += sPy[i] * w;
+                aw += w;
+            }
+        }
+        if (aw > 0.001) {
+            arms.push({ ang, ax, ay, cx: acx / aw, cy: acy / aw });
+        }
+    }
+    return arms;
+}
+
+function computeArmsAt(tiles, width, height, wx, wy, rbMask = null, padW = 0, xPad0 = 0, yPad0 = 0) {
+    const cx = fastFloor(wx);
+    const cy = fastFloor(wy);
+    const maxR2 = 3.4 * 3.4;
+    let sCount = 0;
+    const useMaskDirect = rbMask !== null;
+    for (let dy = -4; dy <= 4; dy++) {
+        const ty = cy + dy;
+        if (ty < 0 || ty >= height) continue;
+        const rowBase = ty * width;
+        const maskRow = useMaskDirect ? (ty - yPad0) * padW - xPad0 : 0;
+        const py = ty + 0.5;
+        const ry = py - wy;
+        const ry2 = ry * ry;
+        for (let dx = -4; dx <= 4; dx++) {
+            const tx = cx + dx;
+            if (tx < 0 || tx >= width) continue;
+            if (useMaskDirect) {
+                if (!rbMask[maskRow + tx]) continue;
+            } else {
+                const t = tiles[rowBase + tx];
+                if (t !== T_ROAD && t !== T_BRIDGE) continue;
+            }
+            const px = tx + 0.5;
+            const rx = px - wx;
+            const d2 = rx * rx + ry2;
+            if (d2 >= maxR2) continue;
+            const falloff = 1 - d2 / maxR2;
+            const weight = (falloff * falloff) / (0.85 + d2);
+            sPx[sCount] = px;
+            sPy[sCount] = py;
+            sRx[sCount] = rx;
+            sRy[sCount] = ry;
+            sD2[sCount] = d2;
+            sW[sCount] = weight;
+            sCount++;
+        }
+    }
+    return extractArmsFromSamples(sCount);
+}
+
+/**
+ * Compute dominant local road tangent `(ux, uy)`, centroid `(barX, barY)`,
+ * sub-step interpolated corridor width/offset, and world-space junction arms
+ * around `(wx, wy)` using smooth C1 radial falloff inside radius 3.4 tiles.
+ */
+function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false, rbMask = null, padW = 0, xPad0 = 0, yPad0 = 0, deferHighAnisotropyArms = false) {
+    const cx = fastFloor(wx);
+    const cy = fastFloor(wy);
+    const maxR2 = 3.4 * 3.4;
+    let sCount = 0;
+    let wSum = 0;
+    let sumX = 0;
+    let sumY = 0;
+    const useMaskDirect = rbMask !== null && !isBridgeMode;
+
+    for (let dy = -4; dy <= 4; dy++) {
+        const ty = cy + dy;
+        if (ty < 0 || ty >= height) continue;
+        const rowBase = ty * width;
+        const maskRow = useMaskDirect ? (ty - yPad0) * padW - xPad0 : 0;
+        const py = ty + 0.5;
+        const ry = py - wy;
+        const ry2 = ry * ry;
+        for (let dx = -4; dx <= 4; dx++) {
+            const tx = cx + dx;
+            if (tx < 0 || tx >= width) continue;
+            let baseW = 1.0;
+            if (useMaskDirect) {
+                if (!rbMask[maskRow + tx]) continue;
+            } else {
+                const t = tiles[rowBase + tx];
+                if (t !== T_ROAD && t !== T_BRIDGE) continue;
+                if (isBridgeMode && t === T_BRIDGE) baseW = 2.4;
+            }
+            const px = tx + 0.5;
+            const rx = px - wx;
+            const d2 = rx * rx + ry2;
+            if (d2 >= maxR2) continue;
+            const falloff = 1 - d2 / maxR2;
+            const weight = baseW * (falloff * falloff) / (0.85 + d2);
+            sumX += px * weight;
+            sumY += py * weight;
+            wSum += weight;
+            sPx[sCount] = px;
+            sPy[sCount] = py;
+            sRx[sCount] = rx;
+            sRy[sCount] = ry;
+            sD2[sCount] = d2;
+            sW[sCount] = weight;
+            sCount++;
+        }
+    }
+
+    const barX = wSum > 0.001 ? sumX / wSum : wx;
+    const barY = wSum > 0.001 ? sumY / wSum : wy;
+    let cxx = 0;
+    let cyy = 0;
+    let cxy = 0;
+    for (let i = 0; i < sCount; i++) {
+        const mx = sPx[i] - barX;
+        const my = sPy[i] - barY;
+        const w = sW[i];
+        cxx += mx * mx * w;
+        cyy += my * my * w;
+        cxy += mx * my * w;
+    }
+
+    let ux = 1;
+    let uy = 0;
+    const trace = cxx + cyy;
+    const diff = mHypot(cxx - cyy, 2 * cxy);
+    const anisotropy = trace > 1e-5 ? diff / (trace + 1e-5) : 1;
+    if (wSum > 0.001 && (mAbs(cxx - cyy) > 1e-4 || mAbs(cxy) > 1e-4)) {
+        const theta = 0.5 * mAtan2(2 * cxy, cxx - cyy);
+        ux = mCos(theta);
+        uy = mSin(theta);
+    }
+
     let arms = EMPTY_ARMS;
-    if (armAngles.length >= 3) {
-        arms = [];
-        for (let aIdx = 0; aIdx < armAngles.length; aIdx++) {
-            const ang = armAngles[aIdx];
-            const ax = mCos(ang);
-            const ay = mSin(ang);
-            let aw = 0;
-            let acx = 0;
-            let acy = 0;
-            for (let i = 0; i < sCount; i++) {
-                const d2 = sD2[i];
-                if (d2 < 1.2 * 1.2 || d2 > 3.3 * 3.3) continue;
-                const dLen = mSqrt(d2);
-                const cosA = (sRx[i] * ax + sRy[i] * ay) / dLen;
-                if (cosA >= 0.78) {
-                    const w = sW[i];
-                    acx += sPx[i] * w;
-                    acy += sPy[i] * w;
-                    aw += w;
-                }
-            }
-            if (aw > 0.001) {
-                arms.push({ ang, ax, ay, cx: acx / aw, cy: acy / aw });
-            }
+    if (sCount >= 3) {
+        if (anisotropy < 0.46) {
+            arms = extractArmsFromSamples(sCount);
+        } else if (deferHighAnisotropyArms) {
+            arms = null;
+        } else {
+            arms = extractArmsFromSamples(sCount);
         }
     }
 
@@ -448,7 +520,7 @@ function analyzeLocalRoad(tiles, width, height, wx, wy, isBridgeMode = false, rb
         corridorW,
         offset,
         arms,
-        junction: arms.length >= 3 ? clamp(1 - anisotropy / 0.46, 0, 1) : 0
+        junction: arms && arms.length >= 3 ? clamp(1 - anisotropy / 0.46, 0, 1) : 0
     };
 }
 
@@ -931,9 +1003,48 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
         }
     }
 
-    // Precompute coarse world-aligned sub-grid of road tangent/width info (exact across chunk seams)
+    // Precompute exact active sub-grid mask (1=needs analyzeLocalRoad, 2=needs bridge width/offset)
+    // Because SUB_GRID === 4, each half-tile quadrant samples one exact 2x2 mask quad.
     const sgW = rw * SUB_GRID + 1;
     const sgH = rh * SUB_GRID + 1;
+    const sgActive = new U8(sgW * sgH);
+    for (let lty = 0; lty < rh; lty++) {
+        const ty = ry0 + lty;
+        const fRow = lty * rw;
+        const syTile = lty * SUB_GRID;
+        for (let ltx = 0; ltx < rw; ltx++) {
+            const tf = tileFlags[fRow + ltx];
+            if ((tf & 1) || !(tf & 10)) continue;
+            const tx = rx0 + ltx;
+            const doRoadTile = (tf & 2) !== 0 && sampleTileKind(tiles, mapW, mapH, tx, ty) !== T_WATER;
+            const doBridgeTile = (tf & 8) !== 0 && bridgePixels !== null;
+            if (!doRoadTile && !doBridgeTile) continue;
+            const sxTile = ltx * SUB_GRID;
+            for (let qY = 0; qY < 2; qY++) {
+                const iy = ty + qY - 1;
+                const sy0 = syTile + qY * 2;
+                for (let qX = 0; qX < 2; qX++) {
+                    const ix = tx + qX - 1;
+                    const base = (iy - yPad0) * padW + (ix - xPad0);
+                    if ((rbMask[base] | rbMask[base + 1] | rbMask[base + padW] | rbMask[base + padW + 1]) === 0) continue;
+                    let bits = doRoadTile ? 1 : 0;
+                    if (doBridgeTile && (brMask[base] | brMask[base + 1] | brMask[base + padW] | brMask[base + padW + 1]) !== 0) {
+                        bits |= 2;
+                    }
+                    if (bits === 0) continue;
+                    const sx0 = sxTile + qX * 2;
+                    for (let dy = 0; dy <= 2; dy++) {
+                        const sRow = (sy0 + dy) * sgW + sx0;
+                        sgActive[sRow] |= bits;
+                        sgActive[sRow + 1] |= bits;
+                        sgActive[sRow + 2] |= bits;
+                    }
+                }
+            }
+        }
+    }
+
+    // Precompute coarse world-aligned sub-grid of road tangent/width info (exact across chunk seams)
     const sgData = new Array(sgW * sgH);
     const sgBridgeW = anyBridge ? new F32(sgW * sgH) : null;
     const sgBridgeOff = anyBridge ? new F32(sgW * sgH) : null;
@@ -941,31 +1052,19 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
     const baseSgY = ry0 * SUB_GRID;
     for (let sy = 0; sy < sgH; sy++) {
         const wy = (baseSgY + sy) * SUB_GRID_STEP;
-        const mCy = fastFloor(wy) - yPad0;
         const sgRow = sy * sgW;
         for (let sx = 0; sx < sgW; sx++) {
-            const wx = (baseSgX + sx) * SUB_GRID_STEP;
-            const mCx = fastFloor(wx) - xPad0;
-            let nearRoad = false;
-            let nearBridge = false;
-            for (let dy = -2; dy <= 2; dy++) {
-                const mRow = (mCy + dy) * padW + mCx;
-                for (let dx = -2; dx <= 2; dx++) {
-                    if (rbMask[mRow + dx]) {
-                        nearRoad = true;
-                        if (brMask && brMask[mRow + dx]) {
-                            nearBridge = true;
-                            break;
-                        }
-                    }
-                }
-                if (nearBridge) break;
-            }
             const sIdx = sgRow + sx;
-            sgData[sIdx] = nearRoad
-                ? analyzeLocalRoad(tiles, mapW, mapH, wx, wy, false, rbMask, padW, xPad0, yPad0)
+            const flagsS = sgActive[sIdx];
+            if (flagsS === 0) {
+                sgData[sIdx] = EMPTY_SG_NODE;
+                continue;
+            }
+            const wx = (baseSgX + sx) * SUB_GRID_STEP;
+            sgData[sIdx] = (flagsS & 1) !== 0
+                ? analyzeLocalRoad(tiles, mapW, mapH, wx, wy, false, rbMask, padW, xPad0, yPad0, true)
                 : EMPTY_SG_NODE;
-            if (nearBridge) {
+            if ((flagsS & 2) !== 0) {
                 const axis = lookupBridgeAxis(bridgeAxisPad, padW, xPad0, yPad0, wx, wy);
                 const baseV = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy);
                 const step = 0.15;
@@ -1003,6 +1102,37 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
                 }
                 sgBridgeW[sIdx] = dLeft + dRight;
                 sgBridgeOff[sIdx] = (dRight - dLeft) * 0.5;
+            }
+        }
+    }
+
+    // Lazily populate deferred arms only on high-anisotropy nodes sharing a 2x2 cell with a junction node
+    for (let sy = 0; sy < sgH - 1; sy++) {
+        const r0 = sy * sgW;
+        const r1 = r0 + sgW;
+        for (let sx = 0; sx < sgW - 1; sx++) {
+            if (sgData[r0 + sx].junction <= 0 && sgData[r0 + sx + 1].junction <= 0
+                && sgData[r1 + sx].junction <= 0 && sgData[r1 + sx + 1].junction <= 0) {
+                continue;
+            }
+            for (let dy = 0; dy < 2; dy++) {
+                const cRow = (sy + dy) * sgW;
+                for (let dx = 0; dx < 2; dx++) {
+                    const node = sgData[cRow + sx + dx];
+                    if (node.arms === null) {
+                        node.arms = computeArmsAt(
+                            tiles,
+                            mapW,
+                            mapH,
+                            (baseSgX + sx + dx) * SUB_GRID_STEP,
+                            (baseSgY + sy + dy) * SUB_GRID_STEP,
+                            rbMask,
+                            padW,
+                            xPad0,
+                            yPad0
+                        );
+                    }
+                }
             }
         }
     }
@@ -1112,9 +1242,17 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
         infoOut.barX = bxTop + (bxBot - bxTop) * v;
         infoOut.barY = byTop + (byBot - byTop) * v;
         infoOut.junction = jTop + (jBot - jTop) * v;
-        infoOut.arms = arr[(iy + nv) * sgW + (ix + nu)].arms;
+        infoOut.arms = arr[(iy + nv) * sgW + (ix + nu)].arms || EMPTY_ARMS;
         return infoOut;
     };
+
+    let halfSplit = tileSize;
+    for (let p = 0; p < tileSize; p++) {
+        if (subIdx[p] >= 2) {
+            halfSplit = p;
+            break;
+        }
+    }
 
     const pSurface = palette.surface;
     const pCrown = palette.crown;
@@ -1158,7 +1296,30 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
             const nTileX = ltx * NOISE_SUB;
             const lxBase = ltx * tileSize;
 
+            let qEmpty00 = false;
+            let qEmpty10 = false;
+            let qEmpty01 = false;
+            let qEmpty11 = false;
+            if (doRoad && !doEnd && !doBridge) {
+                const mC = (ty - yPad0) * padW + (tx - xPad0);
+                const b00 = mC - padW - 1;
+                const b10 = mC - padW;
+                const b01 = mC - 1;
+                const b11 = mC;
+                qEmpty00 = (rbMask[b00] | rbMask[b00 + 1] | rbMask[b00 + padW] | rbMask[b00 + padW + 1]) === 0;
+                qEmpty10 = (rbMask[b10] | rbMask[b10 + 1] | rbMask[b10 + padW] | rbMask[b10 + padW + 1]) === 0;
+                qEmpty01 = (rbMask[b01] | rbMask[b01 + 1] | rbMask[b01 + padW] | rbMask[b01 + padW + 1]) === 0;
+                qEmpty11 = (rbMask[b11] | rbMask[b11 + 1] | rbMask[b11 + padW] | rbMask[b11 + padW + 1]) === 0;
+                if (qEmpty00 && qEmpty10 && qEmpty01 && qEmpty11) continue;
+            }
+
             for (let ply = 0; ply < tileSize; ply++) {
+                const isBotQ = ply >= halfSplit;
+                const skipLeftQ = isBotQ ? qEmpty01 : qEmpty00;
+                const skipRightQ = isBotQ ? qEmpty11 : qEmpty10;
+                if (skipLeftQ && skipRightQ) continue;
+                const plxStart = skipLeftQ ? halfSplit : 0;
+                const plxEnd = skipRightQ ? halfSplit : tileSize;
                 const wy = ty + pixFrac[ply];
                 const sgIy = sgTileY + subIdx[ply];
                 const sgV = subFrac[ply];
@@ -1166,7 +1327,7 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
                 const nV = noiseFrac[ply];
                 const rowPx = (lyBase + ply) * pxW;
 
-                for (let plx = 0; plx < tileSize; plx++) {
+                for (let plx = plxStart; plx < plxEnd; plx++) {
                     const wx = tx + pixFrac[plx];
                     const sgIx = sgTileX + subIdx[plx];
                     const sgU = subFrac[plx];

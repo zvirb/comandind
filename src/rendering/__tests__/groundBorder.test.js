@@ -18,7 +18,7 @@ import {
 } from "../../map/groundBorder.js";
 import { detailsOn, patchPixels } from "../terrainVariety.js";
 import { getVisibleChunkBounds } from "../terrainChunkMath.js";
-import { GROUND_BORDER_PALETTES, GROUND_BORDER_SUB, renderGroundBorderChunk } from "../groundBorderSurface.js";
+import { GROUND_BORDER_PALETTES, GROUND_BORDER_SUB, prepareGroundBorderStaticChunk, renderGroundBorderChunk } from "../groundBorderSurface.js";
 
 function makeStraightBorderMap(seed = 77) {
     const width = 24;
@@ -471,5 +471,27 @@ describe("M60 continuous world-space groundBorderSurface", () => {
         expect(diffAtTile(8, 8)).toBeGreaterThan(10); // burnt
         expect(diffAtTile(10, 6)).toBeGreaterThan(5); // worn
         expect(diffAtTile(11, 3)).toBeGreaterThan(10); // PL25 warming
+    });
+
+    test("prepareGroundBorderStaticChunk matches uncached renderGroundBorderChunk byte-for-byte", () => {
+        const { grid, ground } = makeSurfaceGrid(42, "temperate");
+        const rect = { x0: 0, y0: 0, width: 16, height: 16 };
+        const staticChunk = prepareGroundBorderStaticChunk(grid, rect, { biome: "temperate" });
+        expect(staticChunk).not.toBeNull();
+
+        // Static-only path (no ground marks, no warming)
+        const bareGrid = { ...grid, warming: null };
+        const bareUncached = renderGroundBorderChunk(bareGrid, rect, { biome: "temperate", ground: null });
+        const bareCached = renderGroundBorderChunk(bareGrid, rect, { biome: "temperate", ground: null, staticChunk });
+        expect(bareCached.isStaticOnly).toBe(true);
+        expect(Buffer.from(bareCached.pixels).equals(Buffer.from(bareUncached.pixels))).toBe(true);
+
+        // Dynamic path (wet, burnt, shelled, crystal, worn, warming)
+        ground.setShelled(7, 5, 160);
+        ground.setCrystal(9, 4, 190);
+        const fullUncached = renderGroundBorderChunk(grid, rect, { biome: "temperate", ground });
+        const fullCached = renderGroundBorderChunk(grid, rect, { biome: "temperate", ground, staticChunk });
+        expect(fullCached.isStaticOnly).toBe(false);
+        expect(Buffer.from(fullCached.pixels).equals(Buffer.from(fullUncached.pixels))).toBe(true);
     });
 });

@@ -217,6 +217,41 @@ function sampleDepthPad(rawDepth, dW, dX0, dY0, dH, wx, wy) {
     return top + (c + (d - c) * u - top) * v;
 }
 
+const SITE_CONTEXT_CACHE = new WeakMap();
+
+function getCachedSiteContext(site, mapSeed) {
+    const pitLen = Array.isArray(site.pitTiles) ? site.pitTiles.length : 0;
+    const rampLen = Array.isArray(site.rampTiles) ? site.rampTiles.length : 0;
+    const seamLen = Array.isArray(site.seamTiles) ? site.seamTiles.length : 0;
+    const cached = SITE_CONTEXT_CACHE.get(site);
+    if (
+        cached
+        && cached.mapSeed === mapSeed
+        && cached.pitLen === pitLen
+        && cached.rampLen === rampLen
+        && cached.seamLen === seamLen
+        && cached.siteX === site.x
+        && cached.siteY === site.y
+        && cached.siteW === site.width
+        && cached.siteH === site.height
+    ) {
+        return cached.ctx;
+    }
+    const ctx = buildSiteContext(site, mapSeed);
+    SITE_CONTEXT_CACHE.set(site, {
+        mapSeed,
+        pitLen,
+        rampLen,
+        seamLen,
+        siteX: site.x,
+        siteY: site.y,
+        siteW: site.width,
+        siteH: site.height,
+        ctx
+    });
+    return ctx;
+}
+
 /**
  * Compute deterministic pit-floor haul tracks, dust patches, puddles, loose rocks,
  * and ramp geometric frames for a single strip mine site (independent of chunk rect).
@@ -270,6 +305,12 @@ function buildSiteContext(site, mapSeed) {
         const toeCenterY = horiz
             ? acrossOrigin + rampW * 0.5
             : alongOrigin + rg.inY * rg.stepCount;
+        const alongEnd = horiz ? alongOrigin + rg.inX * (rg.stepCount + 1.50) : alongOrigin + rg.inY * (rg.stepCount + 1.50);
+        const alongStart = horiz ? alongOrigin - rg.inX * 1.75 : alongOrigin - rg.inY * 1.75;
+        const minX = horiz ? mMin(alongStart, alongEnd) : acrossOrigin - 1.05;
+        const maxX = horiz ? mMax(alongStart, alongEnd) : acrossOrigin + rampW + 1.05;
+        const minY = horiz ? acrossOrigin - 1.05 : mMin(alongStart, alongEnd);
+        const maxY = horiz ? acrossOrigin + rampW + 1.05 : mMax(alongStart, alongEnd);
         ramps.push({
             direction: rg.direction,
             horiz,
@@ -283,6 +324,10 @@ function buildSiteContext(site, mapSeed) {
             stepCount: rg.stepCount,
             toeCenterX,
             toeCenterY,
+            minX,
+            maxX,
+            minY,
+            maxY,
             salt: (siteSeed + i * 997) | 0
         });
     }
@@ -575,7 +620,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
     if (overlapping.length === 0) return null;
 
     const mapSeed = grid.seed ?? 1;
-    const contexts = overlapping.map((site) => buildSiteContext(site, mapSeed));
+    const contexts = overlapping.map((site) => getCachedSiteContext(site, mapSeed));
     const palette = STRIP_MINE_CLIMATE_PALETTES[biome] || STRIP_MINE_CLIMATE_PALETTES.temperate;
 
     const pRampTop = palette.rampTop;
@@ -628,6 +673,81 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
             if (!tileSites) continue;
 
             const lxBase = ltx * tileSize;
+            const tx0 = tx;
+            const tx1 = tx + 1;
+            const ty0 = ty;
+            const ty1 = ty + 1;
+
+            // Pre-filter per-site bounds, depth ranges, ramps, dust, puddles, rocks, and haul paths once per tile
+            const activeSites = [];
+            for (let si = 0; si < tileSites.length; si++) {
+                const ctx = tileSites[si];
+                const dW = ctx.dW;
+                const dH = ctx.dH;
+                const rawDepth = ctx.rawDepth;
+                const rxMin = mMax(0, tx - ctx.dX0 - 1);
+                const rxMax = mMin(dW - 1, tx - ctx.dX0 + 2);
+                const ryMin = mMax(0, ty - ctx.dY0 - 1);
+                const ryMax = mMin(dH - 1, ty - ctx.dY0 + 2);
+                let maxDepth = 0;
+                for (let ry = ryMin; ry <= ryMax; ry++) {
+                    const rowOff = ry * dW;
+                    for (let rx = rxMin; rx <= rxMax; rx++) {
+                        const dv = rawDepth[rowOff + rx];
+                        if (dv > maxDepth) maxDepth = dv;
+                    }
+                }
+                const tileRamps = [];
+                for (let ri = 0; ri < ctx.ramps.length; ri++) {
+                    const r = ctx.ramps[ri];
+                    if (r.maxX >= tx0 && r.minX <= tx1 && r.maxY >= ty0 && r.minY <= ty1) {
+                        tileRamps.push(r);
+                    }
+                }
+                if (maxDepth === 0 && tileRamps.length === 0) continue;
+
+                const tileDust = [];
+                const tilePuddles = [];
+                const tileHaulPaths = [];
+                if (maxDepth >= 2) {
+                    for (let di = 0; di < ctx.dustPatches.length; di++) {
+                        const dp = ctx.dustPatches[di];
+                        const bx = dp.rx * 1.25;
+                        const by = dp.ry * 1.25;
+                        if (dp.x + bx >= tx0 && dp.x - bx <= tx1 && dp.y + by >= ty0 && dp.y - by <= ty1) {
+                            tileDust.push(dp);
+                        }
+                    }
+                    for (let pi = 0; pi < ctx.puddles.length; pi++) {
+                        const pd = ctx.puddles[pi];
+                        const bx = pd.rx * 1.75;
+                        const by = pd.ry * 1.75;
+                        if (pd.x + bx >= tx0 && pd.x - bx <= tx1 && pd.y + by >= ty0 && pd.y - by <= ty1) {
+                            tilePuddles.push(pd);
+                        }
+                    }
+                    for (let hi = 0; hi < ctx.haulPaths.length; hi++) {
+                        const hp = ctx.haulPaths[hi];
+                        if (hp.maxX >= tx0 && hp.minX <= tx1 && hp.maxY >= ty0 && hp.minY <= ty1) {
+                            tileHaulPaths.push(hp);
+                        }
+                    }
+                }
+                const tileRocks = [];
+                if (maxDepth >= 1) {
+                    for (let ri = 0; ri < ctx.rocks.length; ri++) {
+                        const rk = ctx.rocks[ri];
+                        const bx = rk.rad * rk.stretchX * 1.5;
+                        const by = rk.rad * rk.stretchY * 1.5;
+                        if (rk.x + bx >= tx0 && rk.x - bx <= tx1 && rk.y + by >= ty0 && rk.y - by <= ty1) {
+                            tileRocks.push(rk);
+                        }
+                    }
+                }
+                activeSites.push({ ctx, maxDepth, tileRamps, tileDust, tilePuddles, tileHaulPaths, tileRocks });
+            }
+            if (activeSites.length === 0) continue;
+
             for (let ply = 0; ply < tileSize; ply++) {
                 const wy = ty + pixFrac[ply];
                 const rowPx = (lyBase + ply) * pxW;
@@ -636,15 +756,26 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                     const wx = tx + pixFrac[plx];
                     const pIdx = (rowPx + lxBase + plx) * 4;
 
-                    for (let si = 0; si < tileSites.length; si++) {
-                        const ctx = tileSites[si];
-                        const d = sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy);
-                        const grain = (fbm2D(wx * 5.2, wy * 5.2, ctx.siteSeed + 13) - 0.5);
-                        const fine = (valueNoise2D(wx * 14.0, wy * 14.0, ctx.siteSeed + 29) - 0.5);
-                        const pebble = hash2D(mFloor(wx * 22), mFloor(wy * 22), ctx.siteSeed + 71);
+                    for (let si = 0; si < activeSites.length; si++) {
+                        const entry = activeSites[si];
+                        const ctx = entry.ctx;
+                        const d = entry.maxDepth > 0
+                            ? sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy)
+                            : 0;
+                        let noiseReady = false;
+                        let grain = 0;
+                        let fine = 0;
+                        let pebble = 0;
+                        const ensureNoise = () => {
+                            if (noiseReady) return;
+                            grain = (fbm2D(wx * 5.2, wy * 5.2, ctx.siteSeed + 13) - 0.5);
+                            fine = (valueNoise2D(wx * 14.0, wy * 14.0, ctx.siteSeed + 29) - 0.5);
+                            pebble = hash2D(mFloor(wx * 22), mFloor(wy * 22), ctx.siteSeed + 71);
+                            noiseReady = true;
+                        };
 
                         // Pre-check whether pixel falls inside any ramp carriageway (to suppress flat wall tint across ramp)
-                        const ramps = ctx.ramps;
+                        const ramps = entry.tileRamps;
                         let inRampBody = false;
                         for (let ri = 0; ri < ramps.length; ri++) {
                             const r = ramps[ri];
@@ -693,7 +824,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                             const floorFade = smooth((d - 1.55) / 0.32);
 
                             // Lighter dusty/crushed-stone floor areas
-                            const dustPatches = ctx.dustPatches;
+                            const dustPatches = entry.tileDust;
                             for (let di = 0; di < dustPatches.length; di++) {
                                 const dp = dustPatches[di];
                                 const dx = (wx - dp.x) / dp.rx;
@@ -703,6 +834,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                                 const n = (fbm2D(wx * 2.3, wy * 2.3, dp.salt) - 0.5) * 0.42;
                                 const m = 1 - smooth((mSqrt(r2) + n - 0.35) / 0.72);
                                 if (m > 0.01) {
+                                    ensureNoise();
                                     blendOverPixel(
                                         pixels, pIdx,
                                         pFloorDust[0] + grain * 18,
@@ -715,9 +847,10 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                             }
 
                             // Curved 2x-truck haul tracks connecting ramp toes to ore seams
-                            if (ctx.haulPaths.length > 0) {
-                                const hRut = sampleHaulTrackRut(ctx.haulPaths, wx, wy);
+                            if (entry.tileHaulPaths.length > 0) {
+                                const hRut = sampleHaulTrackRut(entry.tileHaulPaths, wx, wy);
                                 if (hRut > 0.02) {
+                                    ensureNoise();
                                     blendOverPixel(
                                         pixels, pIdx,
                                         pFloorDust[0] * 0.92 + grain * 12,
@@ -737,7 +870,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                             }
 
                             // Seed-fixed puddles with soft damp mud collar, deep slate-blue water & gentle NW glint
-                            const puddles = ctx.puddles;
+                            const puddles = entry.tilePuddles;
                             for (let pi = 0; pi < puddles.length; pi++) {
                                 const pd = puddles[pi];
                                 const dx = (wx - pd.x) / pd.rx;
@@ -770,7 +903,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
 
                         // Loose rock chips along wall toes and floor (3-6 px)
                         if (d >= 0.85 && !inRampBody) {
-                            const rocks = ctx.rocks;
+                            const rocks = entry.tileRocks;
                             for (let ri = 0; ri < rocks.length; ri++) {
                                 const rk = rocks[ri];
                                 const dx = (wx - rk.x) / (rk.rad * rk.stretchX);
@@ -801,6 +934,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                             if (sAlong < -1.75 || sAlong > r.stepCount + 1.50) continue;
                             const sAcross = r.horiz ? (wy - r.acrossOrigin) : (wx - r.acrossOrigin);
                             if (sAcross < -1.05 || sAcross > r.rampW + 1.05) continue;
+                            ensureNoise();
 
                             const laneHalf = r.rampW * 0.5;
                             const cOff = sAcross - laneHalf;

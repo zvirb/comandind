@@ -584,3 +584,157 @@ describe("Drawn terrain tiles in a match", () => {
         expect(craterSprites[0].texture).toContain("crater-large-dry");
     });
 });
+
+describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
+    beforeEach(() => jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: () => {}
+    }));
+    afterEach(() => jest.restoreAllMocks());
+
+    test("ground-only dirty invalidation reuses static caches while structural invalidation clears them", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        for (let x = 0; x < 32; x++) tiles[5 * 32 + x] = TERRAIN.ROAD;
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { chunkTiles: 16 });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+
+        // Ground-only dirty marks must reuse cached static road textures
+        terrain.invalidateGroundTile(5, 5);
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+
+        // Structural tile edit must clear the static cache and re-render affected road chunk(s)
+        terrain.invalidateTile(5, 5);
+        terrain.updateViewport(vp);
+        expect(roadSpy.mock.calls.length).toBeGreaterThan(4);
+
+        const afterTileCalls = roadSpy.mock.calls.length;
+        // Eviction must destroy cached textures cleanly without throwing
+        terrain._evictChunk(terrain._chunkKey(0, 0));
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(afterTileCalls + 1);
+        terrain.destroy();
+    });
+
+    test("maxDirtyRebuildsPerFrame caps ground-dirty rebuilds while building uncached chunks immediately", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxDirtyRebuildsPerFrame: 1
+        });
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+
+        // All 4 uncached visible chunks build immediately on first view
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(4);
+
+        // Mark all 4 chunks ground-dirty -> only 1 rebuilds per frame until caught up
+        terrain.invalidateGroundTile(15, 15);
+        expect(terrain.dirtyChunks.size).toBe(4);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(5);
+        expect(terrain.dirtyChunks.size).toBe(3);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(6);
+        expect(terrain.dirtyChunks.size).toBe(2);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(7);
+        expect(terrain.dirtyChunks.size).toBe(1);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(8);
+        expect(terrain.dirtyChunks.size).toBe(0);
+        terrain.destroy();
+    });
+
+    test("maxFullBuildsPerFrame builds burst chunks immediately then upgrades deferred static overlays", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        // Paint roads across all 4 newly uncovered chunks so static road rasterization runs
+        for (let x = 0; x < 48; x++) {
+            tiles[20 * 48 + x] = TERRAIN.ROAD;
+            tiles[36 * 48 + x] = TERRAIN.ROAD;
+        }
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxDirtyRebuildsPerFrame: 2,
+            maxFullBuildsPerFrame: 1
+        });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+
+        // Frame 1 (initial view load) builds chunk (0,0) in full (width/height < 16*48 stays inside chunk 0,0)
+        terrain.updateViewport({ x: 0, y: 0, width: 12 * 48, height: 12 * 48 });
+        expect(terrain.getStats().rebuilds).toBe(1);
+        expect(roadSpy).toHaveBeenCalledTimes(1);
+
+        // Frame 2 jumps to cover 4 uncached chunks (1,1), (2,1), (1,2), (2,2):
+        // all 4 render immediately (zero blank gap), only 1 gets full static overlays this frame
+        const burstVp = { x: 16 * 48 + 1, y: 16 * 48 + 1, width: 28 * 48, height: 28 * 48 };
+        terrain.updateViewport(burstVp);
+        expect(terrain.getStats().rebuilds).toBe(5);
+        expect(roadSpy).toHaveBeenCalledTimes(2);
+        expect(terrain.dirtyChunks.size).toBe(3);
+
+        // Each subsequent frame upgrades 1 deferred chunk without blocking
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(3);
+        expect(terrain.dirtyChunks.size).toBe(2);
+
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+        expect(terrain.dirtyChunks.size).toBe(1);
+
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(5);
+        expect(terrain.dirtyChunks.size).toBe(0);
+        terrain.destroy();
+    });
+
+    test("staged prefetchMargin prewarms adjacent off-screen chunks across idle frames", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        for (let y = 0; y < 48; y++) {
+            for (let x = 0; x < 48; x++) {
+                if (y === 8 || x === 24) tiles[y * 48 + x] = TERRAIN.ROAD;
+            }
+        }
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxCachedChunks: 4,
+            maxFullBuildsPerFrame: 1,
+            prefetchMargin: 1
+        });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+        const vp = { x: 0, y: 0, width: 12 * 48, height: 12 * 48 };
+
+        // Frame 1 builds only visible chunk (0,0)
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().cachedChunks).toBe(1);
+        expect(roadSpy).toHaveBeenCalledTimes(1);
+
+        // Idle frames advance pending prefetch stages until an adjacent chunk is cached hidden
+        let sawStaged = false;
+        for (let i = 0; i < 6; i++) {
+            terrain.updateViewport(vp);
+            if (terrain._pendingPrefetch) sawStaged = true;
+            expect(terrain.getStats().cachedChunks).toBeLessThanOrEqual(4);
+        }
+        expect(sawStaged || terrain.getStats().cachedChunks > 1).toBe(true);
+        expect(terrain.getStats().cachedChunks).toBeGreaterThan(1);
+        expect(terrain.getStats().cachedChunks).toBeLessThanOrEqual(4);
+        terrain.destroy();
+    });
+});

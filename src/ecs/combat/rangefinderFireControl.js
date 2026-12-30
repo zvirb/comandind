@@ -107,6 +107,67 @@ export function isGenevaGunOrTank(entity) {
     return false;
 }
 
+function collectRangefinderObservers(entities) {
+    const computingTrucks = [];
+    const spotters = [];
+    const fireControlStations = [];
+    for (const obs of entities) {
+        if (!obs || !obs.active || obs.destroyed) continue;
+        if (isComputingTruckEntity(obs)) {
+            computingTrucks.push(obs);
+        }
+        if (isRangefinderSpotter(obs) && obs.getComponent?.(UnitComponent)?.unitType !== "computing-truck") {
+            spotters.push(obs);
+        }
+        const b = obs.getComponent?.(BuildingComponent);
+        if (b && !b.constructing && !b.selling && b.powered !== false) {
+            if (
+                b.buildingType === "fire-control-station"
+                || b.hasFireControlDirector === true
+                || (b.buildingType === "radar" && b.faction === "factionC")
+            ) {
+                fireControlStations.push(obs);
+            }
+        }
+    }
+    return { computingTrucks, spotters, fireControlStations };
+}
+
+function getRangefinderWorldSnapshot(world) {
+    const entities = world?.entities;
+    if (!entities) return { computingTrucks: [], spotters: [], fireControlStations: [] };
+    const tick = Number(world.tick) || 0;
+    const simTimeMs = Number(world.simTimeMs) || 0;
+    const entityVersion = world._entityVersion;
+    const canCache = (tick > 0 || simTimeMs > 0) && Number.isInteger(entityVersion);
+    if (!canCache) {
+        return collectRangefinderObservers(entities);
+    }
+    const size = entities.size;
+    const cached = world._rangefinderSnapshot;
+    if (
+        cached
+        && cached.tick === tick
+        && cached.simTimeMs === simTimeMs
+        && cached.entityVersion === entityVersion
+        && cached.size === size
+    ) {
+        return cached;
+    }
+    const fresh = collectRangefinderObservers(entities);
+    const snapshot = {
+        tick,
+        simTimeMs,
+        entityVersion,
+        size,
+        computingTrucks: fresh.computingTrucks,
+        spotters: fresh.spotters,
+        fireControlStations: fresh.fireControlStations
+    };
+    world._rangefinderSnapshot = snapshot;
+    return snapshot;
+}
+
 /**
  * True iff at least one live friendly/allied Computing Truck lies within
  * `radiusTiles` of `attacker` (non-stacking boolean aura, AB19).
@@ -117,13 +178,15 @@ export function hasActiveComputingTruckAura(attacker, {
     computingRules = null
 } = {}) {
     if (!attacker || !isGenevaGunOrTank(attacker)) return false;
-    const entities = world?.entities;
     const aPos = attacker.getComponent?.(TransformComponent);
-    if (!entities || !aPos) return false;
+    if (!world?.entities || !aPos) return false;
+    const { computingTrucks } = getRangefinderWorldSnapshot(world);
+    if (computingTrucks.length === 0) return false;
     const ts = tileSize > 0 ? tileSize : 48;
     const ctRules = resolveComputingTruckRules(world, computingRules);
     const maxDist = ctRules.radiusTiles * ts;
-    for (const obs of entities) {
+    for (let i = 0; i < computingTrucks.length; i++) {
+        const obs = computingTrucks[i];
         if (obs === attacker || !isComputingTruckEntity(obs) || !isFriendlyObserver(attacker, obs)) continue;
         const obsPos = obs.getComponent?.(TransformComponent);
         if (!obsPos) continue;
@@ -312,26 +375,24 @@ export function hasRangefinderSpotOnTarget(attacker, target, {
     tileSize = 48
 } = {}) {
     if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return false;
-    const entities = world?.entities;
-    if (!entities) return false;
+    if (!world?.entities) return false;
+    const { spotters } = getRangefinderWorldSnapshot(world);
+    if (spotters.length === 0) return false;
     const ts = tileSize > 0 ? tileSize : 48;
     const checkElev = Boolean(tileMap && hasElevationData(tileMap));
     const tPos = target?.active && !target.destroyed ? target.getComponent?.(TransformComponent) : null;
-    const tTx = tPos ? Math.floor(tPos.x / ts) : 0;
-    const tTy = tPos ? Math.floor(tPos.y / ts) : 0;
+    if (!tPos) return false;
+    const tTx = Math.floor(tPos.x / ts);
+    const tTy = Math.floor(tPos.y / ts);
 
-    for (const obs of entities) {
-        if (obs === attacker || !isFriendlyObserver(attacker, obs) || !isRangefinderSpotter(obs)) continue;
+    for (let i = 0; i < spotters.length; i++) {
+        const obs = spotters[i];
+        if (obs === attacker || !isFriendlyObserver(attacker, obs)) continue;
         const obsPos = obs.getComponent?.(TransformComponent);
         if (!obsPos) continue;
         const obsUnit = obs.getComponent?.(UnitComponent);
         const obsBuilding = obs.getComponent?.(BuildingComponent);
 
-        if (obsUnit?.unitType === "computing-truck") {
-            continue;
-        }
-
-        if (!tPos) continue;
         const typeId = obsUnit?.unitType ?? obsBuilding?.buildingType ?? null;
         let sightTiles = Math.max(
             Number(obsUnit?.sight) || 0,
@@ -357,19 +418,17 @@ export function hasPoweredFireControlStation(attacker, world = attacker?.world, 
     rules = DEFAULT_RANGEFINDER_RULES
 } = {}) {
     if (!attacker || (!isRangefinderGunner(attacker) && !isAutoloaderGunner(attacker))) return false;
-    const entities = world?.entities;
-    if (!entities) return false;
+    if (!world?.entities) return false;
+    const { fireControlStations } = getRangefinderWorldSnapshot(world);
+    if (fireControlStations.length === 0) return false;
     const ts = tileSize > 0 ? tileSize : 48;
     const radiusTiles = rules.fireControlStationRadiusTiles ?? 14;
     const aPos = attacker.getComponent?.(TransformComponent);
-    for (const ent of entities) {
+    for (let i = 0; i < fireControlStations.length; i++) {
+        const ent = fireControlStations[i];
         if (!isFriendlyObserver(attacker, ent)) continue;
         const b = ent.getComponent?.(BuildingComponent);
         if (!b || b.powered === false || b.constructing || b.selling) continue;
-        const isFcs = b.buildingType === "fire-control-station"
-            || b.hasFireControlDirector === true
-            || (b.buildingType === "radar" && b.faction === "factionC");
-        if (!isFcs) continue;
         const entPos = ent.getComponent?.(TransformComponent);
         if (aPos && entPos && radiusTiles > 0) {
             if (Math.hypot(entPos.x - aPos.x, entPos.y - aPos.y) > radiusTiles * ts) continue;
@@ -455,10 +514,11 @@ export function maxPossibleRangefinderBonusPx(attacker, {
     }
 
     let totalTiles = Math.max(0, statTiles);
-    const entities = world?.entities;
-    if (entities) {
-        for (const obs of entities) {
-            if (obs !== attacker && isFriendlyObserver(attacker, obs) && isRangefinderSpotter(obs) && obs.getComponent?.(UnitComponent)?.unitType !== "computing-truck") {
+    if (world?.entities) {
+        const { spotters } = getRangefinderWorldSnapshot(world);
+        for (let i = 0; i < spotters.length; i++) {
+            const obs = spotters[i];
+            if (obs !== attacker && isFriendlyObserver(attacker, obs)) {
                 totalTiles += rules.spottedRangeBonusTiles;
                 break;
             }

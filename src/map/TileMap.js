@@ -200,6 +200,7 @@ export class TileMap {
 
         this.terrain = new Uint8Array(total);
         this.terrain.fill(baseTerrain);
+        this._terrainVersion = 0;
         this.elevation = new Uint8Array(total);
         this.flags = new Uint8Array(total);
         this.waterDepth = new Uint8Array(total);
@@ -293,6 +294,7 @@ export class TileMap {
         const id = resolveTerrainId(terrainId);
         const idx = this.index(tx, ty);
         this.terrain[idx] = id;
+        this._terrainVersion = (this._terrainVersion || 0) + 1;
         if (id !== TERRAIN.WATER) {
             this.waterDepth[idx] = WATER_DEPTH.NONE;
         } else if (this.waterDepth[idx] === WATER_DEPTH.NONE) {
@@ -587,6 +589,7 @@ export class TileMap {
         for (const name of ["terrain", "elevation", "flags", "waterDepth", "shipWreckMask"]) {
             this[name] = shift.tiles(this[name], ground[name]);
         }
+        this._terrainVersion = (this._terrainVersion || 0) + 1;
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {
             for (const cell of cells) {
@@ -652,6 +655,7 @@ export class TileMap {
             throw new Error("Invalid TileMap JSON: terrain length mismatch");
         }
         map.terrain.set(data.terrain);
+        map._terrainVersion = (map._terrainVersion || 0) + 1;
         if (Array.isArray(data.elevation) && data.elevation.length === total) {
             map.elevation.set(data.elevation);
         }

@@ -205,6 +205,18 @@ export class ResourceFieldSystem extends System {
         this.warnedSpreadTiles.clear();
         if (this.treeEntries.size === 0) return;
 
+        let sharedSpreadCtx = null;
+        const getSpreadCtx = () => {
+            if (!sharedSpreadCtx) {
+                sharedSpreadCtx = {
+                    entries: this._collectResourceNodes(),
+                    taken: this.tileMap ? builtTiles(this.world, this.tileMap) : null,
+                    occupiedByTileSize: new Map()
+                };
+            }
+            return sharedSpreadCtx;
+        };
+
         for (const { entity: treeEntity, tree, pos: treePos } of this.treeEntries.values()) {
             if (!treeEntity.active || !tree || !treePos) continue;
 
@@ -229,12 +241,14 @@ export class ResourceFieldSystem extends System {
                 if (multiplier <= 0) continue;
 
                 const seedAmount = tree.seedAmount * multiplier;
-                this._applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, this._collectResourceNodes());
+                const spreadCtx = getSpreadCtx();
+                this._applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, spreadCtx.entries, spreadCtx);
             }
 
             // Pre-spread warning: ground turns grey and brittle before crystal sprouts onto the next tile (M22).
             if (multiplier > 0 && this.onSeedCrystal && tree.seedIntervalMs > 0 && tree.elapsedMs > 0) {
-                const candidate = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, this._collectResourceNodes());
+                const spreadCtx = getSpreadCtx();
+                const candidate = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, spreadCtx.entries, spreadCtx);
                 if (candidate) {
                     const progress = Math.min(1, tree.elapsedMs / tree.seedIntervalMs);
                     if (this.tileMap?.ground) {
@@ -274,11 +288,10 @@ export class ResourceFieldSystem extends System {
         return dist <= limit;
     }
 
-    findNextSpreadCandidate(tree, treePos, effectiveTileSize, nodeEntries = null) {
-        const entries = nodeEntries ?? this._collectResourceNodes();
-        const baseTx = Math.floor(treePos.x / effectiveTileSize);
-        const baseTy = Math.floor(treePos.y / effectiveTileSize);
-        const taken = this.tileMap ? builtTiles(this.world, this.tileMap) : null;
+    _getOccupiedCrystalTiles(entries, effectiveTileSize, spreadCtx = null) {
+        if (spreadCtx?.occupiedByTileSize?.has(effectiveTileSize)) {
+            return spreadCtx.occupiedByTileSize.get(effectiveTileSize);
+        }
         const occupiedTiles = new Set();
         for (const entry of entries) {
             if (!entry.pos || entry.node.resourceType !== "crystal") continue;
@@ -286,6 +299,18 @@ export class ResourceFieldSystem extends System {
             const ty = Math.floor(entry.pos.y / effectiveTileSize);
             occupiedTiles.add(`${tx},${ty}`);
         }
+        if (spreadCtx?.occupiedByTileSize) {
+            spreadCtx.occupiedByTileSize.set(effectiveTileSize, occupiedTiles);
+        }
+        return occupiedTiles;
+    }
+
+    findNextSpreadCandidate(tree, treePos, effectiveTileSize, nodeEntries = null, spreadCtx = null) {
+        const entries = nodeEntries ?? spreadCtx?.entries ?? this._collectResourceNodes();
+        const baseTx = Math.floor(treePos.x / effectiveTileSize);
+        const baseTy = Math.floor(treePos.y / effectiveTileSize);
+        const taken = spreadCtx ? spreadCtx.taken : (this.tileMap ? builtTiles(this.world, this.tileMap) : null);
+        const occupiedTiles = this._getOccupiedCrystalTiles(entries, effectiveTileSize, spreadCtx);
 
         for (const { dx, dy } of buildSpreadOffsets(tree.radiusTiles)) {
             const tx = baseTx + dx;
@@ -307,7 +332,7 @@ export class ResourceFieldSystem extends System {
         return null;
     }
 
-    _applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, nodeEntries) {
+    _applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, nodeEntries, spreadCtx = null) {
         // First revive/top-up the nearest depleted or damaged green crystal node in range.
         const candidates = [];
         for (const entry of nodeEntries) {
@@ -326,7 +351,7 @@ export class ResourceFieldSystem extends System {
         // Additionally spread into one unoccupied passable ground tile around the tree.
         if (!this.onSeedCrystal) return;
 
-        const target = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, nodeEntries);
+        const target = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, nodeEntries, spreadCtx);
         if (!target) return;
         this.onSeedCrystal({
             tx: target.tx,
@@ -335,5 +360,10 @@ export class ResourceFieldSystem extends System {
             y: (target.ty + 0.5) * effectiveTileSize,
             amount: Math.round(seedAmount)
         });
+        if (spreadCtx?.occupiedByTileSize) {
+            const key = `${target.tx},${target.ty}`;
+            const occ = spreadCtx.occupiedByTileSize.get(effectiveTileSize);
+            if (occ) occ.add(key);
+        }
     }
 }
