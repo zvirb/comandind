@@ -33,7 +33,7 @@ export class PathfindingSystem extends System {
         this.nav = tileMap ? new NavMap(tileMap) : null;
         this.planner = tileMap ? new RoutePlanner(this.nav) : null;
         this.stepsPerTick = STEPS_PER_TICK;
-        this.crowd = new Crowd(this.nav);
+        this.crowd = new Crowd(this.nav, world);
 
         this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
         this.knots = new Knots(this.nav, this.crowd, this.plans);
@@ -63,6 +63,8 @@ export class PathfindingSystem extends System {
         // Debug visualization
         this.debugMode = false;
         this.debugGraphics = null;
+
+        if (world) world.pathfindingSystem = this;
     }
 
     /** Build the navigation layers these units need now, so the first order in a match does not wait for them. */
@@ -201,6 +203,37 @@ export class PathfindingSystem extends System {
                     break;
                 }
                 from = plan.path[i];
+            }
+        }
+    }
+
+    /** Invalidate moving ground-unit paths whose remaining segments cross near a newly laid mine. */
+    invalidatePathsNear(x, y, radiusPx) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radiusPx)) return;
+        const r = Math.max(0, radiusPx);
+        const segDist = (ax, ay, bx, by) => {
+            const dx = bx - ax;
+            const dy = by - ay;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq <= 0) return Math.hypot(x - ax, y - ay);
+            const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lenSq));
+            return Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+        };
+        for (const entity of this.entities) {
+            const plan = this.plans.get(entity.id);
+            if (!plan || !plan.path || plan.path.length === 0) continue;
+            const movement = entity.getComponent(MovementComponent);
+            if (!movement || movement.path !== plan.path || movement.movementClass === "air" || movement.movementClass === "naval") continue;
+            const pos = entity.getComponent(TransformComponent);
+            let prev = pos;
+            for (let i = movement.pathIndex; i < plan.path.length; i++) {
+                const pt = plan.path[i];
+                if (!pt) continue;
+                if (prev ? segDist(prev.x, prev.y, pt.x, pt.y) <= r : Math.hypot(pt.x - x, pt.y - y) <= r) {
+                    plan.stale = true;
+                    break;
+                }
+                prev = pt;
             }
         }
     }
@@ -459,7 +492,10 @@ export class PathfindingSystem extends System {
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;
-        const avoid = movement.avoid.filter(({ until }) => now < until);
+        const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
+        const avoid = mineAvoid.length > 0
+            ? [...movement.avoid.filter(({ until }) => now < until), ...mineAvoid]
+            : movement.avoid.filter(({ until }) => now < until);
         const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
         if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
@@ -593,7 +629,10 @@ export class PathfindingSystem extends System {
         if (distance > CORNER_TILES * this.tileMap.tileSize) return false;
         const next = path[pathIndex + 1];
         if (path[pathIndex].around && !this.crowd.lineIsFree(entity.id, next)) return false;
-        return this.canDrive({ movementClass, navWidth }, entity.getComponent(TransformComponent), next);
+        const from = entity.getComponent(TransformComponent);
+        const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
+        if (mineAvoid.length > 0 && this.planner?.crossesAvoided?.({ avoid: mineAvoid }, from, next)) return false;
+        return this.canDrive({ movementClass, navWidth }, from, next);
     }
 
     /**
@@ -888,6 +927,11 @@ export class PathfindingSystem extends System {
             this.crowd.restoreFromJSON(snapshot.crowd, this.world);
         }
         this.knots.restoreFromJSON(snapshot.knots);
+    }
+
+    destroy() {
+        if (this.world?.pathfindingSystem === this) delete this.world.pathfindingSystem;
+        super.destroy();
     }
 
     getStats() {

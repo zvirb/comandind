@@ -26,6 +26,7 @@ import { CrystalHazardSystem } from "./CrystalHazardSystem.js";
 import { CrystalSicknessSystem } from "./CrystalSicknessSystem.js";
 import { ChemicalResidueSystem } from "./ChemicalResidueSystem.js";
 import { WreckSalvageSystem } from "./WreckSalvageSystem.js";
+import { HaulageCrateSystem } from "./HaulageCrateSystem.js";
 import { VehicleConversionSystem } from "./VehicleConversionSystem.js";
 
 /** What the player reads when a vehicle can't do as it was told. */
@@ -177,6 +178,13 @@ export class MatchEconomy {
                 entityFactory?.createUnit?.(unitType, x, y, playerId ?? faction) ?? null
             )
         });
+        this.haulageCrateSystem = new HaulageCrateSystem(world, {
+            match,
+            tileMap,
+            tileSize,
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            rules: entityFactory?.gameData?.rules?.convoyRaiding ?? null
+        });
         this.vehicleConversionSystem = new VehicleConversionSystem(world, {
             match,
             tileMap,
@@ -200,6 +208,7 @@ export class MatchEconomy {
             this.crystalSicknessSystem,
             this.chemicalResidueSystem,
             this.wreckSalvageSystem,
+            this.haulageCrateSystem,
             this.vehicleConversionSystem,
             this.herds
         ]) world.addSystem(system);
@@ -295,9 +304,11 @@ export class MatchEconomy {
     }
 
     /** The map grew by `shift` and the renderer already has its new grid: use the moved mines and the new crystals. */
-    grow({ dx, dy, oldWidth, oldHeight, newFeatures = null }) {
+    grow(shift) {
+        const { dx, dy, oldWidth, oldHeight, newFeatures = null } = shift;
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
+        this.haulageCrateSystem?.shiftPosition?.(shift);
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
         seedInitialCrystalGround(this.tileMap, this.world);

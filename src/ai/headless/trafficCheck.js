@@ -54,6 +54,7 @@ import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
 import { SpecialistAndHeroSystem } from "../../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../../ecs/combat/MineSystem.js";
 import { UnitDeathSystem } from "../../ecs/combat/UnitDeathSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { resolveWarheads } from "../../ecs/combat/damage.js";
@@ -887,6 +888,7 @@ export async function runTrafficMatch({
     const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
     world.addSystem(repairSystem);
     world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
+    world.addSystem(new MineSystem(world, { tileMap, tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

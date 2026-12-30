@@ -17,6 +17,7 @@ import {
     MOISTURE_WET_MIN,
     WET_STEPS
 } from "./wetGround.js";
+import { addGroundVisualPiece } from "./tracksAndTrails.js";
 
 const mFloor = Math.floor;
 const mCeil = Math.ceil;
@@ -338,6 +339,18 @@ export function applyFireGroundMark(tileMap, worldX, worldY, {
             }
         }
     }
+    if (marked > 0) {
+        addGroundVisualPiece(tileMap, {
+            x: worldX,
+            y: worldY,
+            direction: 0,
+            kind: "scorch",
+            surface: tileMap.biome === "winter" ? "snow" : "mud",
+            width: mMax(12, radiusTiles * tileSize * 1.4),
+            timeMs: world?.simTimeMs ?? 0,
+            fadeMs: (cfg.regrowthSeconds || 300) * 1000
+        });
+    }
     return marked;
 }
 
@@ -416,6 +429,18 @@ export function applyExplosionGroundMark(tileMap, worldX, worldY, {
             tileSize,
             world,
             rules
+        });
+    }
+    if (marked > 0 && blast.centerShelled >= 32) {
+        addGroundVisualPiece(tileMap, {
+            x: worldX,
+            y: worldY,
+            direction: 0,
+            kind: "crater",
+            surface: tileMap.biome === "winter" ? "snow" : "mud",
+            width: mMax(14, r * tileSize * 1.1),
+            timeMs: world?.simTimeMs ?? 0,
+            fadeMs: 3600000
         });
     }
     return marked;
