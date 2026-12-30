@@ -183,6 +183,13 @@ describe("E10 envelope immutability, checksum integrity & era isolation", () => 
         }));
     });
 
+    test("maps retain roaming herds while empty maps keep the legacy payload", () => {
+        const tileMap = new TileMap({ width: 4, height: 4 });
+        const roamingHerds = [{ x: 2, y: 2, animalCount: 6 }];
+        expect(JSON.parse(saveMapFile({ tileMap }))).not.toHaveProperty("roamingHerds");
+        expect(loadMapFile(saveMapFile({ tileMap, roamingHerds })).roamingHerds).toEqual(roamingHerds);
+    });
+
     test("detects checksum mismatch on tampered saves, replays and maps", () => {
         const raw = JSON.parse(readFixture("scenario-2050-v2.save.json"));
         raw.match.pollution = 99;
