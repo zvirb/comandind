@@ -29,8 +29,13 @@ export const WILD_SPECIES = Object.freeze({
     temperate: "deer",
     desert: "gazelle",
     winter: "reindeer",
+    arctic: "reindeer",
+    australia: "kangaroo",
     "western-australia": "kangaroo"
 });
+
+/** Use the same fallback for spawning, respawning and loading the herd artwork. */
+export const wildSpeciesForBiome = (biome) => WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
 
 /** Atlas sprite id for the 16-facing 3D animal sheet of a species (RA12). */
 export const animalSpriteId = (species) => `n-animal-${species}`;

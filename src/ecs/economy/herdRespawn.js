@@ -11,7 +11,7 @@
  * herd recovers to 4).
  */
 
-import { GROW_SECONDS, WILD_SPECIES } from "../../game/livestock.js";
+import { GROW_SECONDS, wildSpeciesForBiome } from "../../game/livestock.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { builtTiles } from "./builtTiles.js";
 import { isWalkable } from "./animalWalk.js";
@@ -47,7 +47,7 @@ export function registerWildHerds(match, herds = [], biome = "temperate", tileSi
     if (!match || !Array.isArray(herds)) return [];
     if (!Array.isArray(match.wildHerds)) match.wildHerds = [];
     const seen = new Set(match.wildHerds.map((r) => r.id));
-    const species = WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
+    const species = wildSpeciesForBiome(biome);
 
     herds.forEach((herd, h) => {
         if (!herd || seen.has(herd.id)) return;
