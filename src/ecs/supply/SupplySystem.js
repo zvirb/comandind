@@ -189,17 +189,34 @@ export class SupplySystem extends System {
         return upgradeEffects(this.match, side, { upgrades: this.upgrades }).cleanFuelFallback;
     }
 
+    /** Active crystal-fuel additive config for a side, or null when unresearched or switched off. */
+    crystalAdditiveFor(faction) {
+        const side = resolveSideId(this.match, faction);
+        const effects = upgradeEffects(this.match, side, { upgrades: this.upgrades });
+        if (effects.crystalPerFuel > 0 && effects.crystalFuelRange > 1) {
+            return { crystalPerFuel: effects.crystalPerFuel, rangeMultiplier: effects.crystalFuelRange };
+        }
+        return null;
+    }
+
     /**
-     * Give out `amount` of the resource. A base whose stockpile has none still
-     * helps, slowly and for free: otherwise a side without oil could never move again.
+     * Give out `amount` of fuel, mixing in Cherenkovite crystal when enabled
+     * and available for diesel-burning sides (EC30).
      *
-     * @returns {number} how much of `amount` there was
+     * @returns {{ given: number, doped: number, rangeMultiplier: number }}
      */
-    give({ supply, faction, entity }, amount) {
+    giveBatch({ supply, faction, entity }, amount) {
         if (!supply.fromStockpile) {
+            supply.dopedStock = Math.min(Math.max(0, Number(supply.dopedStock) || 0), Math.max(0, supply.stock));
             const given = Math.min(amount, supply.stock);
+            const doped = Math.min(given, supply.dopedStock);
             supply.stock -= given;
-            return given;
+            supply.dopedStock = Math.max(0, supply.dopedStock - doped);
+            if (supply.dopedStock <= 1e-9) supply.dopedStock = 0;
+            const rangeMultiplier = doped > 0
+                ? Math.max(1, Number(supply.dopedRangeMultiplier) || this.crystalAdditiveFor(faction)?.rangeMultiplier || 1)
+                : 1;
+            return { given, doped, rangeMultiplier };
         }
         const primary = this.resourceFor(faction);
         const allowCleanFallback = primary !== "clean-energy" && this.hasCleanFuelFallback(faction);
@@ -209,13 +226,41 @@ export class SupplySystem extends System {
             if (!paid) {
                 // Standalone supply dumps have no free emergency trickle (EC73):
                 // what is missing can't be used.
-                if (entity.getComponent(BuildingComponent)?.buildingType === "supply-dump") return 0;
-                return amount * this.rules.emergencyShare;
+                if (entity.getComponent(BuildingComponent)?.buildingType === "supply-dump") {
+                    return { given: 0, doped: 0, rangeMultiplier: 1 };
+                }
+                return { given: amount * this.rules.emergencyShare, doped: 0, rangeMultiplier: 1 };
             }
             supply.buffer += 1;
         }
         supply.buffer = Math.max(0, supply.buffer - amount);
-        return amount;
+
+        if (primary === "diesel") {
+            const additive = this.crystalAdditiveFor(faction);
+            if (!additive) return { given: amount, doped: 0, rangeMultiplier: 1 };
+            supply.crystalBuffer = Math.max(0, Number(supply.crystalBuffer) || 0);
+            const crystalNeeded = amount * additive.crystalPerFuel;
+            while (supply.crystalBuffer < crystalNeeded - 1e-9) {
+                if (!takeBaseFuel(this.match, faction, "crystal", 1, entity)) break;
+                supply.crystalBuffer += 1;
+            }
+            const crystalUsed = Math.min(supply.crystalBuffer, crystalNeeded);
+            supply.crystalBuffer = Math.max(0, supply.crystalBuffer - crystalUsed);
+            if (supply.crystalBuffer <= 1e-9) supply.crystalBuffer = 0;
+            const doped = Math.min(amount, crystalUsed / additive.crystalPerFuel);
+            return { given: amount, doped, rangeMultiplier: doped > 0 ? additive.rangeMultiplier : 1 };
+        }
+        return { given: amount, doped: 0, rangeMultiplier: 1 };
+    }
+
+    /**
+     * Give out `amount` of the resource. A base whose stockpile has none still
+     * helps, slowly and for free: otherwise a side without oil could never move again.
+     *
+     * @returns {number} how much of `amount` there was
+     */
+    give(source, amount) {
+        return this.giveBatch(source, amount).given;
     }
 
     /** Take on fuel from the first supply in reach; a supply truck also drives on its own load. */
@@ -229,9 +274,19 @@ export class SupplySystem extends System {
                 && distanceToEdge(x, y, s) <= s.reach)
             ?? this.sources.find((s) => s.entity === entity && s.supply.hasFuel());
         if (!source) return;
+        fuel.dopedAmount = Math.min(Math.max(0, Number(fuel.dopedAmount) || 0), Math.max(0, fuel.amount));
         const tiles = Math.min(missing, (fuel.capacity * deltaTime) / source.supply.fillSeconds);
         const perTile = fuel.tank / fuel.capacity;
-        fuel.amount = Math.min(fuel.capacity, fuel.amount + this.give(source, tiles * perTile) / perTile);
+        const { given, doped, rangeMultiplier } = this.giveBatch(source, tiles * perTile);
+        const addedTiles = given / perTile;
+        const before = fuel.amount;
+        fuel.amount = Math.min(fuel.capacity, fuel.amount + addedTiles);
+        const actualAdded = fuel.amount - before;
+        if (actualAdded > 0 && doped > 0 && given > 0) {
+            const dopedShare = Math.min(1, doped / given);
+            fuel.dopedAmount = Math.min(fuel.amount, fuel.dopedAmount + actualAdded * dopedShare);
+            fuel.dopedRangeMultiplier = Math.max(1, rangeMultiplier);
+        }
         fuel.supplied = true;
     }
 
@@ -245,8 +300,17 @@ export class SupplySystem extends System {
             const side = sideOf(entity);
             const base = bases.find((s) => s.faction === side && distanceToEdge(x, y, s) <= s.reach);
             if (!base) continue;
+            load.dopedStock = Math.min(Math.max(0, Number(load.dopedStock) || 0), Math.max(0, load.stock));
             const amount = Math.min(load.capacity - load.stock, (load.capacity * deltaTime) / this.rules.loadSeconds);
-            load.stock = Math.min(load.capacity, load.stock + this.give(base, amount));
+            const { given, doped, rangeMultiplier } = this.giveBatch(base, amount);
+            const before = load.stock;
+            load.stock = Math.min(load.capacity, load.stock + given);
+            const actualAdded = load.stock - before;
+            if (actualAdded > 0 && doped > 0 && given > 0) {
+                const dopedShare = Math.min(1, doped / given);
+                load.dopedStock = Math.min(load.stock, load.dopedStock + actualAdded * dopedShare);
+                load.dopedRangeMultiplier = Math.max(1, rangeMultiplier);
+            }
         }
     }
 
